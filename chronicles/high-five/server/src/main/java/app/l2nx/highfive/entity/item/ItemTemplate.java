@@ -31,7 +31,6 @@ import app.l2nx.highfive.entity.item.enums.BodyPart;
 import app.l2nx.highfive.entity.item.enums.ItemGrade;
 import app.l2nx.highfive.entity.item.holders.Elementals;
 import app.l2nx.highfive.entity.item.holders.ExtractableProduct;
-import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.type.ActionType;
 import app.l2nx.highfive.entity.item.type.CrystalType;
 import app.l2nx.highfive.entity.item.type.EtcItemType;
@@ -41,14 +40,12 @@ import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.events.ListenersContainer;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
-import app.l2nx.highfive.mechanics.stats.functions.AbstractFunction;
-import app.l2nx.highfive.mechanics.stats.functions.FuncTemplate;
+import app.l2nx.highfive.mechanics.stats.ModifierTemplate;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.util.StatSet;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.List;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
@@ -185,7 +182,11 @@ public abstract class ItemTemplate extends ListenersContainer {
     // Element per entry of elementals, so the parse pool never touches Elementals accessors (world-loop only).
     private byte[] elementalTypes;
 
-    protected List<FuncTemplate> funcTemplates;
+    @Getter
+    private final List<ModifierTemplate> modifiers = new ArrayList<>(0);
+
+    private boolean enchantStats;
+    private boolean enchantHp;
     protected List<Condition> preConditions;
     private SkillHolder[] skills;
     private SkillHolder unequipSkill = null;
@@ -504,90 +505,37 @@ public abstract class ItemTemplate extends ListenersContainer {
         return getItemType() == EtcItemType.SCROLL;
     }
 
-    /**
-     * Get the functions used by this item.
-     * @param item : Item pointing out the item
-     * @param creature : Creature pointing out the player
-     * @return the list of functions
-     */
-    public List<AbstractFunction> getStatFuncs(Item item, Creature creature) {
-        if ((funcTemplates == null) || funcTemplates.isEmpty()) {
-            return Collections.<AbstractFunction>emptyList();
+    /** An attribute of the item's own is a modifier too, and its value is shown with the item. */
+    public void addModifier(ModifierTemplate modifier) {
+        final int value = (int) modifier.getValue();
+        switch (modifier.getStat()) {
+            case FIRE_RES, FIRE_POWER -> putElemental(Elementals.FIRE, value);
+            case WATER_RES, WATER_POWER -> putElemental(Elementals.WATER, value);
+            case WIND_RES, WIND_POWER -> putElemental(Elementals.WIND, value);
+            case EARTH_RES, EARTH_POWER -> putElemental(Elementals.EARTH, value);
+            case HOLY_RES, HOLY_POWER -> putElemental(Elementals.HOLY, value);
+            case DARK_RES, DARK_POWER -> putElemental(Elementals.DARK, value);
+            default -> {}
         }
 
-        final List<AbstractFunction> funcs = new ArrayList<>(funcTemplates.size());
-        for (FuncTemplate t : funcTemplates) {
-            final AbstractFunction f = t.getFunc(creature, creature, item, item);
-            if (f != null) {
-                funcs.add(f);
-            }
-        }
-
-        return funcs;
+        modifiers.add(modifier);
     }
 
-    /**
-     * Checks if a function of the specified class is already attached to this item.
-     * @param functionClass the class of the function to search for
-     * @return {@code true} if a function of the specified class exists, {@code false} otherwise
-     */
-    public boolean hasFunction(Class<? extends AbstractFunction> functionClass) {
-        if ((funcTemplates == null) || funcTemplates.isEmpty()) {
-            return false;
-        }
-
-        for (FuncTemplate template : funcTemplates) {
-            if (template.getClass().equals(functionClass)) {
-                return true;
-            }
-        }
-
-        return false;
+    /** Not an item without stats of its own, such as a bracelet or a hat. */
+    public boolean givesEnchantStats() {
+        return enchantStats;
     }
 
-    /**
-     * Add the FuncTemplate f to the list of functions used with the item
-     * @param f : FuncTemplate to add
-     */
-    public void attach(FuncTemplate f) {
-        switch (f.getStat()) {
-            case FIRE_RES:
-            case FIRE_POWER: {
-                putElemental(Elementals.FIRE, (int) f.getValue());
-                break;
-            }
-            case WATER_RES:
-            case WATER_POWER: {
-                putElemental(Elementals.WATER, (int) f.getValue());
-                break;
-            }
-            case WIND_RES:
-            case WIND_POWER: {
-                putElemental(Elementals.WIND, (int) f.getValue());
-                break;
-            }
-            case EARTH_RES:
-            case EARTH_POWER: {
-                putElemental(Elementals.EARTH, (int) f.getValue());
-                break;
-            }
-            case HOLY_RES:
-            case HOLY_POWER: {
-                putElemental(Elementals.HOLY, (int) f.getValue());
-                break;
-            }
-            case DARK_RES:
-            case DARK_POWER: {
-                putElemental(Elementals.DARK, (int) f.getValue());
-                break;
-            }
-        }
+    public void giveEnchantStats() {
+        enchantStats = true;
+    }
 
-        if (funcTemplates == null) {
-            funcTemplates = new ArrayList<>(1);
-        }
+    public boolean givesEnchantHp() {
+        return enchantHp;
+    }
 
-        funcTemplates.add(f);
+    public void giveEnchantHp() {
+        enchantHp = true;
     }
 
     public void attach(Condition c) {

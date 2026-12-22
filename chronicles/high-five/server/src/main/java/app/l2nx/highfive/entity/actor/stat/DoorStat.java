@@ -23,7 +23,11 @@
 package app.l2nx.highfive.entity.actor.stat;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.highfive.config.FeatureConfig;
+import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.instance.Door;
+import app.l2nx.highfive.mechanics.sevensigns.SevenSigns;
+import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.partition.WorldPartition;
 
 @SingleWriter
@@ -54,5 +58,30 @@ public class DoorStat extends CreatureStat {
     public int getMaxHp() {
         WorldPartition.assertOwner();
         return super.getMaxHp() * upgradeHpRatio;
+    }
+
+    @Override
+    public double getPDef(Creature target) {
+        WorldPartition.assertOwner();
+        return super.getPDef(target)
+                * sealOfStrife(
+                        FeatureConfig.ALT_SIEGE_DAWN_GATES_PDEF_MULT, FeatureConfig.ALT_SIEGE_DUSK_GATES_PDEF_MULT);
+    }
+
+    @Override
+    public double getMDef(Creature target, Skill skill) {
+        WorldPartition.assertOwner();
+        return super.getMDef(target, skill)
+                * sealOfStrife(
+                        FeatureConfig.ALT_SIEGE_DAWN_GATES_MDEF_MULT, FeatureConfig.ALT_SIEGE_DUSK_GATES_MDEF_MULT);
+    }
+
+    /** The gates depend on who holds the Seal of Strife. */
+    private static double sealOfStrife(double dawn, double dusk) {
+        return switch (SevenSigns.getInstance().getSealOwner(SevenSigns.SEAL_STRIFE)) {
+            case SevenSigns.CABAL_DAWN -> dawn;
+            case SevenSigns.CABAL_DUSK -> dusk;
+            default -> 1;
+        };
     }
 }

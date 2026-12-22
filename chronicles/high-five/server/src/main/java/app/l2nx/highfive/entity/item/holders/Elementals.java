@@ -26,9 +26,12 @@ import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.data.holders.ElementalItemHolder;
 import app.l2nx.highfive.data.xml.ElementalAttributeData;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.stat.StatChanges;
+import app.l2nx.highfive.mechanics.stats.Modifier;
+import app.l2nx.highfive.mechanics.stats.Modifier.Op;
 import app.l2nx.highfive.mechanics.stats.Stat;
-import app.l2nx.highfive.mechanics.stats.functions.FuncAdd;
 import app.l2nx.highfive.partition.WorldPartition;
+import java.util.List;
 
 @SingleWriter
 public class Elementals {
@@ -231,7 +234,7 @@ public class Elementals {
 
         final Stat stat = bonusStat(isArmor);
         if (stat != null) {
-            player.addStatFunc(new FuncAdd(stat, 0x40, this, value, null));
+            StatChanges.put(player, this, List.of(Modifier.always(stat, Op.ADD, value)));
         }
 
         bonusActive = true;
@@ -242,7 +245,7 @@ public class Elementals {
             return;
         }
 
-        player.removeStatsOwner(this);
+        StatChanges.remove(player, this);
         bonusActive = false;
     }
 

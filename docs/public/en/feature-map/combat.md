@@ -100,13 +100,13 @@ tables · function ordering · calculators per creature · caps.
 
 | Chronicle | Present | Builds (evidence)                    | Difference                                                                                                                   |
 | --------- | ------- | ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
-| Interlude | yes     | mobius-il, acis, l2jfrozen           | same as HF (`Calculator` byte-identical, `Stat` 7 diff lines)                                                                |
-| High Five | yes     | nx-l2, l2j-server, sunrise, eternity | baseline: `Calculator` + `AbstractFunction`/`FuncTemplate` from XML `<for>` blocks                                           |
+| Interlude | yes     | mobius-il, acis, l2jfrozen           | same as Mobius HF (`Calculator` byte-identical, `Stat` 7 diff lines)                                                                |
+| High Five | yes     | nx-l2, l2j-server, sunrise, eternity | nx-l2: `Stats` modifiers, `DerivedStats` formulas; others: `Calculator` + `AbstractFunction`/`FuncTemplate` (XML `<for>`)    |
 | Essence   | differs | mobius-ess, l2emu-ess                | no `Calculator`: `Stat` enum (482 lines) with 29 stat finalizers in `mechanics/stats/finalizers`; effects add stats directly |
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mechanics/stats/Stat.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mechanics/stats/Calculator.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mechanics/stats/BaseStat.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mechanics/stats/functions/`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/stat/CreatureStat.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mechanics/stats/Stat.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mechanics/stats/Stats.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mechanics/stats/DerivedStats.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mechanics/stats/BaseStat.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/stat/CreatureStat.java`
 - `mobius-il:java/org/l2jmobius/gameserver/mechanics/stats/Calculator.java`, `mobius-il:java/org/l2jmobius/gameserver/mechanics/stats/Stat.java`, `mobius-il:java/org/l2jmobius/gameserver/mechanics/stats/functions`
 - `mobius-ess:java/org/l2jmobius/gameserver/mechanics/stats/Stat.java`, `mobius-ess:java/org/l2jmobius/gameserver/mechanics/stats/finalizers`, `mobius-ess:java/org/l2jmobius/gameserver/entity/actor/stat/CreatureStat.java`, `mobius-ess:java/org/l2jmobius/gameserver/entity/actor/stat/PlayerStat.java`
 

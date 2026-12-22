@@ -63,10 +63,10 @@ ticks and end, never on how many players are online.
 
 ## 6. Stats once per pass
 
-- Adding or removing an effect marks the creature's stats dirty. The stat calculator runs once per pass in the
-  side-effect phase; what the clients get (`UserInfo`, `CharInfo`, effect icons) is only marked there and goes out in the
-  replication phase, at most once per interval ([replication.md §3.1](replication.md#31-changed-state)).
-- A buffer applying twenty buffs costs one recalculation and one update instead of twenty of each, which matters
+- Adding or removing an effect changes the creature's stats at once ([stats.md](stats.md)). What the clients get
+  (`UserInfo`, `CharInfo`, effect icons) is only marked in the side-effect phase and goes out in the replication phase, at
+  most once per interval ([replication.md §3.1](replication.md#31-changed-state)).
+- A buffer applying twenty buffs costs one update instead of twenty, which matters
   most in sieges.
 
 ## 7. Reactive effects

@@ -35,6 +35,13 @@ precedence = "aggregate"
 SPDX-FileCopyrightText = "2026 L2NX contributors"
 SPDX-License-Identifier = "Apache-2.0"
 
+# Written and read by the stats test, one creature a line.
+[[annotations]]
+path = ["**/src/test/resources/stats-golden.txt"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 L2NX contributors"
+SPDX-License-Identifier = "Apache-2.0"
+
 # Prometheus API answers recorded verbatim for the load harness tests; JSON takes no comment header.
 [[annotations]]
 path = ["tools/load/app/src/test/resources/prometheus/*.json"]

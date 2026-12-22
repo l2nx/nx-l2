@@ -20,18 +20,17 @@
 package app.l2nx.highfive.scripts.handlers.skill.effects;
 
 import app.l2nx.highfive.entity.actor.Creature;
-import app.l2nx.highfive.entity.actor.stat.CreatureStat;
+import app.l2nx.highfive.entity.actor.stat.StatChanges;
 import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.enums.EffectCalculationType;
+import app.l2nx.highfive.mechanics.stats.Modifier.Op;
+import app.l2nx.highfive.mechanics.stats.ModifierTemplate;
 import app.l2nx.highfive.mechanics.stats.Stat;
-import app.l2nx.highfive.mechanics.stats.functions.FuncAdd;
-import app.l2nx.highfive.mechanics.stats.functions.FuncMul;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.util.StatSet;
-import java.util.List;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -57,6 +56,8 @@ public class MaxHp extends AbstractEffect {
             }
         }
 
+        addModifier(new ModifierTemplate(
+                null, null, Stat.MAX_HP, type == EffectCalculationType.DIFF ? Op.ADD : Op.MUL, power));
         heal = params.getBoolean("heal", false);
         if (params.isEmpty()) {
             log.warn("Must have parameters.");
@@ -70,7 +71,7 @@ public class MaxHp extends AbstractEffect {
 
         switch (type) {
             case DIFF: {
-                effected.addStatFuncs(List.of(new FuncAdd(Stat.MAX_HP, 1, this, power, null)));
+                StatChanges.put(effected, this, modifiers(effector, effected, skill));
                 if (heal) {
                     effected.setCurrentHp((currentHp + power));
                 }
@@ -78,7 +79,7 @@ public class MaxHp extends AbstractEffect {
             }
             case PER: {
                 final double maxHp = effected.getMaxHp();
-                effected.addStatFuncs(List.of(new FuncMul(Stat.MAX_HP, 1, this, power, null)));
+                StatChanges.put(effected, this, modifiers(effector, effected, skill));
                 if (heal) {
                     amount = (power - 1) * maxHp;
                     effected.setCurrentHp(currentHp + amount);
@@ -98,17 +99,6 @@ public class MaxHp extends AbstractEffect {
                 sm.addInt((int) amount);
                 effected.sendPacket(sm);
             }
-        }
-    }
-
-    @Override
-    public void onExit(Creature effector, Creature effected, Skill skill) {
-        final CreatureStat charStat = effected.getStat();
-        charStat.getActiveChar().removeStatsOwner(this);
-
-        // Ensure current HP does not exceed the new maximum after removing the effect.
-        if (effected.getCurrentHp() > effected.getMaxHp()) {
-            effected.setCurrentHp(effected.getMaxHp());
         }
     }
 }

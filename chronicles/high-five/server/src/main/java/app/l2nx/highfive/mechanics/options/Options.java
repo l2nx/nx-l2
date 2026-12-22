@@ -19,15 +19,12 @@
  */
 package app.l2nx.highfive.mechanics.options;
 
-import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.mechanics.stats.functions.AbstractFunction;
-import app.l2nx.highfive.mechanics.stats.functions.FuncTemplate;
+import app.l2nx.highfive.mechanics.stats.Modifier;
+import app.l2nx.highfive.mechanics.stats.ModifierTemplate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SkillCoolTime;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import lombok.Getter;
 import lombok.Setter;
@@ -39,7 +36,7 @@ public class Options {
     @Getter
     private final int id;
 
-    private final List<FuncTemplate> funcs = new ArrayList<>();
+    private final List<ModifierTemplate> modifiers = new ArrayList<>();
 
     @Setter
     private Skill activeSkill = null;
@@ -53,28 +50,15 @@ public class Options {
         this.id = id;
     }
 
-    public boolean hasFuncs() {
-        return !funcs.isEmpty();
+    /** What the options of one item give; the item is the source, since other items may carry the same option. */
+    public static List<Modifier> modifiers(List<Options> options, Player player) {
+        return options.stream()
+                .flatMap(option -> ModifierTemplate.bind(option.modifiers, player, player, player, null).stream())
+                .toList();
     }
 
-    public List<AbstractFunction> getStatFuncs(Item item, Creature creature) {
-        if (this.funcs.isEmpty()) {
-            return Collections.<AbstractFunction>emptyList();
-        }
-
-        final List<AbstractFunction> funcs = new ArrayList<>(this.funcs.size());
-        for (FuncTemplate fuctionTemplate : this.funcs) {
-            final AbstractFunction fuction = fuctionTemplate.getFunc(creature, creature, item, this);
-            if (fuction != null) {
-                funcs.add(fuction);
-            }
-        }
-
-        return funcs;
-    }
-
-    public void addFunc(FuncTemplate template) {
-        funcs.add(template);
+    public void addModifier(ModifierTemplate modifier) {
+        modifiers.add(modifier);
     }
 
     public boolean hasActiveSkill() {
@@ -106,10 +90,6 @@ public class Options {
     }
 
     public void apply(Player player) {
-        if (!funcs.isEmpty()) {
-            player.addStatFuncs(getStatFuncs(null, player));
-        }
-
         if (hasActiveSkill()) {
             addSkill(player, activeSkill);
         }
@@ -128,10 +108,6 @@ public class Options {
     }
 
     public void remove(Player player) {
-        if (!funcs.isEmpty()) {
-            player.removeStatsOwner(this);
-        }
-
         if (hasActiveSkill()) {
             player.removeSkill(activeSkill, false, false);
         }

@@ -50,12 +50,12 @@ Sub-features: set definition (chest + pieces) · bonus skill · shield / enchant
 | Chronicle | Present | Builds (evidence)                             | Difference                                                                                                |
 | --------- | ------- | --------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
 | Interlude | yes     | mobius-il, acis, l2jfrozen, l2jbrasil, hellas | aCis: `ArmorSetData` XML + `ArmorSetListener`; L2jFrozen: `ArmorSetsTable` (SQL) + `CustomArmorSetsTable` |
-| High Five | yes     | nx-l2, l2j-server, sunrise, eternity          | 24 set XML files by grade (`stats/armorsets/`); `FuncArmorSet` stat function                              |
+| High Five | yes     | nx-l2, l2j-server, sunrise, eternity          | 24 set XML files by grade (`stats/armorsets/`); the bonus is part of `WornStats`                          |
 | Essence   | differs | mobius-ess                                    | single `Sets.xml`; `ArmorsetSkillHolder`; `ArmorSetData` is a different loader (147 lines changed vs HF)  |
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/data/xml/ArmorSetData.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/data/holders/ArmorSet.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mechanics/stats/functions/formulas/FuncArmorSet.java`, `nx-l2:chronicles/high-five/datapack/data/stats/armorsets/`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/data/xml/ArmorSetData.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/data/holders/ArmorSet.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/itemcontainer/WornStats.java`, `nx-l2:chronicles/high-five/datapack/data/stats/armorsets/`
 - `mobius-il:java/org/l2jmobius/gameserver/data/xml/ArmorSetData.java` (0 diff vs Mobius HF), `mobius-il:dist/game/data/stats/armorsets`
 - `mobius-ess:java/org/l2jmobius/gameserver/data/xml/ArmorSetData.java`, `mobius-ess:java/org/l2jmobius/gameserver/entity/item/holders/ArmorsetSkillHolder.java`, `mobius-ess:dist/game/data/stats/armorsets/Sets.xml`
 

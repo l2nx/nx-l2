@@ -1,0 +1,112 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.entity.actor.stat;
+
+import app.l2nx.highfive.config.NpcConfig;
+import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.enums.creature.Position;
+import app.l2nx.highfive.entity.actor.transform.Transform;
+import app.l2nx.highfive.mechanics.stats.BaseStat;
+import app.l2nx.highfive.mechanics.stats.DerivedStats;
+import app.l2nx.highfive.mechanics.stats.Stat;
+import app.l2nx.highfive.mechanics.stats.Stats;
+import java.util.Collections;
+import java.util.EnumSet;
+import java.util.Set;
+import java.util.function.DoubleUnaryOperator;
+
+public final class StatValues {
+    private static final Set<Stat> NEVER_NEGATIVE = Collections.unmodifiableSet(EnumSet.of(
+            Stat.MAX_HP,
+            Stat.MAX_MP,
+            Stat.MAX_CP,
+            Stat.MAGIC_DEFENCE,
+            Stat.POWER_DEFENCE,
+            Stat.POWER_ATTACK,
+            Stat.MAGIC_ATTACK,
+            Stat.POWER_ATTACK_SPEED,
+            Stat.MAGIC_ATTACK_SPEED,
+            Stat.SHIELD_DEFENCE,
+            Stat.STAT_CON,
+            Stat.STAT_DEX,
+            Stat.STAT_INT,
+            Stat.STAT_MEN,
+            Stat.STAT_STR,
+            Stat.STAT_WIT));
+
+    private StatValues() {}
+
+    /** @param target {@code null} when nobody is attacked: bonuses for the side of a target are left out */
+    public static double of(Creature creature, Stat stat, double base, Creature target) {
+        final Stats stats = creature.getStats();
+        final boolean derived = isDerived(creature, stat);
+        if (!derived && !stats.changes(stat)) {
+            return base;
+        }
+
+        double given = base;
+        final Transform transform = creature.getTransformation();
+        if (transform != null) {
+            final double transformed = transform.getStat(creature.asPlayer(), stat);
+            if (transformed > 0) {
+                given = transformed;
+            }
+        }
+
+        final Position side = (target != null) && stats.asksSide(stat) ? Position.getPosition(creature, target) : null;
+        final double value = stats.get(
+                stat, given, side, derived ? sum -> derive(creature, stat, sum) : DoubleUnaryOperator.identity());
+        return (value <= 0) && NEVER_NEGATIVE.contains(stat) ? 1 : value;
+    }
+
+    private static boolean isDerived(Creature creature, Stat stat) {
+        return switch (stat) {
+            case ACCURACY_COMBAT, EVASION_RATE ->
+                creature.isPlayer() || creature.isNpc() || creature.isSummon() || creature.isDoor();
+            case MAX_CP -> creature.isPlayer();
+            case MAX_HP,
+                    MAX_MP,
+                    POWER_ATTACK,
+                    MAGIC_ATTACK,
+                    POWER_DEFENCE,
+                    MAGIC_DEFENCE,
+                    CRITICAL_RATE,
+                    MCRITICAL_RATE,
+                    POWER_ATTACK_SPEED -> creature.isPlayer() || creature.isSummon() || creature.isNpc();
+            case MAGIC_ATTACK_SPEED, MOVE_SPEED ->
+                creature.isPlayer()
+                        || creature.isSummon()
+                        || (creature.isNpc() && !NpcConfig.NPC_SPEEDS_WITHOUT_STAT_BONUS);
+            default -> false;
+        };
+    }
+
+    private static double derive(Creature creature, Stat stat, double base) {
+        return switch (stat) {
+            case MAX_HP -> DerivedStats.maxHp(base, BaseStat.CON.calcBonus(creature));
+            case MAX_CP -> DerivedStats.maxCp(base, BaseStat.CON.calcBonus(creature));
+            case MAX_MP -> DerivedStats.maxMp(base, BaseStat.MEN.calcBonus(creature));
+            case POWER_ATTACK -> DerivedStats.pAtk(base, BaseStat.STR.calcBonus(creature), creature.getLevelMod());
+            case MAGIC_ATTACK -> DerivedStats.mAtk(base, BaseStat.INT.calcBonus(creature), creature.getLevelMod());
+            case POWER_DEFENCE -> DerivedStats.pDef(base, creature.getLevelMod());
+            case MAGIC_DEFENCE -> DerivedStats.mDef(base, BaseStat.MEN.calcBonus(creature), creature.getLevelMod());
+            case CRITICAL_RATE -> DerivedStats.criticalRate(base, BaseStat.DEX.calcBonus(creature));
+            // A player without a weapon has no magic critical rate of its own.
+            case MCRITICAL_RATE ->
+                creature.isPlayer() && (creature.getActiveWeaponInstance() == null)
+                        ? base
+                        : DerivedStats.magicCriticalRate(base, BaseStat.WIT.calcBonus(creature));
+            case ACCURACY_COMBAT -> DerivedStats.accuracy(base, creature.getDEX(), creature.getLevel());
+            case EVASION_RATE ->
+                creature.isPlayer()
+                        ? DerivedStats.playerEvasion(base, creature.getDEX(), creature.getLevel())
+                        : DerivedStats.evasion(base, creature.getDEX(), creature.getLevel());
+            case POWER_ATTACK_SPEED -> DerivedStats.pAtkSpd(base, BaseStat.DEX.calcBonus(creature));
+            case MAGIC_ATTACK_SPEED -> DerivedStats.mAtkSpd(base, BaseStat.WIT.calcBonus(creature));
+            case MOVE_SPEED -> DerivedStats.moveSpeed(base, BaseStat.DEX.calcBonus(creature));
+            default -> throw new IllegalArgumentException("No formula for " + stat);
+        };
+    }
+}

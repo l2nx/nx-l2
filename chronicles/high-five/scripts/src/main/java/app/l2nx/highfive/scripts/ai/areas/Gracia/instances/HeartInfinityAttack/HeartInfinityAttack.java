@@ -35,6 +35,7 @@ import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.stat.StatChanges;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.entity.instancezone.InstanceWorld;
@@ -46,9 +47,9 @@ import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.mechanics.stats.Modifier;
+import app.l2nx.highfive.mechanics.stats.Modifier.Op;
 import app.l2nx.highfive.mechanics.stats.Stat;
-import app.l2nx.highfive.mechanics.stats.functions.FuncMul;
-import app.l2nx.highfive.mechanics.stats.functions.StatFunction;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.enums.Movie;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowScreenMessage;
@@ -937,12 +938,13 @@ public class HeartInfinityAttack extends Script {
     private void handleEkimusStats(HIAWorld world) {
         final Npc ekimus = world.getEkimus();
         final int tumors = world.getTumorCount();
-        final int order = StatFunction.MUL.getOrder();
-        ekimus.removeStatsOwner(world);
-        ekimus.addStatFuncs(List.of(
-                new FuncMul(Stat.POWER_DEFENCE, order, world, P_DEF_BY_TUMORS[tumors], null),
-                new FuncMul(Stat.MAGIC_DEFENCE, order, world, M_DEF_BY_TUMORS[tumors], null),
-                new FuncMul(Stat.REGENERATE_HP_RATE, order, world, HP_REGEN_BY_TUMORS[tumors], null)));
+        StatChanges.put(
+                ekimus,
+                world,
+                List.of(
+                        Modifier.always(Stat.POWER_DEFENCE, Op.MUL, P_DEF_BY_TUMORS[tumors]),
+                        Modifier.always(Stat.MAGIC_DEFENCE, Op.MUL, M_DEF_BY_TUMORS[tumors]),
+                        Modifier.always(Stat.REGENERATE_HP_RATE, Op.MUL, HP_REGEN_BY_TUMORS[tumors])));
     }
 
     public void notifyEkimusRoomEntrance(HIAWorld world) {

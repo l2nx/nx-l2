@@ -28,8 +28,9 @@ import app.l2nx.highfive.henna.repository.CharacterHenna;
 import app.l2nx.highfive.henna.repository.CharacterHennaRepository;
 import app.l2nx.highfive.henna.repository.HennaTable;
 import app.l2nx.highfive.henna.view.HennasShown;
+import app.l2nx.highfive.mechanics.stats.Modifier;
 import app.l2nx.highfive.mechanics.stats.Stat;
-import app.l2nx.highfive.mechanics.stats.functions.AbstractFunction;
+import app.l2nx.highfive.mechanics.stats.Stats;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.util.StatSet;
 import java.util.List;
@@ -68,6 +69,7 @@ class HennasTest {
     private final ClientPort port = mock(ClientPort.class);
     private final PlayerInventory inventory = mock(PlayerInventory.class);
     private final Player player = mock(Player.class);
+    private final Stats stats = mock(Stats.class);
     private MockedStatic<HennaData> hennaData;
 
     private static Henna henna(int dye, int strength) {
@@ -105,6 +107,7 @@ class HennasTest {
         when(player.getPlayerClass()).thenReturn(PlayerClass.GLADIATOR);
         when(player.getPort()).thenReturn(port);
         when(player.getInventory()).thenReturn(inventory);
+        when(player.getStats()).thenReturn(stats);
     }
 
     @AfterEach
@@ -206,7 +209,7 @@ class HennasTest {
         void classChanged_shouldExchangeTheBonusOfTheOldClass() {
             WorldLoopExtension.runInPass(() -> {
                 load(row(0, 1, STRONG), row(1, 1, STRONGER));
-                clearInvocations(player);
+                clearInvocations(stats);
                 when(player.getClassIndex()).thenReturn(1);
 
                 hennas.classChanged(player);
@@ -219,7 +222,7 @@ class HennasTest {
         void classChanged_shouldLeaveThePlayerWithoutABonus_whenItFails() {
             WorldLoopExtension.runInPass(() -> {
                 load(row(0, 1, STRONG), row(1, 1, STRONGER));
-                clearInvocations(player);
+                clearInvocations(stats);
                 when(player.getClassIndex()).thenReturn(1);
                 when(data.getHenna(STRONGER)).thenThrow(new IllegalStateException("bad henna"));
 
@@ -247,26 +250,26 @@ class HennasTest {
             WorldLoopExtension.runInPass(() -> {
                 load(row(0, 1, STRONG), row(0, 2, STRONGER));
                 when(player.getPlayerClass()).thenReturn(PlayerClass.PALADIN);
-                clearInvocations(player);
+                clearInvocations(stats);
 
                 hennas.classChanged(player);
             });
 
-            final ArgumentCaptor<List<AbstractFunction>> functions = ArgumentCaptor.captor();
-            verify(player, atLeastOnce()).replaceStatFuncs(eq(hennas), functions.capture());
-            assertThat(functions.getAllValues())
+            final ArgumentCaptor<List<Modifier>> modifiers = ArgumentCaptor.captor();
+            verify(stats, atLeastOnce()).put(eq(hennas), modifiers.capture());
+            assertThat(modifiers.getAllValues())
                     .extracting(given -> given.stream()
-                            .filter(function -> function.getStat() == Stat.STAT_STR)
-                            .mapToDouble(AbstractFunction::getValue)
+                            .filter(modifier -> modifier.stat() == Stat.STAT_STR)
+                            .mapToDouble(Modifier::value)
                             .sum())
                     .containsExactly(5.0, 0.0);
         }
 
         private List<Tuple> given() {
-            final ArgumentCaptor<List<AbstractFunction>> functions = ArgumentCaptor.captor();
-            verify(player, atLeastOnce()).replaceStatFuncs(eq(hennas), functions.capture());
-            return functions.getValue().stream()
-                    .map(function -> tuple(function.getStat(), function.getValue()))
+            final ArgumentCaptor<List<Modifier>> modifiers = ArgumentCaptor.captor();
+            verify(stats, atLeastOnce()).put(eq(hennas), modifiers.capture());
+            return modifiers.getValue().stream()
+                    .map(modifier -> tuple(modifier.stat(), modifier.value()))
                     .toList();
         }
     }

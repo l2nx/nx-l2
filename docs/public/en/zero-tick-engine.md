@@ -221,8 +221,9 @@ hand-off back to the loop, is not concurrent state. Only the punishment manager 
   doors and service NPCs, effects and reuse, items and their containers, the player with its holders, stats and
   variables, parties, command channels and party matching, clans, zones, spawns, instances, residences and their
   functions, clan hall and item auctions: 252 types. Static data (templates, zone geometry) is built once and only
-  read: every data table publishes a read-only copy at the end of each load, so a reader never sees a half-loaded table. Plain locations are value types handed out as copies. The skill and stat part is covered too: a stat
-  calculator is an immutable value (adding or removing a function returns a new one), and the buff timers, the
+  read: every data table publishes a read-only copy at the end of each load, so a reader never sees a half-loaded table.
+  Plain locations are value types handed out as copies. The skill and stat part is covered too: the modifiers of a
+  creature's stats, the buff timers, the
   channelized state, the channelizer and the limited products of a buy list are single writers. Quests are covered
   too: a quest keeps its timers and registered event listeners in single-writer holders it owns, so the hundreds of
   quest scripts that extend it need no mark and no check of their own. The quest timers, the npc timer executor and the
@@ -263,8 +264,6 @@ hand-off back to the loop, is not concurrent state. Only the punishment manager 
 | Item lookup by object id in a container        |    224 |           2.8 |
 | Zone revalidation on a move (enter and leave)  |    340 |           186 |
 | Walk over 100 clan members                     |    315 |           258 |
-| Stat read of a calculator                      |   11.7 |          11.6 |
-| Function add and remove on a calculator        |    396 |           269 |
 | Effect add and remove                          |  5 107 |         4 696 |
 | Online count of a 100-member clan              |    317 |           190 |
 | Region switch, 500 objects per region          | 23 000 |        54 000 |

@@ -32,7 +32,6 @@ import app.l2nx.highfive.data.xml.PetDataTable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.holders.player.SubClassHolder;
 import app.l2nx.highfive.entity.actor.instance.Pet;
-import app.l2nx.highfive.entity.actor.status.PlayerStatus;
 import app.l2nx.highfive.entity.actor.templates.PlayerTemplate;
 import app.l2nx.highfive.entity.actor.transform.TransformTemplate;
 import app.l2nx.highfive.entity.clan.Clan;
@@ -56,9 +55,6 @@ import app.l2nx.highfive.partition.WorldPartition;
 
 @SingleWriter
 public class PlayerStat extends PlayableStat {
-    private int oldMaxHp;
-    private int oldMaxMp;
-    private int oldMaxCp;
     private float vitalityPoints = 1;
     private byte vitalityLevel = 0;
 
@@ -448,75 +444,25 @@ public class PlayerStat extends PlayableStat {
         } else {
             super.setLevel(level);
         }
+        StatChanges.maximumsChanged(player);
     }
 
     @Override
     public int getMaxCp() {
         WorldPartition.assertOwner();
-        // Get the Max CP (base+modifier) of the Player.
-        final Player player = getActiveChar();
-        final int val = (player == null)
-                ? 1
-                : (int) calc(Stat.MAX_CP, ((PlayerTemplate) template()).getBaseCpMax(getLevel()), null, null);
-        if (val != oldMaxCp) {
-            oldMaxCp = val;
-
-            // Launch a regen task if the new Max CP is higher than the old one.
-            if (player != null) {
-                final PlayerStatus status = player.getStatus();
-                if (status.getCurrentCp() != val) {
-                    status.setCurrentCp(status.getCurrentCp()); // trigger start of regeneration
-                }
-            }
-        }
-
-        return val;
+        return (int) calc(Stat.MAX_CP, ((PlayerTemplate) template()).getBaseCpMax(getLevel()), null, null);
     }
 
     @Override
     public int getMaxHp() {
         WorldPartition.assertOwner();
-        // Get the Max HP (base+modifier) of the Player.
-        final Player player = getActiveChar();
-        final int val = (player == null)
-                ? 1
-                : (int) calc(Stat.MAX_HP, ((PlayerTemplate) template()).getBaseHpMax(getLevel()), null, null);
-        if (val != oldMaxHp) {
-            oldMaxHp = val;
-
-            // Launch a regen task if the new Max HP is higher than the old one.
-            if (player != null) {
-                final PlayerStatus status = player.getStatus();
-                if (status.getCurrentHp() != val) {
-                    status.setCurrentHp(status.getCurrentHp()); // trigger start of regeneration
-                }
-            }
-        }
-
-        return val;
+        return (int) calc(Stat.MAX_HP, ((PlayerTemplate) template()).getBaseHpMax(getLevel()), null, null);
     }
 
     @Override
     public int getMaxMp() {
         WorldPartition.assertOwner();
-        // Get the Max MP (base+modifier) of the Player.
-        final Player player = getActiveChar();
-        final int val = (player == null)
-                ? 1
-                : (int) calc(Stat.MAX_MP, ((PlayerTemplate) template()).getBaseMpMax(getLevel()), null, null);
-        if (val != oldMaxMp) {
-            oldMaxMp = val;
-
-            // Launch a regen task if the new Max MP is higher than the old one.
-            if (player != null) {
-                final PlayerStatus status = player.getStatus();
-                if (status.getCurrentMp() != val) {
-                    status.setCurrentMp(status.getCurrentMp()); // trigger start of regeneration
-                }
-            }
-        }
-
-        return val;
+        return (int) calc(Stat.MAX_MP, ((PlayerTemplate) template()).getBaseMpMax(getLevel()), null, null);
     }
 
     @Override

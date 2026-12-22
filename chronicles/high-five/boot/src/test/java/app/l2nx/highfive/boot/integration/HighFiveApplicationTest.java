@@ -5,6 +5,7 @@
 package app.l2nx.highfive.boot.integration;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.within;
 import static org.awaitility.Awaitility.await;
 import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.verify;
@@ -21,15 +22,30 @@ import app.l2nx.highfive.GameServer;
 import app.l2nx.highfive.Shutdown;
 import app.l2nx.highfive.WorldLoader;
 import app.l2nx.highfive.WorldShutdown;
+import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.ServerConfig;
+import app.l2nx.highfive.data.xml.OptionData;
+import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.stat.StatChanges;
+import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.login.ListingAttribute;
 import app.l2nx.highfive.login.LoginCommand;
 import app.l2nx.highfive.login.LoginPort;
 import app.l2nx.highfive.login.command.AuthenticationResult;
+import app.l2nx.highfive.mechanics.options.Augmentation;
+import app.l2nx.highfive.mechanics.stats.BaseStat;
+import app.l2nx.highfive.mechanics.stats.DerivedStats;
+import app.l2nx.highfive.mechanics.stats.Formulas;
+import app.l2nx.highfive.mechanics.stats.Modifier;
+import app.l2nx.highfive.mechanics.stats.Modifier.Op;
+import app.l2nx.highfive.mechanics.stats.ModifierTemplate;
+import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.network.protocol.GameProtocolAdapter;
 import app.l2nx.highfive.network.protocol.GameProtocolRegistry;
 import app.l2nx.highfive.network.protocol.p267.P267Adapter;
 import app.l2nx.highfive.network.protocol.p557.P557Adapter;
+import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.session.SessionKey;
 import app.l2nx.network.config.NetworkProperties;
 import app.l2nx.protocol.codec.crypt.GameXorCipher;
@@ -43,19 +59,25 @@ import java.io.OutputStream;
 import java.net.Socket;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.DoubleSummaryStatistics;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -255,8 +277,301 @@ class HighFiveApplicationTest extends BootSmokeTest {
         }
     }
 
+    /**
+     * The numbers come from the calculation this one replaced, so a line that turns red means a changed stat. After a wanted
+     * change take the file the test leaves in the temporary directory.
+     */
     @Nested
     @Order(3)
+    class StatCalculation {
+        private static final int WARRIOR = 0;
+        private static final int BAGUETTE_SHIELD = 14_791;
+        private static final int SIGIL = 21_811;
+        private static final int ENCHANTED_ARMOUR = 2_381;
+        private static final int ENCHANT_OPTIONS_SHIRT = 21_580;
+        private static final int TRANSFORM = 1;
+
+        private static <T> T onLoop(Supplier<T> work) {
+            final CompletableFuture<T> done = new CompletableFuture<>();
+            WorldPartition.offer(() -> {
+                try {
+                    done.complete(work.get());
+                } catch (RuntimeException | Error e) {
+                    done.completeExceptionally(e);
+                }
+            });
+            return done.orTimeout(2, TimeUnit.MINUTES).join();
+        }
+
+        @Test
+        void attackRange_shouldBeTheWeapons_whenTheShieldWithARangeComesLast() {
+            final List<Integer> actual = onLoop(() -> {
+                try (StatScenario scenario = new StatScenario("player", WARRIOR, 60, 0)) {
+                    scenario.apply("equip:2");
+                    final int sword = scenario.owner.getPhysicalAttackRange();
+                    scenario.apply("equip:" + BAGUETTE_SHIELD);
+                    return List.of(sword, scenario.owner.getPhysicalAttackRange());
+                }
+            });
+
+            assertThat(actual.get(1)).isEqualTo(actual.get(0));
+        }
+
+        @Test
+        void onTeleported_shouldStartTheRegeneration_whenTheMaximumRoseOnTheLoadingScreen() {
+            final StatScenario scenario = onLoop(() -> new StatScenario("player", WARRIOR, 60, 0));
+            final Player player = scenario.owner;
+            try {
+                final double before = onLoop(() -> {
+                    player.setCurrentHp(player.getMaxHp());
+                    player.setCurrentMp(player.getMaxMp());
+                    player.setCurrentCp(player.getMaxCp());
+                    player.setTeleporting(true);
+                    scenario.apply("skill:121:1");
+                    return player.getCurrentHp();
+                });
+                onLoop(() -> {
+                    player.onTeleported();
+                    return null;
+                });
+
+                await().atMost(Duration.ofSeconds(30))
+                        .untilAsserted(
+                                () -> assertThat(onLoop(player::getCurrentHp)).isGreaterThan(before));
+            } finally {
+                onLoop(() -> {
+                    player.getStatus().stopHpMpRegeneration();
+                    player.decayMe();
+                    scenario.close();
+                    return null;
+                });
+            }
+        }
+
+        @Test
+        void shieldDefence_shouldBeZero_whenTheSigilHasNone() {
+            final int actual = onLoop(() -> {
+                try (StatScenario scenario = new StatScenario("player", WARRIOR, 60, 0)) {
+                    scenario.apply("equip:" + SIGIL);
+                    return scenario.owner.getShldDef();
+                }
+            });
+
+            assertThat(actual).isZero();
+        }
+
+        // #354: the slot's defence was taken for its number.
+        @ParameterizedTest(name = "item {0} in slot {1}")
+        @CsvSource({
+            "358, 6, POWER_DEFENCE",
+            "2380, 11, POWER_DEFENCE",
+            "505, 1, POWER_DEFENCE",
+            "556, 12, POWER_DEFENCE",
+            "845, 9, MAGIC_DEFENCE",
+            "876, 14, MAGIC_DEFENCE",
+            "907, 4, MAGIC_DEFENCE"
+        })
+        void defence_shouldReplaceTheBareSlotOfTheTransformation_whenAnItemIsWorn(int itemId, int slot, Stat stat) {
+            final double[] actual = onLoop(() -> {
+                try (StatScenario scenario = new StatScenario("player", WARRIOR, 60, 0)) {
+                    final Player player = scenario.owner;
+                    scenario.apply("transform:" + TRANSFORM);
+                    final double bare = player.calcStat(stat, 1_000);
+                    final double perPoint = player.calcStat(stat, 1_001) - bare;
+                    scenario.apply("equip:" + itemId);
+                    final Item worn = player.getInventory().getPaperdollItem(slot);
+                    final double given = worn.getTemplate().getModifiers().stream()
+                            .filter(modifier -> modifier.getStat() == stat)
+                            .mapToDouble(ModifierTemplate::getValue)
+                            .sum();
+                    return new double[] {
+                        (player.calcStat(stat, 1_000) - bare) / perPoint,
+                        given - player.getTransformation().getBaseDefBySlot(player, slot)
+                    };
+                }
+            });
+
+            assertThat(actual[0]).isCloseTo(actual[1], within(1e-6));
+        }
+
+        @Test
+        void hp_shouldStayFull_whenTheWornItemsAreTakenOffAndPutOnAtOnce() {
+            final StatScenario scenario = onLoop(() -> new StatScenario("player", WARRIOR, 60, 0));
+            final Player player = scenario.owner;
+            final double full = onLoop(() -> {
+                scenario.apply("equip:" + ENCHANTED_ARMOUR);
+                scenario.apply("enchant:" + Inventory.PAPERDOLL_CHEST + ":10");
+                player.setCurrentHp(player.getMaxHp());
+                return player.getCurrentHp();
+            });
+            onLoop(() -> {
+                player.getInventory().reloadEquippedItems();
+                return null;
+            });
+
+            final double actual = onLoop(() -> {
+                scenario.close();
+                return player.getCurrentHp();
+            });
+
+            assertThat(actual).isEqualTo(full);
+        }
+
+        // Its order number had the percent buffs multiply it.
+        @Test
+        void maxHp_shouldAddAFlatBuffAfterThePercentOnes() {
+            final double[] actual = onLoop(() -> {
+                try (StatScenario scenario = new StatScenario("player", WARRIOR, 60, 0)) {
+                    scenario.apply("skill:121:1");
+                    final double percent = scenario.owner.calcStat(Stat.MAX_HP, 1_000);
+                    scenario.apply("skill:5743:1");
+                    return new double[] {percent, scenario.owner.calcStat(Stat.MAX_HP, 1_000)};
+                }
+            });
+
+            assertThat(actual[1]).isCloseTo(actual[0] + 100, within(1e-6));
+        }
+
+        @Test
+        void applyEnchantStats_shouldCountOnce_whenAClassSwitchAppliesThemAgain() {
+            final double[] actual = onLoop(() -> {
+                try (StatScenario scenario = new StatScenario("player", WARRIOR, 60, 0)) {
+                    final Player player = scenario.owner;
+                    scenario.apply("equip:" + ENCHANT_OPTIONS_SHIRT);
+                    scenario.apply("enchant:" + Inventory.PAPERDOLL_UNDER + ":5");
+                    final Item shirt = player.getInventory().getPaperdollItem(Inventory.PAPERDOLL_UNDER);
+                    shirt.clearEnchantStats();
+                    final String none = scenario.values();
+                    shirt.applyEnchantStats();
+                    final String once = scenario.values();
+                    shirt.applyEnchantStats();
+                    return new double[] {
+                        once.equals(none) ? 1 : 0, scenario.values().equals(once) ? 1 : 0
+                    };
+                }
+            });
+
+            assertThat(actual).containsExactly(0, 1);
+        }
+
+        @Test
+        void maxHp_shouldCountTheSameAugmentationOfTwoItemsTwice() {
+            final List<Double> actual = onLoop(() -> {
+                try (StatScenario scenario = new StatScenario("player", WARRIOR, 60, 0)) {
+                    final Player player = scenario.owner;
+                    final int option = IntStream.range(1, 20_000)
+                            .filter(id -> OptionData.getInstance().getOptions(id) != null)
+                            .filter(id -> {
+                                final Augmentation one = new Augmentation(id);
+                                one.applyBonus(player);
+                                final boolean raises = player.calcStat(Stat.MAX_HP, 1_000) > bare(player);
+                                one.removeBonus(player);
+                                return raises && (player.calcStat(Stat.MAX_HP, 1_000) == bare(player));
+                            })
+                            .findFirst()
+                            .orElseThrow();
+                    final double none = player.calcStat(Stat.MAX_HP, 1_000);
+                    final Augmentation first = new Augmentation(option);
+                    final Augmentation second = new Augmentation(option);
+                    first.applyBonus(player);
+                    final double one = player.calcStat(Stat.MAX_HP, 1_000) - none;
+                    second.applyBonus(player);
+                    final double two = player.calcStat(Stat.MAX_HP, 1_000) - none;
+                    first.removeBonus(player);
+                    return List.of(one, two, player.calcStat(Stat.MAX_HP, 1_000) - none);
+                }
+            });
+
+            assertThat(actual.get(1)).isCloseTo(2 * actual.get(0), within(1e-6));
+            assertThat(actual.get(2)).isCloseTo(actual.get(0), within(1e-6));
+        }
+
+        private static double bare(Player player) {
+            return DerivedStats.maxHp(1_000, BaseStat.CON.calcBonus(player));
+        }
+
+        // #355: the weapon's random damage was rolled twice, once of them against the option.
+        @Test
+        void physicalDamage_shouldRollTheWeaponOnce_andNotAtAllWhenTheOptionIsOff() {
+            final double[] actual = onLoop(() -> {
+                final boolean before = PlayerConfig.RANDOMIZE_AUTO_ATTACK_DAMAGE;
+                try (StatScenario scenario = new StatScenario("player", WARRIOR, 60, 0)) {
+                    scenario.apply("equip:2");
+                    PlayerConfig.RANDOMIZE_AUTO_ATTACK_DAMAGE = false;
+                    final double still = spread(scenario);
+                    PlayerConfig.RANDOMIZE_AUTO_ATTACK_DAMAGE = true;
+                    final double random = scenario.owner.calcStat(Stat.RANDOM_DAMAGE, 0) / 100;
+                    return new double[] {still, spread(scenario), (1 + random) / (1 - random)};
+                } finally {
+                    PlayerConfig.RANDOMIZE_AUTO_ATTACK_DAMAGE = before;
+                }
+            });
+
+            assertThat(actual[0]).isEqualTo(1);
+            assertThat(actual[1]).isGreaterThan(1).isLessThanOrEqualTo(actual[2] + 1e-9);
+        }
+
+        /** The highest damage of many hits over the lowest. */
+        private static double spread(StatScenario scenario) {
+            final DoubleSummaryStatistics damage = IntStream.range(0, 2_000)
+                    .mapToDouble(_ -> Formulas.calcPhysDam(
+                            scenario.owner, scenario.target, null, Formulas.SHIELD_DEFENSE_FAILED, false, false))
+                    .summaryStatistics();
+            return damage.getMax() / damage.getMin();
+        }
+
+        // #400
+        @Test
+        void vitals_shouldFollowTheMaximum_whenADeadPlayerLosesALevel() {
+            final StatScenario scenario = onLoop(() -> new StatScenario("player", WARRIOR, 60, 0));
+            final Player player = scenario.owner;
+            onLoop(() -> {
+                player.setCurrentMp(player.getMaxMp());
+                player.setDead(true);
+                player.getStat().addLevel((byte) -1);
+                return null;
+            });
+
+            final double[] actual = onLoop(() -> {
+                scenario.close();
+                return new double[] {player.getCurrentMp(), player.getMaxMp()};
+            });
+
+            assertThat(actual[0]).isEqualTo(actual[1]);
+        }
+
+        @Test
+        void maximum_shouldChangeNothing_whenItIsRead() {
+            final double[] actual = onLoop(() -> {
+                try (StatScenario scenario = new StatScenario("player", WARRIOR, 60, 0)) {
+                    final Player player = scenario.owner;
+                    final Object buff = new Object();
+                    StatChanges.put(player, buff, List.of(Modifier.always(Stat.MAX_HP, Op.ADD, 500)));
+                    player.setCurrentHp(player.getMaxHp());
+                    final double full = player.getCurrentHp();
+                    StatChanges.remove(player, buff);
+                    player.getMaxHp();
+                    return new double[] {full, player.getCurrentHp()};
+                }
+            });
+
+            assertThat(actual[1]).isEqualTo(actual[0]);
+        }
+
+        @Test
+        void stats_shouldStayAsRecorded_onCreaturesOfTheRealDatapack() throws IOException {
+            final List<String> recorded = Files.readAllLines(Path.of(
+                    getClass().getResource("/stats-golden.txt").getPath().replaceFirst("^/(?=\\w:)", "")));
+            final List<String> actual =
+                    onLoop(() -> recorded.stream().map(StatScenario::replay).toList());
+
+            Files.write(Path.of(System.getProperty("java.io.tmpdir"), "stats-golden.txt"), actual);
+            assertThat(actual).hasSize(500).isEqualTo(recorded);
+        }
+    }
+
+    @Nested
+    @Order(4)
     class Countdown {
         @Test
         void startShutdown_shouldExitWithShutdownCode_whenCountdownEnds() {
@@ -267,7 +582,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
     }
 
     @Nested
-    @Order(4)
+    @Order(5)
     // A separate thread: the stop waits on the shutdown save without taking an interrupt, so only this fails it.
     @Timeout(value = 2, unit = TimeUnit.MINUTES, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
     class Stop {

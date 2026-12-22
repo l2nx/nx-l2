@@ -140,6 +140,7 @@ import app.l2nx.highfive.entity.actor.instance.Guard;
 import app.l2nx.highfive.entity.actor.instance.TamedBeast;
 import app.l2nx.highfive.entity.actor.instance.Trap;
 import app.l2nx.highfive.entity.actor.stat.PlayerStat;
+import app.l2nx.highfive.entity.actor.stat.StatChanges;
 import app.l2nx.highfive.entity.actor.status.PlayerStatus;
 import app.l2nx.highfive.entity.actor.tasks.player.DismountTask;
 import app.l2nx.highfive.entity.actor.tasks.player.FameTask;
@@ -1139,6 +1140,7 @@ public class Player extends Playable {
     public void setInOlympiadMode(boolean inOlympiadMode) {
         WorldPartition.assertOwner();
         this.inOlympiadMode = inOlympiadMode;
+        inventory.refreshStats();
     }
 
     public boolean isOlympiadStart() {
@@ -4544,6 +4546,8 @@ public class Player extends Playable {
         }
 
         this.transformation = transformation;
+        inventory.refreshStats();
+        StatChanges.maximumsChanged(this);
         getEffectList().stopAllToggles();
         transformation.onTransform(this);
         sendSkillList();
@@ -4561,6 +4565,8 @@ public class Player extends Playable {
         setQueuedSkill(null, false, false);
         transformation.onUntransform(this);
         transformation = null;
+        inventory.refreshStats();
+        StatChanges.maximumsChanged(this);
         getEffectList().stopSkillEffects(SkillFinishType.NORMAL, AbnormalType.TRANSFORM);
         sendSkillList();
         sendPacket(new SkillCoolTime(this));
@@ -8550,6 +8556,8 @@ public class Player extends Playable {
         }
 
         setTemplate(pcTemplate);
+        inventory.refreshStats();
+        StatChanges.maximumsChanged(this);
 
         if (EventDispatcher.getInstance().hasListener(EventType.ON_PLAYER_PROFESSION_CHANGE, this)) {
             EventDispatcher.getInstance()
@@ -9062,6 +9070,8 @@ public class Player extends Playable {
     public void onTeleported() {
         WorldPartition.assertOwner();
         super.onTeleported();
+        // A maximum that rose on the loading screen started no regeneration.
+        getStatus().followMaximum();
 
         if (isInAirShip()) {
             getAirShip().sendInfo(this);

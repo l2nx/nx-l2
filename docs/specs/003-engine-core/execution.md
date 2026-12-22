@@ -707,9 +707,8 @@ Hot paths pay owner compares, no allocation: every regeneration reads the festiv
 clan's first flag instead of a copy of its flags; an olympiad hit and a coliseum kill pay a few compares; a Kratei's
 Cube kill builds one ranking map for its packet instead of two copies and a stream. A compare against the current thread
 costs nanoseconds next to the regeneration period of seconds, so this part has no JMH A/B. The skill and stat part
-follows. A stat calculator is an immutable value: adding or removing a function returns a new calculator, the creature
-swaps it in its own array, and the standard npc calculators are shared by every npc safely, so a stat read pays no check
-and no lock (JMH `CreatureBenchmark`, ns/op before and after: `statCalc` 11.7 and 11.6, `statFuncAddRemove` 395.8 and
+follows. The stat calculator of that time was an immutable value, replaced on 2026-12-22 by the single writer `Stats`
+([stats.md](stats.md)); a stat read paid no check and no lock (JMH `CreatureBenchmark`, ns/op before and after: `statCalc` 11.7 and 11.6, `statFuncAddRemove` 395.8 and
 269.4). The buff timers ([effects.md §3](effects.md#3-timer-entries)), the channelized state of a creature and the
 channelizer are single writers (`EffectListBenchmark.addRemove` 5107 and 4696 ns). A skill collects its effect types as
 its effects attach during the load instead of in a lazy cache. The skill use event is a record built per cast for its

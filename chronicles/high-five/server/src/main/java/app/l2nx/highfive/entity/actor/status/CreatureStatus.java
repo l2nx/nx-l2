@@ -27,6 +27,7 @@ import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.stat.StatChanges;
 import app.l2nx.highfive.mechanics.stats.Formulas;
 import app.l2nx.highfive.partition.WorldPartition;
 import it.unimi.dsi.fastutil.objects.ObjectLinkedOpenHashSet;
@@ -212,12 +213,6 @@ public class CreatureStatus {
         final int currentHp = (int) this.currentHp;
         final double maxHp = activeChar.getMaxHp();
 
-        // Crossing 30% HP refreshes UserInfo: Final Frenzy and Final Fortress activate there.
-        final double thirtyPercent = maxHp * 0.3;
-        final boolean updateUserInfo = activeChar.isPlayer()
-                && (((currentHp < thirtyPercent) && (newHp > thirtyPercent))
-                        || ((currentHp > thirtyPercent) && (newHp < thirtyPercent)));
-
         if (activeChar.isDead()) {
             return false;
         }
@@ -242,8 +237,8 @@ public class CreatureStatus {
             activeChar.broadcastStatusUpdate();
         }
 
-        if (updateUserInfo) {
-            activeChar.asPlayer().updateUserInfo();
+        if (hpWasChanged) {
+            StatChanges.hpChanged(activeChar);
         }
 
         return hpWasChanged;
@@ -293,6 +288,26 @@ public class CreatureStatus {
         }
 
         return mpWasChanged;
+    }
+
+    /**
+     * After a maximum changed, for a dead creature too: dying costs a level. Starts the regeneration if one rose, but not
+     * for a creature out of the world: the timer would keep it in memory.
+     */
+    public void followMaximum() {
+        WorldPartition.assertOwner();
+        if (activeChar.isDead() || !activeChar.isSpawned()) {
+            currentHp = Math.min(currentHp, activeChar.getMaxHp());
+            currentMp = Math.min(currentMp, activeChar.getMaxMp());
+            return;
+        }
+
+        if (currentHp != activeChar.getMaxHp()) {
+            setCurrentHp(currentHp);
+        }
+        if (currentMp != activeChar.getMaxMp()) {
+            setCurrentMp(currentMp);
+        }
     }
 
     protected void doRegeneration() {

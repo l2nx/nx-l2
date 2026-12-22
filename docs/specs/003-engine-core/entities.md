@@ -284,9 +284,9 @@ Today the same path is `Creature.onHitTimer` â†’ `reduceCurrentHp` (9 classes) â
 `calculateRewards`. In B it is three systems read top to bottom; a test needs two entities with vitals and stats. In C the
 steps are as clear, but the order lives in the schedule of systems, and every read may miss.
 
-**A buff changes stats.** B: `effects.add(target, buff)` puts the buff into `Effects` and its functions into `Stats`; the setter
-marks the stats as changed, and the client view is built in the replication phase. Today `Creature.removeStatsOwner` also repairs the HP
-of summons and links NPCs back to a shared table, because it asks what it is. C is the same with lookups by id.
+**A buff changes stats.** B: `effects.add(target, buff)` puts the buff into `Effects` and its modifiers into `Stats`; the setter
+marks the stats as changed, and the client view is built in the replication phase. The stats have worked so since 2026-12-22
+([stats.md](stats.md)). C is the same with lookups by id.
 
 **A door in a siege.** B: `Door` has `Vitals` and implements `Damageable`, so it can be hit and cannot cast, move or be
 buffed: such code does not compile. "Only siege weapons hurt a wall" is one rule of the siege slice in `rules.reduce`. Today it is a creature

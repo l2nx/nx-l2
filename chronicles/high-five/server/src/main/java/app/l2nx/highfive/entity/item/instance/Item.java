@@ -49,6 +49,7 @@ import app.l2nx.highfive.entity.WorldRegion;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
+import app.l2nx.highfive.entity.actor.stat.StatChanges;
 import app.l2nx.highfive.entity.item.Armor;
 import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.entity.item.ItemTemplate;
@@ -77,7 +78,6 @@ import app.l2nx.highfive.mechanics.options.EnchantOptions;
 import app.l2nx.highfive.mechanics.options.Options;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
-import app.l2nx.highfive.mechanics.stats.functions.AbstractFunction;
 import app.l2nx.highfive.mechanics.variables.ItemVariables;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.DropItem;
@@ -822,6 +822,10 @@ public class Item extends WorldObject {
         clearEnchantStats();
         enchantLevel = newLevel;
         applyEnchantStats();
+        final Player wearer = isEquipped() ? asPlayer() : null;
+        if (wearer != null) {
+            wearer.getInventory().refreshStats();
+        }
     }
 
     public boolean isAugmented() {
@@ -1068,11 +1072,6 @@ public class Item extends WorldObject {
 
         consumingMana = true;
         ItemManaTaskManager.getInstance().add(this);
-    }
-
-    public List<AbstractFunction> getStatFuncs(Creature creature) {
-        WorldPartition.assertOwner();
-        return template.getStatFuncs(this, creature);
     }
 
     /**
@@ -1679,6 +1678,10 @@ public class Item extends WorldObject {
 
     public void clearEnchantStats() {
         WorldPartition.assertOwner();
+        if (enchantOptions.isEmpty()) {
+            return;
+        }
+
         final Player player = asPlayer();
         if (player == null) {
             enchantOptions.clear();
@@ -1691,6 +1694,7 @@ public class Item extends WorldObject {
             }
         }
 
+        StatChanges.remove(player, enchantOptions);
         enchantOptions.clear();
     }
 
@@ -1701,6 +1705,8 @@ public class Item extends WorldObject {
             return;
         }
 
+        // A class switch applies them again without clearing.
+        enchantOptions.clear();
         for (int id : getEnchantOptions()) {
             final Options options = OptionData.getInstance().getOptions(id);
             if (options != null) {
@@ -1710,6 +1716,8 @@ public class Item extends WorldObject {
                 log.info("Item applyEnchantStats could not find option {} {} {}", id, this, player);
             }
         }
+
+        StatChanges.put(player, enchantOptions, Options.modifiers(enchantOptions, player));
     }
 
     @Override

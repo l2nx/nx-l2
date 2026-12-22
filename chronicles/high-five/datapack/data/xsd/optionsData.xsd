@@ -11,7 +11,6 @@
 									<xs:sequence maxOccurs="unbounded" minOccurs="1">
 										<xs:element name="add" maxOccurs="unbounded" minOccurs="0">
 											<xs:complexType>
-												<xs:attribute name="order" type="xs:byte" use="optional" />
 												<xs:attribute name="stat" use="required">
 													<xs:simpleType>
 														<xs:restriction base="xs:token">
@@ -52,7 +51,6 @@
 										</xs:element>
 										<xs:element name="mul" maxOccurs="unbounded" minOccurs="0">
 											<xs:complexType>
-												<xs:attribute name="order" type="xs:byte" use="optional" />
 												<xs:attribute name="stat" use="required">
 													<xs:simpleType>
 														<xs:restriction base="xs:token">

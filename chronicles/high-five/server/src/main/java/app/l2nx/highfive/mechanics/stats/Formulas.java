@@ -66,23 +66,6 @@ import app.l2nx.highfive.mechanics.siege.Siege;
 import app.l2nx.highfive.mechanics.siege.SiegeClan;
 import app.l2nx.highfive.mechanics.skill.BuffInfo;
 import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.mechanics.stats.functions.formulas.FuncArmorSet;
-import app.l2nx.highfive.mechanics.stats.functions.formulas.FuncAtkAccuracy;
-import app.l2nx.highfive.mechanics.stats.functions.formulas.FuncAtkCritical;
-import app.l2nx.highfive.mechanics.stats.functions.formulas.FuncAtkEvasion;
-import app.l2nx.highfive.mechanics.stats.functions.formulas.FuncGatesMDefMod;
-import app.l2nx.highfive.mechanics.stats.functions.formulas.FuncGatesPDefMod;
-import app.l2nx.highfive.mechanics.stats.functions.formulas.FuncMAtkCritical;
-import app.l2nx.highfive.mechanics.stats.functions.formulas.FuncMAtkMod;
-import app.l2nx.highfive.mechanics.stats.functions.formulas.FuncMAtkSpeed;
-import app.l2nx.highfive.mechanics.stats.functions.formulas.FuncMDefMod;
-import app.l2nx.highfive.mechanics.stats.functions.formulas.FuncMaxCpMul;
-import app.l2nx.highfive.mechanics.stats.functions.formulas.FuncMaxHpMul;
-import app.l2nx.highfive.mechanics.stats.functions.formulas.FuncMaxMpMul;
-import app.l2nx.highfive.mechanics.stats.functions.formulas.FuncMoveSpeed;
-import app.l2nx.highfive.mechanics.stats.functions.formulas.FuncPAtkMod;
-import app.l2nx.highfive.mechanics.stats.functions.formulas.FuncPAtkSpeed;
-import app.l2nx.highfive.mechanics.stats.functions.formulas.FuncPDefMod;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.util.LocationUtil;
@@ -105,95 +88,6 @@ public class Formulas {
     /** 3 s for creatures, 5 min for doors. */
     public static int getRegeneratePeriod(Creature creature) {
         return creature.isDoor() ? HP_REGENERATE_PERIOD * 100 : HP_REGENERATE_PERIOD;
-    }
-
-    public static Calculator[] getStdNPCCalculators() {
-        final Calculator[] std = new Calculator[Stat.NUM_STATS];
-
-        std[Stat.MAX_HP.ordinal()] = Calculator.of(FuncMaxHpMul.getInstance());
-
-        std[Stat.MAX_MP.ordinal()] = Calculator.of(FuncMaxMpMul.getInstance());
-
-        std[Stat.POWER_ATTACK.ordinal()] = Calculator.of(FuncPAtkMod.getInstance());
-
-        std[Stat.MAGIC_ATTACK.ordinal()] = Calculator.of(FuncMAtkMod.getInstance());
-
-        std[Stat.POWER_DEFENCE.ordinal()] = Calculator.of(FuncPDefMod.getInstance());
-
-        std[Stat.MAGIC_DEFENCE.ordinal()] = Calculator.of(FuncMDefMod.getInstance());
-
-        std[Stat.CRITICAL_RATE.ordinal()] = Calculator.of(FuncAtkCritical.getInstance());
-
-        std[Stat.MCRITICAL_RATE.ordinal()] = Calculator.of(FuncMAtkCritical.getInstance());
-
-        std[Stat.ACCURACY_COMBAT.ordinal()] = Calculator.of(FuncAtkAccuracy.getInstance());
-
-        std[Stat.EVASION_RATE.ordinal()] = Calculator.of(FuncAtkEvasion.getInstance());
-
-        std[Stat.POWER_ATTACK_SPEED.ordinal()] = Calculator.of(FuncPAtkSpeed.getInstance());
-
-        // NPC casting and movement speeds are used as defined, unless the WIT and DEX bonuses are enabled for them.
-        if (!NpcConfig.NPC_SPEEDS_WITHOUT_STAT_BONUS) {
-            std[Stat.MAGIC_ATTACK_SPEED.ordinal()] = Calculator.of(FuncMAtkSpeed.getInstance());
-
-            std[Stat.MOVE_SPEED.ordinal()] = Calculator.of(FuncMoveSpeed.getInstance());
-        }
-
-        return std;
-    }
-
-    public static Calculator[] getStdDoorCalculators() {
-        final Calculator[] std = new Calculator[Stat.NUM_STATS];
-
-        std[Stat.ACCURACY_COMBAT.ordinal()] = Calculator.of(FuncAtkAccuracy.getInstance());
-
-        std[Stat.EVASION_RATE.ordinal()] = Calculator.of(FuncAtkEvasion.getInstance());
-
-        std[Stat.POWER_DEFENCE.ordinal()] = Calculator.of(FuncGatesPDefMod.getInstance());
-
-        std[Stat.MAGIC_DEFENCE.ordinal()] = Calculator.of(FuncGatesMDefMod.getInstance());
-
-        return std;
-    }
-
-    public static void addFuncsToNewCharacter(Creature creature) {
-        if (creature.isPlayer()) {
-            creature.addStatFunc(FuncMaxHpMul.getInstance());
-            creature.addStatFunc(FuncMaxCpMul.getInstance());
-            creature.addStatFunc(FuncMaxMpMul.getInstance());
-            creature.addStatFunc(FuncPAtkMod.getInstance());
-            creature.addStatFunc(FuncMAtkMod.getInstance());
-            creature.addStatFunc(FuncPDefMod.getInstance());
-            creature.addStatFunc(FuncMDefMod.getInstance());
-            creature.addStatFunc(FuncAtkCritical.getInstance());
-            creature.addStatFunc(FuncMAtkCritical.getInstance());
-            creature.addStatFunc(FuncAtkAccuracy.getInstance());
-            creature.addStatFunc(FuncAtkEvasion.getInstance());
-            creature.addStatFunc(FuncPAtkSpeed.getInstance());
-            creature.addStatFunc(FuncMAtkSpeed.getInstance());
-            creature.addStatFunc(FuncMoveSpeed.getInstance());
-
-            creature.addStatFunc(FuncArmorSet.getInstance(Stat.STAT_STR));
-            creature.addStatFunc(FuncArmorSet.getInstance(Stat.STAT_DEX));
-            creature.addStatFunc(FuncArmorSet.getInstance(Stat.STAT_INT));
-            creature.addStatFunc(FuncArmorSet.getInstance(Stat.STAT_MEN));
-            creature.addStatFunc(FuncArmorSet.getInstance(Stat.STAT_CON));
-            creature.addStatFunc(FuncArmorSet.getInstance(Stat.STAT_WIT));
-        } else if (creature.isSummon()) {
-            creature.addStatFunc(FuncMaxHpMul.getInstance());
-            creature.addStatFunc(FuncMaxMpMul.getInstance());
-            creature.addStatFunc(FuncPAtkMod.getInstance());
-            creature.addStatFunc(FuncMAtkMod.getInstance());
-            creature.addStatFunc(FuncPDefMod.getInstance());
-            creature.addStatFunc(FuncMDefMod.getInstance());
-            creature.addStatFunc(FuncAtkCritical.getInstance());
-            creature.addStatFunc(FuncMAtkCritical.getInstance());
-            creature.addStatFunc(FuncAtkAccuracy.getInstance());
-            creature.addStatFunc(FuncAtkEvasion.getInstance());
-            creature.addStatFunc(FuncMoveSpeed.getInstance());
-            creature.addStatFunc(FuncPAtkSpeed.getInstance());
-            creature.addStatFunc(FuncMAtkSpeed.getInstance());
-        }
     }
 
     public static double calcHpRegen(Creature creature) {
@@ -666,7 +560,6 @@ public class Formulas {
             damage *= attacker.getRandomDamageMultiplier();
         }
 
-        damage *= attacker.getRandomDamageMultiplier();
         if ((shld > 0) && PlayerConfig.ALT_GAME_SHIELD_BLOCKS) {
             damage -= target.getShldDef();
             if (damage < 0) {

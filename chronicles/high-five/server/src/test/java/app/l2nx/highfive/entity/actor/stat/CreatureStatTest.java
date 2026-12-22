@@ -14,13 +14,15 @@ import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.managers.IdManager;
+import app.l2nx.highfive.mechanics.stats.Modifier;
+import app.l2nx.highfive.mechanics.stats.Modifier.Op;
 import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.mechanics.stats.TraitType;
-import app.l2nx.highfive.mechanics.stats.functions.FuncAdd;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.util.StatSet;
 import java.time.Clock;
 import java.time.Duration;
+import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
@@ -76,10 +78,10 @@ class CreatureStatTest {
         }
 
         @Test
-        void calcStat_shouldApplyTheStatFunctions_whenCalledOnTheLoop() {
+        void calcStat_shouldApplyTheModifiers_whenCalledOnTheLoop() {
             final double actual = WorldLoopExtension.callInPass(() -> {
                 final Creature creature = creature();
-                creature.addStatFunc(new FuncAdd(Stat.BONUS_EXP, 0x40, new Object(), 10, null));
+                StatChanges.put(creature, new Object(), List.of(Modifier.always(Stat.BONUS_EXP, Op.ADD, 10)));
                 return creature.calcStat(Stat.BONUS_EXP, 5);
             });
 

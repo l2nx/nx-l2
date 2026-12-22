@@ -36,8 +36,6 @@ import app.l2nx.highfive.mechanics.events.listeners.FunctionEventListener;
 import app.l2nx.highfive.mechanics.events.returns.TerminateReturn;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.SkillOperateType;
-import app.l2nx.highfive.mechanics.stats.Stat;
-import app.l2nx.highfive.mechanics.stats.functions.FuncAdd;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.replication.Replication;
@@ -674,28 +672,5 @@ class CreatureTest {
         WorldLoopExtension.runInPass(() -> creature.set(new TestAttackable()));
         assertThat(creature.get()).as("attackable built on the loop").isNotNull();
         return creature.get();
-    }
-
-    @Nested
-    class ReplaceStatFuncs {
-        @Test
-        void replaceStatFuncs_shouldShowOnlyTheResult() {
-            final Object source = new Object();
-            final List<Double> shown = new ArrayList<>();
-
-            WorldLoopExtension.runInPass(() -> {
-                final Creature creature = new TestAttackable() {
-                    @Override
-                    protected void broadcastModifiedStats(List<Stat> stats) {
-                        shown.add(calcStat(Stat.STAT_STR, 40));
-                    }
-                };
-                creature.replaceStatFuncs(source, List.of(new FuncAdd(Stat.STAT_STR, 1, source, 3, null)));
-                creature.replaceStatFuncs(source, List.of(new FuncAdd(Stat.STAT_STR, 1, source, 5, null)));
-                creature.replaceStatFuncs(source, List.of());
-            });
-
-            assertThat(shown).containsExactly(43.0, 45.0, 40.0);
-        }
     }
 }

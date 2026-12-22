@@ -27,13 +27,12 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.handler.EffectHandler;
 import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.mechanics.stats.functions.AbstractFunction;
-import app.l2nx.highfive.mechanics.stats.functions.FuncTemplate;
+import app.l2nx.highfive.mechanics.stats.Modifier;
+import app.l2nx.highfive.mechanics.stats.ModifierTemplate;
 import app.l2nx.highfive.util.StatSet;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.InvocationTargetException;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
@@ -48,7 +47,7 @@ public abstract class AbstractEffect {
     private final Condition attachCond;
 
     @Getter
-    private List<FuncTemplate> funcTemplates;
+    private final List<ModifierTemplate> modifiers = new ArrayList<>(0);
 
     @Getter
     private final String name;
@@ -117,16 +116,12 @@ public abstract class AbstractEffect {
         return (attachCond == null) || attachCond.test(caster, target, skill);
     }
 
-    /**
-     * Attaches a function template.
-     * @param f the function
-     */
-    public void attach(FuncTemplate f) {
-        if (funcTemplates == null) {
-            funcTemplates = new ArrayList<>(1);
-        }
+    public void addModifier(ModifierTemplate modifier) {
+        modifiers.add(modifier);
+    }
 
-        funcTemplates.add(f);
+    public List<Modifier> modifiers(Creature caster, Creature target, Skill skill) {
+        return ModifierTemplate.bind(modifiers, target, caster, target, skill);
     }
 
     public double getTicksMultiplier() {
@@ -188,29 +183,6 @@ public abstract class AbstractEffect {
      * @param skill
      */
     public void onExit(Creature effector, Creature effected, Skill skill) {}
-
-    /**
-     * Get this effect's stats functions.
-     * @param caster the caster
-     * @param target the target
-     * @param skill the skill
-     * @return a list of stat functions.
-     */
-    public List<AbstractFunction> getStatFuncs(Creature caster, Creature target, Skill skill) {
-        if (funcTemplates == null) {
-            return Collections.<AbstractFunction>emptyList();
-        }
-
-        final List<AbstractFunction> functions = new ArrayList<>(funcTemplates.size());
-        for (FuncTemplate functionTemplate : funcTemplates) {
-            final AbstractFunction function = functionTemplate.getFunc(caster, target, skill, this);
-            if (function != null) {
-                functions.add(function);
-            }
-        }
-
-        return functions;
-    }
 
     /**
      * Get the effect flags.

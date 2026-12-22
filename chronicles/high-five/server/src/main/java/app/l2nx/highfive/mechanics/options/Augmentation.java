@@ -21,6 +21,7 @@ package app.l2nx.highfive.mechanics.options;
 
 import app.l2nx.highfive.data.xml.OptionData;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.stat.StatChanges;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.Getter;
@@ -70,6 +71,7 @@ public class Augmentation {
             for (Options op : options) {
                 op.apply(player);
             }
+            StatChanges.put(player, this, Options.modifiers(options, player));
 
             active = true;
         }
@@ -83,6 +85,7 @@ public class Augmentation {
             for (Options op : options) {
                 op.remove(player);
             }
+            StatChanges.remove(player, this);
 
             active = false;
         }

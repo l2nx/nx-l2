@@ -13,20 +13,23 @@ import app.l2nx.engine.core.loop.LoopBinding;
 import app.l2nx.engine.core.partition.PartitionRuntime;
 import app.l2nx.highfive.clock.FixedClockBinding;
 import app.l2nx.highfive.entity.actor.Attackable;
+import app.l2nx.highfive.entity.actor.stat.StatChanges;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.SkillOperateType;
+import app.l2nx.highfive.mechanics.stats.Modifier;
+import app.l2nx.highfive.mechanics.stats.Modifier.Op;
 import app.l2nx.highfive.mechanics.stats.Stat;
-import app.l2nx.highfive.mechanics.stats.functions.FuncAdd;
 import app.l2nx.highfive.util.StatSet;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.List;
 import java.util.Map;
 import java.util.SplittableRandom;
 import java.util.concurrent.TimeUnit;
@@ -59,8 +62,8 @@ public class CreatureBenchmark {
     private Attackable creature;
     private Skill[] skills;
     private Skill reuseSkill;
-    private FuncAdd func;
-    private Object funcOwner;
+    private final Object source = new Object();
+    private final List<Modifier> modifiers = List.of(Modifier.always(Stat.POWER_ATTACK, Op.ADD, 10));
     private int skillCursor;
 
     // JMH runs a thread-scoped setup on the benchmark thread, which so owns the world loop.
@@ -89,9 +92,6 @@ public class CreatureBenchmark {
             creature.addSkill(skills[i]);
         }
         reuseSkill = skills[0];
-
-        funcOwner = new Object();
-        func = new FuncAdd(Stat.POWER_ATTACK, 0x40, funcOwner, 10, null);
     }
 
     @TearDown
@@ -109,9 +109,9 @@ public class CreatureBenchmark {
     }
 
     @Benchmark
-    public void statFuncAddRemove() {
-        creature.addStatFunc(func);
-        creature.removeStatsOwner(funcOwner);
+    public void statsPutRemove() {
+        StatChanges.put(creature, source, modifiers);
+        StatChanges.remove(creature, source);
     }
 
     @Benchmark

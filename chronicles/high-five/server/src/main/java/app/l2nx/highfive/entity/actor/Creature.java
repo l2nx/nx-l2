@@ -63,6 +63,8 @@ import app.l2nx.highfive.entity.actor.instance.GrandBoss;
 import app.l2nx.highfive.entity.actor.instance.QuestGuard;
 import app.l2nx.highfive.entity.actor.instance.RaidBoss;
 import app.l2nx.highfive.entity.actor.stat.CreatureStat;
+import app.l2nx.highfive.entity.actor.stat.StatChanges;
+import app.l2nx.highfive.entity.actor.stat.StatValues;
 import app.l2nx.highfive.entity.actor.status.CreatureStatus;
 import app.l2nx.highfive.entity.actor.tasks.creature.HitTask;
 import app.l2nx.highfive.entity.actor.tasks.creature.MagicUseTask;
@@ -125,10 +127,9 @@ import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.mechanics.skill.holders.SkillUseHolder;
 import app.l2nx.highfive.mechanics.skill.targets.TargetType;
 import app.l2nx.highfive.mechanics.stats.BaseStat;
-import app.l2nx.highfive.mechanics.stats.Calculator;
 import app.l2nx.highfive.mechanics.stats.Formulas;
 import app.l2nx.highfive.mechanics.stats.Stat;
-import app.l2nx.highfive.mechanics.stats.functions.AbstractFunction;
+import app.l2nx.highfive.mechanics.stats.Stats;
 import app.l2nx.highfive.movement.Movement;
 import app.l2nx.highfive.movement.Route;
 import app.l2nx.highfive.movement.Routes;
@@ -237,7 +238,8 @@ public abstract class Creature extends WorldObject {
 
     private int karma = 0;
 
-    private Calculator[] calculators;
+    // Loaded skills add to it from the constructor on.
+    private final Stats stats = new Stats();
 
     private final Int2ObjectOpenHashMap<Skill> skills = new Int2ObjectOpenHashMap<>();
 
@@ -291,9 +293,6 @@ public abstract class Creature extends WorldObject {
 
     private int castInterruptTime;
 
-    private static final Calculator[] NPC_STD_CALCULATOR = Formulas.getStdNPCCalculators();
-    private static final Stat[] STATS = Stat.values();
-
     private CreatureAI ai = null;
 
     protected ScheduledFuture<?> skillCast;
@@ -324,24 +323,11 @@ public abstract class Creature extends WorldObject {
         initCharStatus();
 
         this.template = template;
-        if (isDoor()) {
-            calculators = Formulas.getStdDoorCalculators();
-        } else if (isNpc()) {
-            calculators = NPC_STD_CALCULATOR;
-
+        if (isNpc() || isSummon()) {
             // Own copy: spell effects mutate the skill map, which must not leak to other NPCs of the same type.
             for (Skill skill : template.getSkills().values()) {
                 addSkill(skill);
             }
-        } else {
-            calculators = new Calculator[Stat.NUM_STATS];
-            if (isSummon()) {
-                for (Skill skill : template.getSkills().values()) {
-                    addSkill(skill);
-                }
-            }
-
-            Formulas.addFuncsToNewCharacter(this);
         }
 
         setInvul(true);
@@ -923,6 +909,33 @@ public abstract class Creature extends WorldObject {
         }
 
         return false;
+    }
+
+    /** Called once a pass by {@link StatChanges}. */
+    public void broadcastModifiedStats(Set<Stat> stats) {
+        WorldPartition.assertOwner();
+        if (isSummon()) {
+            final Summon summon = asSummon();
+            if (summon.getOwner() != null) {
+                summon.updateAndBroadcastStatus();
+            }
+        } else {
+            if (stats.contains(Stat.MOVE_SPEED)) {
+                Replication.markChanged(this, StateChange.APPEARANCE);
+            } else if (stats.contains(Stat.POWER_ATTACK_SPEED) || stats.contains(Stat.MAGIC_ATTACK_SPEED)) {
+                Replication.markChanged(this, StateChange.SPEED);
+            }
+
+            if (isPlayer()) {
+                final Player player = asPlayer();
+                player.updateUserInfo();
+
+                final Summon summon = player.getSummon();
+                if ((summon != null) && isAffected(EffectFlag.SERVITOR_SHARE)) {
+                    summon.broadcastStatusUpdate();
+                }
+            }
+        }
     }
 
     public void broadcastStatusUpdate() {
@@ -2808,134 +2821,6 @@ public abstract class Creature extends WorldObject {
         public int lastBroadcastTime;
     }
 
-    /** NPCs without skills share NPC_STD_CALCULATOR, so it is copied before the first modification. */
-    public void addStatFunc(AbstractFunction function) {
-        WorldPartition.assertOwner();
-        if (function == null) {
-            return;
-        }
-
-        final int stat = function.getStat().ordinal();
-        final Calculator calc = calculators[stat];
-        ownCalculators()[stat] = calc == null ? Calculator.of(function) : calc.with(function);
-    }
-
-    public void addStatFuncs(List<AbstractFunction> functions) {
-        WorldPartition.assertOwner();
-        final List<Stat> modifiedStats = new ArrayList<>();
-        for (AbstractFunction f : functions) {
-            modifiedStats.add(f.getStat());
-            addStatFunc(f);
-        }
-
-        broadcastModifiedStats(modifiedStats);
-    }
-
-    /**
-     * Gives the owner these functions instead of those it had. The client and the limits of HP, MP and CP see only the
-     * result: a packet sent between a removal and an addition would cut the current values to the lower maximums.
-     */
-    public void replaceStatFuncs(Object owner, List<AbstractFunction> functions) {
-        WorldPartition.assertOwner();
-        final List<Stat> modifiedStats = dropStatFuncs(owner);
-        for (AbstractFunction function : functions) {
-            addStatFunc(function);
-            modifiedStats.add(function.getStat());
-        }
-
-        broadcastModifiedStats(modifiedStats);
-    }
-
-    private List<Stat> dropStatFuncs(Object owner) {
-        final List<Stat> modifiedStats = new ArrayList<>();
-        for (int i = 0; i < Stat.NUM_STATS; i++) {
-            final Calculator calc = calculators[i];
-            if (calc == null) {
-                continue;
-            }
-
-            final Calculator kept = calc.withoutOwner(owner);
-            if (kept == calc) {
-                continue;
-            }
-
-            ownCalculators()[i] = kept.size() == 0 ? null : kept;
-            modifiedStats.add(STATS[i]);
-        }
-        return modifiedStats;
-    }
-
-    /** Re-links an NPC to the shared NPC_STD_CALCULATOR once its calculators match it again. */
-    public void removeStatsOwner(Object owner) {
-        WorldPartition.assertOwner();
-        final List<Stat> modifiedStats = dropStatFuncs(owner);
-        if (isNpc()) {
-            int i = 0;
-            for (; i < Stat.NUM_STATS; i++) {
-                if (!Calculator.equalsCals(calculators[i], NPC_STD_CALCULATOR[i])) {
-                    break;
-                }
-            }
-
-            if (i >= Stat.NUM_STATS) {
-                calculators = NPC_STD_CALCULATOR;
-            }
-        }
-
-        if (isSummon()) {
-            if (getCurrentHp() > getMaxHp()) {
-                setCurrentHp(getMaxHp());
-            }
-
-            if (getCurrentMp() > getMaxMp()) {
-                setCurrentMp(getMaxMp());
-            }
-        }
-
-        broadcastModifiedStats(modifiedStats);
-    }
-
-    private Calculator[] ownCalculators() {
-        if (calculators == NPC_STD_CALCULATOR) {
-            calculators = NPC_STD_CALCULATOR.clone();
-        }
-
-        return calculators;
-    }
-
-    protected void broadcastModifiedStats(List<Stat> stats) {
-        if (!isSpawned()) {
-            return;
-        }
-
-        if ((stats == null) || stats.isEmpty()) {
-            return;
-        }
-
-        if (isSummon()) {
-            final Summon summon = asSummon();
-            if (summon.getOwner() != null) {
-                summon.updateAndBroadcastStatus();
-            }
-        } else {
-            if (stats.contains(Stat.MOVE_SPEED)) {
-                Replication.markChanged(this, StateChange.APPEARANCE);
-            } else if (stats.contains(Stat.POWER_ATTACK_SPEED) || stats.contains(Stat.MAGIC_ATTACK_SPEED)) {
-                Replication.markChanged(this, StateChange.SPEED);
-            }
-
-            if (isPlayer()) {
-                final Player player = asPlayer();
-                player.updateUserInfo();
-
-                final Summon summon = player.getSummon();
-                if ((summon != null) && isAffected(EffectFlag.SERVITOR_SHARE)) {
-                    summon.broadcastStatusUpdate();
-                }
-            }
-        }
-    }
-
     /** Destination X while moving, current X otherwise. */
     public int getXdestination() {
         WorldPartition.assertOwner();
@@ -4007,14 +3892,12 @@ public abstract class Creature extends WorldObject {
             oldSkill = skills.put(newSkill.getId(), newSkill);
 
             if (oldSkill != null) {
-                removeStatsOwner(oldSkill);
 
                 if (oldSkill.isPassive()) {
                     stopSkillEffects(SkillFinishType.NORMAL, oldSkill.getId());
                 }
             }
 
-            addStatFuncs(newSkill.getStatFuncs(null, this));
             if (newSkill.isPassive()) {
                 newSkill.applyEffects(this, this, false, true, false, 0);
             }
@@ -4049,7 +3932,6 @@ public abstract class Creature extends WorldObject {
             }
 
             if (cancelEffect || oldSkill.isToggle() || oldSkill.isPassive()) {
-                removeStatsOwner(oldSkill);
                 stopSkillEffects(SkillFinishType.REMOVED, oldSkill.getId());
             }
         }
@@ -4705,53 +4587,12 @@ public abstract class Creature extends WorldObject {
 
     public double calcStat(Stat stat, double init, Creature target, Skill skill) {
         WorldPartition.assertOwner();
-        double value = init;
-        if (stat == null) {
-            return value;
-        }
+        return stat == null ? init : StatValues.of(this, stat, init, target);
+    }
 
-        final Calculator calc = calculators[stat.ordinal()];
-
-        if ((calc == null) || (calc.size() == 0)) {
-            return value;
-        }
-
-        final Transform transform = getTransformation();
-        if (transform != null) {
-            final double val = transform.getStat(asPlayer(), stat);
-            if (val > 0) {
-                value = val;
-            }
-        }
-
-        value = calc.calc(this, target, skill, value);
-
-        // avoid some troubles with negative stats (some stats should never be negative)
-        if (value <= 0) {
-            switch (stat) {
-                case MAX_HP:
-                case MAX_MP:
-                case MAX_CP:
-                case MAGIC_DEFENCE:
-                case POWER_DEFENCE:
-                case POWER_ATTACK:
-                case MAGIC_ATTACK:
-                case POWER_ATTACK_SPEED:
-                case MAGIC_ATTACK_SPEED:
-                case SHIELD_DEFENCE:
-                case STAT_CON:
-                case STAT_DEX:
-                case STAT_INT:
-                case STAT_MEN:
-                case STAT_STR:
-                case STAT_WIT: {
-                    value = 1.0;
-                    break;
-                }
-            }
-        }
-
-        return value;
+    public Stats getStats() {
+        WorldPartition.assertOwner();
+        return stats;
     }
 
     public int getAccuracy() {

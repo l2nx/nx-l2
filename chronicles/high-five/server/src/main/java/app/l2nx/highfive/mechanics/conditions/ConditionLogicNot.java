@@ -41,6 +41,10 @@ public class ConditionLogicNot extends Condition {
         }
     }
 
+    Condition negated() {
+        return condition;
+    }
+
     @Override
     void setListener(ConditionListener listener) {
         if (listener != null) {

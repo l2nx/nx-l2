@@ -8,14 +8,15 @@ import app.l2nx.highfive.data.xml.HennaData;
 import app.l2nx.highfive.entity.PlayerLifecycle;
 import app.l2nx.highfive.entity.SavedRows;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.stat.StatChanges;
 import app.l2nx.highfive.entity.item.Henna;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.henna.model.DrawnHennas;
 import app.l2nx.highfive.henna.repository.HennaTable;
 import app.l2nx.highfive.henna.view.HennasShown;
+import app.l2nx.highfive.mechanics.stats.Modifier;
+import app.l2nx.highfive.mechanics.stats.Modifier.Op;
 import app.l2nx.highfive.mechanics.stats.Stat;
-import app.l2nx.highfive.mechanics.stats.functions.AbstractFunction;
-import app.l2nx.highfive.mechanics.stats.functions.FuncAdd;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.MessageParam;
 import app.l2nx.highfive.message.view.MessageShown;
@@ -148,7 +149,6 @@ public class Hennas implements PlayerLifecycle {
         final List<Henna> forbidden = drawnOn(player).stream()
                 .filter(henna -> !henna.isAllowedClass(player.getPlayerClass()))
                 .toList();
-        // All at once: between two of them the maximum of HP could be lower than before and after.
         forbidden.forEach(henna -> free(player, henna));
         changed(player);
         forbidden.forEach(henna -> giveBack(player, henna));
@@ -175,20 +175,20 @@ public class Hennas implements PlayerLifecycle {
 
     // On a failure the player is left without a bonus, not with that of another class.
     private void renewBonuses(Player player) {
-        List<AbstractFunction> bonuses = List.of();
+        List<Modifier> bonuses = List.of();
         try {
             bonuses = bonusesOf(player);
         } finally {
-            player.replaceStatFuncs(this, bonuses);
+            StatChanges.put(player, this, bonuses);
         }
     }
 
-    private List<AbstractFunction> bonusesOf(Player player) {
-        final List<AbstractFunction> bonuses = new ArrayList<>();
+    private List<Modifier> bonusesOf(Player player) {
+        final List<Modifier> bonuses = new ArrayList<>();
         BONUSES.forEach((stat, bonusOf) -> {
             final int bonus = bonus(player, bonusOf);
             if (bonus != 0) {
-                bonuses.add(new FuncAdd(stat, 1, this, bonus, null));
+                bonuses.add(Modifier.always(stat, Op.BASE, bonus));
             }
         });
         return bonuses;

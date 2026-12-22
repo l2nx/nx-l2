@@ -35,6 +35,7 @@ import app.l2nx.highfive.entity.ScratchBuffers.Snapshot;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.stat.StatChanges;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.enums.BodyPart;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
@@ -188,12 +189,12 @@ public abstract class Inventory extends ItemContainer {
 
         @Override
         public void notifyUnequiped(int slot, Item item, Inventory inventory) {
-            inventory.getOwner().removeStatsOwner(item);
+            inventory.refreshStats();
         }
 
         @Override
         public void notifyEquiped(int slot, Item item, Inventory inventory) {
-            inventory.getOwner().addStatFuncs(item.getStatFuncs(inventory.getOwner()));
+            inventory.refreshStats();
         }
     }
 
@@ -743,6 +744,13 @@ public abstract class Inventory extends ItemContainer {
         WorldPartition.assertOwner();
         final Item item = paperdoll[slot];
         return (item != null) ? item.getObjectId() : 0;
+    }
+
+    /** After any change of what the worn items give: their set, an enchant, the transformation, the olympiad mode. */
+    public void refreshStats() {
+        WorldPartition.assertOwner();
+        getOwner().getStats().equipmentChanged();
+        StatChanges.put(getOwner(), this, WornStats.of(this));
     }
 
     public void addPaperdollListener(PaperdollListener listener) {

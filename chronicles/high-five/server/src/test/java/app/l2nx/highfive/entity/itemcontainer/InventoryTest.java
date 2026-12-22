@@ -24,6 +24,7 @@ import app.l2nx.highfive.entity.itemcontainer.Inventory.PaperdollListener;
 import app.l2nx.highfive.mail.WorldMail;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.ItemManager;
+import app.l2nx.highfive.mechanics.stats.Stats;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.repository.item.ItemRepository;
 import app.l2nx.highfive.util.StatSet;
@@ -349,6 +350,10 @@ class InventoryTest {
 
     private static final class Doll extends Inventory {
         private final Creature owner = mock(Creature.class);
+
+        private Doll() {
+            when(owner.getStats()).thenReturn(new Stats());
+        }
 
         void put(Item item) {
             addItem(item);

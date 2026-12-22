@@ -10,6 +10,7 @@ state reaches clients and the database, and the order in which the imported Mobi
 | [execution.md](execution.md)         | partition loop, inbox, session queues and packet order, timers, cadences, clock, threads  |
 | [entities.md](entities.md)           | entity model, handles, static data, events, side effects, global services, scripts        |
 | [effects.md](effects.md)             | buffs, debuffs and other effects on deadlines                                             |
+| [stats.md](stats.md)                 | stat modifiers with a source, formulas, conditions, settling once a pass                  |
 | [replication.md](replication.md)     | client view, visibility grid, event classes, per-connection budgets, network hand-off     |
 | [persistence.md](persistence.md)     | identity (UUIDv7, wire handles), value transactions, ledger, write-behind, outbox, schema |
 | [wiring-layout.md](wiring-layout.md) | Spring wiring, lifecycle, module and package layout                                       |

@@ -26,11 +26,10 @@ import app.l2nx.highfive.data.xml.IXmlReader;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.enums.ItemSkillType;
 import app.l2nx.highfive.entity.item.holders.ExtractableProduct;
-import app.l2nx.highfive.entity.item.type.ArmorType;
 import app.l2nx.highfive.mechanics.conditions.Condition;
+import app.l2nx.highfive.mechanics.stats.Modifier.Op;
+import app.l2nx.highfive.mechanics.stats.ModifierTemplate;
 import app.l2nx.highfive.mechanics.stats.Stat;
-import app.l2nx.highfive.mechanics.stats.functions.FuncEnchant;
-import app.l2nx.highfive.mechanics.stats.functions.FuncTemplate;
 import java.io.File;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.InvocationTargetException;
@@ -166,7 +165,7 @@ public class DocumentItem extends DocumentBase implements IXmlReader {
                             case MAGIC_ATTACK:
                             case SHIELD_DEFENCE:
                             case SHIELD_RATE: {
-                                currentItem.item.attach(new FuncTemplate(null, null, "set", 0x00, type, value));
+                                currentItem.item.addModifier(new ModifierTemplate(null, null, type, Op.SET, value));
                                 break;
                             }
                             case ACCURACY_COMBAT:
@@ -187,11 +186,11 @@ public class DocumentItem extends DocumentBase implements IXmlReader {
                             case EARTH_RES:
                             case HOLY_RES:
                             case DARK_RES: {
-                                currentItem.item.attach(new FuncTemplate(null, null, "add", 0x00, type, value));
+                                currentItem.item.addModifier(new ModifierTemplate(null, null, type, Op.BASE, value));
                                 break;
                             }
                             case MAGIC_SUCCESS_RES: {
-                                currentItem.item.attach(new FuncTemplate(null, null, "mul", 0x00, type, value));
+                                currentItem.item.addModifier(new ModifierTemplate(null, null, type, Op.MUL, value));
                                 break;
                             }
                             default: {
@@ -202,26 +201,7 @@ public class DocumentItem extends DocumentBase implements IXmlReader {
                     }
                 }
 
-                if (currentItem.item.isArmor()) {
-                    if (!currentItem.item.hasFunction(FuncEnchant.class)) {
-                        if (currentItem.item.getItemType() == ArmorType.SHIELD) {
-                            currentItem.item.attach(
-                                    new FuncTemplate(null, null, "enchant", 0x00, Stat.SHIELD_DEFENCE, 0d));
-                        } else if ((currentItem.item.getType1() == ItemTemplate.TYPE1_WEAPON_RING_EARRING_NECKLACE)
-                                && (currentItem.item.getType2() == ItemTemplate.TYPE2_ACCESSORY)) {
-                            currentItem.item.attach(
-                                    new FuncTemplate(null, null, "enchant", 0x00, Stat.MAGIC_DEFENCE, 0d));
-                        } else {
-                            currentItem.item.attach(
-                                    new FuncTemplate(null, null, "enchant", 0x00, Stat.POWER_DEFENCE, 0d));
-                        }
-                    }
-                } else if (currentItem.item.isWeapon()) {
-                    if (!currentItem.item.hasFunction(FuncEnchant.class)) {
-                        currentItem.item.attach(new FuncTemplate(null, null, "enchant", 0x00, Stat.POWER_ATTACK, 0d));
-                        currentItem.item.attach(new FuncTemplate(null, null, "enchant", 0x00, Stat.MAGIC_ATTACK, 0d));
-                    }
-                }
+                currentItem.item.giveEnchantStats();
             } else if ("skills".equalsIgnoreCase(n.getNodeName())) {
                 for (Node b = n.getFirstChild(); b != null; b = b.getNextSibling()) {
                     if ("skill".equalsIgnoreCase(b.getNodeName())) {

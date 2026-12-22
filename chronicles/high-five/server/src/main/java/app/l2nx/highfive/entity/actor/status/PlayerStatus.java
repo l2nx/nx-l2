@@ -307,6 +307,18 @@ public class PlayerStatus extends PlayableStatus {
     }
 
     @Override
+    public void followMaximum() {
+        WorldPartition.assertOwner();
+        super.followMaximum();
+        final int maxCp = getActiveChar().getMaxCp();
+        if (getActiveChar().isDead() || !getActiveChar().isSpawned()) {
+            currentCp = Math.min(currentCp, maxCp);
+        } else if (currentCp != maxCp) {
+            setCurrentCp(currentCp);
+        }
+    }
+
+    @Override
     public void setCurrentCp(double newCp) {
         WorldPartition.assertOwner();
         setCurrentCp(newCp, true);

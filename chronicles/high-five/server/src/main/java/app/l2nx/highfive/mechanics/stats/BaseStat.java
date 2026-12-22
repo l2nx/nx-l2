@@ -34,13 +34,13 @@ import org.w3c.dom.Node;
  */
 @Slf4j
 public enum BaseStat {
-    STR(new STR()),
-    INT(new INT()),
-    DEX(new DEX()),
-    WIT(new WIT()),
-    CON(new CON()),
-    MEN(new MEN()),
-    NONE(new NONE());
+    STR,
+    INT,
+    DEX,
+    WIT,
+    CON,
+    MEN,
+    NONE;
 
     public static final int MAX_STAT_VALUE = 100;
 
@@ -51,82 +51,31 @@ public enum BaseStat {
     protected static final double[] CONbonus = new double[MAX_STAT_VALUE];
     protected static final double[] MENbonus = new double[MAX_STAT_VALUE];
 
-    private final IBaseStatFunction stat;
-
-    public String getValue() {
-        return stat.getClass().getSimpleName();
-    }
-
-    private BaseStat(IBaseStatFunction s) {
-        stat = s;
-    }
-
     public double calcBonus(Creature actor) {
-        if (actor != null) {
-            return stat.calcBonus(actor);
+        if (actor == null) {
+            return 1;
         }
 
-        return 1;
+        return switch (this) {
+            case STR -> STRbonus[actor.getSTR()];
+            case INT -> INTbonus[actor.getINT()];
+            case DEX -> DEXbonus[actor.getDEX()];
+            case WIT -> WITbonus[actor.getWIT()];
+            case CON -> CONbonus[actor.getCON()];
+            case MEN -> MENbonus[actor.getMEN()];
+            case NONE -> 1;
+        };
     }
 
     public static BaseStat valueOfXml(String name) {
         final String internName = name.intern();
         for (BaseStat s : values()) {
-            if (s.getValue().equalsIgnoreCase(internName)) {
+            if (s.name().equalsIgnoreCase(internName)) {
                 return s;
             }
         }
 
         throw new NoSuchElementException("Unknown name '" + internName + "' for enum BaseStats");
-    }
-
-    protected static class STR implements IBaseStatFunction {
-        @Override
-        public double calcBonus(Creature actor) {
-            return STRbonus[actor.getSTR()];
-        }
-    }
-
-    protected static class INT implements IBaseStatFunction {
-        @Override
-        public double calcBonus(Creature actor) {
-            return INTbonus[actor.getINT()];
-        }
-    }
-
-    protected static class DEX implements IBaseStatFunction {
-        @Override
-        public double calcBonus(Creature actor) {
-            return DEXbonus[actor.getDEX()];
-        }
-    }
-
-    protected static class WIT implements IBaseStatFunction {
-        @Override
-        public double calcBonus(Creature actor) {
-            return WITbonus[actor.getWIT()];
-        }
-    }
-
-    protected static class CON implements IBaseStatFunction {
-        @Override
-        public double calcBonus(Creature actor) {
-            return CONbonus[actor.getCON()];
-        }
-    }
-
-    protected static class MEN implements IBaseStatFunction {
-        @Override
-        public double calcBonus(Creature actor) {
-            return MENbonus[actor.getMEN()];
-        }
-    }
-
-    protected static class NONE implements IBaseStatFunction {
-        @Override
-        public double calcBonus(Creature actor) {
-            return 1f;
-        }
     }
 
     static {

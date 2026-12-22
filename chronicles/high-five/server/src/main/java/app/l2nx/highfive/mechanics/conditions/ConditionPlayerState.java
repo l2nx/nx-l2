@@ -24,13 +24,18 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerState;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.mechanics.skill.Skill;
+import lombok.AccessLevel;
+import lombok.Getter;
 
 /**
  * The Class ConditionPlayerState.
  * @author mkizub
  */
 public class ConditionPlayerState extends Condition {
+    @Getter(AccessLevel.PACKAGE)
     private final PlayerState check;
+
+    @Getter(AccessLevel.PACKAGE)
     private final boolean required;
 
     /**

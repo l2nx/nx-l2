@@ -46,8 +46,6 @@ import app.l2nx.highfive.mechanics.skill.targets.TargetType;
 import app.l2nx.highfive.mechanics.stats.BaseStat;
 import app.l2nx.highfive.mechanics.stats.Formulas;
 import app.l2nx.highfive.mechanics.stats.TraitType;
-import app.l2nx.highfive.mechanics.stats.functions.AbstractFunction;
-import app.l2nx.highfive.mechanics.stats.functions.FuncTemplate;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.util.LocationUtil;
@@ -241,8 +239,6 @@ public class Skill {
 
     private List<Condition> preCondition;
     private List<Condition> itemPreCondition;
-
-    private List<FuncTemplate> funcTemplates;
 
     private final Map<EffectScope, List<AbstractEffect>> effectLists = new EnumMap<>(EffectScope.class);
 
@@ -758,26 +754,6 @@ public class Skill {
         return true;
     }
 
-    public List<AbstractFunction> getStatFuncs(AbstractEffect effect, Creature creature) {
-        if ((funcTemplates == null) || (creature == null)) {
-            return Collections.<AbstractFunction>emptyList();
-        }
-
-        if (!creature.isPlayable() && !creature.isAttackable()) {
-            return Collections.<AbstractFunction>emptyList();
-        }
-
-        final List<AbstractFunction> funcs = new ArrayList<>(funcTemplates.size());
-        for (FuncTemplate t : funcTemplates) {
-            final AbstractFunction f = t.getFunc(creature, null, this, this);
-            if (f != null) {
-                funcs.add(f);
-            }
-        }
-
-        return funcs;
-    }
-
     public List<AbstractEffect> getEffects(EffectScope effectScope) {
         return effectLists.get(effectScope);
     }
@@ -948,14 +924,6 @@ public class Skill {
         if (suicideAttack) {
             caster.doDie(caster);
         }
-    }
-
-    public void attach(FuncTemplate f) {
-        if (funcTemplates == null) {
-            funcTemplates = new ArrayList<>(1);
-        }
-
-        funcTemplates.add(f);
     }
 
     public void addEffect(EffectScope effectScope, AbstractEffect effect) {

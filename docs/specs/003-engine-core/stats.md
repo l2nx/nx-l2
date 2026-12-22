@@ -1,12 +1,12 @@
 # Stats
 
-Part of [spec 003](spec.md). Status: design, accepted by nx-l2 on 2026-12-22; nothing of it is built. Replaces `mechanics/stats/Calculator`, `functions/**` and the
+Part of [spec 003](spec.md). Built 2026-12-22. Replaces `mechanics/stats/Calculator`, `functions/**` and the
 arithmetic of `CreatureStat` and its subclasses.
 
 ## 1. Why
 
-Each creature runs a sorted chain of function objects per stat on every read, and a formula needs a whole `Creature`, so no
-formula has a test. Reading alone found two bugs: [#354](https://github.com/l2nx/nx-l2/issues/354) and
+Each creature ran a sorted chain of function objects per stat on every read, and a formula needed a whole `Creature`, so no
+formula had a test. Reading alone found two bugs: [#354](https://github.com/l2nx/nx-l2/issues/354) and
 [#355](https://github.com/l2nx/nx-l2/issues/355). Tests are the reason for the change, speed is a side effect: stats took 4 % of the
 busy loop in the profile of 2026-11-10, with bots that had no buffs.
 
@@ -16,10 +16,9 @@ busy loop in the profile of 2026-11-10, with bots that had no buffs.
 record Modifier(Stat stat, Op op, double value, When when) {}        // Op: SET, BASE, MUL, ADD; when: null = always
 
 final class Stats {                                                  // knows no creature, item, skill
-    void put(Object source, List<Modifier> modifiers);               // a buff, a worn item, a passive skill, the henna
-    void remove(Object source);
-    double get(Stat stat, double base);                              // side unknown: modifiers with a side are left out
-    double get(Stat stat, double base, Side side);                   // BEHIND, FLANK, FRONT of the target
+    List<Stat> put(Object source, List<Modifier> modifiers);         // the changed stats; a buff, everything worn, the henna
+    List<Stat> remove(Object source);
+    double get(Stat stat, double base, Position side, DoubleUnaryOperator formula); // side: null without a target
 }
 ```
 
@@ -50,7 +49,11 @@ The first plan was one cached value per stat. The coefficients win for two reaso
   every read instead: at most a table lookup and three multiplications.
 
 **An NPC without modifiers pays one small object:** `Stats` is a final field of its creature (`entities.md`), its arrays are created by the first
-`put`. Most NPCs never get one.
+`put`. Almost every NPC template lists passive skills with modifiers, but two thirds of those multiply by one or add
+nothing, and an NPC skips them. A player keeps them: a transformation asks whether a stat has a modifier.
+
+**A source is an object, compared by identity.** Two worn items may carry the same augmentation or enchant option, so the source is the
+item's augmentation or its own list of options, never the shared `Options`.
 
 ## 4. Conditions
 
@@ -60,44 +63,57 @@ The first plan was one cached value per stat. The coefficients win for two reaso
 | --- | --- | --- |
 | `Worn`: weapon or armour type | 455 | when the coefficients are folded; a change of equipment drops the coefficients of every stat with such a modifier |
 | `State`: own HP, resting, moving, flying, night | 42 | at every read, so the four numbers hold the rest and these are added on top |
-| `Side`: in front of or behind the target | 33 | at a read that names the side; only three critical stats |
+| `From`: in front of or behind the target | 33 | at a read that names the side; only three critical stats. The side costs trigonometry, so it is computed only for a stat with such a modifier |
 
 `Worn` and `State` carry a `BooleanSupplier` bound when the source is put, so `Stats` still knows no creature. The supplier refers to
-the creature, so it lives exactly as long as its source: `remove` lets go of it, and nothing outside the creature refers to its `Stats`. A test
-holds both. The condition classes stay.
+the creature, so it lives exactly as long as its source: `remove` lets go of it, and nothing outside the creature refers to its `Stats`. The
+condition classes stay.
 
 ## 5. Around it
 
 - **Reading is immediate:** a hit in the same pass as the buff sees the buff.
-- **Sending stays once per pass** ([effects.md §6](effects.md#6-stats-once-per-pass)), through the change mask of the entity
-  ([entities.md](entities.md)): `Stats` marks the group `speed` or `combat stats` its changed stats belong to, the maximum HP, MP and CP the
-  group of the vitals.
-- **A state condition that flips is a change too.** Today only `put` and `remove` tell the client, and HP crossing 30 % has a special case, so
-  the numbers of the 60 % skills and of the night stay old in the window ([#372](https://github.com/l2nx/nx-l2/issues/372)). `Stats` remembers what each
-  `State` answered last; `recheck()` asks again and marks the groups that flipped. HP, posture, movement and nightfall call it, and it
-  returns at once for a creature without such a modifier. The special case for 30 % goes.
-- **The Seven Signs multiplier of castle gates** (`FuncGatesPDefMod`, `FuncGatesMDefMod`) moves to the getters of `DoorStat`: it is a rule of the
+- **A change settles once, at the end of the pass** (`StatChanges`): current HP, MP and CP are cut to a lower maximum, for a dead creature too
+  (dying costs a level, [#400](https://github.com/l2nx/nx-l2/issues/400)), and the client is told, as [effects.md §6](effects.md#6-stats-once-per-pass) asks. Taking a
+  source away and putting another in its place goes on in many places (a buff cast again, an item for another, a new level of a passive skill, an
+  enchant), and the moment between must cost no HP. Until the end of the pass the current value may be above the maximum. Reading a maximum
+  changes nothing. A creature out of the world only has its values cut: a regeneration timer would keep it in memory. A player on the
+  loading screen settles once more on arrival.
+- **A new level, class or transformation** changes the maximums without a source, so it settles by name (`maximumsChanged`).
+- **HP crossing a threshold is a change too** ([#372](https://github.com/l2nx/nx-l2/issues/372)): `Stats` remembers what each `State` answered last, and `recheck()`, called when HP
+  changes, names the stats that flipped. The other states need no check: posture changes only the regeneration, a transformation tells the
+  client itself, and nightfall applies Shadow Sense anew.
+- **The client is told by the replication phase:** `Creature.broadcastModifiedStats` only marks what changed
+  ([replication.md §3.1](replication.md#31-changed-state)).
+- **An item's own attribute** (fire attack of a weapon) is a modifier of its template and is also shown with the item.
+- **The Seven Signs multiplier of castle gates** is in the getters of `DoorStat`: it is a rule of the
   siege, not a modifier.
 - **Caps, raid and champion multipliers, class balance** stay in the getters of `CreatureStat` until combat moves: some depend on the target.
 - **A servitor that shares its owner's stats** reads the owner at the moment of the read, as today. No value is cached, so the pair needs
   no link.
-- **Scripts:** `calcStat(stat, base)` and the getters stay. The three script files that add functions put a source instead.
+- **Scripts:** `calcStat(stat, base)` and the getters stay. A script that changes a stat puts a source.
 - **Removed:** `getCriticalHitPos`, which nobody calls, `Calculator`, `AbstractFunction` and all `Func*`, `FuncTemplate` with its reflection, `StatFunction`, `FuncShare` (no user in the
   datapack), the shared NPC calculators.
 
 ## 6. How we know nothing else changed
 
-- **A property test runs the old and the new calculation side by side** (jqwik, already in the build): random class, level, henna,
-  equipment with enchant, transformation, and up to 24 buffs, all taken from the real datapack; every stat must agree within 1e-9. It
-  runs before the old code is deleted, in the same delivery.
+- **A property test ran the old and the new calculation side by side** in the booted server: random class, level, henna,
+  equipment with enchant, transformation, passive skills and buffs, all taken from the real datapack; every stat agreed within 1e-9.
+  The old code was deleted after it.
 - **The integer getters are compared too.** The order of the multiplications changes, so a value that ends on a whole number may be cut to the
   one below. Such a pair is allowed only when the doubles agree and the integers differ by 1, and the test prints how many there are; a getter
   where it happens on real characters gets its rounding fixed instead. The golden file stores the numbers of the new code for those pairs, so it does
   not turn red by chance.
-- **Its result stays:** 500 of the generated characters with the numbers of the old code become a golden file that the new code
-  must reproduce.
-- **Intended differences,** each with its own test: #354 (bare defence under a transformation), #355 (random damage rolled once) and the
-  flat HP and CP of skill 5743, which today is multiplied by the percent buffs because of its order number.
+- **Its result stays:** 500 of the generated creatures became a golden file (`stats-golden.txt`): the steps that made each one, by id, and its numbers. The
+  test replays the steps, so new items and skills of the datapack leave it alone.
+- **Intended differences,** each with its own test: #354 (bare defence under a transformation), #355 (random damage rolled once), the
+  flat HP and CP of skill 5743 (its order number had the percent buffs multiply it), a shield without a defence of its own gives 0 instead of 1,
+  the attack range is the weapon's (two shields of the datapack carry one, and the hand equipped last won), and a buff cast again or an
+  item put on for another at full HP costs no HP. Taking an item off and putting it on again as two actions still does.
+  Two items with the same augmentation option both count; the old code lost one of them when either was taken off. A servitor or an NPC has 0 CP
+  even when a skill multiplies its CP by one: the old code answered 1.
+- **The comparison of 2026-12-22:** 1,000 creatures (515 players, 186 servitors, 93 pets, 110 monsters, 96 raid bosses), up to 60 changes each, skills
+  at their lowest, middle and highest level: 45.7 million values, 8.6 million of them changed by modifiers, no difference but three critical rates
+  rounded to the next whole number.
 
 ## 7. What is standard and what is ours
 

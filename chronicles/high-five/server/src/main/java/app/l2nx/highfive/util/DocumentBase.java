@@ -118,8 +118,8 @@ import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.skill.AbnormalType;
 import app.l2nx.highfive.mechanics.skill.EffectScope;
 import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.mechanics.stats.ModifierTemplate;
 import app.l2nx.highfive.mechanics.stats.Stat;
-import app.l2nx.highfive.mechanics.stats.functions.FuncTemplate;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.EnumSet;
@@ -230,33 +230,14 @@ public abstract class DocumentBase {
             final String name = n.getNodeName().toLowerCase();
 
             switch (name) {
-                case "effect": {
+                case "effect" -> {
                     if (template instanceof AbstractEffect) {
                         throw new RuntimeException("Nested effects");
                     }
 
                     attachEffect(n, template, condition, effectScope);
-                    break;
                 }
-                case "add":
-                case "sub":
-                case "mul":
-                case "div":
-                case "set":
-                case "share":
-                case "enchant":
-                case "enchanthp": {
-                    // Check if we need to handle an alternative format for the "enchant" or "enchanthp" tag.
-                    if ((n.getAttributes().getNamedItem("stat") == null)
-                            && (n.getAttributes().getNamedItem("val") == null)) {
-                        // This is the alternative format with element-based stats.
-                        processAlternativeFuncFormat(n, template, name, condition);
-                    } else {
-                        // Standard attribute-based format.
-                        attachFunc(n, template, name, condition);
-                    }
-                    break;
-                }
+                case "add", "sub", "mul", "div", "set" -> attachFunc(n, template, name, condition);
             }
         }
     }
@@ -269,11 +250,6 @@ public abstract class DocumentBase {
         }
 
         final Stat stat = Stat.valueOfXml(statNode.getNodeValue());
-        int order = -1;
-        final Node orderNode = attrs.getNamedItem("order");
-        if (orderNode != null) {
-            order = Integer.parseInt(orderNode.getNodeValue());
-        }
 
         // Hybrid logic for capturing the value.
         String valueString = null;
@@ -301,80 +277,11 @@ public abstract class DocumentBase {
         }
 
         final Condition applyCond = parseCondition(n.getFirstChild(), template);
-        final FuncTemplate ft = new FuncTemplate(attachCond, applyCond, functionName, order, stat, value);
+        final ModifierTemplate modifier = ModifierTemplate.of(attachCond, applyCond, functionName, stat, value);
         if (template instanceof ItemTemplate) {
-            ((ItemTemplate) template).attach(ft);
+            ((ItemTemplate) template).addModifier(modifier);
         } else if (template instanceof AbstractEffect) {
-            ((AbstractEffect) template).attach(ft);
-        }
-    }
-
-    /**
-     * Process the alternative stats format for "share", "enchant", and "enchanthp" tags where stats are defined as element nodes.<br>
-     * For example: &lt;enchant&gt;&lt;pDef&gt;0&lt;/pDef&gt;&lt;/enchant&gt; instead of &lt;enchant stat="pDef" val="0" /&gt;
-     * @param n the node containing stat elements
-     * @param template the template to attach stats to
-     * @param functionName the function name ("share", "enchant" or "enchanthp")
-     * @param attachCond the condition for attachment
-     */
-    protected void processAlternativeFuncFormat(Node n, Object template, String functionName, Condition attachCond) {
-        // Process each child element as a stat.
-        Node statNode = n.getFirstChild();
-        while (statNode != null) {
-            // Skip non-element nodes (like whitespace text nodes).
-            if (statNode.getNodeType() == Node.ELEMENT_NODE) {
-                // The element name is the stat name.
-                String statName = statNode.getNodeName();
-
-                // The element content is the value.
-                String valueString = statNode.getTextContent().trim();
-
-                // Convert the stat name to a Stat enum value.
-                try {
-                    final Stat stat = Stat.valueOfXml(statName);
-
-                    // Parse the value.
-                    double value;
-                    if (!valueString.isEmpty() && (valueString.charAt(0) == '#')) {
-                        value = Double.parseDouble(getTableValue(valueString));
-                    } else {
-                        value = Double.parseDouble(valueString);
-                    }
-
-                    // Use default order (-1).
-                    final int order = -1;
-
-                    // Parse any conditions that might be inside the stat element.
-                    final Condition applyCond = parseCondition(statNode.getFirstChild(), template);
-
-                    // Create and attach the function template with the original function name (enchant or enchanthp).
-                    final FuncTemplate ft = new FuncTemplate(attachCond, applyCond, functionName, order, stat, value);
-                    if (template instanceof ItemTemplate) {
-                        ((ItemTemplate) template).attach(ft);
-                    } else if (template instanceof AbstractEffect) {
-                        ((AbstractEffect) template).attach(ft);
-                    } else {
-                        throw new RuntimeException("Attaching stat to a non-effect template!!!");
-                    }
-                } catch (NumberFormatException e) {
-                    log.warn("Invalid numeric value: '{}' for stat: {}: {}", valueString, statName, e.getMessage());
-                } catch (IllegalArgumentException e) {
-                    log.warn(
-                            "Unknown stat name: {} in alternative {} format: {}",
-                            statName,
-                            functionName,
-                            e.getMessage());
-                } catch (Exception e) {
-                    log.warn(
-                            "Error processing alternative {} format for {}: {}",
-                            functionName,
-                            statName,
-                            e.getMessage());
-                }
-            }
-
-            // Move to the next stat element.
-            statNode = statNode.getNextSibling();
+            ((AbstractEffect) template).addModifier(modifier);
         }
     }
 

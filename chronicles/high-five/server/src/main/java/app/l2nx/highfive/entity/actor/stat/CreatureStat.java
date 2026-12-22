@@ -153,11 +153,6 @@ public class CreatureStat {
         return (int) (val + .5);
     }
 
-    public int getCriticalHitPos(int base) {
-        WorldPartition.assertOwner();
-        return (int) calc(Stat.CRITICAL_RATE_POS, base, null, null);
-    }
-
     public int getEvasionRate(Creature target) {
         WorldPartition.assertOwner();
         int val = (int) Math.round(calc(Stat.EVASION_RATE, 0, target, null));

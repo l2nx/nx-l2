@@ -23,9 +23,6 @@ import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.enums.BodyPart;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.type.CrystalType;
-import app.l2nx.highfive.mechanics.stats.Stat;
-import app.l2nx.highfive.mechanics.stats.functions.FuncTemplate;
-import app.l2nx.highfive.mechanics.stats.functions.StatFunction;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -103,7 +100,7 @@ public class EnchantItemHPBonusData implements IXmlReader {
                     case BodyPart.UNDERWEAR:
                     case BodyPart.L_HAND:
                     case BodyPart.BELT: {
-                        item.attach(new FuncTemplate(null, null, StatFunction.ENCHANTHP.getName(), -1, Stat.MAX_HP, 0));
+                        item.giveEnchantHp();
                         break;
                     }
                     default: {

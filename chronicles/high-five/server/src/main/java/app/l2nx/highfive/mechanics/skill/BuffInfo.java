@@ -30,6 +30,7 @@ import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.holders.creature.EffectList;
+import app.l2nx.highfive.entity.actor.stat.StatChanges;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.effects.EffectType;
 import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
@@ -238,7 +239,7 @@ public class BuffInfo {
                 timer.tick(effect, now + timing.firstTickDelay(now, tickPeriod), tickPeriod);
             }
 
-            effected.addStatFuncs(effect.getStatFuncs(effector, effected, skill));
+            StatChanges.put(effected, effect, effect.modifiers(effector, effected, skill));
 
             update = true;
         }
@@ -376,7 +377,7 @@ public class BuffInfo {
     public void addStats() {
         WorldPartition.assertOwner();
         for (int i = 0, size = effects.size(); i < size; i++) {
-            effected.addStatFuncs(effects.get(i).getStatFuncs(effector, effected, skill));
+            StatChanges.put(effected, effects.get(i), effects.get(i).modifiers(effector, effected, skill));
         }
     }
 
@@ -387,10 +388,8 @@ public class BuffInfo {
 
     private void removeStatsOfEffects() {
         for (int i = 0, size = effects.size(); i < size; i++) {
-            effected.removeStatsOwner(effects.get(i));
+            StatChanges.remove(effected, effects.get(i));
         }
-
-        effected.removeStatsOwner(skill);
     }
 
     @Override

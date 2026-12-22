@@ -155,6 +155,8 @@ public class PetStat extends SummonStat {
         if (pet.getControlItem() != null) {
             pet.getControlItem().setEnchantLevel(getLevel());
         }
+
+        StatChanges.maximumsChanged(getActiveChar());
     }
 
     public int getMaxFeed() {

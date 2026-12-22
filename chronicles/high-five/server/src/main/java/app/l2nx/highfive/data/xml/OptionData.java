@@ -23,8 +23,8 @@ import app.l2nx.highfive.entity.item.enums.ItemSkillType;
 import app.l2nx.highfive.mechanics.options.OptionSkillHolder;
 import app.l2nx.highfive.mechanics.options.Options;
 import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.mechanics.stats.ModifierTemplate;
 import app.l2nx.highfive.mechanics.stats.Stat;
-import app.l2nx.highfive.mechanics.stats.functions.FuncTemplate;
 import java.io.File;
 import java.util.Collections;
 import java.util.HashMap;
@@ -190,13 +190,7 @@ public class OptionData implements IXmlReader {
     private void parseFuncs(NamedNodeMap attrs, String functionName, Options op) {
         final Stat stat = Stat.valueOfXml(parseString(attrs, "stat"));
         final double val = parseDouble(attrs, "val");
-        int order = -1;
-        final Node orderNode = attrs.getNamedItem("order");
-        if (orderNode != null) {
-            order = Integer.parseInt(orderNode.getNodeValue());
-        }
-
-        op.addFunc(new FuncTemplate(null, null, functionName, order, stat, val));
+        op.addModifier(ModifierTemplate.of(null, null, functionName, stat, val));
     }
 
     public Options getOptions(int id) {
