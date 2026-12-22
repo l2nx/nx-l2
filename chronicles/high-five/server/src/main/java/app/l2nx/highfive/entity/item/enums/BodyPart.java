@@ -80,6 +80,7 @@ public enum BodyPart {
 
     private final String[] names;
 
+    private static final BodyPart[] VALUES = values();
     private static final Map<Integer, BodyPart> BODY_PARTS_BY_PAPERDOLL_SLOT = new HashMap<>();
     private static final Map<String, BodyPart> BODY_PARTS_BY_NAME = new HashMap<>();
 
@@ -135,19 +136,23 @@ public enum BodyPart {
             case HAIRALL: {
                 return Inventory.PAPERDOLL_HAIR;
             }
+            case NONE: {
+                return -1;
+            }
             default: {
                 return bodyPart.getPaperdollSlot();
             }
         }
     }
 
-    /**
-     * Gets a body part by the paperdoll slot index.
-     * @param slot the paperdoll slot index
-     * @return the body part corresponding to the paperdoll slot, or {@code null} if not found
-     */
-    public static BodyPart fromPaperdollSlot(int slot) {
-        return BODY_PARTS_BY_PAPERDOLL_SLOT.get(slot);
+    /** @return the part of the body with this mask, as the client names it, or {@link #NONE} */
+    public static BodyPart fromMask(int mask) {
+        for (BodyPart bodyPart : VALUES) {
+            if (bodyPart.mask == mask) {
+                return bodyPart;
+            }
+        }
+        return NONE;
     }
 
     /**

@@ -16,6 +16,7 @@ import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.EtcItem;
+import app.l2nx.highfive.entity.item.enums.BodyPart;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
@@ -42,6 +43,7 @@ import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 
 @ExtendWith(WorldLoopExtension.class)
@@ -87,6 +89,29 @@ class InventoryTest {
                     Named.of("getWearedMask", Inventory::getWearedMask),
                     Named.of("dropItem", doll -> doll.dropItem(ItemProcessType.NONE, 1, 1, null, null)),
                     Named.of("reloadEquippedItems", Inventory::reloadEquippedItems));
+        }
+    }
+
+    /** The client names what is worn by the mask of a part of the body. */
+    @Nested
+    class PartsOfTheBody {
+        @ParameterizedTest(name = "mask {0}")
+        @CsvSource({
+            "0x80, 5, true", // The right hand.
+            "0x4000, 5, true", // Both hands.
+            "0x8000, 6, true", // Full armour.
+            "0x80000, 2, true", // All of the hair.
+            "0, 0, false",
+            "5, 5, false"
+        })
+        void getPaperdollItemByBodyPart_shouldFindWhatIsWornThere(String mask, int slot, boolean found) {
+            final Doll doll = new Doll();
+            final boolean actual = WorldLoopExtension.callInPass(() -> {
+                doll.setPaperdollItem(slot, item(sword));
+                return doll.getPaperdollItemByBodyPart(BodyPart.fromMask(Integer.decode(mask))) != null;
+            });
+
+            assertThat(actual).isEqualTo(found);
         }
     }
 
