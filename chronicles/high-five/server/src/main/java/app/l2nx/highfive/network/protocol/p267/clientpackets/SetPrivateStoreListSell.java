@@ -36,6 +36,7 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPrivateStoreSetWh
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PrivateStoreManageListSell;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PrivateStoreMsgSell;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
+import app.l2nx.highfive.trade.PrivateStores;
 
 /**
  * @version $Revision: 1.2.2.1.2.5 $ $Date: 2005/03/27 15:29:30 $
@@ -77,7 +78,7 @@ public class SetPrivateStoreListSell extends ClientPacket {
 
         if (items == null) {
             player.sendPacket(SystemMessageId.INCORRECT_ITEM_COUNT);
-            player.setPrivateStoreType(PrivateStoreType.NONE);
+            PrivateStores.close(player);
             player.broadcastUserInfo();
             return;
         }
@@ -109,7 +110,7 @@ public class SetPrivateStoreListSell extends ClientPacket {
             return;
         }
 
-        if (!player.canOpenPrivateStore()) {
+        if (!PrivateStores.mayOpen(player)) {
             player.sendPacket(new PrivateStoreManageListSell(player, packageSale));
             player.sendPacket(ActionFailed.STATIC_PACKET);
             return;
@@ -161,12 +162,7 @@ public class SetPrivateStoreListSell extends ClientPacket {
         }
 
         player.sitDown();
-        if (packageSale) {
-            player.setPrivateStoreType(PrivateStoreType.PACKAGE_SELL);
-        } else {
-            player.setPrivateStoreType(PrivateStoreType.SELL);
-        }
-
+        PrivateStores.open(player, packageSale ? PrivateStoreType.PACKAGE_SELL : PrivateStoreType.SELL);
         player.broadcastUserInfo();
 
         if (packageSale) {

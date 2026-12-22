@@ -121,6 +121,7 @@ import app.l2nx.highfive.repository.social.model.CharacterRelation;
 import app.l2nx.highfive.repository.social.model.RelationType;
 import app.l2nx.highfive.teleport.Bookmarks;
 import app.l2nx.highfive.trade.BuffSales;
+import app.l2nx.highfive.trade.PrivateStores;
 import app.l2nx.highfive.util.StatSet;
 import app.l2nx.highfive.vitality.Vitality;
 import java.time.Clock;
@@ -573,7 +574,7 @@ class PlayerLoadTest {
                             .addItem(player.getInventory().getAdenaInstance().getObjectId(), 1, 0);
                     player.getSellList().addItem(notHeld.getObjectId(), 1, 0);
                     player.getSellList().setTitle("Adena");
-                    player.setPrivateStoreType(PrivateStoreType.SELL);
+                    PrivateStores.open(player, PrivateStoreType.SELL);
                     player.setOfflineStartTime(STARTED_AT);
                     return List.of(player.offlineTradeRow(), player.offlineTradeItemRows());
                 } finally {
@@ -603,7 +604,7 @@ class PlayerLoadTest {
             final List<Object> actual = inWorld(() -> {
                 final Player player = Player.load(stored(null));
                 BuffSales.setOffer(player, 1204, 5000);
-                player.setPrivateStoreType(PrivateStoreType.PACKAGE_SELL);
+                PrivateStores.open(player, PrivateStoreType.PACKAGE_SELL);
                 BuffSales.open(player);
                 player.setOfflineStartTime(STARTED_AT);
                 return List.of(player.offlineTradeRow(), player.offlineTradeItemRows());
@@ -636,7 +637,7 @@ class PlayerLoadTest {
                 player.getSellList().setTitle("");
                 player.getBuyList().setTitle("");
                 Workshops.setTitle(player, "");
-                player.setPrivateStoreType(type);
+                PrivateStores.open(player, type);
                 player.setOfflineStartTime(STARTED_AT);
                 return player.offlineTradeRow();
             });
@@ -651,7 +652,7 @@ class PlayerLoadTest {
             final List<Object> actual = inWorld(() -> {
                 final Player player = Player.load(stored(null));
                 BuffSales.setOffer(player, 1204, 5000);
-                player.setPrivateStoreType(PrivateStoreType.PACKAGE_SELL);
+                PrivateStores.open(player, PrivateStoreType.PACKAGE_SELL);
                 BuffSales.open(player);
                 return List.of(player.offlineTradeRow(), player.offlineTradeItemRows());
             });

@@ -8,10 +8,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.Mockito.doAnswer;
-import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -32,6 +32,7 @@ import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadManager;
+import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.holders.TradeList;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -41,6 +42,8 @@ import app.l2nx.highfive.repository.offline.model.OfflineTrade;
 import app.l2nx.highfive.repository.offline.model.OfflineTradeItem;
 import app.l2nx.highfive.trade.BuffSales;
 import app.l2nx.highfive.trade.BuffSales.BuffOffer;
+import app.l2nx.highfive.trade.PrivateStoreClosed;
+import app.l2nx.highfive.trade.PrivateStores;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -54,6 +57,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.MockedStatic;
 
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
@@ -121,7 +126,6 @@ class OfflineTraderTableTest {
                             .storeType(PrivateStoreType.SELL_BUFFS)
                             .build()));
             when(trader.getSellList()).thenReturn(mock(TradeList.class));
-            doCallRealMethod().when(trader).setPrivateStoreType(any());
 
             final List<BuffOffer> actual = WorldLoopExtension.callInPass(() -> {
                 PlayTimes.startWith(trader, 0);
@@ -133,6 +137,31 @@ class OfflineTraderTableTest {
             });
 
             assertThat(actual).containsExactly(new BuffOffer(1204, 5_000));
+        }
+    }
+
+    @Nested
+    class PrivateStoreCloses {
+        private final boolean disconnectFinished = OfflineTradeConfig.OFFLINE_DISCONNECT_FINISHED;
+
+        @AfterEach
+        void restoreConfig() {
+            OfflineTradeConfig.OFFLINE_DISCONNECT_FINISHED = disconnectFinished;
+        }
+
+        @ParameterizedTest(name = "offline {0}, disconnects finished {1}: leaves {2}")
+        @CsvSource({"true, true, true", "true, false, false", "false, true, false"})
+        void on_shouldTakeOnlyAnOfflineTraderOutOfTheWorld(boolean offline, boolean enabled, boolean expected) {
+            OfflineTradeConfig.OFFLINE_DISCONNECT_FINISHED = enabled;
+            when(trader.isInOfflineMode()).thenReturn(offline);
+            final Disconnection disconnection = mock(Disconnection.class);
+
+            try (MockedStatic<Disconnection> disconnections = mockStatic(Disconnection.class)) {
+                disconnections.when(() -> Disconnection.of(trader)).thenReturn(disconnection);
+                WorldLoopExtension.runInPass(() -> table.on(new PrivateStoreClosed(trader)));
+            }
+
+            verify(disconnection, times(expected ? 1 : 0)).storeAndDelete();
         }
     }
 
@@ -149,7 +178,6 @@ class OfflineTraderTableTest {
         void enteredOfflineMode_shouldKeepTheStoreInMemory_withoutAWrite() {
             OfflineTradeConfig.OFFLINE_TRADE_ENABLE = true;
             final TradeList sellList = mock(TradeList.class);
-            when(trader.getPrivateStoreType()).thenReturn(PrivateStoreType.SELL);
             when(trader.getSellList()).thenReturn(sellList);
             when(sellList.getTitle()).thenReturn("Swords");
             when(trader.getOfflineStartTime()).thenReturn(STARTED_AT);
@@ -162,7 +190,10 @@ class OfflineTraderTableTest {
             final boolean actual;
             try (MockedStatic<OlympiadManager> olympiad = mockStatic(OlympiadManager.class)) {
                 olympiad.when(OlympiadManager::getInstance).thenReturn(mock(OlympiadManager.class));
-                actual = WorldLoopExtension.callInPass(() -> table.enteredOfflineMode(trader));
+                actual = WorldLoopExtension.callInPass(() -> {
+                    PrivateStores.open(trader, PrivateStoreType.SELL);
+                    return table.enteredOfflineMode(trader);
+                });
             }
 
             assertThat(actual).isTrue();
@@ -172,7 +203,6 @@ class OfflineTraderTableTest {
         @Test
         void enteredOfflineMode_shouldLeaveNothingInTheViewOfTheTrader() {
             OfflineTradeConfig.OFFLINE_TRADE_ENABLE = true;
-            when(trader.getPrivateStoreType()).thenReturn(PrivateStoreType.SELL);
             when(trader.getSellList()).thenReturn(mock(TradeList.class));
             when(trader.getClient()).thenReturn(mock(GameClient.class));
             when(trader.isSpawned()).thenReturn(true);
@@ -185,6 +215,7 @@ class OfflineTraderTableTest {
                 olympiad.when(OlympiadManager::getInstance).thenReturn(mock(OlympiadManager.class));
                 actual = WorldLoopExtension.callInPass(() -> {
                     PlayTimes.startWith(trader, 0);
+                    PrivateStores.open(trader, PrivateStoreType.SELL);
                     WorldTestObjects.show(trader, neighbour);
                     final boolean before = trader.clientView().contains(neighbour);
                     table.enteredOfflineMode(trader);

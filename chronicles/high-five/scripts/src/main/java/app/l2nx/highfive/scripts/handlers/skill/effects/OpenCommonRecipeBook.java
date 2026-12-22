@@ -26,6 +26,7 @@ import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.trade.PrivateStores;
 import app.l2nx.highfive.util.StatSet;
 
 /**
@@ -49,7 +50,7 @@ public class OpenCommonRecipeBook extends AbstractEffect {
         }
 
         final Player player = effector.asPlayer();
-        if (player.isInStoreMode()) {
+        if (PrivateStores.isOpen(player)) {
             player.sendPacket(SystemMessageId.ITEM_CREATION_IS_NOT_POSSIBLE_WHILE_ENGAGED_IN_A_TRADE);
             return;
         }

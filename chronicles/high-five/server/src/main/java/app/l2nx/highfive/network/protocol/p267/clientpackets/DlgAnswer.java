@@ -38,6 +38,7 @@ import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.LeaveWorld;
+import app.l2nx.highfive.trade.PrivateStores;
 
 /**
  * @author Dezmond_snz
@@ -70,7 +71,7 @@ public class DlgAnswer extends ClientPacket {
                     return;
                 }
 
-                if (!player.isInStoreMode()) {
+                if (!PrivateStores.isOpen(player)) {
                     player.sendPacket(SystemMessageId.PRIVATE_STORE_ALREADY_CLOSED);
                     player.sendPacket(ActionFailed.STATIC_PACKET);
                     return;

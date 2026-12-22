@@ -5,11 +5,8 @@
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.config.PlayerConfig;
@@ -26,6 +23,7 @@ import app.l2nx.highfive.recipe.Workshops;
 import app.l2nx.highfive.recipe.model.RecipeBook;
 import app.l2nx.highfive.recipe.model.Workshop;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
+import app.l2nx.highfive.trade.PrivateStores;
 import app.l2nx.highfive.util.FloodProtectors;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
@@ -82,27 +80,26 @@ class RequestRecipeShopListSetTest {
             when(floodProtectors.canPerformTransaction()).thenReturn(true);
             when(client.getFloodProtectors()).thenReturn(floodProtectors);
             when(client.getPlayer()).thenReturn(player);
-            when(player.canOpenPrivateStore()).thenReturn(true);
             when(player.getSkillLevel(CommonSkill.CREATE_DWARVEN.getId())).thenReturn(skill);
 
-            final List<WorkshopOffer> actual = WorldLoopExtension.callInPass(() -> {
+            final List<Object> actual = WorldLoopExtension.callInPass(() -> {
                 RecipeBook.KEY.attach(player, new RecipeBook(List.of(), Map.of(0, List.of(RECIPE_ID))));
                 Workshop.KEY.attach(player, new Workshop(null, List.of(BEFORE)));
+                PrivateStores.open(player, PrivateStoreType.SELL);
                 try (MockedStatic<RecipeData> data = mockStatic(RecipeData.class);
                         MockedStatic<AttackStanceTaskManager> stances = mockStatic(AttackStanceTaskManager.class)) {
                     data.when(RecipeData::getInstance).thenReturn(recipes);
                     stances.when(AttackStanceTaskManager::getInstance).thenReturn(mock(AttackStanceTaskManager.class));
                     send(SENT);
                 }
-                return Workshops.offersOf(player);
+                return List.of(PrivateStores.kindOf(player), Workshops.offersOf(player));
             });
 
-            assertThat(actual).containsExactly(expected ? SENT : BEFORE);
-            if (expected) {
-                verify(player).setPrivateStoreType(PrivateStoreType.MANUFACTURE);
-            } else {
-                verify(player, never()).setPrivateStoreType(any());
-            }
+            assertThat(actual)
+                    .isEqualTo(
+                            expected
+                                    ? List.of(PrivateStoreType.MANUFACTURE, List.of(SENT))
+                                    : List.of(PrivateStoreType.SELL, List.of(BEFORE)));
         }
     }
 

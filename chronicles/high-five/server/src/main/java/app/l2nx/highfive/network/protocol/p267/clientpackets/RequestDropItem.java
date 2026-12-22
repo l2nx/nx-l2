@@ -38,6 +38,7 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillUseHolder;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.InventoryUpdate;
+import app.l2nx.highfive.trade.PrivateStores;
 import app.l2nx.highfive.util.GMAudit;
 
 /**
@@ -130,7 +131,7 @@ public class RequestDropItem extends ClientPacket {
             return;
         }
 
-        if (player.isProcessingTransaction() || player.isInStoreMode()) {
+        if (player.isProcessingTransaction() || PrivateStores.isOpen(player)) {
             player.sendPacket(
                     SystemMessageId
                             .WHILE_OPERATING_A_PRIVATE_STORE_OR_WORKSHOP_YOU_CANNOT_DISCARD_DESTROY_OR_TRADE_AN_ITEM);

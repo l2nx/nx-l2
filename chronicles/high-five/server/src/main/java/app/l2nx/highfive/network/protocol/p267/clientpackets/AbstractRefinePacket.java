@@ -33,6 +33,7 @@ import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.type.CrystalType;
 import app.l2nx.highfive.fishing.Angling;
 import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.trade.PrivateStores;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
@@ -360,7 +361,7 @@ public abstract class AbstractRefinePacket extends ClientPacket {
      * @return
      */
     protected static boolean isValid(Player player) {
-        if (player.isInStoreMode()) {
+        if (PrivateStores.isOpen(player)) {
             player.sendPacket(
                     SystemMessageId.YOU_CANNOT_AUGMENT_ITEMS_WHILE_A_PRIVATE_STORE_OR_PRIVATE_WORKSHOP_IS_IN_OPERATION);
             return false;

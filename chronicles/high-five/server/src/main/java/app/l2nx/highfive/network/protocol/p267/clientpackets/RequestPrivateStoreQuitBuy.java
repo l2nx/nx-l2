@@ -23,7 +23,7 @@
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
+import app.l2nx.highfive.trade.PrivateStores;
 
 /**
  * @version $Revision: 1.2.2.1.2.3 $ $Date: 2005/03/27 15:29:30 $
@@ -35,11 +35,11 @@ public class RequestPrivateStoreQuitBuy extends ClientPacket {
     @Override
     protected void runImpl() {
         final Player player = getPlayer();
-        if ((player == null) || (player.getPrivateStoreType() == PrivateStoreType.NONE)) {
+        if ((player == null) || !PrivateStores.isOpen(player)) {
             return;
         }
 
-        player.setPrivateStoreType(PrivateStoreType.NONE);
+        PrivateStores.close(player);
         player.standUp();
         player.broadcastUserInfo();
     }

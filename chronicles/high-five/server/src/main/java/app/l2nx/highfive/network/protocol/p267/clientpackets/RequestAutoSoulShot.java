@@ -29,6 +29,7 @@ import app.l2nx.highfive.entity.item.type.ActionType;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExAutoSoulShot;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.trade.PrivateStores;
 
 /**
  * @version $Revision: 1.0.0.0 $ $Date: 2005/07/11 15:29:30 $
@@ -51,7 +52,7 @@ public class RequestAutoSoulShot extends ClientPacket {
             return;
         }
 
-        if (!player.isInStoreMode() && (player.getActiveRequester() == null) && !player.isDead()) {
+        if (!PrivateStores.isOpen(player) && (player.getActiveRequester() == null) && !player.isDead()) {
             final Item item = player.getInventory().getItemByItemId(itemId);
             if (item == null) {
                 return;

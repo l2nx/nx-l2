@@ -23,6 +23,7 @@
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.network.protocol.p267.PrivateStoreWindows;
 
 /**
  * @version $Revision: 1.2.2.1.2.4 $ $Date: 2005/03/27 15:29:30 $
@@ -43,6 +44,6 @@ public class RequestPrivateStoreManageBuy extends ClientPacket {
             return;
         }
 
-        player.tryOpenPrivateBuyStore();
+        PrivateStoreWindows.openBuyList(player);
     }
 }

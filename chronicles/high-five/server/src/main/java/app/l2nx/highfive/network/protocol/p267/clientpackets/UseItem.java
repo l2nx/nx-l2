@@ -57,6 +57,7 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowScreenMessage
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExUseSharedGroupItem;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.trade.PrivateStores;
 import java.util.concurrent.TimeUnit;
 import lombok.extern.slf4j.Slf4j;
 
@@ -103,7 +104,7 @@ public class UseItem extends ClientPacket {
             return;
         }
 
-        if (player.isInStoreMode() && !isPetCollar) {
+        if (PrivateStores.isOpen(player) && !isPetCollar) {
             player.sendPacket(SystemMessageId.YOU_MAY_NOT_USE_ITEMS_IN_A_PRIVATE_STORE_OR_PRIVATE_WORK_SHOP);
             player.sendPacket(ActionFailed.STATIC_PACKET);
             return;

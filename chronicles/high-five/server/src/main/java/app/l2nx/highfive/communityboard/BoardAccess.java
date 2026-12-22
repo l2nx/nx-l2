@@ -30,6 +30,7 @@ import app.l2nx.highfive.config.custom.CommunityBoardConfig;
 import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.zone.ZoneId;
+import app.l2nx.highfive.trade.PrivateStores;
 
 /** When a player may use the community board, by the settings of the server. */
 public final class BoardAccess {
@@ -84,6 +85,6 @@ public final class BoardAccess {
                 || (player.getPvpFlag() > 0)
                 || player.isAlikeDead()
                 || player.isOnEvent()
-                || player.isInStoreMode();
+                || PrivateStores.isOpen(player);
     }
 }

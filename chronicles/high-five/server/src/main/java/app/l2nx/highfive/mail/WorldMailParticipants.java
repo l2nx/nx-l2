@@ -19,6 +19,7 @@ import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.session.GameContexts;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
+import app.l2nx.highfive.trade.PrivateStores;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.UUID;
@@ -69,7 +70,7 @@ class WorldMailParticipants implements MailParticipants {
                         || AttackStanceTaskManager.getInstance().hasAttackStanceTask(player))
                 .dead(player.isAlikeDead())
                 .busy((player.getActiveTradeList() != null)
-                        || player.isInStoreMode()
+                        || PrivateStores.isOpen(player)
                         || EnchantWindows.isEnchanting(player)
                         || player.isInventoryDisabled())
                 .tradeAllowed(player.getAccessLevel().allowTransaction())
