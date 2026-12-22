@@ -6,6 +6,7 @@ package app.l2nx.highfive.vitality;
 
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.RatesConfig;
+import app.l2nx.highfive.entity.ComponentKey;
 import app.l2nx.highfive.entity.PlayerLifecycle;
 import app.l2nx.highfive.entity.SavedRows;
 import app.l2nx.highfive.entity.actor.Player;
@@ -14,15 +15,18 @@ import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.partition.WorldPartition;
-import app.l2nx.highfive.vitality.model.VitalityReserve;
 import app.l2nx.highfive.vitality.view.VitalityShown;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
+import lombok.Getter;
+import lombok.Setter;
 import org.springframework.stereotype.Component;
 
 /** The vitality of a player: kills use it up, a peace zone and the time away give it back. */
 @Component
 public class Vitality implements PlayerLifecycle {
+    private static final ComponentKey<VitalityReserve> VITALITY_RESERVE = ComponentKey.of(VitalityReserve.class);
+
     public static final int MIN_POINTS = 1;
     public static final int MAX_POINTS = 20_000;
     public static final int MAX_LEVEL = 4;
@@ -33,17 +37,17 @@ public class Vitality implements PlayerLifecycle {
 
     /** What was stored for a character. */
     public static void startWith(Player player, int points) {
-        VitalityReserve.KEY.attach(player, new VitalityReserve(Math.clamp(points, MIN_POINTS, MAX_POINTS)));
+        VITALITY_RESERVE.attach(player, new VitalityReserve(Math.clamp(points, MIN_POINTS, MAX_POINTS)));
     }
 
     public static int pointsOf(Player player) {
-        return (int) VitalityReserve.KEY.get(player).getPoints();
+        return (int) VITALITY_RESERVE.get(player).getPoints();
     }
 
     public static int levelOf(Player player) {
         return player.getNevitSystem().isAdventBlessingActive()
                 ? MAX_LEVEL
-                : level(VitalityReserve.KEY.get(player).getPoints());
+                : level(VITALITY_RESERVE.get(player).getPoints());
     }
 
     /** @param level 0 to 3 */
@@ -66,7 +70,7 @@ public class Vitality implements PlayerLifecycle {
     }
 
     public static void set(Player player, int points) {
-        final VitalityReserve reserve = VitalityReserve.KEY.get(player);
+        final VitalityReserve reserve = VITALITY_RESERVE.get(player);
         final int allowed = Math.clamp(points, MIN_POINTS, MAX_POINTS);
         if (allowed != reserve.getPoints()) {
             reserve.setPoints(allowed);
@@ -76,7 +80,7 @@ public class Vitality implements PlayerLifecycle {
 
     /** Adds the points as they are, or takes them when negative. */
     public static void add(Player player, float points) {
-        final int before = level(VitalityReserve.KEY.get(player).getPoints());
+        final int before = level(VITALITY_RESERVE.get(player).getPoints());
         change(player, points);
         tellLevel(player, before);
     }
@@ -113,7 +117,7 @@ public class Vitality implements PlayerLifecycle {
     /** A new character has no stored points. */
     @Override
     public void loaded(Player player, SavedRows saved) {
-        if (VitalityReserve.KEY.get(player) == null) {
+        if (VITALITY_RESERVE.get(player) == null) {
             startWith(player, PlayerConfig.ENABLE_VITALITY ? PlayerConfig.STARTING_VITALITY_POINTS : MIN_POINTS);
         }
     }
@@ -121,7 +125,7 @@ public class Vitality implements PlayerLifecycle {
     @Override
     public void entered(Player player) {
         if (PlayerConfig.ENABLE_VITALITY) {
-            VitalityReserve.KEY
+            VITALITY_RESERVE
                     .get(player)
                     .setRecovery(WorldPartition.loop()
                             .scheduleAtFixedRate(
@@ -134,7 +138,7 @@ public class Vitality implements PlayerLifecycle {
 
     @Override
     public void leaving(Player player) {
-        final ScheduledFuture<?> recovery = VitalityReserve.KEY.get(player).getRecovery();
+        final ScheduledFuture<?> recovery = VITALITY_RESERVE.get(player).getRecovery();
         if (recovery != null) {
             recovery.cancel(false);
         }
@@ -149,7 +153,7 @@ public class Vitality implements PlayerLifecycle {
 
     private static void change(Player player, float points) {
         if (PlayerConfig.ENABLE_VITALITY) {
-            final VitalityReserve reserve = VitalityReserve.KEY.get(player);
+            final VitalityReserve reserve = VITALITY_RESERVE.get(player);
             reserve.setPoints(Math.clamp(reserve.getPoints() + points, MIN_POINTS, MAX_POINTS));
         }
     }
@@ -163,7 +167,7 @@ public class Vitality implements PlayerLifecycle {
     }
 
     private static void tellLevel(Player player, int before) {
-        final int level = level(VitalityReserve.KEY.get(player).getPoints());
+        final int level = level(VITALITY_RESERVE.get(player).getPoints());
         if (level == before) {
             return;
         }
@@ -181,5 +185,18 @@ public class Vitality implements PlayerLifecycle {
 
     private static void show(Player player) {
         player.getPort().emit(new VitalityShown(pointsOf(player)));
+    }
+
+    /** The vitality of a player: it raises the experience for kills, which use it up. */
+    @Getter
+    @Setter
+    private static final class VitalityReserve {
+        private float points;
+        /** The recovery in a peace zone; {@code null} until the player enters the world, and while vitality is off. */
+        private ScheduledFuture<?> recovery;
+
+        public VitalityReserve(float points) {
+            this.points = points;
+        }
     }
 }

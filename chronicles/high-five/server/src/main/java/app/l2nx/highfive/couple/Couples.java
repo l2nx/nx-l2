@@ -5,9 +5,7 @@
 package app.l2nx.highfive.couple;
 
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.couple.model.Bond;
-import app.l2nx.highfive.couple.model.Proposal;
-import app.l2nx.highfive.couple.model.Vow;
+import app.l2nx.highfive.entity.ComponentKey;
 import app.l2nx.highfive.entity.PlayerLifecycle;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
@@ -16,55 +14,59 @@ import org.springframework.stereotype.Component;
 /** What two players are to each other, from the proposal over the engagement to the wedding. */
 @Component
 public class Couples implements PlayerLifecycle {
+    private static final ComponentKey<Proposal> PROPOSAL = ComponentKey.of(Proposal.class);
+    private static final ComponentKey<Vow> VOW = ComponentKey.of(Vow.class);
+    private static final ComponentKey<Bond> BOND = ComponentKey.of(Bond.class);
+
     /** How long the client shows the question. */
     public static final int PROPOSAL_MILLIS = 15_000;
     /** An answer on its way when the question closes still counts. */
     private static final int LATE_ANSWER_MILLIS = 5_000;
 
     public static boolean isInCouple(Player player) {
-        return Bond.KEY.get(player) != null;
+        return BOND.get(player) != null;
     }
 
     public static boolean isMarried(Player player) {
-        final Bond bond = Bond.KEY.get(player);
+        final Bond bond = BOND.get(player);
         return (bond != null) && bond.married();
     }
 
     /** The player is in a couple. */
     public static int partnerOf(Player player) {
-        return Bond.KEY.get(player).partner();
+        return BOND.get(player).partner();
     }
 
     /** The player is in a couple. */
     public static long coupleOf(Player player) {
-        return Bond.KEY.get(player).couple();
+        return BOND.get(player).couple();
     }
 
     public static void engage(Player player, Couple couple) {
         final int partner =
                 couple.getPlayer1Id() == player.getObjectId() ? couple.getPlayer2Id() : couple.getPlayer1Id();
-        Bond.KEY.attach(player, new Bond(couple.getId(), partner, couple.getMaried()));
+        BOND.attach(player, new Bond(couple.getId(), partner, couple.getMaried()));
     }
 
     public static void part(Player player) {
-        Bond.KEY.detach(player);
-        Vow.KEY.detach(player);
+        BOND.detach(player);
+        VOW.detach(player);
     }
 
     public static void propose(Player suitor, Player asked) {
-        Proposal.KEY.attach(asked, new Proposal(suitor.getObjectId(), ClockBridge.gameMillis() + PROPOSAL_MILLIS));
+        PROPOSAL.attach(asked, new Proposal(suitor.getObjectId(), ClockBridge.gameMillis() + PROPOSAL_MILLIS));
     }
 
     /** An open one: the player is still looking at the question. */
     public static boolean hasProposal(Player player) {
-        final Proposal proposal = Proposal.KEY.get(player);
+        final Proposal proposal = PROPOSAL.get(player);
         return (proposal != null) && (ClockBridge.gameMillis() < proposal.until());
     }
 
     /** Somebody has proposed to the player. */
     public static void answerProposal(Player player, boolean accepted) {
-        final Proposal proposal = Proposal.KEY.get(player);
-        Proposal.KEY.detach(player);
+        final Proposal proposal = PROPOSAL.get(player);
+        PROPOSAL.detach(player);
         final Player suitor = World.getPlayer(proposal.suitor());
         if ((suitor == null) || (ClockBridge.gameMillis() > (proposal.until() + LATE_ANSWER_MILLIS))) {
             return;
@@ -79,16 +81,16 @@ public class Couples implements PlayerLifecycle {
 
     /** The player asks the partner to marry. */
     public static void giveVow(Player player) {
-        Vow.KEY.attach(player, new Vow());
+        VOW.attach(player, new Vow());
     }
 
     public static boolean hasGivenVow(Player player) {
-        return Vow.KEY.get(player) != null;
+        return VOW.get(player) != null;
     }
 
     public static void refuseToMarry(Player player, Player partner) {
-        Vow.KEY.detach(player);
-        Vow.KEY.detach(partner);
+        VOW.detach(player);
+        VOW.detach(partner);
     }
 
     /** The two are a couple. */
@@ -97,8 +99,8 @@ public class Couples implements PlayerLifecycle {
         couple.marry();
         engage(player, couple);
         engage(partner, couple);
-        Vow.KEY.detach(player);
-        Vow.KEY.detach(partner);
+        VOW.detach(player);
+        VOW.detach(partner);
     }
 
     @Override
@@ -114,4 +116,16 @@ public class Couples implements PlayerLifecycle {
             partner.sendMessage("Your partner has logged in.");
         }
     }
+
+    /**
+     * Somebody asked the player to get engaged and waits for the answer.
+     * @param until game time in milliseconds when the client closes the question
+     */
+    private record Proposal(int suitor, long until) {}
+
+    /** The player has asked the partner to marry and waits for the answer. */
+    private record Vow() {}
+
+    /** The player is engaged or married. */
+    private record Bond(long couple, int partner, boolean married) {}
 }

@@ -204,7 +204,7 @@ root package is its API; the rest is internal unless marked as a named interface
   command/     commands and their handlers                       open to protocol adapters
   view/        view events and the read-only views mappers read   open to protocol adapters
   system/      systems                                           internal
-  model/       components and internal state                     internal
+  model/       state shared by classes of the slice              internal
   template/    static data: templates, loader, registry          internal
   repository/  database access                                   internal
 ```

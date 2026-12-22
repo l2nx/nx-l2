@@ -9,7 +9,7 @@ import app.l2nx.highfive.login.LoginCommand;
 import app.l2nx.highfive.login.LoginService;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.account.AccountVariableRepository;
-import app.l2nx.highfive.security.SecondaryPasswordCheck.Status;
+import app.l2nx.highfive.security.SecondaryPasswords.SecondaryPasswordCheck.Status;
 import app.l2nx.password.PasswordAutoConfiguration;
 import app.l2nx.password.PasswordHashRefusedException;
 import app.l2nx.password.PasswordHashing;
@@ -17,6 +17,7 @@ import java.time.Instant;
 import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
+import lombok.Builder;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -185,5 +186,18 @@ public final class SecondaryPasswords {
             throw new IllegalStateException("SecondaryPasswords is used before the Spring context created it.");
         }
         return current;
+    }
+
+    /** @param attempts the wrong ones in a row, this one included */
+    @Builder(toBuilder = true)
+    public record SecondaryPasswordCheck(Status status, int attempts) {
+        public enum Status {
+            ACCEPTED,
+            WRONG,
+            /** The last attempt allowed was wrong, or an earlier one was and its ban is not issued yet. */
+            EXHAUSTED,
+            /** The check did not finish; its attempt may already be counted. */
+            UNAVAILABLE
+        }
     }
 }

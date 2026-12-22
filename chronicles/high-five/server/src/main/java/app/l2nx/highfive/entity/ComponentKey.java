@@ -9,8 +9,8 @@ import java.util.Arrays;
 import java.util.Objects;
 
 /**
- * The only access to one feature component of world objects. The slice that owns the component holds the key in a
- * constant of its {@code model} package, so other slices cannot reach the state.
+ * The only access to one feature component of world objects. The class that owns the component holds the key, privately
+ * or in the {@code model} package of its slice, so other slices cannot reach the state.
  */
 public final class ComponentKey<T> {
     private final Class<T> type;

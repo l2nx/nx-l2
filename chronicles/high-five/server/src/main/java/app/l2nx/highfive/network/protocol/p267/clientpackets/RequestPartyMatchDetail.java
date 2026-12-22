@@ -29,7 +29,7 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPartyRoomMember;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PartyMatchDetail;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.party.PartyMatchingRooms;
-import app.l2nx.highfive.party.RoomRefusal;
+import app.l2nx.highfive.party.PartyMatchingRooms.RoomRefusal;
 
 /**
  * @author Gnacik

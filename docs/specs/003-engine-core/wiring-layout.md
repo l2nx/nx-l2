@@ -252,14 +252,14 @@ app.l2nx.highfive.<slice>
   command/     command records (public) and their handlers (package-private)      named interface
   view/        view events and read-only view interfaces                          named interface
   system/      systems                                                            internal
-  model/       components, internal value types and enums                         internal
+  model/       components read by more than their root class, internal types       internal
   template/    static data: templates, loader, registry                           internal
   repository/  @Repository classes, their row records and the slice's value    internal
                transactions (the only writers of the slice's tables)
 ```
 
 - **`view/` is what an adapter may read:** the view events and the read-only views a mapper reads to serialize them.
-  Components in `model/` implement those view interfaces; they are mutable and owned by their system, so no adapter
+  Components implement those view interfaces; they are mutable and owned by their system, so no adapter
   reaches them.
 - **Domain events come with their first consumer.** A slice gets an `event/` package, and the engine a `DomainEvent` marker, when
   another slice reacts to one of its facts; the event is published synchronously inside the partition through
