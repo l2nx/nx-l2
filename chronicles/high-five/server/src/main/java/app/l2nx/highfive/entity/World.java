@@ -302,7 +302,17 @@ public class World {
             return;
         }
 
-        forEachVisibleObject(object, WorldObject.class, wo -> reveal(object, wo));
+        revealAround(object);
+    }
+
+    private static void revealAround(WorldObject object) {
+        final List<Player> newViewers = new ArrayList<>();
+        try {
+            forEachVisibleObject(object, WorldObject.class, wo -> reveal(object, wo, newViewers));
+        } finally {
+            // Whoever has it in view already has to be shown it, however the walk ends.
+            showNewcomer(object, newViewers);
+        }
     }
 
     /** Call after anything but a move changed who may see the object, or what a player may see. */
@@ -310,7 +320,7 @@ public class World {
         WorldPartition.checkOwner();
         hideUnseen(object);
         if (object.isSpawned()) {
-            forEachVisibleObject(object, WorldObject.class, wo -> reveal(object, wo));
+            revealAround(object);
         }
     }
 
@@ -409,6 +419,7 @@ public class World {
             }
         }
 
+        final List<Player> newViewers = new ArrayList<>();
         final WorldRegion[] newSurroundingRegions = newRegion.surroundingRegionsArray();
         try (ScratchBuffers.Snapshot<WorldObject> snapshot = ScratchBuffers.empty()) {
             for (int i = 0; i < newSurroundingRegions.length; i++) {
@@ -422,20 +433,39 @@ public class World {
                 for (int j = 0; j < snapshot.size(); j++) {
                     final WorldObject wo = snapshot.get(j);
                     if ((wo != object) && wo.isSpawned() && (wo.getInstanceId() == object.getInstanceId())) {
-                        reveal(object, wo);
+                        reveal(object, wo, newViewers);
                     }
                 }
             }
+        } finally {
+            showNewcomer(object, newViewers);
         }
     }
 
-    private static void reveal(WorldObject object, WorldObject wo) {
+    /** @param newViewers takes those who have to be shown the object by {@link #showNewcomer} */
+    private static void reveal(WorldObject object, WorldObject wo, List<Player> newViewers) {
         if (object instanceof Player player) {
             show(player, wo);
+            if (wo instanceof Player viewer && viewer.clientView().take(object)) {
+                newViewers.add(viewer);
+            }
+        } else if (wo instanceof Player viewer) {
+            show(viewer, object);
         }
+    }
 
-        if (wo instanceof Player woPlayer) {
-            show(woPlayer, object);
+    /** A player looks the same to everybody, so all who begin to see it share its frames. */
+    private static void showNewcomer(WorldObject object, List<Player> newViewers) {
+        if (newViewers.isEmpty()) {
+            return;
+        }
+        final Player newcomer = (Player) object;
+        newcomer.showTo(newViewers);
+        newcomer.getStats().shownMeanwhile();
+        if (newcomer.isMoving()) {
+            // An earlier send of the same walk may have taken one of them out of the world.
+            newViewers.removeIf(viewer -> !viewer.clientView().contains(newcomer));
+            Replication.tell(newViewers, newcomer.getAI().movementUnderWay());
         }
     }
 
