@@ -60,6 +60,29 @@ class StraightSwimTest {
                         400,
                         15,
                         15),
+                way(
+                        "from below the ground of a beach",
+                        tile -> tile.cells(0, 0, 20, 10, new Layer(-40, Direction.ALL)),
+                        -140,
+                        -140,
+                        15,
+                        -40),
+                way(
+                        "shallow water under a deck",
+                        tile -> tile.cells(0, 0, 20, 10, new Layer(-40, Direction.ALL))
+                                .cells(10, 0, 20, 10, new Layer(-40, Direction.ALL), new Layer(16, Direction.ALL)),
+                        -16,
+                        -16,
+                        15,
+                        -16),
+                way(
+                        "a closed edge under an island in the sky",
+                        tile -> tile.cells(0, 0, 20, 10, BED, new Layer(8_000, Direction.ALL))
+                                .cells(9, 0, 9, 10, new Layer(-800, EAST_ONLY_CLOSED), new Layer(8_000, Direction.ALL)),
+                        -8,
+                        -8,
+                        15,
+                        -8),
                 way("a pillar of a pier", tile -> tile.cell(10, 5, new Layer(96, Direction.ALL)), -8, -8, 9, -8),
                 way("a cliff under water", tile -> beyond(tile, new Layer(-400, WEST_ONLY_CLOSED)), -8, -8, 15, -8),
                 way(

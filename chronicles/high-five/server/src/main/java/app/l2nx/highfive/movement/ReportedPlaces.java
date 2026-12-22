@@ -7,7 +7,6 @@ package app.l2nx.highfive.movement;
 import app.l2nx.engine.geo.GeoPoint;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.entity.zone.type.WaterZone;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.managers.ZoneManager;
@@ -138,7 +137,7 @@ public class ReportedPlaces {
         final GeoPoint reported = new GeoPoint(here.x(), here.y(), z);
         final WalkAllowance allowance = grown(player, here);
         final int height;
-        if (!player.isFlying() && floats(player)) {
+        if (Routes.swims(player)) {
             height = Routes.swim(player, here.x(), here.y(), z).z();
         } else {
             height = z < here.z() ? down(here, reported) : z;
@@ -216,7 +215,7 @@ public class ReportedPlaces {
 
     /** Whether the player moves through water or air, where the ground does not lead it. */
     public static boolean floats(Player player) {
-        return player.isFlying() || (player.isInsideZone(ZoneId.WATER) && !player.isInsideZone(ZoneId.CASTLE));
+        return player.isFlying() || Routes.swims(player);
     }
 
     private static void take(Player player, WalkAllowance allowance, GeoPoint place, double used) {
@@ -301,7 +300,7 @@ public class ReportedPlaces {
             final int height = swimsAt(reported, reached.getZ()) ? Math.min(reported.z(), here.z()) : reached.getZ();
             return new GeoPoint(reached.getX(), reached.getY(), height);
         }
-        if (!player.isFlying() && floats(player)) {
+        if (Routes.swims(player)) {
             return Routes.swim(player, reported.x(), reported.y(), reported.z());
         }
         // In the air the ground says nothing about the way, doors and fences do.

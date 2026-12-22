@@ -3032,7 +3032,10 @@ public abstract class Creature extends WorldObject {
         // The height of a goal nobody looked for a way to is what the client says: the ground leads instead.
         final boolean swims = (this instanceof Player player) && Routes.swims(player);
         final boolean onGround = move.askingAtEveryStep && !swims && Geo.covers(xPrev, yPrev);
-        double dz = onGround ? 0 : move.zDestination - move.zAccurate;
+        // Out of reach above the surface or below the bottom, a goal would slow the swim down more and more.
+        final int zGoal =
+                swims ? Routes.swim(asPlayer(), xPrev, yPrev, move.zDestination).z() : move.zDestination;
+        double dz = onGround ? 0 : zGoal - move.zAccurate;
 
         if (isPlayer() && !flying) {
             final GeoPoint ahead = Routes.ahead(this, dx, dy);

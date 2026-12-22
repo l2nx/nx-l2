@@ -31,6 +31,7 @@ import lombok.Builder;
 public final class Routes {
     private static final ComponentKey<WayAround> WAY_AROUND = ComponentKey.of(WayAround.class);
     private static final ComponentKey<LastPathSearch> LAST_PATH_SEARCH = ComponentKey.of(LastPathSearch.class);
+    private static final int NO_WATER = Integer.MIN_VALUE;
 
     private Routes() {}
 
@@ -108,12 +109,25 @@ public final class Routes {
         return new GeoPoint(creature.getX() + (int) (dx * part), creature.getY() + (int) (dy * part), creature.getZ());
     }
 
-    /** Whether a player moves through water; the moat of a castle is walked. */
+    /** Whether a player is in water; the moat of a castle is walked. */
     public static boolean swims(Player player) {
         return player.isInsideZone(ZoneId.WATER)
                 && !player.isInsideZone(ZoneId.CASTLE)
                 && !player.isFlying()
-                && !player.isInVehicle();
+                && !player.isInVehicle()
+                // Ashore the flag goes up to 100 units late.
+                && (surfaceOver(player) != NO_WATER);
+    }
+
+    /** The highest surface of the waters the player is in, as they overlap in places. */
+    private static int surfaceOver(Player player) {
+        int surface = NO_WATER;
+        for (ZoneType zone : ZoneManager.getInstance().getZones(player)) {
+            if (zone instanceof WaterZone water) {
+                surface = Math.max(surface, water.getWaterZ());
+            }
+        }
+        return surface;
     }
 
     /** Whether nothing bars the way of a player to a place next to it. */
@@ -128,10 +142,7 @@ public final class Routes {
 
     /** Where a straight swim gets, not above the water unless the ground is. */
     public static GeoPoint swim(Player player, int x, int y, int z) {
-        final GeoPoint here = placeOf(player);
-        final WaterZone water = ZoneManager.getInstance().getZone(here.x(), here.y(), here.z(), WaterZone.class);
-        final int depth = water == null ? z : Math.min(z, water.getWaterZ());
-        return Geo.swim(here, new GeoPoint(x, y, depth), player.getInstanceId());
+        return Geo.swim(placeOf(player), new GeoPoint(x, y, Math.min(z, surfaceOver(player))), player.getInstanceId());
     }
 
     /**
