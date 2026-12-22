@@ -15,14 +15,17 @@ import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.message.Gauge;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.MessageParam;
 import app.l2nx.highfive.message.ServerText;
+import app.l2nx.highfive.message.view.GaugeShown;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.Rows;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.SetupGauge;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.network.protocol.text.ServerTexts;
 import app.l2nx.protocol.game.p267.serverpackets.SSystemMsg;
@@ -30,6 +33,7 @@ import app.l2nx.protocol.game.p267.serverpackets.SystemMessageParam;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufUtil;
 import io.netty.buffer.UnpooledByteBufAllocator;
+import java.time.Duration;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
@@ -346,5 +350,19 @@ class MessageMappersTest {
     private static String littleEndian(int value) {
         return HexFormat.of()
                 .formatHex(new byte[] {(byte) value, (byte) (value >> 8), (byte) (value >> 16), (byte) (value >> 24)});
+    }
+
+    @Test
+    void gauge_shouldSayWhatIsLeftAndTheWhole() {
+        final ByteBuf frame = new SetupGauge(GaugeShown.builder()
+                        .handle(7)
+                        .gauge(Gauge.MOUNT)
+                        .remaining(Duration.ofMillis(1_500))
+                        .whole(Duration.ofSeconds(2))
+                        .build())
+                .serialize(mock(GameClient.class), UnpooledByteBufAllocator.DEFAULT);
+
+        assertThat(ByteBufUtil.hexDump(frame)).endsWith("07000000" + "03000000" + "dc050000" + "d0070000");
+        frame.release();
     }
 }

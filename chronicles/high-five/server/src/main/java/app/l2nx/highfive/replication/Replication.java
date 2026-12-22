@@ -62,6 +62,21 @@ public final class Replication {
         });
     }
 
+    /** {@link #emit}, and to the targets from any distance: who is aimed at sees it whatever the crowd rule says. */
+    public static <E extends ViewEvent & CrowdEvent> void emit(
+            Creature creature, E event, Collection<? extends WorldObject> targets) {
+        WorldPartition.assertOwner();
+        Audience.emit(event, send -> {
+            if (creature instanceof Player player) {
+                send.accept(player.getPort());
+            }
+            toViewers(creature, event.crowdKind(), send);
+            if (event.crowdKind().farViewers() == FarViewers.NEVER) {
+                toFarTargets(creature, targets, target -> send.accept(target.getPort()));
+            }
+        });
+    }
+
     /** {@link #emit} without the player itself. */
     public static <E extends ViewEvent & CrowdEvent> void emitToViewers(Creature creature, E event) {
         WorldPartition.assertOwner();
@@ -124,7 +139,7 @@ public final class Replication {
     }
 
     /** For a cast at far viewers that is no attack: they get this one, and not the next. */
-    public static void toFarTargets(Creature caster, Collection<WorldObject> targets, Consumer<Player> send) {
+    public static void toFarTargets(Creature caster, Collection<? extends WorldObject> targets, Consumer<Player> send) {
         WorldPartition.assertOwner();
         final Crowd crowd = caster.crowd();
         if (crowd == null) {

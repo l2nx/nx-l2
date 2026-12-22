@@ -36,7 +36,8 @@ import app.l2nx.highfive.mechanics.olympiad.Olympiad;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExHeroList;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
+import app.l2nx.highfive.replication.Replication;
+import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
 import java.util.List;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
@@ -272,13 +273,14 @@ public class OlympiadManagerLink implements IBypassHandler {
 
                         player.setOlympiadBuffCount(--buffCount);
 
-                        target.broadcastSkillPacket(
-                                new MagicSkillUse(target, player, skill.getId(), skill.getLevel(), 0, 0), player);
+                        Replication.emit(
+                                target, SkillAnimationPlayed.of(target, player, skill.getId(), skill.getLevel(), 0));
                         skill.applyEffects(player, player);
                         final Summon summon = player.getSummon();
                         if (summon != null) {
-                            target.broadcastSkillPacket(
-                                    new MagicSkillUse(target, summon, skill.getId(), skill.getLevel(), 0, 0), summon);
+                            Replication.emit(
+                                    target,
+                                    SkillAnimationPlayed.of(target, summon, skill.getId(), skill.getLevel(), 0));
                             skill.applyEffects(summon, summon);
                         }
                     }

@@ -17,6 +17,7 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.engine.core.session.outbound.RecordingPort;
+import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.entity.Crowd;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
@@ -66,6 +67,7 @@ class CrowdRulesTest {
     @CsvSource({
         "HIT, false",
         "CAST, false",
+        "ANIMATION, false",
         "TURN, false",
         "TARGET, false",
         "END, true",
@@ -174,6 +176,24 @@ class CrowdRulesTest {
 
         assertThat(reached).containsExactly(far);
     }
+
+    @ParameterizedTest
+    @CsvSource({"ANIMATION, 1", "GESTURE, 0"})
+    void emit_shouldReachAFarTarget_onlyWhenTheRuleKeepsTheKindFromIt(Kind kind, int times) {
+        final ClientPort aimedAt = mock(ClientPort.class);
+        final Player target = mock(Player.class);
+        when(target.controller()).thenReturn(target);
+        when(target.getPort()).thenReturn(aimedAt);
+        when(player.crowd()).thenReturn(crowd);
+        when(player.getPort()).thenReturn(mock(ClientPort.class));
+        when(crowd.isFar(target)).thenReturn(true);
+
+        WorldLoopExtension.runInPass(() -> Replication.emit(player, new Shown(kind), List.of(target)));
+
+        verify(aimedAt, times(times)).emitShared(any());
+    }
+
+    private record Shown(Kind crowdKind) implements ViewEvent, CrowdEvent {}
 
     private List<ClientPort> reached(Kind kind) {
         final List<ClientPort> ports = new ArrayList<>();

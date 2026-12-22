@@ -57,7 +57,6 @@ import app.l2nx.highfive.message.view.GaugeShown;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.message.view.ServerTextShown;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.RecipeBookItemList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.RecipeItemMakeInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.RecipeShopItemInfo;
@@ -66,6 +65,8 @@ import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.recipe.RecipeBooks;
 import app.l2nx.highfive.recipe.WorkshopOffer;
 import app.l2nx.highfive.recipe.Workshops;
+import app.l2nx.highfive.replication.Replication;
+import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.objects.Reference2LongLinkedOpenHashMap;
@@ -318,7 +319,7 @@ public class RecipeManager {
                             * GameTime.TICKS_PER_SECOND
                             * GameTime.MILLIS_IN_TICK);
 
-                    player.broadcastSkillPacket(new MagicSkillUse(player, skillId, skillLevel, delay, 0), player);
+                    Replication.emit(player, SkillAnimationPlayed.of(player, player, skillId, skillLevel, delay));
                     player.tell(GaugeShown.full(player, Gauge.CAST, delay));
                     WorldPartition.loop().schedule(this, 100 + delay, TimeUnit.MILLISECONDS);
                 } else {

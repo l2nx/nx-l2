@@ -25,8 +25,9 @@ import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
+import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.scripts.quests.Q00124_MeetingTheElroki.Q00124_MeetingTheElroki;
+import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -401,8 +402,10 @@ public class Q00125_TheNameOfEvil1 extends Quest {
                         }
                         case 5: {
                             if (qs.get("Memo") == null) {
-                                npc.broadcastPacket(new MagicSkillUse(
-                                        npc, player, REPRESENTATION_ENTER_THE_SAILREN_NEST_QUEST_ID, 1, 1000, 0));
+                                Replication.emit(
+                                        npc,
+                                        SkillAnimationPlayed.of(
+                                                npc, player, REPRESENTATION_ENTER_THE_SAILREN_NEST_QUEST_ID, 1, 1000));
                                 qs.unset("T");
                                 qs.unset("E");
                                 qs.unset("P");
@@ -438,8 +441,10 @@ public class Q00125_TheNameOfEvil1 extends Quest {
                         }
                         case 6: {
                             if (qs.get("Memo") == null) {
-                                npc.broadcastPacket(new MagicSkillUse(
-                                        npc, player, REPRESENTATION_ENTER_THE_SAILREN_NEST_QUEST_ID, 1, 1000, 0));
+                                Replication.emit(
+                                        npc,
+                                        SkillAnimationPlayed.of(
+                                                npc, player, REPRESENTATION_ENTER_THE_SAILREN_NEST_QUEST_ID, 1, 1000));
                                 qs.unset("T");
                                 qs.unset("O");
                                 qs.unset("O2");
@@ -476,8 +481,10 @@ public class Q00125_TheNameOfEvil1 extends Quest {
                         }
                         case 7: {
                             if (qs.get("Memo") == null) {
-                                npc.broadcastPacket(new MagicSkillUse(
-                                        npc, player, REPRESENTATION_ENTER_THE_SAILREN_NEST_QUEST_ID, 1, 1000, 0));
+                                Replication.emit(
+                                        npc,
+                                        SkillAnimationPlayed.of(
+                                                npc, player, REPRESENTATION_ENTER_THE_SAILREN_NEST_QUEST_ID, 1, 1000));
                                 qs.unset("W");
                                 qs.unset("A");
                                 qs.unset("G");

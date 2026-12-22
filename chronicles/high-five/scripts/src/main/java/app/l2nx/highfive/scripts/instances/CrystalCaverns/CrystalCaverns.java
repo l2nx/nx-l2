@@ -63,12 +63,12 @@ import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.message.view.SoundPlayedAt;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.FlyToLocation;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ValidateLocation;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.scripts.ScriptText;
 import app.l2nx.highfive.scripts.quests.Q00131_BirdInACage.Q00131_BirdInACage;
+import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
 import app.l2nx.highfive.util.LocationUtil;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -1276,7 +1276,7 @@ public class CrystalCaverns extends InstanceScript {
 
                 if (world.getDragonClawNeed() == 0) {
                     npc.stopSkillEffects(SkillFinishType.SILENT, 5225);
-                    npc.broadcastPacket(new MagicSkillUse(npc, npc, 5480, 1, 4000, 0));
+                    Replication.emit(npc, SkillAnimationPlayed.of(npc, npc, 5480, 1, 4000));
                     if (world.getRaidStatus() == 3) {
                         world.incrementRaidStatus();
                     }
@@ -1499,7 +1499,7 @@ public class CrystalCaverns extends InstanceScript {
             } else if (event.equalsIgnoreCase("baylorEffect2")) {
                 Replication.emit(
                         npc, CameraMoved.of(npc, 747, 0, 160, 2000, 3000).turning(0, 1));
-                npc.broadcastPacket(new MagicSkillUse(npc, npc, 5402, 1, 2000, 0));
+                Replication.emit(npc, SkillAnimationPlayed.of(npc, npc, 5402, 1, 2000));
                 startQuestTimer("RaidStart", 2000, npc, null);
             } else if (event.equalsIgnoreCase("BaylorMinions")) {
                 for (int i = 0; i < 10; i++) {
@@ -1664,7 +1664,7 @@ public class CrystalCaverns extends InstanceScript {
                     dy = npc.getY() - 151668;
                     final int d2 = (dx * dx) + (dy * dy);
                     if ((d1 < 10000) || (d2 < 10000)) {
-                        npc.broadcastPacket(new MagicSkillUse(npc, npc, 5441, 1, 1, 0));
+                        Replication.emit(npc, SkillAnimationPlayed.of(npc, npc, 5441, 1, 1));
                         cryGolem.atDestination = true;
                         world.incrementCorrectGolems();
                         if (world.getCorrectGolems() >= 2) {

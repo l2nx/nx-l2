@@ -28,7 +28,8 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
 import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
+import app.l2nx.highfive.replication.Replication;
+import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
 import java.util.StringTokenizer;
 
 /**
@@ -71,8 +72,7 @@ public class AdminTest implements IAdminCommandHandler {
         if (skill != null) {
             caster.setTarget(activeChar);
             if (msu) {
-                caster.broadcastPacket(
-                        new MagicSkillUse(caster, activeChar, id, 1, skill.getHitTime(), skill.getReuseDelay()));
+                Replication.emit(caster, SkillAnimationPlayed.of(caster, activeChar, id, 1, skill.getHitTime()));
             } else {
                 caster.doCast(skill);
             }
