@@ -57,7 +57,6 @@ class NpcServiceArchitectureTest {
             "ExOlympiadMatchList",
             "ExPVPMatchCCRetire",
             "ExShowQuestInfo",
-            "FakePlayerInfo",
             "InventoryUpdate",
             "RecipeShopMsg",
             "ServerPacket",
