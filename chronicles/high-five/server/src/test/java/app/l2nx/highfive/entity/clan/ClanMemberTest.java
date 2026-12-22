@@ -6,7 +6,6 @@ package app.l2nx.highfive.entity.clan;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verify;
@@ -33,7 +32,6 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
-import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
 
 @ExtendWith(WorldLoopExtension.class)
@@ -171,23 +169,56 @@ class ClanMemberTest {
     }
 
     @Nested
-    class SaveApprenticeAndSponsor {
+    class Membership {
         @Test
-        void saveApprenticeAndSponsor_shouldHandTheChangeToTheMembersCharacter() {
+        void setters_shouldChangeTheMemberAtOnceAndTheRow_whoeverIsOnline() {
             final ClanTable table = mock(ClanTable.class);
+            final List<Integer> actual;
             try (MockedStatic<ClanTable> bridge = mockStatic(ClanTable.class)) {
                 bridge.when(ClanTable::getInstance).thenReturn(table);
-                WorldLoopExtension.runInPass(() -> member.saveApprenticeAndSponsor(APPRENTICE_ID, 0));
+                actual = WorldLoopExtension.callInPass(() -> {
+                    member.setPlayer(player("Online", 40));
+                    member.setPowerGrade(3);
+                    member.setPledgeType(100);
+                    member.setApprenticeAndSponsor(APPRENTICE_ID, 0);
+                    member.setPlayer(null);
+                    return List.of(
+                            member.getPowerGrade(),
+                            member.getPledgeType(),
+                            member.getApprentice(),
+                            member.getSponsor());
+                });
             }
-            final ArgumentCaptor<Consumer<Player>> inWorld = ArgumentCaptor.captor();
-            verify(table).changeMemberApprenticeAndSponsor(eq(OBJECT_ID), eq(APPRENTICE_ID), eq(0), inWorld.capture());
-            final Player player = player("Online", 40);
 
-            inWorld.getValue().accept(player);
+            assertThat(actual).containsExactly(3, 100, APPRENTICE_ID, 0);
+            verify(table).changeMemberPowerGrade(OBJECT_ID, 3);
+            verify(table).changeMemberPledgeType(OBJECT_ID, 100);
+            verify(table).changeMemberApprenticeAndSponsor(OBJECT_ID, APPRENTICE_ID, 0);
+        }
 
-            verify(player).setApprentice(APPRENTICE_ID);
-            verify(player).setSponsor(0);
-            assertThat(WorldLoopExtension.callInPass(member::getApprentice)).isEqualTo(APPRENTICE_ID);
+        @Test
+        void getPowerGrade_shouldBeTheRankOfAnOrdinaryMember_whenTheRowHasNone() {
+            final int actual = WorldLoopExtension.callInPass(() -> new ClanMember(
+                            clan,
+                            row(OBJECT_ID, "Stored", 0).toBuilder()
+                                    .powerGrade(0)
+                                    .build())
+                    .getPowerGrade());
+
+            assertThat(actual).isEqualTo(5);
+        }
+
+        @Test
+        void setPlayer_shouldGiveTheLeaderTheFirstRank() {
+            final Player leader = player("Leader", 40);
+            when(leader.isClanLeader()).thenReturn(true);
+
+            final int actual = WorldLoopExtension.callInPass(() -> {
+                member.setPlayer(leader);
+                return member.getPowerGrade();
+            });
+
+            assertThat(actual).isEqualTo(ClanMember.LEADER_RANK);
         }
     }
 }

@@ -127,6 +127,7 @@ app.l2nx.highfive
               `entity/groups`
   vitality    the vitality points of a player, their use by kills and their recovery; the recommendations a player has received and
               can give, the experience bonus they bring, their rows; Nevit's Blessing and the hunting that earns it
+  clan        what a player is in their clan: rank, subunit, apprentice, sponsor; clans and their members are still in `entity/clan`
   couple      the engagement and the marriage of two players, the stored couples
   duel        the part of a player in a duel; the duels are still in `managers` and `entity/actor/holders`
   recipe      the recipe books and the private workshops of players, their rows; crafting is still in `managers`

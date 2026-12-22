@@ -27,6 +27,7 @@
 package app.l2nx.highfive.entity.clan;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.highfive.clan.ClanMemberships;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.Sex;
@@ -36,6 +37,10 @@ import app.l2nx.highfive.repository.character.model.CharacterClanMember;
 
 @SingleWriter
 public class ClanMember {
+    static final int LEADER_RANK = 1;
+    // Not confirmed on retail.
+    private static final int DEFAULT_RANK = 5;
+    private static final int ACADEMY_RANK = 9;
 
     private final Clan clan;
 
@@ -66,31 +71,24 @@ public class ClanMember {
         objectId = clanMember.objectId();
         pledgeType = clanMember.pledgeType();
         title = clanMember.title();
-        powerGrade = clanMember.powerGrade();
+        powerGrade = clanMember.powerGrade() == 0 ? DEFAULT_RANK : clanMember.powerGrade();
         apprentice = clanMember.apprenticeId();
         sponsor = clanMember.sponsorId();
         sex = clanMember.sex() == Sex.FEMALE;
         raceOrdinal = clanMember.race().ordinal();
     }
 
-    public ClanMember(Clan clan, Player player) {
-        if (clan == null) {
-            throw new IllegalArgumentException("Cannot create a Clan Member if player has a null clan.");
-        }
-
-        this.player = player;
+    ClanMember(Clan clan, Player player, int pledgeType) {
         this.clan = clan;
-        name = player.getName();
-        level = player.getLevel();
-        classId = player.getPlayerClass().getId();
-        objectId = player.getObjectId();
-        pledgeType = player.getPledgeType();
-        powerGrade = player.getPowerGrade();
-        title = player.getTitle();
-        sponsor = 0;
-        apprentice = 0;
-        sex = player.getAppearance().isFemale();
-        raceOrdinal = player.getRace().ordinal();
+        this.player = player;
+        this.pledgeType = pledgeType;
+        powerGrade = pledgeType == Clan.SUBUNIT_ACADEMY ? ACADEMY_RANK : DEFAULT_RANK;
+    }
+
+    /** The founder of the clan. */
+    public ClanMember(Clan clan, Player founder) {
+        this(clan, founder, 0);
+        powerGrade = LEADER_RANK;
     }
 
     public Clan getClan() {
@@ -111,11 +109,7 @@ public class ClanMember {
             level = this.player.getLevel();
             classId = this.player.getPlayerClass().getId();
             objectId = this.player.getObjectId();
-            powerGrade = this.player.getPowerGrade();
-            pledgeType = this.player.getPledgeType();
             title = this.player.getTitle();
-            apprentice = this.player.getApprentice();
-            sponsor = this.player.getSponsor();
             sex = this.player.getAppearance().isFemale();
             raceOrdinal = this.player.getRace().ordinal();
         }
@@ -127,6 +121,7 @@ public class ClanMember {
             }
 
             if (player.isClanLeader()) {
+                powerGrade = LEADER_RANK;
                 clan.setLeader(this);
             }
         }
@@ -166,32 +161,24 @@ public class ClanMember {
 
     public int getPledgeType() {
         WorldPartition.assertOwner();
-        return player != null ? player.getPledgeType() : pledgeType;
+        return pledgeType;
     }
 
     public void setPledgeType(int pledgeType) {
         WorldPartition.assertOwner();
         this.pledgeType = pledgeType;
-        ClanTable.getInstance()
-                .changeMemberPledgeType(getObjectId(), pledgeType, inWorld -> inWorld.setPledgeType(pledgeType));
+        ClanTable.getInstance().changeMemberPledgeType(getObjectId(), pledgeType);
     }
 
     public int getPowerGrade() {
         WorldPartition.assertOwner();
-        return player != null ? player.getPowerGrade() : powerGrade;
+        return powerGrade;
     }
 
     public void setPowerGrade(int powerGrade) {
         WorldPartition.assertOwner();
         this.powerGrade = powerGrade;
-        ClanTable.getInstance()
-                .changeMemberPowerGrade(getObjectId(), powerGrade, inWorld -> inWorld.setPowerGrade(powerGrade));
-    }
-
-    public void setApprenticeAndSponsor(int apprenticeID, int sponsorID) {
-        WorldPartition.assertOwner();
-        apprentice = apprenticeID;
-        sponsor = sponsorID;
+        ClanTable.getInstance().changeMemberPowerGrade(getObjectId(), powerGrade);
     }
 
     public int getRaceOrdinal() {
@@ -206,12 +193,12 @@ public class ClanMember {
 
     public int getSponsor() {
         WorldPartition.assertOwner();
-        return player != null ? player.getSponsor() : sponsor;
+        return sponsor;
     }
 
     public int getApprentice() {
         WorldPartition.assertOwner();
-        return player != null ? player.getApprentice() : apprentice;
+        return apprentice;
     }
 
     /**
@@ -220,11 +207,6 @@ public class ClanMember {
      */
     public String getApprenticeOrSponsorName() {
         WorldPartition.assertOwner();
-        if (player != null) {
-            this.apprentice = player.getApprentice();
-            this.sponsor = player.getSponsor();
-        }
-
         if (this.apprentice != 0) {
             final ClanMember apprentice = clan.getClanMember(this.apprentice);
             if (apprentice != null) {
@@ -271,7 +253,7 @@ public class ClanMember {
                     break;
                 }
                 case 6: {
-                    switch (player.getPledgeType()) {
+                    switch (ClanMemberships.subunitOf(player)) {
                         case -1: {
                             pledgeClass = 1;
                             break;
@@ -304,7 +286,7 @@ public class ClanMember {
                     break;
                 }
                 case 7: {
-                    switch (player.getPledgeType()) {
+                    switch (ClanMemberships.subunitOf(player)) {
                         case -1: {
                             pledgeClass = 1;
                             break;
@@ -351,7 +333,7 @@ public class ClanMember {
                     break;
                 }
                 case 8: {
-                    switch (player.getPledgeType()) {
+                    switch (ClanMemberships.subunitOf(player)) {
                         case -1: {
                             pledgeClass = 1;
                             break;
@@ -398,7 +380,7 @@ public class ClanMember {
                     break;
                 }
                 case 9: {
-                    switch (player.getPledgeType()) {
+                    switch (ClanMemberships.subunitOf(player)) {
                         case -1: {
                             pledgeClass = 1;
                             break;
@@ -445,7 +427,7 @@ public class ClanMember {
                     break;
                 }
                 case 10: {
-                    switch (player.getPledgeType()) {
+                    switch (ClanMemberships.subunitOf(player)) {
                         case -1: {
                             pledgeClass = 1;
                             break;
@@ -492,7 +474,7 @@ public class ClanMember {
                     break;
                 }
                 case 11: {
-                    switch (player.getPledgeType()) {
+                    switch (ClanMemberships.subunitOf(player)) {
                         case -1: {
                             pledgeClass = 1;
                             break;
@@ -556,13 +538,10 @@ public class ClanMember {
         return pledgeClass;
     }
 
-    /** In the member's memory once it is settled in the world, else in its rows. */
-    public void saveApprenticeAndSponsor(int apprentice, int sponsor) {
+    public void setApprenticeAndSponsor(int apprentice, int sponsor) {
         WorldPartition.assertOwner();
-        setApprenticeAndSponsor(apprentice, sponsor);
-        ClanTable.getInstance().changeMemberApprenticeAndSponsor(getObjectId(), apprentice, sponsor, inWorld -> {
-            inWorld.setApprentice(apprentice);
-            inWorld.setSponsor(sponsor);
-        });
+        this.apprentice = apprentice;
+        this.sponsor = sponsor;
+        ClanTable.getInstance().changeMemberApprenticeAndSponsor(getObjectId(), apprentice, sponsor);
     }
 }

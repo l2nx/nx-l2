@@ -22,6 +22,7 @@
  */
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
+import app.l2nx.highfive.clan.ClanMemberships;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.managers.CastleManager;
@@ -79,16 +80,12 @@ public class RequestAnswerJoinPledge extends ClientPacket {
             // join clan
             if (clan.checkClanJoinCondition(requestor, player, requestPacket.getPledgeType())) {
                 player.sendPacket(new JoinPledge(requestor.getClanId()));
-                player.setPledgeType(requestPacket.getPledgeType());
                 if (requestPacket.getPledgeType() == Clan.SUBUNIT_ACADEMY) {
-                    player.setPowerGrade(9); // Academy
                     player.setLvlJoinedAcademy(player.getLevel());
-                } else {
-                    player.setPowerGrade(5); // new member starts at 5, not confirmed
                 }
 
-                clan.addClanMember(player);
-                player.setClanPrivileges(player.getClan().getRankPrivs(player.getPowerGrade()));
+                clan.addClanMember(player, requestPacket.getPledgeType());
+                player.setClanPrivileges(clan.getRankPrivs(ClanMemberships.rankOf(player)));
                 player.sendPacket(SystemMessageId.ENTERED_THE_CLAN);
 
                 final SystemMessage sm = new SystemMessage(SystemMessageId.S1_HAS_JOINED_THE_CLAN);
@@ -111,7 +108,8 @@ public class RequestAnswerJoinPledge extends ClientPacket {
 
                 player.sendSkillList();
 
-                clan.broadcastToOtherOnlineMembers(new PledgeShowMemberListAdd(player), player);
+                clan.broadcastToOtherOnlineMembers(
+                        new PledgeShowMemberListAdd(ClanMemberships.memberOf(player)), player);
                 clan.broadcastToOnlineMembers(new PledgeShowInfoUpdate(clan));
 
                 // this activates the clan tab on the new member
