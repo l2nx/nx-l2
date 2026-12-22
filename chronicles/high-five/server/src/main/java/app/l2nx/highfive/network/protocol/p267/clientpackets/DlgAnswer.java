@@ -19,6 +19,7 @@
  */
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
+import app.l2nx.highfive.admin.AdminConfirmations;
 import app.l2nx.highfive.config.custom.OfflinePlayConfig;
 import app.l2nx.highfive.config.custom.OfflineTradeConfig;
 import app.l2nx.highfive.config.custom.WeddingConfig;
@@ -147,15 +148,10 @@ public class DlgAnswer extends ClientPacket {
                 return;
             }
 
-            if (player.removeAction(PlayerAction.ADMIN_COMMAND)) {
-                final String cmd = player.getAdminConfirmCmd();
-                player.setAdminConfirmCmd(null);
-                if (answer == 0) {
-                    return;
-                }
-
+            final String command = AdminConfirmations.take(player);
+            if ((command != null) && (answer != 0)) {
                 // The 'useConfirm' must be disabled here, as we don't want to repeat that process.
-                AdminCommandHandler.getInstance().onCommand(player, cmd, false);
+                AdminCommandHandler.getInstance().onCommand(player, command, false);
             }
         } else if ((messageId
                         == SystemMessageId

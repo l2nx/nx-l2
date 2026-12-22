@@ -4,16 +4,21 @@
  */
 package app.l2nx.highfive.handler;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.highfive.admin.AdminConfirmations;
 import app.l2nx.highfive.data.xml.AdminData;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
@@ -54,5 +59,33 @@ class AdminCommandHandlerTest {
         }
 
         verify(snoop, times(runs)).onCommand("admin_snoop Bob", player);
+    }
+
+    @Test
+    void onCommand_shouldOnlyAsk_whenTheCommandNeedsConfirmation() {
+        final Player player = mock(Player.class);
+        when(player.isGM()).thenReturn(true);
+        final IAdminCommandHandler delete = mock(IAdminCommandHandler.class);
+        when(delete.getCommandList()).thenReturn(new String[] {"admin_delete"});
+        final AdminData rights = mock(AdminData.class);
+        when(rights.hasAccess("admin_delete", player.getAccessLevel())).thenReturn(true);
+        when(rights.requireConfirm("admin_delete")).thenReturn(true);
+
+        final String asked;
+        try (MockedStatic<AdminData> data = mockStatic(AdminData.class);
+                MockedStatic<ScriptManager> scripts = mockStatic(ScriptManager.class)) {
+            data.when(AdminData::getInstance).thenReturn(rights);
+            scripts.when(ScriptManager::getInstance).thenReturn(mock(ScriptManager.class));
+            asked = WorldLoopExtension.callInPass(() -> {
+                final AdminCommandHandler commands = new AdminCommandHandler();
+                commands.registerHandler(delete);
+                commands.onCommand(player, "admin_delete 5", true);
+                return AdminConfirmations.take(player);
+            });
+            WorldLoopExtension.runInPass(() -> {});
+        }
+
+        assertThat(asked).isEqualTo("admin_delete 5");
+        verify(delete, never()).onCommand(any(), any());
     }
 }
