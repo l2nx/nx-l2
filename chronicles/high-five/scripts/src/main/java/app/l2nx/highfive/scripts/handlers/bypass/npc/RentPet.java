@@ -33,7 +33,8 @@ import app.l2nx.highfive.handler.IBypassHandler;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.html.Talks;
 import app.l2nx.highfive.item.Items;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SetupGauge;
+import app.l2nx.highfive.message.Gauge;
+import app.l2nx.highfive.message.view.GaugeShown;
 import java.util.StringTokenizer;
 import lombok.extern.slf4j.Slf4j;
 
@@ -116,7 +117,7 @@ public class RentPet implements IBypassHandler {
 
         final int time = ridetime[value - 1];
         player.mount(petId, 0, false);
-        player.sendPacket(new SetupGauge(player.getObjectId(), 3, time * 1000));
+        player.tell(GaugeShown.full(player, Gauge.MOUNT, time * 1000));
         player.startRentPet(time);
     }
 

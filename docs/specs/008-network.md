@@ -646,6 +646,7 @@ Scene and vitality, for `p557`: every event of the slices `message`, `vitality` 
 
 - **Confirmed by recorded sessions:** gestures, sounds, recommendations, the line on the screen. **By none,** so named in the test until a real client shows them:
   vitality points, the three packets of Nevit, music, the camera, an earthquake, the radar, the sky of the Seven Signs and the close of the tutorial window.
+- **The bar in the middle of the screen** (`GaugeShown`: a cast, the reload of a bow, breath, the mount) has the layout and the colours of High Five. By no recorded session.
 - **Recommendations** whose bonus time is over are told as in the recorded sessions, state 0, where High Five has a state of its own, 10.
 - **A turn of the camera, a sound of an object, a voice and the place and style of a line on the screen** have the layout of High Five. By no recorded session either.
 - **A line on the screen** follows the rule of an NPC's speech: the id of the client's string, or our English text where this client has another text under the id.
