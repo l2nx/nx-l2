@@ -13,10 +13,13 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.engine.core.clock.ManualGameClock;
+import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldTestObjects;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import java.time.Duration;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -27,8 +30,9 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.mockito.MockedStatic;
 
-@ExtendWith(WorldLoopExtension.class)
+@ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
 @Execution(ExecutionMode.SAME_THREAD)
+@ResourceLock(ClockBridgeExtension.LOCK)
 @ResourceLock(WorldLoopExtension.LOCK)
 class CouplesTest {
     private static final long COUPLE = 5;
@@ -85,6 +89,16 @@ class CouplesTest {
             verifyNoInteractions(manager);
             verify(first).sendMessage(anyString());
         }
+
+        @Test
+        void answerProposal_shouldMakeNoCouple_whenTheAnswerComesLongAfterTheQuestion(ManualGameClock clock) {
+            inWorld(() -> Couples.propose(first, second));
+            clock.advance(Duration.ofMinutes(1));
+
+            inWorld(() -> Couples.answerProposal(second, true));
+
+            verifyNoInteractions(manager);
+        }
     }
 
     @Nested
@@ -94,15 +108,14 @@ class CouplesTest {
             inWorld(() -> {
                 Couples.engage(first, couple);
                 Couples.engage(second, couple);
-                Couples.askToMarry(first, second);
+                Couples.giveVow(first);
                 when(couple.getMaried()).thenReturn(true);
 
                 Couples.marry(second, first);
 
                 assertThat(List.of(Couples.isMarried(first), Couples.isMarried(second)))
                         .containsOnly(true);
-                assertThat(List.of(Couples.hasGivenVow(first), Couples.isAskedToMarry(second)))
-                        .containsOnly(false);
+                assertThat(Couples.hasGivenVow(first)).isFalse();
             });
 
             verify(couple).marry();
@@ -110,18 +123,16 @@ class CouplesTest {
     }
 
     @Nested
-    class OpenQuestion {
+    class HasProposal {
         @Test
-        void openQuestion_shouldKeepTheVowOfThePartner() {
+        void hasProposal_shouldEnd_whenTheClientHasClosedTheQuestion(ManualGameClock clock) {
             inWorld(() -> {
-                Couples.askToMarry(first, second);
-                assertThat(Couples.isAskedToMarry(second)).isTrue();
-
-                Couples.openQuestion(second);
-
-                assertThat(Couples.isAskedToMarry(second)).isFalse();
-                assertThat(Couples.hasGivenVow(first)).isTrue();
+                Couples.propose(first, second);
+                assertThat(Couples.hasProposal(second)).isTrue();
             });
+            clock.advance(Duration.ofMillis(Couples.PROPOSAL_MILLIS));
+
+            inWorld(() -> assertThat(Couples.hasProposal(second)).isFalse());
         }
     }
 
