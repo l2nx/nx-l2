@@ -3133,26 +3133,13 @@ public abstract class Creature extends WorldObject {
             delta = Math.sqrt(delta + (dz * dz));
         }
 
-        final double collision;
-        final WorldObject target = this.target;
-        if ((target != null) && target.isCreature() && hasAI() && (getAI().getIntention() == Intention.ATTACK)) {
-            collision = target.asCreature().getTemplate().getCollisionRadius();
-        } else {
-            collision = getTemplate().getCollisionRadius();
-        }
-
-        delta = Math.max(0.00001, delta - collision);
-
-        double distFraction = Double.MAX_VALUE;
-        if (delta > 1) {
-            final double distPassed = (stat.getMoveSpeed() * (now - move.moveTimestamp)) / TimeUnit.SECONDS.toMillis(1);
-            distFraction = distPassed / delta;
-        }
-
-        final boolean arrived = distFraction > 1;
+        // Not a step earlier: whoever clicks right ahead of its feet would be put there for nothing, again and again.
+        final double walked = (stat.getMoveSpeed() * (now - move.moveTimestamp)) / TimeUnit.SECONDS.toMillis(1);
+        final boolean arrived = walked >= delta;
         if (arrived) {
             super.setXYZ(move.xDestination, move.yDestination, move.zDestination);
         } else {
+            final double distFraction = walked / delta;
             move.zAccurate += dz * distFraction;
             final int newZ = (int) Math.round(move.zAccurate);
             move.xAccurate += dx * distFraction;
