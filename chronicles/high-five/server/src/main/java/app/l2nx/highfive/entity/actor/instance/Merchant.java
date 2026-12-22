@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: MIT
+ */
+/*
  * SPDX-License-Identifier: MIT
  *
  * Copyright (c) 2013 L2jMobius
@@ -115,14 +119,20 @@ public class Merchant extends Folk {
         player.setInventoryBlockingStatus(true);
 
         NpcServices.open(player, NpcService.SHOP, this);
-        ShownList.KEY.attach(player, new ShownList(value));
+        ShownList.KEY.attach(player, new ShownList(value, applyTax));
         player.sendPacket(new BuyList(buyList, player.getAdena(), taxRate));
         player.sendPacket(new ExBuySellList(player, false));
         player.tell(ActionCancelled.INSTANCE);
     }
 
+    /** Whether tax is added to the prices of the list the player was shown last; mercenary managers include it. */
+    public static boolean showsTaxed(Player player) {
+        WorldPartition.assertOwner();
+        return ShownList.KEY.get(player).taxed();
+    }
+
     /** The buy list a merchant has shown the player last. */
-    private record ShownList(int id) {
+    private record ShownList(int id, boolean taxed) {
         private static final ComponentKey<ShownList> KEY = ComponentKey.of(ShownList.class);
     }
 }
