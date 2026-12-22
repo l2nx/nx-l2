@@ -4834,9 +4834,8 @@ public class Player extends Playable {
     public void setPrivateStoreType(PrivateStoreType privateStoreType) {
         WorldPartition.assertOwner();
         this.privateStoreType = privateStoreType;
-        if (privateStoreType == PrivateStoreType.NONE) {
-            BuffSales.close(this);
-        }
+        // Buffs are sold in the store that is open now: one that takes its place, or none, ends the sale.
+        BuffSales.close(this);
         if (OfflineTradeConfig.OFFLINE_DISCONNECT_FINISHED
                 && (privateStoreType == PrivateStoreType.NONE)
                 && ((client == null) || client.isDetached())) {

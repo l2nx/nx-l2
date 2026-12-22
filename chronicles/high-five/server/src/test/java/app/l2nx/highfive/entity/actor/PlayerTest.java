@@ -84,6 +84,7 @@ import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.MockedStatic;
 
@@ -656,12 +657,15 @@ class PlayerTest {
 
     @Nested
     class SetPrivateStoreType {
-        @Test
-        void setPrivateStoreType_shouldEndTheSaleOfBuffs_whenTheStoreCloses() {
+        @ParameterizedTest
+        @EnumSource(
+                value = PrivateStoreType.class,
+                names = {"NONE", "SELL", "PACKAGE_SELL", "MANUFACTURE"})
+        void setPrivateStoreType_shouldEndTheSaleOfBuffs_whateverComesNext(PrivateStoreType next) {
             final boolean actual = WorldLoopExtension.callInPass(() -> {
-                BuffSales.open(player);
                 player.setPrivateStoreType(PrivateStoreType.PACKAGE_SELL);
-                player.setPrivateStoreType(PrivateStoreType.NONE);
+                BuffSales.open(player);
+                player.setPrivateStoreType(next);
                 return BuffSales.isOpen(player);
             });
 

@@ -116,8 +116,8 @@ public class SellBuffsManager implements IXmlReader {
 
     public void startSellBuffs(Player player, String title) {
         player.sitDown();
-        BuffSales.open(player);
         player.setPrivateStoreType(PrivateStoreType.PACKAGE_SELL);
+        BuffSales.open(player);
         player.getSellList().setTitle(title);
         player.getSellList().setPackaged(true);
         player.broadcastUserInfo();

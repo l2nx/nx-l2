@@ -115,10 +115,6 @@ public class OfflineTraderTable {
                     player.setOfflineStartTime(time);
                     PlayTimes.stop(player);
 
-                    if (isSellBuff) {
-                        BuffSales.open(player);
-                    }
-
                     player.spawnMe(player.getX(), player.getY(), player.getZ());
                     final List<OfflineTradeItem> items = stored.offlineTradeItems();
                     switch (type) {
@@ -133,7 +129,7 @@ public class OfflineTraderTable {
                         }
                         case SELL:
                         case PACKAGE_SELL: {
-                            if (BuffSales.isOpen(player)) {
+                            if (isSellBuff) {
                                 for (OfflineTradeItem item : items) {
                                     BuffSales.offer(player, item.id().targetId(), item.price());
                                 }
@@ -173,6 +169,10 @@ public class OfflineTraderTable {
                     }
 
                     player.setPrivateStoreType(type);
+                    if (isSellBuff) {
+                        BuffSales.open(player);
+                    }
+
                     player.setOnlineStatus(true, true);
                     player.restoreEffects();
                     if (!OfflineTradeConfig.OFFLINE_ABNORMAL_EFFECTS.isEmpty()) {
