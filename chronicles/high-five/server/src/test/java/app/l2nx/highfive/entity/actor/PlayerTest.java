@@ -32,6 +32,7 @@ import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.appearance.PlayerAppearance;
 import app.l2nx.highfive.entity.actor.enums.player.RequestKind;
 import app.l2nx.highfive.entity.actor.holders.player.SubClassHolder;
+import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
@@ -161,6 +162,24 @@ class PlayerTest {
             });
 
             assertThat(actual).containsExactly(true, false);
+        }
+    }
+
+    @Nested
+    class JoinParty {
+        @Test
+        void joinParty_shouldDoNothing_whenThePlayerIsInAParty() {
+            final Party first = mock(Party.class);
+            final Party other = mock(Party.class);
+
+            final Party actual = WorldLoopExtension.callInPass(() -> {
+                player.joinParty(first);
+                player.joinParty(other);
+                return player.getParty();
+            });
+
+            assertThat(actual).isSameAs(first);
+            verify(other, never()).addPartyMember(any());
         }
     }
 

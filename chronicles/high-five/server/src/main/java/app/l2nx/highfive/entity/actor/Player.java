@@ -4404,9 +4404,10 @@ public class Player extends Playable {
         return party != null;
     }
 
+    /** Nothing for a player who is in a party: they leave it first. */
     public void joinParty(Party party) {
         WorldPartition.assertOwner();
-        if (party != null) {
+        if ((party != null) && !isInParty()) {
             // Set first so Creature.updateEffectIcons() treats the player as in a party.
             setParty(party);
             party.addPartyMember(this);
