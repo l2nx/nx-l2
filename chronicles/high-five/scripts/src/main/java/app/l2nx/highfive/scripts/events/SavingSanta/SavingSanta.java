@@ -255,9 +255,9 @@ public class SavingSanta extends LongTimeEvent {
 
                         if (getRandom(100) > 90) {
                             jackPot = true;
-                            pl.addItem(ItemProcessType.REWARD, BR_XMAS_PRESENT_JACKPOT, 1, pl, true);
+                            Items.grant(ItemProcessType.REWARD, pl, BR_XMAS_PRESENT_JACKPOT, 1, pl);
                         } else {
-                            pl.addItem(ItemProcessType.REWARD, BR_XMAS_PRESENT_NORMAL, 1, pl, true);
+                            Items.grant(ItemProcessType.REWARD, pl, BR_XMAS_PRESENT_NORMAL, 1, pl);
                         }
 
                         WorldPartition.loop().schedule(new SledAnimation(holidaySled), 7000, TimeUnit.MILLISECONDS);
@@ -403,12 +403,12 @@ public class SavingSanta extends LongTimeEvent {
             if (jackPot) {
                 // Take a look at the inventory. Perhaps there might be a big present~
                 npc.say(ChatType.NPC_GENERAL, NPC_STRINGS[25]);
-                player.addItem(ItemProcessType.REWARD, BR_XMAS_PRESENT_JACKPOT, 1, player, true);
+                Items.grant(ItemProcessType.REWARD, player, BR_XMAS_PRESENT_JACKPOT, 1, player);
                 jackPot = false;
             } else {
                 // Take a look at the inventory. I hope you like the gift I gave you.
                 npc.say(ChatType.NPC_GENERAL, NPC_STRINGS[24]);
-                player.addItem(ItemProcessType.REWARD, BR_XMAS_PRESENT_NORMAL, 1, player, true);
+                Items.grant(ItemProcessType.REWARD, player, BR_XMAS_PRESENT_NORMAL, 1, player);
             }
         } else if (event.equalsIgnoreCase("SantaBlessings") && SANTAS_HELPER_AUTOBUFF) {
             startQuestTimer("SantaBlessings", 15000, null, null);
@@ -522,7 +522,7 @@ public class SavingSanta extends LongTimeEvent {
                     return null;
                 }
 
-                player.addItem(ItemProcessType.BUY, X_MAS_TREE1, 1, player, true);
+                Items.grant(ItemProcessType.BUY, player, X_MAS_TREE1, 1, player);
             } else if (event.equalsIgnoreCase("SpecialTree")) {
                 htmltext =
                         "<html><title>Christmas Event</title><body><br><br><table width=260><tr><td></td><td width=40></td><td width=40></td></tr><tr><td><font color=LEVEL>Special Christmas Tree</font></td><td width=40><img src=\"Icon.etc_x_mas_tree_i00\" width=32 height=32></td><td width=40></td></tr></table><br><br><table width=260>";
@@ -556,7 +556,7 @@ public class SavingSanta extends LongTimeEvent {
                     return null;
                 }
 
-                player.addItem(ItemProcessType.BUY, X_MAS_TREE2, 1, player, true);
+                Items.grant(ItemProcessType.BUY, player, X_MAS_TREE2, 1, player);
             } else if (event.equalsIgnoreCase("SantaHat")) {
                 htmltext =
                         "<html><title>Christmas Event</title><body><br><br><table width=260><tr><td></td><td width=40></td><td width=40></td></tr><tr><td><font color=LEVEL>Santa's Hat</font></td><td width=40><img src=\"Icon.Accessory_santas_cap_i00\" width=32 height=32></td><td width=40></td></tr></table><br><br><table width=260>";
@@ -588,7 +588,7 @@ public class SavingSanta extends LongTimeEvent {
                     return null;
                 }
 
-                player.addItem(ItemProcessType.BUY, SANTAS_HAT_ID, 1, player, true);
+                Items.grant(ItemProcessType.BUY, player, SANTAS_HAT_ID, 1, player);
             } else if (event.equalsIgnoreCase("SavingSantaHat")) {
                 htmltext =
                         "<html><title>Christmas Event</title><body><br><br><table width=260><tr><td></td><td width=40></td><td width=40></td></tr><tr><td><font color=LEVEL>Saving Santa's Hat</font></td><td width=40><img src=\"Icon.Accessory_santas_cap_i00\" width=32 height=32></td><td width=40></td></tr></table><br><br><table width=260>";
@@ -620,7 +620,7 @@ public class SavingSanta extends LongTimeEvent {
                     return null;
                 }
 
-                player.addItem(ItemProcessType.BUY, BR_XMAS_GAWIBAWIBO_CAP, 1, player, true);
+                Items.grant(ItemProcessType.BUY, player, BR_XMAS_GAWIBAWIBO_CAP, 1, player);
             } else if (event.equalsIgnoreCase("HolidayFestival")) {
                 if (santaFree) {
                     npc.broadcastPacket(new MagicSkillUse(npc, player, BR_XMAS_REWARD_BUFF, 1, 2000, 1));
@@ -639,13 +639,13 @@ public class SavingSanta extends LongTimeEvent {
                 final int itemId = Integer.parseInt(event.split("weapon_")[1]) - 1;
                 if (player.getInventory().getInventoryItemCount(BR_XMAS_WPN_TICKET_JACKPOT, -1) > 0) {
                     Items.charge(ItemProcessType.FEE, player, BR_XMAS_WPN_TICKET_JACKPOT, 1, player);
-                    player.addItem(ItemProcessType.REWARD, WEAPON_REWARDS[itemId], 1, player, true)
+                    Items.grant(ItemProcessType.REWARD, player, WEAPON_REWARDS[itemId], 1, player)
                             .setEnchantLevel(10);
                     player.tell(MessageKey.INCORRECT_ITEM_COUNT);
                 } else if ((player.getInventory().getInventoryItemCount(BR_XMAS_WPN_TICKET_NORMAL, -1)
                         > 0) /* || (player.getLevel() < 20) */) {
                     Items.charge(ItemProcessType.FEE, player, BR_XMAS_WPN_TICKET_NORMAL, 1, player);
-                    player.addItem(ItemProcessType.REWARD, WEAPON_REWARDS[itemId], 1, player, true)
+                    Items.grant(ItemProcessType.REWARD, player, WEAPON_REWARDS[itemId], 1, player)
                             .setEnchantLevel(getRandom(4, 16));
                 }
             }

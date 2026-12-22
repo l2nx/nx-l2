@@ -38,6 +38,7 @@ import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.clan.ClanMember;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.itemcontainer.ItemContainer;
+import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.manor.CropProcure;
 import app.l2nx.highfive.mechanics.siege.manor.ManorMode;
@@ -432,8 +433,9 @@ public class CastleManorManager implements IXmlReader {
                     }
 
                     if (harvestedAmount > 0) {
-                        warehouse.addItem(
+                        ItemTransfers.give(
                                 ItemProcessType.REWARD,
+                                warehouse,
                                 getSeedByCrop(crop.getId()).getMatureId(),
                                 harvestedAmount,
                                 null,

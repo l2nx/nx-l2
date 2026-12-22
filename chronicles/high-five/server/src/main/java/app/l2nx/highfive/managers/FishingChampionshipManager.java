@@ -40,6 +40,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Folk;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.html.HtmlDialog;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -334,7 +335,7 @@ public class FishingChampionshipManager implements CharacterRowHolder {
         fisher.setRewardType(2);
         WorldPartition.writeBehind().join(AGGREGATE_ID);
         if (rewardCnt > 0) {
-            pl.addItem(ItemProcessType.REWARD, GeneralConfig.ALT_FISH_CHAMPIONSHIP_REWARD_ITEM, rewardCnt, null, true);
+            Items.grant(ItemProcessType.REWARD, pl, GeneralConfig.ALT_FISH_CHAMPIONSHIP_REWARD_ITEM, rewardCnt, null);
 
             final HtmlDialog html = new HtmlDialog();
             html.setFile(pl, "data/html/fisherman/championship/fish_event_reward001.htm");

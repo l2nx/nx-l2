@@ -29,6 +29,7 @@ import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.html.Talks;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.StringTokenizer;
 
@@ -73,7 +74,7 @@ public class FortLogistics extends Merchant {
                 final int blood = clan.getBloodOathCount();
                 if (blood > 0) {
                     WorldPartition.writeBehind().move(() -> {
-                        player.addItem(ItemProcessType.QUEST, 9910, blood, this, true);
+                        Items.grant(ItemProcessType.QUEST, player, 9910, blood, this);
                         clan.resetBloodOathCount();
                     });
                     html.setFile(player, "data/html/fortress/logistics-blood.htm");

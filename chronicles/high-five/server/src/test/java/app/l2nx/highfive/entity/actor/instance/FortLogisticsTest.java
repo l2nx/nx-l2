@@ -12,6 +12,7 @@ import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -19,7 +20,9 @@ import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
+import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
 import app.l2nx.highfive.html.Talks;
+import app.l2nx.highfive.item.HeldItems;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.ArrayList;
@@ -41,7 +44,8 @@ class FortLogisticsTest {
     private static final int BLOOD_OATH_ID = 9910;
 
     private final FortLogistics logistics = mock(FortLogistics.class);
-    private final Player lord = mock(Player.class);
+    private final HeldItems items = new HeldItems();
+    private final Player lord = items.player(80, 20, 1_000);
     private final Clan clan = mock(Clan.class);
     private MockedStatic<HtmCache> pages;
     private MockedStatic<Talks> talks;
@@ -65,6 +69,7 @@ class FortLogisticsTest {
     void releasePages() {
         pages.close();
         talks.close();
+        items.close();
     }
 
     @Nested
@@ -72,13 +77,16 @@ class FortLogisticsTest {
         @Test
         void onBypassFeedback_shouldHandTheBloodOathsToTheLordAndResetTheClansCount_inOneMove() {
             final List<String> actual = new ArrayList<>();
-            doAnswer(_ -> {
+            items.template(BLOOD_OATH_ID, "is_stackable", true);
+            final PlayerInventory bag = spy(lord.getInventory());
+            when(lord.getInventory()).thenReturn(bag);
+            doAnswer(call -> {
                         actual.add("oaths given, moving "
                                 + WorldPartition.writeBehind().isMoving());
-                        return null;
+                        return call.callRealMethod();
                     })
-                    .when(lord)
-                    .addItem(ItemProcessType.QUEST, BLOOD_OATH_ID, 3, logistics, true);
+                    .when(bag)
+                    .addItem(ItemProcessType.QUEST, BLOOD_OATH_ID, 3, lord, logistics);
             doAnswer(_ -> actual.add("count reset, moving "
                             + WorldPartition.writeBehind().isMoving()))
                     .when(clan)

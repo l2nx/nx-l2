@@ -7,8 +7,11 @@ package app.l2nx.highfive.item;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -29,6 +32,7 @@ import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.ListenersContainer;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.inventory.OnPlayerItemAdd;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
@@ -51,6 +55,7 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.mockito.InOrder;
 import org.mockito.MockedStatic;
 
 @Execution(ExecutionMode.SAME_THREAD)
@@ -443,6 +448,80 @@ class ItemTransfersTest {
 
             verify(player).tell(Items.lost(Inventory.ADENA_ID, 60));
             verify(player).tell(MessageKey.YOU_DO_NOT_HAVE_ENOUGH_ADENA);
+        }
+    }
+
+    @Nested
+    class Give {
+        private PlayerInventory bag;
+        private Player player;
+
+        @BeforeEach
+        void aPlayer() {
+            player = items.player(SLOTS, QUEST_SLOTS, LOAD);
+            bag = player.getInventory();
+        }
+
+        @Test
+        void give_shouldPutARewardIntoAFullBag() {
+            WorldLoopExtension.runInPass(() -> {
+                fillTheBag();
+
+                assertThat(ItemTransfers.give(ItemProcessType.REWARD, player, potion.getId(), 3, null))
+                        .isNotNull();
+
+                assertThat(bag.getInventoryItemCount(potion.getId(), -1)).isEqualTo(3);
+                assertThat(bag.getSize()).isEqualTo(SLOTS + 1);
+            });
+        }
+
+        @ParameterizedTest(name = "{0} held, {1} given: {2}")
+        @CsvSource({"0, 0, 0", "0, 400, 400", "900, 400, 1000", "1000, 400, 1000"})
+        void give_shouldFillTheAdenaToItsLimit(long held, long count, long expected) {
+            WorldLoopExtension.runInPass(() -> {
+                if (held > 0) {
+                    items.hold(bag, adena, held);
+                }
+
+                ItemTransfers.give(ItemProcessType.REWARD, player, Inventory.ADENA_ID, count, null);
+
+                assertThat(bag.getAdena()).isEqualTo(expected);
+            });
+        }
+
+        @Test
+        void grant_shouldTellWhatCameIn_andThatTheBagIsFull_onceForAStack() {
+            WorldLoopExtension.runInPass(() -> {
+                fillTheBag();
+
+                Items.grant(ItemProcessType.REWARD, player, potion.getId(), 3, null);
+                Items.grant(ItemProcessType.REWARD, player, potion.getId(), 2, null);
+            });
+
+            final InOrder told = inOrder(player.getPort());
+            told.verify(player.getPort()).emit(Items.earned(potion.getId(), 3));
+            told.verify(player.getPort()).emit(MessageShown.of(MessageKey.YOUR_INVENTORY_IS_FULL));
+            told.verify(player.getPort()).emit(Items.earned(potion.getId(), 2));
+            told.verify(player.getPort(), never()).emit(MessageShown.of(MessageKey.YOUR_INVENTORY_IS_FULL));
+        }
+
+        @ParameterizedTest(name = "{0} held")
+        @CsvSource({"900, 100", "1000, 0"})
+        void grant_shouldTellTheAdenaThatFits_andThatTheRestIsLost(long held, long fits) {
+            WorldLoopExtension.runInPass(() -> {
+                items.hold(bag, adena, held);
+
+                Items.grant(ItemProcessType.REWARD, player, Inventory.ADENA_ID, 400, null);
+            });
+
+            verify(player.getPort(), times(fits > 0 ? 1 : 0)).emit(Items.earned(Inventory.ADENA_ID, fits));
+            verify(player.getPort()).emit(MessageShown.of(MessageKey.YOU_HAVE_EXCEEDED_YOUR_OUT_OF_POCKET_ADENA_LIMIT));
+        }
+
+        private void fillTheBag() {
+            for (int i = 0; i < SLOTS; i++) {
+                items.hold(bag, ring, 1);
+            }
         }
     }
 

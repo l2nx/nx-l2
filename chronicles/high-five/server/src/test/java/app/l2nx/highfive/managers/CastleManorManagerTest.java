@@ -30,6 +30,7 @@ import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.clan.ClanMember;
+import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.itemcontainer.ItemContainer;
@@ -177,7 +178,11 @@ class CastleManorManagerTest {
         when(template.insertAll(any())).thenAnswer(call -> call.getArgument(0));
         when(template.updateAll(any())).thenAnswer(call -> call.getArgument(0));
         bind(CastleManager.class, CastleManager::getInstance, castles);
-        bind(ItemData.class, ItemData::getInstance, mock(ItemData.class));
+        final ItemData itemData = mock(ItemData.class);
+        final ItemTemplate matureCrop = mock(ItemTemplate.class);
+        when(matureCrop.isStackable()).thenReturn(true);
+        when(itemData.getTemplate(MATURE_ID)).thenReturn(matureCrop);
+        bind(ItemData.class, ItemData::getInstance, itemData);
         // Six of the ten crops the castle procures were sold: the clan gets them, the treasury the price of four.
         when(procurements.findAll()).thenReturn(List.of(PROCURED));
 

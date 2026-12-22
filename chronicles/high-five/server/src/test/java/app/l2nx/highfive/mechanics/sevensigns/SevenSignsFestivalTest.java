@@ -7,8 +7,8 @@ package app.l2nx.highfive.mechanics.sevensigns;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
@@ -17,6 +17,7 @@ import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
+import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.config.FeatureConfig;
 import app.l2nx.highfive.data.SpawnTable;
@@ -24,7 +25,10 @@ import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.FestivalMonster;
+import app.l2nx.highfive.entity.itemcontainer.Inventory;
+import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
 import app.l2nx.highfive.entity.spawns.Spawn;
+import app.l2nx.highfive.item.HeldItems;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.partition.TransactionRecorder;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -87,6 +91,7 @@ class SevenSignsFestivalTest {
     private final SevenSignsFestivalScoreRepository scores = mock(SevenSignsFestivalScoreRepository.class);
     private final JdbcAggregateOperations template = mock(JdbcAggregateOperations.class);
     private final SevenSigns signs = mock(SevenSigns.class);
+    private final HeldItems items = new HeldItems();
     private MockedStatic<SevenSigns> sevenSigns;
     private MockedStatic<SpawnTable> spawnTables;
     private MockedConstruction<Spawn> spawns;
@@ -96,6 +101,7 @@ class SevenSignsFestivalTest {
 
     @BeforeEach
     void startFestival() {
+        items.template(Inventory.ANCIENT_ADENA_ID, "is_stackable", true);
         saveConfig();
         configure();
         when(signs.getMilliToPeriodChange()).thenReturn(Long.MAX_VALUE);
@@ -119,6 +125,7 @@ class SevenSignsFestivalTest {
 
     @AfterEach
     void restore() {
+        items.close();
         if (festival.managerScheduledTask != null) {
             WorldLoopExtension.runInPass(() -> festival.managerScheduledTask.cancel(false));
         }
@@ -235,6 +242,7 @@ class SevenSignsFestivalTest {
             final Player leader = mock(Player.class);
             when(leader.getObjectId()).thenReturn(PARTICIPANT);
             when(leader.getCharacterId()).thenReturn(PARTICIPANT_ID);
+            when(leader.getInventory()).thenReturn(mock(PlayerInventory.class));
             return leader;
         }
     }
@@ -424,13 +432,16 @@ class SevenSignsFestivalTest {
             final Player claimant = mock(Player.class);
             when(claimant.getObjectId()).thenReturn(PARTICIPANT);
             when(claimant.getCharacterId()).thenReturn(characterId);
-            doAnswer(call -> {
+            when(claimant.getPort()).thenReturn(ClientPort.DETACHED);
+            final PlayerInventory bag = mock(PlayerInventory.class);
+            when(claimant.getInventory()).thenReturn(bag);
+            when(bag.addItem(any(), eq(Inventory.ANCIENT_ADENA_ID), anyLong(), any(), any()))
+                    .thenAnswer(call -> {
                         // The inventory joins the running move with its holder.
                         WorldPartition.writeBehind().join(characterId);
-                        return ancientAdena.merge(characterId, call.getArgument(1), Long::sum);
-                    })
-                    .when(claimant)
-                    .addAncientAdena(any(), anyLong(), any(), anyBoolean());
+                        ancientAdena.merge(characterId, call.getArgument(2), Long::sum);
+                        return null;
+                    });
             return WorldLoopExtension.callInPass(() -> festival.distribAccumulatedBonus(claimant, mock(Npc.class)));
         }
     }

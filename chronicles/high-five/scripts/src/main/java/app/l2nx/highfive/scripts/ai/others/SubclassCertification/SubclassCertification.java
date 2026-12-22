@@ -30,12 +30,10 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.VillageMaster;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.script.State;
-import app.l2nx.highfive.message.MessageKey;
-import app.l2nx.highfive.message.view.MessageShown;
-import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -226,15 +224,10 @@ public class SubclassCertification extends Script {
             htmltext = replaceHtml(player, "LowLevel.html", false, Integer.toString(level));
         } else {
             // Add items to player's inventory
-            final Item item =
-                    player.getInventory().addItem(ItemProcessType.QUEST, itemId, 1, player, player.getTarget());
+            final Item item = Items.grant(ItemProcessType.QUEST, player, itemId, 1, player.getTarget());
             if (item == null) {
                 return null;
             }
-
-            final MessageShownBuilder smsg = MessageShown.builder(MessageKey.ITEM_EARNED);
-            smsg.item(item.getId());
-            player.tell(smsg.build());
 
             player.getVariables().set(var, item.getPersistentId().toString());
             htmltext = "GetAbility.html";

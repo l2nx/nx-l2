@@ -28,6 +28,7 @@ import app.l2nx.highfive.henna.repository.CharacterHenna;
 import app.l2nx.highfive.henna.repository.CharacterHennaRepository;
 import app.l2nx.highfive.henna.repository.HennaTable;
 import app.l2nx.highfive.henna.view.HennasShown;
+import app.l2nx.highfive.item.HeldItems;
 import app.l2nx.highfive.mechanics.stats.Modifier;
 import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.mechanics.stats.Stats;
@@ -60,6 +61,7 @@ class HennasTest {
     private static final int UNKNOWN = 99;
     private static final int DYE_ITEM = 4445;
 
+    private final HeldItems items = new HeldItems();
     private final Henna strong = henna(STRONG, 3);
     private final Henna stronger = henna(STRONGER, 4);
     private final CharacterHennaRepository rows = mock(CharacterHennaRepository.class);
@@ -99,6 +101,7 @@ class HennasTest {
 
     @BeforeEach
     void setUp() {
+        items.template(DYE_ITEM, "is_stackable", true);
         when(data.getHenna(STRONG)).thenReturn(strong);
         when(data.getHenna(STRONGER)).thenReturn(stronger);
         hennaData = mockStatic(HennaData.class);
@@ -113,6 +116,7 @@ class HennasTest {
     @AfterEach
     void tearDown() {
         hennaData.close();
+        items.close();
     }
 
     private void load(CharacterHenna... saved) {

@@ -18,6 +18,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.config.FeatureConfig;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.xml.ItemData;
@@ -78,6 +79,7 @@ class CastleChamberlainTest {
         when(lord.getClanId()).thenReturn(CLAN_ID);
         when(lord.hasAccess(ClanAccess.CASTLE_VAULT)).thenReturn(true);
         when(lord.getInventory()).thenReturn(inventory);
+        when(lord.getPort()).thenReturn(ClientPort.DETACHED);
         doAnswer(call -> call.getArgument(1)).when(script).getHtm(any(), anyString());
 
         final ItemData data = mock(ItemData.class);
@@ -144,6 +146,7 @@ class CastleChamberlainTest {
                         "treasury paid, moving " + WorldPartition.writeBehind().isMoving());
                 return true;
             });
+            when(inventory.adenaRoom()).thenReturn(MAX_ADENA);
             when(inventory.addItem(eq(ItemProcessType.QUEST), eq(Inventory.ADENA_ID), eq(200L), any(), any()))
                     .thenAnswer(_ -> {
                         actual.add("adena given, moving "
