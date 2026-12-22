@@ -20,6 +20,7 @@
 package app.l2nx.highfive.entity.actor;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.data.xml.MapRegionData;
 import app.l2nx.highfive.entity.Location;
@@ -40,6 +41,7 @@ import app.l2nx.highfive.movement.Movement;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.util.LocationUtil;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectArraySet;
@@ -319,6 +321,13 @@ public abstract class Vehicle extends Creature {
     public boolean isNear(int x, int y, int z) {
         WorldPartition.assertOwner();
         return isInsideRadius3D(x, y, z, REACH);
+    }
+
+    public void broadcastToPassengers(ViewEvent event) {
+        WorldPartition.assertOwner();
+        try (ScratchBuffers.Snapshot<Player> receivers = ScratchBuffers.snapshot(passengers)) {
+            Replication.tell(receivers, event);
+        }
     }
 
     public void broadcastToPassengers(ServerPacket packet) {

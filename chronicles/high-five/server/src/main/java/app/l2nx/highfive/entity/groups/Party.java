@@ -20,6 +20,7 @@
 package app.l2nx.highfive.entity.groups;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.clock.GameTime;
 import app.l2nx.highfive.config.PlayerConfig;
@@ -60,6 +61,7 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.party.PartyMatchingRooms;
+import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.util.LocationUtil;
 import app.l2nx.highfive.vitality.Vitality;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
@@ -263,6 +265,14 @@ public class Party extends AbstractPlayerGroup {
                     member.broadcastUserInfo();
                 }
             }
+        }
+    }
+
+    public void broadcastToPartyMembers(Player player, ViewEvent event) {
+        WorldPartition.assertOwner();
+        try (ScratchBuffers.Snapshot<Player> walk = ScratchBuffers.snapshot(members)) {
+            walk.removeIf(member -> member.getObjectId() == player.getObjectId());
+            Replication.tell(walk, event);
         }
     }
 

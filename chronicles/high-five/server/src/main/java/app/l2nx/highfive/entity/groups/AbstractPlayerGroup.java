@@ -20,6 +20,7 @@
 package app.l2nx.highfive.entity.groups;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.actor.Player;
@@ -27,6 +28,7 @@ import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.replication.Replication;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectLists;
 import java.util.List;
@@ -83,6 +85,14 @@ public abstract class AbstractPlayerGroup {
     public abstract int getMemberCount();
 
     public abstract int getLevel();
+
+    public final void tell(ViewEvent event) {
+        WorldPartition.assertOwner();
+        try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
+            collectMembers(members);
+            Replication.tell(members, event);
+        }
+    }
 
     public final void broadcastPacket(ServerPacket packet) {
         WorldPartition.assertOwner();

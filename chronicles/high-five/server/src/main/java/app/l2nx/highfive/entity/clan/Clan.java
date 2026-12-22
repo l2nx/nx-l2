@@ -31,6 +31,7 @@ import static app.l2nx.highfive.repository.LegacyValues.instantOrNull;
 import static app.l2nx.highfive.repository.LegacyValues.nullIfZero;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.clan.ClanMemberships;
 import app.l2nx.highfive.clan.SocialClasses;
 import app.l2nx.highfive.clock.ClockBridge;
@@ -74,6 +75,7 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.OfflineRows;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.repository.character.model.CharacterClanMember;
 import app.l2nx.highfive.repository.clan.ClanSkillRepository;
 import app.l2nx.highfive.repository.clan.model.ClanNotice;
@@ -1197,6 +1199,30 @@ public class Clan {
             } else {
                 player.enableSkill(skill);
             }
+        }
+    }
+
+    public void broadcastToOnlineAllyMembers(ViewEvent event) {
+        WorldPartition.assertOwner();
+        for (Clan clan : ClanTable.getInstance().getClanAllies(allyId)) {
+            clan.broadcastToOnlineMembers(event);
+        }
+    }
+
+    public void broadcastToOnlineMembers(ViewEvent event) {
+        WorldPartition.assertOwner();
+        try (Snapshot<Player> online = ScratchBuffers.empty()) {
+            collectOnlineMembers(online, 0);
+            Replication.tell(online, event);
+        }
+    }
+
+    public void broadcastToOtherOnlineMembers(ViewEvent event, Player player) {
+        WorldPartition.assertOwner();
+        try (Snapshot<Player> online = ScratchBuffers.empty()) {
+            collectOnlineMembers(online, 0);
+            online.remove(player);
+            Replication.tell(online, event);
         }
     }
 

@@ -25,6 +25,7 @@ package app.l2nx.highfive.entity;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.engine.core.session.outbound.Audience;
 import app.l2nx.engine.core.session.outbound.ClientPort;
+import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.actor.Attackable;
@@ -51,6 +52,8 @@ import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.mechanics.events.ListenersContainer;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.network.GameClientGroup.Lane;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExSendUIEvent;
@@ -345,6 +348,17 @@ public abstract class WorldObject extends ListenersContainer implements IPositio
 
     public void sendPacket(ServerPacket packet) {
         WorldPartition.assertOwner();
+    }
+
+    /** Shows it to the player behind this object: himself, or the owner of a summon; nobody for anything else. */
+    public void tell(ViewEvent event) {
+        WorldPartition.assertOwner();
+    }
+
+    /** A message without parameters. */
+    public final void tell(MessageKey key) {
+        WorldPartition.assertOwner();
+        tell(MessageShown.of(key));
     }
 
     public void sendPacket(SystemMessageId id) {

@@ -23,6 +23,7 @@
 package app.l2nx.highfive.mechanics.undergroundColiseum;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.UndergroundColiseumConfig;
@@ -254,6 +255,16 @@ public class UCArena {
 
         blueTeam.setLastParty(redTeam.getParty());
         redTeam.setLastParty(blueTeam.getParty());
+    }
+
+    public void broadcastToAll(ViewEvent event) {
+        WorldPartition.assertOwner();
+        for (UCTeam team : teams) {
+            final Party party = team.getParty();
+            if (party != null) {
+                party.tell(event);
+            }
+        }
     }
 
     public void broadcastToAll(ServerPacket packet) {

@@ -148,4 +148,10 @@ public final class Replication {
         }
         return bound;
     }
+
+    /** Shows the event to these players, whether they see each other or not. */
+    public static void tell(Iterable<Player> players, ViewEvent event) {
+        WorldPartition.assertOwner();
+        Audience.emit(event, send -> players.forEach(player -> send.accept(player.getPort())));
+    }
 }

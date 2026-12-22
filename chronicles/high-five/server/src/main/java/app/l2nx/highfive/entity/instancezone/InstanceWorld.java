@@ -20,6 +20,8 @@
 package app.l2nx.highfive.entity.instancezone;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.engine.core.session.outbound.Audience;
+import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.ScratchBuffers.IntSnapshot;
 import app.l2nx.highfive.entity.World;
@@ -346,6 +348,23 @@ public class InstanceWorld {
         WorldPartition.assertOwner();
         instance.setEmptyDestroyTime(0);
         instance.setDuration(1000);
+    }
+
+    /** Shows the event to every player inside. */
+    public void tell(ViewEvent event) {
+        WorldPartition.assertOwner();
+        final int instanceId = instance.getId();
+        try (IntSnapshot inside = ScratchBuffers.intEmpty()) {
+            instance.collectPlayers(inside);
+            Audience.emit(event, send -> {
+                for (int i = 0; i < inside.size(); i++) {
+                    final Player player = World.getPlayer(inside.getInt(i));
+                    if ((player != null) && (player.getInstanceId() == instanceId)) {
+                        send.accept(player.getPort());
+                    }
+                }
+            });
+        }
     }
 
     /**

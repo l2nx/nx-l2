@@ -23,6 +23,7 @@
 package app.l2nx.highfive.entity.actor.holders.player;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.entity.Location;
@@ -634,6 +635,19 @@ public class Duel {
         }
     }
 
+    public void broadcastToTeam1(ViewEvent event) {
+        WorldPartition.assertOwner();
+        if (playerA == null) {
+            return;
+        }
+
+        if (partyDuel && (playerA.getParty() != null)) {
+            playerA.getParty().tell(event);
+        } else {
+            playerA.tell(event);
+        }
+    }
+
     public void broadcastToTeam1(ServerPacket packet) {
         WorldPartition.assertOwner();
         if (playerA == null) {
@@ -647,6 +661,19 @@ public class Duel {
             }
         } else {
             playerA.sendPacket(packet);
+        }
+    }
+
+    public void broadcastToTeam2(ViewEvent event) {
+        WorldPartition.assertOwner();
+        if (playerB == null) {
+            return;
+        }
+
+        if (partyDuel && (playerB.getParty() != null)) {
+            playerB.getParty().tell(event);
+        } else {
+            playerB.tell(event);
         }
     }
 

@@ -32,6 +32,7 @@ import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
 import app.l2nx.engine.core.persistence.aggregate.TemplatePartWriter;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
+import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.data.xml.NpcData;
@@ -231,7 +232,8 @@ public class MonsterRaceManager {
                     final SystemMessage msg =
                             new SystemMessage(SystemMessageId.TICKETS_ARE_NOW_AVAILABLE_FOR_MONSTER_RACE_S1);
                     msg.addInt(raceNumber);
-                    broadcastToAllPlayersInDerbyZone(racePacket, msg);
+                    broadcastToAllPlayersInDerbyZone(racePacket);
+                    broadcastToAllPlayersInDerbyZone(msg);
                     break;
                 }
                 case 30:
@@ -348,8 +350,8 @@ public class MonsterRaceManager {
                 case 1080: {
                     currentRaceState = RaceState.STARTING_RACE;
                     racePacket = new MonRaceInfo(CODES[1][0], CODES[1][1], monsters, speeds);
-                    broadcastToAllPlayersInDerbyZone(
-                            new SystemMessage(SystemMessageId.THEY_RE_OFF), SOUND_1, SOUND_2, racePacket);
+                    broadcastToAllPlayersInDerbyZone(new SystemMessage(SystemMessageId.THEY_RE_OFF));
+                    broadcastToAllPlayersInDerbyZone(SOUND_1, SOUND_2, racePacket);
                     break;
                 }
                 case 1085: {
@@ -547,6 +549,14 @@ public class MonsterRaceManager {
         for (Int2LongMap.Entry lane : sortedLanes.int2LongEntrySet()) {
             final long amount = lane.getLongValue();
             odds.add((amount == 0) ? 0D : Math.max(1.25, (sumOfAllLanes * 0.7) / amount));
+        }
+    }
+
+    private static void broadcastToAllPlayersInDerbyZone(ViewEvent... events) {
+        for (ViewEvent event : events) {
+            for (ZoneType zone : ZoneManager.getInstance().getAllZones(DerbyTrackZone.class)) {
+                zone.tell(event);
+            }
         }
     }
 

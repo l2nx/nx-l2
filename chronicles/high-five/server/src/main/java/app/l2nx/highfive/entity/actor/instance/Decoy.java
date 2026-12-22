@@ -23,6 +23,7 @@
 package app.l2nx.highfive.entity.actor.instance;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
@@ -226,6 +227,14 @@ public class Decoy extends Creature {
         WorldPartition.assertOwner();
         if (owner != null) {
             owner.sendPacket(packet);
+        }
+    }
+
+    @Override
+    public void tell(ViewEvent event) {
+        WorldPartition.assertOwner();
+        if (owner != null) {
+            owner.tell(event);
         }
     }
 

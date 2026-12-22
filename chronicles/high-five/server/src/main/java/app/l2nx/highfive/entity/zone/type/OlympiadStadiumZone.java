@@ -20,6 +20,7 @@
 package app.l2nx.highfive.entity.zone.type;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.ScratchBuffers.Snapshot;
@@ -39,6 +40,7 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ExOlympiadUserInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.replication.Replication;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import java.util.List;
 
@@ -125,6 +127,17 @@ public class OlympiadStadiumZone extends ZoneRespawn {
             collectPlayersInside(players);
             players.removeIf(player -> !player.inObserverMode() || (player.getInstanceId() != instanceId));
             packet.sendToAll(players);
+        }
+    }
+
+    @Override
+    public void tell(ViewEvent event) {
+        WorldPartition.assertOwner();
+        final int instanceId = getInstanceId();
+        try (Snapshot<Player> players = ScratchBuffers.empty()) {
+            collectPlayersInside(players);
+            players.removeIf(player -> player.getInstanceId() != instanceId);
+            Replication.tell(players, event);
         }
     }
 

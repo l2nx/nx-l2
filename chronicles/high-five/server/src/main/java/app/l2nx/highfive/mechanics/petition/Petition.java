@@ -20,6 +20,7 @@
 package app.l2nx.highfive.mechanics.petition;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.chat.view.ChatMessage;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.actor.Player;
@@ -139,6 +140,20 @@ public class Petition {
     public String getTypeAsString() {
         WorldPartition.assertOwner();
         return type.toString().replace('_', ' ');
+    }
+
+    public void tellPetitioner(ViewEvent event) {
+        WorldPartition.assertOwner();
+        if (petitionerOnline()) {
+            petitioner.tell(event);
+        }
+    }
+
+    public void tellResponder(ViewEvent event) {
+        WorldPartition.assertOwner();
+        if (responderOnline()) {
+            responder.tell(event);
+        }
     }
 
     public void sendPetitionerPacket(ServerPacket responsePacket) {

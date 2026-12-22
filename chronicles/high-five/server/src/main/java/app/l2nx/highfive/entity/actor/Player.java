@@ -34,6 +34,7 @@ import static app.l2nx.highfive.repository.LegacyValues.textOrNull;
 import app.l2nx.engine.core.clock.GameClock;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.engine.core.session.outbound.ClientPort;
+import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.action.Targets;
 import app.l2nx.highfive.action.view.TargetCleared;
 import app.l2nx.highfive.ai.CreatureAI;
@@ -3301,6 +3302,11 @@ public class Player extends Playable {
     public ClientPort getPort() {
         WorldPartition.assertOwner();
         return ((client == null) || client.isDetached()) ? ClientPort.DETACHED : client.port();
+    }
+
+    @Override
+    public void tell(ViewEvent event) {
+        getPort().emit(event);
     }
 
     @Override

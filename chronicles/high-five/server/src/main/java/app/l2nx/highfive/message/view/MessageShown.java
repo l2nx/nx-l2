@@ -7,15 +7,21 @@ package app.l2nx.highfive.message.view;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.MessageParam;
+import app.l2nx.highfive.replication.CrowdEvent;
 import java.util.List;
 import lombok.Builder;
 import lombok.Singular;
 
 /** @param params in the order of the parameters in the High Five text */
 @Builder(toBuilder = true)
-public record MessageShown(MessageKey key, @Singular List<MessageParam> params) implements ViewEvent {
+public record MessageShown(MessageKey key, @Singular List<MessageParam> params) implements ViewEvent, CrowdEvent {
     public MessageShown {
         params = List.copyOf(params);
+    }
+
+    @Override
+    public Kind crowdKind() {
+        return Kind.OTHER;
     }
 
     public static MessageShown of(MessageKey key, MessageParam... params) {

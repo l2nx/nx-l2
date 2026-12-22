@@ -24,6 +24,7 @@ package app.l2nx.highfive.entity.actor;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.engine.core.session.outbound.Audience;
+import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.ai.CreatureAI;
 import app.l2nx.highfive.ai.SummonAI;
 import app.l2nx.highfive.chat.ChatType;
@@ -1023,6 +1024,14 @@ public abstract class Summon extends Playable {
         WorldPartition.assertOwner();
         if (owner != null) {
             owner.sendPacket(packet);
+        }
+    }
+
+    @Override
+    public void tell(ViewEvent event) {
+        WorldPartition.assertOwner();
+        if (owner != null) {
+            owner.tell(event);
         }
     }
 
