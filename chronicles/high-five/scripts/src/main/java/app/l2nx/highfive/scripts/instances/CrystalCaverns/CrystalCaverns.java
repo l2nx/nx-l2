@@ -1485,6 +1485,8 @@ public class CrystalCaverns extends InstanceScript {
                 startQuestTimer("baylorCamera0", 11000, npc, null);
                 startQuestTimer("baylorEffect1", 19000, npc, null);
             } else if (event.equalsIgnoreCase("baylorCamera0")) {
+                // TODO: the 1 of turning(n, 1) stands for the wide picture, one place aside; branch l2_3/camera-wide
+                // waits for a look at a client (#384).
                 Replication.emit(
                         npc, CameraMoved.of(npc, 500, -45, 170, 5000, 9000).turning(0, 1));
             } else if (event.equalsIgnoreCase("baylorEffect1")) {

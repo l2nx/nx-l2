@@ -37,6 +37,8 @@ public class ExShowScreenMessage extends ServerPacket {
     private static final int NPC_STRING = 2;
     private static final int NO_STRING = -1;
     private static final int NO_SYSTEM_MESSAGE = -1;
+    private static final int USUAL_SIZE = 0;
+    private static final int UNKNOWN = 0;
 
     private final ScreenLineShown event;
 
@@ -48,15 +50,14 @@ public class ExShowScreenMessage extends ServerPacket {
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.EX_SHOW_SCREEN_MESSAGE.writeId(this, buffer);
-        // The client shows a text under either kind; only the fading ones were ever sent as a text.
+        // The client shows a text under either kind. It is not known whether a line of the second kind can fade.
         buffer.writeInt(event.fade() ? TEXT : NPC_STRING);
         buffer.writeInt(NO_SYSTEM_MESSAGE);
         buffer.writeInt(event.position().ordinal() + 1);
-        buffer.writeInt(0);
-        // The usual size of the letters.
-        buffer.writeInt(0);
-        buffer.writeInt(0);
-        buffer.writeInt(0);
+        buffer.writeInt(UNKNOWN);
+        buffer.writeInt(USUAL_SIZE);
+        buffer.writeInt(UNKNOWN);
+        buffer.writeInt(UNKNOWN);
         buffer.writeInt(event.effect());
         buffer.writeInt(Math.toIntExact(event.duration().toMillis()));
         buffer.writeInt(event.fade());

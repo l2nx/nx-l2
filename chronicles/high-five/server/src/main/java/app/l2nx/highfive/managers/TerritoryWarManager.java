@@ -63,7 +63,6 @@ import app.l2nx.highfive.mechanics.skill.holders.SkillLearn;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.territory.TerritoryRegistrationRepository;
 import app.l2nx.highfive.repository.territory.TerritoryStateRepository;
@@ -1298,14 +1297,6 @@ public class TerritoryWarManager implements Siegable {
                     send.accept(player.getPort());
                     reward(player, exp, sp);
                 }));
-    }
-
-    public void announceToParticipants(ServerPacket sm, int exp, int sp) {
-        WorldPartition.assertOwner();
-        sm.<Player>sendTo(send -> forEachParticipant(player -> {
-            send.accept(player);
-            reward(player, exp, sp);
-        }));
     }
 
     private static void reward(Player player, int exp, int sp) {

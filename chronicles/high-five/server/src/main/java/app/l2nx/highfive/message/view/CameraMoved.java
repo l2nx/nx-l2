@@ -13,13 +13,15 @@ import lombok.Builder;
 /**
  * The client looks at an object from another place for a while.
  *
+ * @param target the handle of the object
  * @param yaw around the object, in degrees from where it looks
  * @param pitch above the horizon, in degrees
  * @param travel how long the camera takes to get there from where it was
  * @param turn how far it turns aside from the object, in degrees
  * @param rise the same upwards
- * @param wide the picture is as low as in a film
- * @param relativeAngle 0 or 1, what the client does with it is not known; nor is it of the last one
+ * @param wide with black bars above and below
+ * @param relativeAngle 0 or 1; what the client does with it is not known
+ * @param unknown 0 or 1; the last number of the packet, which nobody has a name for
  */
 @Builder(toBuilder = true)
 public record CameraMoved(

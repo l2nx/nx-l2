@@ -26,7 +26,7 @@ import org.springframework.context.annotation.AnnotationConfigApplicationContext
         packages = {"app.l2nx.highfive", "app.l2nx.engine"},
         importOptions = ImportOption.DoNotIncludeTests.class)
 class P557AdapterCompletenessTest {
-    /** Events that wait for the delivery of their slice; the list only shrinks. */
+    /** Events that wait for their 557 row. */
     private static final Set<String> PENDING = Set.of(
             "DepositShown",
             "ExchangeAsked",

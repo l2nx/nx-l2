@@ -23,10 +23,7 @@ import app.l2nx.highfive.message.view.SoundPlayed;
 import lombok.Getter;
 
 /**
- * This enum contains known sound effects used by quests.<br>
- * The idea is to have only a single object of each quest sound instead of constructing a new one every time a script calls the playSound method.<br>
- * This is pretty much just a memory and CPU cycle optimization; avoids constructing/deconstructing objects all the time if they're all the same.<br>
- * For datapack scripts written in Java and extending the Quest class, this does not need an extra import.
+ * The sounds quests play.
  * @author jurchiks
  */
 @Getter

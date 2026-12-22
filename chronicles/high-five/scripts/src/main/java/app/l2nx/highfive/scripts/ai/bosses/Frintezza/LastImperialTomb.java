@@ -218,7 +218,8 @@ public class LastImperialTomb extends InstanceScript {
                 world.setParameter("scarletDummy", scarletDummy);
                 disablePlayers(world);
 
-                tell(world, CameraMoved.of(overheadDummy, 0, 75, -89, 0, 100).turning(0, 1));
+                // TODO: the 1 of turning(n, 1) stands for the wide picture, one place aside; branch l2_3/camera-wide
+                // waits for a look at a client (#384).
                 tell(world, CameraMoved.of(overheadDummy, 0, 75, 89, 0, 100).turning(0, 1));
                 tell(
                         world,

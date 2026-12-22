@@ -165,6 +165,8 @@ public class Beleth extends Script {
                 camera3 = addSpawn(29122, new Location(16323, 213170, -9357));
                 camera4 = addSpawn(29123, new Location(16323, 214917, -9356));
                 zone().tell(SoundPlayedAt.musicFrom(camera1, "BS07_A"));
+                // TODO: the 1 of turning(n, 1) stands for the wide picture, one place aside; branch l2_3/camera-wide
+                // waits for a look at a client (#384).
                 zone().tell(CameraMoved.of(camera1, 400, 75, -25, 0, 2500).turning(0, 1));
                 zone().tell(CameraMoved.of(camera1, 400, 75, -25, 0, 2500).turning(0, 1));
                 startQuestTimer("SPAWN2", 300, null, null);

@@ -46,31 +46,42 @@ public class AdminCamera implements IAdminCommandHandler {
             case "admin_cam": {
                 if (com.length != 11) {
                     activeChar.sendSysMessage(
-                            "Usage: //cam force angle1 angle2 time range duration relYaw relPitch isWide relAngle");
+                            "Usage: //cam distance yaw pitch travel stay ignored turn rise wide relAngle");
                     return false;
                 }
 
-                show(activeChar, target, com, 5, 7);
+                final int[] numbers = numbersOf(com);
+                show(
+                        activeChar,
+                        CameraMoved.of(target, numbers[0], numbers[1], numbers[2], numbers[3], numbers[4]),
+                        Arrays.copyOfRange(numbers, 6, numbers.length));
                 break;
             }
             case "admin_camex": {
                 if (com.length != 10) {
-                    activeChar.sendSysMessage(
-                            "Usage: //camex force angle1 angle2 time duration relYaw relPitch isWide relAngle");
+                    activeChar.sendSysMessage("Usage: //camex distance yaw pitch travel stay turn rise wide relAngle");
                     return false;
                 }
 
-                show(activeChar, target, com, 5, 6);
+                final int[] numbers = numbersOf(com);
+                show(
+                        activeChar,
+                        CameraMoved.of(target, numbers[0], numbers[1], numbers[2], numbers[3], numbers[4]),
+                        Arrays.copyOfRange(numbers, 5, numbers.length));
                 break;
             }
             case "admin_cam3": {
                 if (com.length != 12) {
                     activeChar.sendSysMessage(
-                            "Usage: //cam3 force angle1 angle2 time range duration relYaw relPitch isWide relAngle unk");
+                            "Usage: //cam3 distance yaw pitch travel ignored stay turn rise wide relAngle unknown");
                     return false;
                 }
 
-                show(activeChar, target, com, 6, 7);
+                final int[] numbers = numbersOf(com);
+                show(
+                        activeChar,
+                        CameraMoved.of(target, numbers[0], numbers[1], numbers[2], numbers[3], numbers[5]),
+                        Arrays.copyOfRange(numbers, 6, numbers.length));
                 break;
             }
         }
@@ -78,19 +89,14 @@ public class AdminCamera implements IAdminCommandHandler {
         return true;
     }
 
-    /**
-     * @param stayAt where the time it stays stands in the command
-     * @param turnAt the same for the turn; the rise, the wide picture and what has no known meaning follow it
-     */
-    private static void show(Player viewer, Creature target, String[] command, int stayAt, int turnAt) {
-        final int[] numbers =
-                Arrays.stream(command).skip(1).mapToInt(Integer::parseInt).toArray();
-        final int turn = turnAt - 1;
-        final CameraMoved shot = CameraMoved.of(
-                        target, numbers[0], numbers[1], numbers[2], numbers[3], numbers[stayAt - 1])
-                .turning(numbers[turn], numbers[turn + 1])
-                .angled(numbers[turn + 3], numbers.length > turn + 4 ? numbers[turn + 4] : 0);
-        viewer.tell(numbers[turn + 2] == 0 ? shot : shot.inWidescreen());
+    /** @param rest the turn, the rise, the wide picture (0 or 1), the relative angle and, if given, the unknown number */
+    private static void show(Player viewer, CameraMoved shot, int... rest) {
+        final CameraMoved whole = shot.turning(rest[0], rest[1]).angled(rest[3], rest.length > 4 ? rest[4] : 0);
+        viewer.tell(rest[2] == 0 ? whole : whole.inWidescreen());
+    }
+
+    private static int[] numbersOf(String... words) {
+        return Arrays.stream(words).skip(1).mapToInt(Integer::parseInt).toArray();
     }
 
     @Override

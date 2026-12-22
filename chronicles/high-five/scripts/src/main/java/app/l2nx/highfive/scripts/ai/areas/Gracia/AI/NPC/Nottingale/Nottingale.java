@@ -43,7 +43,7 @@ public class Nottingale extends Script {
     private static final int NOTTINGALE = 32627;
 
     // Misc
-    private static final Location GOOD_DAY_TO_FLY = new Location(-184545, 243120, 1581);
+    private static final Location LEKON = new Location(-184545, 243120, 1581);
     private static final Map<String, Location> PLACES = Map.of(
             "32627-05.html", new Location(-192361, 254528, 3598),
             "32627-06.html", new Location(-174600, 219711, 4424),
@@ -75,7 +75,7 @@ public class Nottingale extends Script {
                         if ((qs != null) && qs.isCompleted()) {
                             htmltext = event;
                         } else {
-                            Radar.flag(player, GOOD_DAY_TO_FLY.getX(), GOOD_DAY_TO_FLY.getY(), GOOD_DAY_TO_FLY.getZ());
+                            Radar.flag(player, LEKON.getX(), LEKON.getY(), LEKON.getZ());
                             htmltext = "32627-01.html";
                         }
                     }
@@ -84,7 +84,7 @@ public class Nottingale extends Script {
                     if ((qs != null) && qs.isCompleted()) {
                         htmltext = event;
                     } else {
-                        Radar.flag(player, GOOD_DAY_TO_FLY.getX(), GOOD_DAY_TO_FLY.getY(), GOOD_DAY_TO_FLY.getZ());
+                        Radar.flag(player, LEKON.getX(), LEKON.getY(), LEKON.getZ());
                         htmltext = "32627-01.html";
                     }
                 }
