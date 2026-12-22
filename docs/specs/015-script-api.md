@@ -1,9 +1,9 @@
 # 015 — Script API
 
-Status: 2026-12-22, design accepted, not built. How game scripts (quests, bosses, instanced zones, events, NPC behaviour) are written
-against the chronicle server: what a script is, how it registers, how it waits, where it keeps state. Part of the module
-`quest`; the hook mechanism itself stays in the simulation core. What a client may click: [012](012-client-input.md) and
-014 (dialog actions).
+Status: 2026-12-22, design accepted, not built. How game scripts (quests, bosses, instanced zones, events, NPC
+behaviour) are written against the chronicle server: what a script is, how it registers, how it waits, where it keeps
+state. Its own module `script` stands between the simulation core, which has the hooks, and `quest`, `reflection` and
+the events, which build on it. What a client may click: [012](012-client-input.md) and 014 (dialog actions).
 
 ## 1. Today
 
@@ -43,13 +43,14 @@ public interface Script {
 ```
 
 Three scopes narrow a registration. They replace the base classes `Quest`, `InstanceScript`, `Event` and
-`LongTimeEvent`, and one script may use several of them, as a dungeon with its own quest does.
+`LongTimeEvent`, and one script may use several of them, as a dungeon with its own quest does. Each comes from the
+service of its module, so `script` knows none of them and a boss does not depend on quests.
 
 | Scope | A handler runs only when | It also receives |
 | --- | --- | --- |
-| `on.quest(id)` | the player is at the step the registration names | the player's `QuestProgress` |
-| `on.reflection(template, Run::new)` | it happens inside a reflection of that template | the typed state of that one reflection |
-| `on.event(file)` | the event is running | nothing |
+| `quests.define(on, id)` | the player is at the step the registration names | the player's `QuestProgress` |
+| `reflections.define(on, template, Run::new)` | it happens inside a reflection of that template | the typed state of that one reflection |
+| `events.define(on, file)` | the event is running | nothing |
 
 ## 3. Decisions
 
@@ -67,39 +68,60 @@ Three scopes narrow a registration. They replace the base classes `Quest`, `Inst
   and `atAnyStep()`, so leaving the check out does not compile. `accept` of the start block checks all start conditions
   again. This is the rule of [#322](https://github.com/l2nx/nx-l2/issues/322) in the API instead of in 695 methods.
 - **D4. A quest kill names who gets the credit:** `byKiller()`, `byRandomMember()` or `byEveryMember()`. The handler's
-  `player()` and `progress()` belong to that person, who is at the named step and in range. The killer is
-  not passed on, unless they are that person.
+  `player()` and `progress()` belong to that person.
+  - Candidates are the members who are at the named step and within party range of the killed NPC. Some quests today
+    draw from the whole party and give nothing when the draw falls on somebody without the quest; there the item will
+    come more often, which is meant.
+  - The kill hook runs once, after the rewards and before the decay. A handler that fails takes no reward back.
 - **D5. A timer has an owner and dies with it.** `timers.with(owner...)` gives a `TimerScope`; owners are an NPC life, a
-  player in the world, a reflection. When one of them ends (decay, leaving the world, destruction), the timers of the
-  scope are cancelled. `scope.cancelAll()` ends a phase of a fight. `timers.world()` is for the few that belong to
-  nobody. An NPC life ends at its decay even when the object respawns.
-- **D6. What must survive a restart is a deadline, not a timer.** `on.deadline("respawn", this::respawn)` names the
-  code, `deadlines.set(this, "respawn", instant)` stores the date in the table `script_deadlines` (script, name, due
-  at). After a restart the date is read and the code runs when it comes, or at once when it has passed. The code is
-  registered by name because a lambda cannot be stored. `TimerScope.after` refuses more than 24 hours and names
-  `deadline` in its message. The respawn of an epic boss stays with the module that keeps the boss's status; a
-  reflection does not survive a restart, so its end is a timer.
+  player in the world, a reflection. When one of them ends, the timers of the scope are cancelled. `scope.cancelAll()`
+  ends a phase of a fight. `timers.world()` is for the few that belong to nobody.
+  - **A life is one object,** a core component of the world that starts when the NPC enters it and ends at its decay; a
+    respawn is a new life although the `Npc` object is the same. For a player it lasts from `entered` to `leaving`.
+    Timers and state (D7) both hang on it, so there is one way to end them.
+  - **A corpse still has its life:** between death and decay its timers run. A script that must not act for a dead NPC
+    cancels its scope in the kill handler. What has to happen after the boss is gone belongs to somebody else, as in
+    §4.3.
+  - **A lambda captures the NPC or player it needs, not the event object,** which would keep the attacker in memory for
+    the whole fight.
+- **D6. What must survive a restart is a saved timer.** `on.savedTimer("respawn", this::respawn)` names the code,
+  `savedTimers.set(this, "respawn", instant)` stores the date in the table `script_timers` (script, name, due at). After
+  a restart the date is read and the code runs when it comes, or at once when it has passed. The code is registered by
+  name because a lambda cannot be stored. `TimerScope.after` refuses more than 24 hours and names `savedTimer` in its
+  message. The respawn of an epic boss stays with the module that keeps the boss's status; a reflection does not survive
+  a restart, so its end is a timer.
 - **D7. State is typed and has an owner.** Four places, and no fifth:
   - the character: `QuestProgress` with the state, the step and named `int` counters (`QuestCounter KILLS =
     QuestCounter.named("kills")`). The 20 places that keep a string (chosen numbers, a list) turn it into counters;
   - an NPC life or a player in the world: `ScriptState<Duel> duels = ScriptState.of(Duel::new)`, read with
     `duels.of(npc)`; it is gone when that life or stay ends. Replaces `scriptValue`, `NpcVariables` and maps keyed by
     objects;
-  - a reflection: the object made by `on.reflection(template, Run::new)`;
+  - a reflection: the object made by `reflections.define(on, template, Run::new)`;
   - the script itself: ordinary fields, for what exists once in the world, such as the fight of an epic boss. A static
     field of a script is a constant. An ArchUnit rule refuses a static field that is not `final`; the static collections
     that are filled at run time go with their script.
+  - State refers to others by handle. A state object and a `Run` have no field of a world object type, or a dismissed
+    summon would stay in memory with it. An ArchUnit rule checks it.
+  - A counter counts. A second position beside the step (the old `memoState`) is kept as a counter only where a quest
+    has two threads that move independently, and the quest says so. Elsewhere it only repeats the step.
 - **D8. No `ScriptContext`.** Not one object with all helpers: the services come through the constructor (`Items`,
   `Timers`, `Spawns`, `Quests`, `Parties`, ...). One context would again hold a hundred methods of twenty modules, and
-  it would sit in the module `quest`, which would then depend on all of them for the scripts' sake. A constructor says
+  it would sit in the module `script`, which would then depend on all of them for the scripts' sake. A constructor says
   what a script touches, and a test passes just that. Cost: one line per service.
 - **D9. An entity is read, a service changes it.** `npc.getLevel()` stays; `npc.say(...)`, `npc.deleteMe()`,
-  `player.teleToLocation(...)` do not appear in a new script: `speech.say(npc, ...)`, `spawns.despawn(npc)`,
-  `movement.teleport(player, ...)`, `casting.cast(...)`, `ai.attack(npc, target)`. Actions leave the entities for the
-  systems of their modules, and a script is rewritten once, so it calls the service from the first day, even while the
-  service still calls the old method inside. An ArchUnit rule over the classes that implement `Script` allows on a world
-  object only methods that read (`get`, `is`, `has`, `can`, distances) and refuses the getters that hand out a
-  changeable part (`getAI`, `getInventory`, `getVariables`, `getEffectList`).
+  `player.teleToLocation(...)` do not appear in a new script. Actions leave the entities for the systems of their
+  modules, and a script is converted once, so it calls the module's API under its final name from the first day, even
+  while that API still calls the old method inside. There is no layer of its own for scripts.
+  - The services: `items` (give, take, exchange), `spawns` (spawn, despawn: it ends the life and knows about the
+    respawn), `movement` (teleport, move, follow), `ai` (attack, hate, disposition), `casting`, `vitals` (heal, HP),
+    `death` (kill), `speech` (what an NPC says), `quests`, `reflections`, `parties`, `timers`, `savedTimers`. `looks`
+    (invisible, title, effect) comes with the first script that needs it. The audit entry of an item change names the
+    script by itself.
+  - An ArchUnit rule over the classes that implement `Script` covers every type that holds game state (world objects,
+    items, party, clan, instance): only methods that start with `get`, `is`, `has` or `can` and distances, no public
+    fields, and nothing that returns an AI, a container, an effect list or a changeable collection. It judges by the
+    returned type, since a list of forbidden names is always behind. Violations are frozen and only shrink. Once events
+    hand out read-only views, there is nothing left to change and the rule goes.
 - **D10. Taking something says whether it worked.** `items.take(player, id, count)` takes all or nothing and returns a
   `boolean`; `items.exchange(player, cost, goods)` does both sides or neither. "All of them" is its own method,
   `takeAll`, not the count -1.
@@ -125,7 +147,9 @@ Three scopes narrow a registration. They replace the base classes `Quest`, `Inst
   both classes, so an operator who added a script sees which one it collides with. `ScriptRegistration` can list its
   links, which makes the page test of 014 D5 exact in both directions.
 - **D14. An exception in a handler ends that handler only.** It is logged with the script and the hook and counted in a
-  meter with the script as its tag; the other handlers of the same event run.
+  meter with the script as its tag; the other handlers of the same event run. What the handler did before the exception
+  stays done, since memory is not rolled back: checks stand before the first action, and payment and goods go through
+  one `exchange` (D10).
 
 ## 4. Before and after
 
@@ -144,11 +168,12 @@ public final class Q00003_WillTheSealBeBroken implements Script {
     private static final int COLLECT = 1;
     private static final int RETURN = 2;
 
+    private final Quests quests;
     private final Items items;
 
     @Override
     public void register(ScriptRegistration on) {
-        final QuestRegistration quest = on.quest(3).items(OMEN_BEAST_EYE, TAINT_STONE, SUCCUBUS_BLOOD);
+        final QuestRegistration quest = quests.define(on, 3).items(OMEN_BEAST_EYE, TAINT_STONE, SUCCUBUS_BLOOD);
 
         quest.start(TALLOTH)
                 .requires(player -> player.getRace() == Race.DARK_ELF, "30141-00.htm")
@@ -229,14 +254,15 @@ private record Duel(int summoner, int opponent, int arcana, Crystals crystals, N
 
 /** The summon that struck first; everybody else breaks the rules. */
 private static final class Bout {
-    private Summon challenger;
+    /** Its handle, 0 while nobody struck. */
+    private int challenger;
 }
 
 private final ScriptState<Bout> bouts = ScriptState.of(Bout::new);
 
 @Override
 public void register(ScriptRegistration on) {
-    final QuestRegistration quest = on.quest(230).items(QUEST_ITEMS);
+    final QuestRegistration quest = quests.define(on, 230).items(QUEST_ITEMS);
     for (Duel duel : DUELS) {
         quest.link(duel.summoner(), duel.page("03")).atStep(DUELS_STEP).run(click -> explain(click, duel));
         quest.link(duel.summoner(), duel.page("04")).atStep(DUELS_STEP).run(click -> challenge(click, duel));
@@ -246,9 +272,10 @@ public void register(ScriptRegistration on) {
 }
 
 private void struck(Attack hit, Duel duel) {
-    final Bout bout = bouts.of(hit.npc());
-    if (bout.challenger != null) {
-        if (hit.summon() != bout.challenger) {
+    final Npc opponent = hit.npc();
+    final Bout bout = bouts.of(opponent);
+    if (bout.challenger != 0) {
+        if (!hit.isBySummon(bout.challenger)) {
             foul(hit, duel);
         }
         return;
@@ -257,14 +284,14 @@ private void struck(Attack hit, Duel duel) {
         return;
     }
 
-    bout.challenger = hit.summon();
-    final TimerScope timers = this.timers.with(hit.npc());
-    timers.after(Duration.ofMinutes(2), () -> spawns.despawn(hit.npc()));
-    timers.every(Duration.ofSeconds(5), () -> leaveWhenAlone(hit.npc(), bout));
+    bout.challenger = hit.summon().getObjectId();
+    final TimerScope untilItLeaves = timers.with(opponent);
+    untilItLeaves.after(Duration.ofMinutes(2), () -> spawns.despawn(opponent));
+    untilItLeaves.every(Duration.ofSeconds(5), () -> leaveWhenAlone(opponent, bout));
     if (quests.of(hit.player(), this).isStarted()
             && items.exchange(hit.player(), all(duel.crystals().starting()), one(duel.crystals().inProgress()))) {
-        speech.say(hit.npc(), duel.greeting());
-        ai.attack(hit.npc(), bout.challenger);
+        speech.say(opponent, duel.greeting());
+        ai.attack(opponent, hit.summon());
     }
 }
 ```
@@ -333,13 +360,29 @@ private void startMoving() {
     fight.timers.every(ofMinutes(5), this::spawnMinions);
 }
 
-private void end() {
+/** Nobody fought for 15 minutes: the boss lives on, its fight does not. */
+private void abandon() {
     fight.timers.cancelAll();
     fight = null;
+    ...
+}
+
+private void killed(Kill kill) {
+    fight.timers.cancelAll();
+    fight = null;
+    bosses.died(ANTHARAS, nextRespawn());
+
+    final Npc cube = spawns.spawn(CUBE, CUBE_PLACE);
+    timers.with(cube).after(ofMinutes(15), () -> {
+        emptyNest();
+        spawns.despawn(cube);
+    });
 }
 ```
 
-No client input reaches `begin`. A timer of an ended fight cannot fire into the next one.
+No client input reaches `begin`. A timer of an ended fight cannot fire into the next one. The way out does not hang on
+the boss, whose corpse decays long before: the teleport cube stands for the 15 minutes the players may stay, so it owns
+the timer that empties the nest. The date of the return is stored by the module of the bosses (D6).
 
 ### 4.4 An instanced zone: `MithrilMine`
 
@@ -368,7 +411,7 @@ private ReflectionScope<Run> mine;
 @Override
 public void register(ScriptRegistration on) {
     on.talk(Set.of(TARUN, KRUN), this::offerEntry);
-    mine = on.reflection(TEMPLATE_ID, Run::new);
+    mine = reflections.define(on, TEMPLATE_ID, Run::new);
     mine.talk(KEGOR, this::handOverThePotion);
     mine.kill(MITHRIL_MILLIPEDE, this::millipedeDied);
     mine.kill(KEGOR, this::kegorDied);
@@ -376,7 +419,7 @@ public void register(ScriptRegistration on) {
 
 private void offerEntry(Talk talk) {
     final QuestProgress sword = quests.of(talk.player(), Q10284_AcquisitionOfDivineSword.class);
-    if (sword.counter(STAGE) == GO_TO_KEGOR) {
+    if (sword.isAtStep(FIND_KEGOR, ENTER_THE_MINE, WARM_KEGOR)) {
         mine.enter(talk.player(), START);
     }
 }
@@ -390,7 +433,8 @@ private void millipedeDied(Run run, Kill kill) {
 }
 ```
 
-The handler of a kill outside the mine is never called, so there is no lookup and no `null` to forget. When the
+The old script asked for `memoState` 2, which that quest sets with step 3 and leaves with step 6, so the steps say the
+same. The handler of a kill outside the mine is never called, so there is no lookup and no `null` to forget. When the
 reflection is destroyed, `Run` and its timers go with it.
 
 ### 4.5 An event: `MasterOfEnchanting`
@@ -412,7 +456,7 @@ After:
 ```java
 @Override
 public void register(ScriptRegistration on) {
-    final EventRegistration event = on.event("MasterOfEnchanting/config.xml");
+    final EventRegistration event = events.define(on, "MasterOfEnchanting/config.xml");
     event.firstTalk(MASTER_YOGI).open("32599.htm");
     event.link(MASTER_YOGI, "buy_scroll_1", click -> sellScrolls(click, 1, "32599-s1-no.htm"));
     event.link(MASTER_YOGI, "buy_scroll_10", click -> sellScrolls(click, 10, "32599-s10-no.htm"));
