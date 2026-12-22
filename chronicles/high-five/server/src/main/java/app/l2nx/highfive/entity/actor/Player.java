@@ -3137,7 +3137,9 @@ public class Player extends Playable {
         WorldPartition.assertOwner();
         this.clan = clan;
         if (clan == null) {
-            setTitle(null);
+            if (!noble) {
+                setTitle(null);
+            }
             clanId = 0;
             lvlJoinedAcademy = 0;
             return;

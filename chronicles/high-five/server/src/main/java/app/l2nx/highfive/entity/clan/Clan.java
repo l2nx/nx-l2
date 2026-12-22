@@ -579,10 +579,6 @@ public class Clan {
     }
 
     private void leftWhileOnline(Player player, int pledgeType, long joinPenaltyEndsAt) {
-        if (!player.isNoble()) {
-            player.setTitle(null);
-        }
-
         if (player.isClanLeader()) {
             SiegeManager.getInstance().removeSiegeSkills(player);
             player.setClanCreateExpiryTime(
@@ -904,7 +900,7 @@ public class Clan {
         }
 
         setCharPenaltyExpiryTime(epochMillisOrZero(clanData.characterPenaltyEndsAt()));
-        if ((charPenaltyExpiryTime + (PlayerConfig.ALT_CLAN_JOIN_DAYS * 86400000)) < ClockBridge.wallMillis()) {
+        if (charPenaltyExpiryTime < ClockBridge.wallMillis()) {
             setCharPenaltyExpiryTime(0);
         }
 
@@ -930,7 +926,7 @@ public class Clan {
         if (leader == null) {
             storedLeaderId = clanData.leaderCharacterId();
         }
-        members.values().forEach(ClanMember::forgetStrangers);
+        members.values().forEach(ClanMember::forgetOneSidedLinks);
 
         restoreSubPledges(stored.subPledges());
         restoreRankPrivs(stored.privileges());
