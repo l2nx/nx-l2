@@ -164,6 +164,7 @@ import app.l2nx.highfive.taskmanagers.CreatureSeeTaskManager;
 import app.l2nx.highfive.util.LocationUtil;
 import app.l2nx.highfive.world.combat.CreatureDied;
 import app.l2nx.highfive.world.combat.Hostility;
+import app.l2nx.highfive.world.movement.TeleportStarted;
 import it.unimi.dsi.fastutil.ints.Int2LongOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMaps;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
@@ -953,6 +954,8 @@ public abstract class Creature extends WorldObject {
         if ((this instanceof Player self) && !self.isOnline()) {
             return;
         }
+
+        DomainEvents.publish(new TeleportStarted(this));
 
         int x = xValue;
         int y = yValue;

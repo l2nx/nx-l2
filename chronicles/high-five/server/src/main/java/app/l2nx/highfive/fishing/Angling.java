@@ -9,6 +9,7 @@ import app.l2nx.highfive.data.xml.FishData;
 import app.l2nx.highfive.entity.ComponentKey;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.PlayerLifecycle;
+import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.entity.item.instance.Item;
@@ -23,6 +24,8 @@ import app.l2nx.highfive.message.view.MusicPlayed;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.taskmanagers.GameTimeTaskManager;
+import app.l2nx.highfive.world.combat.CreatureDied;
+import app.l2nx.highfive.world.movement.TeleportStarted;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ScheduledFuture;
@@ -30,6 +33,7 @@ import java.util.concurrent.TimeUnit;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import lombok.Setter;
+import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 
 /** A player casts a line, waits for a bite and {@linkplain FishFights fights} the fish. */
@@ -109,6 +113,22 @@ public class Angling implements PlayerLifecycle {
         FishFights.stop(player);
         stopWaiting(player);
         CAST_LINE.detach(player);
+    }
+
+    @EventListener
+    void on(CreatureDied death) {
+        interrupt(death.creature());
+    }
+
+    @EventListener
+    void on(TeleportStarted teleport) {
+        interrupt(teleport.creature());
+    }
+
+    private static void interrupt(Creature creature) {
+        if ((creature instanceof Player player) && isFishing(player)) {
+            endFishing(player, false);
+        }
     }
 
     static void endFishing(Player player, boolean caught) {

@@ -10,8 +10,11 @@ import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.assertj.core.api.Assertions.within;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.clock.ManualGameClock;
@@ -19,6 +22,8 @@ import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.engine.core.loop.timer.TimeBase;
 import app.l2nx.engine.core.loop.timer.TimerQueue;
+import app.l2nx.engine.core.session.outbound.ClientPort;
+import app.l2nx.highfive.ai.PlayerAI;
 import app.l2nx.highfive.cache.RelationCache;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
@@ -30,6 +35,7 @@ import app.l2nx.highfive.entity.item.Weapon;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.entity.zone.ZoneRegion;
+import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.events.EventType;
@@ -39,11 +45,13 @@ import app.l2nx.highfive.mechanics.events.returns.TerminateReturn;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.SkillOperateType;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
+import app.l2nx.highfive.partition.DomainEvents;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.replication.StateChange;
 import app.l2nx.highfive.util.StatSet;
+import app.l2nx.highfive.world.movement.TeleportStarted;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -704,5 +712,34 @@ class CreatureTest {
         WorldLoopExtension.runInPass(() -> creature.set(new TestAttackable()));
         assertThat(creature.get()).as("attackable built on the loop").isNotNull();
         return creature.get();
+    }
+
+    @Nested
+    class TeleToLocation {
+        @Test
+        void teleToLocation_shouldTellThatItStarts_whileTheCreatureIsStillWhereItWas() {
+            final Player player = mock(Player.class);
+            when(player.isOnline()).thenReturn(true);
+            when(player.getAI()).thenReturn(mock(PlayerAI.class));
+            when(player.getPort()).thenReturn(mock(ClientPort.class));
+            doCallRealMethod().when(player).teleToLocation(1, 2, 3, 0, -1, 0);
+
+            WorldLoopExtension.runInPass(() -> {
+                try (MockedStatic<DomainEvents> events = mockStatic(DomainEvents.class);
+                        MockedStatic<Geo> _ = mockStatic(Geo.class)) {
+                    events.when(() -> DomainEvents.publish(new TeleportStarted(player)))
+                            .then(_ -> {
+                                verify(player, never()).decayMe();
+                                return null;
+                            });
+
+                    player.teleToLocation(1, 2, 3, 0, -1, 0);
+
+                    events.verify(() -> DomainEvents.publish(new TeleportStarted(player)));
+                }
+            });
+
+            verify(player).decayMe();
+        }
     }
 }
