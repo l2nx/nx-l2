@@ -271,8 +271,7 @@ class PlayerInventoryTest {
                 free[0] = stack(adena, 100);
                 inventory.addItem(pending);
                 inventory.addItem(free[0]);
-                return ItemContainerTest.whilePending(
-                        pending, () -> inventory.getUniqueItems(true, true, false, false));
+                return ItemContainerTest.whilePending(pending, () -> inventory.getUniqueItems(true, true, false));
             });
 
             assertThat(actual).containsExactly(free[0]);

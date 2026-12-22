@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -21,7 +25,6 @@ package app.l2nx.highfive.scripts.ai.others.MercenaryCaptain;
 
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
-import app.l2nx.highfive.data.xml.MultisellData;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.html.HtmlDialog;
@@ -32,6 +35,7 @@ import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowDominionRegistry;
 import app.l2nx.highfive.npcservice.NpcService;
 import app.l2nx.highfive.npcservice.NpcServices;
+import app.l2nx.highfive.shop.Multisells;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.StringTokenizer;
@@ -154,7 +158,7 @@ public class MercenaryCaptain extends Script {
                         htmltext = "36481-10.html";
                     } else {
                         final int listId = 676 + npc.getCastle().getResidenceId();
-                        MultisellData.getInstance().separateAndSend(listId, player, npc, false);
+                        Multisells.getInstance().open(npc, player, listId);
                     }
                     break;
                 }
@@ -163,7 +167,7 @@ public class MercenaryCaptain extends Script {
                         htmltext = "36481-10.html";
                     } else {
                         final int listId = 685 + npc.getCastle().getResidenceId();
-                        MultisellData.getInstance().separateAndSend(listId, player, npc, false);
+                        Multisells.getInstance().open(npc, player, listId);
                     }
                     break;
                 }

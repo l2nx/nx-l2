@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -20,7 +24,6 @@
 package app.l2nx.highfive.scripts.handlers.bypass.npc;
 
 import app.l2nx.highfive.config.OlympiadConfig;
-import app.l2nx.highfive.data.xml.MultisellData;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
@@ -37,6 +40,7 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExHeroList;
 import app.l2nx.highfive.replication.Replication;
+import app.l2nx.highfive.shop.Multisells;
 import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
 import java.util.List;
 import lombok.extern.slf4j.Slf4j;
@@ -197,12 +201,12 @@ public class OlympiadManagerLink implements IBypassHandler {
                     }
                     case 7: // Equipment Rewards
                     {
-                        MultisellData.getInstance().separateAndSend(102, player, target.asNpc(), false);
+                        Multisells.getInstance().open(target.asNpc(), player, 102);
                         break;
                     }
                     case 8: // Misc. Rewards
                     {
-                        MultisellData.getInstance().separateAndSend(103, player, target.asNpc(), false);
+                        Multisells.getInstance().open(target.asNpc(), player, 103);
                         break;
                     }
                     case 9: // Your Grand Olympiad Score from the previous period is %points% point(s) | TODO: cleanup

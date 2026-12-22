@@ -7,9 +7,11 @@ package app.l2nx.highfive.network.protocol.p557.decoder;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.network.GameConnection;
 import app.l2nx.highfive.shop.command.BuyFromShop;
+import app.l2nx.highfive.shop.command.ExchangeByList;
 import app.l2nx.highfive.shop.command.SellToShop;
 import app.l2nx.highfive.shop.command.TakeRefund;
 import app.l2nx.protocol.codec.PacketDecodeException;
+import app.l2nx.protocol.game.p557.clientpackets.CMultiSellChoose;
 import app.l2nx.protocol.game.p557.wire.CBuyList;
 import app.l2nx.protocol.game.p557.wire.CExRefundReq;
 import app.l2nx.protocol.game.p557.wire.CSellList;
@@ -46,6 +48,16 @@ public final class ShopDecoders {
     public static Object refund(ByteBuf frame, GameConnection connection) {
         final CExRefundReq packet = CExRefundReq.decode(frame);
         return new TakeRefund(packet.listId(), checked(packet.positions()));
+    }
+
+    public static Object exchange(ByteBuf frame, GameConnection connection) {
+        final CMultiSellChoose packet = CMultiSellChoose.decode(frame);
+        check(packet.entryId(), packet.amount());
+        return ExchangeByList.builder()
+                .listId(packet.listId())
+                .entryId(packet.entryId())
+                .amount(packet.amount())
+                .build();
     }
 
     private static <T> List<T> checked(List<T> rows) {

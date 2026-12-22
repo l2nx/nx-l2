@@ -34,7 +34,6 @@ import app.l2nx.highfive.config.custom.CommunityBoardConfig;
 import app.l2nx.highfive.config.custom.PremiumSystemConfig;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.data.xml.ExperienceData;
-import app.l2nx.highfive.data.xml.MultisellData;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
@@ -52,6 +51,7 @@ import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ShowBoard;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.scripts.ScriptText;
+import app.l2nx.highfive.shop.Multisells;
 import app.l2nx.highfive.shop.Shops;
 import app.l2nx.highfive.skill.Cooldowns;
 import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
@@ -147,7 +147,7 @@ public class HomeBoard implements IParseBoardHandler {
             returnHtml = HtmCache.getInstance().getHtm(player, "data/html/CommunityBoard/Custom/" + page + ".html");
             WorldPartition.loop()
                     .schedule(
-                            () -> MultisellData.getInstance().separateAndSend(multisellId, player, null, false),
+                            () -> Multisells.getInstance().open(null, player, multisellId, false),
                             100,
                             TimeUnit.MILLISECONDS);
         } else if (command.startsWith("_bbsexcmultisell")) {
@@ -158,7 +158,7 @@ public class HomeBoard implements IParseBoardHandler {
             returnHtml = HtmCache.getInstance().getHtm(player, "data/html/CommunityBoard/Custom/" + page + ".html");
             WorldPartition.loop()
                     .schedule(
-                            () -> MultisellData.getInstance().separateAndSend(multisellId, player, null, true),
+                            () -> Multisells.getInstance().open(null, player, multisellId, true),
                             100,
                             TimeUnit.MILLISECONDS);
         } else if (command.startsWith("_bbssell")) {

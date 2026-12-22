@@ -96,6 +96,12 @@ class PageLinksOfTheDatapackTest {
                 .filteredOn(
                         offer -> offer.action() instanceof OpenMultisell(int list, boolean _) && !lists.contains(list))
                 .isEmpty();
+        // The script of the page opens it, with the right it asks for.
+        assertThat(OFFERS)
+                .filteredOn(offer -> offer.action() instanceof ScriptEvent(String _, String event)
+                        && event.matches("(exc_)?multisell \\d+")
+                        && !lists.contains(Integer.parseInt(event.substring(event.indexOf(' ') + 1))))
+                .isEmpty();
     }
 
     @Test

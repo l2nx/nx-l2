@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -19,11 +23,11 @@
  */
 package app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.NPC.Hude;
 
-import app.l2nx.highfive.data.xml.MultisellData;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.scripts.ai.areas.Hellbound.HellboundEngine;
+import app.l2nx.highfive.shop.Multisells;
 
 /**
  * Hude AI.
@@ -83,13 +87,13 @@ public class Hude extends Script {
             }
             case "multisell1": {
                 if (hasQuestItems(player, STANDART_CERT) || hasQuestItems(player, PREMIUM_CERT)) {
-                    MultisellData.getInstance().separateAndSend(322980001, player, npc, false);
+                    Multisells.getInstance().open(npc, player, 322980001);
                 }
                 break;
             }
             case "multisell2": {
                 if (hasQuestItems(player, PREMIUM_CERT)) {
-                    MultisellData.getInstance().separateAndSend(322980002, player, npc, false);
+                    Multisells.getInstance().open(npc, player, 322980002);
                 }
                 break;
             }

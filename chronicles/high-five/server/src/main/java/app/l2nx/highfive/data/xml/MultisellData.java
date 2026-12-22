@@ -28,23 +28,11 @@ package app.l2nx.highfive.data.xml;
 
 import app.l2nx.highfive.config.ConfigLoader;
 import app.l2nx.highfive.config.GeneralConfig;
-import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.config.custom.PremiumSystemConfig;
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.mechanics.multisell.Entry;
 import app.l2nx.highfive.mechanics.multisell.Ingredient;
 import app.l2nx.highfive.mechanics.multisell.ListContainer;
-import app.l2nx.highfive.mechanics.multisell.PreparedListContainer;
-import app.l2nx.highfive.message.MessageKey;
-import app.l2nx.highfive.message.ServerText;
-import app.l2nx.highfive.message.view.MessageShown;
-import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPCCafePointInfo;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.MultiSellList;
-import app.l2nx.highfive.shop.MultisellWindows;
+import app.l2nx.highfive.shop.Points;
 import app.l2nx.highfive.util.StatSet;
 import java.io.File;
 import java.util.HashMap;
@@ -63,13 +51,6 @@ public class MultisellData implements IXmlReader {
 
     private Map<Integer, ListContainer> entries = Map.of();
     private Map<Integer, ListContainer> loadingEntries;
-
-    public static final int PAGE_SIZE = 40;
-
-    // Special IDs.
-    public static final int PC_CAFE_POINTS = -100;
-    public static final int CLAN_REPUTATION = -200;
-    public static final int FAME = -300;
 
     protected MultisellData() {
         load();
@@ -214,195 +195,9 @@ public class MultisellData implements IXmlReader {
         return entry;
     }
 
-    /**
-     * This will generate the multisell list for the items.<br>
-     * There exist various parameters in multisells that affect the way they will appear:
-     * <ol>
-     * <li>Inventory only:
-     * <ul>
-     * <li>If true, only show items of the multisell for which the "primary" ingredients are already in the player's inventory. By "primary" ingredients we mean weapon and armor.</li>
-     * <li>If false, show the entire list.</li>
-     * </ul>
-     * </li>
-     * <li>Maintain enchantment: presumably, only lists with "inventory only" set to true should sometimes have this as true. This makes no sense otherwise...
-     * <ul>
-     * <li>If true, then the product will match the enchantment level of the ingredient.<br>
-     * If the player has multiple items that match the ingredient list but the enchantment levels differ, then the entries need to be duplicated to show the products and ingredients for each enchantment level.<br>
-     * For example: If the player has a crystal staff +1 and a crystal staff +3 and goes to exchange it at the mammon, the list should have all exchange possibilities for the +1 staff, followed by all possibilities for the +3 staff.</li>
-     * <li>If false, then any level ingredient will be considered equal and product will always be at +0</li>
-     * </ul>
-     * </li>
-     * <li>Apply taxes: Uses the "taxIngredient" entry in order to add a certain amount of adena to the ingredients.
-     * <li>
-     * <li>Additional product and ingredient multipliers.</li>
-     * </ol>
-     * @param listId
-     * @param player
-     * @param npc
-     * @param inventoryOnly
-     * @param productMultiplier
-     * @param ingredientMultiplier
-     */
-    public void separateAndSend(
-            int listId,
-            Player player,
-            Npc npc,
-            boolean inventoryOnly,
-            double productMultiplier,
-            double ingredientMultiplier) {
-        final ListContainer template = entries.get(listId);
-        if (template == null) {
-            log.warn(
-                    "Can't find list id: {} requested by player: {}, npcId:{}",
-                    listId,
-                    player.getName(),
-                    (npc != null ? npc.getId() : 0));
-            return;
-        }
-
-        if (!template.isNpcAllowed(-1)) {
-            if ((npc == null) || !template.isNpcAllowed(npc.getId())) {
-                if (player.isGM()) {
-                    player.sendMessage(
-                            "Multisell " + listId
-                                    + " is restricted. Under current conditions cannot be used. Only GMs are allowed to use it.");
-                } else {
-                    log.warn(
-                            "{} attempted to open multisell {} from npc {} which is not allowed!", player, listId, npc);
-                    return;
-                }
-            }
-        }
-
-        final PreparedListContainer list = new PreparedListContainer(template, inventoryOnly, player, npc);
-
-        // Pass through this only when multipliers are different from 1.
-        if ((productMultiplier != 1) || (ingredientMultiplier != 1)) {
-            list.getEntries().forEach(entry -> {
-                // Math.max used here to avoid dropping count to 0.
-                entry.getProducts()
-                        .forEach(product ->
-                                product.setItemCount((long) Math.max(product.getItemCount() * productMultiplier, 1)));
-
-                // Math.max used here to avoid dropping count to 0.
-                entry.getIngredients()
-                        .forEach(ingredient -> ingredient.setItemCount(
-                                (long) Math.max(ingredient.getItemCount() * ingredientMultiplier, 1)));
-            });
-        }
-
-        int index = 0;
-        do {
-            // Send list at least once even if size = 0.
-            player.sendPacket(new MultiSellList(list, index));
-            index += PAGE_SIZE;
-        } while (index < list.getEntries().size());
-        MultisellWindows.open(player, list);
-    }
-
-    public void separateAndSend(int listId, Player player, Npc npc, boolean inventoryOnly) {
-        separateAndSend(listId, player, npc, inventoryOnly, 1, 1);
-    }
-
-    public static boolean hasSpecialIngredient(int id, long amount, Player player) {
-        switch (id) {
-            case PC_CAFE_POINTS: {
-                if (player.getPcCafePoints() < amount) {
-                    player.tell(MessageKey.YOU_ARE_SHORT_OF_ACCUMULATED_POINTS);
-                    break;
-                }
-
-                return true;
-            }
-            case CLAN_REPUTATION: {
-                final Clan clan = player.getClan();
-                if (clan == null) {
-                    player.tell(MessageKey.YOU_ARE_NOT_A_CLAN_MEMBER_AND_CANNOT_PERFORM_THIS_ACTION);
-                    break;
-                }
-
-                if (!player.isClanLeader()) {
-                    player.tell(MessageKey.ONLY_THE_CLAN_LEADER_IS_ENABLED);
-                    break;
-                }
-
-                if (clan.getReputationScore() < amount) {
-                    player.tell(MessageKey.THE_CLAN_REPUTATION_SCORE_IS_TOO_LOW);
-                    break;
-                }
-
-                return true;
-            }
-            case FAME: {
-                if (player.getFame() < amount) {
-                    player.tell(MessageKey.YOU_DON_T_HAVE_ENOUGH_REPUTATION_TO_DO_THAT);
-                    break;
-                }
-
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    public static void takeSpecialIngredient(int id, long amount, Player player) {
-        switch (id) {
-            case PC_CAFE_POINTS: {
-                player.setPcCafePoints(player.getPcCafePoints() - (int) amount);
-                player.sendPacket(new ExPCCafePointInfo(player.getPcCafePoints(), (int) -amount, 0));
-                break;
-            }
-            case CLAN_REPUTATION: {
-                player.getClan().takeReputationScore((int) amount);
-                final MessageShownBuilder smsg =
-                        MessageShown.builder(MessageKey.S1_POINTS_HAVE_BEEN_DEDUCTED_FROM_THE_CLAN_S_REPUTATION_SCORE);
-                smsg.number(amount);
-                player.tell(smsg.build());
-                break;
-            }
-            case FAME: {
-                player.setFame(player.getFame() - (int) amount);
-                player.updateUserInfo();
-                break;
-            }
-        }
-    }
-
-    /** Whether at least one of the points can be had; a player who can have none is told so. */
-    public static boolean hasRoomForSpecialProduct(int id, Player player) {
-        final boolean room = switch (id) {
-            case PC_CAFE_POINTS -> player.getPcCafePoints() < PremiumSystemConfig.PC_CAFE_MAX_POINTS;
-            case CLAN_REPUTATION ->
-                (player.getClan() != null) && (player.getClan().getReputationScore() < Clan.MAX_REPUTATION_SCORE);
-            case FAME -> player.getFame() < PlayerConfig.MAX_PERSONAL_FAME_POINTS;
-            default -> true;
-        };
-        if (!room) {
-            player.tell(ServerText.NO_ROOM_FOR_POINTS);
-        }
-        return room;
-    }
-
-    /** What does not fit is lost. */
-    public static void giveSpecialProduct(int id, long amount, Player player) {
-        switch (id) {
-            case PC_CAFE_POINTS: {
-                player.setPcCafePoints(
-                        (int) Math.min(PremiumSystemConfig.PC_CAFE_MAX_POINTS, player.getPcCafePoints() + amount));
-                player.sendPacket(new ExPCCafePointInfo(player.getPcCafePoints(), (int) amount, 0));
-                break;
-            }
-            case CLAN_REPUTATION: {
-                player.getClan().addReputationScore((int) Math.min(Clan.MAX_REPUTATION_SCORE, amount));
-                break;
-            }
-            case FAME: {
-                player.setFame((int) Math.min(PlayerConfig.MAX_PERSONAL_FAME_POINTS, player.getFame() + amount));
-                player.updateUserInfo();
-                break;
-            }
-        }
+    /** @return {@code null} when there is none */
+    public ListContainer getList(int listId) {
+        return entries.get(listId);
     }
 
     private void verify() {
@@ -427,17 +222,8 @@ public class MultisellData implements IXmlReader {
         }
     }
 
-    private boolean verifyIngredient(Ingredient ing) {
-        switch (ing.getItemId()) {
-            case PC_CAFE_POINTS:
-            case CLAN_REPUTATION:
-            case FAME: {
-                return true;
-            }
-            default: {
-                return ing.getTemplate() != null;
-            }
-        }
+    private static boolean verifyIngredient(Ingredient ing) {
+        return (Points.of(ing.getItemId()) != null) || (ing.getTemplate() != null);
     }
 
     public static MultisellData getInstance() {

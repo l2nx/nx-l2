@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: MIT
+ */
+/*
  * SPDX-License-Identifier: MIT
  *
  * Copyright (c) 2013 L2jMobius
@@ -22,127 +26,125 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import static app.l2nx.highfive.data.xml.MultisellData.PAGE_SIZE;
-
-import app.l2nx.highfive.mechanics.multisell.Entry;
-import app.l2nx.highfive.mechanics.multisell.Ingredient;
-import app.l2nx.highfive.mechanics.multisell.ListContainer;
+import app.l2nx.engine.core.item.Elements;
+import app.l2nx.highfive.data.xml.ItemData;
+import app.l2nx.highfive.entity.item.EtcItem;
+import app.l2nx.highfive.entity.item.ItemTemplate;
+import app.l2nx.highfive.item.ItemViews;
+import app.l2nx.highfive.item.view.ItemView;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.shop.MultisellGood;
+import app.l2nx.highfive.shop.MultisellOffer;
+import app.l2nx.highfive.shop.view.MultisellShown;
 import app.l2nx.network.codec.PacketWriter;
+import java.util.List;
+import java.util.stream.IntStream;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
 
+/** One page of a multisell. */
+@RequiredArgsConstructor(access = AccessLevel.PRIVATE)
 public class MultiSellList extends ServerPacket {
-    private int size;
-    private int index;
-    private final ListContainer list;
-    private final boolean finished;
+    private static final int PAGE_SIZE = 40;
+    private static final int NO_TYPE = 65_535;
+    private static final int NO_ATTACK_ELEMENT = -2;
+    private static final int NO_ELEMENT_OF_A_NEW_ITEM = -1;
 
-    public MultiSellList(ListContainer list, int index) {
-        this.list = list;
-        this.index = index;
-        size = list.getEntries().size() - index;
-        if (size > PAGE_SIZE) {
-            finished = false;
-            size = PAGE_SIZE;
-        } else {
-            finished = true;
-        }
+    private final MultisellShown shown;
+    /** From 0. */
+    private final int page;
+
+    private final ItemData items;
+
+    /** At least one page, or an empty list would open no window. */
+    public static List<MultiSellList> pages(MultisellShown shown, ItemData items) {
+        return IntStream.range(0, pagesOf(shown))
+                .mapToObj(page -> new MultiSellList(shown, page, items))
+                .toList();
+    }
+
+    private static int pagesOf(MultisellShown shown) {
+        return Math.max(1, Math.ceilDiv(shown.offers().size(), PAGE_SIZE));
     }
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
+        final List<MultisellOffer> all = shown.offers();
+        final List<MultisellOffer> offers = all.subList(page * PAGE_SIZE, Math.min(all.size(), (page + 1) * PAGE_SIZE));
         ServerPackets.MULTI_SELL_LIST.writeId(this, buffer);
-        buffer.writeInt(list.getListId()); // list id
-        buffer.writeInt(1 + (index / PAGE_SIZE)); // page started from 1
-        buffer.writeInt(finished); // finished
-        buffer.writeInt(PAGE_SIZE); // size of pages
-        buffer.writeInt(size); // list length
-        Entry ent;
-        while (size-- > 0) {
-            ent = list.getEntries().get(index++);
-            buffer.writeInt(ent.getEntryId());
-            buffer.writeByte(ent.isStackable());
+        buffer.writeInt(shown.listId());
+        buffer.writeInt(1 + page);
+        buffer.writeInt((page + 1) == pagesOf(shown));
+        buffer.writeInt(PAGE_SIZE);
+        buffer.writeInt(offers.size());
+        for (MultisellOffer offer : offers) {
+            buffer.writeInt(offer.entryId());
+            buffer.writeByte(offer.stackable());
             buffer.writeShort(0); // C6
             buffer.writeInt(0); // C6
             buffer.writeInt(0); // T1
             buffer.writeShort(65534); // T1
-            buffer.writeShort(0); // T1
-            buffer.writeShort(0); // T1
-            buffer.writeShort(0); // T1
-            buffer.writeShort(0); // T1
-            buffer.writeShort(0); // T1
-            buffer.writeShort(0); // T1
-            buffer.writeShort(0); // T1
-            buffer.writeShort(ent.getProducts().size());
-            buffer.writeShort(ent.getIngredients().size());
-            for (Ingredient ing : ent.getProducts()) {
-                if (ing.getTemplate() != null) {
-                    buffer.writeInt(ing.getTemplate().getDisplayId());
-                    buffer.writeInt(ing.getTemplate().getBodyPart().getMask());
-                    buffer.writeShort(ing.getTemplate().getType2());
-                } else {
-                    buffer.writeInt(ing.getItemId());
-                    buffer.writeInt(0);
-                    buffer.writeShort(65535);
-                }
-
-                buffer.writeLong(ing.getItemCount());
-                if (ing.getItemInfo() != null) {
-                    buffer.writeShort(ing.getItemInfo().getEnchantLevel()); // enchant level
-                    buffer.writeInt(ing.getItemInfo().getAugmentId()); // augment id
-                    buffer.writeInt(0); // mana
-                    buffer.writeShort(ing.getItemInfo().getElementId()); // attack element
-                    buffer.writeShort(ing.getItemInfo().getElementPower()); // element power
-                    buffer.writeShort(ing.getItemInfo().getElementals()[0]); // fire
-                    buffer.writeShort(ing.getItemInfo().getElementals()[1]); // water
-                    buffer.writeShort(ing.getItemInfo().getElementals()[2]); // wind
-                    buffer.writeShort(ing.getItemInfo().getElementals()[3]); // earth
-                    buffer.writeShort(ing.getItemInfo().getElementals()[4]); // holy
-                    buffer.writeShort(ing.getItemInfo().getElementals()[5]); // dark
-                } else {
-                    buffer.writeShort(ing.getEnchantLevel()); // enchant level
-                    buffer.writeInt(0); // augment id
-                    buffer.writeInt(0); // mana
-                    buffer.writeShort(0); // attack element
-                    buffer.writeShort(0); // element power
-                    buffer.writeShort(0); // fire
-                    buffer.writeShort(0); // water
-                    buffer.writeShort(0); // wind
-                    buffer.writeShort(0); // earth
-                    buffer.writeShort(0); // holy
-                    buffer.writeShort(0); // dark
-                }
+            for (int i = 0; i < 7; i++) {
+                buffer.writeShort(0); // T1
             }
-
-            for (Ingredient ing : ent.getIngredients()) {
-                buffer.writeInt(ing.getTemplate() != null ? ing.getTemplate().getDisplayId() : ing.getItemId());
-                buffer.writeShort(ing.getTemplate() != null ? ing.getTemplate().getType2() : 65535);
-                buffer.writeLong(ing.getItemCount());
-                if (ing.getItemInfo() != null) {
-                    buffer.writeShort(ing.getItemInfo().getEnchantLevel()); // enchant level
-                    buffer.writeInt(ing.getItemInfo().getAugmentId()); // augment id
-                    buffer.writeInt(0); // mana
-                    buffer.writeShort(ing.getItemInfo().getElementId()); // attack element
-                    buffer.writeShort(ing.getItemInfo().getElementPower()); // element power
-                    buffer.writeShort(ing.getItemInfo().getElementals()[0]); // fire
-                    buffer.writeShort(ing.getItemInfo().getElementals()[1]); // water
-                    buffer.writeShort(ing.getItemInfo().getElementals()[2]); // wind
-                    buffer.writeShort(ing.getItemInfo().getElementals()[3]); // earth
-                    buffer.writeShort(ing.getItemInfo().getElementals()[4]); // holy
-                    buffer.writeShort(ing.getItemInfo().getElementals()[5]); // dark
-                } else {
-                    buffer.writeShort(ing.getEnchantLevel()); // enchant level
-                    buffer.writeInt(0); // augment id
-                    buffer.writeInt(0); // mana
-                    buffer.writeShort(0); // attack element
-                    buffer.writeShort(0); // element power
-                    buffer.writeShort(0); // fire
-                    buffer.writeShort(0); // water
-                    buffer.writeShort(0); // wind
-                    buffer.writeShort(0); // earth
-                    buffer.writeShort(0); // holy
-                    buffer.writeShort(0); // dark
-                }
+            buffer.writeShort(offer.products().size());
+            buffer.writeShort(offer.price().size());
+            for (MultisellGood product : offer.products()) {
+                final ItemTemplate template = template(product);
+                buffer.writeInt(id(product, template));
+                buffer.writeInt(template == null ? 0 : template.getBodyPart().getMask());
+                buffer.writeShort(template == null ? NO_TYPE : template.getType2());
+                writeLook(product, buffer);
+            }
+            for (MultisellGood good : offer.price()) {
+                final ItemTemplate template = template(good);
+                buffer.writeInt(id(good, template));
+                buffer.writeShort(template == null ? NO_TYPE : template.getType2());
+                writeLook(good, buffer);
             }
         }
+    }
+
+    private ItemTemplate template(MultisellGood good) {
+        return good.points() == null ? items.getTemplate(good.itemTemplateId()) : null;
+    }
+
+    private static int id(MultisellGood good, ItemTemplate template) {
+        if (good.points() != null) {
+            return good.points().getId();
+        }
+        return template == null ? good.itemTemplateId() : template.getDisplayId();
+    }
+
+    private void writeLook(MultisellGood good, PacketWriter buffer) {
+        final ItemView like = good.like();
+        final Elements elements = like == null ? null : like.elements();
+        buffer.writeLong(good.count());
+        buffer.writeShort(good.enchantLevel());
+        buffer.writeInt(like == null ? 0 : ItemViews.augmentationId(like.augmentation()));
+        buffer.writeInt(0); // mana
+        buffer.writeShort(attackElement(good, elements));
+        buffer.writeShort(elements == null ? 0 : elements.attackElementPower());
+        buffer.writeShort(elements == null ? 0 : elements.fire());
+        buffer.writeShort(elements == null ? 0 : elements.water());
+        buffer.writeShort(elements == null ? 0 : elements.wind());
+        buffer.writeShort(elements == null ? 0 : elements.earth());
+        buffer.writeShort(elements == null ? 0 : elements.holy());
+        buffer.writeShort(elements == null ? 0 : elements.dark());
+    }
+
+    private int attackElement(MultisellGood good, Elements elements) {
+        if (elements != null) {
+            return elements.attackElement() == null ? NO_ATTACK_ELEMENT : elements.attackElement();
+        }
+        if (good.like() != null) {
+            return NO_ATTACK_ELEMENT;
+        }
+        final ItemTemplate template = template(good);
+        final boolean madeEnchanted = (template != null)
+                && !(template instanceof EtcItem)
+                && (template.getDefaultEnchantLevel() > 0)
+                && (template.getDefaultEnchantLevel() == good.enchantLevel());
+        return madeEnchanted ? NO_ELEMENT_OF_A_NEW_ITEM : 0;
     }
 }

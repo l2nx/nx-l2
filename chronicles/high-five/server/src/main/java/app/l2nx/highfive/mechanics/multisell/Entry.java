@@ -26,54 +26,25 @@ package app.l2nx.highfive.mechanics.multisell;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.Getter;
-import lombok.Setter;
 
 /**
  * @author DS
  */
+@Getter
 public class Entry {
-    @Getter
-    @Setter
-    protected int entryId;
-
-    @Getter
-    protected boolean stackable = true;
-
-    @Getter
-    protected List<Ingredient> products;
-
-    @Getter
-    protected List<Ingredient> ingredients;
+    private final int entryId;
+    private final List<Ingredient> products = new ArrayList<>();
+    private final List<Ingredient> ingredients = new ArrayList<>();
 
     public Entry(int entryId) {
         this.entryId = entryId;
-        products = new ArrayList<>();
-        ingredients = new ArrayList<>();
     }
-
-    /**
-     * This constructor used in PreparedEntry only, ArrayLists not created.
-     */
-    protected Entry() {}
 
     public void addProduct(Ingredient product) {
         products.add(product);
-
-        if (!product.isStackable()) {
-            stackable = false;
-        }
     }
 
     public void addIngredient(Ingredient ingredient) {
         ingredients.add(ingredient);
-    }
-
-    public long getTaxAmount() {
-        return 0;
-    }
-
-    /** @return the item of the player whose enchant, augmentation and attributes the entry shows, 0 for none */
-    public int getShownItemHandle() {
-        return 0;
     }
 }

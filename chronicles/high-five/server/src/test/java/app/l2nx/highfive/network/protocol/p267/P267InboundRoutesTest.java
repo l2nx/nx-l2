@@ -197,7 +197,7 @@ class P267InboundRoutesTest {
 
         static Stream<Arguments> costs() {
             return Stream.of(
-                    Arguments.of("MULTI_SELL_CHOOSE", new int[] {ClientPackets.MULTI_SELL_CHOOSE.getPacketId()}, 3),
+                    Arguments.of("MULTI_SELL_CHOOSE", new int[] {0xB0}, 3),
                     Arguments.of("REQUEST_PRIVATE_STORE_MANAGE_SELL", new int[] {0x30}, 3),
                     Arguments.of("SET_PRIVATE_STORE_LIST_SELL", new int[] {0x31}, 3),
                     Arguments.of("REQUEST_PRIVATE_STORE_QUIT_SELL", new int[] {0x96}, 3),

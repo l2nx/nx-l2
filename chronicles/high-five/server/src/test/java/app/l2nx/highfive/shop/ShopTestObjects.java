@@ -12,4 +12,8 @@ public final class ShopTestObjects {
     public static Shops shops(BuyListData lists) {
         return new Shops(lists);
     }
+
+    public static Multisells multisells() {
+        return new Multisells();
+    }
 }
