@@ -52,7 +52,7 @@ Sub-features: invite/answer · leave · expel · join/invite penalty · member l
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/clan/{Clan,ClanMember}.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/clientpackets/{RequestJoinPledge,RequestAnswerJoinPledge,RequestWithdrawalPledge,RequestOustPledgeMember,RequestPledgeMemberList,RequestPledgeMemberInfo,RequestPledgeInfo,RequestPledgeExtendedInfo}.java`; also: `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/chat/commands/voiced/ClanHandler.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/clan/{Clan,ClanMember}.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/clan/{ClanRules,ClanDepartures,ClanWindows}.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/protocol/p267/clientpackets/{RequestPledgeMemberInfo,RequestPledgeInfo,RequestPledgeExtendedInfo}.java`; also: `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/chat/commands/voiced/ClanHandler.java`
 - same names under `mobius-il:java/org/l2jmobius/gameserver`; Mobius Essence: same + `mobius-ess:java/org/l2jmobius/gameserver/network/clientpackets/RequestClanAskJoinByName.java`; also: `mobius-il:dist/game/data/scripts/handlers/chat/commands/voiced/ClanHandler.java`
 - `mobius-ess:dist/game/data/scripts/handlers/chat/commands/voiced/ClanHandler.java`
 

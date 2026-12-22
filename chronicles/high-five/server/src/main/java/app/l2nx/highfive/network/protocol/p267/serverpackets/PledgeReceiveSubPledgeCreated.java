@@ -19,43 +19,21 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.entity.clan.Clan;
-import app.l2nx.highfive.entity.clan.Clan.SubPledge;
+import app.l2nx.highfive.clan.view.ClanSubunitView;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.network.codec.PacketWriter;
-import lombok.extern.slf4j.Slf4j;
+import lombok.RequiredArgsConstructor;
 
-/**
- * @author -Wooden-
- */
-@Slf4j
+@RequiredArgsConstructor
 public class PledgeReceiveSubPledgeCreated extends ServerPacket {
-    private final SubPledge subPledge;
-    private final Clan clan;
-
-    public PledgeReceiveSubPledgeCreated(SubPledge subPledge, Clan clan) {
-        this.subPledge = subPledge;
-        this.clan = clan;
-    }
+    private final ClanSubunitView subunit;
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.PLEDGE_RECEIVE_SUB_PLEDGE_CREATED.writeId(this, buffer);
         buffer.writeInt(1);
-        buffer.writeInt(subPledge.getId());
-        buffer.writeString(subPledge.getName());
-        buffer.writeString(getLeaderName());
-    }
-
-    private String getLeaderName() {
-        final int leaderId = subPledge.getLeaderId();
-        if ((subPledge.getId() == Clan.SUBUNIT_ACADEMY) || (leaderId == 0)) {
-            return "";
-        } else if (clan.getClanMember(leaderId) == null) {
-            log.warn("SubPledgeLeader: {} is missing from clan: {}[{}]", leaderId, clan.getName(), clan.getId());
-            return "";
-        } else {
-            return clan.getClanMember(leaderId).getName();
-        }
+        buffer.writeInt(subunit.id());
+        buffer.writeString(subunit.name());
+        buffer.writeString(subunit.leaderName());
     }
 }

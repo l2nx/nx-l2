@@ -22,34 +22,24 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.entity.clan.ClanMember;
+import app.l2nx.highfive.clan.view.ClanMemberView;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.network.codec.PacketWriter;
+import lombok.RequiredArgsConstructor;
 
+@RequiredArgsConstructor
 public class PledgeShowMemberListAdd extends ServerPacket {
-    private final String name;
-    private final int level;
-    private final int classId;
-    private final int isOnline;
-    private final int pledgeType;
-
-    public PledgeShowMemberListAdd(ClanMember cm) {
-        name = cm.getName();
-        level = cm.getLevel();
-        classId = cm.getClassId();
-        isOnline = (cm.isOnline() ? cm.getObjectId() : 0);
-        pledgeType = cm.getPledgeType();
-    }
+    private final ClanMemberView member;
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.PLEDGE_SHOW_MEMBER_LIST_ADD.writeId(this, buffer);
-        buffer.writeString(name);
-        buffer.writeInt(level);
-        buffer.writeInt(classId);
+        buffer.writeString(member.name());
+        buffer.writeInt(member.level());
+        buffer.writeInt(member.classId());
         buffer.writeInt(0);
         buffer.writeInt(1);
-        buffer.writeInt(isOnline); // 1 = online 0 = offline
-        buffer.writeInt(pledgeType);
+        buffer.writeInt(member.online() ? member.handle() : 0);
+        buffer.writeInt(member.subunit());
     }
 }

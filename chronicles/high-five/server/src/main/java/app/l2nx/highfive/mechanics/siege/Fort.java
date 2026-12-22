@@ -32,6 +32,7 @@ import static app.l2nx.highfive.repository.LegacyValues.nullIfZero;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
+import app.l2nx.highfive.clan.ClanWindows;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.FeatureConfig;
 import app.l2nx.highfive.data.SpawnTable;
@@ -68,7 +69,6 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.message.view.MusicPlayed;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowInfoUpdate;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.residence.model.FortDoorUpgrade;
 import app.l2nx.highfive.repository.residence.model.FortFunctionRow;
@@ -393,7 +393,7 @@ public class Fort extends AbstractResidence {
             }
 
             clan.setFortId(0);
-            clan.broadcastToOnlineMembers(new PledgeShowInfoUpdate(clan));
+            ClanWindows.tellChanged(clan);
             setOwnerClan(null);
             clan.saveWithResidence(persistentId);
             setSupplyLeveL(0);
@@ -625,7 +625,7 @@ public class Fort extends AbstractResidence {
         sm.text(clan.getName());
         sm.residence(getResidenceId());
         World.broadcastToAllOnlinePlayers(sm.build());
-        clan.broadcastToOnlineMembers(new PledgeShowInfoUpdate(clan));
+        ClanWindows.tellChanged(clan);
         clan.broadcastToOnlineMembers(new MusicPlayed("Siege_Victory"));
         cancelUpdates();
         periodicUpdate = WorldPartition.loop()

@@ -30,7 +30,7 @@ import java.util.stream.Stream;
  * module: a new packet gets a line there. A change made through {@code Player} is not seen here.
  */
 @AnalyzeClasses(
-        packages = "app.l2nx.highfive.network.protocol.p267.clientpackets",
+        packages = {"app.l2nx.highfive.network.protocol.p267.clientpackets", "app.l2nx.highfive.clan"},
         importOptions = ImportOption.DoNotIncludeTests.class)
 class ClanRightsArchitectureTest {
     private static final Set<Class<?>> GROUPS = Set.of(AbstractPlayerGroup.class, Party.class, CommandChannel.class);
@@ -42,7 +42,7 @@ class ClanRightsArchitectureTest {
             "(get|is|has|check|find|collect|contains|for|broadcast|send)[A-Z].*|size|equals";
 
     private static final Set<String> RIGHTS =
-            Set.of("hasAccess", "isClanLeader", "checkClanJoinCondition", "checkAllyJoinCondition");
+            Set.of("hasAccess", "isClanLeader", "mayInvite", "refusalToExpel", "checkAllyJoinCondition");
     private static final Set<String> GROUP_RIGHTS = Set.of("isLeader", "getLeader");
 
     /** The last two ask for the owner themselves. */

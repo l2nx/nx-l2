@@ -1,0 +1,172 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.clan.command;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import app.l2nx.engine.core.persistence.query.BackgroundQueries;
+import app.l2nx.engine.core.session.command.Command;
+import app.l2nx.engine.core.session.command.ContextCommandHandler;
+import app.l2nx.highfive.clan.ClanDepartures;
+import app.l2nx.highfive.clan.ClanInvitation;
+import app.l2nx.highfive.clan.view.ClanInvited;
+import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
+import app.l2nx.highfive.entity.clan.Clan;
+import app.l2nx.highfive.entity.clan.Clan.SubPledge;
+import app.l2nx.highfive.entity.clan.ClanAccess;
+import app.l2nx.highfive.entity.clan.ClanMember;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.ServerText;
+import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.repository.character.CharacterRepository;
+import app.l2nx.highfive.request.PlayerRequests;
+import app.l2nx.highfive.request.RequestingPlayers;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.parallel.Execution;
+import org.junit.jupiter.api.parallel.ExecutionMode;
+import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
+
+@ExtendWith(WorldLoopExtension.class)
+@Execution(ExecutionMode.SAME_THREAD)
+@ResourceLock(WorldLoopExtension.LOCK)
+class ClanMembershipCommandsTest {
+    private static final int SUBUNIT = 100;
+
+    private final RequestingPlayers players = new RequestingPlayers();
+    private final Player ann = players.enter("Ann");
+    private final Player bob = players.enter("Bob");
+    private final Clan clan = mock(Clan.class);
+    private final ClanMember bobsMembership = mock(ClanMember.class);
+    private final ClanDepartures departures =
+            new ClanDepartures(mock(CharacterRepository.class), mock(BackgroundQueries.class));
+
+    /** Everything but the right is there. */
+    @BeforeEach
+    void annIsInAClan() {
+        final int bobHandle = bob.getObjectId();
+        when(bob.getPlayerClass()).thenReturn(PlayerClass.FIGHTER);
+        when(ann.getClan()).thenReturn(clan);
+        when(clan.getName()).thenReturn("Wolves");
+        when(clan.getMaxNrOfMembers(anyInt())).thenReturn(40);
+        when(clan.getClanMember("Bob")).thenReturn(bobsMembership);
+        when(clan.getClanMember(bobHandle)).thenReturn(bobsMembership);
+        when(bobsMembership.getObjectId()).thenReturn(bobHandle);
+        when(bobsMembership.getPlayer()).thenReturn(bob);
+    }
+
+    @AfterEach
+    void leaveTheWorld() {
+        players.close();
+    }
+
+    private static <C extends Command> void send(ContextCommandHandler<Player, C> handler, Player player, C command) {
+        WorldLoopExtension.runInPass(() -> handler.handle(player, command));
+    }
+
+    private void annInvitesBobInto(int subunit) {
+        send(new InviteToClanHandler(), ann, new InviteToClan(bob.getObjectId(), subunit));
+    }
+
+    private void bobAnswers(boolean accepted) {
+        send(new AnswerClanInvitationHandler(), bob, new AnswerClanInvitation(accepted));
+    }
+
+    @ParameterizedTest(name = "right: {0}")
+    @ValueSource(booleans = {false, true})
+    void invite_shouldAskTheTarget_onlyWithTheRight(boolean right) {
+        when(ann.hasAccess(ClanAccess.INVITE_MEMBER)).thenReturn(right);
+
+        annInvitesBobInto(0);
+
+        verify(bob, times(right ? 1 : 0)).tell(new ClanInvited(ann.getObjectId(), "Ann", "Wolves", 0, null));
+        verify(ann, times(right ? 0 : 1)).tell(MessageKey.YOU_ARE_NOT_AUTHORIZED_TO_DO_THAT);
+    }
+
+    @ParameterizedTest(name = "founded: {0}")
+    @ValueSource(booleans = {false, true})
+    void invite_shouldAskOnlyIntoASubunitTheClanHas(boolean founded) {
+        final SubPledge subunit = mock(SubPledge.class);
+        when(subunit.getName()).thenReturn("Guard");
+        when(ann.hasAccess(ClanAccess.INVITE_MEMBER)).thenReturn(true);
+        when(clan.getSubPledge(SUBUNIT)).thenReturn(founded ? subunit : null);
+
+        annInvitesBobInto(SUBUNIT);
+
+        verify(bob, times(founded ? 1 : 0)).tell(new ClanInvited(ann.getObjectId(), "Ann", "Wolves", SUBUNIT, "Guard"));
+    }
+
+    @ParameterizedTest(name = "the inviter still has a clan: {0}")
+    @ValueSource(booleans = {false, true})
+    void acceptance_shouldJoinNothing_whenTheRightIsGone(boolean inAClan) {
+        when(ann.hasAccess(ClanAccess.INVITE_MEMBER)).thenReturn(true);
+        annInvitesBobInto(0);
+        when(ann.hasAccess(ClanAccess.INVITE_MEMBER)).thenReturn(false);
+        when(ann.getClan()).thenReturn(inAClan ? clan : null);
+
+        bobAnswers(true);
+
+        verify(clan, never()).addClanMember(any(Player.class), anyInt());
+        verify(bob).tell(ServerText.INVITATION_NO_LONGER_VALID);
+    }
+
+    // The accepted one is refused for another reason than the answer.
+    @ParameterizedTest(name = "accepted: {0}")
+    @ValueSource(booleans = {false, true})
+    void answer_shouldKeepTheInviterFromAskingAgainAtOnce_onlyWhenItIsARefusal(boolean accepted) {
+        when(ann.hasAccess(ClanAccess.INVITE_MEMBER)).thenReturn(true);
+        annInvitesBobInto(0);
+        when(ann.getClan()).thenReturn(null);
+
+        bobAnswers(accepted);
+
+        assertThat(WorldLoopExtension.callInPass(() -> PlayerRequests.ask(ann, bob, new ClanInvitation(0))))
+                .isEqualTo(accepted);
+    }
+
+    @ParameterizedTest(name = "right {0}, the leader {1}, in a fight {2}: {3}")
+    @CsvSource({
+        "false, false, false, YOU_ARE_NOT_AUTHORIZED_TO_DO_THAT",
+        "true, true, false, YOU_ARE_NOT_AUTHORIZED_TO_DO_THAT",
+        "true, false, true, A_CLAN_MEMBER_MAY_NOT_BE_DISMISSED_DURING_COMBAT"
+    })
+    void expel_shouldKeepTheMember(boolean right, boolean leader, boolean fighting, String refusal) {
+        final int bobHandle = bob.getObjectId();
+        when(ann.hasAccess(ClanAccess.REMOVE_MEMBER)).thenReturn(right);
+        when(clan.getLeaderId()).thenReturn(leader ? bobHandle : 1);
+        when(bobsMembership.isOnline()).thenReturn(true);
+        when(bob.isInCombat()).thenReturn(fighting);
+
+        send(new ExpelFromClanHandler(departures), ann, new ExpelFromClan("Bob"));
+
+        verify(clan, never()).removeClanMember(anyInt(), anyLong());
+        verify(clan, never()).forgetMember(any());
+        verify(ann).tell(MessageKey.valueOf(refusal));
+    }
+
+    @Test
+    void leave_shouldKeepTheLeader() {
+        when(ann.isClanLeader()).thenReturn(true);
+
+        send(new LeaveClanHandler(departures), ann, new LeaveClan());
+
+        verify(clan, never()).removeClanMember(anyInt(), anyLong());
+        verify(ann).tell(MessageKey.A_CLAN_LEADER_CANNOT_WITHDRAW_FROM_THEIR_OWN_CLAN);
+    }
+}

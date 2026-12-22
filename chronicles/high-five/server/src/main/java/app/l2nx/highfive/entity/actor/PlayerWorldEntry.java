@@ -40,6 +40,7 @@ import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.view.ScreenLineShown;
 import app.l2nx.highfive.chat.view.ScreenTextShown;
 import app.l2nx.highfive.clan.ClanMemberships;
+import app.l2nx.highfive.clan.ClanWindows;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.combat.RestartPoints;
 import app.l2nx.highfive.config.GeneralConfig;
@@ -115,8 +116,6 @@ import app.l2nx.highfive.network.holders.ClientHardwareInfoHolder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExNotifyPremiumItem;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowContactList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.LeaveWorld;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowMemberListAll;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowMemberListUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeStatusChanged;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ValidateLocation;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -323,7 +322,7 @@ public final class PlayerWorldEntry {
                 }
             }
 
-            player.sendPacket(new PledgeShowMemberListAll(clan, player));
+            ClanWindows.show(player);
             player.sendPacket(new PledgeStatusChanged(clan));
 
             if (clan.getCastleId() > 0) {
@@ -711,7 +710,7 @@ public final class PlayerWorldEntry {
             final MessageShownBuilder msg = MessageShown.builder(MessageKey.CLAN_MEMBER_S1_HAS_LOGGED_INTO_GAME);
             msg.text(player.getName());
             clan.broadcastToOtherOnlineMembers(msg.build(), player);
-            clan.broadcastToOtherOnlineMembers(new PledgeShowMemberListUpdate(player), player);
+            ClanWindows.tellMemberChanged(player);
         }
     }
 

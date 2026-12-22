@@ -22,34 +22,25 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
+import app.l2nx.highfive.clan.view.ClanInvited;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.network.codec.PacketWriter;
+import lombok.RequiredArgsConstructor;
 
+@RequiredArgsConstructor
 public class AskJoinPledge extends ServerPacket {
-    private final int requestorObjId;
-    private final String subPledgeName;
-    private final int pledgeType;
-    private final String pledgeName;
-
-    public AskJoinPledge(int requestorObjId, String subPledgeName, int pledgeType, String pledgeName) {
-        this.requestorObjId = requestorObjId;
-        this.subPledgeName = subPledgeName;
-        this.pledgeType = pledgeType;
-        this.pledgeName = pledgeName;
-    }
+    private final ClanInvited invitation;
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.ASK_JOIN_PLEDGE.writeId(this, buffer);
-        buffer.writeInt(requestorObjId);
-        if (subPledgeName != null) {
-            buffer.writeString(pledgeType > 0 ? subPledgeName : pledgeName);
+        buffer.writeInt(invitation.inviterHandle());
+        if (invitation.subunitName() != null) {
+            buffer.writeString(invitation.subunit() > 0 ? invitation.subunitName() : invitation.clanName());
         }
-
-        if (pledgeType != 0) {
-            buffer.writeInt(pledgeType);
+        if (invitation.subunit() != 0) {
+            buffer.writeInt(invitation.subunit());
         }
-
-        buffer.writeString(pledgeName);
+        buffer.writeString(invitation.clanName());
     }
 }

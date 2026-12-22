@@ -34,7 +34,10 @@ import static app.l2nx.highfive.repository.LegacyValues.zeroIfNull;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.clan.ClanMemberships;
+import app.l2nx.highfive.clan.ClanWindows;
 import app.l2nx.highfive.clan.SocialClasses;
+import app.l2nx.highfive.clan.view.ClanClosed;
+import app.l2nx.highfive.clan.view.ClanShown;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.FeatureConfig;
 import app.l2nx.highfive.config.PlayerConfig;
@@ -71,10 +74,6 @@ import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExSubPledgeSkillAdd;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeReceiveSubPledgeCreated;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowInfoUpdate;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowMemberListAll;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowMemberListDeleteAll;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowMemberListUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeSkillListAdd;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate;
@@ -504,7 +503,6 @@ public class Clan {
 
         player.setClan(this);
         member.setPlayer(player);
-        player.sendPacket(new PledgeShowMemberListUpdate(player));
         player.tell(ClanSkillsShown.of(this));
     }
 
@@ -527,18 +525,36 @@ public class Clan {
     /** @param joinPenaltyEndsAt epoch milliseconds, 0 for no penalty; a member of the academy never gets one */
     public void removeClanMember(int objectId, long joinPenaltyEndsAt) {
         WorldPartition.assertOwner();
-        final ClanMember exMember = members.remove(objectId);
+        final ClanMember exMember = members.get(objectId);
         if (exMember == null) {
             log.warn("Member Object ID: {} not found in clan while trying to remove", objectId);
             return;
         }
 
+        forgetMember(exMember);
+        final long penaltyEndsAt = exMember.getPledgeType() == SUBUNIT_ACADEMY ? 0 : joinPenaltyEndsAt;
+        final long createPenaltyEndsAt = getLeaderId() == objectId
+                ? ClockBridge.wallMillis() + TimeUnit.DAYS.toMillis(PlayerConfig.ALT_CLAN_CREATE_DAYS)
+                : 0;
+        ClanTable.getInstance()
+                .removeMember(
+                        objectId,
+                        penaltyEndsAt,
+                        createPenaltyEndsAt,
+                        player -> leftWhileOnline(player, exMember.getPledgeType(), penaltyEndsAt));
+    }
+
+    /** In the memory of the clan only: the caller stores the character. */
+    public void forgetMember(ClanMember exMember) {
+        WorldPartition.assertOwner();
+        members.remove(exMember.getObjectId());
+
         // Back in the clan one day, they would become the leader without being named again.
-        if (newLeaderId == objectId) {
+        if (newLeaderId == exMember.getObjectId()) {
             newLeaderId = 0;
         }
 
-        final int leadssubpledge = getLeaderSubPledge(objectId);
+        final int leadssubpledge = getLeaderSubPledge(exMember.getObjectId());
         if (leadssubpledge != 0) {
             getSubPledge(leadssubpledge).setLeaderId(0);
         }
@@ -560,17 +576,6 @@ public class Clan {
         if (PlayerConfig.REMOVE_CASTLE_CIRCLETS) {
             CastleManager.getInstance().removeCirclet(exMember, getCastleId());
         }
-
-        final long penaltyEndsAt = exMember.getPledgeType() == SUBUNIT_ACADEMY ? 0 : joinPenaltyEndsAt;
-        final long createPenaltyEndsAt = getLeaderId() == objectId
-                ? ClockBridge.wallMillis() + TimeUnit.DAYS.toMillis(PlayerConfig.ALT_CLAN_CREATE_DAYS)
-                : 0;
-        ClanTable.getInstance()
-                .removeMember(
-                        objectId,
-                        penaltyEndsAt,
-                        createPenaltyEndsAt,
-                        player -> leftWhileOnline(player, exMember.getPledgeType(), penaltyEndsAt));
     }
 
     private void leftWhileOnline(Player player, int pledgeType, long joinPenaltyEndsAt) {
@@ -608,7 +613,7 @@ public class Clan {
         player.checkItemRestriction();
         player.broadcastUserInfo();
 
-        player.sendPacket(PledgeShowMemberListDeleteAll.STATIC_PACKET);
+        player.tell(new ClanClosed());
     }
 
     /** A read-only snapshot in member order; {@link #getClanMember(int)} and the counts copy nothing. */
@@ -925,6 +930,7 @@ public class Clan {
         if (leader == null) {
             storedLeaderId = clanData.leaderCharacterId();
         }
+        members.values().forEach(ClanMember::forgetStrangers);
 
         restoreSubPledges(stored.subPledges());
         restoreRankPrivs(stored.privileges());
@@ -1321,12 +1327,12 @@ public class Clan {
 
     public void broadcastClanStatus() {
         WorldPartition.assertOwner();
+        broadcastToOnlineMembers(new ClanClosed());
+        final ClanShown window = ClanWindows.windowOf(this);
         try (Snapshot<Player> online = ScratchBuffers.empty()) {
             collectOnlineMembers(online, 0);
-            for (Player member : online) {
-                member.sendPacket(PledgeShowMemberListDeleteAll.STATIC_PACKET);
-                member.sendPacket(new PledgeShowMemberListAll(this, member));
-            }
+            Replication.tell(online, window);
+            online.forEach(Player::updateUserInfo);
         }
     }
 
@@ -1470,8 +1476,8 @@ public class Clan {
             }
         }
 
-        broadcastToOnlineMembers(new PledgeShowInfoUpdate(leader.getClan()));
-        broadcastToOnlineMembers(new PledgeReceiveSubPledgeCreated(subPledge, leader.getClan()));
+        ClanWindows.tellChanged(leader.getClan());
+        broadcastToOnlineMembers(new PledgeReceiveSubPledgeCreated(ClanWindows.viewOf(leader.getClan(), subPledge)));
         return subPledge;
     }
 
@@ -1541,16 +1547,6 @@ public class Clan {
         }
 
         putRankPrivs(rank, mask);
-
-        try (Snapshot<Player> online = ScratchBuffers.empty()) {
-            collectOnlineMembers(online, 0);
-            for (Player member : online) {
-                if (ClanMemberships.rankOf(member) == rank) {
-                    member.updateUserInfo();
-                }
-            }
-        }
-
         broadcastClanStatus();
     }
 
@@ -1602,7 +1598,7 @@ public class Clan {
             reputationScore = -MAX_REPUTATION_SCORE;
         }
 
-        broadcastToOnlineMembers(new PledgeShowInfoUpdate(this));
+        ClanWindows.tellChanged(this);
         WorldPartition.writeBehind().join(persistentId);
     }
 
@@ -1624,83 +1620,6 @@ public class Clan {
         WorldPartition.assertOwner();
         auctionBiddedAt = id;
         WorldPartition.writeBehind().join(persistentId);
-    }
-
-    public boolean checkClanJoinCondition(Player player, Player target, int pledgeType) {
-        WorldPartition.assertOwner();
-        if (player == null) {
-            return false;
-        }
-
-        if (!player.hasAccess(ClanAccess.INVITE_MEMBER)) {
-            player.tell(MessageKey.YOU_ARE_NOT_AUTHORIZED_TO_DO_THAT);
-            return false;
-        }
-
-        if (target == null) {
-            player.tell(MessageKey.YOU_HAVE_INVITED_THE_WRONG_TARGET);
-            return false;
-        }
-
-        if (player.getObjectId() == target.getObjectId()) {
-            player.tell(MessageKey.YOU_CANNOT_ASK_YOURSELF_TO_APPLY_TO_A_CLAN);
-            return false;
-        }
-
-        if (charPenaltyExpiryTime > ClockBridge.wallMillis()) {
-            player.tell(
-                    MessageKey
-                            .AFTER_A_CLAN_MEMBER_IS_DISMISSED_FROM_A_CLAN_THE_CLAN_MUST_WAIT_AT_LEAST_A_DAY_BEFORE_ACCEPTING_A_NEW_MEMBER);
-            return false;
-        }
-
-        if (target.getClanId() != 0) {
-            final MessageShownBuilder sm = MessageShown.builder(MessageKey.S1_IS_ALREADY_A_MEMBER_OF_ANOTHER_CLAN);
-            sm.text(target.getName());
-            player.tell(sm.build());
-            return false;
-        }
-
-        if (target.getClanJoinExpiryTime() > ClockBridge.wallMillis()) {
-            final MessageShownBuilder sm = MessageShown.builder(
-                    MessageKey.C1_CANNOT_JOIN_THE_CLAN_BECAUSE_ONE_DAY_HAS_NOT_YET_PASSED_SINCE_THEY_LEFT_ANOTHER_CLAN);
-            sm.text(target.getName());
-            player.tell(sm.build());
-            return false;
-        }
-
-        if ((pledgeType != 0) && (getSubPledge(pledgeType) == null)) {
-            player.tell(MessageKey.YOU_HAVE_INVITED_THE_WRONG_TARGET);
-            return false;
-        }
-
-        if (((target.getLevel() > 40) || (target.getPlayerClass().level() >= 2)) && (pledgeType == -1)) {
-            final MessageShownBuilder sm =
-                    MessageShown.builder(MessageKey.S1_DOES_NOT_MEET_THE_REQUIREMENTS_TO_JOIN_A_CLAN_ACADEMY);
-            sm.text(target.getName());
-            player.tell(sm.build());
-            player.tell(
-                    MessageKey
-                            .TO_JOIN_A_CLAN_ACADEMY_CHARACTERS_MUST_BE_LEVEL_40_OR_BELOW_NOT_BELONG_ANOTHER_CLAN_AND_NOT_YET_COMPLETED_THEIR_2ND_CLASS_TRANSFER);
-            return false;
-        }
-
-        if (getSubPledgeMembersCount(pledgeType) >= getMaxNrOfMembers(pledgeType)) {
-            if (pledgeType == 0) {
-                final MessageShownBuilder sm = MessageShown.builder(
-                        MessageKey.S1_IS_FULL_AND_CANNOT_ACCEPT_ADDITIONAL_CLAN_MEMBERS_AT_THIS_TIME);
-                sm.text(name);
-                player.tell(sm.build());
-            } else {
-                player.tell(
-                        MessageKey
-                                .THE_ACADEMY_ROYAL_GUARD_ORDER_OF_KNIGHTS_IS_FULL_AND_CANNOT_ACCEPT_NEW_MEMBERS_AT_THIS_TIME);
-            }
-
-            return false;
-        }
-
-        return true;
     }
 
     public boolean checkAllyJoinCondition(Player player, Player target) {
@@ -2096,7 +2015,7 @@ public class Clan {
         }
 
         broadcastToOnlineMembers(MessageShown.of(MessageKey.YOUR_CLAN_S_LEVEL_HAS_INCREASED));
-        broadcastToOnlineMembers(new PledgeShowInfoUpdate(this));
+        ClanWindows.tellChanged(this);
     }
 
     /** A {@code crestId} of 0 removes the crest. */
