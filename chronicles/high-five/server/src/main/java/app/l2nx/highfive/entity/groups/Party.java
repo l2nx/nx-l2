@@ -22,7 +22,6 @@ package app.l2nx.highfive.entity.groups;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.clock.GameTime;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.RatesConfig;
 import app.l2nx.highfive.config.custom.ClassBalanceConfig;
@@ -90,9 +89,6 @@ public class Party extends AbstractPlayerGroup {
 
     // The order is the client's party window: the leader first, then the members in joining order.
     private final ObjectArrayList<Player> members = new ObjectArrayList<>();
-
-    private boolean pendingInvitation = false;
-    private long pendingInviteTimeout;
 
     private int level = 0;
 
@@ -178,22 +174,6 @@ public class Party extends AbstractPlayerGroup {
     public void setDimensionalRift(DimensionalRift dimensionalRift) {
         WorldPartition.assertOwner();
         this.dimensionalRift = dimensionalRift;
-    }
-
-    public boolean getPendingInvitation() {
-        WorldPartition.assertOwner();
-        return pendingInvitation;
-    }
-
-    public void setPendingInvitation(boolean value) {
-        WorldPartition.assertOwner();
-        pendingInvitation = value;
-        pendingInviteTimeout = GameTime.ticks() + (Player.REQUEST_TIMEOUT * GameTime.TICKS_PER_SECOND);
-    }
-
-    public boolean isInvitationRequestExpired() {
-        WorldPartition.assertOwner();
-        return pendingInviteTimeout <= GameTime.ticks();
     }
 
     private Player getCheckedRandomMember(int itemId, Creature target) {
@@ -495,11 +475,6 @@ public class Party extends AbstractPlayerGroup {
                 }
             }
         }
-    }
-
-    public void changePartyLeader(String name) {
-        WorldPartition.assertOwner();
-        setLeader(getPlayerByName(name));
     }
 
     @Override

@@ -104,7 +104,6 @@ class PartyTest {
                     Named.of("setCommandChannel (accessor)", p -> p.setCommandChannel(null)),
                     Named.of("getDimensionalRift (accessor)", Party::getDimensionalRift),
                     Named.of("isInCommandChannel", Party::isInCommandChannel),
-                    Named.of("getPendingInvitation", Party::getPendingInvitation),
                     Named.of("getRandomPlayer", Party::getRandomPlayer),
                     Named.of("forEachMember", p -> p.forEachMember(_ -> true)),
                     Named.of("broadcastPacket", p -> p.broadcastPacket(null)),

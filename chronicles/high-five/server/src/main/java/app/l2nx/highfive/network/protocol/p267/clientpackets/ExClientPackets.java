@@ -47,7 +47,6 @@ public enum ExClientPackets {
     REQUEST_OUST_FROM_PARTY_ROOM(0x09, RequestOustFromPartyRoom::new),
     REQUEST_DISMISS_PARTY_ROOM(0x0A, RequestDismissPartyRoom::new),
     REQUEST_WITHDRAW_PARTY_ROOM(0x0B, RequestWithdrawPartyRoom::new),
-    REQUEST_CHANGE_PARTY_LEADER(0x0C, RequestChangePartyLeader::new),
     REQUEST_EX_ENCHANT_SKILL_INFO(0x0E, RequestExEnchantSkillInfo::new),
     REQUEST_EX_ENCHANT_SKILL(0x0F, RequestExEnchantSkill::new),
     REQUEST_EX_PLEDGE_CREST_LARGE(0x10, RequestExPledgeCrestLarge::new),
