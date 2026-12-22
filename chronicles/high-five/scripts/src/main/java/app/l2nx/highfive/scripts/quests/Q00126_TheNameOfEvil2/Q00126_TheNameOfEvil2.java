@@ -25,8 +25,9 @@ import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
+import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.scripts.quests.Q00125_TheNameOfEvil1.Q00125_TheNameOfEvil1;
+import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
 
 /**
  * The Name of Evil - 2 (126)
@@ -145,7 +146,7 @@ public class Q00126_TheNameOfEvil2 extends Quest {
                 break;
             }
             case "32122-2a.html": {
-                npc.broadcastPacket(new MagicSkillUse(npc, player, 5089, 1, 1000, 0));
+                Replication.emit(npc, SkillAnimationPlayed.of(npc, player, 5089, 1, 1000));
                 break;
             }
             case "32122-2d.html": {
@@ -315,7 +316,7 @@ public class Q00126_TheNameOfEvil2 extends Quest {
 
                 giveItems(player, BONE_POWDER, 1);
                 playSound(player, QuestSound.ETCSOUND_ELROKI_SONG_FULL);
-                npc.broadcastPacket(new MagicSkillUse(npc, player, 5089, 1, 1000, 0));
+                Replication.emit(npc, SkillAnimationPlayed.of(npc, player, 5089, 1, 1000));
                 break;
             }
             case "32122-8.html": {
@@ -449,7 +450,7 @@ public class Q00126_TheNameOfEvil2 extends Quest {
                         }
                         case 2: {
                             htmltext = "32119-2.html";
-                            npc.broadcastPacket(new MagicSkillUse(npc, player, 5089, 1, 1000, 0));
+                            Replication.emit(npc, SkillAnimationPlayed.of(npc, player, 5089, 1, 1000));
                             break;
                         }
                         case 3: {
@@ -480,7 +481,7 @@ public class Q00126_TheNameOfEvil2 extends Quest {
                         }
                         case 5: {
                             htmltext = "32120-2.html";
-                            npc.broadcastPacket(new MagicSkillUse(npc, player, 5089, 1, 1000, 0));
+                            Replication.emit(npc, SkillAnimationPlayed.of(npc, player, 5089, 1, 1000));
                             break;
                         }
                         case 6: {
@@ -514,7 +515,7 @@ public class Q00126_TheNameOfEvil2 extends Quest {
                         }
                         case 8: {
                             htmltext = "32121-2.html";
-                            npc.broadcastPacket(new MagicSkillUse(npc, player, 5089, 1, 1000, 0));
+                            Replication.emit(npc, SkillAnimationPlayed.of(npc, player, 5089, 1, 1000));
                             break;
                         }
                         case 9: {

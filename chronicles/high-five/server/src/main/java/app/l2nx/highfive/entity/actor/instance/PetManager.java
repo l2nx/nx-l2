@@ -44,8 +44,8 @@ import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillLaunched;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
 import java.util.concurrent.TimeUnit;
 import lombok.extern.slf4j.Slf4j;
 
@@ -258,7 +258,7 @@ public class PetManager extends Merchant {
 
         player.setPet(petSummon);
 
-        player.sendPacket(new MagicSkillUse(npc, 2046, 1, 1000, 600000));
+        player.tell(SkillAnimationPlayed.of(npc, npc, 2046, 1, 1000));
         player.tell(MessageKey.SUMMONING_YOUR_PET);
 
         petSummon.spawnMe(oldX, oldY, oldZ);
@@ -326,7 +326,7 @@ public class PetManager extends Merchant {
 
         player.setPet(petSummon);
 
-        player.sendPacket(new MagicSkillUse(npc, 2046, 1, 1000, 600000));
+        player.tell(SkillAnimationPlayed.of(npc, npc, 2046, 1, 1000));
         player.tell(MessageKey.SUMMONING_YOUR_PET);
 
         petSummon.spawnMe(player.getX(), player.getY(), player.getZ());

@@ -36,7 +36,6 @@ import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.message.view.MusicPlayed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.Earthquake;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExRedSky;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.OnEventTrigger;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SunRise;
@@ -44,6 +43,7 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.SunSet;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.sevensigns.SevenSignsSky;
 import app.l2nx.highfive.sevensigns.view.SevenSignsSkyShown;
+import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
 import java.util.StringTokenizer;
 import org.apache.commons.lang3.StringUtils;
 
@@ -415,8 +415,7 @@ public class AdminEffects implements IAdminCommandHandler {
                     activeChar.tell(MessageKey.INVALID_TARGET);
                 } else {
                     final Creature target = obj.asCreature();
-                    target.broadcastSkillPacket(
-                            new MagicSkillUse(target, activeChar, skill, level, hittime, 0), target);
+                    Replication.emit(target, SkillAnimationPlayed.of(target, activeChar, skill, level, hittime));
                     activeChar.sendMessage(
                             obj.getName() + " performs MSU " + skill + "/" + level + " by your request.");
                 }

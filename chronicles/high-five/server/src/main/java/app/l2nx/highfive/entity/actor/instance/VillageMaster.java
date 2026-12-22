@@ -55,10 +55,11 @@ import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillLaunched;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.skill.SkillLearning;
 import app.l2nx.highfive.skill.SkillTreeKind;
+import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
 import app.l2nx.highfive.util.Names;
 import java.util.EnumMap;
 import java.util.EnumSet;
@@ -270,7 +271,7 @@ public class VillageMaster extends Folk {
             recoverClan(player, player.getClanId());
         } else if (actualCommand.equalsIgnoreCase("increase_clan_level")) {
             if (player.getClan().levelUpClan(player)) {
-                player.broadcastSkillPacket(new MagicSkillUse(player, 5103, 1, 0, 0), player);
+                Replication.emit(player, SkillAnimationPlayed.of(player, 5103, 1));
                 player.broadcastSkillPacket(new MagicSkillLaunched(player, 5103, 1), player);
             }
         } else if (actualCommand.equalsIgnoreCase("learn_clan_skills")) {

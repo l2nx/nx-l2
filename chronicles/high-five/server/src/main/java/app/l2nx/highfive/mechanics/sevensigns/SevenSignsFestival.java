@@ -61,12 +61,13 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.repository.sevensigns.SevenSignsFestivalScoreRepository;
 import app.l2nx.highfive.repository.sevensigns.model.Cabal;
 import app.l2nx.highfive.repository.sevensigns.model.SevenSignsFestivalScore;
 import app.l2nx.highfive.repository.sevensigns.model.SevenSignsStatus;
+import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
 import app.l2nx.highfive.util.StatSet;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -1929,12 +1930,10 @@ public class SevenSignsFestival implements CharacterRowHolder {
             }
 
             // Make it appear as though the Witch has apparated there.
-            MagicSkillUse msu = new MagicSkillUse(witchInst, witchInst, 2003, 1, 1, 0);
-            witchInst.broadcastPacket(msu);
+            Replication.emit(witchInst, SkillAnimationPlayed.of(witchInst, witchInst, 2003, 1, 1));
 
             // And another one...:D
-            msu = new MagicSkillUse(witchInst, witchInst, 2133, 1, 1, 0);
-            witchInst.broadcastPacket(msu);
+            Replication.emit(witchInst, SkillAnimationPlayed.of(witchInst, witchInst, 2133, 1, 1));
 
             // Send a message to all participants from the witch.
             sendMessageToParticipants(NpcStringId.THE_MAIN_EVENT_WILL_START_IN_2_MINUTES_PLEASE_REGISTER_NOW);

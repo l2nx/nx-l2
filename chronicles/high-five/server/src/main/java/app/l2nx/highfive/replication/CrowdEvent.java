@@ -11,8 +11,9 @@ public interface CrowdEvent {
     /** The rule table of {@code openspec/specs/client-view-crowd}: what happens to a player, and what far viewers get of it. */
     enum Kind {
         HIT(FarViewers.NEVER),
-        /** Whatever the client draws as a cast: soulshots, potions and cubics too. */
         CAST(FarViewers.NEVER),
+        /** Of a skill without a cast: soulshots, potions, cubics, the taking of souls. */
+        ANIMATION(FarViewers.NEVER),
         TURN(FarViewers.NEVER),
         TARGET(FarViewers.NEVER),
         /** Of a turn or a cast: who has seen it begin may be far by now, and would see it for ever. */

@@ -12,12 +12,15 @@ import app.l2nx.highfive.network.protocol.p557.P557SkillLevel;
 import app.l2nx.highfive.network.protocol.p557.P557SkillTrees;
 import app.l2nx.highfive.skill.SkillTreeKind;
 import app.l2nx.highfive.skill.view.ClanSkillsShown;
+import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
 import app.l2nx.highfive.skill.view.SkillLearned;
 import app.l2nx.highfive.skill.view.SkillToLearnShown;
 import app.l2nx.highfive.skill.view.SkillsShown;
 import app.l2nx.highfive.skill.view.SkillsShown.ShownSkill;
 import app.l2nx.highfive.skill.view.SkillsToLearnShown;
 import app.l2nx.highfive.skill.view.SkillsToLearnShown.Offer;
+import app.l2nx.highfive.world.view.PlaceView;
+import app.l2nx.protocol.game.p557.serverpackets.SMagicSkillUse;
 import app.l2nx.protocol.game.p557.wire.SAcquireSkillDone;
 import app.l2nx.protocol.game.p557.wire.SAcquireSkillInfo;
 import app.l2nx.protocol.game.p557.wire.SExAcquirableSkillListByClass;
@@ -32,11 +35,14 @@ import org.springframework.stereotype.Component;
 @Component
 @RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 final class SkillMappers implements P557Table {
+    private static final int NO_GROUP = -1;
+
     private final SkillData skills;
 
     @Override
     public List<ViewMapping<?>> rows() {
         return List.of(
+                shared(SkillAnimationPlayed.class, this::animation),
                 shared(ClanSkillsShown.class, this::clanSkills),
                 shared(SkillLearned.class, _ -> new SAcquireSkillDone()),
                 shared(SkillToLearnShown.class, SkillMappers::toLearn),
@@ -103,5 +109,23 @@ final class SkillMappers implements P557Table {
                 .disabled(skill.disabled())
                 .enchantable(skill.enchantable())
                 .build();
+    }
+
+    private Object animation(SkillAnimationPlayed event) {
+        return SMagicSkillUse.builder()
+                .objectId(event.handle())
+                .targetId(event.targetHandle())
+                .skillId(event.skillId())
+                .skillLevel(P557SkillLevel.of(event.skillId(), event.skillLevel(), skills)
+                        .level())
+                .hitTime((int) event.time().toMillis())
+                .reuseGroup(NO_GROUP)
+                .position(point(event.place()))
+                .targetPosition(point(event.targetPlace()))
+                .build();
+    }
+
+    private static SMagicSkillUse.Point point(PlaceView place) {
+        return new SMagicSkillUse.Point(place.x(), place.y(), place.z());
     }
 }

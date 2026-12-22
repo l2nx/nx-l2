@@ -49,11 +49,11 @@ import app.l2nx.highfive.managers.PremiumManager;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.TextKey;
 import app.l2nx.highfive.message.view.ServerTextShown;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ShowBoard;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.scripts.ScriptText;
 import app.l2nx.highfive.shop.Shops;
+import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
 import java.time.Instant;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -223,17 +223,8 @@ public class HomeBoard implements IParseBoardHandler {
                     for (Creature target : targets) {
                         skill.applyEffects(player, target);
                         if (CommunityBoardConfig.COMMUNITYBOARD_CAST_ANIMATIONS) {
-                            player.sendPacket(new MagicSkillUse(
-                                    player,
-                                    target,
-                                    skill.getId(),
-                                    skill.getLevel(),
-                                    skill.getHitTime(),
-                                    skill.getReuseDelay()));
-
-                            // not recommend broadcast
-                            // player.broadcastPacket(new MagicSkillUse(player, target, skill.getId(), skill.getLevel(),
-                            // skill.getHitTime(), skill.getReuseDelay()));
+                            player.tell(SkillAnimationPlayed.of(
+                                    player, target, skill.getId(), skill.getLevel(), skill.getHitTime()));
                         }
                     }
                 }

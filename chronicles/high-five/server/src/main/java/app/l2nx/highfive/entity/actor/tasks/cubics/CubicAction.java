@@ -30,11 +30,12 @@ import app.l2nx.highfive.entity.cubic.CubicSkill;
 import app.l2nx.highfive.entity.cubic.CubicTargetType;
 import app.l2nx.highfive.mechanics.effects.EffectType;
 import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
+import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
 import java.util.Collections;
+import java.util.List;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -180,9 +181,10 @@ public class CubicAction implements Runnable {
         if (skill.hasNegativeEffect()) {
             Replication.attacked(cubic.getOwner(), target);
         }
-        cubic.getOwner()
-                .broadcastSkillPacket(
-                        new MagicSkillUse(cubic.getOwner(), target, skill.getId(), skill.getLevel(), 0, 0), target);
+        Replication.emit(
+                cubic.getOwner(),
+                SkillAnimationPlayed.of(cubic.getOwner(), target, skill.getId(), skill.getLevel(), 0),
+                List.of(target));
         if (skill.isContinuous()) {
             cubic.useCubicContinuous(skill, Collections.singletonList(target));
         } else {

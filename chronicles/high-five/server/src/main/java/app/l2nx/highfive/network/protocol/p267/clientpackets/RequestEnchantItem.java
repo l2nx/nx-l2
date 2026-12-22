@@ -45,8 +45,8 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.EnchantResult;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
 import app.l2nx.highfive.replication.Replication;
+import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
 import app.l2nx.highfive.trade.PrivateStores;
 import java.util.ArrayList;
 import java.util.List;
@@ -309,15 +309,10 @@ public class RequestEnchantItem extends ClientPacket {
 
                     final Skill skill = CommonSkill.FIREWORK.getSkill();
                     if (skill != null) {
-                        player.broadcastSkillPacket(
-                                new MagicSkillUse(
-                                        player,
-                                        player,
-                                        skill.getId(),
-                                        skill.getLevel(),
-                                        skill.getHitTime(),
-                                        skill.getReuseDelay()),
-                                player);
+                        Replication.emit(
+                                player,
+                                SkillAnimationPlayed.of(
+                                        player, player, skill.getId(), skill.getLevel(), skill.getHitTime()));
                     }
                 }
 

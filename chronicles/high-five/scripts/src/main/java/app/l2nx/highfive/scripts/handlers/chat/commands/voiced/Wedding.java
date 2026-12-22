@@ -48,9 +48,10 @@ import app.l2nx.highfive.message.Gauge;
 import app.l2nx.highfive.message.view.GaugeShown;
 import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ConfirmDlg;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.scripts.ScriptText;
+import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
 import java.util.concurrent.TimeUnit;
 import lombok.extern.slf4j.Slf4j;
 
@@ -369,7 +370,7 @@ public class Wedding implements IVoicedCommandHandler {
         activeChar.setTarget(activeChar);
         activeChar.disableAllSkills();
 
-        activeChar.broadcastSkillPacket(new MagicSkillUse(activeChar, 1050, 1, teleportTimer, 0), activeChar);
+        Replication.emit(activeChar, SkillAnimationPlayed.of(activeChar, activeChar, 1050, 1, teleportTimer));
         activeChar.tell(GaugeShown.full(activeChar, Gauge.CAST, teleportTimer));
 
         final EscapeFinalizer ef = new EscapeFinalizer(activeChar, partner.getLocation(), partner.isIn7sDungeon());
