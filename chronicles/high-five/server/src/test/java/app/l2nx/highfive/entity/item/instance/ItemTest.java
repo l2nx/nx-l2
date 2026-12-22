@@ -26,6 +26,7 @@ import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.config.OlympiadConfig;
 import app.l2nx.highfive.data.xml.ItemData;
+import app.l2nx.highfive.data.xml.OptionData;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
@@ -38,16 +39,22 @@ import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.mail.WorldMail;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.ItemManager;
+import app.l2nx.highfive.mechanics.options.Augmentation;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillUseHolder;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.item.ItemRepository;
+import app.l2nx.highfive.repository.item.model.GroundItem;
 import app.l2nx.highfive.repository.item.model.ItemEntity;
+import app.l2nx.highfive.repository.item.model.ItemRow;
+import app.l2nx.highfive.repository.pet.model.PetEntity;
 import app.l2nx.highfive.util.StatSet;
 import it.unimi.dsi.fastutil.ints.IntList;
+import java.lang.reflect.RecordComponent;
 import java.time.Clock;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -55,6 +62,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Named;
@@ -134,7 +142,7 @@ class ItemTest {
                     Named.of("getOwner", Item::getOwner),
                     Named.of("clearEnchantStats", Item::clearEnchantStats),
                     Named.of("setHeading", item -> item.setHeading(0)),
-                    Named.of("restoreCommitted", _ -> Item.restoreCommitted(OWNER_ID, null, null, List.of())),
+                    Named.of("restore", _ -> Item.restore(0, null, 0)),
                     Named.of("isPending", Item::isPending),
                     Named.of("hasRow", Item::hasRow));
         }
@@ -280,6 +288,155 @@ class ItemTest {
                                 item.setElementAttr(Elementals.FIRE, 20);
                             }),
                             1));
+        }
+    }
+
+    /** The save compares the row by the instance: a change that keeps it is never written. */
+    @Nested
+    class Row {
+        private static final Set<String> NEVER_CHANGE = Set.of("itemTemplateId", "expiresAt");
+
+        @ParameterizedTest(name = "{0}")
+        @MethodSource("changes")
+        void row_shouldBeAnother_afterAChange(String column, Consumer<Item> change) {
+            withOptions(() -> {
+                final Item item = new Item(registry.allocateTransient(), shadowTemplate());
+                final ItemRow before = item.row();
+
+                change.accept(item);
+
+                assertThat(item.row()).isNotSameAs(before);
+                assertThat(value(item.row(), column)).isNotEqualTo(value(before, column));
+            });
+        }
+
+        @ParameterizedTest(name = "{0}")
+        @MethodSource("repeatableChanges")
+        void row_shouldStayTheSame_whenTheChangeSetsWhatIsThere(String column, Consumer<Item> change) {
+            withOptions(() -> {
+                final Item item = new Item(registry.allocateTransient(), shadowTemplate());
+                change.accept(item);
+                final ItemRow changed = item.row();
+
+                change.accept(item);
+
+                assertThat(item.row()).isSameAs(changed);
+            });
+        }
+
+        /** The client sees neither: the pet of a control item changes with every save. */
+        @Test
+        void row_shouldTellTheHolderOfACount_butNotOfThePetOrAVariable() {
+            withOptions(() -> {
+                final List<Long> told = new ArrayList<>();
+                final Item item = new Item(registry.allocateTransient(), shadowTemplate());
+                item.setHolder(new ItemHolding(() -> null, changing -> told.add(changing.getCount())));
+
+                item.setPet(PetEntity.builder().name("Wolf").level(13).build());
+                item.getVariables().set("visualId", 12);
+                item.setCount(5);
+
+                assertThat(told).as("the counts before each change").containsExactly(1L);
+            });
+        }
+
+        /** Otherwise it is back after the next login. */
+        @ParameterizedTest(name = "{0}")
+        @MethodSource("takenAway")
+        void row_shouldEqualTheRowBefore_whenWhatWasAddedIsTakenAway(Consumer<Item> addAndTakeAway) {
+            withOptions(() -> {
+                final Item item = new Item(registry.allocateTransient(), shadowTemplate());
+                final ItemRow before = item.row();
+
+                addAndTakeAway.accept(item);
+
+                assertThat(item.row()).isEqualTo(before);
+            });
+        }
+
+        static Stream<Named<Consumer<Item>>> takenAway() {
+            return Stream.of(
+                    Named.of("augmentation", item -> {
+                        item.setAugmentation(new Augmentation(7));
+                        item.removeAugmentation();
+                    }),
+                    Named.of("element", item -> {
+                        item.setElementAttr(Elementals.FIRE, 10);
+                        item.clearElementAttr(Elementals.FIRE);
+                    }),
+                    Named.of("variable", item -> {
+                        item.getVariables().set("visualId", 12);
+                        item.getVariables().remove("visualId");
+                    }));
+        }
+
+        @Test
+        void changes_shouldCoverEveryColumn() {
+            final Set<String> covered =
+                    changes().map(change -> (String) change.get()[0]).collect(Collectors.toSet());
+
+            assertThat(Stream.of(ItemRow.class.getRecordComponents())
+                            .map(RecordComponent::getName)
+                            .filter(column -> !NEVER_CHANGE.contains(column)))
+                    .containsExactlyInAnyOrderElementsOf(covered);
+        }
+
+        static Stream<Arguments> changes() {
+            return Stream.of(
+                    change("ownerId", item -> item.setOwnerId(OWNER_ID)),
+                    change("count", item -> item.setCount(5)),
+                    change("location", item -> item.setItemLocation(ItemLocation.CLANWH)),
+                    change("locationSlot", item -> item.setItemLocation(ItemLocation.INVENTORY, 3)),
+                    change("enchantLevel", item -> item.setEnchantLevel(4)),
+                    change("customType1", item -> item.setCustomType1(5)),
+                    change("customType2", item -> item.setCustomType2(6)),
+                    change("mana", item -> item.decreaseMana(false)),
+                    change("augmentationId", item -> item.setAugmentation(new Augmentation(7))),
+                    change("elementals", item -> item.setElementAttr(Elementals.FIRE, 10)),
+                    change("variables", item -> item.getVariables().set("visualId", 12)),
+                    change(
+                            "pet",
+                            item -> item.setPet(
+                                    PetEntity.builder().name("Wolf").level(13).build())),
+                    change(
+                            "ground",
+                            item -> item.restoreOnGround(
+                                    GroundItem.builder().x(1).y(2).z(3).build(), 0)));
+        }
+
+        /** Without the mana: each call takes a unit away. */
+        static Stream<Arguments> repeatableChanges() {
+            return changes().filter(change -> !change.get()[0].equals("mana"));
+        }
+
+        private static Arguments change(String column, Consumer<Item> change) {
+            return Arguments.of(column, change);
+        }
+
+        private static Object value(ItemRow row, String column) {
+            try {
+                return ItemRow.class.getMethod(column).invoke(row);
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException(e);
+            }
+        }
+
+        private static EtcItem shadowTemplate() {
+            return new EtcItem(new StatSet(Map.of("item_id", ITEM_ID, "name", "x", "duration", 60)));
+        }
+
+        private void withOptions(Runnable check) {
+            WorldLoopExtension.runInPass(() -> {
+                try (MockedStatic<OptionData> options = mockStatic(OptionData.class)) {
+                    options.when(OptionData::getInstance).thenReturn(mock(OptionData.class));
+                    World.init();
+                    try {
+                        check.run();
+                    } finally {
+                        World.init();
+                    }
+                }
+            });
         }
     }
 

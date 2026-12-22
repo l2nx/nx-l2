@@ -543,7 +543,7 @@ class WorldMailItemsTest {
             final Item[] stack = new Item[1];
             final Object[] actual = WorldLoopExtension.callInPass(() -> {
                 stored(ARROW_ID, 30);
-                stack[0] = Item.restoreCommitted(handle, itemRow(ARROW_ID, 7, ItemLocation.WAREHOUSE), null, List.of());
+                stack[0] = restored(ARROW_ID, 7, ItemLocation.WAREHOUSE);
                 warehouse.addCommitted(stack[0]);
                 final ReserveResult<IncomingTargets> targets = mailItems.incomingTargets(
                         handle, HolderType.WAREHOUSE, List.of(snapshot(ARROW_ID, 5), snapshot(SWORD_ID, 1)), 0);
@@ -743,8 +743,7 @@ class WorldMailItemsTest {
         @Test
         void applyIncoming_shouldMergeIntoTheLoadedWarehouseByTheArrivedCount() {
             final long actual = WorldLoopExtension.callInPass(() -> {
-                final Item stack =
-                        Item.restoreCommitted(handle, itemRow(ARROW_ID, 7, ItemLocation.WAREHOUSE), null, List.of());
+                final Item stack = restored(ARROW_ID, 7, ItemLocation.WAREHOUSE);
                 warehouse.addCommitted(stack);
                 mailItems.applyIncoming(
                         noTargets(),
@@ -912,21 +911,20 @@ class WorldMailItemsTest {
     }
 
     private Item stored(int itemTemplateId, long count) {
-        final Item item =
-                Item.restoreCommitted(handle, itemRow(itemTemplateId, count, ItemLocation.INVENTORY), null, List.of());
+        final Item item = restored(itemTemplateId, count, ItemLocation.INVENTORY);
         inventory.addCommitted(item);
         return item;
     }
 
-    private ItemRow itemRow(int itemTemplateId, long count, ItemLocation location) {
-        return ItemRow.builder()
-                .objectId(registry.handleOf(EntityIds.next()))
-                .itemId(itemTemplateId)
+    private Item restored(int itemTemplateId, long count, ItemLocation location) {
+        final ItemRow row = ItemRow.builder()
+                .itemTemplateId(itemTemplateId)
+                .ownerId(handle)
                 .count(count)
                 .location(location)
                 .mana(-1)
-                .version(1)
                 .build();
+        return Item.restore(registry.handleOf(EntityIds.next()), row, 1);
     }
 
     private CommittedItem committed(Item item, int itemTemplateId, long count, ItemLocation location) {

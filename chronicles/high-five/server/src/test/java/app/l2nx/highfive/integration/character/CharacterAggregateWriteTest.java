@@ -273,7 +273,6 @@ class CharacterAggregateWriteTest extends RepositoryTest {
             final CharacterEntity loaded = characterRows.findById(characterId).orElseThrow();
             final int[] karma = {1};
             when(player.getObjectId()).thenReturn(handle);
-            when(player.getMacros()).thenReturn(macros);
             when(player.isOnline()).thenReturn(true);
             when(player.characterRow())
                     .thenAnswer(_ -> loaded.toBuilder().karma(karma[0]).build());
@@ -924,10 +923,7 @@ class CharacterAggregateWriteTest extends RepositoryTest {
                     item.setItemLocation(ItemLocation.INVENTORY);
                     item.setAugmentation(new Augmentation(101));
                     item.setElementAttr(Elementals.FIRE, 30);
-                    item.addScript(new ItemVariables(List.of(ItemVariable.builder()
-                            .name(ItemVariables.TRANSMOG_ID)
-                            .content("6379")
-                            .build())));
+                    item.setTransmogId(6379);
                     item.setHolder(holding);
                     return item;
                 });

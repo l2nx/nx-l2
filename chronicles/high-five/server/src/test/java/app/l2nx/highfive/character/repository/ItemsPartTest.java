@@ -24,7 +24,6 @@ import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.instance.ItemHolding;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.ItemManager;
-import app.l2nx.highfive.mechanics.variables.ItemVariables;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.item.model.GroundItem;
@@ -41,13 +40,18 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Random;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.RepeatedTest;
+import org.junit.jupiter.api.RepetitionInfo;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
@@ -95,7 +99,6 @@ class ItemsPartTest {
         item.setOwnerId(characterHandle);
         item.setItemLocation(ItemLocation.INVENTORY);
         item.setVersion(1);
-        item.addScript(new ItemVariables(List.of()));
         item.setHolder(holding);
         return item;
     }
@@ -326,6 +329,175 @@ class ItemsPartTest {
             final RowChanges<UUID, ItemEntity> pickedUp = actual.getLast();
             assertThat(pickedUp.isEmpty()).isTrue();
             assertThat(pickedUp.releases()).hasSize(1);
+        }
+    }
+
+    /** What a save asks before it builds a row: whether an item came, went or stores something else. */
+    @Nested
+    class AfterACommit {
+        private AggregatePart<UUID, ItemEntity> savedWith(Item... held) {
+            owned.addAll(List.of(held));
+            final AggregatePart<UUID, ItemEntity> part =
+                    part(Stream.of(held).map(ItemsPartTest.this::row).toList());
+            part.committed(part.changes());
+            return part;
+        }
+
+        @Test
+        void changes_shouldBeThoseOfTheCommittedState_whileNothingChanged() {
+            WorldLoopExtension.runInPass(() -> {
+                final AggregatePart<UUID, ItemEntity> part = savedWith(stored(), stored());
+                final Object committed = part.changes().state();
+
+                assertThat(part.changes().state()).isSameAs(committed);
+                assertThat(part.changes().isEmpty()).isTrue();
+            });
+        }
+
+        @Test
+        void changes_shouldHoldTheNewItem_whenOneIsExchangedForAnother() {
+            WorldLoopExtension.runInPass(() -> {
+                final Item given = stored();
+                final Item received = stored();
+                final AggregatePart<UUID, ItemEntity> part = savedWith(given);
+
+                owned.set(0, received);
+                given.setHolder(new ItemHolding(() -> null, _ -> {}));
+
+                final RowChanges<UUID, ItemEntity> changes = part.changes();
+                assertThat(changes.inserts()).containsOnlyKeys(registry.idOf(received.getObjectId()));
+                assertThat(changes.releases()).containsExactly(registry.idOf(given.getObjectId()));
+            });
+        }
+
+        @Test
+        void changes_shouldDeleteTheRow_whenAnItemCameAndWasDestroyedSince() {
+            WorldLoopExtension.runInPass(() -> {
+                final AggregatePart<UUID, ItemEntity> part = savedWith(stored());
+                final Item received = stored();
+                final UUID receivedId = registry.idOf(received.getObjectId());
+
+                ItemManager.destroyItem(ItemProcessType.DESTROY, received, null, null);
+
+                assertThat(part.changes().deletes()).containsOnlyKeys(receivedId);
+            });
+        }
+    }
+
+    /** Two characters that change, exchange, gain and destroy items and save whenever they like. */
+    @Nested
+    class AnyOrder {
+        private static final int STEPS = 60;
+
+        private final Map<UUID, ItemEntity> table = new HashMap<>();
+
+        private final class Holder {
+            private final UUID id = EntityIds.next();
+            private final int handle = registry.handleOf(id);
+            private final ItemHolding held = new ItemHolding(() -> null, _ -> {});
+            private final List<Item> bag = new ArrayList<>();
+            private final AggregatePart<UUID, ItemEntity> part = new ItemsPart(
+                            id, () -> List.copyOf(bag), held, registry)
+                    .part(List.of(), new NoWrites(), _ -> Map.of());
+            private RowChanges<UUID, ItemEntity> running;
+
+            private void give(Item item) {
+                item.setOwnerId(handle);
+                item.setHolder(held);
+                bag.add(item);
+            }
+
+            private void startSave() {
+                if (running == null) {
+                    running = part.changes();
+                }
+            }
+
+            private void endSave() {
+                if (running == null) {
+                    return;
+                }
+                running.updates()
+                        .forEach((itemId, row) ->
+                                assertThat(table.get(itemId).version()).isEqualTo(row.version()));
+                final RowChanges<UUID, ItemEntity> written = running.toBuilder()
+                        .inserts(nextVersions(running.inserts()))
+                        .updates(nextVersions(running.updates()))
+                        .build();
+                table.putAll(written.inserts());
+                table.putAll(written.updates());
+                table.keySet().removeAll(written.deletes().keySet());
+                part.committed(written);
+                running = null;
+            }
+        }
+
+        @RepeatedTest(200)
+        void table_shouldEqualMemory_afterAnyOrderOfChangesAndSaves(RepetitionInfo repetition) {
+            final Random random = new Random(repetition.getCurrentRepetition());
+            WorldLoopExtension.runInPass(() -> {
+                final List<Holder> holders = List.of(new Holder(), new Holder());
+                for (int step = 1; step <= STEPS; step++) {
+                    final int acting = random.nextInt(2);
+                    act(random.nextInt(10), step, holders.get(acting), holders.get(1 - acting));
+                }
+                holders.forEach(Holder::endSave);
+                holders.forEach(Holder::startSave);
+                holders.forEach(Holder::endSave);
+
+                final Map<UUID, ItemEntity> memory = new HashMap<>();
+                holders.forEach(holder -> holder.bag.forEach(item -> {
+                    final UUID itemId = registry.idOf(item.getObjectId());
+                    memory.put(itemId, item.toEntity(itemId, holder.id));
+                }));
+                assertThat(table).isEqualTo(memory);
+            });
+        }
+
+        private void act(int action, int value, Holder holder, Holder other) {
+            if ((action == 0) || holder.bag.isEmpty()) {
+                final Item created = new Item(registry.handleOf(EntityIds.next()), template);
+                created.setItemLocation(ItemLocation.INVENTORY);
+                holder.give(created);
+                return;
+            }
+            final Item item = holder.bag.get(value % holder.bag.size());
+            switch (action) {
+                case 1 -> item.setCount(value);
+                case 2 -> item.getVariables().set("visualId", value);
+                case 3 -> {
+                    holder.bag.remove(item);
+                    ItemManager.destroyItem(ItemProcessType.DESTROY, item, null, null);
+                }
+                case 4 -> exchange(item, holder, other);
+                case 5 -> Collections.reverse(holder.bag);
+                // Asked whether there is something to save, also while a save runs.
+                case 6 -> holder.part.changes();
+                case 7 -> holder.startSave();
+                default -> holder.endSave();
+            }
+        }
+
+        /** Both are saved together and no save of either runs. */
+        private void exchange(Item item, Holder holder, Holder other) {
+            holder.endSave();
+            other.endSave();
+            holder.bag.remove(item);
+            if (!other.bag.isEmpty()) {
+                holder.give(other.bag.removeFirst());
+            }
+            other.give(item);
+            holder.startSave();
+            other.startSave();
+            holder.endSave();
+            other.endSave();
+        }
+
+        private static Map<UUID, ItemEntity> nextVersions(Map<UUID, ItemEntity> rows) {
+            final Map<UUID, ItemEntity> written = new HashMap<>();
+            rows.forEach((id, row) ->
+                    written.put(id, row.toBuilder().version(row.version() + 1).build()));
+            return written;
         }
     }
 

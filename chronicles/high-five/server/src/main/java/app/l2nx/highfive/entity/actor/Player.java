@@ -5665,7 +5665,7 @@ public class Player extends Playable {
     }
 
     private void restoreSkills(Map<Integer, Integer> stored) {
-        for (Map.Entry<Integer, Integer> row : List.copyOf(stored.entrySet())) {
+        for (Map.Entry<Integer, Integer> row : stored.entrySet()) {
             final int id = row.getKey();
             final int level = row.getValue();
 

@@ -49,6 +49,7 @@ import io.netty.buffer.ByteBufUtil;
 import io.netty.buffer.UnpooledByteBufAllocator;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -107,28 +108,30 @@ class ExchangeMappersTest {
         when(enchantOptions.getOptions(SWORD_ID, 7)).thenReturn(options);
         when(enchantOptions.getOptions(any(Item.class)))
                 .thenAnswer(call -> call.<Item>getArgument(0).getId() == SWORD_ID ? options : null);
-        return Item.restoreCommitted(
-                PLAYER,
-                row(SWORD_ID, 1).toBuilder()
-                        .enchantLevel(7)
-                        .customType1(1)
-                        .customType2(2)
-                        .build(),
-                0x9C41_3E80,
-                List.of(ItemElemental.builder()
+        return item(row(SWORD_ID, 1).toBuilder()
+                .enchantLevel(7)
+                .customType1(1)
+                .customType2(2)
+                .augmentationId(0x9C41_3E80)
+                .elementals(Set.of(ItemElemental.builder()
                         .element(Elementals.FIRE)
                         .value(150)
-                        .build()));
+                        .build()))
+                .build());
     }
 
     private static Item arrows(long count) {
-        return Item.restoreCommitted(PLAYER, row(ARROW_ID, count), null, List.of());
+        return item(row(ARROW_ID, count));
+    }
+
+    private static Item item(ItemRow row) {
+        return Item.restore(0x1000_0001, row, 1);
     }
 
     private static ItemRow row(int itemTemplateId, long count) {
         return ItemRow.builder()
-                .objectId(0x1000_0001)
-                .itemId(itemTemplateId)
+                .ownerId(PLAYER)
+                .itemTemplateId(itemTemplateId)
                 .count(count)
                 .location(ItemLocation.INVENTORY)
                 .mana(-1)

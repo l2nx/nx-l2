@@ -765,9 +765,9 @@ class MailItemRepositoryTest extends RepositoryTest {
         void toMail_shouldStoreAnUnstoredItem_asTheLegacyRepositoryStoresIt() {
             final UUID owner = insertCharacter();
             final UUID mail = insertMail();
+            final UUID legacyId = EntityIds.next();
             final ItemRow row = ItemRow.builder()
-                    .objectId(registry.handleOf(EntityIds.next()))
-                    .itemId(ARROW)
+                    .itemTemplateId(ARROW)
                     .count(10)
                     .location(ItemLocation.WAREHOUSE)
                     .locationSlot(7)
@@ -779,7 +779,7 @@ class MailItemRepositoryTest extends RepositoryTest {
                     .build();
             final List<ItemElemental> elementals =
                     List.of(ItemElemental.builder().element((byte) 2).value(40).build());
-            itemRepository.save(ItemEntity.of(ItemColumns.of(registry.idOf(row.objectId()), owner, row), 0).toBuilder()
+            itemRepository.save(ItemEntity.of(ItemColumns.of(legacyId, owner, row), 0).toBuilder()
                     .augmentation(new ItemAugmentation(5))
                     .elementals(Set.copyOf(elementals))
                     .build());
@@ -797,9 +797,9 @@ class MailItemRepositoryTest extends RepositoryTest {
                                     .build(),
                             4)));
 
-            assertThat(storedRow(mailed)).isEqualTo(storedRow(registry.idOf(row.objectId())));
+            assertThat(storedRow(mailed)).isEqualTo(storedRow(legacyId));
             assertThat(augmentation(mailed)).isEqualTo(5);
-            assertThat(elementals(mailed)).isEqualTo(elementals(registry.idOf(row.objectId())));
+            assertThat(elementals(mailed)).isEqualTo(elementals(legacyId));
         }
 
         private static Map<String, Object> storedRow(UUID itemId) {
@@ -867,7 +867,7 @@ class MailItemRepositoryTest extends RepositoryTest {
 
     private static ItemRowState unstored(UUID itemId, UUID ownerId, int itemTemplateId, long count) {
         final ItemRow row = ItemRow.builder()
-                .itemId(itemTemplateId)
+                .itemTemplateId(itemTemplateId)
                 .count(count)
                 .location(ItemLocation.INVENTORY)
                 .mana(-1)

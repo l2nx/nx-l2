@@ -45,19 +45,35 @@ public class ItemVariables extends Variables {
 
     public static final String TRANSMOG_ID = "transmogId";
 
+    private final Runnable changed;
+
+    /** Of an item that is not loaded: only to be read. */
     public ItemVariables(Collection<ItemVariable> stored) {
+        this(stored, () -> {});
+    }
+
+    /** @param changed runs after every change, so that the item stores its variables anew */
+    public ItemVariables(Collection<ItemVariable> stored, Runnable changed) {
         WorldPartition.assertOwner();
+        this.changed = changed;
         stored.forEach(variable -> load(variable.name(), variable.content()));
+    }
+
+    @Override
+    protected void put(String name, Object value) {
+        super.put(name, value);
+        changed.run();
+    }
+
+    @Override
+    protected void delete(String name) {
+        super.delete(name);
+        changed.run();
     }
 
     /** An empty value is no value and has no row. */
     public Set<ItemVariable> rows() {
         WorldPartition.assertOwner();
-        // Most items have none, and every save window asks each item of the character.
-        if (allValues().isEmpty()) {
-            return Set.of();
-        }
-
         return allValues().entrySet().stream()
                 .map(variable -> ItemVariable.builder()
                         .name(variable.getKey())

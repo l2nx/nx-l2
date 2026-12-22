@@ -284,9 +284,9 @@ public class ItemReservations {
 
     private static UnstoredItem unstoredRow(UUID itemId, UUID ownerId, Item item) {
         return UnstoredItem.builder()
-                .columns(ItemColumns.of(itemId, ownerId, item.toRow()))
+                .columns(ItemColumns.of(itemId, ownerId, item.row()))
                 .augmentationId(item.isAugmented() ? item.getAugmentation().getAugmentationId() : null)
-                .elementals(item.elementalRows())
+                .elementals(List.copyOf(item.row().elementals()))
                 .build();
     }
 

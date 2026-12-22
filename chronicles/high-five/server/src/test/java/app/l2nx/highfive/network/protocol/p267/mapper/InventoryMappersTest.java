@@ -43,6 +43,7 @@ import io.netty.buffer.UnpooledByteBufAllocator;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -113,20 +114,18 @@ class InventoryMappersTest {
         when(enchantOptions.getOptions(any(Item.class))).thenReturn(options);
 
         WorldLoopExtension.runInPass(() -> {
-            final Item sword = Item.restoreCommitted(
-                    PLAYER,
-                    row(SWORD_ID).toBuilder()
-                            .enchantLevel(7)
-                            .customType1(1)
-                            .customType2(2)
-                            .mana(30)
-                            .expiresAt(Instant.parse("2027-01-15T09:00:00Z"))
-                            .build(),
-                    0x9C41_3E80,
-                    List.of(ItemElemental.builder()
+            final Item sword = item(row(SWORD_ID).toBuilder()
+                    .enchantLevel(7)
+                    .customType1(1)
+                    .customType2(2)
+                    .mana(30)
+                    .expiresAt(Instant.parse("2027-01-15T09:00:00Z"))
+                    .augmentationId(0x9C41_3E80)
+                    .elementals(Set.of(ItemElemental.builder()
                             .element(Elementals.FIRE)
                             .value(150)
-                            .build()));
+                            .build()))
+                    .build());
 
             assertThat(bytes(changed(new Change(Kind.MODIFIED, ItemViews.of(sword)))))
                     .containsExactly(old(new ItemInfo(sword, 2)), LOAD_SHOWN);
@@ -136,11 +135,10 @@ class InventoryMappersTest {
     @Test
     void changed_shouldTakeAWornItemOffBeforeItIsGone() {
         WorldLoopExtension.runInPass(() -> {
-            final ItemView worn =
-                    ItemViews.of(Item.restoreCommitted(PLAYER, row(SWORD_ID), null, List.of())).toBuilder()
-                            .worn(true)
-                            .slot(5)
-                            .build();
+            final ItemView worn = ItemViews.of(item(row(SWORD_ID))).toBuilder()
+                    .worn(true)
+                    .slot(5)
+                    .build();
             final ItemView inTheBag = worn.toBuilder().worn(false).slot(0).build();
             final ItemTemplate sword = templates.get(SWORD_ID);
 
@@ -153,19 +151,16 @@ class InventoryMappersTest {
     @Test
     void shown_shouldWriteTheItemsAndTheQuestItemsAsTwoLists() {
         WorldLoopExtension.runInPass(() -> {
-            final Item seal = Item.restoreCommitted(PLAYER, row(QUEST_ITEM_ID), null, List.of());
-            final Item mail = Item.restoreCommitted(
-                    PLAYER,
-                    row(MAIL_ID).toBuilder()
-                            .location(ItemLocation.PAPERDOLL)
-                            .locationSlot(6)
-                            .expiresAt(Instant.EPOCH.plusSeconds(1))
-                            .build(),
-                    null,
-                    List.of(ItemElemental.builder()
+            final Item seal = item(row(QUEST_ITEM_ID));
+            final Item mail = item(row(MAIL_ID).toBuilder()
+                    .location(ItemLocation.PAPERDOLL)
+                    .locationSlot(6)
+                    .expiresAt(Instant.EPOCH.plusSeconds(1))
+                    .elementals(Set.of(ItemElemental.builder()
                             .element(Elementals.HOLY)
                             .value(60)
-                            .build()));
+                            .build()))
+                    .build());
             final List<Item> bag = List.of(seal, mail);
             final List<String> actual = bytes(new InventoryShown(
                     PLAYER,
@@ -188,10 +183,14 @@ class InventoryMappersTest {
         return new InventoryChanged(PLAYER, List.of(change), TOTALS);
     }
 
+    private static Item item(ItemRow row) {
+        return Item.restore(0x1000_0001, row, 1);
+    }
+
     private static ItemRow row(int itemTemplateId) {
         return ItemRow.builder()
-                .objectId(0x1000_0001)
-                .itemId(itemTemplateId)
+                .ownerId(PLAYER)
+                .itemTemplateId(itemTemplateId)
                 .count(1)
                 .location(ItemLocation.INVENTORY)
                 .mana(-1)
