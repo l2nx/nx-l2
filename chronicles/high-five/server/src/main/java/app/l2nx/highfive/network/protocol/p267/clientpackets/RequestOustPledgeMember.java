@@ -108,9 +108,11 @@ public class RequestOustPledgeMember extends ClientPacket {
         clan.broadcastToOnlineMembers(new PledgeShowMemberListDelete(this.target));
         if (member.isOnline()) {
             final Player target = member.getPlayer();
-            target.sendPacket(
-                    SystemMessageId
-                            .YOU_HAVE_RECENTLY_BEEN_DISMISSED_FROM_A_CLAN_YOU_ARE_NOT_ALLOWED_TO_JOIN_ANOTHER_CLAN_FOR_24_HOURS);
+            if (target.getClanJoinExpiryTime() > ClockBridge.wallMillis()) {
+                target.sendPacket(
+                        SystemMessageId
+                                .YOU_HAVE_RECENTLY_BEEN_DISMISSED_FROM_A_CLAN_YOU_ARE_NOT_ALLOWED_TO_JOIN_ANOTHER_CLAN_FOR_24_HOURS);
+            }
         }
     }
 }

@@ -7,6 +7,7 @@ package app.l2nx.highfive.entity.clan;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doCallRealMethod;
@@ -59,6 +60,7 @@ import app.l2nx.highfive.repository.residence.CastleStateRepository;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -76,6 +78,7 @@ import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.MockedStatic;
@@ -94,6 +97,8 @@ class ClanTest {
     private final IdentityRegistry registry =
             new IdentityRegistry(new WireHandleAllocator(Clock.systemUTC(), Duration.ofMinutes(5)));
 
+    private final CharacterRepository characters = mock(CharacterRepository.class);
+    private final PlayerPersistenceManager persistence = mock(PlayerPersistenceManager.class);
     private MockedStatic<ItemManager> itemManager;
     private MockedStatic<CharSummonTable> charSummons;
     private Clan clan;
@@ -109,11 +114,11 @@ class ClanTest {
                 mock(ClanSubPledgeRepository.class),
                 mock(ClanWarRepository.class),
                 mock(CastleStateRepository.class),
-                mock(CharacterRepository.class),
+                characters,
                 mock(JdbcAggregateOperations.class),
                 registry,
                 mock(BackgroundQueries.class),
-                mock(PlayerPersistenceManager.class));
+                persistence);
         // Restoring a clan restores its warehouse, which reads the pets of control items.
         charSummons = mockStatic(CharSummonTable.class);
         charSummons.when(CharSummonTable::getInstance).thenReturn(mock(CharSummonTable.class));
@@ -581,6 +586,49 @@ class ClanTest {
             assertThat(actual).isEqualTo(PRIVILEGES);
             verify(ofRank).updateUserInfo();
             verify(otherRank, never()).updateUserInfo();
+        }
+    }
+
+    @Nested
+    class RemoveClanMember {
+        private static final long PENALTY_ENDS_AT = 1_760_000_000_000L;
+
+        @ParameterizedTest(name = "unit {0}: penalty until {1}")
+        @CsvSource({"0, " + PENALTY_ENDS_AT, "100, " + PENALTY_ENDS_AT, "-1, 0"})
+        void removeClanMember_shouldSpareTheAcademyThePenalty(int unit, long expected) {
+            final Clan restored = restoredClan(stored(10)
+                    .members(List.of(
+                            memberRow(10),
+                            memberRow(20).toBuilder().pledgeType(unit).build(),
+                            memberRow(30).toBuilder().pledgeType(unit).build()))
+                    .build());
+            final Player online = online(restored, 20);
+            when(online.getPledgeType()).thenReturn(unit);
+            doAnswer(_ -> {
+                        when(online.getPledgeType()).thenReturn(0);
+                        return null;
+                    })
+                    .when(online)
+                    .setClan(null);
+            doAnswer(call -> {
+                        final int objectId = call.getArgument(0);
+                        if (objectId == 20) {
+                            call.<Consumer<Player>>getArgument(1).accept(online);
+                        } else {
+                            call.<Consumer<UUID>>getArgument(2).accept(registry.idOf(objectId));
+                        }
+                        return null;
+                    })
+                    .when(persistence)
+                    .applyToCharacter(anyInt(), any(), any());
+
+            WorldLoopExtension.runInPass(() -> {
+                restored.removeClanMember(20, PENALTY_ENDS_AT);
+                restored.removeClanMember(30, PENALTY_ENDS_AT);
+            });
+
+            verify(online).setClanJoinExpiryTime(expected);
+            verify(characters).removeFromClan(30, expected == 0 ? null : Instant.ofEpochMilli(expected), null);
         }
     }
 

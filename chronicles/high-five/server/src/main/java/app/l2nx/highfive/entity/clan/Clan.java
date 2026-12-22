@@ -550,7 +550,8 @@ public class Clan {
         return members.get(objectId);
     }
 
-    public void removeClanMember(int objectId, long clanJoinExpiryTime) {
+    /** @param joinPenaltyEndsAt epoch milliseconds, 0 for no penalty; a member of the academy never gets one */
+    public void removeClanMember(int objectId, long joinPenaltyEndsAt) {
         WorldPartition.assertOwner();
         final ClanMember exMember = members.remove(objectId);
         if (exMember == null) {
@@ -582,18 +583,16 @@ public class Clan {
             CastleManager.getInstance().removeCirclet(exMember, getCastleId());
         }
 
+        final long penaltyEndsAt = exMember.getPledgeType() == SUBUNIT_ACADEMY ? 0 : joinPenaltyEndsAt;
         final long createPenaltyEndsAt = getLeaderId() == objectId
                 ? ClockBridge.wallMillis() + TimeUnit.DAYS.toMillis(PlayerConfig.ALT_CLAN_CREATE_DAYS)
                 : 0;
         ClanTable.getInstance()
                 .removeMember(
-                        objectId,
-                        clanJoinExpiryTime,
-                        createPenaltyEndsAt,
-                        player -> leftWhileOnline(exMember, player, clanJoinExpiryTime));
+                        objectId, penaltyEndsAt, createPenaltyEndsAt, player -> leftWhileOnline(player, penaltyEndsAt));
     }
 
-    private void leftWhileOnline(ClanMember exMember, Player player, long clanJoinExpiryTime) {
+    private void leftWhileOnline(Player player, long joinPenaltyEndsAt) {
         if (!player.isNoble()) {
             player.setTitle(null);
         }
@@ -626,11 +625,7 @@ public class Clan {
         player.sendSkillList();
         player.setClan(null);
 
-        // Players leaving from clan academy have no penalty.
-        if (exMember.getPledgeType() != -1) {
-            player.setClanJoinExpiryTime(clanJoinExpiryTime);
-        }
-
+        player.setClanJoinExpiryTime(joinPenaltyEndsAt);
         player.setPledgeClass(ClanMember.calculatePledgeClass(player));
         player.broadcastUserInfo();
 
