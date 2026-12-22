@@ -124,7 +124,9 @@ public class RequestRecipeShopListSet extends ClientPacket {
         }
 
         // No punishment: a recipe stays in the book when the player loses levels or replaces the class that learned it.
-        if (!offers.stream().allMatch(offer -> RecipeBooks.canCraft(player, offer.recipeId()))) {
+        if (!offers.stream()
+                .allMatch(offer ->
+                        RecipeBooks.hasSkillFor(player, RecipeData.getInstance().getRecipeList(offer.recipeId())))) {
             player.sendMessage("Your workshop can only offer what you are able to craft now.");
             player.sendPacket(ActionFailed.STATIC_PACKET);
             return;

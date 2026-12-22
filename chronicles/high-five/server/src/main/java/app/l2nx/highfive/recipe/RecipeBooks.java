@@ -52,13 +52,10 @@ public class RecipeBooks implements PlayerLifecycle {
                 || book.dwarvenIdsOf(player.getClassIndex()).contains(recipeId);
     }
 
-    /** The active class holds the recipe and has the skill for it. */
-    public static boolean canCraft(Player player, int recipeId) {
-        final RecipeList recipe = RecipeData.getInstance().getRecipeList(recipeId);
-        return holds(player, recipeId)
-                && (recipe != null)
-                && (recipe.getLevel()
-                        <= (recipe.isDwarvenRecipe() ? dwarvenCraftLevelOf(player) : commonCraftLevelOf(player)));
+    /** The active class has the skill for the recipe, whether it holds the recipe or not. */
+    public static boolean hasSkillFor(Player player, RecipeList recipe) {
+        return recipe.getLevel()
+                <= (recipe.isDwarvenRecipe() ? dwarvenCraftLevelOf(player) : commonCraftLevelOf(player));
     }
 
     /** The caller has checked that the player does not hold the recipe yet and has room for it. */
