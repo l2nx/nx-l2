@@ -62,7 +62,7 @@ public final class StoreDeals {
     /**
      * All lines and their price, or nothing.
      *
-     * @param customer the one of the two who acts: the audit of game masters goes by them
+     * @param customer the one of the two who acts
      * @return {@code null} when it is done; {@code NOT_HELD} is always the adena of the buyer when the items were checked before
      */
     public static Refusal settle(List<Line> lines, Player seller, Player buyer, Player customer) {

@@ -624,27 +624,6 @@ public class Pet extends Summon {
         doRevive();
     }
 
-    public Item transferItem(
-            ItemProcessType process, int objectId, long count, Inventory target, Player actor, WorldObject reference) {
-        WorldPartition.assertOwner();
-        final Item oldItem = inventory.getItemByObjectId(objectId);
-        final Item newItem = inventory.transferItem(process, objectId, count, target, actor, reference);
-        if (newItem == null) {
-            return null;
-        }
-
-        final PetInventoryUpdate petIU = new PetInventoryUpdate();
-        if ((oldItem.getCount() > 0) && (oldItem != newItem)) {
-            petIU.addModifiedItem(oldItem);
-        } else {
-            petIU.addRemovedItem(oldItem);
-        }
-
-        sendPacket(petIU);
-
-        return newItem;
-    }
-
     public void destroyControlItem(Player owner, boolean evolve) {
         WorldPartition.assertOwner();
         World.removePet(owner.getObjectId());

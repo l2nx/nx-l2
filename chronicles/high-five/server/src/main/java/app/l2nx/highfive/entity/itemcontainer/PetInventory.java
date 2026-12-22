@@ -23,18 +23,18 @@
 package app.l2nx.highfive.entity.itemcontainer;
 
 import app.l2nx.engine.core.loop.SingleWriter;
-import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.data.xml.PetDataTable;
-import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.ScratchBuffers.Snapshot;
+import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Pet;
-import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.instance.ItemHolding;
+import app.l2nx.highfive.item.ItemTransfers.Transfer;
+import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.item.model.ItemEntity;
@@ -91,16 +91,6 @@ public class PetInventory extends Inventory {
     public boolean validateCapacity(long slots) {
         WorldPartition.assertOwner();
         return (liveItems().size() + slots) <= owner.getInventoryLimit();
-    }
-
-    public boolean validateWeight(Item item, long count) {
-        WorldPartition.assertOwner();
-        final ItemTemplate template = ItemData.getInstance().getTemplate(item.getId());
-        if (template == null) {
-            return false;
-        }
-
-        return validateWeight(count * template.getWeight());
     }
 
     @Override
@@ -204,25 +194,39 @@ public class PetInventory extends Inventory {
         discard();
     }
 
+    /** The pet is gone after this, so its master gets everything, also above the slots, and of its adena what fits. */
     public void transferItemsToOwner() {
         WorldPartition.assertOwner();
         final Player master = owner.getOwner();
-        try (Snapshot<Item> items = ScratchBuffers.empty()) {
-            for (Item item : freeItems()) {
-                items.add(item);
+        final PlayerInventory bag = master.getInventory();
+        final List<Item> items = new ArrayList<>();
+        // What another delivery is still being written for would otherwise be lost with the pet.
+        collectItemsIncludingPending(items, _ -> true);
+        for (Item item : items) {
+            if ((item.getId() != ADENA_ID) || bag.hasRoomForAdena(item.getCount())) {
+                moveTo(bag, item, master);
+                continue;
             }
 
-            for (Item item : items) {
-                long count = item.getCount();
-                // The pet is gone after this, so of its adena the master gets what fits.
-                if ((item.getId() == ADENA_ID) && !master.getInventory().hasRoomForAdena(count)) {
-                    count = master.getInventory().adenaRoom();
-                    master.tell(MessageKey.YOU_HAVE_EXCEEDED_YOUR_OUT_OF_POCKET_ADENA_LIMIT);
-                }
-
-                owner.transferItem(
-                        ItemProcessType.TRANSFER, item.getObjectId(), count, master.getInventory(), master, owner);
+            master.tell(MessageKey.YOU_HAVE_EXCEEDED_YOUR_OUT_OF_POCKET_ADENA_LIMIT);
+            final long fits = bag.adenaRoom();
+            if (fits > 0) {
+                ItemTransfers.transfer(
+                        ItemProcessType.TRANSFER, List.of(Transfer.of(item, fits, this, bag)), master, owner);
             }
         }
+    }
+
+    private void moveTo(PlayerInventory bag, Item item, Player master) {
+        final long count = item.getCount();
+        // Not as itself: with a row of its own it would lie next to a stack another delivery is still bringing. One
+        // that waits for that delivery cannot be destroyed, and has no row yet.
+        if (item.isStackable() && (destroyItem(ItemProcessType.TRANSFER, item, master, owner) != null)) {
+            bag.addItem(ItemProcessType.TRANSFER, item.getId(), count, master, owner);
+            return;
+        }
+
+        removeItem(item);
+        bag.addItem(ItemProcessType.TRANSFER, item, master, owner);
     }
 }
