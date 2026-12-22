@@ -332,6 +332,7 @@ app.l2nx.highfive.entity.zone.type.OlympiadStadiumZone references app.l2nx.highf
 app.l2nx.highfive.entity.zone.type.OlympiadStadiumZone references app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket
 app.l2nx.highfive.entity.zone.type.OlympiadStadiumZone references app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage
 app.l2nx.highfive.handler.AdminCommandHandler references app.l2nx.highfive.network.protocol.p267.serverpackets.ConfirmDlg
+app.l2nx.highfive.handler.AdminCommandHandler references app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage
 app.l2nx.highfive.managers.AirShipManager references app.l2nx.highfive.network.protocol.p267.serverpackets.ExAirShipTeleportList
 app.l2nx.highfive.managers.BoatManager references app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket
 app.l2nx.highfive.managers.CHSiegeManager references app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage
