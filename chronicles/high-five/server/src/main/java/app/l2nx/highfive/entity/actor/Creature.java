@@ -1214,7 +1214,7 @@ public abstract class Creature extends WorldObject {
                     sendPacket(SystemMessageId.OBSERVERS_CANNOT_PARTICIPATE);
                     sendPacket(ActionFailed.STATIC_PACKET);
                     return;
-                } else if (player.isSiegeFriend(target)) {
+                } else if (Hostility.areSiegeAllies(player, target)) {
                     if (TerritoryWarManager.getInstance().isTWInProgress()) {
                         sendPacket(SystemMessageId.YOU_CANNOT_FORCE_ATTACK_A_MEMBER_OF_THE_SAME_TERRITORY);
                     } else {
@@ -5262,6 +5262,10 @@ public abstract class Creature extends WorldObject {
     public void notifyDamageReceived(
             double damage, Creature attacker, Skill skill, boolean critical, boolean damageOverTime) {
         WorldPartition.assertOwner();
+        if (!Hostility.takesDamage(this)) {
+            return;
+        }
+
         if (isPlayer() && asPlayer().isFakeDeath() && PlayerConfig.FAKE_DEATH_DAMAGE_STAND && (damage > 0)) {
             stopFakeDeath(true);
         }

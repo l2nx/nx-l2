@@ -38,7 +38,6 @@ import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.managers.SiegeManager;
 import app.l2nx.highfive.managers.TerritoryWarManager;
-import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.Siege;
 import app.l2nx.highfive.mechanics.siege.clanhalls.SiegableHall;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -53,9 +52,9 @@ public final class Hostility {
     public static boolean attacksOnClick(Creature attacker, WorldObject target) {
         WorldPartition.assertOwner();
         return switch (target) {
-            case Player player -> attacksPlayer(attacker, player);
-            case Summon summon -> (summon.getOwner() != null) && attacksPlayer(attacker, summon.getOwner());
-            case Decoy decoy -> attacksPlayer(attacker, decoy.asPlayer());
+            case Player player -> attacksPlayer(attacker, player, player);
+            case Summon summon -> attacksPlayer(attacker, summon.getOwner(), summon);
+            case Decoy decoy -> attacksPlayer(attacker, decoy.asPlayer(), decoy);
             case Door door -> attacksDoor(attacker, door);
             case Npc npc -> attacksNpc(attacker, npc);
             default -> false;
@@ -86,16 +85,61 @@ public final class Hostility {
         };
     }
 
+    /** Allies of a siege or a territory war: no attack or harmful skill of one reaches the other, forced or not. */
+    public static boolean areSiegeAllies(Player player, WorldObject target) {
+        WorldPartition.assertOwner();
+        final Player other = target.asPlayer();
+        if ((other == null) || (other == player) || !isInSiegeZone(player, other)) {
+            return false;
+        }
+        final TerritoryWarManager wars = TerritoryWarManager.getInstance();
+        if (wars.isTWInProgress()) {
+            final int territory = wars.getRegisteredTerritoryId(player);
+            return (territory > 0) && (territory == wars.getRegisteredTerritoryId(other));
+        }
+        final Siege siege = castleSiegeAt(player, other);
+        if (siege == null) {
+            return false;
+        }
+        if (siege.checkIsDefender(player.getClan()) && siege.checkIsDefender(other.getClan())) {
+            return true;
+        }
+        // Attackers are allies until the castle changes hands for the first time.
+        return siege.checkIsAttacker(player.getClan())
+                && siege.checkIsAttacker(other.getClan())
+                && (!siege.getCastle().isFirstMidVictory() || (siege.getCastle().getOwner() == null));
+    }
+
+    /**
+     * Area skills and cubics spare the other: a siege ally as above, and in the siege of a fort or a clan hall, whose
+     * sides may attack each other by force, everybody of the own side.
+     */
+    public static boolean areOnOneSiegeSide(Player player, Player other) {
+        WorldPartition.assertOwner();
+        if (player == other) {
+            return true;
+        }
+        if (!isInSiegeZone(player, other)) {
+            return false;
+        }
+        if (TerritoryWarManager.getInstance().isTWInProgress() || (castleSiegeAt(player, other) != null)) {
+            return areSiegeAllies(player, other);
+        }
+        // A castle siege elsewhere overwrites the side that both have in this fort.
+        return (player.getSiegeState() > 0)
+                && (player.getSiegeState() == other.getSiegeState())
+                && (player.getSiegeSide() == other.getSiegeSide())
+                && (CastleManager.getInstance().getCastleById(player.getSiegeSide()) == null);
+    }
+
     /** Damage takes HP from the target; it holds for hits, reflected damage, areas and damage over time alike. */
     public static boolean takesDamage(Creature target) {
         WorldPartition.assertOwner();
         return !(target instanceof Npc npc) || npc.getDisposition().isHarmed();
     }
 
-    private static boolean attacksPlayer(Creature attacker, Player target) {
-        if (attacker == null) {
-            return false;
-        }
+    /** @param attacked the target itself or what belongs to it: a summon, a decoy */
+    private static boolean attacksPlayer(Creature attacker, Player target, Creature attacked) {
         if (target.isInvisible() && target.isGM()) {
             return false;
         }
@@ -117,7 +161,7 @@ public final class Hostility {
             return true;
         }
         // Before the olympiad: team mates of a match cannot attack each other.
-        if (attacker.isPlayable() && isInOneGroup(controller, target)) {
+        if (attacker.isPlayable() && target.isInParty() && target.getParty().containsPlayer(controller)) {
             return false;
         }
         if (attacker.isPlayable() && controller.isInOlympiadMode()) {
@@ -129,13 +173,13 @@ public final class Hostility {
             return target.isOnSoloEvent() || (target.getTeam() != attacker.getTeam());
         }
         if (attacker.isPlayable()) {
-            if (isInPeace(target) || isInPeace(attacker)) {
-                return false;
-            }
-            final Boolean decided = attacksByClanAndZone(attacker, controller, target);
-            if (decided != null) {
-                return decided;
-            }
+            // After the olympiad and the event: opponents of a match may belong to one command channel.
+            return !target.isInCommandChannelWith(controller)
+                    && !isInPeace(target)
+                    && !isInPeace(attacked)
+                    && !isInPeace(attacker)
+                    && !isInPeace(controller)
+                    && attacksByClanAndZone(controller, target);
         }
         if ((dispositionOf(attacker) == Disposition.DEFENDER) && (target.getClan() != null)) {
             final Siege siege = SiegeManager.getInstance().getSiege(target);
@@ -144,34 +188,23 @@ public final class Hostility {
         if ((dispositionOf(attacker) == Disposition.GUARD) || (dispositionOf(attacker) == Disposition.ESCORT)) {
             return isOfOtherFaction(attacker, target) || (target.getKarma() > 0);
         }
-        return (target.getKarma() > 0) || (target.getPvpFlag() > 0);
+        return isFlaggedOrKiller(target);
     }
 
-    /** @return {@code null} when no rule of clans, zones and factions applies */
-    private static Boolean attacksByClanAndZone(Creature attacker, Player controller, Player target) {
+    private static boolean attacksByClanAndZone(Player controller, Player target) {
+        if (areSiegeAllies(controller, target)) {
+            return false;
+        }
         final Clan clan = target.getClan();
         final Clan attackerClan = controller.getClan();
-        if ((clan != null) && (attackerClan != null)) {
-            if (clan != attackerClan) {
-                final Siege siege = SiegeManager.getInstance().getSiege(target.getX(), target.getY(), target.getZ());
-                if (siege != null) {
-                    if (siege.checkIsDefender(attackerClan) && siege.checkIsDefender(clan)) {
-                        return false;
-                    }
-                    if (siege.checkIsAttacker(attackerClan) && siege.checkIsAttacker(clan)) {
-                        // Attackers are allies until the castle changes hands for the first time.
-                        final Castle castle = CastleManager.getInstance().getCastleById(target.getSiegeSide());
-                        return (castle != null) && castle.isFirstMidVictory();
-                    }
-                }
-            }
-            if ((target.getWantsPeace() == 0)
-                    && (controller.getWantsPeace() == 0)
-                    && !target.isAcademyMember()
-                    && clan.isAtWarWith(controller.getClanId())
-                    && attackerClan.isAtWarWith(target.getClanId())) {
-                return true;
-            }
+        if ((clan != null)
+                && (attackerClan != null)
+                && (target.getWantsPeace() == 0)
+                && (controller.getWantsPeace() == 0)
+                && !target.isAcademyMember()
+                && clan.isAtWarWith(controller.getClanId())
+                && attackerClan.isAtWarWith(target.getClanId())) {
+            return true;
         }
 
         final boolean inPvpZone = target.isInsideZone(ZoneId.PVP) && controller.isInsideZone(ZoneId.PVP);
@@ -193,7 +226,7 @@ public final class Hostility {
                 && ((target.isGood() && controller.isEvil()) || (target.isEvil() && controller.isGood()))) {
             return true;
         }
-        return null;
+        return isFlaggedOrKiller(target);
     }
 
     private static boolean attacksDoor(Creature attacker, Door door) {
@@ -208,8 +241,7 @@ public final class Hostility {
         }
 
         final Player controller = attacker.asPlayer();
-        if ((door.getClanHall() != null) && door.getClanHall().isSiegableHall()) {
-            final SiegableHall hall = (SiegableHall) door.getClanHall();
+        if (door.getClanHall() instanceof SiegableHall hall) {
             return hall.isInSiege()
                     && hall.getSiege().doorIsAutoAttackable()
                     && hall.getSiege().checkIsAttacker(controller.getClan());
@@ -243,12 +275,10 @@ public final class Hostility {
 
     private static boolean attacksNpc(Creature attacker, Npc target) {
         return switch (target) {
-            case Artefact _ -> false;
             case UCTower _ -> true;
             case SiegeFlag flag -> !flag.isInvul();
             case Tower tower ->
-                (attacker != null)
-                        && attacker.isPlayer()
+                attacker.isPlayer()
                         && isUnderSiege(tower)
                         && tower.getCastle()
                                 .getSiege()
@@ -306,9 +336,6 @@ public final class Hostility {
             return false;
         }
         final Player controller = attacker.asPlayer();
-        if (controller == null) {
-            return false;
-        }
         final int residenceId = defender.getDefendedResidenceId();
         return switch (controller.getSiegeState()) {
             case 0 -> true;
@@ -319,8 +346,7 @@ public final class Hostility {
     }
 
     private static boolean attacksCommander(Creature attacker, FortCommander commander) {
-        return (attacker != null)
-                && attacker.isPlayer()
+        return attacker.isPlayer()
                 && (commander.getFort() != null)
                 && (commander.getFort().getResidenceId() > 0)
                 && commander.getFort().getSiege().isInProgress()
@@ -343,13 +369,22 @@ public final class Hostility {
                         .isAllyField(controller, ward.getCastle().getResidenceId());
     }
 
-    /** One party or one command channel. */
-    private static boolean isInOneGroup(Player player, Player other) {
-        return other.isInParty() && (other.getParty().containsPlayer(player) || other.isInCommandChannelWith(player));
+    private static boolean isInSiegeZone(Player player, Player other) {
+        return player.isInsideZone(ZoneId.SIEGE) || other.isInsideZone(ZoneId.SIEGE);
+    }
+
+    // By place and not by the zone flag, which follows a moving player with a delay.
+    private static Siege castleSiegeAt(Player player, Player other) {
+        final Siege siege = SiegeManager.getInstance().getSiege(player);
+        return siege != null ? siege : SiegeManager.getInstance().getSiege(other);
     }
 
     private static boolean isInPeace(Creature creature) {
         return creature.isInsideZone(ZoneId.PEACE) || creature.isInsideZone(ZoneId.NO_PVP);
+    }
+
+    private static boolean isFlaggedOrKiller(Player target) {
+        return (target.getKarma() > 0) || (target.getPvpFlag() > 0);
     }
 
     private static boolean isKiller(Creature target) {
@@ -385,7 +420,7 @@ public final class Hostility {
     }
 
     /** A guard of one faction against a player of the other. */
-    private static boolean isOfOtherFaction(Creature guard, Creature other) {
+    public static boolean isOfOtherFaction(Creature guard, Creature other) {
         if (!FactionSystemConfig.FACTION_SYSTEM_ENABLED
                 || !FactionSystemConfig.FACTION_GUARDS_ENABLED
                 || !other.isPlayable()) {

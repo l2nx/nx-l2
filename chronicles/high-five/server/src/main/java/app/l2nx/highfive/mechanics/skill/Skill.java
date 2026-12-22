@@ -52,6 +52,7 @@ import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.util.LocationUtil;
 import app.l2nx.highfive.util.StatSet;
+import app.l2nx.highfive.world.combat.Hostility;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -670,11 +671,7 @@ public class Skill {
                     return false;
                 }
 
-                if (skill.hasNegativeEffect()
-                        && (player.getSiegeState() > 0)
-                        && player.isInsideZone(ZoneId.SIEGE)
-                        && (player.getSiegeState() == targetPlayer.getSiegeState())
-                        && (player.getSiegeSide() == targetPlayer.getSiegeSide())) {
+                if (skill.hasNegativeEffect() && Hostility.areOnOneSiegeSide(player, targetPlayer)) {
                     return false;
                 }
 

@@ -2634,37 +2634,6 @@ public class Player extends Playable {
         return (siegeSide == value) || ((siegeSide >= 81) && (siegeSide <= 89));
     }
 
-    public boolean isSiegeFriend(WorldObject target) {
-        WorldPartition.assertOwner();
-        if ((siegeState == 0) || !isInsideZone(ZoneId.SIEGE)) {
-            return false;
-        }
-
-        final Castle castle = CastleManager.getInstance().getCastleById(siegeSide);
-        if (castle == null) {
-            return false;
-        }
-
-        final Player targetPlayer = target.asPlayer();
-        if ((targetPlayer == null) || (targetPlayer == this)) {
-            return false;
-        }
-
-        if ((targetPlayer.getSiegeSide() != siegeSide) || (siegeState != targetPlayer.getSiegeState())) {
-            return false;
-        }
-
-        if (siegeState == 1) {
-            if (!castle.isFirstMidVictory() && (siegeState == targetPlayer.getSiegeState())) {
-                return true;
-            }
-
-            return castle.getOwner() == null;
-        }
-
-        return true;
-    }
-
     public void setPvpFlag(int pvpFlag) {
         WorldPartition.assertOwner();
         this.pvpFlag = (byte) pvpFlag;
@@ -5202,7 +5171,7 @@ public class Player extends Playable {
         }
 
         if (target.isPlayer() && isInsideZone(ZoneId.SIEGE) && killedPlayer.isInsideZone(ZoneId.SIEGE)) {
-            if (!isSiegeFriend(killedPlayer)) {
+            if (!Hostility.areSiegeAllies(this, killedPlayer)) {
                 final Clan targetClan = killedPlayer.getClan();
                 if ((clan != null) && (targetClan != null)) {
                     clan.addSiegeKill();
@@ -7783,7 +7752,7 @@ public class Player extends Playable {
                 return false;
             }
 
-            if (isSiegeFriend(target)) {
+            if (Hostility.areSiegeAllies(this, target)) {
                 if (TerritoryWarManager.getInstance().isTWInProgress()) {
                     sendPacket(SystemMessageId.YOU_CANNOT_FORCE_ATTACK_A_MEMBER_OF_THE_SAME_TERRITORY);
                 } else {
@@ -7948,8 +7917,12 @@ public class Player extends Playable {
                 return false;
             }
 
-            if (isSiegeFriend(targetPlayer)) {
-                sendPacket(SystemMessageId.FORCE_ATTACK_IS_IMPOSSIBLE_AGAINST_A_TEMPORARY_ALLIED_MEMBER_DURING_A_SIEGE);
+            if (Hostility.areSiegeAllies(this, targetPlayer)) {
+                sendPacket(
+                        TerritoryWarManager.getInstance().isTWInProgress()
+                                ? SystemMessageId.YOU_CANNOT_FORCE_ATTACK_A_MEMBER_OF_THE_SAME_TERRITORY
+                                : SystemMessageId
+                                        .FORCE_ATTACK_IS_IMPOSSIBLE_AGAINST_A_TEMPORARY_ALLIED_MEMBER_DURING_A_SIEGE);
                 return false;
             }
 

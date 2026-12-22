@@ -50,6 +50,7 @@ import app.l2nx.highfive.mechanics.stats.Formulas;
 import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.world.combat.Hostility;
 import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.ScheduledFuture;
@@ -418,7 +419,9 @@ public class Cubic {
                             }
                         }
 
-                        if ((owner.getClan() != null) && !owner.isInsideZone(ZoneId.PVP)) {
+                        // In an arena clan mates fight each other, in a siege they do not.
+                        if ((owner.getClan() != null)
+                                && (!owner.isInsideZone(ZoneId.PVP) || owner.isInsideZone(ZoneId.SIEGE))) {
                             if (owner.getClan().isMember(enemy.getObjectId())) {
                                 targetIt = false;
                             }
@@ -438,7 +441,7 @@ public class Cubic {
                             targetIt = false;
                         }
 
-                        if ((owner.getSiegeState() > 0) && (owner.getSiegeState() == enemy.getSiegeState())) {
+                        if (Hostility.areOnOneSiegeSide(owner, enemy)) {
                             targetIt = false;
                         }
 
