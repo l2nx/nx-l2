@@ -563,6 +563,21 @@ class PartyTest {
         }
 
         @Test
+        void answerLootChangeRequest_shouldKeepTheDistribution_whenTheLeaderHasChanged() {
+            final Party party = partyOfThree();
+
+            final PartyDistributionType actual = WorldLoopExtension.callInPass(() -> {
+                party.requestLootChange(PartyDistributionType.RANDOM);
+                party.answerLootChangeRequest(second, true);
+                party.setLeader(second);
+                party.answerLootChangeRequest(leader, true);
+                return party.getDistributionType();
+            });
+
+            assertThat(actual).isEqualTo(PartyDistributionType.FINDERS_KEEPERS);
+        }
+
+        @Test
         void answerLootChangeRequest_shouldKeepTheDistribution_whenAMemberRefuses() {
             final Party party = partyOfThree();
 

@@ -472,6 +472,8 @@ public class Party extends AbstractPlayerGroup {
                     final int p1 = members.indexOf(player);
                     members.set(0, player);
                     members.set(p1, temp);
+                    // The former leader has not agreed, and would now have a vote on their own proposal.
+                    finishLootRequest(false);
                     MessageShownBuilder msg = MessageShown.builder(MessageKey.C1_HAS_BECOME_THE_PARTY_LEADER);
                     msg.text(getLeader().getName());
                     tell(msg.build());

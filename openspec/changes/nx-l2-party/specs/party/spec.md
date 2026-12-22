@@ -43,7 +43,7 @@ Only the leader SHALL invite into a party, dismiss a member, name the next leade
 
 ### Requirement: A vote on the loot is of those who are in the party
 
-A vote on another distribution of loot SHALL end without a change when somebody joins or leaves the party before it is decided.
+A vote on another distribution of loot SHALL end without a change when somebody joins or leaves the party, or another member becomes the leader, before it is decided.
 
 #### Scenario: Somebody agrees and leaves
 
