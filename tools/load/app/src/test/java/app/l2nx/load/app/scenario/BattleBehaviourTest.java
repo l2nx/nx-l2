@@ -76,6 +76,16 @@ class BattleBehaviourTest {
         }
 
         @Test
+        void next_shouldOnlyWalk_whenTheCrowdGathers() {
+            bot.see(enemy(1, 40));
+
+            final List<Intent> actual = slots(
+                    new BattleBehaviour(CENTER, RADIUS, FIGHTER, BattleRates.WALKS_ONLY, seen -> false), 4 * MINUTE);
+
+            assertThat(actual).hasOnlyElementsOfType(MoveTo.class).hasSizeBetween(59, 60);
+        }
+
+        @Test
         void next_shouldNotActInStep_whenTheRandomGeneratorsDiffer() {
             final Set<Integer> first = new HashSet<>();
             for (int seed = 0; seed < 20; seed++) {
