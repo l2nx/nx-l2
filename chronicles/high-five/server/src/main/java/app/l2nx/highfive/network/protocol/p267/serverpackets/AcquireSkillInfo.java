@@ -25,9 +25,9 @@ package app.l2nx.highfive.network.protocol.p267.serverpackets;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.mechanics.skill.CommonSkill;
-import app.l2nx.highfive.mechanics.skill.enums.AcquireSkillType;
 import app.l2nx.highfive.mechanics.skill.holders.SkillLearn;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.skill.SkillTreeKind;
 import app.l2nx.network.codec.PacketWriter;
 import java.util.ArrayList;
 import java.util.List;
@@ -43,7 +43,7 @@ import java.util.List;
  * @version 1.5
  */
 public class AcquireSkillInfo extends ServerPacket {
-    private final AcquireSkillType type;
+    private final SkillTreeKind type;
     private final int id;
     private final int level;
     private final int spCost;
@@ -71,13 +71,13 @@ public class AcquireSkillInfo extends ServerPacket {
      * @param skillType the skill learning type.
      * @param skillLearn the skill learn.
      */
-    public AcquireSkillInfo(AcquireSkillType skillType, SkillLearn skillLearn) {
+    public AcquireSkillInfo(SkillTreeKind skillType, SkillLearn skillLearn) {
         id = skillLearn.getSkillId();
         level = skillLearn.getSkillLevel();
         spCost = skillLearn.getLevelUpSp();
         type = skillType;
         reqs = new ArrayList<>();
-        if ((skillType != AcquireSkillType.PLEDGE) || PlayerConfig.LIFE_CRYSTAL_NEEDED) {
+        if ((skillType != SkillTreeKind.PLEDGE) || PlayerConfig.LIFE_CRYSTAL_NEEDED) {
             for (ItemHolder item : skillLearn.getRequiredItems()) {
                 if (!PlayerConfig.DIVINE_SP_BOOK_NEEDED && (id == CommonSkill.DIVINE_INSPIRATION.getId())) {
                     continue;
@@ -95,7 +95,7 @@ public class AcquireSkillInfo extends ServerPacket {
      * @param skillLearn the skill learn.
      * @param sp the custom SP amount.
      */
-    public AcquireSkillInfo(AcquireSkillType skillType, SkillLearn skillLearn, int sp) {
+    public AcquireSkillInfo(SkillTreeKind skillType, SkillLearn skillLearn, int sp) {
         id = skillLearn.getSkillId();
         level = skillLearn.getSkillLevel();
         spCost = sp;

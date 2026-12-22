@@ -49,7 +49,6 @@ import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.skill.CommonSkill;
 import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.mechanics.skill.enums.AcquireSkillType;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.mechanics.skill.holders.SkillLearn;
 import app.l2nx.highfive.message.MessageKey;
@@ -63,6 +62,7 @@ import app.l2nx.highfive.npcservice.NpcService;
 import app.l2nx.highfive.npcservice.NpcServices;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.shortcut.Shortcuts;
+import app.l2nx.highfive.skill.SkillTreeKind;
 import java.util.Collection;
 import java.util.UUID;
 
@@ -77,15 +77,15 @@ public class RequestAcquireSkill extends ClientPacket {
 
     private int id;
     private int level;
-    private AcquireSkillType skillType;
+    private SkillTreeKind skillType;
     private int subType;
 
     @Override
     protected void readImpl() {
         id = readInt();
         level = readInt();
-        skillType = AcquireSkillType.getAcquireSkillType(readInt());
-        if (skillType == AcquireSkillType.SUBPLEDGE) {
+        skillType = SkillTreeKind.getAcquireSkillType(readInt());
+        if (skillType == SkillTreeKind.SUBPLEDGE) {
             subType = readInt();
         }
     }
@@ -96,7 +96,7 @@ public class RequestAcquireSkill extends ClientPacket {
     }
 
     /** The service of a trainer that teaches skills of this kind: a fisherman teaches no clan skills. */
-    static NpcService service(AcquireSkillType type) {
+    static NpcService service(SkillTreeKind type) {
         return switch (type) {
             case CLASS -> NpcService.CLASS_SKILLS;
             case FISHING -> NpcService.FISHING_SKILLS;
@@ -363,9 +363,8 @@ public class RequestAcquireSkill extends ClientPacket {
     }
 
     public static void showSubUnitSkillList(Player player) {
-        final Collection<SkillLearn> skills =
-                SkillTreeData.getInstance().getOffered(AcquireSkillType.SUBPLEDGE, player);
-        final AcquireSkillList asl = new AcquireSkillList(AcquireSkillType.SUBPLEDGE);
+        final Collection<SkillLearn> skills = SkillTreeData.getInstance().getOffered(SkillTreeKind.SUBPLEDGE, player);
+        final AcquireSkillList asl = new AcquireSkillList(SkillTreeKind.SUBPLEDGE);
         int count = 0;
         for (SkillLearn s : skills) {
             if (SkillData.getInstance().getSkill(s.getSkillId(), s.getSkillLevel()) != null) {
@@ -491,9 +490,9 @@ public class RequestAcquireSkill extends ClientPacket {
      * @param player the active character
      */
     private void showSkillList(Npc trainer, Player player) {
-        if ((skillType == AcquireSkillType.TRANSFORM)
-                || (skillType == AcquireSkillType.SUBCLASS)
-                || (skillType == AcquireSkillType.TRANSFER)) {
+        if ((skillType == SkillTreeKind.TRANSFORM)
+                || (skillType == SkillTreeKind.SUBCLASS)
+                || (skillType == SkillTreeKind.TRANSFER)) {
             // Managed in Datapack.
             return;
         }

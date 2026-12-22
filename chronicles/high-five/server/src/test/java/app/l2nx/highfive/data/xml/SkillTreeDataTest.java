@@ -12,8 +12,8 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.mechanics.skill.enums.AcquireSkillType;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.skill.SkillTreeKind;
 import java.util.Map;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
@@ -53,7 +53,7 @@ class SkillTreeDataTest {
             when(player.getSkills()).thenReturn(Map.of(id, skill));
         }
 
-        assertThat(isOffered(AcquireSkillType.CLASS, id, level)).isEqualTo(offered);
+        assertThat(isOffered(SkillTreeKind.CLASS, id, level)).isEqualTo(offered);
     }
 
     @ParameterizedTest(name = "skill {0} of level {1}, clan level {2}: {3}")
@@ -67,10 +67,10 @@ class SkillTreeDataTest {
         when(player.getClan()).thenReturn(clan);
         when(clan.getLevel()).thenReturn(clanLevel);
 
-        assertThat(isOffered(AcquireSkillType.PLEDGE, id, level)).isEqualTo(offered);
+        assertThat(isOffered(SkillTreeKind.PLEDGE, id, level)).isEqualTo(offered);
     }
 
-    private boolean isOffered(AcquireSkillType type, int id, int level) {
+    private boolean isOffered(SkillTreeKind type, int id, int level) {
         return WorldLoopExtension.callInPass(
                 () -> SkillTreeData.getInstance().findOffered(type, id, level, player) != null);
     }

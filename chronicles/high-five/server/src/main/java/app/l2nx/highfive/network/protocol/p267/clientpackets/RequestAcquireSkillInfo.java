@@ -24,10 +24,10 @@ import app.l2nx.highfive.data.xml.SkillTreeData;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.mechanics.skill.enums.AcquireSkillType;
 import app.l2nx.highfive.mechanics.skill.holders.SkillLearn;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.AcquireSkillInfo;
 import app.l2nx.highfive.npcservice.NpcServices;
+import app.l2nx.highfive.skill.SkillTreeKind;
 
 /**
  * Request Acquire Skill Info client packet implementation.
@@ -36,13 +36,13 @@ import app.l2nx.highfive.npcservice.NpcServices;
 public class RequestAcquireSkillInfo extends ClientPacket {
     private int id;
     private int level;
-    private AcquireSkillType skillType;
+    private SkillTreeKind skillType;
 
     @Override
     protected void readImpl() {
         id = readInt();
         level = readInt();
-        skillType = AcquireSkillType.getAcquireSkillType(readInt());
+        skillType = SkillTreeKind.getAcquireSkillType(readInt());
     }
 
     @Override

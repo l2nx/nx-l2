@@ -24,14 +24,14 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.IBaseEvent;
 import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.mechanics.skill.enums.AcquireSkillType;
+import app.l2nx.highfive.skill.SkillTreeKind;
 import lombok.Builder;
 
 /**
  * @author UnAfraid
  */
 @Builder(toBuilder = true)
-public record OnPlayerSkillLearn(Npc trainer, Player player, Skill skill, AcquireSkillType acquireType)
+public record OnPlayerSkillLearn(Npc trainer, Player player, Skill skill, SkillTreeKind acquireType)
         implements IBaseEvent {
     @Override
     public EventType getType() {

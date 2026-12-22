@@ -17,13 +17,13 @@
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
  */
-package app.l2nx.highfive.mechanics.skill.enums;
+package app.l2nx.highfive.skill;
 
 /**
- * Learning skill types.
+ * The kinds of skill trees, each with trainers of its own.
  * @author Zoey76
  */
-public enum AcquireSkillType {
+public enum SkillTreeKind {
     CLASS,
     FISHING,
     PLEDGE,
@@ -33,7 +33,7 @@ public enum AcquireSkillType {
     SUBCLASS,
     COLLECT;
 
-    public static AcquireSkillType getAcquireSkillType(int id) {
+    public static SkillTreeKind getAcquireSkillType(int id) {
         return values()[id];
     }
 }

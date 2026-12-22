@@ -37,7 +37,6 @@ import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.managers.FishingChampionshipManager;
 import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.mechanics.skill.enums.AcquireSkillType;
 import app.l2nx.highfive.mechanics.skill.holders.SkillLearn;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
@@ -46,6 +45,7 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.AcquireSkillList;
 import app.l2nx.highfive.npcservice.NpcService;
 import app.l2nx.highfive.npcservice.NpcServices;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.skill.SkillTreeKind;
 import java.util.Collection;
 
 @SingleWriter
@@ -97,8 +97,8 @@ public class Fisherman extends Merchant {
 
     public static void showFishSkillList(Player player) {
         WorldPartition.assertOwner();
-        final Collection<SkillLearn> skills = SkillTreeData.getInstance().getOffered(AcquireSkillType.FISHING, player);
-        final AcquireSkillList asl = new AcquireSkillList(AcquireSkillType.FISHING);
+        final Collection<SkillLearn> skills = SkillTreeData.getInstance().getOffered(SkillTreeKind.FISHING, player);
+        final AcquireSkillList asl = new AcquireSkillList(SkillTreeKind.FISHING);
         int count = 0;
         for (SkillLearn s : skills) {
             final Skill sk = SkillData.getInstance().getSkill(s.getSkillId(), s.getSkillLevel());

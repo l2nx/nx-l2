@@ -124,7 +124,6 @@ import app.l2nx.highfive.mechanics.script.timers.TimerHolder;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.mechanics.skill.enums.AcquireSkillType;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.message.Radar;
 import app.l2nx.highfive.message.view.SoundPlayed;
@@ -133,6 +132,7 @@ import app.l2nx.highfive.quest.QuestLog;
 import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.script.OldScriptEvents;
 import app.l2nx.highfive.scripting.ScriptEngine;
+import app.l2nx.highfive.skill.SkillTreeKind;
 import app.l2nx.highfive.util.LocationUtil;
 import app.l2nx.highfive.util.StatSet;
 import app.l2nx.highfive.world.ai.NpcAi;
@@ -668,7 +668,7 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
      * @param skill this parameter contains a reference to the skill that the player requested.
      * @param type the skill learn type
      */
-    public void onAcquireSkill(Npc npc, Player player, Skill skill, AcquireSkillType type) {}
+    public void onAcquireSkill(Npc npc, Player player, Skill skill, SkillTreeKind type) {}
 
     /**
      * This function is called whenever a player casts a skill near a registered NPC (1000 distance).<br>

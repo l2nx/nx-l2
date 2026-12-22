@@ -31,7 +31,6 @@ import app.l2nx.highfive.item.HeldItems;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.mechanics.skill.enums.AcquireSkillType;
 import app.l2nx.highfive.mechanics.skill.holders.SkillLearn;
 import app.l2nx.highfive.mechanics.variables.PlayerVariables;
 import app.l2nx.highfive.network.GameClient;
@@ -39,6 +38,7 @@ import app.l2nx.highfive.npcservice.NpcService;
 import app.l2nx.highfive.npcservice.NpcServices;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.skill.SkillTreeKind;
 import app.l2nx.highfive.util.FloodProtectors;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
@@ -136,7 +136,7 @@ class RequestAcquireSkillTest {
                     .when(clan)
                     .addNewSkill(skill);
 
-            WorldLoopExtension.runInPass(() -> learn(AcquireSkillType.PLEDGE));
+            WorldLoopExtension.runInPass(() -> learn(SkillTreeKind.PLEDGE));
 
             assertThat(actual).containsExactly("items taken, moving true", "skill learned, moving true");
         }
@@ -149,7 +149,7 @@ class RequestAcquireSkillTest {
             when(clan.getCastleId()).thenReturn(1);
             when(clan.isLearnableSubPledgeSkill(eq(skill), anyInt())).thenReturn(true);
 
-            WorldLoopExtension.runInPass(() -> learn(AcquireSkillType.SUBPLEDGE));
+            WorldLoopExtension.runInPass(() -> learn(SkillTreeKind.SUBPLEDGE));
 
             verify(clan).addNewSkill(eq(skill), anyInt());
         }
@@ -158,7 +158,7 @@ class RequestAcquireSkillTest {
         void run_shouldTeachNothing_whenNoTrainerOffersTheSkill() {
             when(trees.findOffered(any(), eq(SKILL_ID), eq(1), eq(leader))).thenReturn(null);
 
-            WorldLoopExtension.runInPass(() -> learn(AcquireSkillType.PLEDGE));
+            WorldLoopExtension.runInPass(() -> learn(SkillTreeKind.PLEDGE));
 
             verify(clan, never()).addNewSkill(any());
         }
@@ -167,7 +167,7 @@ class RequestAcquireSkillTest {
         void run_shouldTeachNothing_whenThePlayerDoesNotLeadTheClan() {
             when(leader.isClanLeader()).thenReturn(false);
 
-            WorldLoopExtension.runInPass(() -> learn(AcquireSkillType.PLEDGE));
+            WorldLoopExtension.runInPass(() -> learn(SkillTreeKind.PLEDGE));
 
             verify(clan, never()).addNewSkill(any());
         }
@@ -180,7 +180,7 @@ class RequestAcquireSkillTest {
             services.when(() -> NpcServices.admits(leader, NpcService.CLAN_SKILLS))
                     .thenReturn(false);
 
-            WorldLoopExtension.runInPass(() -> learn(AcquireSkillType.PLEDGE));
+            WorldLoopExtension.runInPass(() -> learn(SkillTreeKind.PLEDGE));
 
             verify(clan, never()).addNewSkill(any());
         }
@@ -219,7 +219,7 @@ class RequestAcquireSkillTest {
                     () -> new PlayerVariables(UUID.randomUUID(), Map.of(BOOK_VARIABLE, bookId.toString())));
             when(leader.getVariables()).thenReturn(variables);
 
-            WorldLoopExtension.runInPass(() -> learn(AcquireSkillType.SUBCLASS));
+            WorldLoopExtension.runInPass(() -> learn(SkillTreeKind.SUBCLASS));
 
             verify(leader).addSkill(skill, true);
             assertThat(WorldLoopExtension.callInPass(() -> variables.getString(BOOK_VARIABLE)))
@@ -233,7 +233,7 @@ class RequestAcquireSkillTest {
         bridges.add(bridge);
     }
 
-    private void learn(AcquireSkillType type) {
+    private void learn(SkillTreeKind type) {
         final ByteBuf frame = Unpooled.buffer()
                 .writeIntLE(SKILL_ID)
                 .writeIntLE(1)

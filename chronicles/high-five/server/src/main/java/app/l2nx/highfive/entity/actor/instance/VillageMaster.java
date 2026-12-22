@@ -51,7 +51,6 @@ import app.l2nx.highfive.mechanics.olympiad.OlympiadManager;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.Fort;
-import app.l2nx.highfive.mechanics.skill.enums.AcquireSkillType;
 import app.l2nx.highfive.mechanics.skill.holders.SkillLearn;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.ServerText;
@@ -63,6 +62,7 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
 import app.l2nx.highfive.npcservice.NpcService;
 import app.l2nx.highfive.npcservice.NpcServices;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.skill.SkillTreeKind;
 import app.l2nx.highfive.util.Names;
 import java.util.Collection;
 import java.util.EnumMap;
@@ -1061,8 +1061,8 @@ public class VillageMaster extends Folk {
         }
 
         final Clan clan = player.getClan();
-        final Collection<SkillLearn> skills = SkillTreeData.getInstance().getOffered(AcquireSkillType.PLEDGE, player);
-        final AcquireSkillList asl = new AcquireSkillList(AcquireSkillType.PLEDGE);
+        final Collection<SkillLearn> skills = SkillTreeData.getInstance().getOffered(SkillTreeKind.PLEDGE, player);
+        final AcquireSkillList asl = new AcquireSkillList(SkillTreeKind.PLEDGE);
         int counts = 0;
         for (SkillLearn s : skills) {
             asl.addSkill(

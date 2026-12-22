@@ -30,12 +30,12 @@ import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.mechanics.skill.enums.AcquireSkillType;
 import app.l2nx.highfive.mechanics.skill.holders.SkillLearn;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.AcquireSkillList;
 import app.l2nx.highfive.npcservice.NpcService;
 import app.l2nx.highfive.npcservice.NpcServices;
+import app.l2nx.highfive.skill.SkillTreeKind;
 import java.util.Collection;
 
 /**
@@ -88,10 +88,9 @@ public class HealerTrainer extends Script {
                     break;
                 }
 
-                final AcquireSkillList asl = new AcquireSkillList(AcquireSkillType.TRANSFER);
+                final AcquireSkillList asl = new AcquireSkillList(SkillTreeKind.TRANSFER);
                 int count = 0;
-                for (SkillLearn skillLearn :
-                        SkillTreeData.getInstance().getOffered(AcquireSkillType.TRANSFER, player)) {
+                for (SkillLearn skillLearn : SkillTreeData.getInstance().getOffered(SkillTreeKind.TRANSFER, player)) {
                     if (SkillData.getInstance().getSkill(skillLearn.getSkillId(), skillLearn.getSkillLevel()) != null) {
                         count++;
                         asl.addSkill(

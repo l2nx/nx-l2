@@ -32,10 +32,10 @@ import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.mechanics.skill.CommonSkill;
 import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.mechanics.skill.enums.AcquireSkillType;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.mechanics.skill.holders.SkillLearn;
 import app.l2nx.highfive.mechanics.skill.holders.SkillLearn.SubClassData;
+import app.l2nx.highfive.skill.SkillTreeKind;
 import app.l2nx.highfive.util.StatSet;
 import java.io.File;
 import java.util.ArrayList;
@@ -861,7 +861,7 @@ public class SkillTreeData implements IXmlReader {
      * What a trainer of these skills shows the player now. Both the window and the packet that learns go by this list: a
      * skill that is only taught by a scroll, belongs to a castle or needs a higher clan is in the tree, but not here.
      */
-    public Collection<SkillLearn> getOffered(AcquireSkillType skillType, Player player) {
+    public Collection<SkillLearn> getOffered(SkillTreeKind skillType, Player player) {
         final Clan clan = player.getClan();
         return switch (skillType) {
             case CLASS -> getAvailableSkills(player, player.getLearningClass(), false, false);
@@ -876,7 +876,7 @@ public class SkillTreeData implements IXmlReader {
     }
 
     /** @return {@code null} when a trainer of these skills does not offer this one now */
-    public SkillLearn findOffered(AcquireSkillType skillType, int id, int lvl, Player player) {
+    public SkillLearn findOffered(SkillTreeKind skillType, int id, int lvl, Player player) {
         return getOffered(skillType, player).stream()
                 .filter(offered -> (offered.getSkillId() == id) && (offered.getSkillLevel() == lvl))
                 .findFirst()
@@ -891,7 +891,7 @@ public class SkillTreeData implements IXmlReader {
      * @param player the player learning the skill
      * @return the skill learn for the specified parameters
      */
-    public SkillLearn getSkillLearn(AcquireSkillType skillType, int id, int lvl, Player player) {
+    public SkillLearn getSkillLearn(SkillTreeKind skillType, int id, int lvl, Player player) {
         SkillLearn sl = null;
         switch (skillType) {
             case CLASS: {

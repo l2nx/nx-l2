@@ -22,8 +22,8 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.mechanics.skill.enums.AcquireSkillType;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.skill.SkillTreeKind;
 import app.l2nx.network.codec.PacketWriter;
 import java.util.ArrayList;
 import java.util.List;
@@ -33,7 +33,7 @@ import java.util.List;
  */
 public class AcquireSkillList extends ServerPacket {
     private final List<Skill> skills;
-    private final AcquireSkillType skillType;
+    private final SkillTreeKind skillType;
 
     /**
      * Private class containing learning skill information.
@@ -54,7 +54,7 @@ public class AcquireSkillList extends ServerPacket {
         }
     }
 
-    public AcquireSkillList(AcquireSkillType type) {
+    public AcquireSkillList(SkillTreeKind type) {
         skillType = type;
         skills = new ArrayList<>();
     }
@@ -78,7 +78,7 @@ public class AcquireSkillList extends ServerPacket {
             buffer.writeInt(temp.maxLevel);
             buffer.writeInt(temp.spCost);
             buffer.writeInt(temp.requirements);
-            if (skillType == AcquireSkillType.SUBPLEDGE) {
+            if (skillType == SkillTreeKind.SUBPLEDGE) {
                 buffer.writeInt(0); // TODO: ?
             }
         }
