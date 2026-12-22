@@ -40,9 +40,9 @@ import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.handler.CommunityBoardHandler;
 import app.l2nx.highfive.handler.IParseBoardHandler;
 import app.l2nx.highfive.message.Radar;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ShowMiniMap;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.scripts.ScriptText;
+import app.l2nx.highfive.sevensigns.WorldMap;
 import app.l2nx.highfive.util.HtmlUtil;
 import java.text.DecimalFormat;
 import java.util.ArrayList;
@@ -303,7 +303,7 @@ public class DropSearchBoard implements IParseBoardHandler {
                 if (spawn == null) {
                     player.tell(ScriptText.DROP_SPAWN_NOT_FOUND);
                 } else {
-                    player.sendPacket(new ShowMiniMap(-1));
+                    WorldMap.openLast(player);
                     WorldPartition.loop()
                             .schedule(
                                     () -> {

@@ -7,23 +7,30 @@ package app.l2nx.highfive.network.protocol.p557.mapper;
 import static app.l2nx.highfive.network.protocol.ViewMapping.perViewer;
 import static app.l2nx.highfive.network.protocol.ViewMapping.shared;
 
+import app.l2nx.highfive.message.Surroundings;
 import app.l2nx.highfive.message.view.CameraMoved;
 import app.l2nx.highfive.message.view.EarthquakeFelt;
 import app.l2nx.highfive.message.view.GaugeShown;
 import app.l2nx.highfive.message.view.GestureShown;
+import app.l2nx.highfive.message.view.MapShown;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MusicPlayed;
 import app.l2nx.highfive.message.view.RadarChanged;
 import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.message.view.SoundPlayed;
 import app.l2nx.highfive.message.view.SoundPlayedAt;
+import app.l2nx.highfive.message.view.SurroundingsShown;
+import app.l2nx.highfive.message.view.TownMapShown;
 import app.l2nx.highfive.message.view.VoicePlayed;
 import app.l2nx.highfive.network.protocol.GaugeColors;
 import app.l2nx.highfive.network.protocol.ViewMapping;
 import app.l2nx.protocol.game.p557.wire.SEarthquake;
+import app.l2nx.protocol.game.p557.wire.SExSetCompassZoneCode;
 import app.l2nx.protocol.game.p557.wire.SPlaySound;
 import app.l2nx.protocol.game.p557.wire.SRadarControl;
 import app.l2nx.protocol.game.p557.wire.SSetupGauge;
+import app.l2nx.protocol.game.p557.wire.SShowMinimap;
+import app.l2nx.protocol.game.p557.wire.SShowTownmap;
 import app.l2nx.protocol.game.p557.wire.SSocialAction;
 import app.l2nx.protocol.game.p557.wire.SSpecialCamera;
 import java.util.List;
@@ -74,8 +81,22 @@ final class MessageMappers implements P557Table {
                         .sharedByLanguageWhen(event -> P557Messages.isOwnText(event.key())),
                 perViewer(ServerTextShown.class, messages::map).sharedByLanguage(),
                 shared(GestureShown.class, event -> new SSocialAction(event.handle(), event.gesture())),
+                shared(
+                        MapShown.class,
+                        event -> SShowMinimap.builder()
+                                .mapId(event.map())
+                                .sevenSignsPeriod(event.sevenSignsPeriod())
+                                .build()),
                 shared(MusicPlayed.class, event -> SPlaySound.of(SPlaySound.MUSIC, event.file())),
                 shared(RadarChanged.class, MessageMappers::radar),
+                shared(SurroundingsShown.class, event -> compass(event.surroundings())),
+                shared(
+                        TownMapShown.class,
+                        event -> SShowTownmap.builder()
+                                .texture(event.texture())
+                                .x(event.x())
+                                .y(event.y())
+                                .build()),
                 shared(SoundPlayed.class, event -> SPlaySound.of(SPlaySound.EFFECT, event.file())),
                 shared(
                         SoundPlayedAt.class,
@@ -96,6 +117,18 @@ final class MessageMappers implements P557Table {
                                 .y(event.y())
                                 .z(event.z())
                                 .build()));
+    }
+
+    private static SExSetCompassZoneCode compass(Surroundings surroundings) {
+        return new SExSetCompassZoneCode(
+                switch (surroundings) {
+                    case ALTERED -> 0x08;
+                    case SIEGE -> 0x0B;
+                    case PEACE -> 0x0C;
+                    case SEVEN_SIGNS -> 0x0D;
+                    case PVP -> 0x0E;
+                    case GENERAL -> 0x0F;
+                });
     }
 
     private static SRadarControl radar(RadarChanged event) {

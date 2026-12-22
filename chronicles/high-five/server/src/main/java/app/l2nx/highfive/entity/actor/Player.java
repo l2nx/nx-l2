@@ -264,7 +264,6 @@ import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExGetOnAirShip;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExOlympiadMode;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExSetCompassZoneCode;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExStartScenePlayer;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.GetOnVehicle;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.LeaveWorld;
@@ -334,6 +333,7 @@ import app.l2nx.highfive.util.LocationUtil;
 import app.l2nx.highfive.vitality.Nevit;
 import app.l2nx.highfive.vitality.Vitality;
 import app.l2nx.highfive.world.combat.Hostility;
+import app.l2nx.highfive.world.zone.Compass;
 import io.github.bucket4j.Bucket;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMaps;
@@ -440,8 +440,6 @@ public class Player extends Playable {
     private int siegeSide = 0;
 
     private int curWeightPenalty = 0;
-
-    private int lastCompassZone;
 
     private boolean in7sDungeon = false;
 
@@ -1623,60 +1621,7 @@ public class Player extends Playable {
             checkWaterState();
         }
 
-        if (isInsideZone(ZoneId.ALTERED)) {
-            if (lastCompassZone == ExSetCompassZoneCode.ALTEREDZONE) {
-                return;
-            }
-
-            lastCompassZone = ExSetCompassZoneCode.ALTEREDZONE;
-            sendPacket(new ExSetCompassZoneCode(ExSetCompassZoneCode.ALTEREDZONE));
-        } else if (isInsideZone(ZoneId.SIEGE)) {
-            if (lastCompassZone == ExSetCompassZoneCode.SIEGEWARZONE2) {
-                return;
-            }
-
-            lastCompassZone = ExSetCompassZoneCode.SIEGEWARZONE2;
-            sendPacket(new ExSetCompassZoneCode(ExSetCompassZoneCode.SIEGEWARZONE2));
-        } else if (isInsideZone(ZoneId.PVP)) {
-            if (lastCompassZone == ExSetCompassZoneCode.PVPZONE) {
-                return;
-            }
-
-            lastCompassZone = ExSetCompassZoneCode.PVPZONE;
-            sendPacket(new ExSetCompassZoneCode(ExSetCompassZoneCode.PVPZONE));
-        } else if (in7sDungeon) {
-            if (lastCompassZone == ExSetCompassZoneCode.SEVENSIGNSZONE) {
-                return;
-            }
-
-            lastCompassZone = ExSetCompassZoneCode.SEVENSIGNSZONE;
-            sendPacket(new ExSetCompassZoneCode(ExSetCompassZoneCode.SEVENSIGNSZONE));
-        } else if (isInsideZone(ZoneId.PEACE)) {
-            if (lastCompassZone == ExSetCompassZoneCode.PEACEZONE) {
-                return;
-            }
-
-            lastCompassZone = ExSetCompassZoneCode.PEACEZONE;
-            sendPacket(new ExSetCompassZoneCode(ExSetCompassZoneCode.PEACEZONE));
-        } else if (isInsideZone(ZoneId.NO_PVP)) {
-            if (lastCompassZone == ExSetCompassZoneCode.PEACEZONE) {
-                return;
-            }
-
-            lastCompassZone = ExSetCompassZoneCode.PEACEZONE;
-            sendPacket(new ExSetCompassZoneCode(ExSetCompassZoneCode.PEACEZONE));
-        } else {
-            if (lastCompassZone == ExSetCompassZoneCode.GENERALZONE) {
-                return;
-            }
-
-            if (lastCompassZone == ExSetCompassZoneCode.SIEGEWARZONE2) {
-                updatePvPStatus();
-            }
-
-            lastCompassZone = ExSetCompassZoneCode.GENERALZONE;
-            sendPacket(new ExSetCompassZoneCode(ExSetCompassZoneCode.GENERALZONE));
-        }
+        Compass.read(this);
     }
 
     public void setPkKills(int pkKills) {

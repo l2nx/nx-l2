@@ -38,6 +38,8 @@ import app.l2nx.highfive.combat.RestartPoint;
 import app.l2nx.highfive.combat.command.AttackTarget;
 import app.l2nx.highfive.combat.command.ReturnToRestartPoint;
 import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.cursedweapon.command.ListCursedWeapons;
+import app.l2nx.highfive.cursedweapon.command.LocateCursedWeapons;
 import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
 import app.l2nx.highfive.entity.item.enums.BodyPart;
 import app.l2nx.highfive.exchange.command.AnswerExchange;
@@ -65,6 +67,12 @@ import app.l2nx.highfive.network.protocol.mail.MailNumbers;
 import app.l2nx.highfive.network.protocol.p557.mapper.P557Mappers;
 import app.l2nx.highfive.quest.command.AbandonQuest;
 import app.l2nx.highfive.quest.command.ShowQuestLog;
+import app.l2nx.highfive.residence.command.ShowCastles;
+import app.l2nx.highfive.residence.command.ShowClanHalls;
+import app.l2nx.highfive.residence.command.ShowFortressMap;
+import app.l2nx.highfive.residence.command.ShowFortresses;
+import app.l2nx.highfive.residence.command.ShowSeeds;
+import app.l2nx.highfive.sevensigns.command.OpenMap;
 import app.l2nx.highfive.shop.command.BuyFromShop;
 import app.l2nx.highfive.shop.command.ExchangeByList;
 import app.l2nx.highfive.shop.command.SellToShop;
@@ -134,6 +142,7 @@ import app.l2nx.protocol.game.p557.wire.CExRequestPostItemList;
 import app.l2nx.protocol.game.p557.wire.CExRequestReceivedPostList;
 import app.l2nx.protocol.game.p557.wire.CExRequestSentPost;
 import app.l2nx.protocol.game.p557.wire.CExSaveUiSetting;
+import app.l2nx.protocol.game.p557.wire.CExShowFortressMapInfo;
 import app.l2nx.protocol.game.p557.wire.CItemList;
 import app.l2nx.protocol.game.p557.wire.CLinkHtml;
 import app.l2nx.protocol.game.p557.wire.CMagicSkillUse;
@@ -276,6 +285,14 @@ class P557AdapterTest {
                 command(
                         new UseSkill(370, new CastPoint(1, -2, 3), false, true),
                         new CExMagicSkillUseGround(1, -2, 3, 370, false, true)::write),
+                command(OpenMap.INSTANCE, out -> out.writeByte(0x6C)),
+                command(ListCursedWeapons.INSTANCE, out -> out.writeByte(0xD0).writeShortLE(0x2A)),
+                command(LocateCursedWeapons.INSTANCE, out -> out.writeByte(0xD0).writeShortLE(0x2B)),
+                command(ShowCastles.INSTANCE, out -> out.writeByte(0xD0).writeShortLE(0x39)),
+                command(ShowFortresses.INSTANCE, out -> out.writeByte(0xD0).writeShortLE(0x3A)),
+                command(ShowClanHalls.INSTANCE, out -> out.writeByte(0xD0).writeShortLE(0x3B)),
+                command(ShowSeeds.INSTANCE, out -> out.writeByte(0xD0).writeShortLE(0x60)),
+                command(new ShowFortressMap(101), new CExShowFortressMapInfo(101)::write),
                 command(new AbandonQuest(255), new CDestroyQuest(255)::write),
                 command(
                         new BuyFromShop(9, List.of(new BuyFromShop.Line(57, 3))),

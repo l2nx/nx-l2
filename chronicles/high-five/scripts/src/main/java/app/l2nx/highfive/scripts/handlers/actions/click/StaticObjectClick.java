@@ -66,7 +66,7 @@ public class StaticObjectClick implements IActionClickHandler {
 
                     player.showHtml(html);
                 } else if (staticObject.getType() == 0) {
-                    player.sendPacket(staticObject.getMap());
+                    player.tell(staticObject.getMap());
                 }
             }
         }

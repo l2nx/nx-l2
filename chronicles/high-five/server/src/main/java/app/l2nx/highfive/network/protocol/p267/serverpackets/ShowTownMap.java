@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: MIT
+ */
+/*
  * SPDX-License-Identifier: MIT
  *
  * Copyright (c) 2013 L2jMobius
@@ -22,25 +26,20 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
+import app.l2nx.highfive.message.view.TownMapShown;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.network.codec.PacketWriter;
+import lombok.RequiredArgsConstructor;
 
+@RequiredArgsConstructor
 public class ShowTownMap extends ServerPacket {
-    private final String texture;
-    private final int x;
-    private final int y;
-
-    public ShowTownMap(String texture, int x, int y) {
-        this.texture = texture;
-        this.x = x;
-        this.y = y;
-    }
+    private final TownMapShown shown;
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.SHOW_TOWN_MAP.writeId(this, buffer);
-        buffer.writeString(texture);
-        buffer.writeInt(x);
-        buffer.writeInt(y);
+        buffer.writeString(shown.texture());
+        buffer.writeInt(shown.x());
+        buffer.writeInt(shown.y());
     }
 }

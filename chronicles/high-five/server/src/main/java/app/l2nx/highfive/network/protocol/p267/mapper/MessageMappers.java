@@ -13,19 +13,25 @@ import app.l2nx.highfive.message.view.CameraMoved;
 import app.l2nx.highfive.message.view.EarthquakeFelt;
 import app.l2nx.highfive.message.view.GaugeShown;
 import app.l2nx.highfive.message.view.GestureShown;
+import app.l2nx.highfive.message.view.MapShown;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MusicPlayed;
 import app.l2nx.highfive.message.view.RadarChanged;
 import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.message.view.SoundPlayed;
 import app.l2nx.highfive.message.view.SoundPlayedAt;
+import app.l2nx.highfive.message.view.SurroundingsShown;
+import app.l2nx.highfive.message.view.TownMapShown;
 import app.l2nx.highfive.message.view.VoicePlayed;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.protocol.ViewMapping;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.Earthquake;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.ExSetCompassZoneCode;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PlaySound;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.RadarControl;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SetupGauge;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.ShowMiniMap;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.ShowTownMap;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SocialAction;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SpecialCamera;
 import app.l2nx.highfive.network.protocol.text.ServerTexts;
@@ -65,8 +71,11 @@ final class MessageMappers implements P267Table {
                                 event.intensity(),
                                 Math.toIntExact(event.duration().toSeconds()))),
                 shared(GestureShown.class, event -> new SocialAction(event.handle(), event.gesture())),
+                shared(MapShown.class, ShowMiniMap::new),
                 shared(MusicPlayed.class, event -> new PlaySound(MUSIC, event.file(), 0, 0, 0, 0, 0)),
                 shared(RadarChanged.class, MessageMappers::radar),
+                shared(SurroundingsShown.class, event -> new ExSetCompassZoneCode(event.surroundings())),
+                shared(TownMapShown.class, ShowTownMap::new),
                 shared(SoundPlayed.class, event -> new PlaySound(event.file())),
                 shared(
                         SoundPlayedAt.class,

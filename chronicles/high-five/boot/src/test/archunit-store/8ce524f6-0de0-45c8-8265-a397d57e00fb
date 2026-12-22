@@ -23,7 +23,6 @@ app.l2nx.highfive.entity.actor.Npc references app.l2nx.highfive.network.protocol
 app.l2nx.highfive.entity.actor.Npc references app.l2nx.highfive.network.protocol.p267.serverpackets.RecipeShopMsg
 app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.protocol.p267.serverpackets.ExGetOnAirShip
 app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.protocol.p267.serverpackets.ExOlympiadMode
-app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.protocol.p267.serverpackets.ExSetCompassZoneCode
 app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.protocol.p267.serverpackets.ExStartScenePlayer
 app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.protocol.p267.serverpackets.GetOnVehicle
 app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.protocol.p267.serverpackets.LeaveWorld
@@ -80,7 +79,6 @@ app.l2nx.highfive.entity.actor.instance.KrateisMatchManager references app.l2nx.
 app.l2nx.highfive.entity.actor.instance.Pet references app.l2nx.highfive.network.protocol.p267.serverpackets.ExChangeNpcState
 app.l2nx.highfive.entity.actor.instance.Pet references app.l2nx.highfive.network.protocol.p267.serverpackets.PetInventoryUpdate
 app.l2nx.highfive.entity.actor.instance.Servitor references app.l2nx.highfive.network.protocol.p267.serverpackets.SetSummonRemainTime
-app.l2nx.highfive.entity.actor.instance.StaticObject references app.l2nx.highfive.network.protocol.p267.serverpackets.ShowTownMap
 app.l2nx.highfive.entity.actor.stat.PetStat references app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate
 app.l2nx.highfive.entity.actor.stat.PlayerStat references app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowMemberListUpdate
 app.l2nx.highfive.entity.actor.stat.PlayerStat references app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate
@@ -186,7 +184,6 @@ app.l2nx.highfive.scripts.custom.events.TeamVsTeam.TvT references app.l2nx.highf
 app.l2nx.highfive.scripts.custom.events.TeamVsTeam.TvT references app.l2nx.highfive.network.protocol.p267.serverpackets.ExSendUIEvent
 app.l2nx.highfive.scripts.handlers.actions.click.PetClick references app.l2nx.highfive.network.protocol.p267.serverpackets.PetStatusShow
 app.l2nx.highfive.scripts.handlers.actions.click.SummonClick references app.l2nx.highfive.network.protocol.p267.serverpackets.PetStatusShow
-app.l2nx.highfive.scripts.handlers.bypass.communityboard.DropSearchBoard references app.l2nx.highfive.network.protocol.p267.serverpackets.ShowMiniMap
 app.l2nx.highfive.scripts.handlers.bypass.communityboard.HomeBoard references app.l2nx.highfive.network.protocol.p267.serverpackets.ShowBoard
 app.l2nx.highfive.scripts.handlers.bypass.npc.Augment references app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowVariationCancelWindow
 app.l2nx.highfive.scripts.handlers.bypass.npc.Augment references app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowVariationMakeWindow
@@ -221,7 +218,6 @@ app.l2nx.highfive.scripts.handlers.chat.commands.user.ChannelInfo references app
 app.l2nx.highfive.scripts.handlers.items.Calculator references app.l2nx.highfive.network.protocol.p267.serverpackets.ShowCalculator
 app.l2nx.highfive.scripts.handlers.items.EnchantAttribute references app.l2nx.highfive.network.protocol.p267.serverpackets.ExChooseInventoryAttributeItem
 app.l2nx.highfive.scripts.handlers.items.EnchantScrolls references app.l2nx.highfive.network.protocol.p267.serverpackets.ChooseInventoryItem
-app.l2nx.highfive.scripts.handlers.items.Maps references app.l2nx.highfive.network.protocol.p267.serverpackets.ShowMiniMap
 app.l2nx.highfive.scripts.handlers.items.NicknameColor references app.l2nx.highfive.network.protocol.p267.serverpackets.ExRequestChangeNicknameColor
 app.l2nx.highfive.scripts.handlers.items.RollingDice references app.l2nx.highfive.network.protocol.p267.serverpackets.Dice
 app.l2nx.highfive.scripts.handlers.items.SevenSignsRecord references app.l2nx.highfive.network.protocol.p267.serverpackets.SSQStatus

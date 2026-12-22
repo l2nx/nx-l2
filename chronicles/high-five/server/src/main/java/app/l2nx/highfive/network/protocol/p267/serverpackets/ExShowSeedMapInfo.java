@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: MIT
+ */
+/*
  * SPDX-License-Identifier: MIT
  *
  * Copyright (c) 2013 L2jMobius
@@ -22,42 +26,33 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.entity.Location;
-import app.l2nx.highfive.managers.SeedOfDestructionManager;
-import app.l2nx.highfive.managers.SeedOfInfinityManager;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.residence.view.SeedsShown;
 import app.l2nx.network.codec.PacketWriter;
+import lombok.RequiredArgsConstructor;
 
+@RequiredArgsConstructor
 public class ExShowSeedMapInfo extends ServerPacket {
-    public static final ExShowSeedMapInfo STATIC_PACKET = new ExShowSeedMapInfo();
+    /** System messages that name the stage. */
+    private static final int FIRST_MESSAGE_OF_DESTRUCTION = 2_770;
 
-    private static final Location[] ENTRANCES = {
-        new Location(-246857, 251960, 4331, 1), new Location(-213770, 210760, 4400, 2),
-    };
+    private static final int FIRST_MESSAGE_OF_INFINITY = 2_765;
 
-    private ExShowSeedMapInfo() {}
+    private final SeedsShown shown;
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.EX_SHOW_SEED_MAP_INFO.writeId(this, buffer);
-        buffer.writeInt(ENTRANCES.length);
-        for (Location loc : ENTRANCES) {
-            buffer.writeInt(loc.getX());
-            buffer.writeInt(loc.getY());
-            buffer.writeInt(loc.getZ());
-            switch (loc.getHeading()) {
-                case 1: // Seed of Destruction
-                {
-                    buffer.writeInt(
-                            2770 + SeedOfDestructionManager.getInstance().getSoDState());
-                    break;
-                }
-                case 2: // Seed of Immortality
-                {
-                    buffer.writeInt(SeedOfInfinityManager.getCurrentStage() + 2765);
-                    break;
-                }
-            }
+        buffer.writeInt(shown.entrances().size());
+        for (SeedsShown.Entrance entrance : shown.entrances()) {
+            buffer.writeInt(entrance.x());
+            buffer.writeInt(entrance.y());
+            buffer.writeInt(entrance.z());
+            buffer.writeInt(
+                    switch (entrance.seed()) {
+                        case DESTRUCTION -> FIRST_MESSAGE_OF_DESTRUCTION + entrance.stage();
+                        case INFINITY -> FIRST_MESSAGE_OF_INFINITY + entrance.stage();
+                    });
         }
     }
 }

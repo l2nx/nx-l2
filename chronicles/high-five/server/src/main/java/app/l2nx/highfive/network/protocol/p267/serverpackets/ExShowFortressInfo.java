@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -19,34 +23,24 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.entity.clan.Clan;
-import app.l2nx.highfive.managers.FortManager;
-import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.residence.view.FortressesShown;
 import app.l2nx.network.codec.PacketWriter;
-import java.util.List;
+import lombok.RequiredArgsConstructor;
 
-/**
- * @author KenM
- */
+@RequiredArgsConstructor
 public class ExShowFortressInfo extends ServerPacket {
-    public static final ExShowFortressInfo STATIC_PACKET = new ExShowFortressInfo();
-
-    private ExShowFortressInfo() {}
+    private final FortressesShown shown;
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.EX_SHOW_FORTRESS_INFO.writeId(this, buffer);
-        final List<Fort> forts = FortManager.getInstance().getForts();
-        buffer.writeInt(forts.size());
-        for (Fort fort : forts) {
-            final Clan clan = fort.getOwnerClan();
-            buffer.writeInt(fort.getResidenceId());
-            buffer.writeString(clan != null ? clan.getName() : "");
-            buffer.writeInt(fort.getSiege().isInProgress());
-
-            // Time of possession
-            buffer.writeInt(fort.getOwnedTime());
+        buffer.writeInt(shown.fortresses().size());
+        for (FortressesShown.Row fortress : shown.fortresses()) {
+            buffer.writeInt(fortress.fortressId());
+            buffer.writeString(fortress.owner());
+            buffer.writeInt(fortress.underSiege());
+            buffer.writeInt((int) fortress.owned().toSeconds());
         }
     }
 }
