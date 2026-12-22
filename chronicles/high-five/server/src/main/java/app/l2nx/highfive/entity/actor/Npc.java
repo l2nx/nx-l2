@@ -134,6 +134,7 @@ import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.random.RandomGenerator;
 import lombok.extern.slf4j.Slf4j;
@@ -156,6 +157,7 @@ public class Npc extends Creature {
     private boolean busy = false;
     private String busyMessage;
     private boolean decayed = false;
+    private ScheduledFuture<?> despawn;
     private int castleIndex = -2;
     private int fortIndex = -2;
 
@@ -1163,6 +1165,8 @@ public class Npc extends Creature {
         }
 
         setDecayed(true);
+        // The same object comes back with its spawn, and must not go with the despawn of its former life.
+        cancelDespawn();
 
         super.onDecay();
 
@@ -1304,18 +1308,23 @@ public class Npc extends Creature {
         player.showHtml(noTeachMsg);
     }
 
+    /** Of several despawns the earliest counts. One of an NPC that is gone before is forgotten. */
     public Npc scheduleDespawn(long delay) {
         WorldPartition.assertOwner();
-        WorldPartition.loop()
-                .schedule(
-                        () -> {
-                            if (!decayed) {
-                                deleteMe();
-                            }
-                        },
-                        delay,
-                        TimeUnit.MILLISECONDS);
+        if (decayed || ((despawn != null) && (despawn.getDelay(TimeUnit.MILLISECONDS) <= delay))) {
+            return this;
+        }
+
+        cancelDespawn();
+        despawn = WorldPartition.loop().schedule(this::deleteMe, delay, TimeUnit.MILLISECONDS);
         return this;
+    }
+
+    private void cancelDespawn() {
+        if (despawn != null) {
+            despawn.cancel(false);
+            despawn = null;
+        }
     }
 
     @Override
