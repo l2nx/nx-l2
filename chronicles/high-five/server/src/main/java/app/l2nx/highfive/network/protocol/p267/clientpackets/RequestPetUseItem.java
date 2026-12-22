@@ -116,7 +116,7 @@ public class RequestPetUseItem extends ClientPacket {
                 if (handler.onItemUse(pet, item, false)) {
                     final int reuseDelay = item.getReuseDelay();
                     if (reuseDelay > 0) {
-                        player.addTimeStampItem(item, reuseDelay);
+                        pet.addTimeStampItem(item, reuseDelay);
                     }
 
                     pet.updateAndBroadcastStatus();

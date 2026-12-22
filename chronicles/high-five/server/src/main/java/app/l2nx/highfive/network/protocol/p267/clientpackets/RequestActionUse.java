@@ -1207,15 +1207,15 @@ public class RequestActionUse extends ClientPacket {
         return false;
     }
 
+    private boolean mayShow() {
+        return getClient().getFloodProtectors().admits(PacketLimit.GESTURE);
+    }
+
     /**
      * Try to broadcast SocialAction
      * @param player the Player
      * @param id the social action Id to broadcast
      */
-    private boolean mayShow() {
-        return getClient().getFloodProtectors().admits(PacketLimit.GESTURE);
-    }
-
     private void tryBroadcastSocial(Player player, int id) {
         if (Angling.isFishing(player)) {
             player.sendPacket(SystemMessageId.YOU_CANNOT_DO_THAT_WHILE_FISHING_3);
@@ -1424,6 +1424,12 @@ public class RequestActionUse extends ClientPacket {
 
         if (player.isAllSkillsDisabled() || partner.isAllSkillsDisabled()) {
             player.sendPacket(SystemMessageId.THE_COUPLE_ACTION_WAS_CANCELLED);
+            return;
+        }
+
+        // The question opens a window on the other side.
+        if (!getClient().getFloodProtectors().admits(PacketLimit.QUESTION)) {
+            player.sendMessage("You are doing that too fast.");
             return;
         }
 

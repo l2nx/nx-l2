@@ -72,7 +72,7 @@ public class RequestCrystallizeItem extends ClientPacket {
             return;
         }
 
-        if (player.isInStoreMode() || player.isInCrystallize()) {
+        if (player.isInStoreMode()) {
             player.sendPacket(
                     SystemMessageId
                             .WHILE_OPERATING_A_PRIVATE_STORE_OR_WORKSHOP_YOU_CANNOT_DISCARD_DESTROY_OR_TRADE_AN_ITEM);
@@ -168,8 +168,6 @@ public class RequestCrystallizeItem extends ClientPacket {
             return;
         }
 
-        player.setInCrystallize(true);
-
         // unequip if needed
         SystemMessage sm;
         if (itemToRemove.isEquipped()) {
@@ -220,7 +218,5 @@ public class RequestCrystallizeItem extends ClientPacket {
         player.broadcastUserInfo();
 
         World.removeObject(removedItem);
-
-        player.setInCrystallize(false);
     }
 }

@@ -146,7 +146,7 @@ public class RequestExEnchantSkill extends ClientPacket {
 
             // ok. Destroy ONE copy of the book
             final int rate = esd.getRate(player);
-            if (ClockBridge.random().nextInt(100) <= rate) {
+            if (ClockBridge.random().nextInt(100) < rate) {
                 if (GeneralConfig.LOG_SKILL_ENCHANTS) {
                     final StringBuilder sb = new StringBuilder();
                     ENCHANT_SKILLS_LOG.info(sb.append("Success, Character:")

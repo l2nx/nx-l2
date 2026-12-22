@@ -523,8 +523,6 @@ public class Player extends Playable {
 
     private int teleMode = 0;
 
-    private boolean inCrystallize;
-
     private boolean crafting;
 
     private long offlineStartTime = 0;
@@ -1088,16 +1086,6 @@ public class Player extends Playable {
     public void setTeleMode(int teleMode) {
         WorldPartition.assertOwner();
         this.teleMode = teleMode;
-    }
-
-    public boolean isInCrystallize() {
-        WorldPartition.assertOwner();
-        return inCrystallize;
-    }
-
-    public void setInCrystallize(boolean inCrystallize) {
-        WorldPartition.assertOwner();
-        this.inCrystallize = inCrystallize;
     }
 
     public boolean isCrafting() {

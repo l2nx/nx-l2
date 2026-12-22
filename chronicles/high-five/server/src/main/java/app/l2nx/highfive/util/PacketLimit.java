@@ -19,6 +19,8 @@ public enum PacketLimit {
     /** A step on the deck of a boat or an airship. */
     DECK(20, 10, 1),
     TITLE(5, 1, 1),
+    /** Opens a window in front of another player. */
+    QUESTION(3, 1, 3),
     /** A line of the general, shout and trade chat. */
     CHAT(5, 2, 1),
     /** A war, a rank, a subunit, an expelled member: the whole clan gets its member list again. */

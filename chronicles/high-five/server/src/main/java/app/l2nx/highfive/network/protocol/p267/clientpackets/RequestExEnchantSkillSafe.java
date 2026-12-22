@@ -133,7 +133,7 @@ public class RequestExEnchantSkillSafe extends ClientPacket {
             }
 
             // ok. Destroy ONE copy of the book
-            if (ClockBridge.random().nextInt(100) <= rate) {
+            if (ClockBridge.random().nextInt(100) < rate) {
                 if (GeneralConfig.LOG_SKILL_ENCHANTS) {
                     ENCHANT_SKILLS_LOG.info(
                             "Safe Success, Character:{} [{}] Account:{} IP:{}, Skill:{}, SPB:{}, Rate:{}",
