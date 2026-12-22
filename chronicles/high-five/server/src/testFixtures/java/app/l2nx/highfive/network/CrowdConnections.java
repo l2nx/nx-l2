@@ -8,12 +8,12 @@ import app.l2nx.highfive.network.protocol.GameProtocolAdapter;
 import app.l2nx.network.channel.outbound.OutboundQueue;
 import app.l2nx.network.config.NetworkProperties;
 import app.l2nx.network.metrics.NetworkMetrics;
-import app.l2nx.network.test.RecordingExecutor;
 import app.l2nx.network.test.TestChannels;
 import app.l2nx.protocol.codec.crypt.GameFrameCipher;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Stream;
 
 /**
@@ -26,7 +26,8 @@ import java.util.stream.Stream;
 public final class CrowdConnections implements AutoCloseable {
     private final GameProtocolAdapter adapter;
     private final int version;
-    private final List<RecordingExecutor> eventLoops;
+    // Of each only its event loop is used.
+    private final List<EmbeddedChannel> eventLoops;
     private final List<EmbeddedChannel> channels = new ArrayList<>();
 
     /** @param eventLoops a server has two for each hardware thread: 8 on a small one, 64 on one with 32 threads */
@@ -34,7 +35,7 @@ public final class CrowdConnections implements AutoCloseable {
         this.adapter = adapter;
         this.version = version;
         this.eventLoops =
-                Stream.generate(RecordingExecutor::new).limit(eventLoops).toList();
+                Stream.generate(TestChannels::embedded).limit(eventLoops).toList();
     }
 
     public GameConnection connect() {
@@ -43,8 +44,9 @@ public final class CrowdConnections implements AutoCloseable {
         final NetworkProperties properties = NetworkProperties.defaults();
         final NetworkMetrics metrics = NetworkMetrics.noop();
         final OutboundQueue outbound = new OutboundQueue(cipher, properties, metrics);
-        // The event loop of the queue is the one a server groups by; that of an embedded channel is always its own.
-        channel.pipeline().addLast(eventLoops.get(channels.size() % eventLoops.size()), outbound);
+        // A server groups by the event loop of the queue; an embedded channel would give it one of its own.
+        final EmbeddedChannel eventLoop = eventLoops.get(channels.size() % eventLoops.size());
+        channel.pipeline().addLast(eventLoop.eventLoop(), outbound);
         channels.add(channel);
         final GameConnection connection = new GameConnection(channel, cipher, outbound, metrics, properties);
         connection.accept(adapter, version);
@@ -57,7 +59,12 @@ public final class CrowdConnections implements AutoCloseable {
      * @return how many connections something was written to since the last time
      */
     public int drain() {
-        eventLoops.forEach(RecordingExecutor::runAll);
+        for (EmbeddedChannel eventLoop : eventLoops) {
+            eventLoop.runPendingTasks();
+            // Writes to a client are paced; by then all that waited has left.
+            eventLoop.advanceTimeBy(1, TimeUnit.SECONDS);
+            eventLoop.runPendingTasks();
+        }
         int reached = 0;
         for (EmbeddedChannel channel : channels) {
             channel.runPendingTasks();
@@ -73,5 +80,6 @@ public final class CrowdConnections implements AutoCloseable {
     public void close() {
         drain();
         channels.forEach(EmbeddedChannel::finishAndReleaseAll);
+        eventLoops.forEach(EmbeddedChannel::finishAndReleaseAll);
     }
 }

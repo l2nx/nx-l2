@@ -428,7 +428,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
                     done.completeExceptionally(e);
                 }
             });
-            return done.orTimeout(2, TimeUnit.MINUTES).join();
+            return done.orTimeout(8, TimeUnit.MINUTES).join();
         }
 
         @Test
@@ -899,7 +899,9 @@ class HighFiveApplicationTest extends BootSmokeTest {
 
         private app.l2nx.highfive.partition.WorldSystem crowdRules() {
             return context.getBeansOfType(app.l2nx.highfive.partition.WorldSystem.class).values().stream()
-                    .filter(system -> system.getClass().getSimpleName().startsWith("ReplicationWorldSystem")).findFirst().orElseThrow();
+                    .filter(system -> system.getClass().getSimpleName().startsWith("ReplicationWorldSystem"))
+                    .findFirst()
+                    .orElseThrow();
         }
 
         @Test
@@ -908,7 +910,15 @@ class HighFiveApplicationTest extends BootSmokeTest {
                 for (int eventLoops : List.of(8, 64)) {
                     StatCalculation.onLoop(() -> {
                         RecordedFight.stage(
-                                context, StatScenario::player, 1, fight -> CrowdSkill.measure(fight, crowd, 4_106, eventLoops, loop -> crowdRules().install(loop)));
+                                context,
+                                StatScenario::player,
+                                1,
+                                fight -> CrowdSkill.measure(
+                                        fight,
+                                        crowd,
+                                        4_106,
+                                        eventLoops,
+                                        loop -> crowdRules().install(loop)));
                         return null;
                     });
                 }

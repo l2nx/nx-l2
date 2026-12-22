@@ -36,4 +36,16 @@ class CrowdConnectionsTest {
             assertThat(crowd.drain()).isZero();
         }
     }
+
+    @Test
+    void drain_shouldReachAConnectionEachTime_whenItIsWrittenToMoreOftenThanAServerWould() {
+        try (CrowdConnections crowd = new CrowdConnections(new StubAdapter("stub", 273), 273, 1)) {
+            final GameConnection connection = crowd.connect();
+            for (int i = 0; i < 20; i++) {
+                connection.outbound().send(TestChannels.frame(1));
+
+                assertThat(crowd.drain()).isEqualTo(1);
+            }
+        }
+    }
 }
