@@ -24,9 +24,12 @@ import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.zone.ZoneId;
+import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.handler.ITargetTypeHandler;
+import app.l2nx.highfive.interfaces.ILocational;
 import app.l2nx.highfive.mechanics.effects.EffectType;
 import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.mechanics.skill.targets.AffectLimit;
 import app.l2nx.highfive.mechanics.skill.targets.TargetType;
 import java.util.ArrayList;
 import java.util.List;
@@ -39,26 +42,17 @@ public class Ground implements ITargetTypeHandler {
     public List<WorldObject> getTargetList(Skill skill, Creature creature, boolean onlyFirst, Creature target) {
         final List<WorldObject> targetList = new ArrayList<>();
         final Player player = creature.asPlayer();
-        final int maxTargets = skill.getAffectLimit();
+        final ILocational point = player.getCurrentSkillWorldPosition();
         final boolean srcInArena = (creature.isInsideZone(ZoneId.PVP) && !creature.isInsideZone(ZoneId.SIEGE));
-        World.forEachVisibleObject(creature, Creature.class, character -> {
-            if ((character != null)
-                    && character.isInsideRadius2D(player.getCurrentSkillWorldPosition(), skill.getAffectRange())) {
-                if (!Skill.checkForAreaOffensiveSkills(creature, character, skill, srcInArena)) {
-                    return;
-                }
-
-                if (character.isDoor()) {
-                    return;
-                }
-
-                targetList.add(character);
-
-                if ((maxTargets > 0) && (targetList.size() >= maxTargets)) {
-                    return;
-                }
+        final List<Creature> candidates = new ArrayList<>();
+        World.forEachVisibleObject(creature, Creature.class, obj -> {
+            if (obj.isInsideRadius2D(point, skill.getAffectRange())
+                    && !obj.isDoor()
+                    && Skill.mayAffectInArea(creature, obj, skill, srcInArena)) {
+                candidates.add(obj);
             }
         });
+        AffectLimit.fill(targetList, candidates, skill.getAffectLimit(), point, obj -> Geo.canSee(creature, obj));
 
         if (targetList.isEmpty() && skill.hasEffectType(EffectType.SUMMON_NPC)) {
             targetList.add(creature);

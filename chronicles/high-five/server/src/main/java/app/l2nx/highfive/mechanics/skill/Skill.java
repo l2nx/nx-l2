@@ -56,7 +56,6 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.EnumSet;
-import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -607,16 +606,7 @@ public class Skill {
         final ITargetTypeHandler handler = TargetHandler.getInstance().getHandler(getTargetType());
         if (handler != null) {
             try {
-                final List<WorldObject> result = handler.getTargetList(this, creature, onlyFirst, target);
-
-                if ((creature != null)
-                        && creature.isMonster()
-                        && !hasNegativeEffect()
-                        && (result instanceof LinkedList)) {
-                    result.removeIf(wo -> wo.isPlayable());
-                }
-
-                return result;
+                return handler.getTargetList(this, creature, onlyFirst, target);
             } catch (Exception e) {
                 log.warn("Exception in Skill.getTargetList(): {}", e.getMessage(), e);
             }
@@ -644,6 +634,11 @@ public class Skill {
 
     public static boolean checkForAreaOffensiveSkills(
             Creature caster, Creature target, Skill skill, boolean sourceInArena) {
+        return mayAffectInArea(caster, target, skill, sourceInArena) && Geo.canSee(caster, target);
+    }
+
+    /** Without the question whether the caster sees the target. */
+    public static boolean mayAffectInArea(Creature caster, Creature target, Skill skill, boolean sourceInArena) {
         if ((target == null) || target.isDead() || (target == caster)) {
             return false;
         }
@@ -725,10 +720,6 @@ public class Skill {
             if ((targetPlayer == null) && target.isAttackable() && caster.isAttackable()) {
                 return false;
             }
-        }
-
-        if (!Geo.canSee(caster, target)) {
-            return false;
         }
 
         return true;

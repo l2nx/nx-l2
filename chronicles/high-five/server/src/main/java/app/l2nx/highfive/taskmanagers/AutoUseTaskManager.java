@@ -347,7 +347,6 @@ public class AutoUseTaskManager {
                     && target.isCreature()
                     && target.asCreature().isAlikeDead()
                     && (skill.getTargetType() != TargetType.SELF)
-                    && (skill.getTargetType() != TargetType.CORPSE)
                     && (skill.getTargetType() != TargetType.PC_BODY)) {
                 return false;
             }

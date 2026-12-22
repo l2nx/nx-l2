@@ -23,8 +23,10 @@ import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.zone.ZoneId;
+import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.handler.ITargetTypeHandler;
 import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.mechanics.skill.targets.AffectLimit;
 import app.l2nx.highfive.mechanics.skill.targets.TargetType;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.util.LocationUtil;
@@ -50,18 +52,15 @@ public class AreaCorpseMob implements ITargetTypeHandler {
         }
 
         final boolean srcInArena = creature.isInsideZone(ZoneId.PVP) && !creature.isInsideZone(ZoneId.SIEGE);
+        final List<Creature> candidates = new ArrayList<>();
         World.forEachVisibleObject(creature, Creature.class, obj -> {
-            if (!(obj.isAttackable() || obj.isPlayable())
-                    || !LocationUtil.checkIfInRange(skill.getAffectRange(), target, obj, true)) {
-                return;
+            if ((obj.isAttackable() || obj.isPlayable())
+                    && LocationUtil.checkIfInRange(skill.getAffectRange(), target, obj, true)
+                    && Skill.mayAffectInArea(creature, obj, skill, srcInArena)) {
+                candidates.add(obj);
             }
-
-            if (!Skill.checkForAreaOffensiveSkills(creature, obj, skill, srcInArena)) {
-                return;
-            }
-
-            targetList.add(obj);
         });
+        AffectLimit.fill(targetList, candidates, skill.getAffectLimit(), target, obj -> Geo.canSee(creature, obj));
 
         return targetList;
     }

@@ -30,6 +30,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.ClanMember;
 import app.l2nx.highfive.handler.ITargetTypeHandler;
 import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.mechanics.skill.targets.AffectLimit;
 import app.l2nx.highfive.mechanics.skill.targets.TargetType;
 import java.util.ArrayList;
 import java.util.List;
@@ -122,16 +123,12 @@ public class Clan implements ITargetTypeHandler {
                 return targetList;
             }
 
-            for (Npc newTarget : World.getVisibleObjectsInRange(creature, Npc.class, skill.getCastRange())) {
-                if (newTarget.isNpc() && npc.isInMyClan(newTarget)) {
-                    final int maxTargets = skill.getAffectLimit();
-                    if ((maxTargets > 0) && (targetList.size() >= maxTargets)) {
-                        break;
-                    }
-
-                    targetList.add(newTarget);
-                }
-            }
+            final List<Creature> candidates = World.getVisibleObjectsInRange(
+                    creature,
+                    Creature.class,
+                    skill.getCastRange(),
+                    obj -> (obj instanceof Npc other) && npc.isInMyClan(other));
+            AffectLimit.fill(targetList, candidates, skill.getAffectLimit(), creature, _ -> true);
         }
 
         return targetList;

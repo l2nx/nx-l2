@@ -36,7 +36,6 @@ public enum TargetType {
     CLAN,
     CLAN_MEMBER,
     COMMAND_CHANNEL,
-    CORPSE,
     CORPSE_CLAN,
     CORPSE_MOB,
     ENEMY_SUMMON,

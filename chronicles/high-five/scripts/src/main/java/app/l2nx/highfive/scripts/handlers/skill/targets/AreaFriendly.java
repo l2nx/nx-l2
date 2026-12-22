@@ -29,6 +29,7 @@ import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.handler.ITargetTypeHandler;
 import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.mechanics.skill.targets.AffectLimit;
 import app.l2nx.highfive.mechanics.skill.targets.TargetType;
 import app.l2nx.highfive.network.SystemMessageId;
 import java.util.ArrayList;
@@ -43,7 +44,7 @@ public class AreaFriendly implements ITargetTypeHandler {
     public List<WorldObject> getTargetList(Skill skill, Creature creature, boolean onlyFirst, Creature target) {
         final List<WorldObject> targetList = new ArrayList<>();
         final Player player = creature.asPlayer();
-        if (!checkTarget(player, target) && (skill.getCastRange() >= 0)) {
+        if (!(isFriend(player, target) && Geo.canSee(player, target)) && (skill.getCastRange() >= 0)) {
             player.sendPacket(SystemMessageId.THAT_IS_AN_INCORRECT_TARGET);
             return targetList;
         }
@@ -60,33 +61,20 @@ public class AreaFriendly implements ITargetTypeHandler {
 
         targetList.add(target); // Add target to target list
         if (target != null) {
-            final int maxTargets = skill.getAffectLimit();
-            World.forEachVisibleObjectInRange(target, Creature.class, skill.getAffectRange(), obj -> {
-                if (!checkTarget(player, obj) || (obj == creature)) {
-                    return;
-                }
-
-                if ((maxTargets > 0) && (targetList.size() >= maxTargets)) {
-                    return;
-                }
-
-                targetList.add(obj);
-            });
+            final List<Creature> candidates = World.getVisibleObjectsInRange(
+                    target, Creature.class, skill.getAffectRange(), obj -> (obj != creature) && isFriend(player, obj));
+            AffectLimit.fill(targetList, candidates, skill.getAffectLimit(), target, obj -> Geo.canSee(player, obj));
         }
 
         return targetList;
     }
 
-    private boolean checkTarget(Player player, Creature target) {
+    private static boolean isFriend(Player player, Creature target) {
         if ((target == null)
                 || target.isAlikeDead()
                 || target.isDoor()
                 || (target instanceof SiegeFlag)
                 || target.isNpc()) {
-            return false;
-        }
-
-        if (!Geo.canSee(player, target)) {
             return false;
         }
 

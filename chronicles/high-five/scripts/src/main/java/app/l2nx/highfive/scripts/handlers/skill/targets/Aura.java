@@ -22,10 +22,11 @@ package app.l2nx.highfive.scripts.handlers.skill.targets;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
-import app.l2nx.highfive.entity.actor.instance.Door;
 import app.l2nx.highfive.entity.zone.ZoneId;
+import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.handler.ITargetTypeHandler;
 import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.mechanics.skill.targets.AffectLimit;
 import app.l2nx.highfive.mechanics.skill.targets.TargetType;
 import java.util.ArrayList;
 import java.util.List;
@@ -39,31 +40,24 @@ public class Aura implements ITargetTypeHandler {
     public List<WorldObject> getTargetList(Skill skill, Creature creature, boolean onlyFirst, Creature target) {
         final List<WorldObject> targetList = new ArrayList<>();
         final boolean srcInArena = (creature.isInsideZone(ZoneId.PVP) && !creature.isInsideZone(ZoneId.SIEGE));
-        for (Creature obj : World.getVisibleObjectsInRange(creature, Creature.class, skill.getAffectRange())) {
-            if (obj.isDoor() || obj.isAttackable() || obj.isPlayable()) {
-                // Stealth door targeting.
-                if (obj.isDoor()) {
-                    final Door door = obj.asDoor();
-                    if (!door.getTemplate().isStealth()) {
-                        continue;
+        final List<Creature> candidates =
+                World.getVisibleObjectsInRange(creature, Creature.class, skill.getAffectRange(), obj -> {
+                    // Stealth door targeting.
+                    if (obj.isDoor()
+                            ? !obj.asDoor().getTemplate().isStealth()
+                            : !(obj.isAttackable() || obj.isPlayable())) {
+                        return false;
                     }
-                }
 
-                if (!Skill.checkForAreaOffensiveSkills(creature, obj, skill, srcInArena)) {
-                    continue;
-                }
-
-                if (creature.isPlayable() && obj.isAttackable() && !skill.hasNegativeEffect()) {
-                    continue;
-                }
-
-                targetList.add(obj);
-
-                if (onlyFirst) {
-                    return targetList;
-                }
-            }
-        }
+                    return Skill.mayAffectInArea(creature, obj, skill, srcInArena)
+                            && !(creature.isPlayable() && obj.isAttackable() && !skill.hasNegativeEffect());
+                });
+        AffectLimit.fill(
+                targetList,
+                candidates,
+                onlyFirst ? 1 : skill.getAffectLimit(),
+                creature,
+                obj -> Geo.canSee(creature, obj));
 
         return targetList;
     }

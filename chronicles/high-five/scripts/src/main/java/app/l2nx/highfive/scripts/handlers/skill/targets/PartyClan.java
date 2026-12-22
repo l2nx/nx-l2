@@ -26,6 +26,7 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.ITargetTypeHandler;
 import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.mechanics.skill.targets.AffectLimit;
 import app.l2nx.highfive.mechanics.skill.targets.TargetType;
 import java.util.ArrayList;
 import java.util.List;
@@ -61,7 +62,7 @@ public class PartyClan implements ITargetTypeHandler {
         }
 
         // Get all visible objects in a spherical area near the Creature
-        final int maxTargets = skill.getAffectLimit();
+        final List<Creature> candidates = new ArrayList<>();
         for (Player obj : World.getVisibleObjectsInRange(creature, Player.class, radius)) {
             if (obj == null) {
                 continue;
@@ -116,24 +117,15 @@ public class PartyClan implements ITargetTypeHandler {
                 continue;
             }
 
-            if (!onlyFirst && Skill.addSummon(creature, obj, radius, false)) {
-                targetList.add(obj.getSummon());
+            if (Skill.addSummon(creature, obj, radius, false)) {
+                candidates.add(obj.getSummon());
             }
 
-            if (!Skill.addCharacter(creature, obj, radius, false)) {
-                continue;
-            }
-
-            targetList.add(obj);
-
-            if (onlyFirst) {
-                return targetList;
-            }
-
-            if ((maxTargets > 0) && (targetList.size() >= maxTargets)) {
-                break;
+            if (Skill.addCharacter(creature, obj, radius, false)) {
+                candidates.add(obj);
             }
         }
+        AffectLimit.fill(targetList, candidates, skill.getAffectLimit(), creature, _ -> true);
 
         return targetList;
     }

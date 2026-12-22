@@ -21,10 +21,10 @@ package app.l2nx.highfive.scripts.handlers.skill.targets;
 
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
-import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.handler.ITargetTypeHandler;
 import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.mechanics.skill.targets.AffectLimit;
 import app.l2nx.highfive.mechanics.skill.targets.TargetType;
 import java.util.ArrayList;
 import java.util.List;
@@ -37,21 +37,9 @@ public class AuraCorpseMob implements ITargetTypeHandler {
     public List<WorldObject> getTargetList(Skill skill, Creature creature, boolean onlyFirst, Creature target) {
         final List<WorldObject> targetList = new ArrayList<>();
 
-        // Go through the Creature _knownList
-        final int maxTargets = skill.getAffectLimit();
-        for (Attackable obj : World.getVisibleObjectsInRange(creature, Attackable.class, skill.getAffectRange())) {
-            if (obj.isDead()) {
-                targetList.add(obj);
-
-                if (onlyFirst) {
-                    return targetList;
-                }
-
-                if ((maxTargets > 0) && (targetList.size() >= maxTargets)) {
-                    break;
-                }
-            }
-        }
+        final List<Creature> candidates = World.getVisibleObjectsInRange(
+                creature, Creature.class, skill.getAffectRange(), obj -> obj.isAttackable() && obj.isDead());
+        AffectLimit.fill(targetList, candidates, onlyFirst ? 1 : skill.getAffectLimit(), creature, _ -> true);
 
         return targetList;
     }

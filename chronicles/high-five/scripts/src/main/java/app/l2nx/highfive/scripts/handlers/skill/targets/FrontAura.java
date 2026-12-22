@@ -23,8 +23,10 @@ import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.zone.ZoneId;
+import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.handler.ITargetTypeHandler;
 import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.mechanics.skill.targets.AffectLimit;
 import app.l2nx.highfive.mechanics.skill.targets.TargetType;
 import java.util.ArrayList;
 import java.util.List;
@@ -37,28 +39,19 @@ public class FrontAura implements ITargetTypeHandler {
     public List<WorldObject> getTargetList(Skill skill, Creature creature, boolean onlyFirst, Creature target) {
         final List<WorldObject> targetList = new ArrayList<>();
         final boolean srcInArena = (creature.isInsideZone(ZoneId.PVP) && !creature.isInsideZone(ZoneId.SIEGE));
-        final int maxTargets = skill.getAffectLimit();
-        for (Creature obj : World.getVisibleObjectsInRange(creature, Creature.class, skill.getAffectRange())) {
-            if (obj.isAttackable() || obj.isPlayable()) {
-                if (!obj.isInFrontOf(creature)) {
-                    continue;
-                }
-
-                if (!Skill.checkForAreaOffensiveSkills(creature, obj, skill, srcInArena)) {
-                    continue;
-                }
-
-                targetList.add(obj);
-
-                if (onlyFirst) {
-                    return targetList;
-                }
-
-                if ((maxTargets > 0) && (targetList.size() >= maxTargets)) {
-                    break;
-                }
-            }
-        }
+        final List<Creature> candidates = World.getVisibleObjectsInRange(
+                creature,
+                Creature.class,
+                skill.getAffectRange(),
+                obj -> (obj.isAttackable() || obj.isPlayable())
+                        && obj.isInFrontOf(creature)
+                        && Skill.mayAffectInArea(creature, obj, skill, srcInArena));
+        AffectLimit.fill(
+                targetList,
+                candidates,
+                onlyFirst ? 1 : skill.getAffectLimit(),
+                creature,
+                obj -> Geo.canSee(creature, obj));
 
         return targetList;
     }

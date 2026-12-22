@@ -26,6 +26,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.handler.ITargetTypeHandler;
 import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.mechanics.skill.targets.AffectLimit;
 import app.l2nx.highfive.mechanics.skill.targets.TargetType;
 import java.util.ArrayList;
 import java.util.List;
@@ -57,22 +58,16 @@ public class CommandChannel implements ITargetTypeHandler {
         }
 
         // Get all visible objects in a spherical area near the Creature
-        final int maxTargets = skill.getAffectLimit();
+        final List<Creature> candidates = new ArrayList<>();
         try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
             (hasChannel ? party.getCommandChannel() : party).collectMembers(members);
             for (Player member : members) {
-                if (creature == member) {
-                    continue;
-                }
-
-                if (Skill.addCharacter(creature, member, radius, false)) {
-                    targetList.add(member);
-                    if (targetList.size() >= maxTargets) {
-                        break;
-                    }
+                if ((creature != member) && Skill.addCharacter(creature, member, radius, false)) {
+                    candidates.add(member);
                 }
             }
         }
+        AffectLimit.fill(targetList, candidates, skill.getAffectLimit(), creature, _ -> true);
 
         return targetList;
     }
