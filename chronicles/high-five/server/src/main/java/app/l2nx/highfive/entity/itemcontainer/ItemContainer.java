@@ -412,10 +412,6 @@ public abstract class ItemContainer {
             targetitem.saveUnheld();
         }
 
-        if (sourceitem.isAugmented()) {
-            sourceitem.getAugmentation().removeBonus(actor);
-        }
-
         refreshWeight();
         target.refreshWeight();
         return targetitem;
