@@ -15,6 +15,7 @@ import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.quest.model.QuestStates;
 import app.l2nx.highfive.quest.repository.CharacterQuestVariable;
 import app.l2nx.highfive.quest.repository.QuestTable;
+import app.l2nx.highfive.quest.view.QuestLogShown;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -53,6 +54,31 @@ public class QuestLog implements PlayerLifecycle {
                 .filter(Objects::nonNull)
                 .filter(QuestLog::isQuest)
                 .toList();
+    }
+
+    public static void show(Player player) {
+        final List<QuestLogShown.Entry> quests = new ArrayList<>();
+        for (QuestState state : QuestStates.KEY.get(player).getByQuest().values()) {
+            final Quest quest = state.isStarted() ? state.getQuest() : null;
+            if (quest != null && isQuest(quest)) {
+                quests.add(QuestLogShown.Entry.builder()
+                        .questId(quest.getId())
+                        .step(state.getCond())
+                        .stepsDoneMask(state.getStepsDoneMask())
+                        .build());
+            }
+        }
+        player.tell(new QuestLogShown(quests));
+    }
+
+    /** A quest the player never started is left alone; for one that is completed the log is told again. */
+    public static void abandon(Player player, int questId) {
+        final Quest quest = ScriptManager.getInstance().getQuest(questId);
+        final QuestState state = quest == null ? null : stateOf(player, quest.getName());
+        if (state != null) {
+            state.exitQuest(true);
+            show(player);
+        }
     }
 
     /** Replaces the state the character had in this quest. */

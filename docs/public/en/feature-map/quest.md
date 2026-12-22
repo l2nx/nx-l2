@@ -77,7 +77,7 @@ Sub-features: list · abort · quest marker / mini-map mark · NPC quest-log lis
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/clientpackets/{RequestQuestList.java,RequestQuestAbort.java}`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/serverpackets/QuestList.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/bypass/npc/QuestList.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/quest/QuestLog.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/quest/{command,view}`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/bypass/npc/QuestList.java`
 - `mobius-il:java/org/l2jmobius/gameserver/network/clientpackets/RequestQuestList.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/network/clientpackets/RequestQuestAbort.java`
 
