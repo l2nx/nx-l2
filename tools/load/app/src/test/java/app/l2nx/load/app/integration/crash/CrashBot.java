@@ -70,6 +70,10 @@ final class CrashBot extends StoreClient {
     private static final int ANSWERS_TO_REST = 2;
 
     private static final int INVITE = 0x42;
+    private static final int SERVER_TEXT = 1983;
+    /** The server lets a player ask three times at once and then once in 3 s, and lets nobody ask again for 10 s who was declined. */
+    private static final long REQUESTS_FORGOTTEN_NANOS = TimeUnit.SECONDS.toNanos(10);
+
     private static final int ANSWER_INVITATION = 0x43;
     private static final int INVITED = 0x39;
     private static final int PARTY = 0x4E;
@@ -187,6 +191,10 @@ final class CrashBot extends StoreClient {
     private boolean resting;
     /** Ids of what the server has said since {@link #awaitExchange}: a trade it refuses or ends has its reason here. */
     private final List<Integer> messages = new ArrayList<>();
+    /** What the server said last in words of its own. */
+    private String serverText;
+    /** When it last asked another player for something, or answered one. */
+    private long requestAt = System.nanoTime();
 
     /** Template of what the next trade has to offer first, 0 for nothing. */
     private int nextOffer;
@@ -406,6 +414,11 @@ final class CrashBot extends StoreClient {
     }
 
     /** Called on the event loop. */
+    boolean mayAskAnybody() {
+        return System.nanoTime() - requestAt > REQUESTS_FORGOTTEN_NANOS;
+    }
+
+    /** Called on the event loop. */
     boolean isInvited() {
         return invited;
     }
@@ -451,6 +464,7 @@ final class CrashBot extends StoreClient {
         send(new MoveTo(partner.position()));
         awaitedPartner = partner.objectId();
         partner.awaitedPartner = objectId();
+        requestAt = System.nanoTime();
         write(out -> out.writeByte(TRADE_REQUEST).writeIntLE(partner.objectId()));
     }
 
@@ -625,6 +639,7 @@ final class CrashBot extends StoreClient {
             tradeRequester = 0;
             final boolean free = errand.isEmpty() && storeTurns == 0 && !leavesNow;
             final int answer = free && (!resting || requester == awaitedPartner) ? 1 : 0;
+            requestAt = System.nanoTime();
             write(out -> out.writeByte(ANSWER_TRADE_REQUEST).writeIntLE(answer));
         } else if (storeTurns > 0) {
             keepStore();
@@ -826,6 +841,7 @@ final class CrashBot extends StoreClient {
         final CrashBot partner = others.get(random.nextInt(others.size()));
         tradeAsked = true;
         tradeAskedAt = System.nanoTime();
+        requestAt = System.nanoTime();
         write(out -> out.writeByte(TRADE_REQUEST).writeIntLE(partner.objectId()));
     }
 
@@ -898,6 +914,7 @@ final class CrashBot extends StoreClient {
             write(out -> out.writeByte(TRADE_CONFIRM).writeIntLE(0));
         } else if (tradeRequester != 0) {
             tradeRequester = 0;
+            requestAt = System.nanoTime();
             write(out -> out.writeByte(ANSWER_TRADE_REQUEST).writeIntLE(0));
         } else if (takeBack.turns > TAKE_BACK_TURNS) {
             takeBack = null;
@@ -1215,7 +1232,7 @@ final class CrashBot extends StoreClient {
 
     /** What the server refuses has its reason in a message. */
     String stateAndMessages() {
-        return "%s; messages %s; at %s".formatted(unfinished(), messages, position());
+        return "%s; messages %s, last text %s; at %s".formatted(unfinished(), messages, serverText, position());
     }
 
     void forgetMessages() {
@@ -1530,6 +1547,10 @@ final class CrashBot extends StoreClient {
             case SYSTEM_MESSAGE -> {
                 final int message = own.readIntLE();
                 messages.add(message);
+                if (message == SERVER_TEXT) {
+                    own.skipBytes(2 * Integer.BYTES); // one parameter, a text
+                    serverText = Wire.readString(own);
+                }
                 if (message == TRADE_SUCCESSFUL) {
                     exchangeSuccessful = true;
                     endInstructions();
