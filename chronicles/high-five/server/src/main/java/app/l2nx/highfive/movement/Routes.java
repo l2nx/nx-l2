@@ -114,7 +114,10 @@ public final class Routes {
             for (ZoneType zone : ZoneManager.getInstance().getZones(x, y)) {
                 if ((zone instanceof WaterZone water)
                         && (water.getWaterZ() > ground)
-                        && ((water.getWaterZ() <= z) || player.isInsideZone(ZoneId.WATER))) {
+                        // Its own flag comes up to 100 units late.
+                        && ((water.getWaterZ() <= z)
+                                || player.isInsideZone(ZoneId.WATER)
+                                || water.isInsideZone(player.getX(), player.getY(), z))) {
                     return Math.min(z, water.getWaterZ());
                 }
             }

@@ -47,6 +47,9 @@ public class ReportedPlaces {
     /** Two cells: the collision of the client is not the geodata of the server. */
     private static final int TOLERANCE = 32;
 
+    /** A client that falls or has sunk under the ground is farther off than this. */
+    private static final int HEIGHT_TOLERANCE = 200;
+
     private static final int OBSERVER_STEP = 1_000;
     private static final long CORRECTION_MILLIS = 1_000;
     private static final int SUSPICIOUS_REFUSALS = 20;
@@ -328,7 +331,8 @@ public class ReportedPlaces {
 
     /** A client that is as good as where the server has its player is left alone, and starts from there. */
     private boolean stay(Player player, WalkAllowance allowance, GeoPoint here, GeoPoint reported, Reason reason) {
-        if (flatDistance(here, reported) > TOLERANCE) {
+        if ((flatDistance(here, reported) > TOLERANCE)
+                || (Math.abs((double) reported.z() - here.z()) > HEIGHT_TOLERANCE)) {
             return refuse(player, allowance, reported, reason);
         }
         WalkAllowance.KEY.attach(player, allowance.toBuilder().refusals(0).build());
