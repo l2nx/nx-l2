@@ -42,7 +42,11 @@ public class PlayerLifecycles implements WorldSystem {
         STEP.attach(player, Step.LOADED);
     }
 
+    /** Does nothing for a player that has entered already: an entry that failed after the spawn may be repeated. */
     public void entered(Player player) {
+        if (STEP.get(player) == Step.ENTERED) {
+            return;
+        }
         STEP.attach(player, Step.ENTERED);
         forEachGuarded("entered", player, slice -> slice.entered(player));
     }
