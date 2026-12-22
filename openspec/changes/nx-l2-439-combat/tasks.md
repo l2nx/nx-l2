@@ -8,37 +8,53 @@
 - [x] 1.3 Recorded fights on the booted server, fixed seed, golden file for attacker, target and stranger: every way to strike, a kill, a death, a resurrection, a cast finished and a cast cancelled.
 - [x] 1.4 The places where the order breaks silently: the target dies, and leaves, between the swing and the landing; a master dies with a pet out; a death in a duel and in the olympiad; a cast interrupted by a stun.
 
-## 2. Hit and death (delivery 1)
+The order is the one in which a player of protocol 557 is stuck. Every delivery serves both protocols and takes a train of its own.
 
-- [ ] 2.1 `Attacks` with swing, blows, landing and stance; the five copies of a hit are one.
-- [ ] 2.2 `AttackStarted`, `AttackStanceChanged`, `AttackTarget`; the packets of 267 as mappers, bytes unchanged.
-- [ ] 2.3 `Death`: common steps, exp loss, dropped items; `DeathShown`, `Revived`; `sendStatus` before both.
-- [ ] 2.4 `ReturnToRestartPoint` against what was offered; a test for a point not offered, one no longer allowed, and a siege attacker who waits.
-- [x] 2.5 Before anything moves, a commit of its own: `CreatureDied` right after the creature is marked dead, items still in the bag and effects still on. Tests: fishing, Kratei's Cube and Underground Coliseum end as before,
+## 2. Death and the way back (delivery 1a)
+
+- [x] 2.1 Before anything moves, a commit of its own: `CreatureDied` right after the creature is marked dead, items still in the bag and effects still on. Tests: fishing, Kratei's Cube and Underground Coliseum end as before,
       also when the killer dies in the same pass; a listener that throws cuts off neither the other listeners nor the steps of the death. `docs/specs/003-engine-core/entities.md` says so.
-- [ ] 2.6 Benchmarks, recorded fights, limits of `EntityFacadeSizeTest` lowered.
+- [ ] 2.2 `Death`: common steps, exp loss; what falls out of the bag is a call to a class of the loot slice, made only without a cursed weapon or a flag; `DeathShown`, `Revived`; `sendStatus` before both.
+- [ ] 2.3 `ReturnToRestartPoint` against what was offered; a test for a point not offered, one no longer allowed, and a siege attacker who waits.
+- [ ] 2.4 `DeathShown`, `Revived` and `ReturnToRestartPoint` for the client of protocol 557.
 
-## 3. Questions and resurrection (delivery 2)
+## 3. Hit (delivery 1b)
 
-- [ ] 3.1 `QuestionAsked`, `AnswerQuestion`; the nine places that ask use it; tests for a second, a late and a foreign answer.
-- [ ] 3.2 Resurrection, death penalty and feigned death leave `Player`.
+- [ ] 3.1 `Attacks` with swing, blows, landing and stance; the five copies of a hit are one.
+- [ ] 3.2 `AttackStarted`, `AttackStanceChanged`, `AttackTarget`; the packets of 267 as mappers, bytes unchanged. For the client of protocol 557 too.
+- [ ] 3.3 Benchmarks, recorded fights, limits of `EntityFacadeSizeTest` lowered.
 
-## 4. Casts (delivery 3)
+## 4. Casts (delivery 2)
 
-- [ ] 4.1 `Casts` with one cast object, conditions, start, launch, hit and one end with its outcome; `SkillEngine` applies the hit.
-- [ ] 4.2 `CastStarted`, `CastLaunched`, `CastCancelled`, `SkillAnimationPlayed`, `GaugeShown`, `UseSkill`; `Replication.emit` with targets. The kind `ANIMATION` in `CrowdRulesTest` and in the
+Two steps, one owner, apart from the hit. `makeTriggerCast`, `breakCast`, `abortAttack`, `getAttackEndTime`, `getBowAttackEndTime` and `rechargeShots` are called across the border: nobody renames one without the other.
+`callSkill` stays as it is.
+
+First what is shown without a cast:
+
+- [ ] 4.1 `GaugeShown` in place of `SetupGauge`, first of all, since a bow that reloads needs it.
+- [ ] 4.2 `SkillAnimationPlayed` where a skill is shown and nobody casts. The kind `ANIMATION` in `CrowdRulesTest` and in the
       requirement about the fight of strangers of `client-view-crowd`: which of soulshots, potions, cubics and souls it takes over.
-- [ ] 4.3 A death ends the cast before items drop and effects are taken: test, also for a monster whose AI was detached.
-- [ ] 4.4 A side cast stops neither an attack nor a walk (#439, #484), a commit of its own: tests for the arrival at a target and for a route with turns.
-- [ ] 4.5 An item skill does not wait (#443), a commit of its own.
-- [ ] 4.6 The filter for a `LinkedList` in `Skill.getTargetList` goes (#414): it never runs, and switched on it would take the players away from the only two skills it is about, which are meant for them.
+- [ ] 4.3 `Cooldowns`; `CooldownsShown`.
 
-## 5. Cooldowns and icons (delivery 4)
+Then the casts:
 
-- [ ] 5.1 `Cooldowns`; `CooldownsShown`.
-- [ ] 5.2 `AbnormalsShown` in the replication phase; `DispelAbnormal`.
+- [ ] 4.4 `Casts` with one cast object, conditions, start, launch, hit and one end with its outcome; `SkillEngine` applies the hit.
+- [ ] 4.5 `CastStarted`, `CastLaunched`, `CastCancelled`, `UseSkill`; `Replication.emit` with targets.
+- [ ] 4.6 A death ends the cast before items drop and effects are taken: test, also for a monster whose AI was detached.
+- [ ] 4.7 A side cast stops neither an attack nor a walk (#439, #484), a commit of its own: tests for the arrival at a target and for a route with turns.
+- [ ] 4.8 An item skill does not wait (#443), a commit of its own.
+- [ ] 4.9 The filter for a `LinkedList` in `Skill.getTargetList` goes (#414): it never runs, and switched on it would take the players away from the only two skills it is about, which are meant for them.
 
-## 6. Proof and docs
+## 5. Questions and resurrection (delivery 3)
 
-- [ ] 6.1 Benchmarks of the sum of all deliveries against dfb70a9af.
-- [ ] 6.2 `combat` and `skill` in `wiring-layout.md`; the capabilities in `docs/CLAUDE.md`; the terms cooldown, cast-launch and question in the glossary.
+- [ ] 5.1 `QuestionAsked`, `AnswerQuestion`; the nine places that ask use it; tests for a second, a late and a foreign answer.
+- [ ] 5.2 Resurrection, death penalty and feigned death leave `Player`.
+
+## 6. Icons (delivery 4)
+
+- [ ] 6.1 `AbnormalsShown` in the replication phase; `DispelAbnormal`.
+
+## 7. Proof and docs
+
+- [ ] 7.1 Benchmarks of the sum of all deliveries against dfb70a9af.
+- [ ] 7.2 `combat` and `skill` in `wiring-layout.md`; the capabilities in `docs/CLAUDE.md`; the terms cooldown, cast-launch and question in the glossary.

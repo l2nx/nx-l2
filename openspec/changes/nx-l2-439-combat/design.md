@@ -69,7 +69,7 @@ Commands: `AttackTarget`, `ReturnToRestartPoint`, `AnswerQuestion`, `UseSkill` (
 
 - **Before any change:** `measureFights`, what a blow and a cast cost on the booted server; recorded fights on the booted server with a fixed seed. What the attacker, the target and a stranger get, in order, is a golden file.
 - **Speed:** a hit and a cast may each cost at most 10 % more after **all four** deliveries together than on dfb70a9af.
-- **The crowd:** `load-battle` at 1,500, dfb70a9af against delivery 1 and delivery 3, both in one night. The traffic of the same battle differs by up to 15 % between runs, so the cost per event and the load of the loop count.
+- **The crowd:** `load-battle` at 1,500, dfb70a9af against the hit and against the casts, both in one night. The traffic of the same battle differs by up to 15 % between runs, so the cost per event and the load of the loop count.
 - **A delivery is taken back by reverting its commits,** from the last one on. No switch, no data.
 
 ## Risks
