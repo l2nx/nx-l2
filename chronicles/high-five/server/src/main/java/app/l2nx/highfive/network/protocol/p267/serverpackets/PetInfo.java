@@ -39,7 +39,6 @@ import lombok.RequiredArgsConstructor;
 public class PetInfo extends ServerPacket {
     private static final int SERVITOR = 1;
     private static final int PET = 2;
-    private static final int NO_CLIENT_STRING = -1;
 
     private final OwnSummonShown summon;
 
@@ -73,9 +72,9 @@ public class PetInfo extends ServerPacket {
         buffer.writeByte(summon.activity().inCombat());
         buffer.writeByte(summon.vitals().looksDead());
         buffer.writeByte(NpcInfo.arrival(looks, summon.appears()));
-        buffer.writeInt(NO_CLIENT_STRING);
+        buffer.writeInt(NpcInfo.NO_CLIENT_STRING);
         buffer.writeString(looks.name());
-        buffer.writeInt(NO_CLIENT_STRING);
+        buffer.writeInt(NpcInfo.NO_CLIENT_STRING);
         buffer.writeString(looks.title());
         buffer.writeInt(1);
         buffer.writeInt(looks.pvpFlag());

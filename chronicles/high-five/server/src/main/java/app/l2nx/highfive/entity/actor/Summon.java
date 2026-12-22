@@ -811,8 +811,7 @@ public abstract class Summon extends Playable {
         Replication.markChanged(this, StateChange.APPEARANCE);
     }
 
-    /** At once and with the animation of its arrival, which a later update would lose. */
-    /** Those around have been shown it as it came into their view. */
+    /** At once: a later update would lose the animation. The others have been shown it as it came into their view. */
     public void showSummoned() {
         WorldPartition.assertOwner();
         showToOwner(true);

@@ -91,6 +91,14 @@ class SummonSightTest {
     }
 
     @Test
+    void summonShown_shouldLeaveTheNameOfAServitorToTheClient() {
+        final Summon servitor = servitor();
+        when(servitor.getTemplate().isUsingServerSideName()).thenReturn(false);
+
+        assertThat(SummonShown.of(servitor, true, true).looks().name()).isNull();
+    }
+
+    @Test
     void ownSummonShown_shouldFillTheWindowOfAPet() {
         final Summon pet = pet();
 
@@ -143,7 +151,6 @@ class SummonSightTest {
     private static Summon servitor() {
         final Servitor servitor = mock(Servitor.class, RETURNS_DEEP_STUBS);
         common(servitor);
-        when(servitor.isServitor()).thenReturn(true);
         when(servitor.asServitor()).thenReturn(servitor);
         when(servitor.getName()).thenReturn("Golem");
         when(servitor.getTemplate().isUsingServerSideName()).thenReturn(true);
@@ -162,7 +169,6 @@ class SummonSightTest {
         when(summon.getTemplate().getWeaponEnchant()).thenReturn(4);
         when(summon.getOwner().isOnline()).thenReturn(true);
         when(summon.getOwner().getName()).thenReturn("Owner");
-        when(summon.getTitle()).thenReturn("Owner");
         when(summon.getTeam()).thenReturn(Team.RED);
         when(summon.getX()).thenReturn(-71_338);
         when(summon.getY()).thenReturn(258_271);

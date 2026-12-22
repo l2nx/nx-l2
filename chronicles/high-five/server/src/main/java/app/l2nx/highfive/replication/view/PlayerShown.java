@@ -70,7 +70,6 @@ public record PlayerShown(
                 .build();
     }
 
-    /** Of an NPC that is drawn as a player. */
     public static PlayerShown of(Npc npc) {
         final FakePlayer looks = new FakePlayer(npc);
         return builder()

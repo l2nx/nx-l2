@@ -1240,7 +1240,6 @@ public class Npc extends Creature {
         }
     }
 
-    /** The viewers are up to two groups, those whose click attacks it and the others, each with a frame of its own. */
     @Override
     public void showTo(Collection<Player> viewers) {
         WorldPartition.assertOwner();
@@ -1267,6 +1266,7 @@ public class Npc extends Creature {
         }
     }
 
+    /** The viewers are up to two groups, those whose click attacks it and the others, each with a frame of its own. */
     @Override
     public void broadcastInfo() {
         WorldPartition.assertOwner();
