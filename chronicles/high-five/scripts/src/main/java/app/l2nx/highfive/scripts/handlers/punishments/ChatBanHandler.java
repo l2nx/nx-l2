@@ -24,16 +24,12 @@
 package app.l2nx.highfive.scripts.handlers.punishments;
 
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IPunishmentHandler;
-import app.l2nx.highfive.login.LoginService;
 import app.l2nx.highfive.mechanics.punishment.PunishmentTask;
 import app.l2nx.highfive.mechanics.punishment.PunishmentType;
-import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.EtcStatusUpdate;
-import java.util.UUID;
 
 /**
  * This class handles chat ban punishment.
@@ -42,88 +38,12 @@ import java.util.UUID;
 public class ChatBanHandler implements IPunishmentHandler {
     @Override
     public void onStart(PunishmentTask task) {
-        switch (task.getAffect()) {
-            case CHARACTER: {
-                final int objectId = Integer.parseInt(String.valueOf(task.getKey()));
-                final Player player = World.getPlayer(objectId);
-                if (player != null) {
-                    applyToPlayer(task, player);
-                }
-                break;
-            }
-            case ACCOUNT: {
-                final GameClient client = LoginService.getInstance().findClient((UUID) task.getKey());
-                if (client != null) {
-                    final Player player = client.getPlayer();
-                    if (player != null) {
-                        applyToPlayer(task, player);
-                    }
-                }
-                break;
-            }
-            case IP: {
-                final String ip = String.valueOf(task.getKey());
-                for (Player player : World.getPlayers()) {
-                    if (player.getIPAddress().equals(ip)) {
-                        applyToPlayer(task, player);
-                    }
-                }
-                break;
-            }
-            case HWID: {
-                final String hwid = String.valueOf(task.getKey());
-                for (Player player : World.getPlayers()) {
-                    final GameClient client = player.getClient();
-                    if ((client != null) && client.hasMacAddress(hwid)) {
-                        applyToPlayer(task, player);
-                    }
-                }
-                break;
-            }
-        }
+        task.forEachOnlinePlayer(player -> applyToPlayer(task, player));
     }
 
     @Override
     public void onEnd(PunishmentTask task) {
-        switch (task.getAffect()) {
-            case CHARACTER: {
-                final int objectId = Integer.parseInt(String.valueOf(task.getKey()));
-                final Player player = World.getPlayer(objectId);
-                if (player != null) {
-                    removeFromPlayer(player);
-                }
-                break;
-            }
-            case ACCOUNT: {
-                final GameClient client = LoginService.getInstance().findClient((UUID) task.getKey());
-                if (client != null) {
-                    final Player player = client.getPlayer();
-                    if (player != null) {
-                        removeFromPlayer(player);
-                    }
-                }
-                break;
-            }
-            case IP: {
-                final String ip = String.valueOf(task.getKey());
-                for (Player player : World.getPlayers()) {
-                    if (player.getIPAddress().equals(ip)) {
-                        removeFromPlayer(player);
-                    }
-                }
-                break;
-            }
-            case HWID: {
-                final String hwid = String.valueOf(task.getKey());
-                for (Player player : World.getPlayers()) {
-                    final GameClient client = player.getClient();
-                    if ((client != null) && client.hasMacAddress(hwid)) {
-                        removeFromPlayer(player);
-                    }
-                }
-                break;
-            }
-        }
+        task.forEachOnlinePlayer(this::removeFromPlayer);
     }
 
     /**

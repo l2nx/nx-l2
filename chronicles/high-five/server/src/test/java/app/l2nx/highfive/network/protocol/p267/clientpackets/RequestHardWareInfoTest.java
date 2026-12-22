@@ -8,11 +8,15 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
+import app.l2nx.highfive.mechanics.punishment.PunishmentType;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.LeaveWorld;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import java.nio.charset.StandardCharsets;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
@@ -22,6 +26,21 @@ class RequestHardWareInfoTest {
     @ParameterizedTest(name = "{0}")
     @CsvSource({"00-1A-2B-3C-4D-5E, 1", "001A2B3C4D5E, 1", "Victim CHARACTER BAN 0, 0", "<a>, 0", "'', 0"})
     void run_shouldKeepTheHardware_onlyWhenItsMacAddressIsOneWord(String macAddress, int kept) {
+        run(macAddress);
+
+        verify(client, times(kept)).reportHardware(any());
+    }
+
+    @Test
+    void run_shouldCloseTheConnectionTheUsualWay_whenItsHardwareIsBanned() {
+        when(client.isPunishedByHardware(PunishmentType.BAN)).thenReturn(true);
+
+        run("001A2B3C4D5E");
+
+        verify(client).close(LeaveWorld.STATIC_PACKET);
+    }
+
+    private void run(String macAddress) {
         final ByteBuf frame = Unpooled.buffer();
         string(frame, macAddress);
         frame.writeZero(6 * Integer.BYTES + 16);
@@ -35,10 +54,7 @@ class RequestHardWareInfoTest {
         } finally {
             frame.release();
         }
-
         packet.run();
-
-        verify(client, times(kept)).setHardwareInfo(any());
     }
 
     private static void string(ByteBuf frame, String text) {
