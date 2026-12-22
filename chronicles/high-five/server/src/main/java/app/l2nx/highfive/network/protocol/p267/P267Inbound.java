@@ -29,6 +29,7 @@ import app.l2nx.highfive.character.command.RestoreCharacter;
 import app.l2nx.highfive.character.command.SelectCharacter;
 import app.l2nx.highfive.chat.command.SendChat;
 import app.l2nx.highfive.chat.command.StopSnooping;
+import app.l2nx.highfive.combat.command.AttackTarget;
 import app.l2nx.highfive.combat.command.ReturnToRestartPoint;
 import app.l2nx.highfive.config.DevelopmentConfig;
 import app.l2nx.highfive.exchange.command.AnswerExchange;
@@ -146,6 +147,9 @@ public final class P267Inbound {
     private static final int REQUEST_DELETE_MACRO = 0xCE;
     private static final int REQUEST_TARGET_CANCEL = 0x48;
     private static final int REQUEST_RESTART_POINT = 0x7D;
+    /** The same request as {@link GameClientOpcode#ATTACK_REQUEST}, from another place of the client. */
+    private static final int ATTACK = 0x01;
+
     private static final int REQUEST_TUTORIAL_LINK_HTML = 0x85;
     private static final int REQUEST_TUTORIAL_PASS_CMD_TO_SERVER = 0x86;
     private static final int REQUEST_GOTO_LOBBY = 0x36;
@@ -272,6 +276,8 @@ public final class P267Inbound {
         table.command(REQUEST_TARGET_CANCEL, ClearTarget.class, ActionDecoders::targetCancel);
         table.exCommand(ANSWER_COUPLE_ACTION, AnswerCoupleGesture.class, ActionDecoders::answerCouple);
         table.command(REQUEST_RESTART_POINT, ReturnToRestartPoint.class, CombatDecoders::restartPoint);
+        table.command(ATTACK, AttackTarget.class, CombatDecoders::attack);
+        table.command(GameClientOpcode.ATTACK_REQUEST.opcode(), AttackTarget.class, CombatDecoders::attack);
         table.command(REQUEST_QUEST_LIST, ShowQuestLog.class, QuestDecoders::questList);
         table.command(REQUEST_SKILL_COOL_TIME, ShowCooldowns.class, (frame, connection) -> ShowCooldowns.INSTANCE);
         table.command(REQUEST_QUEST_ABORT, AbandonQuest.class, QuestDecoders::abort);

@@ -34,6 +34,9 @@ import app.l2nx.highfive.character.command.SelectCharacter;
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.command.SendChat;
 import app.l2nx.highfive.chat.command.StopSnooping;
+import app.l2nx.highfive.combat.RestartPoint;
+import app.l2nx.highfive.combat.command.AttackTarget;
+import app.l2nx.highfive.combat.command.ReturnToRestartPoint;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
 import app.l2nx.highfive.entity.item.enums.BodyPart;
@@ -105,6 +108,7 @@ import app.l2nx.protocol.game.p557.clientpackets.CLogin;
 import app.l2nx.protocol.game.p557.clientpackets.CLogout;
 import app.l2nx.protocol.game.p557.clientpackets.CPassCmdToServer;
 import app.l2nx.protocol.game.p557.clientpackets.CRequestSkillCoolTime;
+import app.l2nx.protocol.game.p557.clientpackets.CRestartPoint;
 import app.l2nx.protocol.game.p557.clientpackets.CTargetUnselected;
 import app.l2nx.protocol.game.p557.clientpackets.CUseItem;
 import app.l2nx.protocol.game.p557.clientpackets.CValidatePosition;
@@ -281,6 +285,13 @@ class P557AdapterTest {
                                 5,
                                 List.of(new app.l2nx.protocol.game.p557.wire.Macro.Step(3, 7, 2, "/target"))))::write),
                 command(new DeleteMacro(1_000), new CDeleteMacro(1_000)::write),
+                command(
+                        new AttackTarget(7),
+                        frame -> frame.writeBytes(ByteBufUtil.decodeHexDump(
+                                "01" + "07000000" + "01000000" + "02000000" + "03000000" + "00"))),
+                command(
+                        new ReturnToRestartPoint(RestartPoint.CLAN_HALL),
+                        new CRestartPoint(CRestartPoint.CLAN_HALL)::encode),
                 command(new ClearTarget(true), new CTargetUnselected(false)::encode),
                 command(new ClearTarget(false), new CTargetUnselected(true)::encode),
                 command(new FollowLink("npc_1_Chat 1"), new CPassCmdToServer("npc_1_Chat 1")::encode),

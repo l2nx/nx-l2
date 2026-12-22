@@ -45,7 +45,7 @@ class AttackStanceTaskManagerTest {
                         return null;
                     })
                     .when(creature)
-                    .broadcastPacket(any());
+                    .forEachViewerPort(any());
             WorldLoopExtension.runInPass(() -> manager.addAttackStanceTask(creature));
             clock.advance(Duration.ofSeconds(16));
 
@@ -67,7 +67,7 @@ class AttackStanceTaskManagerTest {
                         return null;
                     })
                     .when(first)
-                    .broadcastPacket(any());
+                    .forEachViewerPort(any());
             WorldLoopExtension.runInPass(() -> {
                 manager.addAttackStanceTask(first);
                 manager.addAttackStanceTask(second);
