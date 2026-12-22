@@ -23,9 +23,11 @@ import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.vitality.Nevit.NevitBlessing;
 import app.l2nx.highfive.vitality.view.VitalityShown;
 import java.time.Duration;
 import java.util.List;
+import java.util.concurrent.ScheduledFuture;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -46,7 +48,6 @@ import org.mockito.Mockito;
 @ResourceLock("RatesConfig")
 class VitalityTest {
     private final Player player = WorldTestObjects.player(1);
-    private final Nevit nevit = mock(Nevit.class);
     private final ClientPort port = mock(ClientPort.class);
     private boolean enabled;
     private float gain;
@@ -63,7 +64,6 @@ class VitalityTest {
         RatesConfig.RATE_VITALITY_GAIN = 1;
         RatesConfig.RATE_VITALITY_LOST = 2;
         RatesConfig.RATE_RECOVERY_VITALITY_PEACE_ZONE = 5;
-        when(player.getNevitSystem()).thenReturn(nevit);
         when(player.getPort()).thenReturn(port);
         when(player.calcStat(eq(Stat.VITALITY_CONSUME_RATE), anyDouble(), any(), any()))
                 .thenReturn(1.0);
@@ -75,6 +75,10 @@ class VitalityTest {
         RatesConfig.RATE_VITALITY_GAIN = gain;
         RatesConfig.RATE_VITALITY_LOST = lost;
         RatesConfig.RATE_RECOVERY_VITALITY_PEACE_ZONE = recovery;
+    }
+
+    private void bless() {
+        Nevit.NEVIT_BLESSING.attach(player, new NevitBlessing(mock(ScheduledFuture.class)));
     }
 
     private List<ViewEvent> shown() {
@@ -98,10 +102,9 @@ class VitalityTest {
 
         @Test
         void levelOf_shouldBeTheHighest_whileThePlayerIsBlessed() {
-            when(nevit.isAdventBlessingActive()).thenReturn(true);
-
             final int actual = WorldLoopExtension.callInPass(() -> {
                 Vitality.startWith(player, 1);
+                bless();
                 return Vitality.levelOf(player);
             });
 
@@ -122,10 +125,12 @@ class VitalityTest {
         void applyKill_shouldFollowTheRateAndTheBlessing(double rate, boolean blessed, float points, int expected) {
             when(player.calcStat(eq(Stat.VITALITY_CONSUME_RATE), anyDouble(), any(), any()))
                     .thenReturn(rate);
-            when(nevit.isAdventBlessingActive()).thenReturn(blessed);
 
             final int actual = WorldLoopExtension.callInPass(() -> {
                 Vitality.startWith(player, 1_000);
+                if (blessed) {
+                    bless();
+                }
                 Vitality.applyKill(player, points);
                 return Vitality.pointsOf(player);
             });

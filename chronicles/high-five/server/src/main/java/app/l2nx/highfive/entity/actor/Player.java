@@ -4529,7 +4529,7 @@ public class Player extends Playable {
                     if (PlayerConfig.PLAYER_DELEVEL
                             && !isLucky()
                             && (insideSiegeZone || !insidePvpZone)
-                            && !nevitSystem.isAdventBlessingActive()
+                            && !Nevit.isBlessed(this)
                             && !isOnEvent()) {
                         calculateDeathExpPenalty(killer, isAtWarWith(pk));
                     }
@@ -4910,7 +4910,7 @@ public class Player extends Playable {
                 lostExp /= 4;
             }
 
-            if (nevitSystem.isAdventBlessingActive()) {
+            if (Nevit.isBlessed(this)) {
                 lostExp = 0;
             }
         }
@@ -10549,13 +10549,7 @@ public class Player extends Playable {
         return (actionMask & act.getMask()) == act.getMask();
     }
 
-    private final Nevit nevitSystem = new Nevit(this);
     private final Bucket pathSearches = PathSearchLimit.newBucket();
-
-    public Nevit getNevitSystem() {
-        WorldPartition.assertOwner();
-        return nevitSystem;
-    }
 
     public void setCharmOfCourage(boolean value) {
         WorldPartition.assertOwner();

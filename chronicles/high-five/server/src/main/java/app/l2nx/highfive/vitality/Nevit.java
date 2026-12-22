@@ -22,244 +22,208 @@
  */
 package app.l2nx.highfive.vitality;
 
-import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.entity.ComponentKey;
+import app.l2nx.highfive.entity.PlayerLifecycle;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.events.EventType;
-import app.l2nx.highfive.mechanics.events.annotations.RegisterEvent;
-import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerLogin;
-import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerLogout;
-import app.l2nx.highfive.mechanics.events.listeners.ConsumerEventListener;
 import app.l2nx.highfive.mechanics.skill.AbnormalVisualEffect;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExNevitAdventEffect;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExNevitAdventPointInfoPacket;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExNevitAdventTimeChange;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.partition.WorldPartition;
-import java.util.Calendar;
+import app.l2nx.highfive.vitality.view.NevitBlessingShown;
+import app.l2nx.highfive.vitality.view.NevitHuntShown;
+import app.l2nx.highfive.vitality.view.NevitPointsShown;
+import java.time.LocalTime;
+import java.time.ZonedDateTime;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
+import org.springframework.stereotype.Component;
 
 /**
+ * Hunting earns a player points, enough of them bring the blessing of Nevit for a time. Points, the hunting time of the
+ * day and what is left of the blessing are variables of the player, so they are saved with it.
+ *
  * @author Janiko
  */
-@SingleWriter
-public class Nevit {
-    private final Player player;
+@Component
+public class Nevit implements PlayerLifecycle {
+    static final ComponentKey<NevitBlessing> NEVIT_BLESSING = ComponentKey.of(NevitBlessing.class);
+    private static final ComponentKey<NevitHunt> NEVIT_HUNT = ComponentKey.of(NevitHunt.class);
 
-    private ScheduledFuture<?> adventTask;
-    private ScheduledFuture<?> nevitEffectTask;
+    private static final String POINTS = "hunting_points";
+    private static final String HUNTING_SECONDS = "hunting_time";
+    private static final String BLESSING_SECONDS = "nevit_b";
 
-    public Nevit(Player player) {
-        this.player = player;
-        if (PlayerConfig.NEVIT_ENABLED) {
-            player.addListener(new ConsumerEventListener(
-                    player, EventType.ON_PLAYER_LOGIN, (OnPlayerLogin event) -> onPlayerLogin(event), this));
-            player.addListener(new ConsumerEventListener(
-                    player, EventType.ON_PLAYER_LOGOUT, (OnPlayerLogout event) -> onPlayerLogout(event), this));
+    private static final int TICK_SECONDS = 30;
+    private static final int TICK_POINTS = 72;
+
+    public static boolean isBlessed(Player player) {
+        return NEVIT_BLESSING.get(player) != null;
+    }
+
+    public static void addPoints(Player player, int value) {
+        final int points = isBlessed(player) ? 0 : pointsOf(player) + value;
+        final boolean earned = points > PlayerConfig.NEVIT_MAX_POINTS;
+        player.getVariables().set(POINTS, earned ? 0 : points);
+        if (earned) {
+            bless(player, PlayerConfig.NEVIT_BONUS_EFFECT_TIME);
+        }
+        switch (percentOf(player)) {
+            case 45 -> tell(player, MessageKey.NEVIT_BLESSING_STARTS_TO_SHOW);
+            case 50 -> tell(player, MessageKey.NEVIT_BLESSING_GROWS);
+            case 75 -> tell(player, MessageKey.NEVIT_BLESSING_IS_NEAR);
+            default -> {}
+        }
+        show(player, new NevitPointsShown(pointsOf(player)));
+    }
+
+    /** The player gains experience outside a peace zone: the hunting time of the day runs until the next tick. */
+    public static void hunt(Player player) {
+        if ((NEVIT_HUNT.get(player) == null) && hasHuntingTime(player)) {
+            NEVIT_HUNT.attach(
+                    player,
+                    new NevitHunt(WorldPartition.loop().schedule(() -> tick(player), TICK_SECONDS, TimeUnit.SECONDS)));
+            showHunt(player, false);
         }
     }
 
-    @RegisterEvent(EventType.ON_PLAYER_LOGIN)
-    private void onPlayerLogin(OnPlayerLogin event) {
-        final Calendar cal = ClockBridge.calendar();
-        cal.set(Calendar.HOUR_OF_DAY, 6);
-        cal.set(Calendar.MINUTE, 30);
-        cal.set(Calendar.SECOND, 0);
-        cal.set(Calendar.MILLISECOND, 0);
+    public static void stopHunt(Player player) {
+        cancelTick(player);
+        showHunt(player, true);
+    }
 
-        if ((player.getLastAccess() < cal.getTimeInMillis()) && (ClockBridge.wallMillis() > cal.getTimeInMillis())) {
-            player.getVariables().set("hunting_time", 0);
+    public static void resetHuntingTime(Player player) {
+        player.getVariables().set(HUNTING_SECONDS, 0);
+        showHunt(player, true);
+    }
+
+    /** Not for the offline traders and players restored at the start of the server. */
+    @Override
+    public void entered(Player player) {
+        if (!PlayerConfig.NEVIT_ENABLED || player.isInOfflineMode()) {
+            return;
         }
-
-        player.sendPacket(new ExNevitAdventPointInfoPacket(getAdventPoints()));
-        player.sendPacket(new ExNevitAdventTimeChange(getAdventTime(), true));
-        startNevitEffect(player.getVariables().getInt("nevit_b", 0));
-
-        final int percent = calcPercent(player.getVariables().getInt("hunting_points", 0));
-        if ((percent >= 45) && (percent < 50)) {
-            player.sendPacket(SystemMessageId.YOU_ARE_STARTING_TO_FEEL_THE_EFFECTS_OF_NEVIT_S_ADVENT_BLESSING);
-        } else if ((percent >= 50) && (percent < 75)) {
-            player.sendPacket(
-                    SystemMessageId
-                            .YOU_ARE_FURTHER_INFUSED_WITH_THE_BLESSINGS_OF_NEVIT_CONTINUE_TO_BATTLE_EVIL_WHEREVER_IT_MAY_LURK);
-        } else if (percent >= 75) {
-            player.sendPacket(
-                    SystemMessageId
-                            .NEVIT_S_ADVENT_BLESSING_SHINES_STRONGLY_FROM_ABOVE_YOU_CAN_ALMOST_SEE_HIS_DIVINE_AURA);
+        if (wasAwayAtTheReset(player)) {
+            player.getVariables().set(HUNTING_SECONDS, 0);
+        }
+        show(player, new NevitPointsShown(pointsOf(player)));
+        showHunt(player, true);
+        bless(player, player.getVariables().getInt(BLESSING_SECONDS, 0));
+        final int percent = percentOf(player);
+        if (percent >= 75) {
+            tell(player, MessageKey.NEVIT_BLESSING_IS_NEAR);
+        } else if (percent >= 50) {
+            tell(player, MessageKey.NEVIT_BLESSING_GROWS);
+        } else if (percent >= 45) {
+            tell(player, MessageKey.NEVIT_BLESSING_STARTS_TO_SHOW);
         }
     }
 
-    @RegisterEvent(EventType.ON_PLAYER_LOGOUT)
-    private void onPlayerLogout(OnPlayerLogout event) {
-        stopNevitEffectTask(true);
-        stopAdventTask(false);
-    }
-
-    public void addPoints(int value) {
-        WorldPartition.assertOwner();
-        if (getEffectTime() > 0) {
-            setAdventPoints(0);
-        } else {
-            setAdventPoints(getAdventPoints() + value);
-        }
-
-        if (getAdventPoints() > PlayerConfig.NEVIT_MAX_POINTS) {
-            setAdventPoints(0);
-            startNevitEffect(PlayerConfig.NEVIT_BONUS_EFFECT_TIME);
-        }
-
-        final int percent = calcPercent(getAdventPoints());
-        switch (percent) {
-            case 45: {
-                player.sendPacket(SystemMessageId.YOU_ARE_STARTING_TO_FEEL_THE_EFFECTS_OF_NEVIT_S_ADVENT_BLESSING);
-                break;
-            }
-            case 50: {
-                player.sendPacket(
-                        SystemMessageId
-                                .YOU_ARE_FURTHER_INFUSED_WITH_THE_BLESSINGS_OF_NEVIT_CONTINUE_TO_BATTLE_EVIL_WHEREVER_IT_MAY_LURK);
-                break;
-            }
-            case 75: {
-                player.sendPacket(
-                        SystemMessageId
-                                .NEVIT_S_ADVENT_BLESSING_SHINES_STRONGLY_FROM_ABOVE_YOU_CAN_ALMOST_SEE_HIS_DIVINE_AURA);
-                break;
-            }
-        }
-
-        player.sendPacket(new ExNevitAdventPointInfoPacket(getAdventPoints()));
-    }
-
-    public void startAdventTask() {
-        WorldPartition.assertOwner();
-        if ((adventTask == null) && (getAdventTime() < PlayerConfig.NEVIT_ADVENT_TIME)) {
-            adventTask = WorldPartition.loop().schedule(this::onAdventTick, 30000, TimeUnit.MILLISECONDS);
-            player.sendPacket(new ExNevitAdventTimeChange(getAdventTime(), false));
+    @Override
+    public void leaving(Player player) {
+        cancelTick(player);
+        final NevitBlessing blessing = NEVIT_BLESSING.get(player);
+        if (blessing != null) {
+            player.getVariables().set(BLESSING_SECONDS, (int) blessing.end().getDelay(TimeUnit.SECONDS));
+            blessing.end().cancel(false);
+            NEVIT_BLESSING.detach(player);
         }
     }
 
-    private void onAdventTick() {
-        setAdventTime(getAdventTime() + 30);
-        if (getAdventTime() >= PlayerConfig.NEVIT_ADVENT_TIME) {
-            setAdventTime(PlayerConfig.NEVIT_ADVENT_TIME);
-            stopAdventTask(true);
-        } else {
-            addPoints(72);
-            if ((getAdventTime() % 60) == 0) {
-                player.sendPacket(new ExNevitAdventTimeChange(getAdventTime(), false));
-            }
+    private static void tick(Player player) {
+        NEVIT_HUNT.detach(player);
+        final int seconds = Math.min(PlayerConfig.NEVIT_ADVENT_TIME, huntingSecondsOf(player) + TICK_SECONDS);
+        player.getVariables().set(HUNTING_SECONDS, seconds);
+        if (!hasHuntingTime(player)) {
+            showHunt(player, true);
+            return;
         }
-
-        stopAdventTask(false);
-    }
-
-    public void stopAdventTask(boolean sendPacket) {
-        WorldPartition.assertOwner();
-        if (adventTask != null) {
-            adventTask.cancel(true);
-            adventTask = null;
-        }
-
-        if (sendPacket) {
-            player.sendPacket(new ExNevitAdventTimeChange(getAdventTime(), true));
+        addPoints(player, TICK_POINTS);
+        if ((seconds % 60) == 0) {
+            showHunt(player, false);
         }
     }
 
-    public void startNevitEffect(int timeValue) {
-        WorldPartition.assertOwner();
-        int time = timeValue;
-        if (getEffectTime() > 0) {
-            stopNevitEffectTask(false);
-            time += getEffectTime();
+    private static void bless(Player player, int seconds) {
+        if ((seconds <= 0) || !(PlayerConfig.NEVIT_IGNORE_ADVENT_TIME || hasHuntingTime(player))) {
+            return;
         }
-
-        if ((PlayerConfig.NEVIT_IGNORE_ADVENT_TIME || (getAdventTime() < PlayerConfig.NEVIT_ADVENT_TIME))
-                && (time > 0)) {
-            player.getVariables().set("nevit_b", time);
-            player.sendPacket(new ExNevitAdventEffect(time));
-            player.sendPacket(
-                    SystemMessageId
-                            .THE_ANGEL_NEVIT_HAS_BLESSED_YOU_FROM_ABOVE_YOU_ARE_IMBUED_WITH_FULL_VITALITY_AS_WELL_AS_A_VITALITY_REPLENISHING_EFFECT_AND_SHOULD_YOU_DIE_YOU_WILL_NOT_LOSE_EXP);
-            player.startAbnormalVisualEffect(true, AbnormalVisualEffect.NAVIT_ADVENT);
-            nevitEffectTask =
-                    WorldPartition.loop().schedule(this::onNevitEffectEnd, time * 1000, TimeUnit.MILLISECONDS);
-        }
+        player.getVariables().set(BLESSING_SECONDS, seconds);
+        NEVIT_BLESSING.attach(
+                player,
+                new NevitBlessing(
+                        WorldPartition.loop().schedule(() -> endBlessing(player), seconds, TimeUnit.SECONDS)));
+        show(player, new NevitBlessingShown(seconds));
+        tell(player, MessageKey.NEVIT_BLESSED);
+        player.startAbnormalVisualEffect(true, AbnormalVisualEffect.NAVIT_ADVENT);
     }
 
-    private void onNevitEffectEnd() {
+    private static void endBlessing(Player player) {
+        NEVIT_BLESSING.detach(player);
+        player.getVariables().remove(BLESSING_SECONDS);
         if (PlayerConfig.NEVIT_IGNORE_ADVENT_TIME) {
-            setAdventTime(0);
+            player.getVariables().set(HUNTING_SECONDS, 0);
         }
-
-        player.getVariables().remove("nevit_b");
-        player.sendPacket(new ExNevitAdventEffect(0));
-        player.sendPacket(new ExNevitAdventPointInfoPacket(getAdventPoints()));
-        player.sendPacket(
-                SystemMessageId
-                        .NEVIT_S_ADVENT_BLESSING_HAS_ENDED_CONTINUE_YOUR_JOURNEY_AND_YOU_WILL_SURELY_MEET_HIS_FAVOR_AGAIN_SOMETIME_SOON);
+        show(player, new NevitBlessingShown(0));
+        show(player, new NevitPointsShown(pointsOf(player)));
+        tell(player, MessageKey.NEVIT_BLESSING_ENDED);
         player.stopAbnormalVisualEffect(true, AbnormalVisualEffect.NAVIT_ADVENT);
-        stopNevitEffectTask(false);
     }
 
-    public void stopNevitEffectTask(boolean saveTime) {
-        WorldPartition.assertOwner();
-        if (nevitEffectTask != null) {
-            if (saveTime) {
-                final int time = getEffectTime();
-                if (time > 0) {
-                    player.getVariables().set("nevit_b", time);
-                } else {
-                    player.getVariables().remove("nevit_b");
-                }
-            }
-
-            nevitEffectTask.cancel(true);
-            nevitEffectTask = null;
+    private static void cancelTick(Player player) {
+        final NevitHunt hunt = NEVIT_HUNT.get(player);
+        if (hunt != null) {
+            hunt.tick().cancel(false);
+            NEVIT_HUNT.detach(player);
         }
     }
 
-    public int getObjectId() {
-        WorldPartition.assertOwner();
-        return player.getObjectId();
+    // The hunting time of all players starts again at 06:30, with the other daily tasks.
+    private static boolean wasAwayAtTheReset(Player player) {
+        final ZonedDateTime now = ZonedDateTime.now(ClockBridge.wallClock());
+        final ZonedDateTime reset = now.with(LocalTime.of(6, 30));
+        return now.isAfter(reset) && (player.getLastAccess() < reset.toInstant().toEpochMilli());
     }
 
-    private int getEffectTime() {
-        if (nevitEffectTask == null) {
-            return 0;
-        }
-
-        return (int) Math.max(0, nevitEffectTask.getDelay(TimeUnit.SECONDS));
+    private static boolean hasHuntingTime(Player player) {
+        return huntingSecondsOf(player) < PlayerConfig.NEVIT_ADVENT_TIME;
     }
 
-    public boolean isAdventBlessingActive() {
-        WorldPartition.assertOwner();
-        return ((nevitEffectTask != null) && (nevitEffectTask.getDelay(TimeUnit.MILLISECONDS) > 0));
+    private static int huntingSecondsOf(Player player) {
+        return player.getVariables().getInt(HUNTING_SECONDS, 0);
     }
 
-    private static int calcPercent(int points) {
-        return (int) ((100.0D / PlayerConfig.NEVIT_MAX_POINTS) * points);
+    private static int pointsOf(Player player) {
+        return player.getVariables().getInt(POINTS, 0);
     }
 
-    public void setAdventPoints(int points) {
-        WorldPartition.assertOwner();
-        player.getVariables().set("hunting_points", points);
+    private static int percentOf(Player player) {
+        return (int) ((100.0 / PlayerConfig.NEVIT_MAX_POINTS) * pointsOf(player));
     }
 
-    public void setAdventTime(int time) {
-        WorldPartition.assertOwner();
-        player.getVariables().set("hunting_time", time);
+    private static void showHunt(Player player, boolean paused) {
+        show(player, new NevitHuntShown(huntingSecondsOf(player), paused));
     }
 
-    public int getAdventPoints() {
-        WorldPartition.assertOwner();
-        return PlayerConfig.NEVIT_ENABLED ? player.getVariables().getInt("hunting_points", 0) : 0;
+    private static void tell(Player player, MessageKey message) {
+        show(player, MessageShown.of(message));
     }
 
-    public int getAdventTime() {
-        WorldPartition.assertOwner();
-        return PlayerConfig.NEVIT_ENABLED ? player.getVariables().getInt("hunting_time", 0) : 0;
+    private static void show(Player player, ViewEvent event) {
+        player.getPort().emit(event);
     }
+
+    /**
+     * Nevit has blessed the player: the vitality counts as full and grows with every kill, and a death costs no experience.
+     * The end comes while the player exists; a logout keeps the time that is left.
+     */
+    record NevitBlessing(ScheduledFuture<?> end) {}
+
+    /**
+     * The hunting time of the player runs: from the first experience outside a peace zone to the next tick, which lasts as
+     * long as the player exists.
+     */
+    private record NevitHunt(ScheduledFuture<?> tick) {}
 }
