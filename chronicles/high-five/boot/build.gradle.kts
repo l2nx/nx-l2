@@ -71,6 +71,8 @@ tasks.register<Test>("recordQuests") {
     classpath = sourceSets.test.get().runtimeClasspath + questRecordFixtures
     useJUnitPlatform { includeTags(questRecordTag) }
     systemProperty("quest.sources", layout.projectDirectory.dir("../scripts/src/main/java").asFile.absolutePath)
+    // The record names the line of an exception; without this the JVM leaves the trace out of one thrown often.
+    jvmArgs("-XX:-OmitStackTraceInFastThrow")
     // quest.names: a regular expression; quest.plans: the folder of an older record whose cases are played again.
     listOf("quest.names", "quest.plans").forEach { key ->
         providers.gradleProperty(key).orNull?.let { systemProperty(key, it) }
