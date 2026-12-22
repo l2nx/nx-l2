@@ -42,6 +42,8 @@ public final class Geodata {
     private static final int WORLD_MIN_Y = -589824;
     public static final int CELL_SIZE = 16;
     private static final int CELL_CENTRE = 8;
+    private static final int GRID_CELLS = GRID_SIDE * Tile.SIDE_CELLS;
+    private static final int WORLD_SIDE = GRID_CELLS * CELL_SIZE;
 
     private final Path directory;
     private final Tile[] tiles = new Tile[GRID_SIDE * GRID_SIDE];
@@ -107,6 +109,16 @@ public final class Geodata {
 
     public static String fileName(int tileX, int tileY) {
         return tileX + "_" + tileY + ".l2j";
+    }
+
+    /** Whether the grid of tiles and the heights of the format reach there. */
+    public static boolean isInWorld(int x, int y, int z) {
+        return (x >= WORLD_MIN_X)
+                && (x < (WORLD_MIN_X + WORLD_SIDE))
+                && (y >= WORLD_MIN_Y)
+                && (y < (WORLD_MIN_Y + WORLD_SIDE))
+                && (z >= Short.MIN_VALUE)
+                && (z <= Short.MAX_VALUE);
     }
 
     public static int toGeoX(int x) {
@@ -218,6 +230,9 @@ public final class Geodata {
     }
 
     private Tile tileAt(int geoX, int geoY) {
+        if ((geoX < 0) || (geoX >= GRID_CELLS) || (geoY < 0) || (geoY >= GRID_CELLS)) {
+            return null;
+        }
         return tiles[index(geoX / Tile.SIDE_CELLS, geoY / Tile.SIDE_CELLS)];
     }
 

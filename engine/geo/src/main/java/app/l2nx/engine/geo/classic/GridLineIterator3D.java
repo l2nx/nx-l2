@@ -79,7 +79,7 @@ class GridLineIterator3D {
         hasStarted = false;
     }
 
-    /** The first call stays on the start point. */
+    /** The first call stays on the start point. No more calls than cells on the way, however far the heights are apart. */
     boolean next() {
         if (!hasStarted) {
             hasStarted = true;
@@ -119,15 +119,17 @@ class GridLineIterator3D {
                 accumulatedErrorXZ -= deltaY;
             }
         } else {
-            currentZ += stepZ;
+            // Straight to the next cell: on a steep line the cells between two heights are few, the heights are not.
+            final int steps = stepsToNextCell();
+            currentZ += stepZ * steps;
 
-            accumulatedErrorXY += deltaX;
+            accumulatedErrorXY += deltaX * steps;
             if (accumulatedErrorXY >= deltaZ) {
                 currentX += stepX;
                 accumulatedErrorXY -= deltaZ;
             }
 
-            accumulatedErrorXZ += deltaY;
+            accumulatedErrorXZ += deltaY * steps;
             if (accumulatedErrorXZ >= deltaZ) {
                 currentY += stepY;
                 accumulatedErrorXZ -= deltaZ;
@@ -135,6 +137,17 @@ class GridLineIterator3D {
         }
 
         return true;
+    }
+
+    private int stepsToNextCell() {
+        int steps = Math.abs(targetZ - currentZ);
+        if (deltaX > 0) {
+            steps = Math.min(steps, Math.ceilDiv(deltaZ - accumulatedErrorXY, deltaX));
+        }
+        if (deltaY > 0) {
+            steps = Math.min(steps, Math.ceilDiv(deltaZ - accumulatedErrorXZ, deltaY));
+        }
+        return steps;
     }
 
     int x() {
