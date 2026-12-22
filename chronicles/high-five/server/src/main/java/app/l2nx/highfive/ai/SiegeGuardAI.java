@@ -498,21 +498,30 @@ public class SiegeGuardAI extends CreatureAI implements Runnable {
             return;
         }
 
-        if (!Geo.canSee(actor, attackTarget)) {
-            // Siege guards differ from normal mobs currently:
-            // If target cannot seen, don't attack any more.
-            sGuard.stopHating(attackTarget);
-            actor.setTarget(null);
-            setIntentionIdle();
-            return;
+        // It remembers an enemy behind a wall and walks up to it, as a monster does, when nobody it hates is in sight.
+        // Whether retail guards do is not known.
+        final boolean seen = Geo.canSee(actor, attackTarget);
+        if (!seen) {
+            final Creature other = mostHatedInSight(sGuard);
+            if (other != null) {
+                setAttackTarget(other);
+                attackPrepare();
+                return;
+            }
+            if (selfAnalysis.healer || !canWalkUpTo(sGuard, attackTarget)) {
+                sGuard.stopHating(attackTarget);
+                actor.setTarget(null);
+                setIntentionIdle();
+                return;
+            }
         }
-
-        // Check if the actor isn't muted and if it is far from target.
-        if (!actor.isMuted() && (distance > range)) {
+        final boolean withinReach = seen && (distance <= range);
+        if (!actor.isMuted() && !withinReach) {
             // Check for long ranged skills and heal/buff skills.
             for (Skill sk : skills) {
                 final int castRange = sk.getCastRange();
-                if ((distance <= castRange)
+                if (seen
+                        && (distance <= castRange)
                         && (castRange > 70)
                         && !actor.isSkillDisabled(sk)
                         && (actor.getCurrentMp() >= actor.getStat().getMpConsume(sk))
@@ -559,7 +568,8 @@ public class SiegeGuardAI extends CreatureAI implements Runnable {
                 if ((((dx * dx) + (dy * dy)) > 10000)
                         && (((homeX * homeX) + (homeY * homeY)) > 3240000) // 1800 * 1800
                         && (actor.isInSurroundingRegion(attackTarget))) {
-                    // Cancel the target
+                    // Remembered, it would be attacked again in the next turn, and the guard would never go home.
+                    sGuard.stopHating(attackTarget);
                     actor.setTarget(null);
                     setIntentionIdle();
                 }
@@ -576,11 +586,11 @@ public class SiegeGuardAI extends CreatureAI implements Runnable {
                         range = selfAnalysis.maxCastRange - 50;
                     }
 
-                    moveToPawn(attackTarget, attackTarget.isMoving() ? range - 70 : range);
+                    moveToPawn(attackTarget, distanceToKeep(attackTarget, range, seen));
                 }
             }
         } else {
-            if (actor.isMuted() && (distance > range) && !selfAnalysis.healer) {
+            if (actor.isMuted() && !withinReach && !selfAnalysis.healer) {
                 // Temporary hack for preventing guards jumping off towers,
                 // before replacing this with effective geodata checks and AI modification
                 final double dz = actor.getZ() - attackTarget.getZ();
@@ -590,12 +600,12 @@ public class SiegeGuardAI extends CreatureAI implements Runnable {
                         range = selfAnalysis.maxCastRange - 50;
                     }
 
-                    moveToPawn(attackTarget, attackTarget.isMoving() ? range - 70 : range);
+                    moveToPawn(attackTarget, distanceToKeep(attackTarget, range, seen));
                 }
                 return;
             }
 
-            if (distance <= range) {
+            if (withinReach) {
                 final Creature hated =
                         actor.isConfused() ? attackTarget : actor.asAttackable().getMostHated();
                 if (hated == null) {
@@ -603,7 +613,7 @@ public class SiegeGuardAI extends CreatureAI implements Runnable {
                     return;
                 }
 
-                if (hated != attackTarget) {
+                if ((hated != attackTarget) && Geo.canSee(actor, hated)) {
                     attackTarget = hated;
                 }
 
@@ -648,6 +658,25 @@ public class SiegeGuardAI extends CreatureAI implements Runnable {
                 }
             }
         }
+    }
+
+    /** Whom it has forgotten stays on the list with no hate, also where he has left the world. */
+    static Creature mostHatedInSight(Defender guard) {
+        return guard.getMostHatedAttacker(attacker -> guard.isInSurroundingRegion(attacker)
+                && (guard.getHating(attacker) > 0)
+                && Geo.canSee(guard, attacker));
+    }
+
+    /** Not down from its tower, and not at all when it never walks. */
+    static boolean canWalkUpTo(Defender guard, Creature enemy) {
+        return (Math.abs(guard.getZ() - enemy.getZ()) < 170) && (guard.getRunSpeed() > 0) && (guard.getWalkSpeed() > 0);
+    }
+
+    static int distanceToKeep(Creature enemy, int range, boolean seen) {
+        if (!seen) {
+            return 0;
+        }
+        return enemy.isMoving() ? range - 70 : range;
     }
 
     /**
