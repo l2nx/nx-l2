@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -112,7 +116,7 @@ public class Q00367_ElectrifyingRecharge extends Quest {
                 && (NPC_THUNDER_STORM.getHpConsume() < npc.getCurrentHp()) // has enough HP
                 && (Cooldowns.leftMillis(npc, NPC_THUNDER_STORM) <= 0)) // no reuse delay
         {
-            npc.doCast(NPC_THUNDER_STORM, attacker, null);
+            npc.doCast(NPC_THUNDER_STORM);
         }
 
         final Player luckyPlayer = getRandomPartyMember(attacker, npc);
