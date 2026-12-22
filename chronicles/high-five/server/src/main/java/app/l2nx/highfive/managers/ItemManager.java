@@ -380,6 +380,19 @@ public class ItemManager {
                         characterId -> itemRepository.deleteOfOwnerByItemIdExcept(itemId, characterId, List.of()));
     }
 
+    /** Destroys an item of a character that may have left the world. */
+    public void destroyItemOf(int ownerHandle, int itemHandle) {
+        WorldPartition.assertOwner();
+        final UUID itemId = registry.idOf(itemHandle);
+        PlayerPersistenceManager.getInstance()
+                .applyToCharacter(
+                        ownerHandle,
+                        player -> registry.findHandle(itemId)
+                                .ifPresent(
+                                        handle -> player.destroyItem(ItemProcessType.DESTROY, handle, 1, null, true)),
+                        characterId -> itemRepository.deleteOfOwner(itemId, characterId));
+    }
+
     private static void destroyLoaded(List<Item> items) {
         for (Item item : items) {
             if (!destroyQuietly(item)) {

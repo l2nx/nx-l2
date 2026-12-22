@@ -561,9 +561,22 @@ public class Pet extends Summon {
     @Override
     public void deleteMe(Player owner) {
         WorldPartition.assertOwner();
-        inventory.transferItemsToOwner();
+        // Not when it leaves the world: its last save may still be to come, and writes what it holds.
+        final boolean ownerLeft =
+                WorldPartition.loadedCharacters().find(owner.getCharacterId()).orElse(null) != owner;
+        if (ownerLeft) {
+            // Their rows stay with the owner and load at the next login.
+            inventory.discard();
+        } else {
+            inventory.transferItemsToOwner();
+        }
         super.deleteMe(owner);
-        destroyControlItem(owner, false);
+        if (ownerLeft) {
+            World.removePet(owner.getObjectId());
+            ItemManager.getInstance().destroyItemOf(owner.getObjectId(), getControlObjectId());
+        } else {
+            destroyControlItem(owner, false);
+        }
         CharSummonTable.getInstance().setPetRestored(getOwner().getObjectId(), getControlObjectId(), false);
     }
 

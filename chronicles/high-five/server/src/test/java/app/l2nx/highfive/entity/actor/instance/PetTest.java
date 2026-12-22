@@ -7,10 +7,14 @@ package app.l2nx.highfive.entity.actor.instance;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.same;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
@@ -50,6 +54,7 @@ import app.l2nx.highfive.managers.CursedWeaponsManager;
 import app.l2nx.highfive.managers.FortSiegeManager;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.ItemManager;
+import app.l2nx.highfive.managers.PlayerPersistenceManager;
 import app.l2nx.highfive.mechanics.skill.AbnormalType;
 import app.l2nx.highfive.mechanics.skill.BuffInfo;
 import app.l2nx.highfive.mechanics.skill.Skill;
@@ -67,6 +72,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
@@ -77,6 +83,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
+import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
 
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
@@ -90,6 +97,7 @@ class PetTest {
     private final IdentityRegistry registry =
             new IdentityRegistry(new WireHandleAllocator(Clock.systemUTC(), Duration.ofMinutes(5)));
     private final PetRepository pets = mock(PetRepository.class);
+    private final ItemRepository items = mock(ItemRepository.class);
     private final EtcItem collar = new EtcItem(new StatSet(Map.of("item_id", COLLAR_ID, "name", "Collar")));
     private final NpcTemplate template = TestNpcs.template();
     private final Player master = mock(Player.class);
@@ -98,7 +106,7 @@ class PetTest {
     @BeforeEach
     void managers() {
         new IdManager(registry);
-        new ItemManager(mock(ItemRepository.class), registry, mock(WorldMail.class), mock(BackgroundQueries.class));
+        new ItemManager(items, registry, mock(WorldMail.class), mock(BackgroundQueries.class));
         new CharSummonTable(pets, mock(CharacterSummonRepository.class));
         when(master.getObjectId()).thenReturn(MASTER_HANDLE);
         when(master.getInventory()).thenReturn(masterInventory);
@@ -180,6 +188,79 @@ class PetTest {
             when(skill.getLevel()).thenReturn(2);
             when(skill.getAbnormalType()).thenReturn(AbnormalType.NONE);
             return skill;
+        }
+    }
+
+    @Nested
+    class DeleteMe {
+        private static final int FOOD_ID = 20_000_041;
+
+        private final PlayerPersistenceManager persistence = mock(PlayerPersistenceManager.class);
+        private final Item control = control();
+        private final EtcItem food = new EtcItem(new StatSet(Map.of("item_id", FOOD_ID, "name", "Food")));
+
+        private Item decay() {
+            return inPetWorld(() -> {
+                try (MockedStatic<PlayerPersistenceManager> bridge = mockStatic(PlayerPersistenceManager.class)) {
+                    bridge.when(PlayerPersistenceManager::getInstance).thenReturn(persistence);
+                    World.init();
+                    final Pet pet = Pet.spawnPet(template, master, control);
+                    pet.setWorldRegion(World.regionAt(pet));
+                    final Item held = new Item(registry.handleOf(EntityIds.next()), food);
+                    held.setOwnerId(MASTER_HANDLE);
+                    held.setItemLocation(ItemLocation.PET);
+                    pet.getInventory().addCommitted(held);
+
+                    pet.deleteMe(master);
+                    return held;
+                }
+            });
+        }
+
+        @Test
+        void deleteMe_shouldLeaveTheItemsToTheirRows_whenTheMasterHasLeft() {
+            final Item held = decay();
+
+            WorldLoopExtension.runInPass(() -> {
+                assertThat(World.findObject(held.getObjectId())).isNull();
+                assertThat(World.getPet(MASTER_HANDLE)).isNull();
+                assertThat(held.getItemLocation()).isEqualTo(ItemLocation.PET);
+            });
+            verify(masterInventory, never()).addItem(any(), any(Item.class), any(), any());
+        }
+
+        /** Out of the world, but its last save is still to come: it would write a half of what the pet drops. */
+        @Test
+        void deleteMe_shouldGiveTheItemsToTheMaster_untilItHasLeftMemory() {
+            final UUID masterId = EntityIds.next();
+            when(master.getCharacterId()).thenReturn(masterId);
+            WorldLoopExtension.runInPass(() -> WorldPartition.loadedCharacters().loaded(masterId, master));
+            try {
+                final int controlHandle = WorldLoopExtension.callInPass(control::getObjectId);
+
+                final Item held = decay();
+
+                verify(masterInventory).addItem(any(), same(held), any(), any());
+                verify(masterInventory)
+                        .destroyItem(eq(ItemProcessType.DESTROY), eq(controlHandle), eq(1L), any(), any());
+                verifyNoInteractions(persistence);
+            } finally {
+                WorldLoopExtension.runInPass(
+                        () -> WorldPartition.loadedCharacters().release(masterId, master));
+            }
+        }
+
+        @Test
+        void deleteMe_shouldDeleteTheRowOfTheControlItem_whenTheMasterHasLeft() {
+            final UUID masterId = EntityIds.next();
+
+            decay();
+
+            final ArgumentCaptor<Consumer<UUID>> absent = ArgumentCaptor.captor();
+            verify(persistence).applyToCharacter(eq(MASTER_HANDLE), any(), absent.capture());
+            absent.getValue().accept(masterId);
+            final UUID controlId = WorldLoopExtension.callInPass(() -> registry.idOf(control.getObjectId()));
+            verify(items).deleteOfOwner(controlId, masterId);
         }
     }
 
