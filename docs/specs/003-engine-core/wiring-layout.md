@@ -20,7 +20,8 @@ shutdown order: [spec 002](../002-spring-boot-runtime.md).
   `@Bean` methods keep their method name. A component whose bean name is visible outside, such as a health indicator,
   states the name.
 - **`getInstance()` singletons become beans** as their subsystem is migrated; callers receive the bean through their
-  constructor. Scripts reach beans only through `ScriptContext`.
+  constructor. Scripts reach beans only through `ScriptContext`. `StaticLookupArchitectureTest` pins the number of calls of `getInstance()`; it only
+  goes down.
 
 ## 2. Spring inside partitions
 
