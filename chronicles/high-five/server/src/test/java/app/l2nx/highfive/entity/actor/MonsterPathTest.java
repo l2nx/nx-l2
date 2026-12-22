@@ -179,6 +179,7 @@ class MonsterPathTest {
         };
         place(monster, 0, 0, 0);
         monster.setRunning();
+        monster.setSpawned(true);
         sent.clear();
         return monster;
     }
@@ -534,7 +535,7 @@ class MonsterPathTest {
 
         WorldLoopExtension.runInPass(() -> {
             walker.setSyncedXYZ(20, 15, 0);
-            walker.updatePosition();
+            assertThat(walker.updatePosition()).isFalse();
 
             assertThat(walker.getX()).isEqualTo(20);
             assertThat(walker.getY()).isEqualTo(15);

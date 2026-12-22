@@ -102,7 +102,8 @@ class MoveToHandler implements ContextCommandHandler<Player, MoveTo> {
                 return;
             }
 
-            if (!player.isBlinkActive()) {
+            // On board its place is that of the vehicle, and the client means one on the deck.
+            if (!player.isBlinkActive() && !player.isInVehicle()) {
                 places.follow(player, command.originX(), command.originY(), command.originZ());
             }
             player.setCursorKeyMovement(true);
