@@ -18,14 +18,22 @@ import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
+import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
 import app.l2nx.highfive.taskmanagers.CreatureFollowTaskManager;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.parallel.Execution;
+import org.junit.jupiter.api.parallel.ExecutionMode;
+import org.junit.jupiter.api.parallel.ResourceLock;
 import org.mockito.MockedStatic;
 
+@ExtendWith(WorldLoopExtension.class)
+@Execution(ExecutionMode.SAME_THREAD)
+@ResourceLock(WorldLoopExtension.LOCK)
 class PlayerAITest {
     private static final Location CLICK = new Location(10, 20, 30);
 
@@ -58,7 +66,7 @@ class PlayerAITest {
 
     private void clickMoveDuringSwing() {
         when(player.isAttackingNow()).thenReturn(true);
-        ai.setIntentionMoveTo(CLICK);
+        WorldLoopExtension.runInPass(() -> ai.setIntentionMoveTo(CLICK));
         assertThat(ai.getNextIntention()).isEqualTo(Intention.MOVE_TO);
     }
 
@@ -69,7 +77,7 @@ class PlayerAITest {
             clickMoveDuringSwing();
             when(player.isAttackingNow()).thenReturn(false);
 
-            ai.notifyActionCancel();
+            WorldLoopExtension.runInPass(ai::notifyActionCancel);
 
             verify(player).moveToLocation(10, 20, 30, 0);
             assertThat(ai.getIntention()).isEqualTo(Intention.MOVE_TO);
@@ -80,7 +88,7 @@ class PlayerAITest {
         void notifyActionCancel_shouldKeepTheMoveSavedWithoutAnAnswer_whenTheSwingStillRuns() {
             clickMoveDuringSwing();
 
-            ai.notifyActionCancel();
+            WorldLoopExtension.runInPass(ai::notifyActionCancel);
 
             verify(player, never()).moveToLocation(anyInt(), anyInt(), anyInt(), anyInt());
             verify(player, times(1)).sendPacket(ActionFailed.STATIC_PACKET);
@@ -90,10 +98,10 @@ class PlayerAITest {
         @Test
         void notifyActionReadyToAct_shouldReplayTheMoveKeptThroughTheCancel_whenTheSwingEnds() {
             clickMoveDuringSwing();
-            ai.notifyActionCancel();
+            WorldLoopExtension.runInPass(ai::notifyActionCancel);
             when(player.isAttackingNow()).thenReturn(false);
 
-            ai.notifyActionReadyToAct();
+            WorldLoopExtension.runInPass(ai::notifyActionReadyToAct);
 
             verify(player).moveToLocation(10, 20, 30, 0);
             assertThat(ai.getIntention()).isEqualTo(Intention.MOVE_TO);
@@ -106,7 +114,7 @@ class PlayerAITest {
             when(player.isAttackingNow()).thenReturn(false);
             when(player.isAlikeDead()).thenReturn(true);
 
-            ai.notifyActionCancel();
+            WorldLoopExtension.runInPass(ai::notifyActionCancel);
 
             verify(player, never()).moveToLocation(anyInt(), anyInt(), anyInt(), anyInt());
             assertThat(ai.getIntention()).isNotEqualTo(Intention.MOVE_TO);
@@ -119,7 +127,7 @@ class PlayerAITest {
             when(player.isAttackingNow()).thenReturn(false);
             when(player.isSpawned()).thenReturn(false);
 
-            ai.notifyActionCancel();
+            WorldLoopExtension.runInPass(ai::notifyActionCancel);
 
             verify(player, never()).moveToLocation(anyInt(), anyInt(), anyInt(), anyInt());
             assertThat(ai.getNextIntention()).isNull();
@@ -131,7 +139,7 @@ class PlayerAITest {
             when(player.isAttackingNow()).thenReturn(false);
             when(player.isMovementDisabled()).thenReturn(true);
 
-            ai.notifyActionCancel();
+            WorldLoopExtension.runInPass(ai::notifyActionCancel);
 
             verify(player, never()).moveToLocation(anyInt(), anyInt(), anyInt(), anyInt());
             verify(player, times(2)).sendPacket(ActionFailed.STATIC_PACKET);
@@ -141,10 +149,10 @@ class PlayerAITest {
         @Test
         void notifyActionCancel_shouldDropTheSavedIntention_whenItIsNotAMove() {
             ai.intention = Intention.ATTACK;
-            ai.setIntentionCast(mock(Skill.class), null);
+            WorldLoopExtension.runInPass(() -> ai.setIntentionCast(mock(Skill.class), null));
             assertThat(ai.getNextIntention()).isEqualTo(Intention.ATTACK);
 
-            ai.notifyActionCancel();
+            WorldLoopExtension.runInPass(ai::notifyActionCancel);
 
             assertThat(ai.getNextIntention()).isNull();
             verify(player, never()).moveToLocation(anyInt(), anyInt(), anyInt(), anyInt());

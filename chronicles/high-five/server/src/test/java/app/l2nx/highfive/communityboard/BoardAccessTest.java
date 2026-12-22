@@ -10,15 +10,19 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.config.custom.CommunityBoardConfig;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.partition.WorldLoopExtension;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
+@ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
+@ResourceLock(WorldLoopExtension.LOCK)
 @ResourceLock("CommunityBoardConfig")
 class BoardAccessTest {
     private final boolean board = CommunityBoardConfig.CUSTOM_CB_ENABLED;
@@ -53,6 +57,8 @@ class BoardAccessTest {
         when(player.isInCombat()).thenReturn(fighting);
         when(player.isGM()).thenReturn(gameMaster);
 
-        assertThat(BoardAccess.admitsDeal(player)).isEqualTo(expected);
+        final boolean actual = WorldLoopExtension.callInPass(() -> BoardAccess.admitsDeal(player));
+
+        assertThat(actual).isEqualTo(expected);
     }
 }
