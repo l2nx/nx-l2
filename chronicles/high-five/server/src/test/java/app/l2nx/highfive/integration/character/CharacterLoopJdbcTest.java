@@ -71,6 +71,7 @@ import app.l2nx.highfive.integration.repository.RepositoryTest;
 import app.l2nx.highfive.integration.repository.character.StoredCharacterRepositories;
 import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.item.repository.CommittedItem;
+import app.l2nx.highfive.loot.GroundItems;
 import app.l2nx.highfive.mail.WorldMail;
 import app.l2nx.highfive.mail.WorldMailItemsAccess;
 import app.l2nx.highfive.managers.AccountVariablesManager;
@@ -445,7 +446,7 @@ class CharacterLoopJdbcTest extends RepositoryTest {
 
     /** The ground gives back after a restart what lay there, and an item is never in two places or in none. */
     @Nested
-    class GroundItems {
+    class ItemsOnTheGround {
         private final Npc monster = mock(Npc.class);
         private ItemsOnGroundManager ground;
         private boolean saveDroppedItem;
@@ -519,7 +520,7 @@ class CharacterLoopJdbcTest extends RepositoryTest {
         }
 
         @Test
-        void doPickupItem_shouldMoveTheRow_whenAnotherPlayerTakesASavedItem() {
+        void take_shouldMoveTheRow_whenAnotherPlayerTakesASavedItem() {
             final Player dropper = login(storedCharacter());
             final Player picker = login(insertCharacter());
             final UUID stone = drop(dropper, STONE_ID, 1);
@@ -535,7 +536,7 @@ class CharacterLoopJdbcTest extends RepositoryTest {
         }
 
         @Test
-        void doPickupItem_shouldGrowTheStackAndDeleteTheRow_whenThePickerCarriesTheSame() {
+        void take_shouldGrowTheStackAndDeleteTheRow_whenThePickerCarriesTheSame() {
             final Player dropper = login(storedCharacter());
             final Player picker = login(storedCharacter());
             final UUID arrows = drop(dropper, ARROW_ID, 4);
@@ -551,7 +552,7 @@ class CharacterLoopJdbcTest extends RepositoryTest {
         }
 
         @Test
-        void doPickupItem_shouldMoveTheRow_whenTheItemCameBackWithARestart() {
+        void take_shouldMoveTheRow_whenTheItemCameBackWithARestart() {
             final Player dropper = login(storedCharacter());
             final UUID stone = drop(dropper, STONE_ID, 1);
             logout(dropper);
@@ -586,7 +587,7 @@ class CharacterLoopJdbcTest extends RepositoryTest {
             final Player picker = login(insertCharacter());
             final Item loot = loot(monster);
 
-            WorldLoopExtension.runInPass(() -> picker.doPickupItem(loot));
+            WorldLoopExtension.runInPass(() -> GroundItems.take(picker, loot));
             WorldLoopExtension.passAfter(Duration.ofSeconds(35));
             WorldLoopExtension.settle(executor);
 
@@ -594,7 +595,7 @@ class CharacterLoopJdbcTest extends RepositoryTest {
         }
 
         @Test
-        void doPickupItem_shouldTakeOverTheRow_whenTheFirstWriteOfTheLootIsStillRunning() {
+        void take_shouldTakeOverTheRow_whenTheFirstWriteOfTheLootIsStillRunning() {
             final Player picker = login(insertCharacter());
             final Item loot = loot(monster);
             WorldLoopExtension.passAfter(Duration.ofSeconds(35));
@@ -639,7 +640,7 @@ class CharacterLoopJdbcTest extends RepositoryTest {
 
         /** An auto-player would go on picking up, and the stop would never see its moves end. */
         @Test
-        void doPickupItem_shouldLeaveTheItem_whenTheLastSavesHaveBegun() {
+        void take_shouldLeaveTheItem_whenTheLastSavesHaveBegun() {
             final Player dropper = login(storedCharacter());
             final Player picker = login(storedCharacter());
             final UUID arrows = drop(dropper, ARROW_ID, 4);
@@ -721,7 +722,8 @@ class CharacterLoopJdbcTest extends RepositoryTest {
         }
 
         private void pickUp(Player picker, UUID item) {
-            WorldLoopExtension.runInPass(() -> picker.doPickupItem(World.findObject(registry.handleOf(item))));
+            WorldLoopExtension.runInPass(
+                    () -> GroundItems.take(picker, (Item) World.findObject(registry.handleOf(item))));
         }
 
         private void save(Player player) {

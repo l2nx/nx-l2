@@ -32,11 +32,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.entity.groups.matching.PartyMatchRoom;
 import app.l2nx.highfive.entity.groups.matching.PartyMatchRoomList;
-import app.l2nx.highfive.entity.item.enums.ItemProcessType;
-import app.l2nx.highfive.entity.item.instance.Item;
-import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.managers.DuelManager;
-import app.l2nx.highfive.managers.ItemManager;
 import app.l2nx.highfive.managers.PcCafePointsManager;
 import app.l2nx.highfive.mechanics.sevensigns.DimensionalRift;
 import app.l2nx.highfive.mechanics.sevensigns.SevenSignsFestival;
@@ -48,8 +44,6 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ExCloseMPCC;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExOpenMPCC;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.partition.WorldPartition;
-import app.l2nx.highfive.party.PartyLoot;
-import app.l2nx.highfive.party.PartyLoot.Share;
 import app.l2nx.highfive.party.PartyMatchingRooms;
 import app.l2nx.highfive.party.PartyWindows;
 import app.l2nx.highfive.party.view.PartyClosed;
@@ -466,23 +460,6 @@ public class Party extends AbstractPlayerGroup {
         }
 
         return null;
-    }
-
-    public void distributeItem(Player player, Item item) {
-        WorldPartition.assertOwner();
-        final int itemTemplateId = item.getId();
-        final boolean adena = itemTemplateId == Inventory.ADENA_ID;
-        for (Share share : PartyLoot.shares(this, player, itemTemplateId, item.getCount(), false, player)) {
-            if (adena) {
-                share.player().addAdena(ItemProcessType.LOOT, share.count(), player, true);
-            } else {
-                share.player().addItem(ItemProcessType.LOOT, item, player, true);
-            }
-            PartyLoot.tellTheOthers(this, share, itemTemplateId, false);
-        }
-        if (adena) {
-            ItemManager.destroyItem(ItemProcessType.LOOT, item, player, null);
-        }
     }
 
     public void distributeXpAndSp(

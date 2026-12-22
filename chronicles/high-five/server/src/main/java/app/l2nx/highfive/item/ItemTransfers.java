@@ -210,6 +210,16 @@ public final class ItemTransfers {
         return to.addItem(by.process(), Inventory.ADENA_ID, given, by.actor(), by.reference());
     }
 
+    /**
+     * An item nobody holds, as one from the ground, goes into the container; the caller has asked for the room.
+     *
+     * @return the item that holds it now, another one when it has joined a stack
+     */
+    public static Item put(ItemProcessType process, ItemContainer to, Item item, Player actor, Object reference) {
+        WorldPartition.assertOwner();
+        return to.addItem(process, item, actor, reference);
+    }
+
     // The client shows no new stack of adena from an update alone.
     private static void showAFirstStack(ItemContainer container) {
         if ((container instanceof PlayerInventory inventory) && (inventory.getAdenaIncludingPending() == 0)) {

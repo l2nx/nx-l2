@@ -22,7 +22,6 @@ package app.l2nx.highfive.entity.item.holders;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.instance.Pet;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
@@ -63,11 +62,6 @@ public class DropProtection implements Runnable {
         return !protectedDrop
                 || (owner == actor)
                 || ((owner.getParty() != null) && (owner.getParty() == actor.getParty()));
-    }
-
-    public boolean tryPickUp(Pet pet) {
-        WorldPartition.assertOwner();
-        return tryPickUp(pet.getOwner());
     }
 
     public void unprotect() {
