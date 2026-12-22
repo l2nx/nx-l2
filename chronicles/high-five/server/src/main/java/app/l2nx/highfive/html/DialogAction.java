@@ -35,6 +35,9 @@ public sealed interface DialogAction {
     /** @param line with what the game master typed into it, as the client sent it */
     record AdminCommand(String line) implements DialogAction {}
 
+    /** A page or a command of the community board. */
+    record OpenBoardPage(String command) implements DialogAction {}
+
     /** A command that has no type yet. */
     record Unparsed(String command) implements DialogAction {}
 }

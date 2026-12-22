@@ -31,7 +31,7 @@ import org.junit.jupiter.api.Test;
 /** Reads every link of every page, so a page cannot point at a list, a page or a script that is not there. */
 class PageLinksOfTheDatapackTest {
     /** Commands no action type covers yet; the number only goes down. */
-    private static final int UNPARSED = 2_780;
+    private static final int UNPARSED = 2_703;
 
     /** Scripts the server does not have; the set only gets smaller. */
     private static final Set<String> MISSING_SCRIPTS = Set.of(
