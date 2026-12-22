@@ -90,14 +90,12 @@ public class PetInventory extends Inventory {
 
     public boolean validateWeight(Item item, long count) {
         WorldPartition.assertOwner();
-        int weight = 0;
         final ItemTemplate template = ItemData.getInstance().getTemplate(item.getId());
         if (template == null) {
             return false;
         }
 
-        weight += count * template.getWeight();
-        return validateWeight(weight);
+        return validateWeight(count * template.getWeight());
     }
 
     @Override

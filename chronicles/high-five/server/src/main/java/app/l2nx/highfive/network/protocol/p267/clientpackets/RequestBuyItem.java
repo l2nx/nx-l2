@@ -205,7 +205,8 @@ public class RequestBuyItem extends ClientPacket {
             }
 
             weight += i.getCount() * product.getItem().getWeight();
-            if (player.getInventory().getItemByItemId(product.getItemId()) == null) {
+            if (!product.getItem().isStackable()
+                    || (player.getInventory().getItemByItemId(product.getItemId()) == null)) {
                 slots++;
             }
         }

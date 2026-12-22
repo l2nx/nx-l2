@@ -51,8 +51,7 @@ public class RequestPetGetItem extends ClientPacket {
             return;
         }
 
-        final Item item = (Item) World.findObject(objectId);
-        if (item == null) {
+        if (!(World.findObject(objectId) instanceof Item item)) {
             player.sendPacket(ActionFailed.STATIC_PACKET);
             return;
         }

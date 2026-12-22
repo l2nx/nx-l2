@@ -115,8 +115,8 @@ public class RequestBuySeed extends ClientPacket {
         }
 
         long totalPrice = 0;
-        int slots = 0;
-        int totalWeight = 0;
+        long slots = 0;
+        long totalWeight = 0;
 
         final Map<Integer, SeedProduction> productInfo = new HashMap<>();
         for (ItemHolder ih : items) {

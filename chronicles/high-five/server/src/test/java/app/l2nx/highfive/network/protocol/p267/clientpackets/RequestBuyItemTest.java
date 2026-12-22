@@ -28,6 +28,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Merchant;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
+import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
 import app.l2nx.highfive.mechanics.buylist.BuyListHolder;
 import app.l2nx.highfive.mechanics.buylist.Product;
@@ -66,6 +67,8 @@ class RequestBuyItemTest {
     private final Merchant merchant = mock(Merchant.class);
     private final GameClient client = mock(GameClient.class);
     private final Castle castle = mock(Castle.class);
+    private final PlayerInventory inventory = mock(PlayerInventory.class);
+    private final ItemTemplate arrow = mock(ItemTemplate.class);
     private final List<String> actual = new ArrayList<>();
     private MockedStatic<BuyListData> buyLists;
     private long maxAdena;
@@ -82,7 +85,6 @@ class RequestBuyItemTest {
         when(prices.getCastleTaxRate()).thenReturn(0.1);
         when(merchant.getMpc()).thenReturn(prices);
         when(merchant.getCastle()).thenReturn(castle);
-        final PlayerInventory inventory = mock(PlayerInventory.class);
         when(merchant.getObjectId()).thenReturn(MERCHANT);
         when(merchant.canInteract(player)).thenReturn(true);
         doCallRealMethod().when(merchant).showBuyWindow(any(), anyInt(), anyBoolean());
@@ -91,7 +93,6 @@ class RequestBuyItemTest {
         when(player.getInventory()).thenReturn(inventory);
 
         final Product product = mock(Product.class);
-        final ItemTemplate arrow = mock(ItemTemplate.class);
         when(arrow.isStackable()).thenReturn(true);
         when(product.getItem()).thenReturn(arrow);
         when(product.getItemId()).thenReturn(ARROW_ID);
@@ -144,6 +145,16 @@ class RequestBuyItemTest {
             WorldLoopExtension.runInPass(() -> buy(shown, 1));
 
             verify(player, times(bought)).reduceAdena(any(), anyLong(), any(), anyBoolean());
+        }
+
+        @Test
+        void run_shouldCountASlot_forAnotherItemThatDoesNotStack() {
+            when(arrow.isStackable()).thenReturn(false);
+            when(inventory.getItemByItemId(ARROW_ID)).thenReturn(mock(Item.class));
+
+            WorldLoopExtension.runInPass(() -> buy(1));
+
+            verify(inventory).validateCapacity(1L);
         }
     }
 

@@ -110,8 +110,8 @@ public class RequestProcureCropList extends ClientPacket {
             return;
         }
 
-        int slots = 0;
-        int weight = 0;
+        long slots = 0;
+        long weight = 0;
         for (CropHolder i : items) {
             if (!isSellable(player, i)) {
                 player.sendPacket(ActionFailed.STATIC_PACKET);

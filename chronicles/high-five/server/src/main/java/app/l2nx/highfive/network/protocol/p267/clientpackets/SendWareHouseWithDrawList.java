@@ -129,7 +129,7 @@ public class SendWareHouseWithDrawList extends ClientPacket {
             }
         }
 
-        int weight = 0;
+        long weight = 0;
         int slots = 0;
         for (ItemHolder i : items) {
             // Calculate needed slots

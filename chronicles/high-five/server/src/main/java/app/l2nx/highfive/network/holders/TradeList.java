@@ -594,7 +594,7 @@ public class TradeList {
         }
 
         int slots = 0;
-        int weight = 0;
+        long weight = 0;
         long totalPrice = 0;
 
         final PlayerInventory ownerInventory = owner.getInventory();
