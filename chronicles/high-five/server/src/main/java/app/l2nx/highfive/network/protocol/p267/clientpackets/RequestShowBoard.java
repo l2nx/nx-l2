@@ -35,7 +35,7 @@ public class RequestShowBoard extends ClientPacket {
     @Override
     protected void runImpl() {
         final Player player = getPlayer();
-        if (player == null) {
+        if ((player == null) || !getClient().getFloodProtectors().canUseServerBypass()) {
             return;
         }
 

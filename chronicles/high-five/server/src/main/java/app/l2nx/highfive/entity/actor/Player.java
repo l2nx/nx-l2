@@ -368,7 +368,6 @@ import app.l2nx.highfive.repository.character.model.CharacterVariable;
 import app.l2nx.highfive.repository.character.model.Faction;
 import app.l2nx.highfive.repository.character.model.OnlineStatus;
 import app.l2nx.highfive.repository.character.model.SkillRestoreType;
-import app.l2nx.highfive.repository.forum.model.BbsFavorite;
 import app.l2nx.highfive.repository.item.model.ItemEntity;
 import app.l2nx.highfive.repository.offline.model.CharacterOfflinePlayPartyMember;
 import app.l2nx.highfive.repository.offline.model.CharacterOfflinePlaySetting;
@@ -846,8 +845,6 @@ public class Player extends Playable {
 
     private ScheduledFuture<?> taskRentPet;
     private ScheduledFuture<?> taskWater;
-
-    private final Map<Integer, BbsFavorite> bbsFavorites = new HashMap<>();
 
     /** The skill button last pressed; distinct from the cast state Creature tracks. */
     private SkillUseHolder currentSkill;
@@ -6281,7 +6278,6 @@ public class Player extends Playable {
         }
 
         player.loadPremiumItemList(stored.premiumItems());
-        stored.bbsFavorites().forEach(favorite -> player.bbsFavorites.put(favorite.id(), favorite));
         for (ItemEntity row : stored.petItems()) {
             final Item item = Item.restoreStored(
                     player.getObjectId(), IdManager.getInstance().handleOf(row.id()), row);
@@ -6621,17 +6617,6 @@ public class Player extends Playable {
     public void clearStoredWorldEntry() {
         WorldPartition.assertOwner();
         storedWorldEntry = null;
-    }
-
-    /** By id; the board's favourite links, saved with the character. */
-    public Map<Integer, BbsFavorite> getBbsFavorites() {
-        WorldPartition.assertOwner();
-        return bbsFavorites;
-    }
-
-    public List<BbsFavorite> bbsFavoriteRows() {
-        WorldPartition.assertOwner();
-        return List.copyOf(bbsFavorites.values());
     }
 
     private void restoreSubClassData(List<CharacterSubclass> stored) {

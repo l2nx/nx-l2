@@ -536,12 +536,9 @@ loop runs during play. Each manager moves by one of four routes, chosen by what 
     administrator set, so a ban that runs out while the server is down is over at the next start, and a start that
     cannot read the punishments fails. The character list and the restore of offline traders ask the punishments too. A
     skill that blocks chat or party is no punishment but an effect flag, so neither ends the other.
-  - **The community board** (E4 group G6) is one aggregate: forums, topics and posts, all read in the startup pass,
-    so no forum loads at runtime. A new forum, topic or post gets its key from the database and is stored first, as a
-    couple is; a topic and its first post go in one transaction. Bulletin board favourites are a part of the
-    character aggregate, read with the character.
-  - **Rows that reference a character** and live in a world aggregate (couples, the board's mail forums, topics and
-    posts) leave memory when the lobby deletes the character (`CharacterRowHolder`), since the database cascade
+  - **The memos and favorites of the community board** are in no aggregate: `BackgroundQueries` reads and writes them when
+    the player asks, one query per owner at a time ([spec 016](../016-community-board.md)).
+  - **Rows that reference a character** and live in a world aggregate (couples) leave memory when the lobby deletes the character (`CharacterRowHolder`), since the database cascade
     removes their rows and a save of the stale memory would fail on the foreign key in every window.
   - **The daily reset** of offline characters' skill reuse and recommendations is one `BackgroundQueries` write under a
     named in-flight mark that a character load waits for, so a character that logs in meanwhile reads the reset rows;
@@ -579,7 +576,7 @@ loop runs during play. Each manager moves by one of four routes, chosen by what 
     retry is still pending at shutdown. A caller that holds an in-flight mark for the write ends it in `onRefused`,
     so a refused write never holds its readers or the shutdown wait.
   - **Interactive creates stay on `BackgroundQueries.run`** with their failure callback: a couple, an announcement, a
-    forum, topic or post, a bulletin board favourite. The player
+    memo or a favorite of the community board. The player
     waits for the answer and learns of a failure, so the player tries again, not the server.
 - **A loaded character's rows are changed in memory, an absent character's by `BackgroundQueries` inside the
   in-flight registry** (§3.1): `PlayerPersistenceManager.applyToCharacter` waits until the character is settled
@@ -587,9 +584,8 @@ loop runs during play. Each manager moves by one of four routes, chosen by what 
   writes off the loop and ends the mark when the write is done, so a selection meanwhile waits for it instead of
   reading the rows before the write commits. A mark already in flight (a value transaction of an offline character)
   makes it decide again once that write ends: a selection queued before it may have loaded the character.
-- **Runtime reads:** a read of data the server owns and can hold (forums and their posts, bulletin board favourites,
-  item variables) is loaded with its owner, at start or with the character, and answered from memory. A query over
-  data no one holds (olympiad rankings, lottery results, a premium or account lookup by name, a pet name taken) runs
+- **Runtime reads:** a read of data the server owns and can hold (item variables) is loaded with its owner, at start or with the character, and answered from memory. A query over
+  data no one holds (olympiad rankings, lottery results, memos of the community board, a premium or account lookup by name, a pet name taken) runs
   through `BackgroundQueries.run` and the loop answers in its callback; the client waits for that answer as for any
   server reply.
 - **The startup pass reads on the loop.** World loading runs as the first message of the loop before the game port

@@ -58,7 +58,6 @@ import app.l2nx.highfive.repository.character.CharacterTransmogRepository;
 import app.l2nx.highfive.repository.character.CharacterVariableRepository;
 import app.l2nx.highfive.repository.character.model.CharacterEntity;
 import app.l2nx.highfive.repository.character.model.OnlineStatus;
-import app.l2nx.highfive.repository.forum.BbsFavoriteRepository;
 import app.l2nx.highfive.repository.item.ItemRepository;
 import app.l2nx.highfive.repository.offline.CharacterOfflinePlayPartyMemberRepository;
 import app.l2nx.highfive.repository.offline.CharacterOfflinePlaySettingRepository;
@@ -494,7 +493,6 @@ class CharacterLoaderTest {
                 mock(OfflineTradeRepository.class),
                 mock(OfflineTradeItemRepository.class),
                 mock(OfflineTradeItemWriter.class),
-                mock(BbsFavoriteRepository.class),
                 mock(ItemRepository.class),
                 registry);
         private final CharacterLoader creating = new CharacterLoader(

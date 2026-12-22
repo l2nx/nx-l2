@@ -1167,52 +1167,17 @@ CREATE INDEX petition_feedbacks_character_idx ON petition_feedbacks (character_i
 
 CREATE INDEX petition_feedbacks_gm_character_idx ON petition_feedbacks (gm_character_id);
 
--- The owner column matches forum_type: CLAN -> clan_id, MAIL -> character_id, MEMO -> account_id
--- (the memo board is per account). Owned forums have no name: it was the owner's name, used for lookup.
-CREATE TABLE forums (
-    id           integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    parent_id    integer REFERENCES forums (id) ON DELETE CASCADE,
-    name         text    CHECK (name <> ''),
-    forum_type   text    NOT NULL CHECK (forum_type IN ('ROOT', 'NORMAL', 'CLAN', 'MEMO', 'MAIL')),
-    permission   text    NOT NULL CHECK (permission IN ('INVISIBLE', 'ALL', 'CLANMEMBERONLY', 'OWNERONLY')),
-    clan_id      uuid    UNIQUE REFERENCES clans (id) ON DELETE CASCADE,
-    character_id uuid    UNIQUE REFERENCES characters (id) ON DELETE CASCADE,
-    account_id   uuid    UNIQUE,
-    CHECK ((forum_type = 'ROOT') = (parent_id IS NULL)),
-    CHECK ((forum_type IN ('ROOT', 'NORMAL')) = (name IS NOT NULL)),
-    CHECK ((forum_type = 'CLAN') = (clan_id IS NOT NULL)),
-    CHECK ((forum_type = 'MAIL') = (character_id IS NOT NULL)),
-    CHECK ((forum_type = 'MEMO') = (account_id IS NOT NULL))
+-- Private notes of an account on the community board, seen by all its characters.
+CREATE TABLE memos (
+    -- Shown to the client in the "_bbsmemo;read;<id>" bypass.
+    id         integer     GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    account_id uuid        NOT NULL,
+    title      text        NOT NULL CHECK (title <> ''),
+    content    text        CHECK (content <> ''),
+    created_at timestamptz NOT NULL
 );
 
-CREATE INDEX forums_parent_idx ON forums (parent_id);
-
-CREATE UNIQUE INDEX forums_root_name_key ON forums (name) WHERE parent_id IS NULL;
-
-CREATE TABLE topics (
-    id           integer     GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    forum_id     integer     NOT NULL REFERENCES forums (id) ON DELETE CASCADE,
-    character_id uuid        NOT NULL REFERENCES characters (id) ON DELETE CASCADE,
-    title        text        NOT NULL CHECK (title <> ''),
-    topic_type   text        NOT NULL CHECK (topic_type IN ('NORMAL', 'MEMO')),
-    created_at   timestamptz NOT NULL
-);
-
-CREATE INDEX topics_forum_idx ON topics (forum_id);
-
-CREATE INDEX topics_character_idx ON topics (character_id);
-
-CREATE TABLE posts (
-    id           bigint      GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    topic_id     integer     NOT NULL REFERENCES topics (id) ON DELETE CASCADE,
-    character_id uuid        NOT NULL REFERENCES characters (id) ON DELETE CASCADE,
-    content      text        CHECK (content <> ''),
-    created_at   timestamptz NOT NULL
-);
-
-CREATE INDEX posts_topic_idx ON posts (topic_id);
-
-CREATE INDEX posts_character_idx ON posts (character_id);
+CREATE INDEX memos_account_idx ON memos (account_id, id);
 
 -- A character is in at most one couple; the reverse pairing (A in first, B in second and vice versa) is checked in Java.
 CREATE TABLE couples (
@@ -1266,12 +1231,6 @@ ALTER TABLE clans
 
 --changeset game:000-seed
 INSERT INTO seven_signs_status (id, current_cycle, festival_cycle, active_period) VALUES (0, 1, 1, 'COMPETITION');
-
-INSERT INTO forums (name, forum_type, permission) VALUES
-    ('NormalRoot', 'ROOT', 'ALL'),
-    ('ClanRoot', 'ROOT', 'INVISIBLE'),
-    ('MemoRoot', 'ROOT', 'INVISIBLE'),
-    ('MailRoot', 'ROOT', 'INVISIBLE');
 
 -- Hellbound starts fully open, as upstream ships it.
 INSERT INTO global_variables (name, content) VALUES ('HBLevel', '11'), ('HBTrust', '4000000');

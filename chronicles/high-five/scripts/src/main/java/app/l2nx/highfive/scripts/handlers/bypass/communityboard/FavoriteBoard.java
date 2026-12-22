@@ -25,12 +25,13 @@ package app.l2nx.highfive.scripts.handlers.bypass.communityboard;
 
 import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.communityboard.BoardFavorite;
+import app.l2nx.highfive.communityboard.BoardFavorites;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.CommunityBoardHandler;
 import app.l2nx.highfive.handler.IParseBoardHandler;
-import app.l2nx.highfive.managers.BbsFavoriteManager;
-import app.l2nx.highfive.repository.forum.model.BbsFavorite;
 import java.time.format.DateTimeFormatter;
+import java.util.List;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -52,23 +53,7 @@ public class FavoriteBoard implements IParseBoardHandler {
     public boolean onCommand(String command, Player player) {
         // None of this commands can be added to favorites.
         if (command.startsWith("_bbsgetfav")) {
-            // Load Favorite links
-            final String list = HtmCache.getInstance().getHtm(player, "data/html/CommunityBoard/favorite_list.html");
-            final StringBuilder sb = new StringBuilder();
-            for (BbsFavorite favorite : BbsFavoriteManager.getInstance().findFavorites(player)) {
-                String link = list.replace("%fav_bypass%", favorite.bypass());
-                link = link.replace("%fav_title%", favorite.title());
-                link = link.replace(
-                        "%fav_add_date%",
-                        FAVORITE_FORMAT.format(favorite.addedAt()
-                                .atZone(ClockBridge.wallClock().getZone())));
-                link = link.replace("%fav_id%", String.valueOf(favorite.id()));
-                sb.append(link);
-            }
-
-            String html = HtmCache.getInstance().getHtm(player, "data/html/CommunityBoard/favorite.html");
-            html = html.replace("%fav_list%", sb.toString());
-            CommunityBoardHandler.separateAndSend(html, player);
+            BoardFavorites.getInstance().list(player, favorites -> show(player, favorites));
         } else if (command.startsWith("bbs_add_fav")) {
             final String bypass = CommunityBoardHandler.getInstance().removeBypass(player);
             if (bypass != null) {
@@ -85,13 +70,13 @@ public class FavoriteBoard implements IParseBoardHandler {
                     return false;
                 }
 
-                BbsFavoriteManager.getInstance()
-                        .addFavorite(
-                                player,
-                                title,
-                                link,
-                                ClockBridge.wallClock().instant(),
-                                () -> onCommand("_bbsgetfav", player));
+                BoardFavorites.getInstance().add(player, title, link, added -> {
+                    if (!added) {
+                        player.sendMessage(
+                                "You have " + BoardFavorites.MAX_PER_CHARACTER + " favorites, delete one first.");
+                    }
+                    onCommand("_bbsgetfav", player);
+                });
             }
         } else if (command.startsWith("_bbsdelfav_")) {
             final String favId = command.replace("_bbsdelfav_", "");
@@ -103,10 +88,26 @@ public class FavoriteBoard implements IParseBoardHandler {
                 return false;
             }
 
-            BbsFavoriteManager.getInstance().deleteFavorite(player, favoriteId);
-            onCommand("_bbsgetfav", player);
+            BoardFavorites.getInstance().delete(player, favoriteId, favorites -> show(player, favorites));
         }
 
         return true;
+    }
+
+    private static void show(Player player, List<BoardFavorite> favorites) {
+        final String list = HtmCache.getInstance().getHtm(player, "data/html/CommunityBoard/favorite_list.html");
+        final StringBuilder links = new StringBuilder();
+        for (BoardFavorite favorite : favorites) {
+            links.append(list.replace("%fav_bypass%", favorite.bypass())
+                    .replace("%fav_title%", favorite.title())
+                    .replace(
+                            "%fav_add_date%",
+                            FAVORITE_FORMAT.format(favorite.addedAt()
+                                    .atZone(ClockBridge.wallClock().getZone())))
+                    .replace("%fav_id%", Integer.toString(favorite.id())));
+        }
+
+        final String html = HtmCache.getInstance().getHtm(player, "data/html/CommunityBoard/favorite.html");
+        CommunityBoardHandler.separateAndSend(html.replace("%fav_list%", links), player);
     }
 }

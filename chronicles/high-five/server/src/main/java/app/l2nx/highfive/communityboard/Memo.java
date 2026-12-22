@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 L2NX contributors
  * SPDX-License-Identifier: Apache-2.0
  */
-package app.l2nx.highfive.repository.forum.model;
+package app.l2nx.highfive.communityboard;
 
 import java.time.Instant;
 import java.util.UUID;
@@ -10,6 +10,7 @@ import lombok.Builder;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.relational.core.mapping.Table;
 
-@Table("bbs_favorites")
+/** @param content {@code null} for none */
+@Table("memos")
 @Builder(toBuilder = true)
-public record BbsFavorite(@Id int id, UUID characterId, String title, String bypass, Instant addedAt) {}
+public record Memo(@Id Integer id, UUID accountId, String title, String content, Instant createdAt) {}

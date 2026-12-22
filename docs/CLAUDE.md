@@ -19,3 +19,4 @@ Finished one-time specs are kept in [archive/](archive/).
 | 012 | client input        | 2026-12-21 | [012-client-input.md](specs/012-client-input.md)               |
 | 013 | L2NX adapter host   | 2026-12-21 | [013-l2nx-adapter.md](specs/013-l2nx-adapter.md)               |
 | 014 | dialog actions      | 2026-12-22 | [014-dialog-actions.md](specs/014-dialog-actions.md)           |
+| 016 | community board     | 2026-12-22 | [016-community-board.md](specs/016-community-board.md)         |

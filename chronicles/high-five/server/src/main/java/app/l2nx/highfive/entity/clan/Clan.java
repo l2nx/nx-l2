@@ -32,10 +32,7 @@ import static app.l2nx.highfive.repository.LegacyValues.nullIfZero;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.communitybbs.BB.Forum;
-import app.l2nx.highfive.communitybbs.Manager.ForumsBBSManager;
 import app.l2nx.highfive.config.FeatureConfig;
-import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.data.sql.ClanTable;
@@ -175,8 +172,6 @@ public class Clan {
 
     /** Ids of the clans that declared war on this clan, in declaration order. */
     private final IntLinkedOpenHashSet attackerList = new IntLinkedOpenHashSet();
-
-    private Forum forum;
 
     private final Int2ObjectLinkedOpenHashMap<Skill> skills = new Int2ObjectLinkedOpenHashMap<>();
 
@@ -778,9 +773,6 @@ public class Clan {
 
     private void setLevel(int level) {
         this.level = level;
-        if ((this.level >= 2) && (this.forum == null) && GeneralConfig.ENABLE_COMMUNITY_BOARD) {
-            ForumsBBSManager.getInstance().clanForum(persistentId, stored -> forum = stored);
-        }
     }
 
     public boolean isMember(int id) {

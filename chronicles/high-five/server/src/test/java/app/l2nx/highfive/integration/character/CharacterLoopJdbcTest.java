@@ -119,7 +119,6 @@ import app.l2nx.highfive.repository.character.CharacterTeleportBookmarkRepositor
 import app.l2nx.highfive.repository.character.CharacterTransmogRepository;
 import app.l2nx.highfive.repository.character.CharacterVariableRepository;
 import app.l2nx.highfive.repository.character.model.CharacterSummaryRow;
-import app.l2nx.highfive.repository.forum.BbsFavoriteRepository;
 import app.l2nx.highfive.repository.item.ItemRepository;
 import app.l2nx.highfive.repository.offline.CharacterOfflinePlayPartyMemberRepository;
 import app.l2nx.highfive.repository.offline.CharacterOfflinePlaySettingRepository;
@@ -671,7 +670,6 @@ class CharacterLoopJdbcTest extends RepositoryTest {
                 data.repository(OfflineTradeRepository.class),
                 data.repository(OfflineTradeItemRepository.class),
                 new OfflineTradeItemWriter(data.template(), jdbc),
-                data.repository(BbsFavoriteRepository.class),
                 itemRows,
                 registry);
     }
