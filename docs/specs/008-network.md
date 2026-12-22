@@ -551,6 +551,12 @@ Delivery 2a:
   only while the game lists them to players (`GmListTable`, not hidden); a hidden one looks like anybody else.
 - **System messages have a table of their own,** `MessageKey` to the id of the 557 client, each id checked against the
   client's text. Rejected: the High Five ids as they are; most are equal, some name another message.
+  - **A key carries the name of the High Five message** and needs no line in the table of `p267`; only keys named otherwise have one. The table of `p557` lists every key,
+    so a new key without an id there does not compile.
+  - **18 messages have no text in that client:** under their ids it states a rule of a later chronicle (a clan war from level 5) or speaks of something else. They go as our own words,
+    English, through `SendMessageLocalisationData`, so a server translates them like its other texts.
+  - **A few texts take other parameters there** (the item before its count, karma as a reputation below zero); the mapper arranges them, the event keeps the order of High Five.
+  - **The event knows a number, not its width.** `p557` sends 64 bits always, `p267` 64 in the messages listed in `P267Messages` and 32 in the others, as it always has.
 - **The load bot enters the world in 2a:** it asks for the manor list and the key mapping as a stock client does,
   waits for the key mapping, sends `EnterWorld` and takes `S_EX_ENTER_WORLD` for the answer. It counts as in the game
   from 2b on, when its own state arrives, and then plays `load-roam`; until then the scenarios stop at the selected
