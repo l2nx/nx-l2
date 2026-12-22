@@ -15,6 +15,7 @@ import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -65,6 +66,7 @@ class SellBuffBypassHandlerTest {
     private final PlayerInventory sellerInventory = mock(PlayerInventory.class);
     private final PlayerInventory buyerInventory = mock(PlayerInventory.class);
     private final Skill skill = mock(Skill.class);
+    private final SellBuffsManager manager = mock(SellBuffsManager.class);
     private final List<MockedStatic<?>> statics = new ArrayList<>();
     private boolean enabled;
     private long minPrice;
@@ -87,8 +89,8 @@ class SellBuffBypassHandlerTest {
         locations
                 .when(() -> LocationUtil.checkIfInRange(anyInt(), any(), any(), anyBoolean()))
                 .thenReturn(true);
-        final MockedStatic<SellBuffsManager> manager = track(mockStatic(SellBuffsManager.class));
-        manager.when(SellBuffsManager::getInstance).thenReturn(mock(SellBuffsManager.class));
+        final MockedStatic<SellBuffsManager> instance = track(mockStatic(SellBuffsManager.class));
+        instance.when(SellBuffsManager::getInstance).thenReturn(manager);
         final ItemData data = mock(ItemData.class);
         when(data.getTemplate(PAYMENT_ID)).thenReturn(mock(ItemTemplate.class));
         final MockedStatic<ItemData> items = track(mockStatic(ItemData.class));
@@ -136,6 +138,20 @@ class SellBuffBypassHandlerTest {
 
             assertThat(offers()).isEmpty();
             verify(seller).sendMessage(startsWith(answer));
+        }
+    }
+
+    @Nested
+    class Start {
+        @ParameterizedTest
+        @ValueSource(booleans = {true, false})
+        void start_shouldOpenTheSale_onlyWhereTheSellerMayHaveAStore(boolean allowed) {
+            WorldLoopExtension.runInPass(() -> BuffSales.setOffer(seller, SKILL_ID, PRICE));
+            when(manager.canStartSellBuffs(seller)).thenReturn(allowed);
+
+            say(seller, "sellbuffstart Cheap");
+
+            verify(manager, times(allowed ? 1 : 0)).startSellBuffs(eq(seller), any());
         }
     }
 
