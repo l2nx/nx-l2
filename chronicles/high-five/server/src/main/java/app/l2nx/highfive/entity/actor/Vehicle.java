@@ -346,6 +346,13 @@ public abstract class Vehicle extends Creature {
                 addPassenger(player);
             }
         });
+        // Who boarded and walked off without telling would be taken along by whoever sees it next.
+        for (Player player : World.getPlayers()) {
+            if ((player.getVehicle() == this) && !passengers.contains(player)) {
+                player.setVehicle(null);
+                player.setInVehiclePosition(null);
+            }
+        }
     }
 
     @Override

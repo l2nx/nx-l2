@@ -36,6 +36,7 @@ import app.l2nx.highfive.partition.WorldPartition;
  */
 @SingleWriter
 public class Boat extends Vehicle {
+    private static final int BOARDING_RANGE = 1_000;
 
     public Boat(CreatureTemplate template) {
         super(template);
@@ -64,6 +65,16 @@ public class Boat extends Vehicle {
         }
 
         return result;
+    }
+
+    /** Whether the player may be on deck: it rides already, or it stands next to the boat while the boat waits. */
+    public boolean admits(Player player) {
+        WorldPartition.assertOwner();
+        return getPassengers().contains(player)
+                || (!isMoving()
+                        && !player.isJailed()
+                        && (player.getInstanceId() == getInstanceId())
+                        && player.isInsideRadius3D(this, BOARDING_RANGE));
     }
 
     @Override

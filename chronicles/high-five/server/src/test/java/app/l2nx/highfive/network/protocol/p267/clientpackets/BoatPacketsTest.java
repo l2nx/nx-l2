@@ -1,0 +1,143 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.network.protocol.p267.clientpackets;
+
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doCallRealMethod;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.instance.Boat;
+import app.l2nx.highfive.managers.BoatManager;
+import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.partition.WorldLoopExtension;
+import io.netty.buffer.ByteBuf;
+import io.netty.buffer.Unpooled;
+import java.util.List;
+import java.util.Set;
+import java.util.function.BiConsumer;
+import java.util.stream.Stream;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Named;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.parallel.Execution;
+import org.junit.jupiter.api.parallel.ExecutionMode;
+import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.mockito.MockedStatic;
+
+/** The two packets that put a player on a boat, in whichever order a client sends them. */
+@ExtendWith(WorldLoopExtension.class)
+@Execution(ExecutionMode.SAME_THREAD)
+@ResourceLock(WorldLoopExtension.LOCK)
+class BoatPacketsTest {
+    private static final int BOAT = 268_439_200;
+
+    private final Player player = mock(Player.class);
+    private final Boat boat = mock(Boat.class);
+    private final GameClient client = mock(GameClient.class);
+
+    @BeforeEach
+    void playerStandsNextToAWaitingBoat() {
+        when(client.getPlayer()).thenReturn(player);
+        when(boat.getObjectId()).thenReturn(BOAT);
+        when(boat.getPassengers()).thenReturn(List.of());
+        doCallRealMethod().when(boat).admits(any());
+        when(player.isInsideRadius3D(eq(boat), anyInt())).thenReturn(true);
+    }
+
+    static Stream<Named<BiConsumer<Player, Boat>>> strangers() {
+        return Stream.of(
+                Named.of(
+                        "far away",
+                        (player, boat) -> when(player.isInsideRadius3D(eq(boat), anyInt()))
+                                .thenReturn(false)),
+                Named.of("in jail", (player, boat) -> when(player.isJailed()).thenReturn(true)),
+                Named.of(
+                        "in an instance",
+                        (player, boat) -> when(player.getInstanceId()).thenReturn(7)),
+                Named.of(
+                        "the boat has left",
+                        (player, boat) -> when(boat.isMoving()).thenReturn(true)));
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("strangers")
+    void run_shouldLeaveThePlayerAshore_whenItCannotBoard(BiConsumer<Player, Boat> stranger) {
+        stranger.accept(player, boat);
+
+        run(new RequestMoveToLocationInVehicle(), 6);
+        run(new RequestGetOnVehicle(), 3);
+
+        verify(player, never()).setVehicle(any());
+        verify(player, never()).setXYZ(anyInt(), anyInt(), anyInt());
+    }
+
+    /** Marked as on board from far away, it was put next to the boat by the second packet. */
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("strangers")
+    void getOn_shouldAskAgain_whenThePlayerCountsAsOnBoardAlready(BiConsumer<Player, Boat> stranger) {
+        stranger.accept(player, boat);
+        when(player.isInBoat()).thenReturn(true);
+        when(player.getBoat()).thenReturn(boat);
+
+        run(new RequestGetOnVehicle(), 3);
+
+        verify(player, never()).setXYZ(anyInt(), anyInt(), anyInt());
+    }
+
+    static Stream<Named<ClientPacket>> boarding() {
+        return Stream.of(
+                Named.of("a step on the deck", new RequestMoveToLocationInVehicle()),
+                Named.of("boarding", new RequestGetOnVehicle()));
+    }
+
+    @ParameterizedTest(name = "{0} first")
+    @MethodSource("boarding")
+    void run_shouldPutThePlayerOnDeck_whenItStandsNextToTheWaitingBoat(ClientPacket packet) {
+        run(packet, packet instanceof RequestGetOnVehicle ? 3 : 6);
+
+        verify(player).setVehicle(boat);
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("boarding")
+    void run_shouldLetAPassengerWalkOnDeck_whileTheBoatIsAtSea(ClientPacket packet) {
+        when(boat.isMoving()).thenReturn(true);
+        when(boat.getPassengers()).thenReturn(Set.of(player));
+        when(player.isInBoat()).thenReturn(true);
+        when(player.getBoat()).thenReturn(boat);
+
+        run(packet, packet instanceof RequestGetOnVehicle ? 3 : 6);
+
+        verify(player, times(1)).setInVehiclePosition(any());
+    }
+
+    /** @param places the coordinates after the id of the boat, all different */
+    private void run(ClientPacket packet, int places) {
+        final ByteBuf frame = Unpooled.buffer().writeIntLE(BOAT);
+        for (int i = 0; i < places; i++) {
+            frame.writeIntLE(i);
+        }
+
+        final BoatManager boats = mock(BoatManager.class);
+        when(boats.getBoat(BOAT)).thenReturn(boat);
+        try (MockedStatic<BoatManager> bound = mockStatic(BoatManager.class)) {
+            bound.when(BoatManager::getInstance).thenReturn(boats);
+            packet.decode(client, frame);
+            WorldLoopExtension.runInPass(packet::run);
+        } finally {
+            frame.release();
+        }
+    }
+}
