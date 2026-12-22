@@ -18,6 +18,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.ShortcutType;
 import app.l2nx.highfive.entity.actor.holders.player.Shortcut;
 import app.l2nx.highfive.entity.item.recipe.RecipeList;
+import app.l2nx.highfive.mechanics.skill.CommonSkill;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.recipe.repository.CharacterRecipe;
 import app.l2nx.highfive.recipe.repository.CharacterRecipeRepository;
@@ -30,6 +31,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.MockedStatic;
 
 @ExtendWith(WorldLoopExtension.class)
@@ -86,6 +89,28 @@ class RecipeBooksTest {
 
             assertThat(holds(10)).as("common in the other class").isTrue();
             assertThat(holds(11)).as("dwarven of the class").isTrue();
+        }
+    }
+
+    @Nested
+    class CanCraft {
+        @ParameterizedTest(name = "held {0}, dwarven {1}, skill {2}: {3}")
+        @CsvSource({"true, true, 3, true", "true, true, 2, false", "true, false, 0, false", "false, true, 3, false"})
+        void canCraft_shouldNeedTheRecipeAndTheSkillOfItsKind(
+                boolean held, boolean dwarven, int skillLevel, boolean expected) {
+            final RecipeList recipe = recipe(10, dwarven);
+            when(recipe.getLevel()).thenReturn(3);
+            final RecipeData recipes = mock(RecipeData.class);
+            when(recipes.getRecipeList(10)).thenReturn(recipe);
+            when(player.getSkillLevel(CommonSkill.CREATE_DWARVEN.getId())).thenReturn(skillLevel);
+
+            with(held ? List.of(row(0, 10, dwarven)) : List.of(), () -> {
+                try (MockedStatic<RecipeData> data = mockStatic(RecipeData.class)) {
+                    data.when(RecipeData::getInstance).thenReturn(recipes);
+
+                    assertThat(RecipeBooks.canCraft(player, 10)).isEqualTo(expected);
+                }
+            });
         }
     }
 
