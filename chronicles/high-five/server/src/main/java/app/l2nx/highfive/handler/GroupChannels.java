@@ -35,7 +35,7 @@ import app.l2nx.highfive.entity.groups.matching.PartyMatchRoomList;
 import app.l2nx.highfive.managers.PetitionManager;
 import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.message.MessageKey;
-import app.l2nx.highfive.partymatchingroom.PartyMatchingRooms;
+import app.l2nx.highfive.party.PartyMatchingRooms;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;

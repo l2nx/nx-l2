@@ -2,14 +2,14 @@
  * SPDX-FileCopyrightText: 2026 L2NX contributors
  * SPDX-License-Identifier: Apache-2.0
  */
-package app.l2nx.highfive.partymatchingroom;
+package app.l2nx.highfive.party;
 
 import app.l2nx.highfive.entity.PlayerLifecycle;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.groups.matching.PartyMatchRoom;
 import app.l2nx.highfive.entity.groups.matching.PartyMatchRoomList;
 import app.l2nx.highfive.entity.groups.matching.PartyMatchWaitingList;
-import app.l2nx.highfive.partymatchingroom.model.RoomMembership;
+import app.l2nx.highfive.party.model.RoomMembership;
 import org.springframework.stereotype.Component;
 
 /** Which party matching room a player is in. The room keeps the list of its members itself. */
