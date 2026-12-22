@@ -26,6 +26,7 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Objects;
 import java.util.PriorityQueue;
+import java.util.Set;
 import java.util.StringJoiner;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ScheduledFuture;
@@ -55,7 +56,8 @@ public class Loop {
     private static final long DEADLINE_PASS_SPACING_MILLIS = 1;
 
     private static final Duration VIOLATION_LOG_INTERVAL = Duration.ofMinutes(1);
-    private static final String CHECK_OWNER = "checkOwner";
+    // By name: a bridge of game code keeps the name of the check it passes on, and is not the site of a violation.
+    private static final Set<String> OWNER_CHECKS = Set.of("checkOwner", "assertOwner");
     private static final StackWalker CALLERS = StackWalker.getInstance();
 
     static final long IDLE = 0;
@@ -406,7 +408,7 @@ public class Loop {
 
     private static String callSite() {
         return CALLERS.walk(frames -> frames.skip(1)
-                .dropWhile(frame -> frame.getMethodName().equals(CHECK_OWNER))
+                .dropWhile(frame -> OWNER_CHECKS.contains(frame.getMethodName()))
                 .findFirst()
                 .map(frame -> frame.getClassName() + "." + frame.getMethodName() + ":" + frame.getLineNumber())
                 .orElse("unknown"));
