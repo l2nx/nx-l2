@@ -301,25 +301,28 @@ class ItemsOnTheGroundJdbcTest extends CharacterLoopFixture {
 
     /**
      * Two players and their pets put down and take what they like, are saved, leave and come back, the auto destroy takes
-     * something, the server dies. At no commit does the database hold more or less of an item than there is.
+     * something. After every step, with writes still on their way, the database holds what a dying server would leave:
+     * never more or less of an item than there is.
      */
     @Test
-    void items_shouldNeitherBeLostNorDoubled_whateverHappensBetweenTwoSaves() {
-        for (long seed = 1; seed <= 25; seed++) {
+    void items_shouldNeitherBeLostNorDoubled_wheneverTheServerDies() {
+        for (long seed = 1; seed <= 40; seed++) {
             new Play(seed).run();
+            clearTheGround();
+            startTheGround();
         }
     }
 
     private final class Play {
-        private static final int STEPS = 40;
+        private static final int STEPS = 60;
 
         private final SplittableRandom random;
         private final List<String> moves = new ArrayList<>();
         private final List<UUID> characters = List.of(storedCharacter(), storedCharacter());
         private final List<Player> players = new ArrayList<>();
         private final Map<Player, Pet> pets = new HashMap<>();
-        // What is stored, and what of it the auto destroy has taken since: a later save may delete it.
-        private Map<Integer, Long> there;
+        private final Map<Integer, Long> there = stored();
+        // A later save may or may not have deleted it yet.
         private final Map<Integer, Long> destroyed = new HashMap<>();
 
         private Play(long seed) {
@@ -328,42 +331,47 @@ class ItemsOnTheGroundJdbcTest extends CharacterLoopFixture {
         }
 
         private void run() {
-            there = stored();
             characters.forEach(id -> players.add(enter(id)));
             for (int i = 0; i < STEPS; i++) {
                 step();
+                compare();
             }
-            players.forEach(player -> save(player));
-            WorldLoopExtension.settle(executor);
+
+            players.forEach(ItemsOnTheGroundJdbcTest.this::logout);
             destroyed.forEach((template, count) -> there.merge(template, -count, Long::sum));
-            assertThat(stored()).as("all saved: %s", moves).isEqualTo(there);
-            die();
+            there.values().removeIf(count -> count == 0);
+            assertThat(stored()).as("everything is saved after %s", moves).isEqualTo(there);
+            restart();
+            assertThat(WorldLoopExtension.callInPass(() -> lying().size()))
+                    .as("the ground is read back after %s", moves)
+                    .isEqualTo((int) rowsOnGround());
         }
 
         private void step() {
             final int who = random.nextInt(players.size());
             final Player player = players.get(who);
-            switch (random.nextInt(10)) {
+            switch (random.nextInt(12)) {
                 case 0, 1, 2 -> putDown(player);
                 case 3, 4 -> take(player, player);
                 case 5 -> take(player, pets.get(player));
-                case 6 -> {
+                case 6, 7 -> {
                     moves.add("save " + who);
-                    save(player);
-                    compare();
+                    WorldLoopExtension.runInPass(() -> WorldPartition.writeBehind()
+                            .save(player.getCharacterId(), CommitMode.SYNCHRONOUS, _ -> {}));
                 }
-                case 7 -> {
+                case 8, 9 -> {
+                    moves.add("one write is done");
+                    if (!executor.isEmpty()) {
+                        executor.poll().run();
+                    }
+                    WorldLoopExtension.passAfter(Duration.ofMillis(50));
+                }
+                case 10 -> {
                     moves.add("leave and return " + who);
                     logout(player);
-                    compare();
                     players.set(who, enter(characters.get(who)));
                 }
-                case 8 -> autoDestroy();
-                default -> {
-                    moves.add("the server dies");
-                    die();
-                    characters.forEach(id -> players.add(enter(id)));
-                }
+                default -> autoDestroy();
             }
         }
 
@@ -430,18 +438,6 @@ class ItemsOnTheGroundJdbcTest extends CharacterLoopFixture {
                     .map(Item.class::cast)
                     .sorted(Comparator.comparing(Item::getObjectId))
                     .toList();
-        }
-
-        /** Whatever was not written yet is gone, and with it everybody in memory. */
-        private void die() {
-            executor.clear();
-            WorldLoopExtension.runInPass(() -> players.forEach(World::removeObject));
-            players.clear();
-            startWriteBehind();
-            compare();
-            restart();
-            there = stored();
-            destroyed.clear();
         }
 
         private void compare() {
