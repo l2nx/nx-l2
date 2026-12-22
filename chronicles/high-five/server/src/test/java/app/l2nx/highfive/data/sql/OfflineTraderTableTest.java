@@ -8,6 +8,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
@@ -23,6 +24,7 @@ import app.l2nx.highfive.character.PlayTimes;
 import app.l2nx.highfive.character.StoredCharacter;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.config.custom.OfflineTradeConfig;
+import app.l2nx.highfive.entity.PlayerLifecycles;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.WorldTestObjects;
 import app.l2nx.highfive.entity.actor.Player;
@@ -36,6 +38,9 @@ import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.repository.character.model.CharacterEntity;
 import app.l2nx.highfive.repository.offline.OfflineTradeRepository;
 import app.l2nx.highfive.repository.offline.model.OfflineTrade;
+import app.l2nx.highfive.repository.offline.model.OfflineTradeItem;
+import app.l2nx.highfive.trade.BuffSales;
+import app.l2nx.highfive.trade.BuffSales.BuffOffer;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -93,6 +98,40 @@ class OfflineTraderTableTest {
 
             verify(loader).read(characterId);
             verify(loader, never()).restore(any());
+        }
+
+        @Test
+        void restoreOfflineTraders_shouldOpenTheSaleOfBuffsAgain() {
+            new IdManager(new IdentityRegistry(new WireHandleAllocator(Clock.systemUTC(), Duration.ofMinutes(5))));
+            final UUID characterId = EntityIds.next();
+            final StoredCharacter stored = mock(StoredCharacter.class);
+            when(stored.characterId()).thenReturn(characterId);
+            when(stored.character()).thenReturn(mock(CharacterEntity.class));
+            when(stored.offlineTradeItems())
+                    .thenReturn(List.of(OfflineTradeItem.builder()
+                            .id(OfflineTradeItem.Key.builder().targetId(1204).build())
+                            .price(5_000)
+                            .build()));
+            when(loader.read(characterId)).thenReturn(Optional.of(stored));
+            when(loader.restore(stored)).thenReturn(trader);
+            when(trades.findAll())
+                    .thenReturn(List.of(OfflineTrade.builder()
+                            .characterId(characterId)
+                            .startedAt(Instant.ofEpochMilli(STARTED_AT))
+                            .storeType(PrivateStoreType.SELL_BUFFS)
+                            .build()));
+            when(trader.getSellList()).thenReturn(mock(TradeList.class));
+            doCallRealMethod().when(trader).setPrivateStoreType(any());
+
+            final List<BuffOffer> actual = WorldLoopExtension.callInPass(() -> {
+                try (MockedStatic<PlayerLifecycles> lifecycles = mockStatic(PlayerLifecycles.class)) {
+                    lifecycles.when(PlayerLifecycles::current).thenReturn(mock(PlayerLifecycles.class));
+                    table.restoreOfflineTraders();
+                }
+                return BuffSales.isOpen(trader) ? BuffSales.offersOf(trader) : List.of();
+            });
+
+            assertThat(actual).containsExactly(new BuffOffer(1204, 5_000));
         }
     }
 
