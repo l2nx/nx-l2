@@ -42,7 +42,9 @@ No class over 600 lines.
     after it is used up.
 13. **What the end of a cast tells, and when.** At once: the cast is off the creature, its timer cancelled, the viewers told. The mind learns of it in the same step when a timer has ended the cast, for nobody is thinking then,
     and as the next task of the loop when the cast ended inside its own start or was broken off. A monster whose cast is broken off is not told: it thinks by its own time, so a stunned one looks for no new target. A
-    skill that has hit counts as finished even when it broke its own gesture off, like a teleport: its scripts and the queued skill go on. One intention to cast begins one cast, or the end of a swing between the two would repeat it.
+    skill that has hit counts as finished even when it broke its own gesture off, like a teleport: its scripts and the queued skill go on. One intention to cast begins one cast, or the end of a swing between the two would repeat it. The mind is not told when the next cast has
+    begun or is about to; a press that was refused does not count. An error in a step of a cast ends it, or the creature would cast for ever. A held gesture (an escape) turns the skills off and gives them back at its end,
+    whatever ends it; a cast gives back nothing, so who has lost a duel stays frozen.
 14. **A skill that waits for the end of a swing is a cast already,** without a gesture: a second press is queued, and what breaks a cast breaks it too. Until now it could not be broken off and began after a stun.
 
 ## Events and commands

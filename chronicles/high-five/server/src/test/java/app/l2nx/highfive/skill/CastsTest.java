@@ -6,9 +6,12 @@ package app.l2nx.highfive.skill;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -22,19 +25,25 @@ import app.l2nx.highfive.ai.CreatureAI;
 import app.l2nx.highfive.ai.PlayerAI;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.WorldTestObjects;
+import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.actor.instance.Monster;
 import app.l2nx.highfive.entity.actor.stat.NpcStat;
 import app.l2nx.highfive.entity.actor.stat.PlayerStat;
 import app.l2nx.highfive.entity.actor.status.PlayerStatus;
+import app.l2nx.highfive.entity.actor.templates.PlayerTemplate;
 import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
+import app.l2nx.highfive.geo.Geo;
+import app.l2nx.highfive.mechanics.skill.EffectScope;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillUseHolder;
 import app.l2nx.highfive.mechanics.skill.targets.TargetType;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.skill.view.CastCancelled;
 import app.l2nx.highfive.skill.view.CastLaunched;
+import app.l2nx.highfive.skill.view.CastPaid;
 import app.l2nx.highfive.skill.view.CastStarted;
 import app.l2nx.highfive.world.combat.CreatureDied;
 import java.time.Duration;
@@ -49,6 +58,7 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.mockito.MockedStatic;
 
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
@@ -125,6 +135,31 @@ class CastsTest {
         }
 
         @Test
+        void start_shouldEnd_whenItsFirstStepFails() {
+            final Skill skill = skill(1, CAST_MILLIS);
+            when(skill.hasEffects(EffectScope.START)).thenThrow(new IllegalStateException("a broken effect"));
+
+            assertThat(start(skill)).isFalse();
+
+            assertThat(isCasting()).isFalse();
+        }
+
+        /** A script that casts when the skill hits: the first skill has worked, and the scripts wait for its end. */
+        @Test
+        void start_shouldTellTheScriptsOfASkill_whoseHitBeganTheNextOne() {
+            final Skill first = skill(1, CAST_MILLIS);
+            final Skill next = skill(2, CAST_MILLIS);
+            doAnswer(_ -> Casts.start(caster, next, false)).when(caster).callSkill(eq(first), any());
+
+            start(first);
+            let(CAST_MILLIS);
+
+            verify(caster).tellScriptsOfTheSkill(first, caster);
+            verify(mind, never()).notifyActionFinishCasting();
+            assertThat(isCasting()).isTrue();
+        }
+
+        @Test
         void start_shouldBreakOff_whenTheTargetHasLeft() {
             start(skill(1, CAST_MILLIS));
             when(caster.isInWorldWith(any())).thenReturn(false);
@@ -174,10 +209,23 @@ class CastsTest {
             start(skill(1, CAST_MILLIS));
 
             WorldLoopExtension.runInPass(() -> Casts.breakOff(caster));
+            when(mind.isAboutToCast()).thenReturn(true);
+            let(0);
+
+            verify(mind, never()).notifyActionFinishCasting();
+        }
+
+        /** A skill on cooldown or without MP is refused, and the move saved during the cast must still begin. */
+        @Test
+        void breakOff_shouldTellTheMind_whenTheNextSkillWasRefused() {
+            start(skill(1, CAST_MILLIS));
+
+            WorldLoopExtension.runInPass(() -> Casts.breakOff(caster));
             when(caster.getCurrentSkill()).thenReturn(mock(SkillUseHolder.class));
             let(0);
 
-            verify(mind, times(0)).notifyActionFinishCasting();
+            verify(mind).notifyActionFinishCasting();
+            verify(caster, never()).setCurrentSkill(null, false, false);
         }
 
         /** Else a stunned monster would look for its next target at once. */
@@ -201,20 +249,31 @@ class CastsTest {
             verify(thoughts, never()).notifyActionFinishCasting();
         }
 
-        /** Who has lost a duel is held by that: his cast that ends in time gives him nothing back. */
+        /** Who has lost a duel stands frozen: a cast that breaks off gives him nothing back. */
         @Test
-        void breakOff_shouldTurnTheSkillsOn_butAFinishedCastShouldNot() {
-            start(skill(1, 0));
-            WorldLoopExtension.runInPass(() -> Cooldowns.turnSkillsOff(caster));
-            start(skill(1, 0));
-            assertThat(WorldLoopExtension.<Boolean>callInPass(() -> Cooldowns.areSkillsOff(caster)))
-                    .isTrue();
-
+        void breakOff_shouldLeaveTheSkillsOff_whenSomethingElseHasTurnedThemOff() {
             start(skill(1, CAST_MILLIS));
-            WorldLoopExtension.runInPass(() -> Casts.breakOff(caster));
+            WorldLoopExtension.runInPass(() -> {
+                Cooldowns.turnSkillsOff(caster);
+                Casts.breakOff(caster);
+            });
 
-            assertThat(WorldLoopExtension.<Boolean>callInPass(() -> Cooldowns.areSkillsOff(caster)))
-                    .isFalse();
+            assertThat(areSkillsOff()).isTrue();
+        }
+
+        /** The mind of one that lies there takes no action, so the cast must not leave its end to it. */
+        @Test
+        void start_shouldEnd_whenTheCasterFeignsDeath() {
+            final Skill skill = skill(1, CAST_MILLIS);
+            start(skill);
+            when(skill.isStatic()).thenReturn(false);
+            when(caster.isAlikeDead()).thenReturn(true);
+
+            let(CAST_MILLIS);
+
+            assertThat(isCasting()).isFalse();
+            verify(caster, never()).callSkill(any(), any());
+            verify(mind).notifyActionCancel();
         }
 
         @Test
@@ -303,6 +362,131 @@ class CastsTest {
     }
 
     @Nested
+    class Reach {
+        private final Creature enemy = mock(Creature.class);
+        private final Skill skill = skill(1, CAST_MILLIS);
+
+        @BeforeEach
+        void aim() {
+            when(enemy.asCreature()).thenReturn(enemy);
+            when(enemy.isCreature()).thenReturn(true);
+            when(caster.getTemplate()).thenReturn(mock(PlayerTemplate.class));
+            when(skill.getTargetList(caster)).thenReturn(List.of(enemy));
+            when(skill.getEffectRange()).thenReturn(600);
+            when(skill.hasNegativeEffect()).thenReturn(true);
+        }
+
+        @ParameterizedTest(name = "in range {0}, seen {1}, at peace {2}: {3}")
+        @CsvSource({
+            "true, true, false, ",
+            "false, true, false, THE_DISTANCE_IS_TOO_FAR_AND_SO_THE_CASTING_HAS_BEEN_STOPPED",
+            "true, false, false, CANNOT_SEE_TARGET",
+            "true, true, true, A_MALICIOUS_SKILL_CANNOT_BE_USED_IN_A_PEACE_ZONE",
+            "false, false, true, THE_DISTANCE_IS_TOO_FAR_AND_SO_THE_CASTING_HAS_BEEN_STOPPED"
+        })
+        void start_shouldHitOnlyWhomItStillReaches(boolean near, boolean seen, boolean peaceful, MessageKey refusal) {
+            when(caster.isInsideRadius3D(anyInt(), anyInt(), anyInt(), anyInt()))
+                    .thenReturn(near);
+            when(enemy.isInsidePeaceZone(caster)).thenReturn(peaceful);
+
+            try (MockedStatic<Geo> geo = mockStatic(Geo.class)) {
+                geo.when(() -> Geo.canSee(caster, enemy)).thenReturn(seen);
+                start(skill);
+                let(CAST_MILLIS);
+            }
+
+            verify(caster, times(refusal == null ? 1 : 0)).callSkill(any(), any());
+            if (refusal != null) {
+                verify(caster).tell(refusal);
+            }
+        }
+    }
+
+    @Nested
+    class Price {
+        @Test
+        void start_shouldNotHit_whenTheMpIsGoneByThen() {
+            final Skill skill = skill(1, CAST_MILLIS);
+            when(caster.getStat().getMpConsume(skill)).thenReturn(50);
+            when(caster.getCurrentMp()).thenReturn(100.0);
+            start(skill);
+            when(caster.getCurrentMp()).thenReturn(49.0);
+
+            let(CAST_MILLIS);
+
+            verify(caster).tell(MessageKey.NOT_ENOUGH_MP);
+            verify(caster, never()).callSkill(any(), any());
+            assertThat(isCasting()).isFalse();
+        }
+
+        @Test
+        void start_shouldTakeTheMpWithTheHit_andTellWhatIsLeft() {
+            final Skill skill = skill(1, CAST_MILLIS);
+            when(caster.getStat().getMpConsume(skill)).thenReturn(50);
+            when(caster.getCurrentMp()).thenReturn(100.0);
+
+            start(skill);
+            let(CAST_MILLIS);
+
+            verify(caster.getStatus()).reduceMp(50);
+            verify(caster).tell(new CastPaid(1, 100, null));
+        }
+
+        @Test
+        void start_shouldBreakOff_whenItsItemIsGone() {
+            final Skill skill = skill(1, CAST_MILLIS);
+            when(skill.getItemConsumeId()).thenReturn(57);
+            when(caster.asPlayable()).thenReturn(caster);
+
+            assertThat(start(skill)).isFalse();
+
+            assertThat(isCasting()).isFalse();
+            assertThat(port.events).isEmpty();
+        }
+    }
+
+    @Nested
+    class Hold {
+        private final Runnable action = mock(Runnable.class);
+
+        @Test
+        void hold_shouldKeepTheSkillsOff_untilTheAction() {
+            hold();
+            assertThat(isCasting()).isTrue();
+            assertThat(areSkillsOff()).isTrue();
+
+            let(CAST_MILLIS);
+
+            verify(action).run();
+            assertThat(areSkillsOff()).isFalse();
+        }
+
+        @Test
+        void hold_shouldGiveTheSkillsBack_whenItIsBrokenOff() {
+            hold();
+
+            WorldLoopExtension.runInPass(() -> Casts.breakByDamage(caster));
+            let(CAST_MILLIS);
+
+            verify(action, never()).run();
+            assertThat(areSkillsOff()).isFalse();
+        }
+
+        @Test
+        void hold_shouldGiveTheSkillsBack_whenAnotherCastTakesItsPlace() {
+            hold();
+
+            start(skill(1, CAST_MILLIS));
+
+            assertThat(areSkillsOff()).isFalse();
+        }
+
+        private void hold() {
+            WorldLoopExtension.runInPass(() -> Casts.hold(caster, CAST_MILLIS, action));
+        }
+    }
+
+    @Nested
     class WaitFor {
         private final Runnable action = mock(Runnable.class);
 
@@ -330,6 +514,18 @@ class CastsTest {
             assertThat(port.events).isEmpty();
         }
 
+        @Test
+        void waitFor_shouldLeaveACastAlone_thatHasBegun() {
+            final Skill begun = skill(2, CAST_MILLIS);
+            start(begun);
+
+            waitFor();
+            let(CAST_MILLIS);
+
+            verify(caster).callSkill(begun, List.of(caster));
+            verify(action, never()).run();
+        }
+
         private void waitFor() {
             final Skill skill = skill(1, CAST_MILLIS);
             WorldLoopExtension.runInPass(() -> Casts.waitFor(caster, skill, 500, action));
@@ -346,6 +542,10 @@ class CastsTest {
 
     private boolean isCasting() {
         return WorldLoopExtension.callInPass(() -> Casts.isCasting(caster));
+    }
+
+    private boolean areSkillsOff() {
+        return WorldLoopExtension.callInPass(() -> Cooldowns.areSkillsOff(caster));
     }
 
     private boolean isCastingBeside() {

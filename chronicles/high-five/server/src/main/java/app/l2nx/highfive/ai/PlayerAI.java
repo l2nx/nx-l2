@@ -296,6 +296,11 @@ public class PlayerAI extends PlayableAI {
         super.setIntentionCast(skill, target);
     }
 
+    /** It walks to the target of a skill, or the skill has not begun for another reason. */
+    public boolean isAboutToCast() {
+        return (getIntention() == Intention.CAST) && !castBegun;
+    }
+
     @Override
     protected void changeIntentionToCast(Skill skill, WorldObject target) {
         castBegun = false;

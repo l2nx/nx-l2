@@ -2583,6 +2583,7 @@ public class Player extends Playable {
         WorldPartition.assertOwner();
         if ((currentSkill != null)
                 && !checkUseMagicConditions(skill, currentSkill.isCtrlPressed(), currentSkill.isShiftPressed())) {
+            getAI().setIntentionActive();
             return;
         }
 

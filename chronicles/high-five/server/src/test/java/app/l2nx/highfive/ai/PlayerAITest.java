@@ -7,6 +7,7 @@ package app.l2nx.highfive.ai;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
@@ -23,6 +24,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.templates.PlayerTemplate;
 import app.l2nx.highfive.interfaces.ILocational;
 import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.mechanics.skill.holders.SkillUseHolder;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
 import app.l2nx.highfive.taskmanagers.CreatureFollowTaskManager;
@@ -35,6 +37,7 @@ import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.mockito.MockedStatic;
+import org.springframework.test.util.ReflectionTestUtils;
 
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
@@ -229,5 +232,23 @@ class PlayerAITest {
 
         WorldLoopExtension.runInPass(() -> ai.setIntentionCast(skill, player));
         verify(player, times(2)).doCast(skill);
+    }
+
+    /** On the way to the target the conditions may have changed; nobody would begin the cast a second time. */
+    @Test
+    void doCast_shouldEndTheIntention_whenTheConditionsNoLongerHold() {
+        final Skill skill = mock(Skill.class);
+        when(player.getAI()).thenReturn(ai);
+        when(player.asCreature()).thenReturn(player);
+        when(player.getTemplate()).thenReturn(mock(PlayerTemplate.class));
+        when(player.isInsideRadius2D(any(ILocational.class), anyInt())).thenReturn(true);
+        when(player.isOutOfControl()).thenReturn(true);
+        doCallRealMethod().when(player).doCast(skill);
+        ReflectionTestUtils.setField(player, "currentSkill", mock(SkillUseHolder.class));
+
+        WorldLoopExtension.runInPass(() -> ai.setIntentionCast(skill, player));
+
+        assertThat(ai.getIntention()).isNotEqualTo(Intention.CAST);
+        assertThat(ai.isAboutToCast()).isFalse();
     }
 }

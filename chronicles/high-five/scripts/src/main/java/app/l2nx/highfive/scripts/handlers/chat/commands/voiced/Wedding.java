@@ -52,7 +52,6 @@ import app.l2nx.highfive.question.Questions;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.scripts.ScriptText;
 import app.l2nx.highfive.skill.Casts;
-import app.l2nx.highfive.skill.Cooldowns;
 import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
 import java.time.Duration;
 import java.util.concurrent.TimeUnit;
@@ -373,7 +372,6 @@ public class Wedding implements IVoicedCommandHandler {
         activeChar.getAI().setIntentionIdle();
 
         activeChar.setTarget(activeChar);
-        Cooldowns.turnSkillsOff(activeChar);
 
         Replication.emit(activeChar, SkillAnimationPlayed.of(activeChar, 1050, 1, teleportTimer));
         activeChar.tell(GaugeShown.full(activeChar, Gauge.CAST, teleportTimer));
@@ -403,7 +401,6 @@ public class Wedding implements IVoicedCommandHandler {
                 return;
             }
 
-            Cooldowns.turnSkillsOn(player);
             if ((SiegeManager.getInstance().getSiege(partnerLoc) != null)
                     && SiegeManager.getInstance().getSiege(partnerLoc).isInProgress()) {
                 player.tell(ScriptText.PARTNER_IN_SIEGE);

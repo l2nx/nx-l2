@@ -37,7 +37,6 @@ import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.scripts.ScriptText;
 import app.l2nx.highfive.skill.Casts;
-import app.l2nx.highfive.skill.Cooldowns;
 import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
 
 /**
@@ -108,7 +107,6 @@ public class Unstuck implements IUserCommandHandler {
 
         // SoE Animation section
         player.setTarget(player);
-        Cooldowns.turnSkillsOff(player);
 
         Replication.emit(player, SkillAnimationPlayed.of(player, 1050, 1, unstuckTimer));
         player.tell(GaugeShown.full(player, Gauge.CAST, unstuckTimer));
@@ -132,7 +130,6 @@ public class Unstuck implements IUserCommandHandler {
             }
 
             player.setIn7sDungeon(false);
-            Cooldowns.turnSkillsOn(player);
             player.setInstanceId(0);
             player.teleToLocation(TeleportWhereType.TOWN);
         }

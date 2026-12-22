@@ -6,6 +6,7 @@ package app.l2nx.highfive.skill;
 
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.ai.Intention;
+import app.l2nx.highfive.ai.PlayerAI;
 import app.l2nx.highfive.clock.GameTime;
 import app.l2nx.highfive.entity.ComponentKey;
 import app.l2nx.highfive.entity.WorldObject;
@@ -164,6 +165,17 @@ public final class Casts {
         cast.targets = Collections.unmodifiableList(targets);
         cast.millis = millis;
         takePlace(cast);
+        try {
+            return play(cast, target);
+        } catch (RuntimeException e) {
+            fail(cast, e);
+            return false;
+        }
+    }
+
+    private static boolean play(Cast cast, Creature target) {
+        final Creature caster = cast.caster;
+        final Skill skill = cast.skill;
         final int cooldown = CastPrice.startCooldown(caster, skill);
         turn(caster, skill, target);
         if (!CastPrice.pay(caster, skill)) {
@@ -177,18 +189,18 @@ public final class Casts {
         if (cast.ended) {
             return true;
         }
-        if (millis == 0) {
+        if (cast.millis == 0) {
             launch(cast);
             return true;
         }
-        if (!beside && (caster instanceof Player player)) {
-            player.tell(GaugeShown.full(player, Gauge.CAST, millis));
+        if (!cast.beside && (caster instanceof Player player)) {
+            player.tell(GaugeShown.full(player, Gauge.CAST, cast.millis));
         }
         if (skill.isChanneling() && (skill.getChannelingSkillId() > 0)) {
             cast.channelled = true;
             caster.getSkillChannelizer().startChanneling(skill);
         }
-        cast.timer = after(Math.max(0, millis - FLIGHT_MILLIS), () -> launch(cast));
+        step(cast, Math.max(0, cast.millis - FLIGHT_MILLIS), () -> launch(cast));
         return true;
     }
 
@@ -298,9 +310,8 @@ public final class Casts {
             return;
         }
         if (caster.isAlikeDead() && !cast.skill.isStatic()) {
-            if (cast.beside) {
-                end(cast, Outcome.BROKEN_OFF);
-            } else {
+            end(cast, Outcome.BROKEN_OFF);
+            if (!cast.beside) {
                 caster.getAI().notifyActionCancel();
             }
             return;
@@ -308,7 +319,7 @@ public final class Casts {
         if (cast.millis == 0) {
             hit(cast);
         } else {
-            cast.timer = after(FLIGHT_MILLIS, () -> hit(cast));
+            step(cast, FLIGHT_MILLIS, () -> hit(cast));
         }
     }
 
@@ -327,40 +338,46 @@ public final class Casts {
             end(cast, Outcome.BROKEN_OFF);
             return;
         }
-        try {
-            CastTargets.shareHate(cast);
-            caster.rechargeShots(skill.useSoulShot(), skill.useSpiritShot());
-            if (!CastPrice.payForTheHit(caster, skill)) {
-                end(cast, Outcome.BROKEN_OFF);
-                return;
-            }
-            cast.worked = true;
-            // callSkill drops raid bosses from the targets it gets.
-            final List<WorldObject> targets = new ArrayList<>(cast.targets);
-            caster.callSkill(skill, targets);
-            cast.targets = Collections.unmodifiableList(targets);
-        } catch (RuntimeException e) {
-            // Without its end the creature would cast for ever.
-            log.error("The skill {} of {} failed.", skill, caster, e);
+        CastTargets.shareHate(cast);
+        caster.rechargeShots(skill.useSoulShot(), skill.useSpiritShot());
+        if (!CastPrice.payForTheHit(caster, skill)) {
+            end(cast, Outcome.BROKEN_OFF);
+            return;
         }
+        cast.worked = true;
+        // callSkill drops raid bosses from the targets it gets.
+        final List<WorldObject> targets = new ArrayList<>(cast.targets);
+        caster.callSkill(skill, targets);
+        cast.targets = Collections.unmodifiableList(targets);
         if (cast.millis == 0) {
             end(cast, Outcome.FINISHED);
         } else if (!cast.ended) {
-            cast.timer = after(0, () -> end(cast, Outcome.FINISHED));
+            step(cast, 0, () -> end(cast, Outcome.FINISHED));
         }
     }
 
-    /** The creature counts as casting until the action begins: a skill that waits for the end of a swing. */
+    /**
+     * The creature counts as casting until the action begins: a skill that waits for the end of a swing. One that casts
+     * already goes on with that, and the action never begins.
+     */
     public static void waitFor(Creature creature, Skill skill, long millis, Runnable action) {
+        if (isCasting(creature)) {
+            return;
+        }
         occupy(new Cast(creature, skill, false), millis, action);
     }
 
-    /** A gesture without a skill, shown by the caller. Damage and all that breaks a cast break it off. */
+    /**
+     * A gesture without a skill, shown by the caller. Damage and all that breaks a cast break it off; no skill can be used
+     * until it ends, however it ends.
+     */
     public static void hold(Creature creature, int millis, Runnable action) {
         final Cast cast = new Cast(creature, null, false);
         cast.millis = millis;
         cast.shown = true;
+        cast.held = true;
         occupy(cast, millis, action);
+        Cooldowns.turnSkillsOff(creature);
     }
 
     private static void occupy(Cast cast, long millis, Runnable action) {
@@ -433,14 +450,16 @@ public final class Casts {
         if (cast.channelled && caster.isChanneling()) {
             caster.getSkillChannelizer().stopChanneling();
         }
+        if (cast.held) {
+            Cooldowns.turnSkillsOn(caster);
+        }
         if (outcome == Outcome.REPLACED) {
+            if (cast.worked) {
+                WorldPartition.loop().execute(() -> goOn(cast));
+            }
             return;
         }
         if (outcome == Outcome.BROKEN_OFF) {
-            if (!cast.beside) {
-                // For a gesture nothing else may interrupt, like an escape.
-                Cooldowns.turnSkillsOn(caster);
-            }
             // The event names no skill: the client would end the gesture of the main cast that goes on.
             if (cast.shown && (running.main == null)) {
                 Replication.emit(caster, new CastCancelled(caster.getObjectId()));
@@ -514,7 +533,7 @@ public final class Casts {
             caster.getAI().notifyActionFinishCasting();
         }
         caster.tellScriptsOfTheSkill(skill, target);
-        if (goesOn && (caster instanceof Player player) && isTheLatest(cast)) {
+        if (goesOn && (caster instanceof Player player) && (player.getCurrentSkill() == cast.press)) {
             final SkillUseHolder queued = player.getQueuedSkill();
             player.setCurrentSkill(null, false, false);
             if (queued != null) {
@@ -524,10 +543,25 @@ public final class Casts {
         }
     }
 
-    /** Neither a new cast nor a new press of the player has come since. */
+    /** Neither has a new cast begun since, nor does the player walk or wait to begin one. */
     private static boolean isTheLatest(Cast cast) {
-        return !isCasting(cast.caster)
-                && (!(cast.caster instanceof Player player) || (player.getCurrentSkill() == cast.press));
+        return !isCasting(cast.caster) && !((cast.caster.getAI() instanceof PlayerAI mind) && mind.isAboutToCast());
+    }
+
+    private static void step(Cast cast, long millis, Runnable step) {
+        cast.timer = after(millis, () -> {
+            try {
+                step.run();
+            } catch (RuntimeException e) {
+                fail(cast, e);
+            }
+        });
+    }
+
+    /** Without its end the creature would cast for ever. */
+    private static void fail(Cast cast, RuntimeException e) {
+        log.error("The cast of {} by {} failed.", cast.skill, cast.caster, e);
+        end(cast, Outcome.BROKEN_OFF);
     }
 
     private static ScheduledFuture<?> after(long millis, Runnable step) {

@@ -27,6 +27,9 @@ final class Cast {
     /** The game tick up to which damage may break it. */
     int breakableUntilTick;
 
+    /** A gesture that keeps every skill turned off while it lasts. */
+    boolean held;
+
     boolean shown;
     boolean channelled;
     boolean worked;
@@ -42,7 +45,11 @@ final class Cast {
 
     /** Drops the targets that left the world or went to another instance; {@code true} when that leaves none. */
     boolean hasLostItsTargets() {
-        if (targets.isEmpty()) {
+        boolean lost = false;
+        for (WorldObject target : targets) {
+            lost |= !caster.isInWorldWith(target);
+        }
+        if (!lost) {
             return false;
         }
         targets = targets.stream().filter(caster::isInWorldWith).toList();
