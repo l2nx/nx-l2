@@ -491,7 +491,7 @@ public class ItemAuction {
     }
 
     private void increaseItemCount(Player player, long count) {
-        player.addAdena(ItemProcessType.REFUND, count, player, true);
+        Items.grant(ItemProcessType.REFUND, player, Inventory.ADENA_ID, count, player);
     }
 
     /** The last bid of the player, or -1 if none. */

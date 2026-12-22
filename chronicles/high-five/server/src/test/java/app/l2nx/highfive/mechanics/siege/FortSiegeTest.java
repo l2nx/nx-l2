@@ -6,19 +6,14 @@ package app.l2nx.highfive.mechanics.siege;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyBoolean;
-import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.clock.ClockBridgeExtension;
+import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
-import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.item.HeldItems;
 import app.l2nx.highfive.managers.FortManager;
 import app.l2nx.highfive.managers.FortSiegeManager;
@@ -42,6 +37,7 @@ import org.mockito.MockedStatic;
 
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
 @Execution(ExecutionMode.SAME_THREAD)
+@ResourceLock("PlayerConfig")
 @ResourceLock(ClockBridgeExtension.LOCK)
 @ResourceLock(WorldLoopExtension.LOCK)
 class FortSiegeTest {
@@ -55,10 +51,12 @@ class FortSiegeTest {
     private final Player player = items.player(80, 20, 1_000);
     private final List<MockedStatic<?>> bridges = new ArrayList<>();
 
+    private final long maxAdena = PlayerConfig.MAX_ADENA;
     private FortSiege siege;
 
     @BeforeEach
     void loadSiege() {
+        PlayerConfig.MAX_ADENA = 1_000_000;
         bind(FortSiegeManager.class, FortSiegeManager::getInstance, fortSieges);
         bind(FortManager.class, FortManager::getInstance, mock(FortManager.class));
         bind(TerritoryWarManager.class, TerritoryWarManager::getInstance, mock(TerritoryWarManager.class));
@@ -78,6 +76,7 @@ class FortSiegeTest {
 
     @AfterEach
     void releaseBridges() {
+        PlayerConfig.MAX_ADENA = maxAdena;
         bridges.forEach(MockedStatic::close);
         items.close();
     }
@@ -101,7 +100,7 @@ class FortSiegeTest {
             final int actual = WorldLoopExtension.callInPass(() -> siege.addAttacker(player, true));
 
             assertThat(actual).isEqualTo(3);
-            verify(player).addAdena(ItemProcessType.REFUND, FEE, null, true);
+            assertThat(adenaLeft()).isEqualTo(FEE);
             assertThat(WorldLoopExtension.callInPass(() -> siege.getAttackerClan(CLAN_ID)))
                     .isNull();
         }
@@ -114,7 +113,6 @@ class FortSiegeTest {
 
             assertThat(actual).isEqualTo(3);
             assertThat(adenaLeft()).isEqualTo(FEE);
-            verify(player, never()).addAdena(any(), anyLong(), any(), anyBoolean());
         }
 
         @Test
@@ -125,7 +123,6 @@ class FortSiegeTest {
 
             assertThat(actual).isEqualTo(4);
             assertThat(adenaLeft()).isZero();
-            verify(player, never()).addAdena(any(), anyLong(), any(), anyBoolean());
             assertThat(WorldLoopExtension.callInPass(() -> siege.getAttackerClan(CLAN_ID)))
                     .isNotNull();
         }

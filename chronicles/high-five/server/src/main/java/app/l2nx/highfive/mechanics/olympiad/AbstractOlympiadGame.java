@@ -34,6 +34,7 @@ import app.l2nx.highfive.entity.groups.PartyMessageType;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.zone.type.OlympiadStadiumZone;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.AntiFeedManager;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.managers.FortManager;
@@ -417,20 +418,12 @@ public abstract class AbstractOlympiadGame {
         }
 
         try {
-            MessageShownBuilder sm;
             for (int[] it : reward) {
                 if ((it == null) || (it.length != 2)) {
                     continue;
                 }
 
-                if (player.getInventory().addItem(ItemProcessType.REWARD, it[0], it[1], player, null) == null) {
-                    continue;
-                }
-
-                sm = MessageShown.builder(MessageKey.ITEMS_EARNED);
-                sm.item(it[0]);
-                sm.number(it[1]);
-                player.tell(sm.build());
+                Items.grant(ItemProcessType.REWARD, player, it[0], it[1], null);
             }
         } catch (Exception e) {
             log.warn(e.getMessage(), e);

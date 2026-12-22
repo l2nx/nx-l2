@@ -25,6 +25,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Monster;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.holders.ItemHolder;
+import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.skill.Skill;
@@ -66,8 +67,7 @@ public class Harvesting extends AbstractEffect {
                 final ItemHolder item = monster.takeHarvest();
                 if (item != null) {
                     // Add item
-                    player.getInventory()
-                            .addItem(ItemProcessType.REWARD, item.getId(), item.getCount(), player, monster);
+                    ItemTransfers.give(ItemProcessType.REWARD, player, item.getId(), item.getCount(), monster);
 
                     // Send system msg
                     MessageShownBuilder sm = null;

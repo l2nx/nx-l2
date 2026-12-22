@@ -36,6 +36,7 @@ import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
 import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.item.ItemTransfers;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.HandysBlockCheckerManager;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.MessageKey;
@@ -461,7 +462,7 @@ public class BlockCheckerManager {
             try (Snapshot<Player> players = ScratchBuffers.snapshot(tempPoints.keySet())) {
                 for (Player player : players) {
                     if (tempPoints.getInt(player) >= 10) {
-                        player.addItem(ItemProcessType.QUEST, 13067, 2, player, true);
+                        Items.grant(ItemProcessType.QUEST, player, 13067, 2, player);
                     } else {
                         tempPoints.removeInt(player);
                     }
@@ -488,11 +489,11 @@ public class BlockCheckerManager {
             }
 
             if (winner1 != null) {
-                winner1.addItem(ItemProcessType.QUEST, 13067, 8, winner1, true);
+                Items.grant(ItemProcessType.QUEST, winner1, 13067, 8, winner1);
             }
 
             if (winner2 != null) {
-                winner2.addItem(ItemProcessType.QUEST, 13067, 5, winner2, true);
+                Items.grant(ItemProcessType.QUEST, winner2, 13067, 5, winner2);
             }
         }
 
@@ -502,7 +503,7 @@ public class BlockCheckerManager {
             try (Snapshot<Player> players = ScratchBuffers.snapshot(tempPoints.keySet())) {
                 for (Player player : players) {
                     if (tempPoints.getInt(player) >= 10) {
-                        player.addItem(ItemProcessType.QUEST, 13067, 2, player, true);
+                        Items.grant(ItemProcessType.QUEST, player, 13067, 2, player);
                     }
                 }
             }

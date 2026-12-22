@@ -38,6 +38,7 @@ import app.l2nx.highfive.entity.actor.instance.UCTower;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.games.UndergroundColiseumManager;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
@@ -342,7 +343,7 @@ public class UCTeam {
                             } else if (reward.id() > 0) {
                                 final long amount =
                                         reward.allowMidifier() ? (long) (reward.amount() * modifier) : reward.amount();
-                                member.addItem(ItemProcessType.REWARD, reward.id(), amount, null, true);
+                                Items.grant(ItemProcessType.REWARD, member, reward.id(), amount, null);
                             }
                         }
                     }

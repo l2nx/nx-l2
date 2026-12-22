@@ -22,12 +22,12 @@ import app.l2nx.highfive.data.xml.FishingMonstersData;
 import app.l2nx.highfive.entity.WorldTestObjects;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.EtcItem;
-import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.fishing.FishFights.FishFight;
 import app.l2nx.highfive.fishing.view.FishFought;
 import app.l2nx.highfive.fishing.view.FishFought.Action;
 import app.l2nx.highfive.fishing.view.FishFought.Outcome;
 import app.l2nx.highfive.fishing.view.LineReeledIn;
+import app.l2nx.highfive.item.HeldItems;
 import app.l2nx.highfive.managers.FishingChampionshipManager;
 import app.l2nx.highfive.mechanics.fishing.Fish;
 import app.l2nx.highfive.mechanics.fishing.FishingMonster;
@@ -59,6 +59,7 @@ class FishFightsTest {
     private static final int HEALTH = 100;
     private static final int FISH = 6411;
 
+    private final HeldItems items = new HeldItems();
     private final Player player = WorldTestObjects.player(1);
     private final ClientPort port = mock(ClientPort.class);
     private final Fish fish = mock(Fish.class);
@@ -68,6 +69,8 @@ class FishFightsTest {
 
     @BeforeEach
     void hookAFish() {
+        items.template(FISH, "is_stackable", true);
+        items.giveBag(player, 80, 20, 1_000);
         when(player.getPort()).thenReturn(port);
         doCallRealMethod().when(port).emitShared(any());
         when(fish.getFishHp()).thenReturn(HEALTH);
@@ -88,6 +91,7 @@ class FishFightsTest {
     void releaseTheClock() {
         clock.close();
         WorldLoopExtension.runInPass(() -> FishFights.stop(player));
+        items.close();
     }
 
     private FishFight fight() {
@@ -165,7 +169,8 @@ class FishFightsTest {
                 WorldLoopExtension.runInPass(() -> FishFights.pump(player, 500, 0));
             }
 
-            verify(player).addItem(ItemProcessType.PICKUP, FISH, 1, null, true);
+            assertThat(WorldLoopExtension.callInPass(() -> player.getInventory().getInventoryItemCount(FISH, -1)))
+                    .isEqualTo(1);
             verify(championship).newFish(any(), anyInt());
             assertThat(fight()).isNull();
             assertThat(shown())

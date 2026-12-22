@@ -14,11 +14,11 @@ import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.henna.model.DrawnHennas;
 import app.l2nx.highfive.henna.repository.HennaTable;
 import app.l2nx.highfive.henna.view.HennasShown;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.mechanics.stats.Modifier;
 import app.l2nx.highfive.mechanics.stats.Modifier.Op;
 import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.message.MessageKey;
-import app.l2nx.highfive.message.MessageParam;
 import app.l2nx.highfive.message.view.MessageShown;
 import java.util.ArrayList;
 import java.util.List;
@@ -119,14 +119,8 @@ public class Hennas implements PlayerLifecycle {
     }
 
     private static void giveBack(Player player, Henna henna) {
-        player.getInventory()
-                .addItem(ItemProcessType.RESTORE, henna.getDyeItemId(), henna.getCancelCount(), player, null);
+        Items.grant(ItemProcessType.RESTORE, player, henna.getDyeItemId(), henna.getCancelCount(), null);
         player.reduceAdena(ItemProcessType.FEE, henna.getCancelFee(), player, false);
-        player.getPort()
-                .emit(MessageShown.of(
-                        MessageKey.ITEMS_EARNED,
-                        new MessageParam.ItemTemplate(henna.getDyeItemId()),
-                        new MessageParam.Numeric(henna.getCancelCount())));
         player.getPort().emit(MessageShown.of(MessageKey.HENNA_ERASED));
     }
 

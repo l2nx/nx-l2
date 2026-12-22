@@ -33,6 +33,7 @@ import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.holders.ExtractableProduct;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.handler.IItemHandler;
+import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
@@ -78,119 +79,25 @@ public class ExtractableItems implements IItemHandler {
 
         final RandomGenerator random = ClockBridge.random();
         final Map<Item, Long> extractedItems = new HashMap<>();
-        if (etcitem.getExtractableCountMin() > 0) {
-            while (extractedItems.size() < etcitem.getExtractableCountMin()) {
-                for (ExtractableProduct expi : exitems) {
-                    if ((etcitem.getExtractableCountMax() > 0)
-                            && (extractedItems.size() == etcitem.getExtractableCountMax())) {
-                        break;
-                    }
-
-                    if (random.nextInt(100000) <= expi.getChance()) {
-                        final long min = (long) (expi.getMin() * RatesConfig.RATE_EXTRACTABLE);
-                        final long max = (long) (expi.getMax() * RatesConfig.RATE_EXTRACTABLE);
-                        long createItemAmount = (max > min) ? random.nextLong(min, max + 1) : min;
-                        if (createItemAmount == 0) {
-                            continue;
-                        }
-
-                        // Do not extract the same item.
-                        boolean alreadyExtracted = false;
-                        for (Item i : extractedItems.keySet()) {
-                            if (i.getTemplate().getId() == expi.getId()) {
-                                alreadyExtracted = true;
-                                break;
-                            }
-                        }
-
-                        if (alreadyExtracted && (exitems.size() >= etcitem.getExtractableCountMax())) {
-                            continue;
-                        }
-
-                        final ItemTemplate template = ItemData.getInstance().getTemplate(expi.getId());
-                        if (template == null) {
-                            log.warn("Could not find {} product template with id {}!", item, expi.getId());
-                            continue;
-                        }
-
-                        if (template.isStackable() || (createItemAmount == 1)) {
-                            final Item newItem = player.addItem(
-                                    ItemProcessType.REWARD, expi.getId(), createItemAmount, player, false);
-                            if (expi.getMaxEnchant() > 0) {
-                                newItem.setEnchantLevel(
-                                        expi.getMinEnchant() < expi.getMaxEnchant()
-                                                ? random.nextInt(expi.getMinEnchant(), expi.getMaxEnchant() + 1)
-                                                : expi.getMinEnchant());
-                            }
-
-                            addItem(extractedItems, newItem, createItemAmount);
-                        } else {
-                            while (createItemAmount > 0) {
-                                final Item newItem =
-                                        player.addItem(ItemProcessType.REWARD, expi.getId(), 1, player, false);
-                                if (expi.getMaxEnchant() > 0) {
-                                    newItem.setEnchantLevel(
-                                            expi.getMinEnchant() < expi.getMaxEnchant()
-                                                    ? random.nextInt(expi.getMinEnchant(), expi.getMaxEnchant() + 1)
-                                                    : expi.getMinEnchant());
-                                }
-
-                                addItem(extractedItems, newItem, 1);
-                                createItemAmount--;
-                            }
-                        }
-                    }
-                }
-            }
-        } else {
-            for (ExtractableProduct expi : exitems) {
-                if ((etcitem.getExtractableCountMax() > 0)
-                        && (extractedItems.size() == etcitem.getExtractableCountMax())) {
+        final int least = etcitem.getExtractableCountMin();
+        final int most = etcitem.getExtractableCountMax();
+        do {
+            for (ExtractableProduct product : exitems) {
+                if ((most > 0) && (extractedItems.size() == most)) {
                     break;
                 }
 
-                if (random.nextInt(100000) <= expi.getChance()) {
-                    final long min = (long) (expi.getMin() * RatesConfig.RATE_EXTRACTABLE);
-                    final long max = (long) (expi.getMax() * RatesConfig.RATE_EXTRACTABLE);
-                    long createItemAmount = (max > min) ? random.nextLong(min, max + 1) : min;
-                    if (createItemAmount == 0) {
-                        continue;
-                    }
+                if (random.nextInt(100000) > product.getChance()) {
+                    continue;
+                }
 
-                    final ItemTemplate template = ItemData.getInstance().getTemplate(expi.getId());
-                    if (template == null) {
-                        log.warn("Could not find {} product template with id {}!", item, expi.getId());
-                        continue;
-                    }
-
-                    if (template.isStackable() || (createItemAmount == 1)) {
-                        final Item newItem =
-                                player.addItem(ItemProcessType.REWARD, expi.getId(), createItemAmount, player, false);
-                        if (expi.getMaxEnchant() > 0) {
-                            newItem.setEnchantLevel(
-                                    expi.getMinEnchant() < expi.getMaxEnchant()
-                                            ? random.nextInt(expi.getMinEnchant(), expi.getMaxEnchant() + 1)
-                                            : expi.getMinEnchant());
-                        }
-
-                        addItem(extractedItems, newItem, createItemAmount);
-                    } else {
-                        while (createItemAmount > 0) {
-                            final Item newItem = player.addItem(ItemProcessType.REWARD, expi.getId(), 1, player, false);
-                            if (expi.getMaxEnchant() > 0) {
-                                newItem.setEnchantLevel(
-                                        expi.getMinEnchant() < expi.getMaxEnchant()
-                                                ? random.nextInt(expi.getMinEnchant(), expi.getMaxEnchant() + 1)
-                                                : expi.getMinEnchant());
-                            }
-
-                            addItem(extractedItems, newItem, 1);
-                            createItemAmount--;
-                        }
-                    }
+                final boolean repeated =
+                        extractedItems.keySet().stream().anyMatch(extracted -> extracted.getId() == product.getId());
+                if (!repeated || (least == 0) || (exitems.size() < most)) {
+                    extract(player, item, product, extractedItems);
                 }
             }
-        }
+        } while (extractedItems.size() < least);
 
         if (extractedItems.isEmpty()) {
             player.tell(MessageKey.THERE_WAS_NOTHING_FOUND_INSIDE);
@@ -203,8 +110,28 @@ public class ExtractableItems implements IItemHandler {
         return true;
     }
 
-    private void addItem(Map<Item, Long> extractedItems, Item newItem, long count) {
-        extractedItems.merge(newItem, count, Long::sum);
+    private static void extract(Player player, Item from, ExtractableProduct product, Map<Item, Long> extractedItems) {
+        final RandomGenerator random = ClockBridge.random();
+        final long min = (long) (product.getMin() * RatesConfig.RATE_EXTRACTABLE);
+        final long max = (long) (product.getMax() * RatesConfig.RATE_EXTRACTABLE);
+        final long amount = (max > min) ? random.nextLong(min, max + 1) : min;
+        final ItemTemplate template = ItemData.getInstance().getTemplate(product.getId());
+        if (template == null) {
+            log.warn("Could not find {} product template with id {}!", from, product.getId());
+            return;
+        }
+
+        final long piece = template.isStackable() ? amount : 1;
+        for (long left = amount; left > 0; left -= piece) {
+            final Item newItem = ItemTransfers.give(ItemProcessType.REWARD, player, product.getId(), piece, player);
+            if (product.getMaxEnchant() > 0) {
+                newItem.setEnchantLevel(
+                        product.getMinEnchant() < product.getMaxEnchant()
+                                ? random.nextInt(product.getMinEnchant(), product.getMaxEnchant() + 1)
+                                : product.getMinEnchant());
+            }
+            extractedItems.merge(newItem, piece, Long::sum);
+        }
     }
 
     private void sendMessage(Player player, Item item, long count) {

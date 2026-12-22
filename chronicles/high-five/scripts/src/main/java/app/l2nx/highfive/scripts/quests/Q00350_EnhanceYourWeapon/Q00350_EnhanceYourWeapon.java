@@ -37,14 +37,13 @@ import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.item.ItemTransfers;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.MessageKey;
-import app.l2nx.highfive.message.view.MessageShown;
-import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -171,9 +170,6 @@ public class Q00350_EnhanceYourWeapon extends Quest {
 
     private static void exchangeCrystal(Player player, Attackable mob, int takeId, int giveId, boolean broke) {
         if (ItemTransfers.take(ItemProcessType.FEE, player, takeId, 1, mob)) {
-            // Add new crystal to the killer's inventory.
-            player.getInventory().addItem(ItemProcessType.REWARD, giveId, 1, player, mob);
-
             // Send a sound event and text message to the player.
             if (broke) {
                 player.tell(MessageKey.THE_SOUL_CRYSTAL_BROKE_BECAUSE_IT_WAS_NOT_ABLE_TO_ENDURE_THE_SOUL_ENERGY);
@@ -181,10 +177,7 @@ public class Q00350_EnhanceYourWeapon extends Quest {
                 player.tell(MessageKey.THE_SOUL_CRYSTAL_SUCCEEDED_IN_ABSORBING_A_SOUL);
             }
 
-            // Send system message.
-            final MessageShownBuilder sms = MessageShown.builder(MessageKey.ITEM_EARNED);
-            sms.item(giveId);
-            player.tell(sms.build());
+            Items.grant(ItemProcessType.REWARD, player, giveId, 1, mob);
         }
     }
 

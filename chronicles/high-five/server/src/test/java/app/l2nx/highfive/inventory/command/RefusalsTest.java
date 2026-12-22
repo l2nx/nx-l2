@@ -184,7 +184,11 @@ class RefusalsTest {
                         "blocked",
                         it -> when(it.inventory.canManipulateWithItemId(ITEM_ID))
                                 .thenReturn(false)),
-                refusal("gone at the last moment", _ -> {}));
+                refusal(
+                        "gone at the last moment",
+                        it -> when(it.inventory.getItemByObjectId(HANDLE))
+                                .thenReturn(it.item)
+                                .thenReturn(null)));
     }
 
     static Stream<Named<Consumer<RefusalsTest>>> destroy() {

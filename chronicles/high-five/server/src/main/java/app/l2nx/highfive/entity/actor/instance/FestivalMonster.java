@@ -26,6 +26,7 @@ import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
+import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.mechanics.sevensigns.SevenSignsFestival;
 import app.l2nx.highfive.partition.WorldPartition;
 
@@ -74,14 +75,8 @@ public class FestivalMonster extends Monster {
         }
 
         final Player partyLeader = associatedParty.getLeader();
-        partyLeader
-                .getInventory()
-                .addItem(
-                        ItemProcessType.REWARD,
-                        SevenSignsFestival.FESTIVAL_OFFERING_ID,
-                        bonusMultiplier,
-                        partyLeader,
-                        this);
+        ItemTransfers.give(
+                ItemProcessType.REWARD, partyLeader, SevenSignsFestival.FESTIVAL_OFFERING_ID, bonusMultiplier, this);
 
         super.doItemDrop(lastAttacker);
     }

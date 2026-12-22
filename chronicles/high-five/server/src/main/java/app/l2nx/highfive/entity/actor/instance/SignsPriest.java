@@ -31,6 +31,7 @@ import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
+import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.html.Talks;
 import app.l2nx.highfive.item.ItemTransfers;
@@ -103,25 +104,16 @@ public class SignsPriest extends Npc {
             switch (val) {
                 case 2: // Purchase Record of the Seven Signs
                 {
-                    if (!player.getInventory().validateCapacity(1)) {
-                        player.tell(MessageKey.YOUR_INVENTORY_IS_FULL);
+                    final PlayerInventory inventory = player.getInventory();
+                    final List<Transfer> purchase = List.of(
+                            Transfer.take(Inventory.ADENA_ID, SevenSigns.RECORD_SEVEN_SIGNS_COST, inventory),
+                            Transfer.give(SevenSigns.RECORD_SEVEN_SIGNS_ID, 1, inventory));
+                    final Refusal refusal = ItemTransfers.transfer(ItemProcessType.BUY, purchase, player, this);
+                    if (refusal != null) {
+                        player.tell(refusal.message(MessageKey.YOU_DO_NOT_HAVE_ENOUGH_ADENA));
                         break;
                     }
-
-                    if (!Items.charge(
-                            ItemProcessType.FEE,
-                            player,
-                            Inventory.ADENA_ID,
-                            SevenSigns.RECORD_SEVEN_SIGNS_COST,
-                            this)) {
-                        break;
-                    }
-
-                    player.getInventory()
-                            .addItem(ItemProcessType.REWARD, SevenSigns.RECORD_SEVEN_SIGNS_ID, 1, player, this);
-                    sm = MessageShown.builder(MessageKey.ITEM_EARNED);
-                    sm.item(SevenSigns.RECORD_SEVEN_SIGNS_ID);
-                    player.tell(sm.build());
+                    Items.tell(player, purchase);
 
                     if (this instanceof DawnPriest) {
                         showChatWindow(player, val, "dawn", false);
@@ -547,7 +539,12 @@ public class SignsPriest extends Npc {
                                     final int reward =
                                             SevenSigns.getInstance().getAncientAdenaReward(player.getObjectId(), true);
                                     if (reward >= 3) {
-                                        player.addAncientAdena(ItemProcessType.REWARD, reward, this, true);
+                                        Items.grant(
+                                                ItemProcessType.REWARD,
+                                                player,
+                                                Inventory.ANCIENT_ADENA_ID,
+                                                reward,
+                                                this);
                                     }
                                     return reward;
                                 });
@@ -577,8 +574,10 @@ public class SignsPriest extends Npc {
                         final int y = Integer.parseInt(st.nextToken());
                         final int z = Integer.parseInt(st.nextToken());
                         final long ancientAdenaCost = Long.parseLong(st.nextToken());
-                        if ((ancientAdenaCost > 0)
-                                && !player.reduceAncientAdena(ItemProcessType.FEE, ancientAdenaCost, this, true)) {
+                        final List<ItemHolder> fee =
+                                List.of(new ItemHolder(Inventory.ANCIENT_ADENA_ID, ancientAdenaCost));
+                        if (!Items.chargeAll(ItemProcessType.FEE, player, fee, this)) {
+                            player.tell(MessageKey.YOU_DO_NOT_HAVE_ENOUGH_ADENA);
                             break;
                         }
 
@@ -645,7 +644,12 @@ public class SignsPriest extends Npc {
                                     takeStones(player, SevenSigns.SEAL_STONE_BLUE_ID, blueStoneCountAll),
                                     takeStones(player, SevenSigns.SEAL_STONE_GREEN_ID, greenStoneCountAll),
                                     takeStones(player, SevenSigns.SEAL_STONE_RED_ID, redStoneCountAll));
-                            player.addAncientAdena(ItemProcessType.REWARD, ancientAdenaRewardAll, this, true);
+                            Items.grant(
+                                    ItemProcessType.REWARD,
+                                    player,
+                                    Inventory.ANCIENT_ADENA_ID,
+                                    ancientAdenaRewardAll,
+                                    this);
                             if (this instanceof DawnPriest) {
                                 showChatWindow(player, 18, "dawn", false);
                             } else {
@@ -719,7 +723,12 @@ public class SignsPriest extends Npc {
                             }
 
                             if (Items.charge(ItemProcessType.FEE, player, convertStoneId, convertCount, this)) {
-                                player.addAncientAdena(ItemProcessType.REWARD, ancientAdenaReward, this, true);
+                                Items.grant(
+                                        ItemProcessType.REWARD,
+                                        player,
+                                        Inventory.ANCIENT_ADENA_ID,
+                                        ancientAdenaReward,
+                                        this);
                                 if (this instanceof DawnPriest) {
                                     showChatWindow(player, 18, "dawn", false);
                                 } else {
