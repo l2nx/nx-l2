@@ -7,10 +7,14 @@ package app.l2nx.highfive.network.protocol.p267.mapper;
 import static app.l2nx.highfive.network.protocol.ViewMapping.shared;
 
 import app.l2nx.highfive.action.view.ActionCancelled;
+import app.l2nx.highfive.action.view.ActionsListed;
+import app.l2nx.highfive.action.view.CoupleGestureAsked;
 import app.l2nx.highfive.action.view.OwnTargetSelected;
 import app.l2nx.highfive.action.view.TargetCleared;
 import app.l2nx.highfive.action.view.TargetSelected;
 import app.l2nx.highfive.network.protocol.ViewMapping;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.ExAskCoupleAction;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.ExBasicActionList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.TargetUnselected;
 import app.l2nx.protocol.game.p267.serverpackets.SActionFail;
 import app.l2nx.protocol.game.p267.serverpackets.SMyTargetSelected;
@@ -25,6 +29,8 @@ final class ActionMappers implements P267Table {
     public List<ViewMapping<?>> rows() {
         return List.of(
                 shared(ActionCancelled.class, _ -> SActionFail.INSTANCE),
+                shared(ActionsListed.class, event -> new ExBasicActionList(event.numbers())),
+                shared(CoupleGestureAsked.class, event -> new ExAskCoupleAction(event.askerHandle(), event.gesture())),
                 shared(OwnTargetSelected.class, ActionMappers::ownTarget),
                 shared(TargetSelected.class, app.l2nx.highfive.network.protocol.p267.serverpackets.TargetSelected::new),
                 shared(TargetCleared.class, TargetUnselected::new));

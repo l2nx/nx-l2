@@ -21,6 +21,7 @@ package app.l2nx.highfive.managers.games;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.action.view.ActionCancelled;
+import app.l2nx.highfive.action.view.ActionsListed;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.data.SpawnTable;
 import app.l2nx.highfive.data.xml.SkillData;
@@ -43,7 +44,6 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.minigame.BlockChecker;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExBasicActionList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExCubeGameChangePoints;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExCubeGameCloseUI;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExCubeGameEnd;
@@ -274,7 +274,7 @@ public class BlockCheckerManager {
                 player.sendPacket(initialPoints);
                 player.sendPacket(closeUserInterface);
 
-                player.sendPacket(ExBasicActionList.STATIC_PACKET);
+                player.tell(ActionsListed.ALL);
                 broadcastRelationChanged(player);
             }
         }

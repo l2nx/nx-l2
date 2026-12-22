@@ -20,13 +20,12 @@
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
 import app.l2nx.highfive.network.GameClient;
-import app.l2nx.highfive.replication.CrowdEvent;
 import app.l2nx.network.codec.PacketWriter;
 
 /**
  * @author JIV
  */
-public class ExRotation extends ServerPacket implements CrowdEvent {
+public class ExRotation extends ServerPacket {
     private final int charId;
     private final int heading;
 
@@ -40,10 +39,5 @@ public class ExRotation extends ServerPacket implements CrowdEvent {
         ServerPackets.EX_ROTATION.writeId(this, buffer);
         buffer.writeInt(charId);
         buffer.writeInt(heading);
-    }
-
-    @Override
-    public Kind crowdKind() {
-        return Kind.TURN;
     }
 }

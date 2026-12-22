@@ -15,8 +15,10 @@ import app.l2nx.engine.mail.command.OpenSentMail;
 import app.l2nx.engine.mail.command.ReceiveAttachments;
 import app.l2nx.engine.mail.command.ReturnMail;
 import app.l2nx.engine.mail.command.SendMail;
+import app.l2nx.highfive.action.command.AnswerCoupleGesture;
 import app.l2nx.highfive.action.command.ClearTarget;
 import app.l2nx.highfive.action.command.ClickObject;
+import app.l2nx.highfive.character.CharacterAction;
 import app.l2nx.highfive.character.command.CreateCharacter;
 import app.l2nx.highfive.character.command.DeleteCharacter;
 import app.l2nx.highfive.character.command.EnterWorld;
@@ -52,6 +54,7 @@ import app.l2nx.highfive.network.protocol.OpcodeTable.RouteKind;
 import app.l2nx.highfive.network.protocol.p267.clientpackets.ClientPacket;
 import app.l2nx.highfive.network.protocol.p267.clientpackets.ClientPackets;
 import app.l2nx.highfive.network.protocol.p267.clientpackets.ExClientPackets;
+import app.l2nx.highfive.network.protocol.p267.clientpackets.RequestActionUse;
 import app.l2nx.highfive.network.protocol.p267.clientpackets.RequestBookMarkSlotInfo;
 import app.l2nx.highfive.network.protocol.p267.clientpackets.RequestChangeBookMarkSlot;
 import app.l2nx.highfive.network.protocol.p267.clientpackets.RequestDeleteBookMarkSlot;
@@ -152,7 +155,9 @@ public final class P267Inbound {
     private static final int SET_PRIVATE_STORE_WHOLE_MSG = 0x4A;
     private static final int REQUEST_PRIVATE_STORE_SELL = 0x9F;
     private static final int BOOKMARK = 0x51;
+    private static final int ANSWER_COUPLE_ACTION = 0x7A;
     private static final int BOOKMARK_PACKETS = 6;
+    private static final InboundDecoder ACTION = P267Inbound::action;
     private static final InboundDecoder PING_ANSWER = (frame, connection) -> OpcodeTable.CONSUMED;
     // A chat line reaches every player around, a bypass runs a script, a trade or store packet moves items: four
     // packets of the rate limit each. A move click costs two, the client repeats it while the mouse is held.
@@ -174,7 +179,7 @@ public final class P267Inbound {
                 throw new IllegalStateException(
                         packet + ": only the Authenticate command is read before authentication");
             }
-            table.route(packet.getPacketId(), kind, decoder);
+            table.route(packet.getPacketId(), kind, packet == ClientPackets.REQUEST_ACTION_USE ? ACTION : decoder);
         }
         for (ExClientPackets packet : ExClientPackets.values()) {
             if (packet.getContext() == GameContext.LOGIN) {
@@ -244,6 +249,7 @@ public final class P267Inbound {
         table.command(CSnoopQuit.OPCODE, StopSnooping.class, ChatDecoders::snoopQuit);
         table.command(GameClientOpcode.ACTION.opcode(), ClickObject.class, ActionDecoders::action);
         table.command(REQUEST_TARGET_CANCEL, ClearTarget.class, ActionDecoders::targetCancel);
+        table.exCommand(ANSWER_COUPLE_ACTION, AnswerCoupleGesture.class, ActionDecoders::answerCouple);
         table.command(REQUEST_QUEST_LIST, ShowQuestLog.class, QuestDecoders::questList);
         table.command(REQUEST_QUEST_ABORT, AbandonQuest.class, QuestDecoders::abort);
         table.command(REQUEST_SHORTCUT_REG, PlaceShortcut.class, ShortcutDecoders::register);
@@ -314,6 +320,15 @@ public final class P267Inbound {
         table.exCommand(GameClientExOpcode.EX_REQUEST_SENT_POST.opcode(), OpenSentMail.class, MailDecoders::sentPost);
         table.exCommand(
                 GameClientExOpcode.EX_CANCEL_SEND_POST.opcode(), CancelMail.class, MailDecoders::cancelPostAttachment);
+    }
+
+    /** The orders to a pet, the workshops, the mount and the airship are still behind the old packet. */
+    private static Object action(ByteBuf frame, GameConnection connection) {
+        final boolean ported = (frame.readableBytes() >= Integer.BYTES)
+                && (CharacterAction.byNumber(frame.getIntLE(frame.readerIndex())) != null);
+        return ported
+                ? ActionDecoders.use(frame, connection)
+                : legacy(RequestActionUse::new).decode(frame, connection);
     }
 
     private static InboundDecoder legacy(Supplier<? extends ClientPacket> supplier) {

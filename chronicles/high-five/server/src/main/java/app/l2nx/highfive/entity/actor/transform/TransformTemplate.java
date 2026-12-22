@@ -24,7 +24,6 @@ import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.mechanics.stats.MoveType;
 import app.l2nx.highfive.mechanics.stats.Stat;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExBasicActionList;
 import app.l2nx.highfive.util.StatSet;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -61,8 +60,10 @@ public class TransformTemplate {
     private Map<Integer, Double> baseStats;
     private Map<Integer, Double> baseSpeed;
 
+    /** The numbers of the actions it leaves, {@code null} for all. */
+    @Getter
     @Setter
-    private ExBasicActionList basicActionList;
+    private List<Integer> actions;
 
     private final Map<Integer, TransformLevelData> data = new LinkedHashMap<>(100);
 
@@ -188,14 +189,6 @@ public class TransformTemplate {
 
     public List<AdditionalItemHolder> getAdditionalItems() {
         return additionalItems != null ? additionalItems : Collections.<AdditionalItemHolder>emptyList();
-    }
-
-    public ExBasicActionList getBasicActionList() {
-        return basicActionList;
-    }
-
-    public boolean hasBasicActionList() {
-        return basicActionList != null;
     }
 
     public void addLevelData(TransformLevelData data) {

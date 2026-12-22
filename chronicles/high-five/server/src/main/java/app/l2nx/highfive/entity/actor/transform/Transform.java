@@ -19,12 +19,12 @@
  */
 package app.l2nx.highfive.entity.actor.transform;
 
+import app.l2nx.highfive.action.view.ActionsListed;
 import app.l2nx.highfive.data.xml.SkillTreeData;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.mechanics.stats.Stat;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExBasicActionList;
 import app.l2nx.highfive.util.StatSet;
 import java.util.ArrayList;
 import java.util.List;
@@ -214,8 +214,8 @@ public class Transform {
         }
 
         // Send basic action list.
-        if (template.hasBasicActionList()) {
-            player.sendPacket(template.getBasicActionList());
+        if ((template.getActions() != null)) {
+            player.tell(new ActionsListed(template.getActions()));
         }
     }
 
@@ -267,7 +267,7 @@ public class Transform {
             player.getInventory().unblock();
         }
 
-        player.sendPacket(ExBasicActionList.STATIC_PACKET);
+        player.tell(ActionsListed.ALL);
     }
 
     public void onLevelUp(Player player) {
