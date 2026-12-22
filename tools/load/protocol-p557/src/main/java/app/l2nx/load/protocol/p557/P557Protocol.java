@@ -21,12 +21,16 @@ import io.netty.channel.IoHandlerFactory;
 import java.util.Objects;
 import java.util.Set;
 
-/** The 557 client: login protocol c621, then game protocol p557 up to the selected character. */
+/** The 557 client: login protocol c621, then game protocol p557 up to the entry into the world. */
 public final class P557Protocol implements ClientProtocol {
     public static final String ID = "p557";
 
     private static final Set<IntentKind> CAPABILITIES = Set.of(
-            IntentKind.LOGIN, IntentKind.SELECT_SERVER, IntentKind.CREATE_CHARACTER, IntentKind.SELECT_CHARACTER);
+            IntentKind.LOGIN,
+            IntentKind.SELECT_SERVER,
+            IntentKind.CREATE_CHARACTER,
+            IntentKind.SELECT_CHARACTER,
+            IntentKind.ENTER_WORLD);
 
     private final C621Settings settings;
     private final ResolvedTransport transport;

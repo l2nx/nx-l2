@@ -5,6 +5,7 @@
 package app.l2nx.load.protocol.p557;
 
 import app.l2nx.load.bot.intent.CreateCharacter;
+import app.l2nx.load.bot.intent.EnterWorld;
 import app.l2nx.load.bot.intent.Intent;
 import app.l2nx.load.bot.intent.IntentKind;
 import app.l2nx.load.bot.intent.SelectCharacter;
@@ -22,6 +23,9 @@ import app.l2nx.protocol.codec.PacketDecodeException;
 import app.l2nx.protocol.codec.crypt.GameFrameCipher;
 import app.l2nx.protocol.game.p557.GameXorKeys;
 import app.l2nx.protocol.game.p557.clientpackets.CCharacterSelect;
+import app.l2nx.protocol.game.p557.clientpackets.CEnterWorld;
+import app.l2nx.protocol.game.p557.clientpackets.CExLoadUiSetting;
+import app.l2nx.protocol.game.p557.clientpackets.CExReqManorList;
 import app.l2nx.protocol.game.p557.clientpackets.CLogin;
 import app.l2nx.protocol.game.p557.clientpackets.CNetPing;
 import app.l2nx.protocol.game.p557.clientpackets.CVersion;
@@ -42,7 +46,7 @@ import java.util.function.Consumer;
 import lombok.extern.slf4j.Slf4j;
 
 /**
- * The game connection of one load bot up to the selected character. A listener call may close the session synchronously,
+ * The game connection of one load bot up to the entry into the world. A listener call may close the session synchronously,
  * so {@link #detached} is checked after every one. A frame the phase does not wait for is skipped by its opcode.
  */
 @Slf4j
@@ -51,11 +55,16 @@ final class GameExchange extends ChannelInboundHandlerAdapter implements GameLin
     private static final int PAYLOAD_HINT = 128;
     private static final byte[] NONE = new byte[0];
     private static final byte[] NO_HWID = new byte[CLogin.HWID_BYTES];
+    private static final byte[] NO_ROUTE = new byte[CEnterWorld.TRACERT_BYTES];
+    private static final byte[] NO_UNKNOWN = new byte[CEnterWorld.UNKNOWN5_BYTES];
     private static final RateLimitedLog RATE = RateLimitedLog.everyTenSeconds();
 
     private static final int LOGIN_RESULT = 0x0A;
     private static final int CHARACTER_CREATE_SUCCESS = 0x0F;
     private static final int CHARACTER_CREATE_FAIL = 0x10;
+    private static final int EXTENDED = 0xFE;
+    private static final int UI_SETTING = 0x71;
+    private static final int ENTERED = 0x1CA;
 
     private final GameFrameCipher cipher = GameFrameCipher.client();
     private final GameTicket ticket;
@@ -88,6 +97,7 @@ final class GameExchange extends ChannelInboundHandlerAdapter implements GameLin
         switch (intent) {
             case CreateCharacter character when phase == Phase.CHARACTERS -> create(character);
             case SelectCharacter select when phase == Phase.CHARACTERS -> select(select);
+            case EnterWorld enter when phase == Phase.SELECTED -> requestKeyMapping();
             default ->
                 fail(new IllegalStateException(
                         "Protocol " + P557Protocol.ID + " cannot send " + intent.kind() + " in game phase " + phase));
@@ -192,8 +202,22 @@ final class GameExchange extends ChannelInboundHandlerAdapter implements GameLin
                     selected(SCharacterSelected.read(body));
                 }
             }
+            case AWAIT_KEY_MAPPING -> {
+                if (isExtended(opcode, body, UI_SETTING)) {
+                    enterWorld();
+                }
+            }
+            case AWAIT_WORLD -> {
+                if (isExtended(opcode, body, ENTERED)) {
+                    entered();
+                }
+            }
             default -> {}
         }
+    }
+
+    private static boolean isExtended(int opcode, ByteBuf body, int extended) {
+        return (opcode == EXTENDED) && (body.readUnsignedShortLE() == extended);
     }
 
     private void key(SVersionCheck packet) {
@@ -273,6 +297,24 @@ final class GameExchange extends ChannelInboundHandlerAdapter implements GameLin
         }
     }
 
+    /** What the client asks for before it enters; it waits for the key mapping only. */
+    private void requestKeyMapping() {
+        phase = Phase.AWAIT_KEY_MAPPING;
+        write(CExReqManorList.INSTANCE::encode);
+        write(CExLoadUiSetting.INSTANCE::encode);
+    }
+
+    private void enterWorld() {
+        phase = Phase.AWAIT_WORLD;
+        write(CEnterWorld.builder().tracert(NO_ROUTE).unknown5(NO_UNKNOWN).build()::encode);
+    }
+
+    // TODO: IN_GAME comes with the character's own state (#28).
+    private void entered() {
+        phase = Phase.ENTERED;
+        listener.acknowledged(IntentKind.ENTER_WORLD);
+    }
+
     private void fail(Throwable cause) {
         if (detached) {
             return;
@@ -295,6 +337,9 @@ final class GameExchange extends ChannelInboundHandlerAdapter implements GameLin
         AWAIT_CREATED,
         AWAIT_SELECTED,
         SELECTED,
+        AWAIT_KEY_MAPPING,
+        AWAIT_WORLD,
+        ENTERED,
         DONE
     }
 }

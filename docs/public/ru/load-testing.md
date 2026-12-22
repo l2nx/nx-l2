@@ -80,7 +80,7 @@ Harness — консольное приложение Spring Boot в `tools/load
 - **Ядро, не зависящее от протокола.** Сценарии нагрузки говорят на языке intents (`Login`, `EnterWorld`, `MoveTo`,
   `Attack`, `UseSkill`, `ResurrectInPlace`, ...) и observations (объекты увидены, сдвинулись, умерли; свои HP и
   касты), никогда на языке пакетов. Их переводит client adapter своего протокола: `protocol-p267` для клиента
-  High Five, `protocol-p557` для клиента 557 (до выбранного персонажа).
+  High Five, `protocol-p557` для клиента 557 (до входа в мир).
 - **Потоки.** Load bots живут на event loops Netty по числу ядер harness, на Linux через native epoll. Load bot
   выполняет всю свою логику на event loop своего соединения, поэтому не держит блокировок.
 - **Lifecycle.** `LOGIN_CONNECT → LOGIN_AUTH → SERVER_LIST → GAME_CONNECT → CHARACTER_SELECT → ENTERING → IN_GAME →

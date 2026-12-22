@@ -7,6 +7,7 @@ package app.l2nx.load.protocol.p557;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import app.l2nx.load.bot.intent.CreateCharacter;
+import app.l2nx.load.bot.intent.EnterWorld;
 import app.l2nx.load.bot.intent.Logout;
 import app.l2nx.load.bot.intent.SelectCharacter;
 import app.l2nx.load.protocol.c621.GameTicket;
@@ -17,9 +18,11 @@ import app.l2nx.protocol.codec.Frames;
 import app.l2nx.protocol.codec.crypt.GameFrameCipher;
 import app.l2nx.protocol.game.p557.GameXorKeys;
 import app.l2nx.protocol.game.p557.clientpackets.CCharacterSelect;
+import app.l2nx.protocol.game.p557.clientpackets.CEnterWorld;
 import app.l2nx.protocol.game.p557.clientpackets.CLogin;
 import app.l2nx.protocol.game.p557.clientpackets.CNetPing;
 import app.l2nx.protocol.game.p557.clientpackets.CVersion;
+import app.l2nx.protocol.game.p557.clientpackets.GameClientExOpcode;
 import app.l2nx.protocol.game.p557.serverpackets.SNetPing;
 import app.l2nx.protocol.game.p557.serverpackets.SVersionCheck;
 import app.l2nx.protocol.game.p557.wire.CCharacterCreate;
@@ -27,12 +30,16 @@ import app.l2nx.protocol.game.p557.wire.SCharacterCreateFail;
 import app.l2nx.protocol.game.p557.wire.SCharacterCreateSuccess;
 import app.l2nx.protocol.game.p557.wire.SCharacterSelected;
 import app.l2nx.protocol.game.p557.wire.SCharacterSelectionInfo;
+import app.l2nx.protocol.game.p557.wire.SExEnterWorld;
+import app.l2nx.protocol.game.p557.wire.SExSendManorList;
+import app.l2nx.protocol.game.p557.wire.SExUiSetting;
 import app.l2nx.protocol.game.p557.wire.SLoginResult;
 import io.netty.buffer.ByteBuf;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.util.Collections;
+import java.util.List;
 import java.util.function.Consumer;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -135,6 +142,29 @@ class GameExchangeTest {
         exchange.send(new SelectCharacter(1));
 
         assertFailed("is the database seeded?");
+    }
+
+    @Test
+    void enter_shouldWaitForTheKeyMapping_thenAcknowledgeTheEntry() {
+        lobby(1);
+        exchange.send(new SelectCharacter(0));
+        skipSent();
+        deliver(SCharacterSelected.builder().name("load7").build()::write);
+
+        exchange.send(new EnterWorld());
+        received(body ->
+                assertThat(body.readUnsignedShortLE()).isEqualTo(GameClientExOpcode.EX_REQ_MANOR_LIST.opcode()));
+        received(body ->
+                assertThat(body.readUnsignedShortLE()).isEqualTo(GameClientExOpcode.EX_LOAD_UI_SETTING.opcode()));
+        deliver(new SExSendManorList(List.of(1))::write);
+        assertThat(client.<ByteBuf>readOutbound()).isNull();
+        deliver(new SExUiSetting(new byte[0])::write);
+        received(body -> assertThat(CEnterWorld.decode(body).tracert()).hasSize(CEnterWorld.TRACERT_BYTES));
+        assertThat(listener.events()).doesNotContain("ack ENTER_WORLD");
+        deliver(SExEnterWorld.builder().unixTime(1).build()::write);
+
+        assertThat(listener.events()).endsWith("state ENTERING", "ack ENTER_WORLD");
+        assertThat(listener.failures()).isEmpty();
     }
 
     @Test
