@@ -23,19 +23,21 @@
 package app.l2nx.highfive.entity.itemcontainer;
 
 import app.l2nx.engine.core.loop.SingleWriter;
-import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.data.xml.PetDataTable;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.ScratchBuffers.Snapshot;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Pet;
-import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.instance.ItemHolding;
+import app.l2nx.highfive.item.ItemTransfers;
+import app.l2nx.highfive.item.ItemTransfers.Refusal;
+import app.l2nx.highfive.item.ItemTransfers.Transfer;
 import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.PetInventoryUpdate;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.item.model.ItemEntity;
 import java.util.ArrayList;
@@ -91,16 +93,6 @@ public class PetInventory extends Inventory {
     public boolean validateCapacity(long slots) {
         WorldPartition.assertOwner();
         return (liveItems().size() + slots) <= owner.getInventoryLimit();
-    }
-
-    public boolean validateWeight(Item item, long count) {
-        WorldPartition.assertOwner();
-        final ItemTemplate template = ItemData.getInstance().getTemplate(item.getId());
-        if (template == null) {
-            return false;
-        }
-
-        return validateWeight(count * template.getWeight());
     }
 
     @Override
@@ -204,24 +196,75 @@ public class PetInventory extends Inventory {
         discard();
     }
 
+    /**
+     * From the bag of the master.
+     *
+     * @return {@code null} when it is done
+     */
+    public Refusal take(Item item, long count) {
+        WorldPartition.assertOwner();
+        final Player master = owner.getOwner();
+        final Refusal refusal = ItemTransfers.transfer(
+                ItemProcessType.TRANSFER,
+                List.of(Transfer.of(item, count, master.getInventory(), this)),
+                master,
+                owner);
+        if (refusal == null) {
+            final Item held = item.isStackable() ? getItemByItemId(item.getId()) : item;
+            final PetInventoryUpdate update = new PetInventoryUpdate();
+            if (held.getCount() > count) {
+                update.addModifiedItem(held);
+            } else {
+                update.addNewItem(held);
+            }
+            master.sendPacket(update);
+        }
+        return refusal;
+    }
+
+    /**
+     * Into the bag of the master.
+     *
+     * @return {@code null} when it is done
+     */
+    public Refusal give(Item item, long count) {
+        WorldPartition.assertOwner();
+        final Player master = owner.getOwner();
+        final Refusal refusal = ItemTransfers.transfer(
+                ItemProcessType.TRANSFER,
+                List.of(Transfer.of(item, count, this, master.getInventory())),
+                master,
+                owner);
+        if (refusal == null) {
+            final PetInventoryUpdate update = new PetInventoryUpdate();
+            if (getItemByObjectId(item.getObjectId()) == item) {
+                update.addModifiedItem(item);
+            } else {
+                update.addRemovedItem(item);
+            }
+            master.sendPacket(update);
+        }
+        return refusal;
+    }
+
+    /** The pet is gone after this, so its master gets everything, also above the slots, and of its adena what fits. */
     public void transferItemsToOwner() {
         WorldPartition.assertOwner();
         final Player master = owner.getOwner();
-        try (Snapshot<Item> items = ScratchBuffers.empty()) {
-            for (Item item : freeItems()) {
-                items.add(item);
+        final PlayerInventory bag = master.getInventory();
+        for (Item item : getItems()) {
+            if (item.getId() != ADENA_ID) {
+                removeItem(item);
+                bag.addItem(ItemProcessType.TRANSFER, item, master, owner);
+                continue;
             }
 
-            for (Item item : items) {
-                long count = item.getCount();
-                // The pet is gone after this, so of its adena the master gets what fits.
-                if ((item.getId() == ADENA_ID) && !master.getInventory().hasRoomForAdena(count)) {
-                    count = master.getInventory().adenaRoom();
-                    master.sendPacket(SystemMessageId.YOU_HAVE_EXCEEDED_YOUR_OUT_OF_POCKET_ADENA_LIMIT);
-                }
-
-                owner.transferItem(
-                        ItemProcessType.TRANSFER, item.getObjectId(), count, master.getInventory(), master, owner);
+            final long fits = Math.min(item.getCount(), bag.adenaRoom());
+            if (fits < item.getCount()) {
+                master.sendPacket(SystemMessageId.YOU_HAVE_EXCEEDED_YOUR_OUT_OF_POCKET_ADENA_LIMIT);
+            }
+            if (fits > 0) {
+                give(item, fits);
             }
         }
     }

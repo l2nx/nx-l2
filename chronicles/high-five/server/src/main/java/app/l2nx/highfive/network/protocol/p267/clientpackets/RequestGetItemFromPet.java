@@ -26,10 +26,10 @@ import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.enchant.EnchantWindows;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Pet;
-import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
-import app.l2nx.highfive.entity.itemcontainer.Inventory;
+import app.l2nx.highfive.item.ItemTransfers.Refusal;
 import app.l2nx.highfive.managers.PunishmentManager;
+import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.EnchantResult;
 
@@ -85,13 +85,9 @@ public class RequestGetItemFromPet extends ClientPacket {
             return;
         }
 
-        if ((item.getId() == Inventory.ADENA_ID) && !player.getInventory().hasRoomForAdena(amount)) {
-            player.sendPacket(SystemMessageId.YOU_HAVE_EXCEEDED_YOUR_OUT_OF_POCKET_ADENA_LIMIT);
-            return;
-        }
-
-        if (pet.transferItem(ItemProcessType.TRANSFER, objectId, amount, player.getInventory(), player, pet) == null) {
-            warn("Invalid item transfer request: {}(pet) --> {}", pet.getName(), player.getName());
+        final Refusal refusal = pet.getInventory().give(item, amount);
+        if (refusal != null) {
+            player.getPort().emit(MessageShown.of(refusal.message()));
         }
     }
 }

@@ -27,9 +27,7 @@ import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.enchant.EnchantWindows;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Pet;
-import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
-import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.EnchantResult;
@@ -108,23 +106,9 @@ public class RequestGiveItemToPet extends ClientPacket {
             return;
         }
 
-        if (!pet.getInventory().validateCapacity(item)) {
+        if ((player.checkItemManipulation(objectId, amount, "transfer") != null)
+                && (pet.getInventory().take(item, amount) != null)) {
             player.sendPacket(SystemMessageId.YOUR_PET_CANNOT_CARRY_ANY_MORE_ITEMS);
-            return;
-        }
-
-        if (!pet.getInventory().validateWeight(item, amount)) {
-            player.sendPacket(SystemMessageId.YOUR_PET_CANNOT_CARRY_ANY_MORE_ITEMS);
-            return;
-        }
-
-        if ((item.getId() == Inventory.ADENA_ID) && !pet.getInventory().hasRoomForAdena(amount)) {
-            player.sendPacket(SystemMessageId.YOUR_PET_CANNOT_CARRY_ANY_MORE_ITEMS);
-            return;
-        }
-
-        if (player.transferItem(ItemProcessType.TRANSFER, objectId, amount, pet.getInventory(), pet) == null) {
-            warn("Invalid item transfer request: {}(pet) --> {}", pet.getName(), player.getName());
         }
     }
 }

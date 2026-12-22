@@ -701,14 +701,6 @@ class PlayerLoadTest {
             when(pet.isPet()).thenReturn(true);
             when(pet.asPet()).thenReturn(pet);
             when(pet.getInventory()).thenReturn(bag);
-            when(pet.transferItem(any(), anyInt(), anyLong(), any(), any(), any()))
-                    .thenAnswer(call -> bag.transferItem(
-                            call.getArgument(0),
-                            call.getArgument(1),
-                            call.getArgument(2),
-                            call.getArgument(3),
-                            call.getArgument(4),
-                            call.getArgument(5)));
             inWorld(() -> {
                 knowPetTemplates();
                 final Player before = Player.load(stored);

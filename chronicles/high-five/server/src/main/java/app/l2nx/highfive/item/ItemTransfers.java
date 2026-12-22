@@ -92,6 +92,15 @@ public final class ItemTransfers {
         }
     }
 
+    /** Who acts, for the item log and the bonuses of an item: each of two players on what they hold. */
+    private record Acting(ItemProcessType process, Player actor, Object reference) {
+        private Acting on(ItemContainer container) {
+            return (reference instanceof Player other) && (container == other.getInventory())
+                    ? new Acting(process, other, actor)
+                    : this;
+        }
+    }
+
     /**
      * Room is counted on the result of the whole deal: the last stack paid leaves its slot to what is bought. Adena needs
      * no free slot.
@@ -102,7 +111,7 @@ public final class ItemTransfers {
         WorldPartition.assertOwner();
         final Plan plan = plan(deal);
         if (plan.refusal() == null) {
-            WorldPartition.writeBehind().move(() -> apply(process, plan, actor, reference));
+            WorldPartition.writeBehind().move(() -> apply(plan, new Acting(process, actor, reference)));
         }
         return plan.refusal();
     }
@@ -263,23 +272,25 @@ public final class ItemTransfers {
         }
     }
 
-    private static void apply(ItemProcessType process, Plan plan, Player actor, Object reference) {
+    private static void apply(Plan plan, Acting acting) {
         for (Transfer step : plan.steps()) {
             if (step.itemTemplateId() == Inventory.ADENA_ID) {
                 continue;
             }
 
             if (step.item() == null) {
-                create(process, step, actor, reference);
+                create(step, acting.on(step.to()));
             } else {
-                leave(process, step, actor, reference);
+                leave(step, acting.on(step.from()));
             }
         }
 
         // One change for each container, first where it gets less: a stack is cut at the limit, also on the way.
         for (Room room : plan.rooms()) {
             if (room.adena < 0) {
-                done(room.container.destroyItemByItemId(process, Inventory.ADENA_ID, -room.adena, actor, reference));
+                final Acting by = acting.on(room.container);
+                done(room.container.destroyItemByItemId(
+                        by.process(), Inventory.ADENA_ID, -room.adena, by.actor(), by.reference()));
             }
         }
         for (Room room : plan.rooms()) {
@@ -289,27 +300,28 @@ public final class ItemTransfers {
                         && (inventory.getAdenaIncludingPending() == 0)) {
                     inventory.show(false);
                 }
-                room.container.addItem(process, Inventory.ADENA_ID, room.adena, actor, reference);
+                final Acting by = acting.on(room.container);
+                room.container.addItem(by.process(), Inventory.ADENA_ID, room.adena, by.actor(), by.reference());
             }
         }
     }
 
-    private static void create(ItemProcessType process, Transfer step, Player actor, Object reference) {
+    private static void create(Transfer step, Acting by) {
         if (ItemData.getInstance().getTemplate(step.itemTemplateId()).isStackable()) {
-            step.to().addItem(process, step.itemTemplateId(), step.count(), actor, reference);
+            step.to().addItem(by.process(), step.itemTemplateId(), step.count(), by.actor(), by.reference());
             return;
         }
 
         // One by one: without MultipleItemDrop the container makes a single one of any count.
         for (long i = 0; i < step.count(); i++) {
-            final Item item = step.to().addItem(process, step.itemTemplateId(), 1, actor, reference);
+            final Item item = step.to().addItem(by.process(), step.itemTemplateId(), 1, by.actor(), by.reference());
             if (step.onMade() != null) {
                 step.onMade().accept(item);
             }
         }
     }
 
-    private static void leave(ItemProcessType process, Transfer step, Player actor, Object reference) {
+    private static void leave(Transfer step, Acting by) {
         final Item item = step.item();
         if (item.isEquipped()
                 && (step.count() == item.getCount())
@@ -320,9 +332,15 @@ public final class ItemTransfers {
         }
         done(
                 step.to() == null
-                        ? step.from().destroyItem(process, item, step.count(), actor, reference)
+                        ? step.from().destroyItem(by.process(), item, step.count(), by.actor(), by.reference())
                         : step.from()
-                                .transferItem(process, item.getObjectId(), step.count(), step.to(), actor, reference));
+                                .transferItem(
+                                        by.process(),
+                                        item.getObjectId(),
+                                        step.count(),
+                                        step.to(),
+                                        by.actor(),
+                                        by.reference()));
     }
 
     private static void done(Item item) {
