@@ -20,6 +20,7 @@ import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.mechanics.variables.PlayerVariables;
 import app.l2nx.highfive.quest.QuestLog;
 import app.l2nx.highfive.repository.character.model.CharacterEntity;
+import app.l2nx.highfive.skill.Casts;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -79,7 +80,7 @@ final class QuestCharacter {
             player.doRevive();
         }
         player.stopAllEffects();
-        player.setLastSkillCast(null);
+        Casts.forgetTheLastSkill(player);
         if (player.getActiveWeaponInstance() != null) {
             player.getInventory().unEquipItemInSlot(Inventory.PAPERDOLL_RHAND);
         }

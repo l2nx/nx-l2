@@ -45,6 +45,8 @@ import app.l2nx.highfive.replication.system.StateReplication;
 import app.l2nx.highfive.script.OldScriptEvents;
 import app.l2nx.highfive.script.Script;
 import app.l2nx.highfive.script.Scripts;
+import app.l2nx.highfive.skill.Casts;
+import app.l2nx.highfive.skill.LastSkill;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
@@ -468,7 +470,7 @@ final class QuestRecorder {
         random = generator(quest.getName() + start + last);
         final int value = npc.getScriptValue();
         final String progressBefore = progressOf(character.point(quest));
-        npc.setLastSkillCast(null);
+        Casts.forgetTheLastSkill(npc);
         final List<HtmlDialogShown> shown = new ArrayList<>();
         String exception = null;
         try {
@@ -612,7 +614,7 @@ final class QuestRecorder {
                 npc.setCurrentHp(npc.getMaxHp() * move.health() / 100.0);
                 // A skill without damage brings no hit of its own: a script learns of it with the next hit.
                 if (skill != null) {
-                    player.setLastSkillCast(skill);
+                    LastSkill.set(player, skill);
                 }
                 // It fights back, and a script may let it cast at its target.
                 npc.setTarget(player);
@@ -630,7 +632,7 @@ final class QuestRecorder {
             }
             case CAST -> {
                 npc.setCurrentHp(npc.getMaxHp() * move.health() / 100.0);
-                player.setLastSkillCast(skillOf(move));
+                LastSkill.set(player, skillOf(move));
                 fire(quest, npc, new OnNpcSkillSee(npc, player, skillOf(move), List.of(npc), false));
             }
         }
@@ -644,8 +646,9 @@ final class QuestRecorder {
     }
 
     private static void addNpc(List<String> parts, Npc npc) {
-        if (npc.getLastSkillCast() != null) {
-            parts.add("npc casts " + npc.getLastSkillCast().getId());
+        final Skill cast = Casts.lastSkillOf(npc);
+        if (cast != null) {
+            parts.add("npc casts " + cast.getId());
         }
         if (npc.isDead()) {
             parts.add("npc dies");
