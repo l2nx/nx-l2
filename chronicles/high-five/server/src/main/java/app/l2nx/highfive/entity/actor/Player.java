@@ -8761,17 +8761,16 @@ public class Player extends Playable {
             return;
         }
 
-        if (teleport) {
-            if ((teleportWatchdog == null) && (PlayerConfig.TELEPORT_WATCHDOG_TIMEOUT > 0)) {
-                teleportWatchdog = WorldPartition.loop()
-                        .schedule(
-                                new TeleportWatchdogTask(this),
-                                PlayerConfig.TELEPORT_WATCHDOG_TIMEOUT * 1000,
-                                TimeUnit.MILLISECONDS);
-            }
-        } else if (teleportWatchdog != null) {
+        if (teleportWatchdog != null) {
             teleportWatchdog.cancel(false);
             teleportWatchdog = null;
+        }
+        if (teleport && (PlayerConfig.TELEPORT_WATCHDOG_TIMEOUT > 0)) {
+            teleportWatchdog = WorldPartition.loop()
+                    .schedule(
+                            new TeleportWatchdogTask(this),
+                            PlayerConfig.TELEPORT_WATCHDOG_TIMEOUT * 1000,
+                            TimeUnit.MILLISECONDS);
         }
     }
 

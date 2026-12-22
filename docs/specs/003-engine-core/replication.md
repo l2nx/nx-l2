@@ -18,7 +18,8 @@ knows, plus the routing of events to the clients that know the object.
   ([§6](#6-network-hand-off)). Rejected: a diff in the replication phase, which has to hold back every packet of the
   pass and sort it behind the spawns.
 - **A character that teleports leaves every view and empties its own,** with a despawn per object; the view fills again
-  when the client reports `Appearing`. Whether the client forgets the objects by itself is not confirmed
+  when the client reports `Appearing`, or after two minutes without that answer (`TeleportWatchdogTimeout`): nobody sees a
+  character in between, so without a limit a silent client would stay out of everybody's reach. Whether the client forgets the objects by itself is not confirmed
   ([#307](https://github.com/l2nx/nx-l2/issues/307)).
 - **A character without a client has an empty view** and is nobody's viewer: an offline shop or a character playing
   offline would only cost the broadcasts of a town. It still wakes the monsters around it.

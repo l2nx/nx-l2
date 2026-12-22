@@ -56,6 +56,17 @@ class PlayerTeleportTimeoutTest {
     }
 
     @Test
+    void teleport_shouldHaveItsWholeTime_whenItStartsBeforeThePreviousOneEnded() {
+        WorldLoopExtension.runInPass(() -> player.setTeleporting(true));
+        WorldLoopExtension.passAfter(LIMIT.minusSeconds(10));
+        WorldLoopExtension.runInPass(() -> player.setTeleporting(true));
+
+        WorldLoopExtension.passAfter(Duration.ofSeconds(10));
+
+        verify(player, never()).onTeleported();
+    }
+
+    @Test
     void teleport_shouldNotEndAgain_whenTheClientAnswered() {
         WorldLoopExtension.runInPass(() -> player.setTeleporting(true));
         WorldLoopExtension.runInPass(() -> player.setTeleporting(false));
