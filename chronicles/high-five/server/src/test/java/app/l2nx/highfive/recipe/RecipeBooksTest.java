@@ -7,10 +7,9 @@ package app.l2nx.highfive.recipe;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.data.xml.RecipeData;
 import app.l2nx.highfive.entity.SavedRows;
 import app.l2nx.highfive.entity.WorldTestObjects;
@@ -21,9 +20,11 @@ import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.recipe.repository.CharacterRecipe;
 import app.l2nx.highfive.recipe.repository.CharacterRecipeRepository;
 import app.l2nx.highfive.recipe.repository.RecipeBookTable;
-import app.l2nx.highfive.shortcut.Shortcut;
+import app.l2nx.highfive.repository.character.model.CharacterShortcut;
 import app.l2nx.highfive.shortcut.ShortcutType;
+import app.l2nx.highfive.shortcut.Shortcuts;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -128,23 +129,45 @@ class RecipeBooksTest {
     class Forget {
         @Test
         void forget_shouldTakeTheRecipeAndItsShortcutsAway() {
-            final Shortcut ofTheRecipe = shortcut(10, ShortcutType.RECIPE, 3);
-            final Shortcut ofASkill = shortcut(10, ShortcutType.SKILL, 4);
-            when(player.getAllShortcuts()).thenReturn(List.of(ofTheRecipe, ofASkill));
+            when(player.getPort()).thenReturn(mock(ClientPort.class));
 
-            with(List.of(row(0, 10, false), row(0, 11, true)), () -> RecipeBooks.forget(player, 10));
+            with(List.of(row(0, 10, false), row(0, 11, true)), () -> {
+                final CharacterShortcut ofASkill = shortcut(0, 10).toBuilder()
+                        .id(shortcut(0, 10).id().toBuilder().slot(4).build())
+                        .shortcutType(ShortcutType.SKILL)
+                        .build();
+                Shortcuts.load(player, Map.of(0, List.of(shortcut(0, 10), ofASkill), 1, List.of(shortcut(1, 10))));
+                RecipeBooks.forget(player, 10);
+
+                assertThat(Shortcuts.rows(player)).containsExactly(ofASkill);
+            });
 
             assertThat(rowsNow()).containsExactly(row(0, 11, true));
-            verify(player).deleteShortcut(3, 0);
-            verify(player, never()).deleteShortcut(4, 0);
         }
 
-        private static Shortcut shortcut(int id, ShortcutType type, int slot) {
-            final Shortcut shortcut = mock(Shortcut.class);
-            when(shortcut.getId()).thenReturn(id);
-            when(shortcut.getType()).thenReturn(type);
-            when(shortcut.getSlot()).thenReturn(slot);
-            return shortcut;
+        @Test
+        void forget_shouldLeaveTheShortcutOfADwarvenRecipe_toAnotherClassThatKnowsIt() {
+            when(player.getPort()).thenReturn(mock(ClientPort.class));
+
+            with(List.of(row(0, 11, true), row(1, 11, true)), () -> {
+                Shortcuts.load(player, Map.of(0, List.of(shortcut(0, 11)), 1, List.of(shortcut(1, 11))));
+                RecipeBooks.forget(player, 11);
+
+                assertThat(Shortcuts.rows(player)).containsExactly(shortcut(1, 11));
+            });
+        }
+
+        private static CharacterShortcut shortcut(int classIndex, int recipeId) {
+            return CharacterShortcut.builder()
+                    .id(CharacterShortcut.Key.builder()
+                            .characterId(CHARACTER_ID)
+                            .classIndex(classIndex)
+                            .page(0)
+                            .slot(3)
+                            .build())
+                    .shortcutType(ShortcutType.RECIPE)
+                    .targetId(recipeId)
+                    .build();
         }
     }
 

@@ -8,6 +8,7 @@ import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.engine.core.session.command.ContextResolver;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.session.GameContexts;
+import app.l2nx.highfive.shortcut.Shortcuts;
 import app.l2nx.highfive.shortcut.ShownShortcut;
 import org.springframework.stereotype.Component;
 
@@ -25,6 +26,6 @@ class RemoveShortcutHandler implements ContextCommandHandler<Player, RemoveShort
             return;
         }
 
-        player.deleteShortcut(position % ShownShortcut.SLOTS_ON_PAGE, position / ShownShortcut.SLOTS_ON_PAGE);
+        Shortcuts.remove(player, position);
     }
 }

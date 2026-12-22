@@ -37,12 +37,12 @@ character_recommendations | CHECK ((bonus_time_left_ms >= 0)) | server
 character_recommendations | CHECK ((left_to_give >= 0)) | server
 character_recommendations | CHECK ((received >= 0)) | server
 character_relations | CHECK ((relation = ANY (ARRAY['FRIEND'::text, 'BLOCK'::text]))) | enum app.l2nx.highfive.repository.social.model.RelationType
-character_shortcuts | CHECK (((shortcut_type = 'ITEM'::text) = (item_id IS NOT NULL))) | client app.l2nx.highfive.entity.actor.holders.player.ShortcutsTest#rows_shouldCarryTheShortcutsOfEveryClass_withoutTheShortcutOfAnItemNoLongerHeld
-character_shortcuts | CHECK (((shortcut_type = 'ITEM'::text) = (target_id IS NULL))) | client app.l2nx.highfive.entity.actor.holders.player.ShortcutsTest#rows_shouldCarryTheShortcutsOfEveryClass_withoutTheShortcutOfAnItemNoLongerHeld
+character_shortcuts | CHECK (((shortcut_type = 'ITEM'::text) = (item_id IS NOT NULL))) | client app.l2nx.highfive.shortcut.ShortcutsTest#load_shouldDropTheShortcutOfAnItemThatIsNotInTheBag_inEveryClass
+character_shortcuts | CHECK (((shortcut_type = 'ITEM'::text) = (target_id IS NULL))) | client app.l2nx.highfive.shortcut.ShortcutsTest#load_shouldDropTheShortcutOfAnItemThatIsNotInTheBag_inEveryClass
 character_shortcuts | CHECK (((skill_level IS NULL) OR (shortcut_type = 'SKILL'::text))) | client app.l2nx.highfive.network.protocol.p267.clientpackets.BadClientValuesTest#shortcut_shouldStoreALevel_onlyOfASkillThatHasOne
 character_shortcuts | CHECK ((class_index >= 0)) | server
 character_shortcuts | CHECK ((page >= 0)) | client app.l2nx.highfive.shortcut.command.ShortcutHandlersTest#handle_shouldChangeNothing_outsideThePages
-character_shortcuts | CHECK ((shortcut_type = ANY (ARRAY['NONE'::text, 'ITEM'::text, 'SKILL'::text, 'ACTION'::text, 'MACRO'::text, 'RECIPE'::text, 'BOOKMARK'::text]))) | enum app.l2nx.highfive.entity.actor.enums.player.ShortcutType
+character_shortcuts | CHECK ((shortcut_type = ANY (ARRAY['NONE'::text, 'ITEM'::text, 'SKILL'::text, 'ACTION'::text, 'MACRO'::text, 'RECIPE'::text, 'BOOKMARK'::text]))) | enum app.l2nx.highfive.shortcut.ShortcutType
 character_shortcuts | CHECK ((skill_level >= 1)) | client app.l2nx.highfive.network.protocol.p267.clientpackets.BadClientValuesTest#shortcut_shouldStoreALevel_onlyOfASkillThatHasOne
 character_shortcuts | CHECK ((slot >= 0)) | client app.l2nx.highfive.shortcut.command.ShortcutHandlersTest#handle_shouldChangeNothing_outsideThePages
 character_skill_saves | CHECK ( CASE restore_type WHEN 'EFFECT'::text THEN (tick_origin_game_ms IS NOT NULL) ELSE ((reuse_ends_at IS NOT NULL) AND (ends_at_game_ms IS NULL) AND (tick_origin_game_ms IS NULL) AND (frozen_at_game_ms IS NULL)) END) | server

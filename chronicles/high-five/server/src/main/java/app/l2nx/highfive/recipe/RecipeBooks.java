@@ -15,8 +15,8 @@ import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.recipe.model.RecipeBook;
 import app.l2nx.highfive.recipe.repository.CharacterRecipe;
 import app.l2nx.highfive.recipe.repository.RecipeBookTable;
-import app.l2nx.highfive.shortcut.Shortcut;
 import app.l2nx.highfive.shortcut.ShortcutType;
+import app.l2nx.highfive.shortcut.Shortcuts;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -73,10 +73,10 @@ public class RecipeBooks implements PlayerLifecycle {
     public static void forget(Player player, int recipeId) {
         final RecipeBook book = RecipeBook.KEY.get(player);
         change(player, without(book.common(), recipeId), without(book.dwarvenIdsOf(player.getClassIndex()), recipeId));
-        for (Shortcut shortcut : player.getAllShortcuts()) {
-            if ((shortcut.getId() == recipeId) && (shortcut.getType() == ShortcutType.RECIPE)) {
-                player.deleteShortcut(shortcut.getSlot(), shortcut.getPage());
-            }
+        if (book.common().contains(recipeId)) {
+            Shortcuts.forget(player, ShortcutType.RECIPE, recipeId);
+        } else {
+            Shortcuts.forgetInActiveClass(player, ShortcutType.RECIPE, recipeId);
         }
     }
 

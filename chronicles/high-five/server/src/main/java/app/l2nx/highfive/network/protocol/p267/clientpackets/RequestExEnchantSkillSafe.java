@@ -36,6 +36,7 @@ import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExEnchantSkillInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExEnchantSkillInfoDetail;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExEnchantSkillResult;
+import app.l2nx.highfive.shortcut.Shortcuts;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -179,7 +180,7 @@ public class RequestExEnchantSkillSafe extends ClientPacket {
             final int afterEnchantSkillLevel = player.getSkillLevel(skillId);
             player.sendPacket(new ExEnchantSkillInfo(skillId, afterEnchantSkillLevel));
             player.sendPacket(new ExEnchantSkillInfoDetail(1, skillId, afterEnchantSkillLevel + 1, player));
-            player.updateShortcuts(skillId, afterEnchantSkillLevel);
+            Shortcuts.changeSkillLevel(player, skillId, afterEnchantSkillLevel);
         } else {
             player.tell(MessageKey.YOU_DO_NOT_HAVE_ENOUGH_SP_TO_ENCHANT_THAT_SKILL);
         }

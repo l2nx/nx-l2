@@ -6,6 +6,7 @@ package app.l2nx.highfive.shortcut.view;
 
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.shortcut.Shortcuts;
 import app.l2nx.highfive.shortcut.ShownShortcut;
 import java.util.List;
 
@@ -16,7 +17,8 @@ public record ShortcutsShown(List<ShownShortcut> shortcuts) implements ViewEvent
     }
 
     public static ShortcutsShown of(Player player) {
-        return new ShortcutsShown(
-                player.getAllShortcuts().stream().map(ShownShortcut::of).toList());
+        return new ShortcutsShown(Shortcuts.of(player).stream()
+                .map(shortcut -> ShownShortcut.of(player, shortcut))
+                .toList());
     }
 }

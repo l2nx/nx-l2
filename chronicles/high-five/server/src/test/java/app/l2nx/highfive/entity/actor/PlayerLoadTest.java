@@ -127,6 +127,7 @@ import app.l2nx.highfive.repository.social.model.CharacterRelation;
 import app.l2nx.highfive.repository.social.model.RelationType;
 import app.l2nx.highfive.shortcut.Shortcut;
 import app.l2nx.highfive.shortcut.ShortcutType;
+import app.l2nx.highfive.shortcut.Shortcuts;
 import app.l2nx.highfive.teleport.Bookmarks;
 import app.l2nx.highfive.trade.BuffSales;
 import app.l2nx.highfive.trade.PrivateStores;
@@ -460,34 +461,6 @@ class PlayerLoadTest {
             assertThat(actual)
                     .extracting(CharacterSubclass::id, CharacterSubclass::classId)
                     .containsExactly(tuple(new CharacterSubclass.Key(characterId, 1), PlayerClass.WARRIOR.getId()));
-            assertThat(persistenceWrites()).isEmpty();
-        }
-    }
-
-    @Nested
-    class RegisterShortcut {
-        @Test
-        void registerShortcut_shouldKeepTheShortcutsInTheRows_withoutAWrite() {
-            final List<CharacterShortcut> actual = inWorld(() -> {
-                final Player player = Player.load(stored(null));
-                clearInvocations(stores.get(PlayerPersistenceManager.class));
-                player.registerShortcut(new Shortcut(5, 1, ShortcutType.ACTION, 7, -1, 1));
-                player.registerShortcut(new Shortcut(6, 1, ShortcutType.ACTION, 8, -1, 1));
-                player.deleteShortcut(6, 1);
-                return player.shortcutRows();
-            });
-
-            assertThat(actual)
-                    .containsExactly(CharacterShortcut.builder()
-                            .id(CharacterShortcut.Key.builder()
-                                    .characterId(characterId)
-                                    .classIndex(0)
-                                    .page(1)
-                                    .slot(5)
-                                    .build())
-                            .shortcutType(ShortcutType.ACTION)
-                            .targetId(7)
-                            .build());
             assertThat(persistenceWrites()).isEmpty();
         }
     }
@@ -1265,10 +1238,13 @@ class PlayerLoadTest {
                 return List.of(
                         player.getClassIndex(),
                         player.getKnownSkill(1177) == subclassSkill,
-                        player.getShortcut(2, 0).getId());
+                        Shortcuts.of(player).stream()
+                                .filter(shortcut -> shortcut.position() == 2)
+                                .map(Shortcut::id)
+                                .toList());
             });
 
-            assertThat(actual).containsExactly(1, true, 3);
+            assertThat(actual).containsExactly(1, true, List.of(3));
             verify(subclassEffect).applyStoredEffects(any(), any());
             assertThat(reads()).as("reads of the class switch").isEmpty();
         }
@@ -1285,7 +1261,7 @@ class PlayerLoadTest {
                         .skills(Map.of(0, List.of(skillRow(0, 3, 1))))
                         .build());
                 player.addSkill(learned, true);
-                player.registerShortcut(new Shortcut(5, 1, ShortcutType.ACTION, 7, -1, 1));
+                Shortcuts.put(player, new Shortcut(17, ShortcutType.ACTION, 7, -1, false));
                 player.setActiveClass(1);
                 final boolean leftBehind = player.getKnownSkill(4) == null;
                 player.setActiveClass(0);
@@ -1293,7 +1269,7 @@ class PlayerLoadTest {
                         leftBehind,
                         player.getKnownSkill(3) == baseSkill,
                         player.getKnownSkill(4) == learned,
-                        player.getShortcut(5, 1) != null);
+                        Shortcuts.of(player).stream().anyMatch(shortcut -> shortcut.position() == 17));
             });
 
             assertThat(actual).containsExactly(true, true, true, true);

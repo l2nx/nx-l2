@@ -72,11 +72,7 @@ public class Macros implements PlayerLifecycle {
     /** With the shortcuts that lead to it. */
     public static void delete(Player player, int id) {
         change(player, byId -> byId.remove(id));
-        for (Shortcut shortcut : player.getAllShortcuts()) {
-            if ((shortcut.getId() == id) && (shortcut.getType() == ShortcutType.MACRO)) {
-                player.deleteShortcut(shortcut.getSlot(), shortcut.getPage());
-            }
-        }
+        Shortcuts.forget(player, ShortcutType.MACRO, id);
         show(player);
     }
 

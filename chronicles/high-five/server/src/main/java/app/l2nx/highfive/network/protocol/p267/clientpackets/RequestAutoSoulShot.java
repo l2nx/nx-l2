@@ -144,8 +144,9 @@ public class RequestAutoSoulShot extends ClientPacket {
                     }
                 }
             } else if (type == 0) {
-                player.removeAutoSoulShot(itemId);
-                player.sendPacket(new ExAutoSoulShot(itemId, type));
+                if (!player.removeAutoSoulShot(itemId)) {
+                    player.sendPacket(new ExAutoSoulShot(itemId, type));
+                }
 
                 // cancel the auto soulshot use
                 final MessageShownBuilder sm =

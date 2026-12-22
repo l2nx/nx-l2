@@ -7,7 +7,6 @@ package app.l2nx.highfive.shortcut;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.session.outbound.ClientPort;
@@ -15,12 +14,14 @@ import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.entity.SavedRows;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.repository.character.model.CharacterShortcut;
 import app.l2nx.highfive.shortcut.repository.CharacterMacro;
 import app.l2nx.highfive.shortcut.repository.CharacterMacroRepository;
 import app.l2nx.highfive.shortcut.repository.MacroTable;
 import app.l2nx.highfive.shortcut.view.MacroShown;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -106,17 +107,34 @@ class MacrosTest {
     class Delete {
         @Test
         void delete_shouldTakeItsShortcutsAlong() {
-            when(player.getAllShortcuts())
-                    .thenReturn(List.of(
-                            new Shortcut(3, 1, ShortcutType.MACRO, 1000, 0, 1),
-                            new Shortcut(4, 1, ShortcutType.SKILL, 1000, 1, 1)));
+            final CharacterShortcut ofAnAction = shortcut(ShortcutType.ACTION, 0, 4);
 
-            with(List.of(row(1000, "Heal")), () -> Macros.delete(player, 1000));
+            with(List.of(row(1000, "Heal")), () -> {
+                Shortcuts.load(
+                        player,
+                        Map.of(
+                                0, List.of(shortcut(ShortcutType.MACRO, 0, 3), ofAnAction),
+                                1, List.of(shortcut(ShortcutType.MACRO, 1, 3))));
+                Macros.delete(player, 1000);
+
+                assertThat(Shortcuts.rows(player)).containsExactly(ofAnAction);
+            });
 
             assertThat(rowsNow()).isEmpty();
-            assertThat(shown).containsExactly(new MacroShown(2, 0, null));
-            verify(player).deleteShortcut(3, 1);
-            verify(player, Mockito.never()).deleteShortcut(4, 1);
+            assertThat(shown).last().isEqualTo(new MacroShown(2, 0, null));
+        }
+
+        private static CharacterShortcut shortcut(ShortcutType type, int classIndex, int slot) {
+            return CharacterShortcut.builder()
+                    .id(CharacterShortcut.Key.builder()
+                            .characterId(CHARACTER_ID)
+                            .classIndex(classIndex)
+                            .page(1)
+                            .slot(slot)
+                            .build())
+                    .shortcutType(type)
+                    .targetId(1000)
+                    .build();
         }
     }
 
