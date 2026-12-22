@@ -26,6 +26,7 @@ import app.l2nx.highfive.Shutdown;
 import app.l2nx.highfive.WorldLoader;
 import app.l2nx.highfive.WorldShutdown;
 import app.l2nx.highfive.boot.architecture.time.FileReadRules;
+import app.l2nx.highfive.boot.integration.recording.CrowdSkill;
 import app.l2nx.highfive.boot.integration.recording.FightScenes;
 import app.l2nx.highfive.boot.integration.recording.FightSpeeds;
 import app.l2nx.highfive.boot.integration.recording.RecordedFight;
@@ -893,6 +894,24 @@ class HighFiveApplicationTest extends BootSmokeTest {
                     final String speed = StatCalculation.onLoop(() -> speedOf(scene));
                     System.out.println(time + name + "|" + speed);
                 });
+            }
+        }
+
+        private app.l2nx.highfive.partition.WorldSystem crowdRules() {
+            return context.getBeansOfType(app.l2nx.highfive.partition.WorldSystem.class).values().stream()
+                    .filter(system -> system.getClass().getSimpleName().startsWith("ReplicationWorldSystem")).findFirst().orElseThrow();
+        }
+
+        @Test
+        void crowd() {
+            for (int crowd : List.of(1_000, 2_500)) {
+                for (int skill : List.of(4_109, 4_106)) {
+                    StatCalculation.onLoop(() -> {
+                        RecordedFight.stage(
+                                context, StatScenario::player, 1, fight -> CrowdSkill.measure(fight, crowd, skill, loop -> crowdRules().install(loop)));
+                        return null;
+                    });
+                }
             }
         }
 
