@@ -102,7 +102,7 @@ public class Q00238_SuccessFailureOfBusiness extends Quest {
                 }
 
                 if (getQuestItemsCount(partyMember, BROKEN_PIECE_OF_MAGIC_FORCE)
-                        == BROKEN_PIECE_OF_MAGIC_FORCE_NEEDED) {
+                        >= BROKEN_PIECE_OF_MAGIC_FORCE_NEEDED) {
                     qs.setCond(2, true);
                 } else {
                     playSound(partyMember, QuestSound.ITEMSOUND_QUEST_ITEMGET);
@@ -116,7 +116,7 @@ public class Q00238_SuccessFailureOfBusiness extends Quest {
                     giveItems(partyMember, GUARDIAN_SPIRIT_FRAGMENT, 1);
                 }
 
-                if (getQuestItemsCount(partyMember, GUARDIAN_SPIRIT_FRAGMENT) == GUARDIAN_SPIRIT_FRAGMENT_NEEDED) {
+                if (getQuestItemsCount(partyMember, GUARDIAN_SPIRIT_FRAGMENT) >= GUARDIAN_SPIRIT_FRAGMENT_NEEDED) {
                     qs.setCond(4, true);
                 } else {
                     playSound(partyMember, QuestSound.ITEMSOUND_QUEST_ITEMGET);
@@ -157,7 +157,7 @@ public class Q00238_SuccessFailureOfBusiness extends Quest {
                     }
                     case 2: {
                         if (getQuestItemsCount(player, BROKEN_PIECE_OF_MAGIC_FORCE)
-                                == BROKEN_PIECE_OF_MAGIC_FORCE_NEEDED) {
+                                >= BROKEN_PIECE_OF_MAGIC_FORCE_NEEDED) {
                             htmltext = "32641-05.html";
                             takeItems(player, BROKEN_PIECE_OF_MAGIC_FORCE, -1);
                         }
@@ -168,7 +168,7 @@ public class Q00238_SuccessFailureOfBusiness extends Quest {
                         break;
                     }
                     case 4: {
-                        if (getQuestItemsCount(player, GUARDIAN_SPIRIT_FRAGMENT) == GUARDIAN_SPIRIT_FRAGMENT_NEEDED) {
+                        if (getQuestItemsCount(player, GUARDIAN_SPIRIT_FRAGMENT) >= GUARDIAN_SPIRIT_FRAGMENT_NEEDED) {
                             htmltext = "32641-08.html";
                             giveAdena(player, 283346, true);
                             takeItems(player, VICINITY_OF_FOS, 1);

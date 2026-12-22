@@ -101,7 +101,7 @@ public class Q00239_WontYouJoinUs extends Quest {
                     giveItems(partyMember, DESTROYED_MACHINE_PIECE, 1);
                 }
 
-                if (getQuestItemsCount(partyMember, DESTROYED_MACHINE_PIECE) == DESTROYED_MACHINE_PIECE_NEEDED) {
+                if (getQuestItemsCount(partyMember, DESTROYED_MACHINE_PIECE) >= DESTROYED_MACHINE_PIECE_NEEDED) {
                     qs.setCond(2, true);
                 } else {
                     playSound(partyMember, QuestSound.ITEMSOUND_QUEST_ITEMGET);
@@ -115,7 +115,7 @@ public class Q00239_WontYouJoinUs extends Quest {
                     giveItems(partyMember, ENCHANTED_GOLEM_FRAGMENT, 1);
                 }
 
-                if (getQuestItemsCount(partyMember, ENCHANTED_GOLEM_FRAGMENT) == ENCHANTED_GOLEM_FRAGMENT_NEEDED) {
+                if (getQuestItemsCount(partyMember, ENCHANTED_GOLEM_FRAGMENT) >= ENCHANTED_GOLEM_FRAGMENT_NEEDED) {
                     qs.setCond(4, true);
                 } else {
                     playSound(partyMember, QuestSound.ITEMSOUND_QUEST_ITEMGET);
@@ -156,7 +156,7 @@ public class Q00239_WontYouJoinUs extends Quest {
                         break;
                     }
                     case 2: {
-                        if (getQuestItemsCount(player, DESTROYED_MACHINE_PIECE) == DESTROYED_MACHINE_PIECE_NEEDED) {
+                        if (getQuestItemsCount(player, DESTROYED_MACHINE_PIECE) >= DESTROYED_MACHINE_PIECE_NEEDED) {
                             htmltext = "32643-06.html";
                             takeItems(player, DESTROYED_MACHINE_PIECE, -1);
                         }
@@ -167,7 +167,7 @@ public class Q00239_WontYouJoinUs extends Quest {
                         break;
                     }
                     case 4: {
-                        if (getQuestItemsCount(player, ENCHANTED_GOLEM_FRAGMENT) == ENCHANTED_GOLEM_FRAGMENT_NEEDED) {
+                        if (getQuestItemsCount(player, ENCHANTED_GOLEM_FRAGMENT) >= ENCHANTED_GOLEM_FRAGMENT_NEEDED) {
                             htmltext = "32643-10.html";
                             giveAdena(player, 283346, true);
                             takeItems(player, SUPPORT_CERTIFICATE, 1);

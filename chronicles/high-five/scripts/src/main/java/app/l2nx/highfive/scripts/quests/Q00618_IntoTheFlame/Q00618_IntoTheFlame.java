@@ -99,7 +99,7 @@ public class Q00618_IntoTheFlame extends Quest {
                 break;
             }
             case "31271-05.html": {
-                if ((getQuestItemsCount(player, VACUALITE_ORE) == REQUIRED_COUNT) && qs.isCond(3)) {
+                if ((getQuestItemsCount(player, VACUALITE_ORE) >= REQUIRED_COUNT) && qs.isCond(3)) {
                     takeItems(player, VACUALITE_ORE, -1);
                     giveItems(player, VACUALITE, 1);
                     qs.setCond(4, true);

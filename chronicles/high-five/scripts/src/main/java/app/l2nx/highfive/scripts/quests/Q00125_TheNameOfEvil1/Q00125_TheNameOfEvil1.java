@@ -289,8 +289,8 @@ public class Q00125_TheNameOfEvil1 extends Quest {
             playSound(partyMember, QuestSound.ITEMSOUND_QUEST_ITEMGET);
         }
 
-        if ((getQuestItemsCount(partyMember, ORNITHOMIMUS_CLAW) == 2)
-                && (getQuestItemsCount(partyMember, DEINONYCHUS_BONE) == 2)) {
+        if ((getQuestItemsCount(partyMember, ORNITHOMIMUS_CLAW) >= 2)
+                && (getQuestItemsCount(partyMember, DEINONYCHUS_BONE) >= 2)) {
             qs.setCond(4, true);
         }
     }
