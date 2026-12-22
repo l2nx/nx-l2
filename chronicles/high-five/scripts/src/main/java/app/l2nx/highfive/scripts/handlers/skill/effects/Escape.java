@@ -29,6 +29,7 @@ import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.effects.EffectType;
 import app.l2nx.highfive.mechanics.krateisCube.KrateiArena;
 import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.minigame.KrateiCube;
 import app.l2nx.highfive.util.StatSet;
 
 /**
@@ -62,7 +63,7 @@ public class Escape extends AbstractEffect {
 
         if (effected.isPlayer()) {
             final Player player = effected.asPlayer();
-            final KrateiArena arena = player.getKrateiArena();
+            final KrateiArena arena = KrateiCube.arenaOf(player);
             if (arena != null) {
                 arena.removePlayer(player);
             } else if (player.getUCState() != Player.UC_STATE_NONE) {

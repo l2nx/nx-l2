@@ -11,6 +11,7 @@ import static org.mockito.Mockito.mockStatic;
 
 import app.l2nx.highfive.data.SpawnTable;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.minigame.KrateiCube;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.util.ArrayList;
 import java.util.List;
@@ -40,6 +41,26 @@ class KrateiArenaTest {
     @AfterEach
     void releaseSpawns() {
         spawnTables.close();
+    }
+
+    @Nested
+    class RemovePlayer {
+        @Test
+        void removePlayer_shouldEndTheEntry_onlyForARegisteredPlayer() {
+            final Player player = mock(Player.class);
+
+            WorldLoopExtension.runInPass(() -> {
+                final KrateiArena arena = new KrateiArena(1, 0, 70, 85, 2, 40);
+                final KrateiArena other = new KrateiArena(2, 0, 70, 85, 2, 40);
+                arena.addRegisterPlayer(player);
+
+                assertThat(other.removePlayer(player)).isFalse();
+                assertThat(KrateiCube.arenaOf(player)).isSameAs(arena);
+
+                assertThat(arena.removePlayer(player)).isTrue();
+                assertThat(KrateiCube.arenaOf(player)).isNull();
+            });
+        }
     }
 
     @Nested

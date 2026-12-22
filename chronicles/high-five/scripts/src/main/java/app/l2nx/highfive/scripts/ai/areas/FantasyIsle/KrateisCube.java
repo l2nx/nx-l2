@@ -26,6 +26,7 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.krateisCube.KrateiArena;
 import app.l2nx.highfive.mechanics.script.Script;
+import app.l2nx.highfive.minigame.KrateiCube;
 
 /**
  * Kratei's Cube AI
@@ -45,7 +46,7 @@ public class KrateisCube extends Script {
     @Override
     public void onKill(Npc npc, Player player, boolean isSummon) {
         if (player != null) {
-            final KrateiArena arena = player.getKrateiArena();
+            final KrateiArena arena = KrateiCube.arenaOf(player);
             if (arena != null) {
                 arena.addPoints(player, false);
             }

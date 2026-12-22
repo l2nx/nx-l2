@@ -37,6 +37,7 @@ import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.managers.games.KrateisCubeManager;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.minigame.KrateiCube;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPCCafePointInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPVPMatchCCMyRecord;
@@ -240,8 +241,7 @@ public class KrateiArena {
             final KrateiCubePlayer pl = players.computeIfAbsent(player, _ -> new KrateiCubePlayer(player));
             players.put(player, pl);
             pl.setIsRegister(true);
-            player.setKrateiArena(this);
-            player.setRegisteredOnEvent(true);
+            KrateiCube.enter(player, this);
             return true;
         }
 
@@ -252,8 +252,7 @@ public class KrateiArena {
         WorldPartition.assertOwner();
         if (players.containsKey(player)) {
             players.remove(player);
-            player.setKrateiArena(null);
-            player.setRegisteredOnEvent(false);
+            KrateiCube.leave(player);
             return true;
         }
 
@@ -344,8 +343,7 @@ public class KrateiArena {
                 for (Player player : participants) {
                     removeAllEffects(player);
                     player.teleToLocation(-70381, -70937, -1428, 0, true);
-                    player.setKrateiArena(null);
-                    player.setRegisteredOnEvent(false);
+                    KrateiCube.leave(player);
                     player.sendPacket(ExPVPMatchCCRetire.STATIC);
                     player.setCanRevive(true);
                 }
