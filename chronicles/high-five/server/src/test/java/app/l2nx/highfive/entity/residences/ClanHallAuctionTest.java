@@ -529,7 +529,8 @@ class ClanHallAuctionTest {
         }
 
         @Test
-        void confirmAuction_shouldRefuseTheSale_whenTheWarehouseLacksTheDeposit() {
+        void confirmAuction_shouldRefuseTheSale_whenTheDepositWasNotTaken() {
+            when(sellerWarehouse.getAdena()).thenReturn(LEASE);
             when(sellerWarehouse.destroyItemByItemId(ItemProcessType.FEE, ADENA_ID, LEASE, null, null))
                     .thenReturn(null);
 

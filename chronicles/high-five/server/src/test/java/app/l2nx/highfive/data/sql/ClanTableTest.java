@@ -6,6 +6,7 @@ package app.l2nx.highfive.data.sql;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
@@ -15,6 +16,7 @@ import static org.mockito.Mockito.when;
 import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
+import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.communitybbs.Manager.ForumsBBSManager;
@@ -27,9 +29,11 @@ import app.l2nx.highfive.entity.actor.enums.creature.Race;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.residences.AuctionableHall;
+import app.l2nx.highfive.entity.residences.ClanHallAggregate;
 import app.l2nx.highfive.managers.AirShipManager;
 import app.l2nx.highfive.managers.CHSiegeManager;
 import app.l2nx.highfive.managers.CastleManager;
+import app.l2nx.highfive.managers.ClanHallAuctionAggregate;
 import app.l2nx.highfive.managers.ClanHallAuctionManager;
 import app.l2nx.highfive.managers.FortManager;
 import app.l2nx.highfive.managers.FortSiegeManager;
@@ -62,6 +66,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -254,6 +259,27 @@ class ClanTableTest {
             final InOrder order = inOrder(auctions, clanRepository);
             order.verify(auctions).initNPC(HALL);
             order.verify(clanRepository).deleteById(clanId);
+        }
+
+        @Test
+        void destroyClan_shouldFreeTheHallAndStartTheNpcSale_inOneMove() {
+            hallOwnedByClan();
+            final UUID saleId = AggregateIds.named(ClanHallAuctionAggregate.TYPE, HALL);
+            doAnswer(_ -> {
+                        WorldPartition.writeBehind().join(saleId);
+                        return null;
+                    })
+                    .when(auctions)
+                    .initNPC(HALL);
+
+            final List<Boolean> actual = WorldLoopExtension.callInPass(() -> {
+                table.destroyClan(CLAN_ID);
+                return Stream.of(AggregateIds.named(ClanHallAggregate.TYPE, HALL), saleId)
+                        .map(WorldPartition.writeBehind()::isLinked)
+                        .toList();
+            });
+
+            assertThat(actual).as("hall and sale in one move").containsExactly(true, true);
         }
 
         @Test
