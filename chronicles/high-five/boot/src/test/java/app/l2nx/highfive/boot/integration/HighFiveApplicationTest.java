@@ -57,6 +57,7 @@ import app.l2nx.highfive.mechanics.stats.Modifier;
 import app.l2nx.highfive.mechanics.stats.Modifier.Op;
 import app.l2nx.highfive.mechanics.stats.ModifierTemplate;
 import app.l2nx.highfive.mechanics.stats.Stat;
+import app.l2nx.highfive.network.gslink.LoginServerLink;
 import app.l2nx.highfive.network.protocol.GameProtocolAdapter;
 import app.l2nx.highfive.network.protocol.GameProtocolRegistry;
 import app.l2nx.highfive.network.protocol.p267.P267Adapter;
@@ -806,6 +807,17 @@ class HighFiveApplicationTest extends BootSmokeTest {
 
         @Autowired
         SessionFactory sessionFactory;
+
+        @Autowired
+        LoginServerLink loginServerLink;
+
+        // The accepting login port replaces the link only for new requests. Each failed attempt of the link to reach
+        // its
+        // login server still ends every login that waits for an answer, this one's too.
+        @BeforeEach
+        void endTheLinkThatOnlyRetries() {
+            loginServerLink.shutdown(networkProperties.shutdownTimeout());
+        }
 
         @Test
         void stop_shouldStopPortWorldRuntimeAndNetworkInOrder_withinTheShutdownTimeout_whenASessionIsAuthenticated()
