@@ -5,6 +5,10 @@
 package app.l2nx.highfive.entity.actor.stat;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.verify;
 
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
@@ -23,6 +27,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -30,6 +35,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
+import org.mockito.ArgumentCaptor;
 
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
 @Execution(ExecutionMode.SAME_THREAD)
@@ -64,6 +70,55 @@ class StatChangesTest {
 
     @Nested
     class Put {
+        private Creature running(double factor) {
+            return WorldLoopExtension.callInPass(() -> {
+                final NpcTemplate template = new NpcTemplate(new StatSet(Map.of("id", 1, "baseRunSpd", 120)));
+                template.setSkills(Map.of());
+                template.setParameters(new StatSet());
+                final Creature creature = spy(new Attackable(template));
+                creature.setSpawned(true);
+                StatChanges.put(creature, buff, faster(factor));
+                return creature;
+            });
+        }
+
+        private static List<Modifier> faster(double factor) {
+            return List.of(Modifier.always(Stat.MOVE_SPEED, Op.MUL, factor));
+        }
+
+        private static Set<Stat> lastTold(Creature creature) {
+            final ArgumentCaptor<Set<Stat>> told = ArgumentCaptor.captor();
+            verify(creature, atLeastOnce()).broadcastModifiedStats(told.capture());
+            return told.getValue();
+        }
+
+        /** Songs, Wind Walk and the curse of a boss are renewed all the time. */
+        @Test
+        void put_shouldTellNoChangeOfSpeed_whenTheSameEffectIsRenewed() {
+            final Creature creature = running(1.5);
+            clearInvocations(creature);
+
+            WorldLoopExtension.runInPass(() -> {
+                StatChanges.remove(creature, buff);
+                StatChanges.put(creature, new Object(), faster(1.5));
+            });
+
+            assertThat(lastTold(creature)).doesNotContain(Stat.MOVE_SPEED);
+        }
+
+        @Test
+        void put_shouldTellAChangeOfSpeed_whenTheNewEffectIsStronger() {
+            final Creature creature = running(1.2);
+            clearInvocations(creature);
+
+            WorldLoopExtension.runInPass(() -> {
+                StatChanges.remove(creature, buff);
+                StatChanges.put(creature, new Object(), faster(1.5));
+            });
+
+            assertThat(lastTold(creature)).contains(Stat.MOVE_SPEED);
+        }
+
         @Test
         void put_shouldKeepTheHp_whenAnotherSourceTakesThePlaceInTheSamePass() {
             final Creature creature = atFullHp();
