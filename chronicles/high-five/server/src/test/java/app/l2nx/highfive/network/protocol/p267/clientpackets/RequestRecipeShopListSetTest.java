@@ -26,6 +26,7 @@ import app.l2nx.highfive.recipe.Workshops;
 import app.l2nx.highfive.recipe.model.RecipeBook;
 import app.l2nx.highfive.recipe.model.Workshop;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
+import app.l2nx.highfive.util.FloodProtectors;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import java.util.List;
@@ -77,6 +78,9 @@ class RequestRecipeShopListSetTest {
             when(recipe.isDwarvenRecipe()).thenReturn(true);
             final RecipeData recipes = mock(RecipeData.class);
             when(recipes.getRecipeList(RECIPE_ID)).thenReturn(recipe);
+            final FloodProtectors floodProtectors = mock(FloodProtectors.class);
+            when(floodProtectors.canPerformTransaction()).thenReturn(true);
+            when(client.getFloodProtectors()).thenReturn(floodProtectors);
             when(client.getPlayer()).thenReturn(player);
             when(player.canOpenPrivateStore()).thenReturn(true);
             when(player.getSkillLevel(CommonSkill.CREATE_DWARVEN.getId())).thenReturn(skill);
