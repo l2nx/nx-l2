@@ -30,6 +30,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
 import app.l2nx.highfive.entity.actor.stat.ControllableAirShipStat;
 import app.l2nx.highfive.entity.actor.templates.CreatureTemplate;
+import app.l2nx.highfive.fishing.Angling;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
@@ -168,7 +169,7 @@ public class ControllableAirShip extends AirShip {
                 } else if (player.isCursedWeaponEquipped()) {
                     player.sendPacket(SystemMessageId.YOU_CANNOT_CONTROL_THE_HELM_WHILE_A_CURSED_WEAPON_IS_EQUIPPED);
                     return false;
-                } else if (player.isFishing()) {
+                } else if (Angling.isFishing(player)) {
                     player.sendPacket(SystemMessageId.YOU_CANNOT_CONTROL_THE_HELM_WHILE_FISHING);
                     return false;
                 } else if (player.isDead() || player.isFakeDeath()) {

@@ -16,6 +16,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
 import app.l2nx.highfive.entity.actor.status.PlayerStatus;
 import app.l2nx.highfive.entity.zone.ZoneId;
+import app.l2nx.highfive.fishing.FishingPlayers;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
@@ -153,7 +154,9 @@ class DuelsTest {
                             player -> when(player.getPrivateStoreType()).thenReturn(PrivateStoreType.SELL),
                             DuelRefusal.IN_A_PRIVATE_STORE),
                     obstacle(player -> when(player.isMounted()).thenReturn(true), DuelRefusal.RIDING),
-                    obstacle(player -> when(player.isFishing()).thenReturn(true), DuelRefusal.FISHING),
+                    obstacle(
+                            player -> WorldLoopExtension.runInPass(() -> FishingPlayers.startFishing(player)),
+                            DuelRefusal.FISHING),
                     obstacle(
                             player -> when(player.isInsideZone(ZoneId.NO_PVP)).thenReturn(true),
                             DuelRefusal.PROHIBITED_AREA));

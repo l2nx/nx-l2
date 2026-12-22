@@ -81,7 +81,6 @@ import app.l2nx.highfive.data.xml.ClassListData;
 import app.l2nx.highfive.data.xml.EnchantSkillGroupsData;
 import app.l2nx.highfive.data.xml.ExperienceData;
 import app.l2nx.highfive.data.xml.ExperienceLossData;
-import app.l2nx.highfive.data.xml.FishData;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.data.xml.NpcNameLocalisationData;
@@ -144,7 +143,6 @@ import app.l2nx.highfive.entity.actor.status.PlayerStatus;
 import app.l2nx.highfive.entity.actor.tasks.player.DismountTask;
 import app.l2nx.highfive.entity.actor.tasks.player.FameTask;
 import app.l2nx.highfive.entity.actor.tasks.player.InventoryEnableTask;
-import app.l2nx.highfive.entity.actor.tasks.player.LookingForFishTask;
 import app.l2nx.highfive.entity.actor.tasks.player.PetFeedTask;
 import app.l2nx.highfive.entity.actor.tasks.player.RentPetTask;
 import app.l2nx.highfive.entity.actor.tasks.player.ResetChargesTask;
@@ -194,6 +192,7 @@ import app.l2nx.highfive.entity.zone.ZoneRegion;
 import app.l2nx.highfive.entity.zone.ZoneType;
 import app.l2nx.highfive.entity.zone.type.BossZone;
 import app.l2nx.highfive.entity.zone.type.WaterZone;
+import app.l2nx.highfive.fishing.Angling;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.geo.PathSearchLimit;
 import app.l2nx.highfive.handler.CommunityBoardHandler;
@@ -235,9 +234,6 @@ import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerProfessio
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerSit;
 import app.l2nx.highfive.mechanics.events.listeners.FunctionEventListener;
 import app.l2nx.highfive.mechanics.events.returns.TerminateReturn;
-import app.l2nx.highfive.mechanics.fishing.Fish;
-import app.l2nx.highfive.mechanics.fishing.FishGroup;
-import app.l2nx.highfive.mechanics.fishing.Fishing;
 import app.l2nx.highfive.mechanics.olympiad.Hero;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadGameManager;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadManager;
@@ -283,8 +279,6 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ConfirmDlg;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.EtcStatusUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExAutoSoulShot;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExBrExtraUserInfo;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExFishingEnd;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExFishingStart;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExGetBookMarkInfoPacket;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExGetOnAirShip;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExOlympiadMode;
@@ -306,7 +300,6 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ObservationMode;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ObservationReturn;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PartySmallWindowUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PetInventoryUpdate;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.PlaySound;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowMemberListDelete;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowMemberListUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PrivateStoreListBuy;
@@ -373,7 +366,6 @@ import app.l2nx.highfive.taskmanagers.AutoPlayTaskManager;
 import app.l2nx.highfive.taskmanagers.AutoPotionTaskManager;
 import app.l2nx.highfive.taskmanagers.AutoUseTaskManager;
 import app.l2nx.highfive.taskmanagers.DecayTaskManager;
-import app.l2nx.highfive.taskmanagers.GameTimeTaskManager;
 import app.l2nx.highfive.taskmanagers.ItemsAutoDestroyTaskManager;
 import app.l2nx.highfive.taskmanagers.PvpFlagTaskManager;
 import app.l2nx.highfive.util.LocationUtil;
@@ -535,8 +527,6 @@ public class Player extends Playable {
     private Vehicle vehicle = null;
 
     private Location inVehiclePosition;
-
-    private ScheduledFuture<?> taskForFish;
 
     private MountType mountType = MountType.NONE;
 
@@ -754,20 +744,6 @@ public class Player extends Playable {
     private boolean onEvent = false;
 
     private final BlockList blockList = new BlockList(this);
-
-    private Fish fish;
-
-    private Item lure;
-
-    private Fishing fishCombat;
-
-    private boolean fishing = false;
-
-    private int fishX = 0;
-
-    private int fishY = 0;
-
-    private int fishZ = 0;
 
     private ScheduledFuture<?> taskRentPet;
     private ScheduledFuture<?> taskWater;
@@ -1649,36 +1625,6 @@ public class Player extends Playable {
     public BlockList getBlockList() {
         WorldPartition.assertOwner();
         return blockList;
-    }
-
-    public void setLure(Item lure) {
-        WorldPartition.assertOwner();
-        this.lure = lure;
-    }
-
-    public Fishing getFishCombat() {
-        WorldPartition.assertOwner();
-        return fishCombat;
-    }
-
-    public boolean isFishing() {
-        WorldPartition.assertOwner();
-        return fishing;
-    }
-
-    public int getFishX() {
-        WorldPartition.assertOwner();
-        return fishX;
-    }
-
-    public int getFishY() {
-        WorldPartition.assertOwner();
-        return fishY;
-    }
-
-    public int getFishZ() {
-        WorldPartition.assertOwner();
-        return fishZ;
     }
 
     public SkillUseHolder getCurrentSkill() {
@@ -5409,7 +5355,7 @@ public class Player extends Playable {
                 sendPacket(ActionFailed.STATIC_PACKET);
                 sendPacket(SystemMessageId.A_STRIDER_CAN_BE_RIDDEN_ONLY_WHEN_STANDING);
                 return false;
-            } else if (fishing) {
+            } else if (Angling.isFishing(this)) {
                 sendPacket(ActionFailed.STATIC_PACKET);
                 sendPacket(SystemMessageId.YOU_CANNOT_DO_THAT_WHILE_FISHING_2);
                 return false;
@@ -6972,13 +6918,13 @@ public class Player extends Playable {
             return false;
         }
 
-        if (fishing && !skill.hasEffectType(EffectType.FISHING, EffectType.FISHING_START)) {
+        if (Angling.isFishing(this) && !skill.hasEffectType(EffectType.FISHING, EffectType.FISHING_START)) {
             sendPacket(SystemMessageId.ONLY_FISHING_SKILLS_MAY_BE_USED_AT_THIS_TIME);
             return false;
         }
 
         // Pumping and reeling are refused here, so that no reuse delay is applied when there is no fish to fight.
-        if ((fishCombat == null) && skill.hasEffectType(EffectType.FISHING)) {
+        if (!Angling.hasHookedFish(this) && skill.hasEffectType(EffectType.FISHING)) {
             if (skill.getId() == CommonSkill.PUMPING.getId()) {
                 sendPacket(SystemMessageId.YOU_MAY_ONLY_USE_THE_PUMPING_SKILL_WHILE_YOU_ARE_FISHING);
             } else {
@@ -8978,155 +8924,6 @@ public class Player extends Playable {
         return super.deleteMe();
     }
 
-    public void startFishing(int x, int y, int z, boolean hotSprings) {
-        WorldPartition.assertOwner();
-        stopMove(null);
-        setImmobilized(true);
-        fishing = true;
-        fishX = x;
-        fishY = y;
-        fishZ = z;
-
-        final int fishingLevel = getFishingLevel();
-        final int level = getRandomFishLvl(fishingLevel);
-        final List<Fish> fishOfLevel = FishData.getInstance().getFish(level);
-        if (fishOfLevel.isEmpty()) {
-            sendMessage("Error - Fish are not defined");
-            endFishing(false);
-            return;
-        }
-
-        // Night lures only catch at night, ordinary lures only during the day.
-        final boolean nightLure = lure.getEtcItem().isNightLure();
-        Fish biting = null;
-        if (GameTimeTaskManager.getInstance().isNight() == nightLure) {
-            biting = getRandomFish(level, hotSprings);
-            // Hot Springs fish start at level 20: a roll below it must not cost an angler of that level the lure.
-            if (biting == null) {
-                biting = getRandomFish(fishingLevel, hotSprings);
-            }
-        }
-
-        // Without a bite the player still waits, as long as for a fish of the level.
-        fish = biting != null ? biting : fishOfLevel.getFirst().withFishGroup(FishGroup.NONE);
-        sendPacket(SystemMessageId.YOU_CAST_YOUR_LINE_AND_START_TO_FISH);
-        broadcastPacket(new ExFishingStart(this, fish.getFishGroup().getClientId(), x, y, z, nightLure));
-        sendPacket(new PlaySound(1, "SF_P_01", 0, 0, 0, 0, 0));
-        startLookingForFishTask();
-    }
-
-    public void stopLookingForFishTask() {
-        WorldPartition.assertOwner();
-        if (taskForFish == null) {
-            return;
-        }
-
-        taskForFish.cancel(false);
-        taskForFish = null;
-    }
-
-    public void startLookingForFishTask() {
-        WorldPartition.assertOwner();
-        if (!isDead() && (taskForFish == null)) {
-            final int checkDelay = fish.getGutsCheckTime() * lure.getEtcItem().getGutsCheckMultiplier();
-            final boolean isNoob = fish.getFishGrade() == 0;
-            final boolean isUpperGrade = fish.getFishGrade() == 2;
-            taskForFish = WorldPartition.loop()
-                    .scheduleAtFixedRate(
-                            new LookingForFishTask(
-                                    this,
-                                    fish.getStartCombatTime(),
-                                    fish.getFishGuts(),
-                                    fish.getFishGroup(),
-                                    isNoob,
-                                    isUpperGrade),
-                            10000,
-                            checkDelay,
-                            TimeUnit.MILLISECONDS);
-        }
-    }
-
-    /** {@code null} when the lure catches no fish of this level here. */
-    private Fish getRandomFish(int level, boolean hotSprings) {
-        final Map<FishGroup, Integer> weights = lure.getEtcItem().getFishGroups();
-        final List<Fish> candidates = FishData.getInstance().getFish(level).stream()
-                .filter(f -> weights.containsKey(f.getFishGroup()))
-                .filter(f -> hotSprings || (f.getFishGroup() != FishGroup.HS_FISH))
-                .toList();
-        if (candidates.isEmpty()) {
-            return null;
-        }
-
-        int roll = ClockBridge.random()
-                .nextInt(candidates.stream()
-                        .mapToInt(f -> weights.get(f.getFishGroup()))
-                        .sum());
-        for (Fish candidate : candidates) {
-            roll -= weights.get(candidate.getFishGroup());
-            if (roll < 0) {
-                return candidate;
-            }
-        }
-
-        throw new IllegalStateException("The roll exceeds the weights of " + candidates);
-    }
-
-    private int getFishingLevel() {
-        final BuffInfo info = getEffectList().getBuffInfoBySkillId(2274 /* Fisherman's Potion */);
-        return info != null ? (int) info.getSkill().getPower() : getSkillLevel(1315 /* Fishing Expertise */);
-    }
-
-    private int getRandomFishLvl(int skillLevel) {
-        if (skillLevel <= 0) {
-            return 1;
-        }
-
-        int randomlvl;
-        final int check = ClockBridge.random().nextInt(100);
-        if (check <= 50) {
-            randomlvl = skillLevel;
-        } else if (check <= 85) {
-            randomlvl = skillLevel - 1;
-            if (randomlvl <= 0) {
-                randomlvl = 1;
-            }
-        } else {
-            randomlvl = skillLevel + 1;
-            if (randomlvl > 27) {
-                randomlvl = 27;
-            }
-        }
-
-        return randomlvl;
-    }
-
-    public void startFishCombat(boolean isNoob, boolean isUpperGrade) {
-        WorldPartition.assertOwner();
-        // Every night lure fights like a night catch, the fish turns deceptive and reverses reeling and pumping.
-        fishCombat = new Fishing(
-                this, fish, isNoob, isUpperGrade || lure.getEtcItem().isNightLure(), lure.getId());
-    }
-
-    public void endFishing(boolean win) {
-        WorldPartition.assertOwner();
-        fishing = false;
-        fishX = 0;
-        fishY = 0;
-        fishZ = 0;
-
-        if (fishCombat == null) {
-            sendPacket(SystemMessageId.THE_BAIT_HAS_BEEN_LOST_BECAUSE_THE_FISH_GOT_AWAY);
-        }
-
-        fishCombat = null;
-        lure = null;
-
-        broadcastPacket(new ExFishingEnd(win, this));
-        sendPacket(SystemMessageId.YOU_REEL_YOUR_LINE_IN_AND_STOP_FISHING);
-        setImmobilized(false);
-        stopLookingForFishTask();
-    }
-
     public int getInventoryLimit() {
         WorldPartition.assertOwner();
         int ivlim;
@@ -10657,11 +10454,6 @@ public class Player extends Playable {
         if ((teleportWatchdog != null) && !teleportWatchdog.isDone() && !teleportWatchdog.isCancelled()) {
             teleportWatchdog.cancel(false);
             teleportWatchdog = null;
-        }
-
-        if ((taskForFish != null) && !taskForFish.isDone() && !taskForFish.isCancelled()) {
-            taskForFish.cancel(false);
-            taskForFish = null;
         }
 
         if ((chargeTask != null) && !chargeTask.isDone() && !chargeTask.isCancelled()) {

@@ -28,6 +28,7 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.holders.creature.VehiclePathPoint;
 import app.l2nx.highfive.entity.actor.instance.AirShip;
+import app.l2nx.highfive.fishing.Angling;
 import app.l2nx.highfive.managers.AirShipManager;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.network.SystemMessageId;
@@ -161,7 +162,7 @@ public class AirShipGludioGracia extends Script implements Runnable {
         } else if (player.isDead() || player.isFakeDeath()) {
             player.sendPacket(SystemMessageId.YOU_CANNOT_BOARD_AN_AIRSHIP_WHILE_DEAD);
             return null;
-        } else if (player.isFishing()) {
+        } else if (Angling.isFishing(player)) {
             player.sendPacket(SystemMessageId.YOU_CANNOT_BOARD_AN_AIRSHIP_WHILE_FISHING);
             return null;
         } else if (player.isInCombat()) {

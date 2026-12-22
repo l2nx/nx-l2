@@ -9,6 +9,7 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
 import app.l2nx.highfive.entity.zone.ZoneId;
+import app.l2nx.highfive.fishing.Angling;
 
 /** The part of a player in a duel. The duel itself keeps its two sides. */
 public final class Duels {
@@ -118,7 +119,7 @@ public final class Duels {
         if (player.isMounted() || player.isInBoat()) {
             return DuelRefusal.RIDING;
         }
-        if (player.isFishing()) {
+        if (Angling.isFishing(player)) {
             return DuelRefusal.FISHING;
         }
         if (player.isInsideZone(ZoneId.PVP)

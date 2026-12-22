@@ -19,7 +19,7 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.network.codec.PacketWriter;
 
@@ -27,30 +27,26 @@ import app.l2nx.network.codec.PacketWriter;
  * @author -Wooden-
  */
 public class ExFishingStart extends ServerPacket {
-    private final Creature creature;
-    private final int x;
-    private final int y;
-    private final int z;
+    private final int objectId;
+    private final Location bait;
     private final int fishType;
     private final boolean nightLure;
 
-    public ExFishingStart(Creature creature, int fishType, int x, int y, int z, boolean isNightLure) {
-        this.creature = creature;
+    public ExFishingStart(int objectId, int fishType, Location bait, boolean isNightLure) {
+        this.objectId = objectId;
         this.fishType = fishType;
-        this.x = x;
-        this.y = y;
-        this.z = z;
+        this.bait = bait;
         nightLure = isNightLure;
     }
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.EX_FISHING_START.writeId(this, buffer);
-        buffer.writeInt(creature.getObjectId());
+        buffer.writeInt(objectId);
         buffer.writeInt(fishType); // fish type
-        buffer.writeInt(x); // x position
-        buffer.writeInt(y); // y position
-        buffer.writeInt(z); // z position
+        buffer.writeInt(bait.getX()); // x position
+        buffer.writeInt(bait.getY()); // y position
+        buffer.writeInt(bait.getZ()); // z position
         buffer.writeByte(nightLure); // night lure
         buffer.writeByte(0); // show fish rank result button
     }

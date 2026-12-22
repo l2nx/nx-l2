@@ -44,6 +44,7 @@ import app.l2nx.highfive.entity.actor.instance.BabyPet;
 import app.l2nx.highfive.entity.actor.instance.Pet;
 import app.l2nx.highfive.entity.actor.instance.SiegeFlag;
 import app.l2nx.highfive.entity.actor.instance.StaticObject;
+import app.l2nx.highfive.fishing.Angling;
 import app.l2nx.highfive.managers.AirShipManager;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.effects.EffectType;
@@ -1209,7 +1210,7 @@ public class RequestActionUse extends ClientPacket {
      * @param id the social action Id to broadcast
      */
     private void tryBroadcastSocial(Player player, int id) {
-        if (player.isFishing()) {
+        if (Angling.isFishing(player)) {
             player.sendPacket(SystemMessageId.YOU_CANNOT_DO_THAT_WHILE_FISHING_3);
             return;
         }
@@ -1258,7 +1259,7 @@ public class RequestActionUse extends ClientPacket {
             return;
         }
 
-        if (player.isFishing()) {
+        if (Angling.isFishing(player)) {
             player.sendPacket(SystemMessageId.YOU_CANNOT_DO_THAT_WHILE_FISHING_3);
             return;
         }
@@ -1345,7 +1346,7 @@ public class RequestActionUse extends ClientPacket {
             return;
         }
 
-        if (partner.isFishing()) {
+        if (Angling.isFishing(partner)) {
             sm = new SystemMessage(SystemMessageId.C1_IS_FISHING_AND_CANNOT_BE_REQUESTED_FOR_A_COUPLE_ACTION);
             sm.addPcName(partner);
             player.sendPacket(sm);

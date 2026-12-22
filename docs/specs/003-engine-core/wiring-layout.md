@@ -126,6 +126,8 @@ app.l2nx.highfive
               can give, the experience bonus they bring, their rows; Nevit's Blessing and the hunting that earns it
   couple      the engagement and the marriage of two players, the stored couples
   duel        the part of a player in a duel; the duels are still in `managers` and `entity/actor/holders`
+  fishing     the cast line of a player, the wait for a bite and the fight with the fish; the static data of fish, rods and lures is
+              still in `mechanics/fishing` and `data/xml`, the championship in `managers`
   chat        chat commands, rules and delivery, the `ChatMessage` view event
   shortcut    the key mappings of a character, one per client format; shortcuts and macros are still in `entity/actor`
   manor       the list of castles with a manor; the rest is still in `managers`

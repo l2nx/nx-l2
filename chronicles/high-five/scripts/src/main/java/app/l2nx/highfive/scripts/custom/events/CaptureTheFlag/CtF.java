@@ -48,6 +48,7 @@ import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.entity.zone.ZoneType;
+import app.l2nx.highfive.fishing.Angling;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.managers.AntiFeedManager;
 import app.l2nx.highfive.managers.InstanceManager;
@@ -1012,7 +1013,7 @@ public class CtF extends Event {
             return false;
         }
 
-        if (player.isFishing()) {
+        if (Angling.isFishing(player)) {
             player.sendMessage("You cannot register while fishing.");
             return false;
         }
