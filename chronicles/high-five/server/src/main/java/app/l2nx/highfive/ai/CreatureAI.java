@@ -731,7 +731,7 @@ public class CreatureAI extends AbstractAI {
             return;
         }
 
-        if (!actor.isCastingNow() && !actor.isCastingSimultaneouslyNow()) {
+        if (!actor.isCastingNow()) {
             // Launch actions corresponding to the Action Think.
             notifyActionThink();
         }
@@ -766,7 +766,7 @@ public class CreatureAI extends AbstractAI {
         }
 
         try {
-            if (actor.isCastingNow() || actor.isCastingSimultaneouslyNow()) {
+            if (actor.isCastingNow()) {
                 return;
             }
 

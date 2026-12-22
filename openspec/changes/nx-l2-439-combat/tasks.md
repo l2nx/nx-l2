@@ -43,7 +43,7 @@ Then the casts:
 - [ ] 4.4 `Casts` with one cast object, conditions, start, launch, hit and one end with its outcome; `SkillEngine` applies the hit.
 - [ ] 4.5 `CastStarted`, `CastLaunched`, `CastCancelled`, `UseSkill`; `Replication.emit` with targets.
 - [ ] 4.6 A death ends the cast before items drop and effects are taken: test, also for a monster whose AI was detached.
-- [ ] 4.7 A side cast stops neither an attack nor a walk (#439, #484), a commit of its own: tests for the arrival at a target and for a route with turns.
+- [x] 4.7 A side cast stops neither an attack nor a walk (#439, #484), a commit of its own: tests for the arrival at a target and for a route with turns.
 - [ ] 4.8 An item skill does not wait (#443), a commit of its own.
 - [ ] 4.9 The filter for a `LinkedList` in `Skill.getTargetList` goes (#414): it never runs, and switched on it would take the players away from the only two skills it is about, which are meant for them.
 
