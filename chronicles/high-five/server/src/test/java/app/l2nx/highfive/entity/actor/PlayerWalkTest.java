@@ -15,10 +15,13 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.engine.geo.GeoEngine;
 import app.l2nx.engine.geo.GeoPoint;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
+import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.WorldRegion;
 import app.l2nx.highfive.entity.actor.stat.PlayerStat;
+import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.movement.Movement;
 import app.l2nx.highfive.movement.model.WalkAllowance;
 import app.l2nx.highfive.movement.system.MovementSystems;
@@ -32,6 +35,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.test.util.ReflectionTestUtils;
 
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
@@ -48,15 +53,12 @@ class PlayerWalkTest {
         final PlayerStat stat = mock(PlayerStat.class);
         when(stat.getMoveSpeed()).thenReturn((double) SPEED);
         ReflectionTestUtils.setField(player, "stat", stat);
+        ReflectionTestUtils.setField(player, "location", new Location(100, 0, 0));
         doReturn(mock(WorldRegion.class)).when(player).getWorldRegion();
-        doReturn(100).when(player).getX();
-        doReturn(0).when(player).getY();
-        doReturn(0).when(player).getZ();
         doReturn(false).when(player).isMovementDisabled();
         doReturn(false).when(player).isInsideZone(any());
         doNothing().when(player).setLastServerPosition(anyInt(), anyInt(), anyInt());
         doNothing().when(player).broadcastMoveToLocation(anyBoolean());
-        doNothing().when(player).setHeading(anyInt());
         WorldLoopExtension.runInPass(() -> Movement.bind(mock(MovementSystems.class)));
     }
 
@@ -97,5 +99,31 @@ class PlayerWalkTest {
 
         assertThat(allowance.place()).isEqualTo(new GeoPoint(100, 0, 0));
         verify(player).setLastServerPosition(100, 0, 0);
+    }
+
+    /** Only the part of the way farther than 3,000 units was asked about: the rest led through every wall. */
+    @ParameterizedTest(name = "the next step is open: {0}")
+    @ValueSource(booleans = {true, false})
+    void updatePosition_shouldStopBeforeAWall_onTheWayToAFarGoal(boolean open) {
+        final GeoEngine geo = mock(GeoEngine.class);
+        when(geo.canMove(anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt()))
+                .thenReturn(open);
+        ReflectionTestUtils.setField(player, "spawned", true);
+        doNothing().when(player).revalidateZone(anyBoolean());
+        doNothing().when(player).setXYZ(anyInt(), anyInt(), anyInt());
+        WorldLoopExtension.runInPass(() -> {
+            Geo.bind(geo, null);
+            player.moveToLocation(3_150, 0, 0, 0);
+        });
+        doReturn(200).when(player).getX();
+        WorldLoopExtension.passAfter(Duration.ofMillis(100));
+
+        WorldLoopExtension.runInPass(() -> {
+            try {
+                assertThat(player.updatePosition()).isEqualTo(!open);
+            } finally {
+                Geo.bind(null, null);
+            }
+        });
     }
 }

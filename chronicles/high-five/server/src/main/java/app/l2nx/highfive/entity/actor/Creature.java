@@ -2834,6 +2834,10 @@ public abstract class Creature extends WorldObject {
         public int heading;
 
         public boolean disregardingGeodata;
+
+        /** The goal is too far away to look for a way at the start, so every step asks. */
+        public boolean askingAtEveryStep;
+
         public int onGeodataPathIndex;
         public List<GeoPoint> geoPath = List.of();
         public int lastBroadcastTime;
@@ -3039,8 +3043,7 @@ public abstract class Creature extends WorldObject {
                     return true;
                 }
             } else {
-                final double distance = Math.sqrt((dx * dx) + (dy * dy));
-                if (distance > 3000) {
+                if (move.askingAtEveryStep) {
                     final double angle = LocationUtil.convertHeadingToDegree(getHeading());
                     final double radian = Math.toRadians(angle);
                     final double course = Math.toRadians(180);
@@ -3446,6 +3449,9 @@ public abstract class Creature extends WorldObject {
                 return;
             }
         }
+
+        move.askingAtEveryStep =
+                (this instanceof Player player) && !player.isInVehicle() && !isInWater && (distance > 3000);
 
         if ((flying || isInWater) && !verticalMovementOnly) {
             distance = Math.sqrt((distance * distance) + (dz * dz));
