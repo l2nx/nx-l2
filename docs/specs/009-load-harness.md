@@ -155,6 +155,7 @@ gate settings, so one scenario runs at any size and against any baseline. Ids ca
 | `load-battle`       | the siege target: the crowd of `load-crowd-pvp` that also walks, changes gear, drinks potions and buffs itself (§5.1)                                                                                                                                                                                                                                                                                                                                                                   |
 | `load-battle-heavy` | the same crowd at higher rates, with area skills, slows and load bots that leave and come back; its capacity is recorded, not a target (§5.1)                                                                                                                                                                                                                                                                                                                                           |
 | `load-boss`         | the crowd of `load-battle` around one epic boss: a single target for everybody (§5.2)                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `load-gathering`    | the crowd before the fight: everybody walks every 4 s and nobody hits, the most movement a crowd makes (§5.2)                                                                                                                                                                                                                                                                                                                                                                           |
 
 `Attack` is sent only when a load bot has no live target: the server repeats the attack by itself, so a second click
 would be acknowledged by a hit already on its way and record a false latency. `UseSkill` is the steady combat intent.
@@ -224,6 +225,9 @@ all of them on its hate list and sends its HP to all of them, and the fighters s
 - **Template and spawn are files of their own** that `docker/compose.boss.yaml` mounts into the game server, so neither the datapack nor the server
   knows about them. Rejected: the script of the lair, which needs its door, waiting time and players let in; a load bot with admin rights that
   orders the casts, since a load run grants none; a boss that refills its HP, a mode of the server no player ever meets.
+
+**`load-gathering`, the same place without a fight.** During a hit or a cast the server refuses a walk, and the next attack takes its place, so a fighting crowd walks less than its rates say.
+The traffic of movement is therefore measured in a crowd that only walks, as before a siege: every load bot once in 4 s, 150 to 400 units.
 
 ### 5.3 `load-roam` and `load-pve` play in the fields
 

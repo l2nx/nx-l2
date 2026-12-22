@@ -22,12 +22,18 @@ import lombok.RequiredArgsConstructor;
 /** The crowd of {@link CrowdPvpLoadScenario} that also walks, changes gear, buffs itself and, when heavy, comes and goes. */
 @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
 public final class BattleLoadScenario implements LoadScenario {
-    public static final BattleLoadScenario NORMAL = new BattleLoadScenario("load-battle", BattleRates.NORMAL, false);
+    public static final BattleLoadScenario NORMAL =
+            new BattleLoadScenario("load-battle", BattleRates.NORMAL, Enemy.OTHER_TEAM);
     public static final BattleLoadScenario HEAVY =
-            new BattleLoadScenario("load-battle-heavy", BattleRates.HEAVY, false);
+            new BattleLoadScenario("load-battle-heavy", BattleRates.HEAVY, Enemy.OTHER_TEAM);
 
     /** Around the monster of {@code docker/compose.boss.yaml}. */
-    public static final BattleLoadScenario BOSS = new BattleLoadScenario("load-boss", BattleRates.NORMAL, true);
+    public static final BattleLoadScenario BOSS =
+            new BattleLoadScenario("load-boss", BattleRates.NORMAL, Enemy.MONSTERS);
+
+    /** Before the fight: everybody walks and nobody hits, so no walk is refused. The most movement a crowd makes. */
+    public static final BattleLoadScenario GATHERING =
+            new BattleLoadScenario("load-gathering", BattleRates.WALKS_ONLY, Enemy.NOBODY);
 
     private static final Set<IntentKind> REQUIRES = Collections.unmodifiableSet(EnumSet.of(
             IntentKind.ATTACK,
@@ -39,7 +45,13 @@ public final class BattleLoadScenario implements LoadScenario {
 
     private final String id;
     private final BattleRates rates;
-    private final boolean againstMonsters;
+    private final Enemy enemy;
+
+    private enum Enemy {
+        OTHER_TEAM,
+        MONSTERS,
+        NOBODY
+    }
 
     @Override
     public String id() {
@@ -48,7 +60,7 @@ public final class BattleLoadScenario implements LoadScenario {
 
     @Override
     public Set<IntentKind> requires() {
-        return REQUIRES;
+        return enemy == Enemy.NOBODY ? Set.of(IntentKind.MOVE_TO) : REQUIRES;
     }
 
     @Override
@@ -60,12 +72,15 @@ public final class BattleLoadScenario implements LoadScenario {
     public LoadBehaviour behaviour(LoadBotView bot) {
         final int index = bot.identity().index();
         final int team = CharacterTeam.ofIndex(index);
-        final Predicate<ObjectSeen> enemy = againstMonsters
-                ? seen -> seen.kind() == ObjectSeen.Kind.MONSTER
-                : seen -> seen.kind() == ObjectSeen.Kind.CHARACTER
+        final Predicate<ObjectSeen> attacked = switch (enemy) {
+            case OTHER_TEAM ->
+                seen -> seen.kind() == ObjectSeen.Kind.CHARACTER
                         && seen.team() != CharacterTeam.NONE
                         && seen.team() != team;
+            case MONSTERS -> seen -> seen.kind() == ObjectSeen.Kind.MONSTER;
+            case NOBODY -> _ -> false;
+        };
         return new BattleBehaviour(
-                CharacterPlan.RING_CENTER, CharacterPlan.RING_RADIUS, CharacterKit.of(index), rates, enemy);
+                CharacterPlan.RING_CENTER, CharacterPlan.RING_RADIUS, CharacterKit.of(index), rates, attacked);
     }
 }
