@@ -29,6 +29,7 @@ import app.l2nx.highfive.entity.actor.instance.Boat;
 import app.l2nx.highfive.managers.BoatManager;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.GetOnVehicle;
+import app.l2nx.highfive.util.PacketLimit;
 
 /**
  * @version $Revision: 1.1.4.3 $ $Date: 2005/03/27 15:29:30 $
@@ -47,6 +48,11 @@ public class RequestGetOnVehicle extends ClientPacket {
     protected void runImpl() {
         final Player player = getPlayer();
         if (player == null) {
+            return;
+        }
+
+        if (!getClient().getFloodProtectors().admits(PacketLimit.DECK)) {
+            player.sendPacket(ActionFailed.STATIC_PACKET);
             return;
         }
 

@@ -26,6 +26,8 @@ import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.managers.BoatManager;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.util.FloodProtectors;
+import app.l2nx.highfive.util.PacketLimit;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import java.util.List;
@@ -59,6 +61,9 @@ class BoatPacketsTest {
     @BeforeEach
     void playerStandsNextToAWaitingBoat() {
         when(client.getPlayer()).thenReturn(player);
+        final FloodProtectors limits = mock(FloodProtectors.class);
+        when(limits.admits(PacketLimit.DECK)).thenReturn(true);
+        when(client.getFloodProtectors()).thenReturn(limits);
         doAnswer(_ -> when(player.getBoat()).thenReturn(boat)).when(player).setVehicle(boat);
         when(boat.getObjectId()).thenReturn(BOAT);
         when(boat.getPassengers()).thenReturn(List.of());
