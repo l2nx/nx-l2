@@ -19,7 +19,9 @@ import java.util.stream.Collectors;
 
 /**
  * Items only change hands: after every commit the items that do not stack are the seeded ones, each once and
- * unchanged, and each stackable template sums to what was seeded. Templates that were not seeded are ignored.
+ * unchanged, and each stackable template sums to what was seeded. Templates that were not seeded are ignored. No item
+ * has a place on the ground while somebody holds it, and on a saved ground every dropped item has one: the next start
+ * deletes the others.
  */
 final class ItemLaws {
     private static final String ITEMS = "game.items";
@@ -32,7 +34,7 @@ final class ItemLaws {
             AUGMENTATIONS, List.of("item_id"),
             ELEMENTS, List.of("item_id", "element"),
             PETS, List.of("item_id"),
-            GROUND, List.of("id"));
+            GROUND, List.of("item_id"));
 
     private static final List<String> ELEMENT_CODES = List.of("0", "1", "2", "3", "4", "5");
 
@@ -45,6 +47,7 @@ final class ItemLaws {
     private int checked;
     private int removedByStarts;
     private boolean starting;
+    private boolean groundSaved;
     private String violation;
 
     ItemLaws(Set<Integer> stackableTemplates) {
@@ -58,28 +61,34 @@ final class ItemLaws {
             itemsChanged |= apply(change);
         }
         if (commit.marks().contains(StreamMark.SEEDED)) {
-            final List<StoredItem> seeded = List.copyOf(items().values());
+            final List<StoredItem> seeded = items();
             whole = whole(seeded);
             wholeTemplates = whole.keySet().stream().map(StoredItem::templateId).collect(Collectors.toSet());
             totals = totals(seeded);
         }
         if (commit.marks().contains(StreamMark.STARTING)) {
             starting = true;
+            groundSaved = false;
+        }
+        if (commit.marks().contains(StreamMark.GROUND_SAVED)) {
+            groundSaved = true;
         }
         if (violation != null || whole == null) {
             return;
         }
         checked++;
-        // TODO: forget only what fell on an unsaved ground when a saved one is saved together with the item (#381).
         removedByStart.forEach(this::forget);
         removedByStarts += removedByStart.size();
         final List<String> broken = new ArrayList<>();
         if (itemsChanged) {
             broken.addAll(brokenTotals());
+            broken.addAll(heldAndOnTheGround());
         }
         if (commit.marks().contains(StreamMark.STARTED)) {
             starting = false;
-            broken.addAll(heldAndOnTheGround());
+        }
+        if (groundSaved && !starting) {
+            broken.addAll(droppedWithoutAPlace());
         }
         if (!broken.isEmpty()) {
             violation = "Commit %d (transaction %d): %s\n%s"
@@ -105,12 +114,8 @@ final class ItemLaws {
         return Optional.ofNullable(violation);
     }
 
-    /** {@code items} goes last: a once held item has its row there, {@code ground_items} only says where it lies. */
-    private Map<String, StoredItem> items() {
-        final Map<String, StoredItem> items = new HashMap<>();
-        tables.get(GROUND).values().forEach(row -> items.put(row.get("id"), item(row)));
-        tables.get(ITEMS).values().forEach(row -> items.put(row.get("id"), item(row)));
-        return items;
+    private List<StoredItem> items() {
+        return tables.get(ITEMS).values().stream().map(this::item).toList();
     }
 
     private StoredItem item(Map<String, String> row) {
@@ -153,7 +158,7 @@ final class ItemLaws {
                 .toList();
     }
 
-    /** The start deletes a dropped item the ground has no row of; read before the commit is applied. */
+    /** The start deletes a dropped item without a place; read before the commit is applied. */
     private List<StoredItem> removedFromGround(Commit commit) {
         return commit.changes().stream()
                 .filter(change ->
@@ -175,7 +180,7 @@ final class ItemLaws {
     }
 
     private List<String> brokenTotals() {
-        final List<StoredItem> items = List.copyOf(items().values());
+        final List<StoredItem> items = items();
         final List<String> broken = new ArrayList<>();
         final Map<StoredItem, Long> actualWhole = whole(items);
         whole.forEach((item, count) -> {
@@ -198,12 +203,19 @@ final class ItemLaws {
         return broken;
     }
 
-    /** The server forgets such a place at its start: left there, the item is in the game twice. */
     private List<String> heldAndOnTheGround() {
         return tables.get(GROUND).keySet().stream()
                 .map(tables.get(ITEMS)::get)
                 .filter(row -> row != null && !row.get("location").equals("VOID"))
                 .map(row -> "on the ground and in " + row.get("location") + " " + item(row))
+                .toList();
+    }
+
+    private List<String> droppedWithoutAPlace() {
+        return tables.get(ITEMS).entrySet().stream()
+                .filter(row -> row.getValue().get("location").equals("VOID")
+                        && !tables.get(GROUND).containsKey(row.getKey()))
+                .map(row -> "dropped on a saved ground without a place " + item(row.getValue()))
                 .toList();
     }
 

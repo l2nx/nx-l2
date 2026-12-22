@@ -436,21 +436,21 @@ and checks that no crash loses or doubles one ([spec 003, persistence §4.3](003
   a random kill would nearly always miss it. Rejected: kills alone; reading totals again and again, which samples states;
   an audit trigger, which changes the timing of what is tested.
 - **The laws:** items that do not stack are the seeded ones, each once, with their enchant level, attributes and pet;
-  of each stackable template, adena included, there is as much as was seeded: nothing the bots do costs a fee. What a start
-  removes from the ground on purpose leaves the seed as well.
+  of each stackable template, adena included, there is as much as was seeded: nothing the bots do costs a fee. No item
+  has a place on the ground while somebody holds it. What a start removes from the ground on purpose leaves the seed as well.
 - **The kills** (`destroyForcibly`) show what the stream cannot: the server starts on the state left behind, everybody logs
   in, and the bag of every character and the ground on the wire equal the rows. A client is told of a move before its save, so the
   `Journal` of what the clients saw allows a lost move only if it is younger than the save window plus 5 s.
 - **The bots** (`CrashBot`) exchange, drop, pick up and use a pet. Every item that does not stack has a template of its own, pet collars aside, so
   the wire, the journal and the database know it by one number. A run in which one of these ways was never taken fails.
-- **Once with the ground not saved, once saved** (`SaveDroppedItem`). A saved ground and the item are two
-  saves ([#381](https://github.com/l2nx/nx-l2/issues/381)): a kill in between makes the next start delete the item, or leaves it in a bag and on the
-  ground until the start forgets the place. Until that is fixed the test counts the deleted ones in its log and does not fail, looks for
-  an item in two places only after a start, and lets no bot drop part of a stack on a saved ground.
+- **Once with the ground not saved, once saved** (`SaveDroppedItem`). On a saved ground every dropped item must have its place in the same
+  commit: the next start deletes a dropped item without one. Before the place became a part of the item
+  ([#381](https://github.com/l2nx/nx-l2/issues/381)) one kill cost seven items this way.
 - **A seed repeats what the bots try, not how the threads meet** (`-Pcrash.seed`), so a failure may not come back. A failed run
   keeps the commits, the server logs and the journal as the artifact `crash-run`.
 - **It can fail:** without the fix of [#328](https://github.com/l2nx/nx-l2/issues/328) the laws break one commit before the dropped stack
-  leaves `items`, without the fix of [#40](https://github.com/l2nx/nx-l2/issues/40) items lie on the ground and in a bag after the start.
+  leaves `items`, and without the fix
+  of [#40](https://github.com/l2nx/nx-l2/issues/40), in the days of a separate ground row, items lay on the ground and in a bag after the start.
 - **Where it runs:** the job `crash` (about 6 minutes) on `main`, `gate/train*` and by hand. `check` leaves it out.
 - **The packets of the bots are numbers in the test,** an exception from §1: the wire library has no records for items, trade and pets of
   High Five, and the protocol is not developed further.

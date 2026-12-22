@@ -170,11 +170,12 @@ class ItemLawsTest {
 
         @Test
         void violation_shouldBeFound_whenTheStartRemovesADroppedItemWithAPlace() {
-            commit(place(Kind.INSERT));
+            commit(place(Kind.INSERT, "sword"));
             commit(StreamMark.STARTING);
             // The database deletes the child rows along.
             commit(
                     delete("items", "sword"),
+                    place(Kind.DELETE, "sword"),
                     child("item_augmentations", Kind.DELETE, "sword"),
                     child("item_elementals", Kind.DELETE, "sword", "element", "0"));
 
@@ -193,25 +194,40 @@ class ItemLawsTest {
         }
 
         @Test
-        void violation_shouldBeEmpty_whenTheStartForgetsThePlaceOfAHeldItem() {
-            commit(place(Kind.INSERT));
+        void violation_shouldBeFound_whenAHeldItemKeepsItsPlace() {
+            commit(place(Kind.INSERT, "sword"));
             commit(item(Kind.UPDATE, "sword", "INVENTORY", SWORD, 1, 3));
+
+            assertThat(laws.violation())
+                    .hasValueSatisfying(actual -> assertThat(actual).contains("on the ground and in INVENTORY"));
+        }
+
+        @Test
+        void violation_shouldBeEmpty_whenADropOnASavedGroundCommitsWithItsPlace() {
+            startWithSavedGround();
+            commit(item(Kind.UPDATE, "arrows of B", "VOID", ARROW, 50, 0), place(Kind.INSERT, "arrows of B"));
             commit(StreamMark.STARTING);
-            commit(place(Kind.DELETE));
             commit(StreamMark.STARTED);
 
             assertThat(laws.violation()).isEmpty();
         }
 
         @Test
-        void violation_shouldBeFound_whenAHeldItemIsStillOnTheGroundAfterTheStart() {
-            commit(place(Kind.INSERT));
-            commit(item(Kind.UPDATE, "sword", "INVENTORY", SWORD, 1, 3));
-            commit(StreamMark.STARTING);
-            commit(StreamMark.STARTED);
+        void violation_shouldBeFound_whenADropOnASavedGroundCommitsBeforeItsPlace() {
+            startWithSavedGround();
+            commit(item(Kind.UPDATE, "arrows of B", "VOID", ARROW, 50, 0));
+            commit(place(Kind.INSERT, "arrows of B"));
 
             assertThat(laws.violation())
-                    .hasValueSatisfying(actual -> assertThat(actual).contains("on the ground and in INVENTORY"));
+                    .hasValueSatisfying(
+                            actual -> assertThat(actual).contains("dropped on a saved ground without a place"));
+        }
+
+        private void startWithSavedGround() {
+            commit(StreamMark.STARTING);
+            commit(StreamMark.GROUND_SAVED);
+            commit(delete("items", "sword"));
+            commit(StreamMark.STARTED);
         }
     }
 
@@ -253,8 +269,8 @@ class ItemLawsTest {
                 String.valueOf(enchant));
     }
 
-    private static RowChange place(Kind kind) {
-        return change("ground_items", kind, "id", "sword", "item_template_id", "2", "count", "1", "enchant_level", "3");
+    private static RowChange place(Kind kind, String itemId) {
+        return change("ground_items", kind, "item_id", itemId);
     }
 
     private static RowChange delete(String table, String id) {

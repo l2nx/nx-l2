@@ -53,7 +53,6 @@ final class CrashBot extends GameClient {
     private final Map<Integer, HeldItem> petBag = new ConcurrentHashMap<>();
     private List<CrashBot> others = List.of();
     private Journal journal;
-    private boolean stacksOnTheGround;
     private boolean playing;
     private boolean petSummoned;
     private int tradeRequester;
@@ -70,8 +69,7 @@ final class CrashBot extends GameClient {
     }
 
     /** Called on the event loop, once all bots are in the world. */
-    void play(List<CrashBot> bots, Journal journal, boolean stacksOnTheGround) {
-        this.stacksOnTheGround = stacksOnTheGround;
+    void play(List<CrashBot> bots, Journal journal) {
         others = bots.stream().filter(bot -> bot != this).toList();
         this.journal = journal;
         playing = true;
@@ -147,7 +145,7 @@ final class CrashBot extends GameClient {
     }
 
     private void dropOne() {
-        final HeldItem item = stacksOnTheGround && random.nextBoolean() ? stack(bag()) : whole(bag());
+        final HeldItem item = random.nextBoolean() ? stack(bag()) : whole(bag());
         if (item != null) {
             requested(item.templateId(), Holder.GROUND);
             drop(item.objectId(), someOf(item));
