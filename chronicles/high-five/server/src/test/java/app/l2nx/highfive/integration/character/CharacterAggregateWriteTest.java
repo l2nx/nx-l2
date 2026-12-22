@@ -137,6 +137,7 @@ import app.l2nx.highfive.repository.social.model.RelationType;
 import app.l2nx.highfive.shortcut.Macro;
 import app.l2nx.highfive.shortcut.Macros;
 import app.l2nx.highfive.shortcut.ShortcutType;
+import app.l2nx.highfive.shortcut.Shortcuts;
 import app.l2nx.highfive.shortcut.repository.CharacterMacroRepository;
 import app.l2nx.highfive.shortcut.repository.MacroTable;
 import app.l2nx.highfive.teleport.Bookmarks;
@@ -230,7 +231,10 @@ class CharacterAggregateWriteTest extends RepositoryTest {
         new IdManager(registry);
         when(player.getItemHolding()).thenReturn(holding);
         when(player.getPort()).thenReturn(mock(ClientPort.class));
-        WorldLoopExtension.runInPass(() -> LearnedSkills.load(player, Map.of()));
+        WorldLoopExtension.runInPass(() -> {
+            LearnedSkills.load(player, Map.of());
+            Shortcuts.load(player, Map.of());
+        });
     }
 
     private CharacterParts parts(PlayerTable<?, ?>... tables) {
@@ -670,7 +674,10 @@ class CharacterAggregateWriteTest extends RepositoryTest {
                     .reuseEndsAt(NOW.plusSeconds(60))
                     .build();
             when(player.characterRow()).thenReturn(loaded);
-            when(player.shortcutRows()).thenReturn(List.of(itemShortcut));
+            final PlayerInventory bag = mock(PlayerInventory.class);
+            when(player.getInventory()).thenReturn(bag);
+            when(player.getCharacterId()).thenReturn(characterId);
+            when(bag.getItemIncludingPending(registry.handleOf(itemId))).thenReturn(mock(Item.class));
             when(player.itemReuseRows()).thenReturn(List.of(reuse));
             final WriteBehind writeBehind = writeBehind(loop);
             final StoredCharacter stored = storedCharacter(characterId, loaded, List.of()).toBuilder()
@@ -678,6 +685,7 @@ class CharacterAggregateWriteTest extends RepositoryTest {
                     .build();
 
             WorldLoopExtension.runInPass(() -> {
+                Shortcuts.load(player, Map.of(0, List.of(itemShortcut)));
                 writeBehind.register(parts.aggregate(stored, player));
                 writeBehind.save(characterId, CommitMode.SYNCHRONOUS, outcomes::add);
             });

@@ -61,6 +61,7 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeSkillList;
 import app.l2nx.highfive.npcservice.NpcService;
 import app.l2nx.highfive.npcservice.NpcServices;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.shortcut.Shortcuts;
 import java.util.Collection;
 import java.util.UUID;
 
@@ -502,7 +503,7 @@ public class RequestAcquireSkill extends ClientPacket {
         player.addSkill(skill, true);
         player.sendSkillList();
 
-        player.updateShortcuts(id, level);
+        Shortcuts.changeSkillLevel(player, id, level);
         showSkillList(trainer, player);
 
         // If skill is expand type then sends packet:

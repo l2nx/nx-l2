@@ -1,239 +1,198 @@
 /*
  * SPDX-FileCopyrightText: 2026 L2NX contributors
- * SPDX-License-Identifier: MIT
- */
-/*
- * SPDX-License-Identifier: MIT
- *
- * Copyright (c) 2013 L2jMobius
- *
- * Permission is hereby granted, free of charge, to any person obtaining a copy
- * of this software and associated documentation files (the "Software"), to deal
- * in the Software without restriction, including without limitation the rights
- * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
- * copies of the Software, and to permit persons to whom the Software is
- * furnished to do so, subject to the following conditions:
- *
- * The above copyright notice and this permission notice shall be
- * included in all copies or substantial portions of the Software.
- *
- * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
- * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
- * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
- * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
- * WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
- * IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+ * SPDX-License-Identifier: Apache-2.0
  */
 package app.l2nx.highfive.shortcut;
 
-import app.l2nx.engine.core.loop.SingleWriter;
-import app.l2nx.highfive.entity.ScratchBuffers;
+import app.l2nx.highfive.entity.ComponentKey;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.instance.Item;
-import app.l2nx.highfive.entity.item.type.EtcItemType;
 import app.l2nx.highfive.managers.IdManager;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExAutoSoulShot;
-import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.character.model.CharacterShortcut;
 import app.l2nx.highfive.shortcut.view.ShortcutShown;
 import app.l2nx.highfive.shortcut.view.ShortcutsShown;
-import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
-import it.unimi.dsi.fastutil.objects.ObjectArrayList;
-import it.unimi.dsi.fastutil.objects.ObjectLists;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
+import java.util.Optional;
+import java.util.Set;
+import java.util.function.Consumer;
 
-@SingleWriter
-public class Shortcuts {
-    private static final int MAX_SHORTCUTS_PER_BAR = 12;
-    private final Player owner;
-    // Registration order is the order of the client's shortcut list.
-    private final Int2ObjectLinkedOpenHashMap<Shortcut> shortcuts = new Int2ObjectLinkedOpenHashMap<>();
-    // The shortcuts of the classes not active, by class index.
-    private final Map<Integer, List<Shortcut>> otherClasses = new HashMap<>();
+/** The bars of a player, one for each class. A shortcut of an item is there only while the item is in the bag. */
+public final class Shortcuts {
+    private static final ComponentKey<Bars> KEY = ComponentKey.of(Bars.class);
+    // While a character is loaded its class may change and items may leave its bag.
+    private static final Bars NOT_LOADED = new Bars(Map.of());
 
-    public Shortcuts(Player owner) {
-        this.owner = owner;
-    }
-
-    public Collection<Shortcut> getAllShortcuts() {
-        WorldPartition.assertOwner();
-        return shortcuts.isEmpty() ? List.of() : ObjectLists.unmodifiable(new ObjectArrayList<>(shortcuts.values()));
-    }
-
-    public Shortcut getShortcut(int slot, int page) {
-        WorldPartition.assertOwner();
-        Shortcut sc = shortcuts.get(slot + (page * MAX_SHORTCUTS_PER_BAR));
-
-        if ((sc != null)
-                && (sc.getType() == ShortcutType.ITEM)
-                && (owner.getInventory().getItemIncludingPending(sc.getId()) == null)) {
-            deleteShortcut(sc.getSlot(), sc.getPage());
-            sc = null;
-        }
-
-        return sc;
-    }
-
-    public void registerShortcut(Shortcut shortcut) {
-        WorldPartition.assertOwner();
-        if (shortcut.getType() == ShortcutType.ITEM) {
-            final Item item = owner.getInventory().getItemIncludingPending(shortcut.getId());
-            if (item == null) {
-                return;
-            }
-
-            shortcut.setSharedReuseGroup(item.getSharedReuseGroup());
-        }
-
-        shortcuts.put(shortcut.getSlot() + (shortcut.getPage() * MAX_SHORTCUTS_PER_BAR), shortcut);
-    }
-
-    public void deleteShortcut(int slot, int page) {
-        WorldPartition.assertOwner();
-        final Shortcut old = shortcuts.remove(slot + (page * MAX_SHORTCUTS_PER_BAR));
-        if ((old == null) || (owner == null)) {
-            return;
-        }
-
-        if (old.getType() == ShortcutType.ITEM) {
-            final Item item = owner.getInventory().getItemIncludingPending(old.getId());
-            if ((item != null) && (item.getItemType() == EtcItemType.SHOT) && owner.removeAutoSoulShot(item.getId())) {
-                owner.sendPacket(new ExAutoSoulShot(item.getId(), 0));
-            }
-        }
-
-        owner.getPort().emit(ShortcutsShown.of(owner));
-
-        for (int shotId : owner.getAutoSoulShot()) {
-            owner.sendPacket(new ExAutoSoulShot(shotId, 1));
-        }
-    }
-
-    public void deleteShortcutByObjectId(int objectId) {
-        WorldPartition.assertOwner();
-        Shortcut found = null;
-        for (Shortcut shortcut : shortcuts.values()) {
-            if ((shortcut.getType() == ShortcutType.ITEM) && (shortcut.getId() == objectId)) {
-                found = shortcut;
-                break;
-            }
-        }
-
-        if (found != null) {
-            deleteShortcut(found.getSlot(), found.getPage());
-        }
-    }
-
-    public void keepClass(int classIndex, List<CharacterShortcut> stored) {
-        WorldPartition.assertOwner();
-        otherClasses.put(classIndex, shortcutsOf(stored));
-    }
-
-    public void forgetClass(int classIndex) {
-        WorldPartition.assertOwner();
-        otherClasses.remove(classIndex);
-    }
-
-    /** Keeps the shortcuts of the class left and takes those of the class switched to, all in memory. */
-    public void switchClass(int leftClassIndex, int classIndex) {
-        WorldPartition.assertOwner();
-        otherClasses.put(leftClassIndex, List.copyOf(shortcuts.values()));
-        final List<Shortcut> taken = otherClasses.remove(classIndex);
-        apply(taken == null ? List.of() : taken);
-    }
-
-    public void restore(List<CharacterShortcut> stored) {
-        WorldPartition.assertOwner();
-        apply(shortcutsOf(stored));
-    }
+    private Shortcuts() {}
 
     /**
-     * @return the shortcuts of every class; the shortcut of an item the character no longer holds has no row, since
-     *     the item's row is gone or another holder's
+     * A change replaces the whole value and never touches the one before, so the save knows by the instance that nothing
+     * changed.
+     *
+     * @param byClass by class index the shortcuts by position, in the order placed, in which the client gets them
      */
-    public List<CharacterShortcut> rows(UUID characterId, int activeClassIndex) {
-        WorldPartition.assertOwner();
-        final List<CharacterShortcut> rows = new ArrayList<>();
-        addRows(rows, characterId, activeClassIndex, shortcuts.values());
-        otherClasses.forEach((classIndex, classShortcuts) -> addRows(rows, characterId, classIndex, classShortcuts));
-        return rows;
-    }
-
-    private void addRows(List<CharacterShortcut> rows, UUID characterId, int classIndex, Collection<Shortcut> from) {
-        for (Shortcut shortcut : from) {
-            final CharacterShortcut.CharacterShortcutBuilder row = CharacterShortcut.builder()
-                    .id(CharacterShortcut.Key.builder()
-                            .characterId(characterId)
-                            .classIndex(classIndex)
-                            .page(shortcut.getPage())
-                            .slot(shortcut.getSlot())
-                            .build())
-                    .shortcutType(shortcut.getType());
-            if (shortcut.getType() == ShortcutType.ITEM) {
-                owner.findHeldItemId(shortcut.getId())
-                        .ifPresent(itemId -> rows.add(row.itemId(itemId).build()));
-            } else {
-                final boolean leveled = (shortcut.getType() == ShortcutType.SKILL) && (shortcut.getLevel() > 0);
-                rows.add(row.targetId(shortcut.getId())
-                        .skillLevel(leveled ? shortcut.getLevel() : null)
-                        .build());
-            }
+    private record Bars(Map<Integer, Map<Integer, Shortcut>> byClass) {
+        private Map<Integer, Shortcut> of(int classIndex) {
+            return byClass.getOrDefault(classIndex, Map.of());
         }
     }
 
-    // An item without a handle is held by nobody loaded: its shortcut gets handle 0, which no container holds.
-    private static List<Shortcut> shortcutsOf(List<CharacterShortcut> stored) {
-        return stored.stream()
-                .map(row -> new Shortcut(
-                        row.id().slot(),
-                        row.id().page(),
-                        row.shortcutType(),
+    /** After the bag. */
+    public static void load(Player player, Map<Integer, List<CharacterShortcut>> stored) {
+        final Map<Integer, Map<Integer, Shortcut>> byClass = new HashMap<>();
+        stored.forEach((classIndex, rows) -> {
+            final Map<Integer, Shortcut> placed = new LinkedHashMap<>();
+            for (CharacterShortcut row : rows) {
+                final Shortcut shortcut = shortcut(row);
+                if (isInTheBag(player, shortcut)) {
+                    placed.put(shortcut.position(), shortcut);
+                }
+            }
+            byClass.put(classIndex, placed);
+        });
+        KEY.attach(player, new Bars(byClass));
+    }
+
+    // An item without a handle is held by nobody loaded; no container holds the handle 0.
+    private static Shortcut shortcut(CharacterShortcut row) {
+        return Shortcut.builder()
+                .position((row.id().page() * ShownShortcut.SLOTS_ON_PAGE)
+                        + row.id().slot())
+                .type(row.shortcutType())
+                .id(
                         row.itemId() == null
                                 ? row.targetId()
                                 : IdManager.getInstance()
                                         .findHandle(row.itemId())
-                                        .orElse(0),
-                        row.skillLevel() == null ? 0 : row.skillLevel(),
-                        1))
-                .toList();
+                                        .orElse(0))
+                .level(row.skillLevel() == null ? 0 : row.skillLevel())
+                .build();
     }
 
-    private void apply(List<Shortcut> taken) {
-        shortcuts.clear();
-        for (Shortcut shortcut : taken) {
-            shortcuts.put(shortcut.getSlot() + (shortcut.getPage() * MAX_SHORTCUTS_PER_BAR), shortcut);
-        }
+    private static boolean isInTheBag(Player player, Shortcut shortcut) {
+        return (shortcut.type() != ShortcutType.ITEM)
+                || (player.getInventory().getItemIncludingPending(shortcut.id()) != null);
+    }
 
-        try (ScratchBuffers.Snapshot<Shortcut> restored = ScratchBuffers.snapshot(shortcuts.values())) {
-            for (Shortcut sc : restored) {
-                if (sc.getType() == ShortcutType.ITEM) {
-                    final Item item = owner.getInventory().getItemIncludingPending(sc.getId());
-                    if (item == null) {
-                        deleteShortcut(sc.getSlot(), sc.getPage());
-                    } else if (item.isEtcItem()) {
-                        sc.setSharedReuseGroup(item.getEtcItem().getSharedReuseGroup());
-                    }
-                }
+    /** Of the active class, in the order placed. */
+    public static Collection<Shortcut> of(Player player) {
+        return Collections.unmodifiableCollection(
+                bars(player).of(player.getClassIndex()).values());
+    }
+
+    private static Bars bars(Player player) {
+        final Bars bars = KEY.get(player);
+        return bars == null ? NOT_LOADED : bars;
+    }
+
+    public static void put(Player player, Shortcut shortcut) {
+        if (isInTheBag(player, shortcut)) {
+            change(player, player.getClassIndex(), placed -> placed.put(shortcut.position(), shortcut));
+        }
+    }
+
+    public static void remove(Player player, int position) {
+        final Shortcut removed = bars(player).of(player.getClassIndex()).get(position);
+        if (removed != null) {
+            change(player, player.getClassIndex(), placed -> placed.remove(position));
+            showAfter(player, removed);
+        }
+    }
+
+    /** What it leads to is gone for the character, so the bars of all its classes lose it. */
+    public static void forget(Player player, ShortcutType type, int id) {
+        forget(player, bars(player).byClass().keySet(), type, id);
+    }
+
+    /** What it leads to is gone for the active class; another one may still have it. */
+    public static void forgetInActiveClass(Player player, ShortcutType type, int id) {
+        forget(player, Set.of(player.getClassIndex()), type, id);
+    }
+
+    private static void forget(Player player, Set<Integer> classIndexes, ShortcutType type, int id) {
+        final Optional<Shortcut> removed = of(player).stream()
+                .filter(shortcut -> shortcut.leadsTo(type, id))
+                .findFirst();
+        for (int classIndex : classIndexes) {
+            if (bars(player).of(classIndex).values().stream().anyMatch(shortcut -> shortcut.leadsTo(type, id))) {
+                change(player, classIndex, placed -> placed.values().removeIf(shortcut -> shortcut.leadsTo(type, id)));
+            }
+        }
+        removed.ifPresent(shortcut -> showAfter(player, shortcut));
+    }
+
+    // The client gives up a shortcut only for a new list, and with it all shots it uses by itself.
+    private static void showAfter(Player player, Shortcut removed) {
+        final Item item = removed.type() == ShortcutType.ITEM
+                ? player.getInventory().getItemIncludingPending(removed.id())
+                : null;
+        if (item != null) {
+            player.removeAutoSoulShot(item.getId());
+        }
+        player.getPort().emit(ShortcutsShown.of(player));
+        player.showAutoSoulShots();
+    }
+
+    public static void changeSkillLevel(Player player, int skillId, int level) {
+        for (Shortcut shortcut : of(player)) {
+            if (shortcut.leadsTo(ShortcutType.SKILL, skillId)) {
+                final Shortcut changed = shortcut.toBuilder().level(level).build();
+                put(player, changed);
+                player.getPort().emit(ShortcutShown.of(player, changed));
             }
         }
     }
 
-    public void updateShortcuts(int skillId, int skillLevel) {
-        WorldPartition.assertOwner();
-        try (ScratchBuffers.Snapshot<Shortcut> current = ScratchBuffers.snapshot(shortcuts.values())) {
-            for (Shortcut sc : current) {
-                if ((sc.getId() == skillId) && (sc.getType() == ShortcutType.SKILL)) {
-                    final Shortcut newsc =
-                            new Shortcut(sc.getSlot(), sc.getPage(), sc.getType(), sc.getId(), skillLevel, 1);
-                    owner.getPort().emit(ShortcutShown.of(newsc));
-                    owner.registerShortcut(newsc);
-                }
-            }
+    public static void forgetClass(Player player, int classIndex) {
+        change(player, classIndex, Map::clear);
+    }
+
+    private static void change(Player player, int classIndex, Consumer<Map<Integer, Shortcut>> change) {
+        final Bars before = KEY.get(player);
+        final Map<Integer, Shortcut> placed = new LinkedHashMap<>(before.of(classIndex));
+        change.accept(placed);
+        if (placed.equals(before.of(classIndex))) {
+            return;
         }
+
+        final Map<Integer, Map<Integer, Shortcut>> byClass = new HashMap<>(before.byClass());
+        byClass.put(classIndex, placed);
+        KEY.attach(player, new Bars(byClass));
+    }
+
+    /** The same instance as long as nothing changes. */
+    public static Object state(Player player) {
+        return KEY.get(player);
+    }
+
+    /** Fails for a player that was never loaded: taken for one without shortcuts, its save would delete the rows. */
+    public static List<CharacterShortcut> rows(Player player) {
+        final List<CharacterShortcut> rows = new ArrayList<>();
+        KEY.get(player)
+                .byClass()
+                .forEach((classIndex, placed) ->
+                        placed.values().forEach(shortcut -> rows.add(row(player, classIndex, shortcut))));
+        return rows;
+    }
+
+    private static CharacterShortcut row(Player player, int classIndex, Shortcut shortcut) {
+        final boolean ofItem = shortcut.type() == ShortcutType.ITEM;
+        return CharacterShortcut.builder()
+                .id(CharacterShortcut.Key.builder()
+                        .characterId(player.getCharacterId())
+                        .classIndex(classIndex)
+                        .page(shortcut.position() / ShownShortcut.SLOTS_ON_PAGE)
+                        .slot(shortcut.position() % ShownShortcut.SLOTS_ON_PAGE)
+                        .build())
+                .shortcutType(shortcut.type())
+                .itemId(ofItem ? IdManager.getInstance().idOf(shortcut.id()) : null)
+                .targetId(ofItem ? null : shortcut.id())
+                .skillLevel((shortcut.type() == ShortcutType.SKILL) && (shortcut.level() > 0) ? shortcut.level() : null)
+                .build();
     }
 }

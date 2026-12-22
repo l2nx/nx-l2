@@ -55,6 +55,7 @@ import app.l2nx.highfive.repository.social.CharacterRelationRepository;
 import app.l2nx.highfive.repository.social.model.CharacterContact;
 import app.l2nx.highfive.repository.social.model.CharacterRelation;
 import app.l2nx.highfive.repository.social.model.RelationType;
+import app.l2nx.highfive.shortcut.Shortcuts;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -218,12 +219,14 @@ public class CharacterParts {
                         items,
                         held -> items.findHeld(characterId, held)));
         // Last: their rows reference item rows, and the current ones only items the character holds.
-        parts.add(part(
+        parts.add(AggregatePart.keyed(
                 "character_shortcuts",
                 byClass(stored.shortcuts()),
-                player::shortcutRows,
+                () -> Shortcuts.rows(player),
                 CharacterShortcut::id,
-                () -> shortcuts.findAllByCharacterId(characterId)));
+                new TemplatePartWriter<>(template),
+                () -> shortcuts.findAllByCharacterId(characterId),
+                () -> Shortcuts.state(player)));
         parts.add(part(
                 "character_item_reuse_saves",
                 stored.itemReuses(),

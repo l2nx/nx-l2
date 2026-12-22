@@ -349,7 +349,9 @@ flowchart TB
     the ground), which `Item.store` alone replaces; the version stays outside, as every save changes it. The state of the items part is
     the list of these values, the same list while each of them is the instance the last save saw. An item destroyed since then always
     asks for the full comparison: one that came and went in between is in no list, but its row has to go.
-  - The learned skills (`LearnedSkills`) and the macros are one value each. Shortcuts and the small parts follow; quests once the
+  - The learned skills (`LearnedSkills`), the macros and the shortcuts are one value each. A shortcut of an item is there
+    only while the item is in the bag, in every class of the character: kept longer, it would lose its row without a change of
+    its own. The small parts follow; quests once the
     scripts no longer change `QuestState` in place. The target is at most 50 µs for a character with nothing changed.
   - Measured 2026-12-22, before and after on one CI runner (`CharacterDiffBenchmark`, 1,000 items, 800 skills): items 276 → 17 µs
     with nothing changed and 278 → 87 µs with one item changed; skills and macros 55 → 0.05 µs. A change of a count costs

@@ -46,6 +46,8 @@ import app.l2nx.highfive.mechanics.script.QuestTimer;
 import app.l2nx.highfive.mechanics.script.timers.TimerExecutor;
 import app.l2nx.highfive.mechanics.script.timers.TimerHolder;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.ExAutoSoulShot;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.repository.character.model.CharacterSkillSave;
 import app.l2nx.highfive.repository.character.model.SkillRestoreType;
@@ -205,19 +207,33 @@ class PlayerTest {
 
     @Nested
     class AutoSoulShots {
+        /** The client keeps a shot in use until it is told. */
         @Test
-        void getAutoSoulShot_shouldBeAReadOnlySnapshot() {
+        void removeAutoSoulShot_shouldTellTheClient_onlyOfAShotInUse() {
             install("autoSoulShot", new IntLinkedOpenHashSet());
+            doNothing().when(player).sendPacket(any(ServerPacket.class));
 
-            final Set<Integer> actual = WorldLoopExtension.callInPass(() -> {
+            final List<Boolean> actual = WorldLoopExtension.callInPass(() -> {
                 player.addAutoSoulShot(1835);
-                final Set<Integer> snapshot = player.getAutoSoulShot();
-                player.removeAutoSoulShot(1835);
-                return snapshot;
+                return List.of(player.removeAutoSoulShot(1835), player.removeAutoSoulShot(1835));
             });
 
-            assertThat(actual).containsExactly(1835);
-            assertThatThrownBy(() -> actual.add(2509)).isInstanceOf(UnsupportedOperationException.class);
+            assertThat(actual).containsExactly(true, false);
+            verify(player).sendPacket(any(ExAutoSoulShot.class));
+        }
+
+        @Test
+        void showAutoSoulShots_shouldTellTheClientOfEachShotInUse() {
+            install("autoSoulShot", new IntLinkedOpenHashSet());
+            doNothing().when(player).sendPacket(any(ServerPacket.class));
+
+            WorldLoopExtension.runInPass(() -> {
+                player.addAutoSoulShot(1835);
+                player.addAutoSoulShot(2509);
+                player.showAutoSoulShots();
+            });
+
+            verify(player, times(2)).sendPacket(any(ExAutoSoulShot.class));
         }
 
         @Test
@@ -292,13 +308,13 @@ class PlayerTest {
             install("autoSoulShot", new IntLinkedOpenHashSet());
             install("inventory", mock(PlayerInventory.class));
 
-            final Set<Integer> actual = WorldLoopExtension.callInPass(() -> {
+            final boolean actual = WorldLoopExtension.callInPass(() -> {
                 player.addAutoSoulShot(1835);
                 player.chargeAutoShots(ActionType.SOULSHOT, ActionType.SPIRITSHOT);
-                return player.getAutoSoulShot();
+                return player.hasAutoSoulShot(1835);
             });
 
-            assertThat(actual).isEmpty();
+            assertThat(actual).isFalse();
         }
 
         @Test
@@ -311,18 +327,18 @@ class PlayerTest {
             final RecordingShotHandler handler = new RecordingShotHandler();
             WorldLoopExtension.runInPass(() -> ItemHandler.getInstance().registerHandler(handler));
 
-            final Set<Integer> actual;
+            final boolean actual;
             try {
                 actual = WorldLoopExtension.callInPass(() -> {
                     player.addAutoSoulShot(1835);
                     player.chargeAutoShots(ActionType.SOULSHOT, null);
-                    return player.getAutoSoulShot();
+                    return player.hasAutoSoulShot(1835);
                 });
             } finally {
                 WorldLoopExtension.runInPass(() -> ItemHandler.getInstance().removeHandler(handler));
             }
 
-            assertThat(actual).containsExactly(1835);
+            assertThat(actual).isTrue();
             assertThat(handler.used).isEmpty();
         }
 
@@ -380,14 +396,14 @@ class PlayerTest {
         void disableAutoShots_shouldKeepTheShots_whenTheFilterRejectsThem() {
             install("autoSoulShot", new IntLinkedOpenHashSet());
 
-            final Set<Integer> actual = WorldLoopExtension.callInPass(() -> {
+            final List<Boolean> actual = WorldLoopExtension.callInPass(() -> {
                 player.addAutoSoulShot(2509);
                 player.addAutoSoulShot(1835);
                 player.disableAutoShots(itemId -> false);
-                return player.getAutoSoulShot();
+                return List.of(player.hasAutoSoulShot(2509), player.hasAutoSoulShot(1835));
             });
 
-            assertThat(actual).containsExactly(2509, 1835);
+            assertThat(actual).containsExactly(true, true);
         }
     }
 

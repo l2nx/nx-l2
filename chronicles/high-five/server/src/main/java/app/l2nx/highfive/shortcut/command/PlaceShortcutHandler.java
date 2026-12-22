@@ -9,6 +9,7 @@ import app.l2nx.engine.core.session.command.ContextResolver;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.session.GameContexts;
 import app.l2nx.highfive.shortcut.Shortcut;
+import app.l2nx.highfive.shortcut.Shortcuts;
 import app.l2nx.highfive.shortcut.ShownShortcut;
 import app.l2nx.highfive.shortcut.view.ShortcutShown;
 import org.springframework.stereotype.Component;
@@ -27,14 +28,14 @@ class PlaceShortcutHandler implements ContextCommandHandler<Player, PlaceShortcu
             return;
         }
 
-        final Shortcut shortcut = new Shortcut(
-                position % ShownShortcut.SLOTS_ON_PAGE,
-                position / ShownShortcut.SLOTS_ON_PAGE,
-                command.type(),
-                command.id(),
-                command.level(),
-                command.ofSummon() ? ShownShortcut.OF_SUMMON : ShownShortcut.OF_PLAYER);
-        player.registerShortcut(shortcut);
-        player.getPort().emit(ShortcutShown.of(shortcut));
+        final Shortcut shortcut = Shortcut.builder()
+                .position(position)
+                .type(command.type())
+                .id(command.id())
+                .level(command.level())
+                .ofSummon(command.ofSummon())
+                .build();
+        Shortcuts.put(player, shortcut);
+        player.getPort().emit(ShortcutShown.of(player, shortcut));
     }
 }

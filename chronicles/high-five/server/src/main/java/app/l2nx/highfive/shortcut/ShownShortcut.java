@@ -4,6 +4,8 @@
  */
 package app.l2nx.highfive.shortcut;
 
+import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.item.instance.Item;
 import lombok.Builder;
 
 /**
@@ -25,14 +27,19 @@ public record ShownShortcut(int position, ShortcutType type, int id, int level, 
         return (position >= 0) && (position < (PAGES * SLOTS_ON_PAGE));
     }
 
-    public static ShownShortcut of(Shortcut shortcut) {
+    public static ShownShortcut of(Player player, Shortcut shortcut) {
         return builder()
-                .position((shortcut.getPage() * SLOTS_ON_PAGE) + shortcut.getSlot())
-                .type(shortcut.getType())
-                .id(shortcut.getId())
-                .level(shortcut.getLevel())
-                .reuseGroup(shortcut.getSharedReuseGroup() < 0 ? null : shortcut.getSharedReuseGroup())
-                .ofSummon(shortcut.getCharacterType() == OF_SUMMON)
+                .position(shortcut.position())
+                .type(shortcut.type())
+                .id(shortcut.id())
+                .level(shortcut.level())
+                .reuseGroup(shortcut.type() == ShortcutType.ITEM ? reuseGroupOf(player, shortcut.id()) : null)
+                .ofSummon(shortcut.ofSummon())
                 .build();
+    }
+
+    private static Integer reuseGroupOf(Player player, int itemHandle) {
+        final Item item = player.getInventory().getItemIncludingPending(itemHandle);
+        return (item == null) || (item.getSharedReuseGroup() < 0) ? null : item.getSharedReuseGroup();
     }
 }

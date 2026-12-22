@@ -5,11 +5,7 @@
 package app.l2nx.highfive.shortcut.command;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -20,8 +16,10 @@ import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.session.GameContexts;
 import app.l2nx.highfive.shortcut.Shortcut;
 import app.l2nx.highfive.shortcut.ShortcutType;
+import app.l2nx.highfive.shortcut.Shortcuts;
 import app.l2nx.highfive.shortcut.ShownShortcut;
 import app.l2nx.highfive.shortcut.view.ShortcutShown;
+import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -30,7 +28,6 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.mockito.InOrder;
 
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
@@ -61,12 +58,15 @@ class ShortcutHandlersTest {
     }
 
     @Test
-    void handle_shouldKeepTheShortcutAndThenShowIt() {
-        WorldLoopExtension.runInPass(() -> place.handle(player, SKILL));
+    void handle_shouldKeepTheShortcutAndShowIt() {
+        WorldLoopExtension.runInPass(() -> {
+            Shortcuts.load(player, Map.of());
+            place.handle(player, SKILL);
 
-        final InOrder order = inOrder(player, port);
-        order.verify(player).registerShortcut(any(Shortcut.class));
-        order.verify(port)
+            assertThat(Shortcuts.of(player)).extracting(Shortcut::position).containsExactly(27);
+        });
+
+        verify(port)
                 .emit(new ShortcutShown(ShownShortcut.builder()
                         .position(27)
                         .type(ShortcutType.SKILL)
@@ -77,10 +77,14 @@ class ShortcutHandlersTest {
     }
 
     @Test
-    void handle_shouldRemoveTheShortcutByItsSlotAndPage() {
-        remove.handle(player, new RemoveShortcut(27));
+    void handle_shouldRemoveTheShortcut() {
+        WorldLoopExtension.runInPass(() -> {
+            Shortcuts.load(player, Map.of());
+            place.handle(player, SKILL);
+            remove.handle(player, new RemoveShortcut(27));
 
-        verify(player).deleteShortcut(3, 2);
+            assertThat(Shortcuts.of(player)).isEmpty();
+        });
     }
 
     @ParameterizedTest
@@ -89,8 +93,6 @@ class ShortcutHandlersTest {
         place.handle(player, SKILL.toBuilder().position(position).build());
         remove.handle(player, new RemoveShortcut(position));
 
-        verify(player, never()).registerShortcut(any());
-        verify(player, never()).deleteShortcut(anyInt(), anyInt());
         verifyNoInteractions(port);
     }
 }
