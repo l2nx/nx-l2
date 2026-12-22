@@ -32,6 +32,8 @@ class ShowMemberRankHandler implements ContextCommandHandler<Player, ShowMemberR
     static MemberRankShown viewOf(ClanMember member) {
         final int rank = member.getPowerGrade();
         return new MemberRankShown(
-                member.getName(), rank, member.getClan().getRankPrivs(rank).mask());
+                member.getName(),
+                rank,
+                member.getClan().getRanks().getRights(rank).mask());
     }
 }

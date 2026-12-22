@@ -185,7 +185,9 @@ public class ClanMember {
 
     public ClanPrivileges getPrivileges() {
         WorldPartition.assertOwner();
-        return clan.getLeaderId() == getObjectId() ? ClanPrivileges.ALL : clan.getRankPrivs(powerGrade);
+        return clan.getLeaderId() == getObjectId()
+                ? ClanPrivileges.ALL
+                : clan.getRanks().getRights(powerGrade);
     }
 
     public int getRaceOrdinal() {

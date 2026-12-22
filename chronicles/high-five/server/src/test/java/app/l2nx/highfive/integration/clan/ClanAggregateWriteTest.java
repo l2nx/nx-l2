@@ -252,15 +252,15 @@ class ClanAggregateWriteTest extends RepositoryTest {
                     change(
                             "clan_rank_privileges: insert, update, delete",
                             (t, clan) -> {
-                                clan.setRankPrivs(5, 9);
-                                clan.setRankPrivs(2, 15);
-                                clan.setRankPrivs(1, 0);
+                                clan.getRanks().setRights(5, 9);
+                                clan.getRanks().setRights(2, 15);
+                                clan.getRanks().setRights(1, 0);
                             },
                             t -> assertThat(t.privilegeRows.findAllByClanId(t.clanId))
                                     .containsExactlyInAnyOrder(t.privilege(2, 15), t.privilege(5, 9))),
                     change(
                             "clan_subpledges: update",
-                            (t, clan) -> clan.getSubPledge(ACADEMY).setName("Learners"),
+                            (t, clan) -> clan.getSubunits().get(ACADEMY).setName("Learners"),
                             t -> assertThat(t.subPledgeRows.findAllByClanId(t.clanId))
                                     .containsExactly(SubPledgeRow.builder()
                                             .id(new SubPledgeRow.Key(t.clanId, ACADEMY))

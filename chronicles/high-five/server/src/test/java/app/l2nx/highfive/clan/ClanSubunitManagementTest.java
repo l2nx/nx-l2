@@ -1,0 +1,226 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.clan;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import app.l2nx.highfive.config.FeatureConfig;
+import app.l2nx.highfive.config.ServerConfig;
+import app.l2nx.highfive.data.sql.ClanTable;
+import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.clan.Clan;
+import app.l2nx.highfive.entity.clan.ClanMember;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.ServerText;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.partition.WorldLoopExtension;
+import java.util.List;
+import java.util.regex.Pattern;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.parallel.Execution;
+import org.junit.jupiter.api.parallel.ExecutionMode;
+import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.mockito.MockedStatic;
+
+@ExtendWith(WorldLoopExtension.class)
+@Execution(ExecutionMode.SAME_THREAD)
+@ResourceLock(WorldLoopExtension.LOCK)
+class ClanSubunitManagementTest {
+    private static final int LEADER = 1;
+    private static final int BOB = 2;
+
+    private final Player leader = mock(Player.class);
+    private final Clan clan = mock(Clan.class);
+    private final ClanMember bobsMembership = member(BOB);
+    private final ClanMember leadersMembership = member(LEADER);
+    private final ClanSubunits subunits = new ClanSubunits();
+    private final Pattern namesBefore = ServerConfig.CLAN_NAME_TEMPLATE_PATTERN;
+    private final int guardCostBefore = FeatureConfig.ROYAL_GUARD_COST;
+    private final int knightCostBefore = FeatureConfig.KNIGHT_UNIT_COST;
+    private MockedStatic<ClanTable> table;
+
+    private static ClanMember member(int handle) {
+        final ClanMember member = mock(ClanMember.class);
+        when(member.getObjectId()).thenReturn(handle);
+        return member;
+    }
+
+    /** It can afford any subunit. */
+    @BeforeEach
+    void leaderOfAGrownClan() {
+        ServerConfig.CLAN_NAME_TEMPLATE_PATTERN = Pattern.compile("[A-Za-z]+");
+        FeatureConfig.ROYAL_GUARD_COST = 5_000;
+        FeatureConfig.KNIGHT_UNIT_COST = 10_000;
+        when(leader.isClanLeader()).thenReturn(true);
+        when(leader.getClan()).thenReturn(clan);
+        when(bobsMembership.getName()).thenReturn("Bob");
+        when(clan.getName()).thenReturn("Wolves");
+        when(clan.getLevel()).thenReturn(11);
+        when(clan.getReputationScore()).thenReturn(10_000);
+        when(clan.getLeaderId()).thenReturn(LEADER);
+        when(clan.getSubunits()).thenReturn(subunits);
+        when(clan.getClanMember("Bob")).thenReturn(bobsMembership);
+        when(clan.getClanMember("Ann")).thenReturn(leadersMembership);
+        final ClanTable clans = mock(ClanTable.class);
+        when(clans.getClans()).thenReturn(List.of(clan));
+        table = mockStatic(ClanTable.class);
+        table.when(ClanTable::getInstance).thenReturn(clans);
+    }
+
+    @AfterEach
+    void restore() {
+        table.close();
+        ServerConfig.CLAN_NAME_TEMPLATE_PATTERN = namesBefore;
+        FeatureConfig.ROYAL_GUARD_COST = guardCostBefore;
+        FeatureConfig.KNIGHT_UNIT_COST = knightCostBefore;
+    }
+
+    private void found(int kind, String name, String captain) {
+        WorldLoopExtension.runInPass(() -> ClanSubunitManagement.found(leader, kind, name, captain));
+    }
+
+    private void has(int type, String name, int leaderId) {
+        WorldLoopExtension.runInPass(() -> subunits.add(new ClanSubunit(type, name, leaderId)));
+    }
+
+    private List<Integer> types() {
+        return WorldLoopExtension.callInPass(
+                () -> subunits.getAll().stream().map(ClanSubunit::getType).toList());
+    }
+
+    private int ledByBob() {
+        return WorldLoopExtension.callInPass(() -> subunits.getLedBy(BOB));
+    }
+
+    @ParameterizedTest(name = "{0} costs {1}")
+    @CsvSource({"100, 5000", "1001, 10000"})
+    void found_shouldGiveTheClanASubunitWithItsCaptain_forReputation(int kind, int cost) {
+        found(kind, "Guard", "Bob");
+
+        assertThat(types()).containsExactly(kind);
+        assertThat(ledByBob()).isEqualTo(kind);
+        verify(clan).takeReputationScore(cost);
+        verify(clan).broadcastClanStatus();
+    }
+
+    @Test
+    void found_shouldGiveTheNextOneOfItsKind_untilTheClanHasThemAll() {
+        has(Clan.SUBUNIT_KNIGHT1, "First", 0);
+        has(Clan.SUBUNIT_KNIGHT2, "Second", 0);
+        found(Clan.SUBUNIT_KNIGHT1, "Third", "Bob");
+        assertThat(ledByBob()).isEqualTo(Clan.SUBUNIT_KNIGHT3);
+        has(Clan.SUBUNIT_KNIGHT4, "Fourth", 0);
+        final ClanMember carol = member(3);
+        when(clan.getClanMember("Carol")).thenReturn(carol);
+
+        found(Clan.SUBUNIT_KNIGHT1, "Fifth", "Carol");
+
+        assertThat(types()).hasSize(4);
+        verify(leader).tell(ServerText.SUBPLEDGES_FULL);
+    }
+
+    @Test
+    void found_shouldGiveOneAcademy_whichNobodyLeadsAndCostsNothing() {
+        when(clan.getReputationScore()).thenReturn(-1);
+
+        found(Clan.SUBUNIT_ACADEMY, "Academy", null);
+        found(Clan.SUBUNIT_ACADEMY, "Second", null);
+
+        assertThat(types()).containsExactly(Clan.SUBUNIT_ACADEMY);
+        verify(clan, never()).takeReputationScore(anyInt());
+        verify(leader).tell(MessageKey.YOUR_CLAN_HAS_ALREADY_ESTABLISHED_A_CLAN_ACADEMY);
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @CsvSource({
+        "no leader, YOU_ARE_NOT_AUTHORIZED_TO_DO_THAT",
+        "small, THE_CONDITIONS_NECESSARY_TO_CREATE_A_MILITARY_UNIT_HAVE_NOT_BEEN_MET",
+        "poor, THE_CLAN_REPUTATION_SCORE_IS_TOO_LOW",
+        "stranger, THE_CAPTAIN_OF_THE_ROYAL_GUARD_CANNOT_BE_APPOINTED",
+        "in the academy, THE_CAPTAIN_OF_THE_ROYAL_GUARD_CANNOT_BE_APPOINTED",
+        "leads another, THE_CAPTAIN_OF_THE_ROYAL_GUARD_CANNOT_BE_APPOINTED"
+    })
+    void found_shouldBeRefused(String why, MessageKey refusal) {
+        when(leader.isClanLeader()).thenReturn(!why.equals("no leader"));
+        when(clan.getLevel()).thenReturn(why.equals("small") ? 5 : 11);
+        when(clan.getReputationScore()).thenReturn(why.equals("poor") ? 4_999 : 5_000);
+        when(bobsMembership.getPledgeType()).thenReturn(why.equals("in the academy") ? Clan.SUBUNIT_ACADEMY : 0);
+        has(Clan.SUBUNIT_KNIGHT1, "Knights", why.equals("leads another") ? BOB : 0);
+
+        found(Clan.SUBUNIT_ROYAL1, "Guard", why.equals("stranger") ? "Eve" : "Bob");
+
+        assertThat(types()).containsExactly(Clan.SUBUNIT_KNIGHT1);
+        verify(leader).tell(refusal);
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @CsvSource({
+        "G, CLAN_NAME_IS_INVALID",
+        "Gu4rd, CLAN_NAME_IS_INVALID",
+        "Seventeenletterss, CLAN_NAME_S_LENGTH_IS_INCORRECT"
+    })
+    void name_shouldBeRefused_forANewSubunitAndForAnOldOne(String name, MessageKey refusal) {
+        has(Clan.SUBUNIT_KNIGHT1, "Knights", 0);
+
+        found(Clan.SUBUNIT_ROYAL1, name, "Bob");
+        WorldLoopExtension.runInPass(() -> ClanSubunitManagement.rename(leader, Clan.SUBUNIT_KNIGHT1, name));
+
+        assertThat(types()).containsExactly(Clan.SUBUNIT_KNIGHT1);
+        assertThat(WorldLoopExtension.callInPass(() -> subunits.findByName("Knights")))
+                .isNotNull();
+        verify(leader, times(2)).tell(refusal);
+    }
+
+    @Test
+    void found_shouldBeRefused_whenASubunitOfAnyClanHasTheName() {
+        has(Clan.SUBUNIT_KNIGHT1, "Guard", 0);
+
+        found(Clan.SUBUNIT_ROYAL1, "gUARD", "Bob");
+
+        assertThat(types()).containsExactly(Clan.SUBUNIT_KNIGHT1);
+        verify(leader)
+                .tell(MessageShown.of(
+                        MessageKey.ANOTHER_MILITARY_UNIT_IS_ALREADY_USING_THAT_NAME_PLEASE_ENTER_A_DIFFERENT_NAME));
+    }
+
+    @ParameterizedTest(name = "by the leader: {0}, {1}")
+    @CsvSource({"true, Bob, true", "false, Bob, false", "true, Ann, false"})
+    void appointCaptain_shouldTakeSomebodyOfTheMainUnit_butNotTheLeader(
+            boolean byTheLeader, String captain, boolean appointed) {
+        when(leader.isClanLeader()).thenReturn(byTheLeader);
+        has(Clan.SUBUNIT_ROYAL1, "Guard", 0);
+
+        WorldLoopExtension.runInPass(() -> ClanSubunitManagement.appointCaptain(leader, "Guard", captain));
+
+        assertThat(ledByBob()).isEqualTo(appointed ? Clan.SUBUNIT_ROYAL1 : 0);
+        assertThat(WorldLoopExtension.callInPass(() -> subunits.getLedBy(LEADER)))
+                .isZero();
+        verify(clan, times(appointed ? 1 : 0)).broadcastToOnlineMembers(any(MessageShown.class));
+    }
+
+    @Test
+    void rename_shouldChangeTheName() {
+        has(Clan.SUBUNIT_ROYAL1, "Guard", 0);
+
+        WorldLoopExtension.runInPass(() -> ClanSubunitManagement.rename(leader, Clan.SUBUNIT_ROYAL1, "Shield"));
+
+        assertThat(WorldLoopExtension.callInPass(() -> subunits.findByName("Shield")))
+                .isNotNull();
+        verify(clan).broadcastClanStatus();
+    }
+}

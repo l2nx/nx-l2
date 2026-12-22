@@ -25,6 +25,7 @@ import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.clan.ClanMemberships;
+import app.l2nx.highfive.clan.ClanSubunit;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.config.PlayerConfig;
@@ -44,9 +45,6 @@ import app.l2nx.highfive.managers.ItemManager;
 import app.l2nx.highfive.managers.PlayerPersistenceManager;
 import app.l2nx.highfive.managers.SiegeManager;
 import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.message.MessageKey;
-import app.l2nx.highfive.message.TextKey;
-import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -62,7 +60,6 @@ import app.l2nx.highfive.repository.clan.model.ClanNotice;
 import app.l2nx.highfive.repository.clan.model.ClanRow;
 import app.l2nx.highfive.repository.clan.model.ClanSkill;
 import app.l2nx.highfive.repository.clan.model.ClanWar;
-import app.l2nx.highfive.repository.clan.model.RankPrivilege;
 import app.l2nx.highfive.repository.clan.model.SubPledgeRow;
 import app.l2nx.highfive.repository.residence.CastleStateRepository;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
@@ -88,7 +85,6 @@ import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
-import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InOrder;
 import org.mockito.MockedStatic;
 import org.springframework.data.jdbc.core.JdbcAggregateOperations;
@@ -232,22 +228,20 @@ class ClanTest {
                     Named.of("getAllSkills", Clan::getAllSkills),
                     Named.of("getSkill", c -> c.getSkill(1)),
                     Named.of("addSkill", c -> c.addSkill(null)),
-                    Named.of("getAllSubPledges", Clan::getAllSubPledges),
-                    Named.of("getSubPledge", c -> c.getSubPledge(Clan.SUBUNIT_ACADEMY)),
-                    Named.of("getRankPrivs", c -> c.getRankPrivs(1)),
+                    Named.of("getSubunits", Clan::getSubunits),
+                    Named.of("getRanks", Clan::getRanks),
                     Named.of("addReputationScore (former synchronized)", c -> c.addReputationScore(1)),
                     Named.of("takeReputationScore (former synchronized)", c -> c.takeReputationScore(1)),
                     Named.of("setRank (former synchronized)", c -> c.setRank(1)),
                     Named.of("addSiegeKill (former atomic)", Clan::addSiegeKill),
-                    Named.of("getSiegeDeaths (former atomic)", Clan::getSiegeDeaths),
-                    Named.of("getLeaderSubPledge", c -> c.getLeaderSubPledge(1)));
+                    Named.of("getSiegeDeaths (former atomic)", Clan::getSiegeDeaths));
         }
 
         @Test
-        void subPledge_shouldThrow_whenCalledOffTheLoop() {
-            final Clan.SubPledge subPledge = new Clan.SubPledge(Clan.SUBUNIT_ROYAL1, "Guard", 0);
+        void subunit_shouldThrow_whenCalledOffTheLoop() {
+            final ClanSubunit subunit = new ClanSubunit(Clan.SUBUNIT_ROYAL1, "Guard", 0);
 
-            assertThatThrownBy(subPledge::getSkills)
+            assertThatThrownBy(subunit::getSkills)
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining("touched from thread");
         }
@@ -585,72 +579,18 @@ class ClanTest {
     }
 
     @Nested
-    class SetRankPrivs {
-        @ParameterizedTest(name = "rank {0}")
-        @ValueSource(ints = {Integer.MIN_VALUE, -1, 0, 10, Integer.MAX_VALUE})
-        void setRankPrivs_shouldIgnoreRank_whenOutsideOneToNine(int rank) {
-            final List<RankPrivilege> actual = WorldLoopExtension.callInPass(() -> {
-                clan.setRankPrivs(rank, PRIVILEGES);
-                return clan.privilegeRows();
-            });
-
-            assertThat(actual).isEmpty();
-        }
-
-        @ParameterizedTest(name = "rank {0}")
-        @ValueSource(ints = {1, 5, 9})
-        void setRankPrivs_shouldGiveTheRankARow_whenRankIsOneToNine(int rank) {
-            final List<RankPrivilege> actual = WorldLoopExtension.callInPass(() -> {
-                clan.setRankPrivs(rank, PRIVILEGES);
-                return clan.privilegeRows();
-            });
-
-            assertThat(actual)
-                    .containsExactly(RankPrivilege.builder()
-                            .id(new RankPrivilege.Key(registry.assignId(CLAN_ID), rank))
-                            .privilegeMask(PRIVILEGES)
-                            .build());
-        }
-
+    class Ranks {
         @Test
-        void privilegeRows_shouldLeaveOutTheRank_whenItsPrivilegesAreCleared() {
-            final List<RankPrivilege> actual = WorldLoopExtension.callInPass(() -> {
-                clan.setRankPrivs(5, PRIVILEGES);
-                clan.setRankPrivs(5, 0);
-                return clan.privilegeRows();
-            });
-
-            assertThat(actual).isEmpty();
-        }
-
-        @Test
-        void setRankPrivs_shouldLeaveTheLeaderAllRights_whenTheirOwnRankLosesThem() {
+        void rights_shouldAllStayWithTheLeader_whenTheirOwnRankLosesThem() {
             final Clan restored = restoredClan(10, 10);
             final Player leader = online(restored, 10);
 
             final ClanPrivileges actual = WorldLoopExtension.callInPass(() -> {
-                restored.setRankPrivs(ClanMemberships.rankOf(leader), 0);
+                restored.getRanks().setRights(ClanMemberships.rankOf(leader), 0);
                 return ClanMemberships.privilegesOf(leader);
             });
 
             assertThat(actual).isEqualTo(ClanPrivileges.ALL);
-        }
-
-        @Test
-        void setRankPrivs_shouldGiveTheRightsToTheRank_andUpdateEverybodyOnce() {
-            final Clan restored = restoredClan(30, 30, 10, 20);
-            final Player ofRank = online(restored, 10);
-            final Player otherRank = online(restored, 20);
-
-            final int actual = WorldLoopExtension.callInPass(() -> {
-                restored.getClanMember(10).setPowerGrade(5);
-                restored.setRankPrivs(5, PRIVILEGES);
-                return ClanMemberships.privilegesOf(ofRank).mask();
-            });
-
-            assertThat(actual).isEqualTo(PRIVILEGES);
-            verify(ofRank).updateUserInfo();
-            verify(otherRank).updateUserInfo();
         }
     }
 
@@ -769,7 +709,7 @@ class ClanTest {
             final List<ClanPrivileges> actual = WorldLoopExtension.callInPass(() -> {
                 try (MockedStatic<SiegeManager> sieges = mockStatic(SiegeManager.class)) {
                     sieges.when(SiegeManager::getInstance).thenReturn(mock(SiegeManager.class));
-                    restored.setRankPrivs(6, PRIVILEGES);
+                    restored.getRanks().setRights(6, PRIVILEGES);
                     restored.setNewLeader(restored.getClanMember(20));
                 }
                 return List.of(ClanMemberships.privilegesOf(exLeader), ClanMemberships.privilegesOf(newLeader));
@@ -841,65 +781,19 @@ class ClanTest {
         }
     }
 
-    @Nested
-    class CreateSubPledge {
-        private static final int CLAN_LEADER_ID = 268_435_457;
-        private static final int REQUESTED_LEADER_ID = 268_435_458;
+    @Test
+    void addNewSkill_shouldTeachOnlyTheSubunit() {
+        final Skill skill = mock(Skill.class);
+        when(skill.getId()).thenReturn(7);
 
-        private final Player player = mock(Player.class);
+        final List<Object> actual = WorldLoopExtension.callInPass(() -> {
+            final ClanSubunit academy = new ClanSubunit(Clan.SUBUNIT_ACADEMY, "Academy", 0);
+            clan.getSubunits().add(academy);
+            clan.addNewSkill(skill, Clan.SUBUNIT_ACADEMY);
+            return Arrays.asList(academy.getSkill(7), academy.getSkills(), clan.getSkill(7));
+        });
 
-        @BeforeEach
-        void setClanLeader() {
-            final ClanMember clanLeader = mock(ClanMember.class);
-            when(clanLeader.getObjectId()).thenReturn(CLAN_LEADER_ID);
-            when(clanLeader.getClan()).thenReturn(clan);
-            WorldLoopExtension.runInPass(() -> clan.setLeader(clanLeader));
-        }
-
-        @Test
-        void createSubPledge_shouldSendAcademyMessage_whenAcademyAlreadyExists() {
-            final Clan.SubPledge actual = WorldLoopExtension.callInPass(() -> {
-                clan.createSubPledge(player, Clan.SUBUNIT_ACADEMY, 0, "Academy");
-                return clan.createSubPledge(player, Clan.SUBUNIT_ACADEMY, 0, "Second");
-            });
-
-            assertThat(actual).isNull();
-            verify(player).tell(MessageKey.YOUR_CLAN_HAS_ALREADY_ESTABLISHED_A_CLAN_ACADEMY);
-            verify(player, never()).tell(any(TextKey.class));
-            verify(player, never()).tell(any(ServerTextShown.class));
-        }
-
-        @Test
-        void createSubPledge_shouldKeepAcademyLeaderless_whenLeaderIsRequested() {
-            final List<SubPledgeRow> actual = WorldLoopExtension.callInPass(() -> {
-                clan.createSubPledge(player, Clan.SUBUNIT_ACADEMY, REQUESTED_LEADER_ID, "Academy");
-                return clan.subPledgeRows();
-            });
-
-            assertThat(actual)
-                    .containsExactly(SubPledgeRow.builder()
-                            .id(new SubPledgeRow.Key(registry.assignId(CLAN_ID), Clan.SUBUNIT_ACADEMY))
-                            .name("Academy")
-                            .build());
-        }
-
-        @Test
-        void addNewSkill_shouldAddSkillToSubPledgeOnly() {
-            final Skill skill = mock(Skill.class);
-            when(skill.getId()).thenReturn(7);
-
-            final List<Object> actual = WorldLoopExtension.callInPass(() -> {
-                clan.createSubPledge(player, Clan.SUBUNIT_ACADEMY, 0, "Academy");
-                clan.addNewSkill(skill, Clan.SUBUNIT_ACADEMY);
-                return Arrays.asList(
-                        clan.getSubPledge(Clan.SUBUNIT_ACADEMY).getSkill(7),
-                        clan.getSubPledge(Clan.SUBUNIT_ACADEMY).getSkills(),
-                        clan.getSkill(7));
-            });
-
-            assertThat(actual).containsExactly(skill, List.of(skill), null);
-            verify(player, never()).sendPacket(any(ServerPacket.class));
-        }
+        assertThat(actual).containsExactly(skill, List.of(skill), null);
     }
 
     @Nested

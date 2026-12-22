@@ -4,6 +4,7 @@
  */
 package app.l2nx.highfive.clan.command;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.doAnswer;
@@ -13,9 +14,13 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.session.command.Command;
 import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.highfive.clan.ClanMemberPairs;
+import app.l2nx.highfive.clan.ClanRanks;
+import app.l2nx.highfive.clan.ClanSubunit;
+import app.l2nx.highfive.clan.ClanSubunits;
 import app.l2nx.highfive.clan.view.ClanMemberChanged;
 import app.l2nx.highfive.clan.view.ClanMemberShown;
 import app.l2nx.highfive.clan.view.MemberRankShown;
@@ -57,6 +62,8 @@ class ClanRankCommandsTest {
     private final Player bob = players.enter("Bob");
     private final Player carol = players.enter("Carol");
     private final Clan clan = mock(Clan.class);
+    private final ClanRanks ranks = new ClanRanks();
+    private final ClanSubunits subunits = new ClanSubunits();
     private final ClanMember annsMembership = member(ann);
     private final ClanMember bobsMembership = member(bob);
     private final ClanMember carolsMembership = member(carol);
@@ -78,7 +85,8 @@ class ClanRankCommandsTest {
         when(clan.getId()).thenReturn(5);
         when(clan.getName()).thenReturn("Wolves");
         when(clan.getLeaderId()).thenReturn(LEADER);
-        when(clan.getRankPrivs(anyInt())).thenReturn(ClanPrivileges.NONE);
+        when(clan.getRanks()).thenReturn(ranks);
+        when(clan.getSubunits()).thenReturn(subunits);
         for (ClanMember member : new ClanMember[] {annsMembership, bobsMembership, carolsMembership}) {
             final String name = member.getName();
             final int handle = member.getObjectId();
@@ -97,6 +105,14 @@ class ClanRankCommandsTest {
         when(member.getName()).thenReturn(name);
         when(member.getPlayer()).thenReturn(player);
         return member;
+    }
+
+    private void haveRights(int rank, ClanPrivileges rights) {
+        WorldLoopExtension.runInPass(() -> ranks.setRights(rank, rights.mask()));
+    }
+
+    private int rightsOf(int rank) {
+        return WorldLoopExtension.callInPass(() -> ranks.getRights(rank).mask());
     }
 
     @AfterEach
@@ -132,7 +148,7 @@ class ClanRankCommandsTest {
         annMay(ClanAccess.MODIFY_RANKS, ClanAccess.ACCESS_WAREHOUSE);
         final ClanPrivileges rank = only(ofTheRank);
         final ClanPrivileges own = only(ofBob);
-        when(clan.getRankPrivs(3)).thenReturn(rank);
+        haveRights(3, rank);
         when(bobsMembership.getPrivileges()).thenReturn(own);
 
         ann(new SetMemberRankHandler(), new SetMemberRank("Bob", 3));
@@ -145,7 +161,7 @@ class ClanRankCommandsTest {
     @Test
     void setMemberRank_shouldKeepTheOwnRank_whenTheNewOneHasARightTheMemberLacks() {
         annMay(ClanAccess.MODIFY_RANKS);
-        when(clan.getRankPrivs(1)).thenReturn(ClanPrivileges.ALL);
+        haveRights(1, ClanPrivileges.ALL);
 
         ann(new SetMemberRankHandler(), new SetMemberRank("Ann", 1));
 
@@ -184,7 +200,20 @@ class ClanRankCommandsTest {
 
         ann(new ManageRankHandler(), new ManageRank(3, true, 7));
 
-        verify(clan, times(leader ? 1 : 0)).setRankPrivs(3, 7);
+        assertThat(rightsOf(3)).isEqualTo(leader ? 7 : 0);
+        verify(clan, times(leader ? 1 : 0)).broadcastClanStatus();
+    }
+
+    @ParameterizedTest(name = "rank {0}")
+    @ValueSource(ints = {Integer.MIN_VALUE, -1, 0, 10, Integer.MAX_VALUE})
+    void manageRank_shouldChangeNothing_whenThereIsNoSuchRank(int rank) {
+        when(ann.isClanLeader()).thenReturn(true);
+
+        ann(new ManageRankHandler(), new ManageRank(rank, true, 7));
+
+        assertThat(WorldLoopExtension.callInPass(() -> ranks.getRows(EntityIds.next())))
+                .isEmpty();
+        verify(clan, never()).broadcastClanStatus();
     }
 
     @Test
@@ -194,8 +223,8 @@ class ClanRankCommandsTest {
         ann(new ManageRankHandler(), new ManageRank(3, true, -1));
         ann(new ManageRankHandler(), new ManageRank(9, true, -1));
 
-        verify(clan).setRankPrivs(3, ClanPrivileges.ALL.mask());
-        verify(clan).setRankPrivs(9, ClanPrivileges.MOST_OF_THE_ACADEMY.mask());
+        assertThat(rightsOf(3)).isEqualTo(ClanPrivileges.ALL.mask());
+        assertThat(rightsOf(9)).isEqualTo(ClanPrivileges.MOST_OF_THE_ACADEMY.mask());
     }
 
     @Test
@@ -204,7 +233,7 @@ class ClanRankCommandsTest {
         when(appearance.getTitleColor()).thenReturn(0xFF);
         when(bob.getAppearance()).thenReturn(appearance);
         final ClanPrivileges rights = only(ClanAccess.ACCESS_WAREHOUSE);
-        when(clan.getRankPrivs(6)).thenReturn(rights);
+        haveRights(6, rights);
         when(bobsMembership.getPowerGrade()).thenReturn(6);
         when(bobsMembership.getApprenticeOrSponsorName()).thenReturn("Carol");
 
@@ -249,7 +278,7 @@ class ClanRankCommandsTest {
     void exchange_shouldLeaveTheLeaderOfASubunitInTheMainUnit() {
         annMay(ClanAccess.MODIFY_RANKS);
         final int bobsHandle = bobsMembership.getObjectId();
-        when(clan.getLeaderSubPledge(bobsHandle)).thenReturn(200);
+        WorldLoopExtension.runInPass(() -> subunits.add(new ClanSubunit(200, "Guard", bobsHandle)));
         when(carolsMembership.getPledgeType()).thenReturn(100);
 
         ann(new ExchangeMembersHandler(pairs), new ExchangeMembers("Bob", 100, "Carol"));
@@ -335,7 +364,7 @@ class ClanRankCommandsTest {
         ann(new ChangeSponsorHandler(pairs), new ChangeSponsor(true, "Bob", "Carol"));
 
         verify(ann, times(4)).tell(ServerText.DOING_THAT_TOO_FAST);
-        verify(clan, never()).setRankPrivs(anyInt(), anyInt());
+        assertThat(rightsOf(3)).isZero();
         verify(bobsMembership, never()).setPowerGrade(anyInt());
         verify(bobsMembership, never()).setPledgeType(anyInt());
     }

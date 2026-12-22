@@ -32,13 +32,15 @@ class SocialClassesTest {
     private final Player player = WorldTestObjects.player(PLAYER_ID);
     private final Clan clan = mock(Clan.class);
     private final ClanMember member = mock(ClanMember.class);
+    private final ClanSubunits subunits = mock(ClanSubunits.class);
 
     private int in(int clanLevel, int subunit, int leads, boolean leader) {
         when(player.getClan()).thenReturn(clan);
         when(clan.getClanMember(PLAYER_ID)).thenReturn(member);
         when(clan.getLevel()).thenReturn(clanLevel);
         when(clan.getLeaderId()).thenReturn(leader ? PLAYER_ID : LEADER_ID);
-        when(clan.getLeaderSubPledge(PLAYER_ID)).thenReturn(leads);
+        when(clan.getSubunits()).thenReturn(subunits);
+        when(subunits.getLedBy(PLAYER_ID)).thenReturn(leads);
         when(member.getClan()).thenReturn(clan);
         when(member.getObjectId()).thenReturn(PLAYER_ID);
         when(member.getPledgeType()).thenReturn(subunit);

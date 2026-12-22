@@ -114,7 +114,7 @@ clan_hall_functions | CHECK ((function_level >= 0)) | server
 clan_hall_functions | CHECK ((lease >= 0)) | server
 clan_hall_functions | CHECK ((rate_ms > 0)) | server
 clan_notices | CHECK (((notice <> ''::text) AND (char_length(notice) <= 8192))) | client app.l2nx.highfive.entity.clan.ClanTest#setNotice_shouldCutNoticeToLimit_whenNoticeIsLonger
-clan_rank_privileges | CHECK (((power_grade >= 1) AND (power_grade <= 9))) | client app.l2nx.highfive.entity.clan.ClanTest#setRankPrivs_shouldIgnoreRank_whenOutsideOneToNine
+clan_rank_privileges | CHECK (((power_grade >= 1) AND (power_grade <= 9))) | client app.l2nx.highfive.clan.command.ClanRankCommandsTest#manageRank_shouldChangeNothing_whenThereIsNoSuchRank
 clan_skills | CHECK ((pledge_type = ANY (ARRAY[0, '-1'::integer, 100, 200, 1001, 1002, 2001, 2002]))) | server
 clan_skills | CHECK ((skill_level >= 1)) | server
 clan_skills | UNIQUE (clan_id, skill_id, pledge_type) NULLS NOT DISTINCT | server

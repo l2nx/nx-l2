@@ -6,11 +6,11 @@ package app.l2nx.highfive.clan.command;
 
 import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.engine.core.session.command.ContextResolver;
+import app.l2nx.highfive.clan.ClanSubunit;
 import app.l2nx.highfive.clan.view.ClanMemberShown;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.appearance.PlayerAppearance;
 import app.l2nx.highfive.entity.clan.Clan;
-import app.l2nx.highfive.entity.clan.Clan.SubPledge;
 import app.l2nx.highfive.entity.clan.ClanMember;
 import app.l2nx.highfive.session.GameContexts;
 import org.springframework.stereotype.Component;
@@ -29,7 +29,7 @@ class ShowMemberHandler implements ContextCommandHandler<Player, ShowMember> {
         if (member == null) {
             return;
         }
-        final SubPledge subunit = clan.getSubPledge(member.getPledgeType());
+        final ClanSubunit subunit = clan.getSubunits().get(member.getPledgeType());
         final Player inTheWorld = member.getPlayer();
         player.tell(ClanMemberShown.builder()
                 .name(member.getName())
