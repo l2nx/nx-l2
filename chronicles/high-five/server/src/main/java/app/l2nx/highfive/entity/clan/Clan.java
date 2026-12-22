@@ -77,6 +77,8 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeReceiveSubPle
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeSkillListAdd;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate;
+import app.l2nx.highfive.partition.MassWork;
+import app.l2nx.highfive.partition.MassWork.Kind;
 import app.l2nx.highfive.partition.OfflineRows;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
@@ -1348,10 +1350,14 @@ public class Clan {
 
     public void broadcastClanStatus() {
         WorldPartition.assertOwner();
-        broadcastToOnlineMembers(new ClanClosed());
+        MassWork.run(Kind.CROWD, this::showWindowToAll);
+    }
+
+    private void showWindowToAll() {
         final ClanShown window = ClanWindows.windowOf(this);
         try (Snapshot<Player> online = ScratchBuffers.empty()) {
             collectOnlineMembers(online, 0);
+            Replication.tell(online, new ClanClosed());
             Replication.tell(online, window);
             online.forEach(Player::updateUserInfo);
         }
