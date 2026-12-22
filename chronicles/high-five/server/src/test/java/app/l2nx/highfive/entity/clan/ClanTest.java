@@ -626,6 +626,20 @@ class ClanTest {
             verify(characters).removeFromClan(30, expected == 0 ? null : Instant.ofEpochMilli(expected), null);
         }
 
+        @ParameterizedTest(name = "nominated {0}, leaves {1}: nominated then {2}")
+        @CsvSource({"20, 20, 0", "20, 30, 20"})
+        void removeClanMember_shouldEndTheNominationOfTheOneWhoLeaves(int nominated, int leaves, int expected) {
+            final Clan restored = restoredClan(10, 10, 20, 30);
+
+            final int actual = WorldLoopExtension.callInPass(() -> {
+                restored.setNewLeaderId(nominated);
+                restored.removeClanMember(leaves, 0);
+                return restored.getNewLeaderId();
+            });
+
+            assertThat(actual).isEqualTo(expected);
+        }
+
         @Test
         void removeClanMember_shouldTakeSubunitSkillsAndForbiddenItems_fromALeavingPlayer() {
             final Clan restored = restoredClan(stored(10)
