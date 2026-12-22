@@ -21,31 +21,6 @@ import org.springframework.stereotype.Component;
 @Component
 @RequiredArgsConstructor
 public final class CharacterListShownMapper implements OutboundMapper<CharacterListShown> {
-    // The client's slots 0 to 18; the five agathion slots after them do not exist in High Five.
-    private static final int[] WORN = {
-        Inventory.PAPERDOLL_UNDER,
-        Inventory.PAPERDOLL_REAR,
-        Inventory.PAPERDOLL_LEAR,
-        Inventory.PAPERDOLL_NECK,
-        Inventory.PAPERDOLL_RFINGER,
-        Inventory.PAPERDOLL_LFINGER,
-        Inventory.PAPERDOLL_HEAD,
-        Inventory.PAPERDOLL_RHAND,
-        Inventory.PAPERDOLL_LHAND,
-        Inventory.PAPERDOLL_GLOVES,
-        Inventory.PAPERDOLL_CHEST,
-        Inventory.PAPERDOLL_LEGS,
-        Inventory.PAPERDOLL_FEET,
-        Inventory.PAPERDOLL_CLOAK,
-        Inventory.PAPERDOLL_RHAND,
-        Inventory.PAPERDOLL_HAIR,
-        Inventory.PAPERDOLL_HAIR2,
-        Inventory.PAPERDOLL_RBRACELET,
-        Inventory.PAPERDOLL_LBRACELET,
-    };
-    private static final int FIRST_TALISMAN = 24;
-    private static final int TALISMANS = 6;
-    private static final int BELT = 30;
     private static final int[] ENCHANTED_ARMOR = {
         Inventory.PAPERDOLL_CHEST,
         Inventory.PAPERDOLL_LEGS,
@@ -135,13 +110,9 @@ public final class CharacterListShownMapper implements OutboundMapper<CharacterL
 
     private static List<Integer> paperdoll(CharacterSummary character) {
         final List<Integer> items = new ArrayList<>(Collections.nCopies(SCharacterSelectionInfo.PAPERDOLL_SLOTS, 0));
-        for (int slot = 0; slot < WORN.length; slot++) {
-            items.set(slot, character.paperdollItemId(WORN[slot]));
+        for (P557Paperdoll.Slot slot : P557Paperdoll.SLOTS) {
+            items.set(slot.client(), character.paperdollItemId(slot.worn()));
         }
-        for (int talisman = 0; talisman < TALISMANS; talisman++) {
-            items.set(FIRST_TALISMAN + talisman, character.paperdollItemId(Inventory.PAPERDOLL_DECO1 + talisman));
-        }
-        items.set(BELT, character.paperdollItemId(Inventory.PAPERDOLL_BELT));
         return items;
     }
 

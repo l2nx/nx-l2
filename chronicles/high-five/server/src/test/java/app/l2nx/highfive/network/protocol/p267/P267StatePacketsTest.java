@@ -6,6 +6,7 @@ package app.l2nx.highfive.network.protocol.p267;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
@@ -13,6 +14,8 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.engine.core.session.outbound.ClientPort;
+import app.l2nx.highfive.character.view.OwnStateShown;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PartySmallWindowUpdate;
@@ -24,6 +27,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
@@ -41,6 +45,22 @@ class P267StatePacketsTest {
         final Player player = mock(Player.class);
         doAnswer(call -> received.add(call.getArgument(0))).when(player).sendPacket(any(ServerPacket.class));
         return player;
+    }
+
+    @Nested
+    class OwnState {
+        @Test
+        void send_shouldShowThePlayerItsWholeState() {
+            final Player player = mock(Player.class);
+            final ClientPort port = mock(ClientPort.class);
+            when(player.controller()).thenReturn(player);
+            when(player.getPort()).thenReturn(port);
+            when(player.getObjectId()).thenReturn(7);
+
+            WorldLoopExtension.runInPass(() -> packets.send(player, Set.of(StateChange.OWN_STATE)));
+
+            verify(port).emit(argThat(event -> (event instanceof OwnStateShown state) && (state.handle() == 7)));
+        }
     }
 
     @Nested

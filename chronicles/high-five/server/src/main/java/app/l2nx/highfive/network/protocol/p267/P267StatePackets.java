@@ -4,6 +4,7 @@
  */
 package app.l2nx.highfive.network.protocol.p267;
 
+import app.l2nx.highfive.character.view.OwnStateShown;
 import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
@@ -24,7 +25,6 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.PartySmallWindowUpd
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerObjectInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.UserInfo;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.StateChange;
 import app.l2nx.highfive.replication.StateSender;
@@ -39,8 +39,7 @@ public final class P267StatePackets implements StateSender {
         WorldPartition.assertOwner();
         if (changes.contains(StateChange.OWN_STATE)) {
             final Player player = creature.controller();
-            player.sendPacket(new UserInfo(player));
-            player.sendPacket(new ExBrExtraUserInfo(player));
+            player.getPort().emit(OwnStateShown.of(player));
         }
         if (changes.contains(StateChange.APPEARANCE)) {
             sendAppearance(creature);
