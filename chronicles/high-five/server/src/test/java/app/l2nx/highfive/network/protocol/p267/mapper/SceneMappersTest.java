@@ -38,9 +38,14 @@ class SceneMappersTest {
                 .pitch(4)
                 .travel(Duration.ofMillis(5))
                 .stay(Duration.ofMillis(6))
+                .turn(7)
+                .rise(8)
+                .wide(true)
+                .relativeAngle(9)
+                .unknown(10)
                 .build();
 
-        assertThat(wire(event)).isEqualTo("d6" + ints(1, 2, 3, 4, 5, 6, 0, 0, 0, 0, 0));
+        assertThat(wire(event)).isEqualTo("d6" + ints(1, 2, 3, 4, 5, 6, 7, 8, 1, 9, 10));
     }
 
     @Test

@@ -26,7 +26,7 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.message.view.CameraMoved;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.replication.CrowdEvent;
 import app.l2nx.network.codec.PacketWriter;
@@ -44,118 +44,18 @@ public class SpecialCamera extends ServerPacket implements CrowdEvent {
     private final int relAngle;
     private final int unk;
 
-    /**
-     * Special Camera packet constructor.
-     * @param creature the creature
-     * @param force
-     * @param angle1
-     * @param angle2
-     * @param time
-     * @param range
-     * @param duration
-     * @param relYaw
-     * @param relPitch
-     * @param isWide
-     * @param relAngle
-     */
-    public SpecialCamera(
-            Creature creature,
-            int force,
-            int angle1,
-            int angle2,
-            int time,
-            int range,
-            int duration,
-            int relYaw,
-            int relPitch,
-            int isWide,
-            int relAngle) {
-        this(creature, force, angle1, angle2, time, duration, range, relYaw, relPitch, isWide, relAngle, 0);
-    }
-
-    /**
-     * Special Camera Ex packet constructor.
-     * @param creature the creature
-     * @param talker
-     * @param force
-     * @param angle1
-     * @param angle2
-     * @param time
-     * @param duration
-     * @param relYaw
-     * @param relPitch
-     * @param isWide
-     * @param relAngle
-     */
-    public SpecialCamera(
-            Creature creature,
-            Creature talker,
-            int force,
-            int angle1,
-            int angle2,
-            int time,
-            int duration,
-            int relYaw,
-            int relPitch,
-            int isWide,
-            int relAngle) {
-        this(creature, force, angle1, angle2, time, duration, 0, relYaw, relPitch, isWide, relAngle, 0);
-    }
-
-    /**
-     * Special Camera 3 packet constructor.
-     * @param creature the creature
-     * @param force
-     * @param angle1
-     * @param angle2
-     * @param time
-     * @param range
-     * @param duration
-     * @param relYaw
-     * @param relPitch
-     * @param isWide
-     * @param relAngle
-     * @param unk unknown post-C4 parameter
-     */
-    public SpecialCamera(
-            Creature creature,
-            int force,
-            int angle1,
-            int angle2,
-            int time,
-            int range,
-            int duration,
-            int relYaw,
-            int relPitch,
-            int isWide,
-            int relAngle,
-            int unk) {
-        id = creature.getObjectId();
-        this.force = force;
-        this.angle1 = angle1;
-        this.angle2 = angle2;
-        this.time = time;
-        this.duration = duration;
-        this.relYaw = relYaw;
-        this.relPitch = relPitch;
-        this.isWide = isWide;
-        this.relAngle = relAngle;
-        this.unk = unk;
-    }
-
-    /** Looks at an object from an angle and does not turn. */
-    public SpecialCamera(int objectId, int distance, int yaw, int pitch, int time, int duration) {
-        id = objectId;
-        force = distance;
-        angle1 = yaw;
-        angle2 = pitch;
-        this.time = time;
-        this.duration = duration;
-        relYaw = 0;
-        relPitch = 0;
-        isWide = 0;
-        relAngle = 0;
-        unk = 0;
+    public SpecialCamera(CameraMoved event) {
+        id = event.target();
+        force = event.distance();
+        angle1 = event.yaw();
+        angle2 = event.pitch();
+        time = Math.toIntExact(event.travel().toMillis());
+        duration = Math.toIntExact(event.stay().toMillis());
+        relYaw = event.turn();
+        relPitch = event.rise();
+        isWide = event.wide() ? 1 : 0;
+        relAngle = event.relativeAngle();
+        unk = event.unknown();
     }
 
     @Override

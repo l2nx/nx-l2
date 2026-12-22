@@ -34,9 +34,9 @@ import app.l2nx.highfive.mechanics.script.InstanceScript;
 import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
+import app.l2nx.highfive.message.view.CameraMoved;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.AutoAttackStart;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SpecialCamera;
 import app.l2nx.highfive.scripts.quests.Q00144_PailakaInjuredDragon.Q00144_PailakaInjuredDragon;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
 import app.l2nx.highfive.util.LocationUtil;
@@ -297,63 +297,91 @@ public class PailakaInjuredDragon extends InstanceScript {
             }
             // Cameras
             case "INJURED_DRAGON_CAMERA_1_1000": {
-                player.sendPacket(new SpecialCamera(npc, 600, 200, 5, 0, 15000, 10000, -10, 8, 1, 1, 1));
+                player.tell(CameraMoved.of(npc, 600, 200, 5, 0, 10000)
+                        .turning(-10, 8)
+                        .inWidescreen()
+                        .angled(1, 1));
                 startQuestTimer("INJURED_DRAGON_CAMERA_1_1001", 2000, npc, player);
                 break;
             }
             case "INJURED_DRAGON_CAMERA_1_1001": {
-                player.sendPacket(new SpecialCamera(npc, 400, 200, 5, 4000, 15000, 10000, -10, 8, 1, 1, 0));
+                player.tell(CameraMoved.of(npc, 400, 200, 5, 4000, 10000)
+                        .turning(-10, 8)
+                        .inWidescreen()
+                        .angled(1, 0));
                 startQuestTimer("INJURED_DRAGON_CAMERA_1_1002", 4000, npc, player);
                 break;
             }
             case "INJURED_DRAGON_CAMERA_1_1002": {
-                player.sendPacket(new SpecialCamera(npc, 300, 195, 4, 1500, 15000, 10000, -5, 10, 1, 1, 0));
+                player.tell(CameraMoved.of(npc, 300, 195, 4, 1500, 10000)
+                        .turning(-5, 10)
+                        .inWidescreen()
+                        .angled(1, 0));
                 startQuestTimer("INJURED_DRAGON_CAMERA_1_1003", 1700, npc, player);
                 break;
             }
             case "INJURED_DRAGON_CAMERA_1_1003": {
-                player.sendPacket(new SpecialCamera(npc, 130, 2, 5, 0, 15000, 10000, 0, 0, 1, 0, 1));
+                player.tell(
+                        CameraMoved.of(npc, 130, 2, 5, 0, 10000).inWidescreen().angled(0, 1));
                 startQuestTimer("INJURED_DRAGON_CAMERA_1_1004", 2000, npc, player);
                 break;
             }
             case "INJURED_DRAGON_CAMERA_1_1004": {
-                player.sendPacket(new SpecialCamera(npc, 220, 0, 4, 800, 15000, 10000, 5, 10, 1, 0, 0));
+                player.tell(CameraMoved.of(npc, 220, 0, 4, 800, 10000)
+                        .turning(5, 10)
+                        .inWidescreen());
                 startQuestTimer("INJURED_DRAGON_CAMERA_1_1005", 2000, npc, player);
                 break;
             }
             case "INJURED_DRAGON_CAMERA_1_1005": {
-                player.sendPacket(new SpecialCamera(npc, 250, 185, 5, 4000, 15000, 10000, -5, 10, 1, 1, 0));
+                player.tell(CameraMoved.of(npc, 250, 185, 5, 4000, 10000)
+                        .turning(-5, 10)
+                        .inWidescreen()
+                        .angled(1, 0));
                 startQuestTimer("INJURED_DRAGON_CAMERA_1_1006", 4000, npc, player);
                 break;
             }
             case "INJURED_DRAGON_CAMERA_1_1006": {
-                player.sendPacket(new SpecialCamera(npc, 200, 0, 5, 2000, 15000, 10000, 0, 25, 1, 0, 0));
+                player.tell(CameraMoved.of(npc, 200, 0, 5, 2000, 10000)
+                        .turning(0, 25)
+                        .inWidescreen());
                 startQuestTimer("INJURED_DRAGON_CAMERA_1_1007", 4530, npc, player);
                 break;
             }
             case "INJURED_DRAGON_CAMERA_1_1007": {
-                player.sendPacket(new SpecialCamera(npc, 300, -3, 5, 3500, 15000, 6000, 0, 6, 1, 0, 0));
+                player.tell(CameraMoved.of(npc, 300, -3, 5, 3500, 6000)
+                        .turning(0, 6)
+                        .inWidescreen());
                 endCinematic(npc);
                 startQuestTimer("INJURED_DRAGON_CAMERA_9999", 10000, npc, null);
                 break;
             }
             case "INJURED_DRAGON_CAMERA_1_2000": {
-                player.sendPacket(new SpecialCamera(npc, 250, 0, 6, 0, 15000, 10000, 2, 0, 1, 0, 1));
+                player.tell(CameraMoved.of(npc, 250, 0, 6, 0, 10000)
+                        .turning(2, 0)
+                        .inWidescreen()
+                        .angled(0, 1));
                 startQuestTimer("INJURED_DRAGON_CAMERA_1_2001", 2000, npc, player);
                 break;
             }
             case "INJURED_DRAGON_CAMERA_1_2001": {
-                player.sendPacket(new SpecialCamera(npc, 230, 0, 5, 2000, 15000, 10000, 0, 0, 1, 0, 0));
+                player.tell(CameraMoved.of(npc, 230, 0, 5, 2000, 10000).inWidescreen());
                 startQuestTimer("INJURED_DRAGON_CAMERA_1_2002", 2500, npc, player);
                 break;
             }
             case "INJURED_DRAGON_CAMERA_1_2002": {
-                player.sendPacket(new SpecialCamera(npc, 180, 175, 2, 1500, 15000, 10000, 0, 10, 1, 1, 0));
+                player.tell(CameraMoved.of(npc, 180, 175, 2, 1500, 10000)
+                        .turning(0, 10)
+                        .inWidescreen()
+                        .angled(1, 0));
                 startQuestTimer("INJURED_DRAGON_CAMERA_1_2003", 1500, npc, player);
                 break;
             }
             case "INJURED_DRAGON_CAMERA_1_2003": {
-                player.sendPacket(new SpecialCamera(npc, 300, 180, 5, 1500, 15000, 3000, 0, 6, 1, 1, 0));
+                player.tell(CameraMoved.of(npc, 300, 180, 5, 1500, 3000)
+                        .turning(0, 6)
+                        .inWidescreen()
+                        .angled(1, 0));
                 endCinematic(npc);
                 startQuestTimer("INJURED_DRAGON_CAMERA_9999", 3000, npc, null);
                 break;
@@ -366,18 +394,27 @@ public class PailakaInjuredDragon extends InstanceScript {
                 final InstanceWorld world = InstanceManager.getInstance().getWorld(npc.getInstanceId());
                 if (world != null) {
                     final Player plr = world.getAllowed().getFirst();
-                    plr.sendPacket(new SpecialCamera(npc, 450, 200, 3, 0, 15000, 10000, -15, 20, 1, 1, 1));
+                    plr.tell(CameraMoved.of(npc, 450, 200, 3, 0, 10000)
+                            .turning(-15, 20)
+                            .inWidescreen()
+                            .angled(1, 1));
                     startQuestTimer("INJURED_DRAGON_CAMERA_2_1001", 100, npc, plr);
                 }
                 break;
             }
             case "INJURED_DRAGON_CAMERA_2_1001": {
-                player.sendPacket(new SpecialCamera(npc, 350, 200, 5, 5600, 15000, 10000, -15, 10, 1, 1, 0));
+                player.tell(CameraMoved.of(npc, 350, 200, 5, 5600, 10000)
+                        .turning(-15, 10)
+                        .inWidescreen()
+                        .angled(1, 0));
                 startQuestTimer("INJURED_DRAGON_CAMERA_2_1002", 5600, npc, player);
                 break;
             }
             case "INJURED_DRAGON_CAMERA_2_1002": {
-                player.sendPacket(new SpecialCamera(npc, 360, 200, 5, 1000, 15000, 2000, -15, 10, 1, 1, 0));
+                player.tell(CameraMoved.of(npc, 360, 200, 5, 1000, 2000)
+                        .turning(-15, 10)
+                        .inWidescreen()
+                        .angled(1, 0));
                 startQuestTimer("INJURED_DRAGON_CAMERA_9999", 10000, npc, null);
                 break;
             }

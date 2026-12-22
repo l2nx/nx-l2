@@ -31,9 +31,9 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.GrandBoss;
 import app.l2nx.highfive.managers.GrandBossManager;
 import app.l2nx.highfive.mechanics.script.Script;
+import app.l2nx.highfive.message.view.CameraMoved;
 import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.message.view.MusicPlayed;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SpecialCamera;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.util.StatSet;
 
@@ -182,7 +182,7 @@ public class DrChaos extends Script {
             }
             case "1": {
                 Replication.emit(npc, GestureShown.of(npc, 2));
-                npc.broadcastPacket(new SpecialCamera(npc, 1, -200, 15, 5500, 1000, 13500, 0, 0, 0, 0, 0));
+                Replication.emit(npc, CameraMoved.of(npc, 1, -200, 15, 5500, 13500));
                 break;
             }
             case "2": {
@@ -194,7 +194,7 @@ public class DrChaos extends Script {
                 break;
             }
             case "4": {
-                npc.broadcastPacket(new SpecialCamera(npc, 1, -150, 10, 3500, 1000, 5000, 0, 0, 0, 0, 0));
+                Replication.emit(npc, CameraMoved.of(npc, 1, -150, 10, 3500, 5000));
                 npc.getAI().setIntentionMoveTo(CHAOS_MOVE_LOCATION);
                 break;
             }
@@ -203,7 +203,7 @@ public class DrChaos extends Script {
                         (GrandBoss) addSpawn(CHAOS_GOLEM_NPC_ID, CHAOS_GOLEM_SPAWN_LOCATION, false, 0, false);
                 GrandBossManager.getInstance().addBoss(golem);
                 startQuestTimer("DISTANCE_CHECK", DISTANCE_CHECK_DELAY_MS, golem, null, true);
-                golem.broadcastPacket(new SpecialCamera(npc, 30, 200, 20, 6000, 700, 8000, 0, 0, 0, 0, 0));
+                Replication.emit(golem, CameraMoved.of(npc, 30, 200, 20, 6000, 8000));
                 Replication.emit(golem, GestureShown.of(npc, 1));
                 Replication.emit(golem, new MusicPlayed("Rm03_A"));
 

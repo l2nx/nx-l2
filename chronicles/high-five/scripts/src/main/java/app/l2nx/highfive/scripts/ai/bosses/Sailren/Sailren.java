@@ -36,7 +36,7 @@ import app.l2nx.highfive.managers.GlobalVariablesManager;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SpecialCamera;
+import app.l2nx.highfive.message.view.CameraMoved;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -211,42 +211,54 @@ public class Sailren extends Script {
             }
             case EVENT_CAMERA_STEP_ONE: {
                 if (npc != null) {
-                    zone().broadcastPacket(new SpecialCamera(npc, 100, 180, 30, 3000, 1500, 20000, 0, 50, 1, 0, 0));
+                    zone().tell(CameraMoved.of(npc, 100, 180, 30, 3000, 20000)
+                            .turning(0, 50)
+                            .inWidescreen());
                     startQuestTimer(EVENT_CAMERA_STEP_TWO, CAMERA_STEP_INTERVAL_MILLIS, npc, null);
                 }
                 break;
             }
             case EVENT_CAMERA_STEP_TWO: {
                 if (npc != null) {
-                    zone().broadcastPacket(new SpecialCamera(npc, 150, 270, 25, 3000, 1500, 20000, 0, 30, 1, 0, 0));
+                    zone().tell(CameraMoved.of(npc, 150, 270, 25, 3000, 20000)
+                            .turning(0, 30)
+                            .inWidescreen());
                     startQuestTimer(EVENT_CAMERA_STEP_THREE, CAMERA_STEP_INTERVAL_MILLIS, npc, null);
                 }
                 break;
             }
             case EVENT_CAMERA_STEP_THREE: {
                 if (npc != null) {
-                    zone().broadcastPacket(new SpecialCamera(npc, 160, 360, 20, 3000, 1500, 20000, 10, 15, 1, 0, 0));
+                    zone().tell(CameraMoved.of(npc, 160, 360, 20, 3000, 20000)
+                            .turning(10, 15)
+                            .inWidescreen());
                     startQuestTimer(EVENT_CAMERA_STEP_FOUR, CAMERA_STEP_INTERVAL_MILLIS, npc, null);
                 }
                 break;
             }
             case EVENT_CAMERA_STEP_FOUR: {
                 if (npc != null) {
-                    zone().broadcastPacket(new SpecialCamera(npc, 160, 450, 10, 3000, 1500, 20000, 0, 10, 1, 0, 0));
+                    zone().tell(CameraMoved.of(npc, 160, 450, 10, 3000, 20000)
+                            .turning(0, 10)
+                            .inWidescreen());
                     startQuestTimer(EVENT_CAMERA_STEP_FIVE, CAMERA_STEP_INTERVAL_MILLIS, npc, null);
                 }
                 break;
             }
             case EVENT_CAMERA_STEP_FIVE: {
                 if (npc != null) {
-                    zone().broadcastPacket(new SpecialCamera(npc, 160, 560, 0, 3000, 1500, 20000, 0, 10, 1, 0, 0));
+                    zone().tell(CameraMoved.of(npc, 160, 560, 0, 3000, 20000)
+                            .turning(0, 10)
+                            .inWidescreen());
                     startQuestTimer(EVENT_CAMERA_STEP_SIX, CAMERA_STEP_FIVE_TO_SIX_DELAY_MILLIS, npc, null);
                 }
                 break;
             }
             case EVENT_CAMERA_STEP_SIX: {
                 if (npc != null) {
-                    zone().broadcastPacket(new SpecialCamera(npc, 70, 560, 0, 500, 1500, 7000, -15, 20, 1, 0, 0));
+                    zone().tell(CameraMoved.of(npc, 70, 560, 0, 500, 7000)
+                            .turning(-15, 20)
+                            .inWidescreen());
                 }
                 break;
             }
@@ -360,7 +372,9 @@ public class Sailren extends Script {
         sailren.setImmobilized(true);
 
         // Initial camera shot.
-        zone().broadcastPacket(new SpecialCamera(movieNpc, 60, 110, 30, 4000, 1500, 20000, 0, 65, 1, 0, 0));
+        zone().tell(CameraMoved.of(movieNpc, 60, 110, 30, 4000, 20000)
+                .turning(0, 65)
+                .inWidescreen());
 
         // Start cinematic sequence.
         startQuestTimer(EVENT_ATTACK, SAILREN_INTRO_INVUL_DELAY_MILLIS, sailren, null);

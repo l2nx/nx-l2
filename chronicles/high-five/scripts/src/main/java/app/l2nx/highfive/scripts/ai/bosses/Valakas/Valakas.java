@@ -41,10 +41,10 @@ import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.skill.BuffInfo;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
+import app.l2nx.highfive.message.view.CameraMoved;
 import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.message.view.MusicPlayed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowScreenMessage;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SpecialCamera;
 import app.l2nx.highfive.util.LocationUtil;
 import app.l2nx.highfive.util.StatSet;
 import java.util.ArrayList;
@@ -418,7 +418,7 @@ public class Valakas extends Script {
 
         if (lairZone() != null) {
             lairZone().tell(new MusicPlayed("B03_D"));
-            lairZone().broadcastPacket(new SpecialCamera(npc, 1200, 20, -10, 0, 10000, 13000, 0, 0, 0, 0, 0));
+            lairZone().tell(CameraMoved.of(npc, 1200, 20, -10, 0, 13000));
         }
 
         startQuestTimer(EVT_DIE_STEP_1, DIE_STEP_1_DELAY, npc, null);
@@ -563,39 +563,47 @@ public class Valakas extends Script {
     }
 
     private void handleSpawnStep1(Npc npc) {
-        broadcastCamera(npc, 1800, 180, -1, 1500, 15000, 10000, 0, 0, 1, 0, 0);
+        broadcastCamera(CameraMoved.of(npc, 1800, 180, -1, 1500, 10000).inWidescreen());
     }
 
     private void handleSpawnStep2(Npc npc) {
-        broadcastCamera(npc, 1300, 180, -5, 3000, 15000, 10000, 0, -5, 1, 0, 0);
+        broadcastCamera(
+                CameraMoved.of(npc, 1300, 180, -5, 3000, 10000).turning(0, -5).inWidescreen());
     }
 
     private void handleSpawnStep3(Npc npc) {
-        broadcastCamera(npc, 500, 180, -8, 600, 15000, 10000, 0, 60, 1, 0, 0);
+        broadcastCamera(
+                CameraMoved.of(npc, 500, 180, -8, 600, 10000).turning(0, 60).inWidescreen());
     }
 
     private void handleSpawnStep4(Npc npc) {
-        broadcastCamera(npc, 800, 180, -8, 2700, 15000, 10000, 0, 30, 1, 0, 0);
+        broadcastCamera(
+                CameraMoved.of(npc, 800, 180, -8, 2700, 10000).turning(0, 30).inWidescreen());
     }
 
     private void handleSpawnStep5(Npc npc) {
-        broadcastCamera(npc, 200, 250, 70, 0, 15000, 10000, 30, 80, 1, 0, 0);
+        broadcastCamera(
+                CameraMoved.of(npc, 200, 250, 70, 0, 10000).turning(30, 80).inWidescreen());
     }
 
     private void handleSpawnStep6(Npc npc) {
-        broadcastCamera(npc, 1100, 250, 70, 2500, 15000, 10000, 30, 80, 1, 0, 0);
+        broadcastCamera(
+                CameraMoved.of(npc, 1100, 250, 70, 2500, 10000).turning(30, 80).inWidescreen());
     }
 
     private void handleSpawnStep7(Npc npc) {
-        broadcastCamera(npc, 700, 150, 30, 0, 15000, 10000, -10, 60, 1, 0, 0);
+        broadcastCamera(
+                CameraMoved.of(npc, 700, 150, 30, 0, 10000).turning(-10, 60).inWidescreen());
     }
 
     private void handleSpawnStep8(Npc npc) {
-        broadcastCamera(npc, 1200, 150, 20, 2900, 15000, 10000, -10, 30, 1, 0, 0);
+        broadcastCamera(
+                CameraMoved.of(npc, 1200, 150, 20, 2900, 10000).turning(-10, 30).inWidescreen());
     }
 
     private void handleSpawnStep9(Npc npc) {
-        broadcastCamera(npc, 750, 170, -10, 3400, 15000, 4000, 10, -15, 1, 0, 0);
+        broadcastCamera(
+                CameraMoved.of(npc, 750, 170, -10, 3400, 4000).turning(10, -15).inWidescreen());
     }
 
     private void handleSpawnStep10(Npc npc) {
@@ -620,35 +628,57 @@ public class Valakas extends Script {
     }
 
     private void handleDieStep1(Npc npc) {
-        broadcastCamera(npc, 2000, 130, -1, 0, 15000, 10000, 0, 0, 1, 1, 0);
+        broadcastCamera(
+                CameraMoved.of(npc, 2000, 130, -1, 0, 10000).inWidescreen().angled(1, 0));
     }
 
     private void handleDieStep2(Npc npc) {
-        broadcastCamera(npc, 1100, 210, -5, 3000, 15000, 10000, -13, 0, 1, 1, 0);
+        broadcastCamera(CameraMoved.of(npc, 1100, 210, -5, 3000, 10000)
+                .turning(-13, 0)
+                .inWidescreen()
+                .angled(1, 0));
     }
 
     private void handleDieStep3(Npc npc) {
-        broadcastCamera(npc, 1300, 200, -8, 3000, 15000, 10000, 0, 15, 1, 1, 0);
+        broadcastCamera(CameraMoved.of(npc, 1300, 200, -8, 3000, 10000)
+                .turning(0, 15)
+                .inWidescreen()
+                .angled(1, 0));
     }
 
     private void handleDieStep4(Npc npc) {
-        broadcastCamera(npc, 1000, 190, 0, 500, 15000, 10000, 0, 10, 1, 1, 0);
+        broadcastCamera(CameraMoved.of(npc, 1000, 190, 0, 500, 10000)
+                .turning(0, 10)
+                .inWidescreen()
+                .angled(1, 0));
     }
 
     private void handleDieStep5(Npc npc) {
-        broadcastCamera(npc, 1700, 120, 0, 2500, 15000, 10000, 12, 40, 1, 1, 0);
+        broadcastCamera(CameraMoved.of(npc, 1700, 120, 0, 2500, 10000)
+                .turning(12, 40)
+                .inWidescreen()
+                .angled(1, 0));
     }
 
     private void handleDieStep6(Npc npc) {
-        broadcastCamera(npc, 1700, 20, 0, 700, 15000, 10000, 10, 10, 1, 1, 0);
+        broadcastCamera(CameraMoved.of(npc, 1700, 20, 0, 700, 10000)
+                .turning(10, 10)
+                .inWidescreen()
+                .angled(1, 0));
     }
 
     private void handleDieStep7(Npc npc) {
-        broadcastCamera(npc, 1700, 10, 0, 1000, 15000, 10000, 20, 70, 1, 1, 0);
+        broadcastCamera(CameraMoved.of(npc, 1700, 10, 0, 1000, 10000)
+                .turning(20, 70)
+                .inWidescreen()
+                .angled(1, 0));
     }
 
     private void handleDieStep8(Npc npc) {
-        broadcastCamera(npc, 1700, 10, 0, 300, 15000, 250, 20, -20, 1, 1, 0);
+        broadcastCamera(CameraMoved.of(npc, 1700, 10, 0, 300, 250)
+                .turning(20, -20)
+                .inWidescreen()
+                .angled(1, 0));
 
         for (Location location : TELEPORT_CUBE_LOCATIONS) {
             addSpawn(TELEPORT_CUBE, location, false, TELEPORT_CUBE_LIFETIME);
@@ -657,26 +687,10 @@ public class Valakas extends Script {
         startQuestTimer(EVT_REMOVE_PLAYERS, TELEPORT_CUBE_LIFETIME, null, null);
     }
 
-    private void broadcastCamera(
-            Npc npc,
-            int distance,
-            int yaw,
-            int pitch,
-            int time,
-            int duration,
-            int unk,
-            int relYaw,
-            int relPitch,
-            int isWide,
-            int unk2,
-            int unk3) {
-        if (lairZone() == null) {
-            return;
+    private void broadcastCamera(CameraMoved shot) {
+        if (lairZone() != null) {
+            lairZone().tell(shot);
         }
-
-        lairZone()
-                .broadcastPacket(new SpecialCamera(
-                        npc, distance, yaw, pitch, time, duration, unk, relYaw, relPitch, isWide, unk2, unk3));
     }
 
     /**

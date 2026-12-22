@@ -129,7 +129,6 @@ import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.message.Radar;
 import app.l2nx.highfive.message.view.SoundPlayed;
 import app.l2nx.highfive.network.enums.Movie;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SpecialCamera;
 import app.l2nx.highfive.quest.QuestLog;
 import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.script.OldScriptEvents;
@@ -3784,102 +3783,6 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
      */
     protected void addSkillCastDesire(Npc npc, Creature target, SkillHolder skill, int desire) {
         NPC_AI.cast(npc, target, skill, desire);
-    }
-
-    /**
-     * Sends the special camera packet to the player.
-     * @param player the player
-     * @param creature the watched creature
-     * @param force
-     * @param angle1
-     * @param angle2
-     * @param time
-     * @param range
-     * @param duration
-     * @param relYaw
-     * @param relPitch
-     * @param isWide
-     * @param relAngle
-     */
-    public static void specialCamera(
-            Player player,
-            Creature creature,
-            int force,
-            int angle1,
-            int angle2,
-            int time,
-            int range,
-            int duration,
-            int relYaw,
-            int relPitch,
-            int isWide,
-            int relAngle) {
-        player.sendPacket(new SpecialCamera(
-                creature, force, angle1, angle2, time, range, duration, relYaw, relPitch, isWide, relAngle));
-    }
-
-    /**
-     * Sends the special camera packet to the player.
-     * @param player
-     * @param creature
-     * @param force
-     * @param angle1
-     * @param angle2
-     * @param time
-     * @param duration
-     * @param relYaw
-     * @param relPitch
-     * @param isWide
-     * @param relAngle
-     */
-    public static void specialCameraEx(
-            Player player,
-            Creature creature,
-            int force,
-            int angle1,
-            int angle2,
-            int time,
-            int duration,
-            int relYaw,
-            int relPitch,
-            int isWide,
-            int relAngle) {
-        player.sendPacket(new SpecialCamera(
-                creature, player, force, angle1, angle2, time, duration, relYaw, relPitch, isWide, relAngle));
-    }
-
-    /**
-     * Sends the special camera packet to the player.
-     * @param player
-     * @param creature
-     * @param force
-     * @param angle1
-     * @param angle2
-     * @param time
-     * @param range
-     * @param duration
-     * @param relYaw
-     * @param relPitch
-     * @param isWide
-     * @param relAngle
-     * @param unk
-     */
-    public static void specialCamera3(
-            Player player,
-            Creature creature,
-            int force,
-            int angle1,
-            int angle2,
-            int time,
-            int range,
-            int duration,
-            int relYaw,
-            int relPitch,
-            int isWide,
-            int relAngle,
-            int unk) {
-        player.sendPacket(new SpecialCamera(
-                creature, force, angle1, angle2, time, range, duration, relYaw, relPitch, isWide, relAngle, unk));
     }
 
     /**

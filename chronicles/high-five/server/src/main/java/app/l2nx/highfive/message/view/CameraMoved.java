@@ -5,6 +5,8 @@
 package app.l2nx.highfive.message.view;
 
 import app.l2nx.engine.core.session.outbound.ViewEvent;
+import app.l2nx.highfive.entity.WorldObject;
+import app.l2nx.highfive.replication.CrowdEvent;
 import java.time.Duration;
 import lombok.Builder;
 
@@ -14,7 +16,51 @@ import lombok.Builder;
  * @param yaw around the object, in degrees from where it looks
  * @param pitch above the horizon, in degrees
  * @param travel how long the camera takes to get there from where it was
+ * @param turn how far it turns aside from the object, in degrees
+ * @param rise the same upwards
+ * @param wide the picture is as low as in a film
+ * @param relativeAngle 0 or 1, what the client does with it is not known; nor is it of the last one
  */
 @Builder(toBuilder = true)
-public record CameraMoved(int target, int distance, int yaw, int pitch, Duration travel, Duration stay)
-        implements ViewEvent {}
+public record CameraMoved(
+        int target,
+        int distance,
+        int yaw,
+        int pitch,
+        Duration travel,
+        Duration stay,
+        int turn,
+        int rise,
+        boolean wide,
+        int relativeAngle,
+        int unknown)
+        implements ViewEvent, CrowdEvent {
+    public static CameraMoved of(
+            WorldObject target, int distance, int yaw, int pitch, int travelMillis, int stayMillis) {
+        return builder()
+                .target(target.getObjectId())
+                .distance(distance)
+                .yaw(yaw)
+                .pitch(pitch)
+                .travel(Duration.ofMillis(travelMillis))
+                .stay(Duration.ofMillis(stayMillis))
+                .build();
+    }
+
+    public CameraMoved turning(int turn, int rise) {
+        return toBuilder().turn(turn).rise(rise).build();
+    }
+
+    public CameraMoved inWidescreen() {
+        return toBuilder().wide(true).build();
+    }
+
+    public CameraMoved angled(int relativeAngle, int unknown) {
+        return toBuilder().relativeAngle(relativeAngle).unknown(unknown).build();
+    }
+
+    @Override
+    public Kind crowdKind() {
+        return Kind.OTHER;
+    }
+}
