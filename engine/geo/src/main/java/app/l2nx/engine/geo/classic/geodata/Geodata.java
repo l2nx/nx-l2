@@ -28,6 +28,7 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.function.Supplier;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -50,18 +51,58 @@ public final class Geodata {
         this.directory = directory;
     }
 
-    /** Loads every tile file of the directory; one that cannot be read is logged and stays without geodata. */
+    /**
+     * Loads every tile file of the directory; one that cannot be read is logged and stays without geodata.
+     *
+     * @throws IllegalStateException when the direct memory of the JVM is too small for them
+     */
     public static Geodata load(Path directory) {
         final Geodata geodata = new Geodata(directory);
+        try {
+            geodata.loadTiles();
+        } catch (OutOfMemoryError e) {
+            throw new IllegalStateException(
+                    "The geodata in " + directory + " does not fit in direct memory: " + geodata.loadedTiles
+                            + " tiles take " + megabytes(geodata.memoryUsed()) + " MB, all of them up to "
+                            + megabytes(geodata.memoryNeeded()) + " MB. Raise -XX:MaxDirectMemorySize",
+                    e);
+        }
+        log.info("Loaded {} geodata tiles, {} MB.", geodata.loadedTiles, megabytes(geodata.memoryUsed()));
+        return geodata;
+    }
+
+    private void loadTiles() {
         for (int tileX = 0; tileX < GRID_SIDE; tileX++) {
             for (int tileY = 0; tileY < GRID_SIDE; tileY++) {
-                if (Files.exists(geodata.file(tileX, tileY))) {
-                    geodata.loadTile(tileX, tileY);
+                if (Files.exists(file(tileX, tileY))) {
+                    loadTile(tileX, tileY);
                 }
             }
         }
-        log.info("Loaded {} geodata tiles.", geodata.loadedTiles);
-        return geodata;
+    }
+
+    /** An upper bound: a value takes as much as in the file, the numbers of a block up to a third more. */
+    private long memoryNeeded() {
+        long files = 0;
+        for (int tileX = 0; tileX < GRID_SIDE; tileX++) {
+            for (int tileY = 0; tileY < GRID_SIDE; tileY++) {
+                files += file(tileX, tileY).toFile().length();
+            }
+        }
+        return files + (files * 2 / 5);
+    }
+
+    private static long megabytes(long bytes) {
+        return bytes >> 20;
+    }
+
+    /** Direct memory in bytes. Any thread may ask: a tile that is being replaced counts as the old or the new one. */
+    public long memoryUsed() {
+        long used = 0;
+        for (Tile tile : tiles) {
+            used += tile == null ? 0 : tile.memoryUsed();
+        }
+        return used;
     }
 
     public static String fileName(int tileX, int tileY) {
@@ -99,7 +140,7 @@ public final class Geodata {
      * @return false when there is no readable file; the loaded cells stay then
      */
     public boolean reloadTile(int tileX, int tileY) {
-        return isInGrid(tileX) && isInGrid(tileY) && loadTile(tileX, tileY);
+        return isInGrid(tileX) && isInGrid(tileY) && edit(() -> loadTile(tileX, tileY));
     }
 
     /** Writes a loaded tile, edits included. */
@@ -121,7 +162,7 @@ public final class Geodata {
     public void open(int geoX, int geoY, int z, int directions) {
         final Tile tile = tileAt(geoX, geoY);
         if (tile != null) {
-            tile.setOpenDirections(geoX, geoY, z, tile.openDirections(geoX, geoY, z) | directions);
+            edit(() -> tile.setOpenDirections(geoX, geoY, z, tile.openDirections(geoX, geoY, z) | directions));
         }
     }
 
@@ -129,7 +170,16 @@ public final class Geodata {
     public void close(int geoX, int geoY, int z, int directions) {
         final Tile tile = tileAt(geoX, geoY);
         if (tile != null) {
-            tile.setOpenDirections(geoX, geoY, z, tile.openDirections(geoX, geoY, z) & ~directions);
+            edit(() -> tile.setOpenDirections(geoX, geoY, z, tile.openDirections(geoX, geoY, z) & ~directions));
+        }
+    }
+
+    /** A lack of direct memory fails the edit and leaves the cells as they were; as an error it would end the server. */
+    private static <T> T edit(Supplier<T> change) {
+        try {
+            return change.get();
+        } catch (OutOfMemoryError e) {
+            throw new IllegalStateException("No direct memory for the new cells. Raise -XX:MaxDirectMemorySize", e);
         }
     }
 

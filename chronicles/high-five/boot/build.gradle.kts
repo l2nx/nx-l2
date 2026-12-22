@@ -17,8 +17,9 @@ application {
     mainClass = "app.l2nx.highfive.boot.HighFiveApplication"
     applicationDefaultJvmArgs = applicationDefaultJvmArgs + listOf(
         "-XX:+UseZGC",
-        "-Xms2g",
-        "-Xmx4g",
+        "-Xms1g",
+        "-Xmx3g",
+        // Twice: the JDK counts the geodata tiles against it, Netty its buffers with a counter of its own.
         "-XX:MaxDirectMemorySize=1g",
     )
 }

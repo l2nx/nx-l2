@@ -16,8 +16,8 @@ How to configure it
 a - Prerequisites
 ----------------------------------------------
 
-* A 64bits Windows/Java JDK is a must-have to run server with geodata. Linux servers don't have the issue.
-* The server can start (hardly) with -Xmx3000m. -Xmx4g is recommended.
+* The geodata lies in direct memory, not in the heap: a full set of files takes about 760 MB of the 1 GB that the start
+  script allows (-XX:MaxDirectMemorySize). If your files need more, the server does not start and says how much.
 
 ----------------------------------------------
 b - Make it work

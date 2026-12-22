@@ -261,9 +261,12 @@ Left out on purpose: `heapdump` (gigabytes of memory with credentials in it; `jc
     release stops every thread for a handshake and, for unpooled buffers, waits for the collector. `ALL-UNNAMED`, since
     the servers run from the class path. Rejected: allowing `Unsafe` again, a deprecated path the JDK is removing.
   - `-XX:MaxDirectMemorySize`, 1 GB for the game server and 128 MB for the login server: without it the limit equals
-    the heap, and heap plus direct memory exceed the container, whose kill leaves neither a log nor a dump. Netty reads
-    the same value as the limit of its own counter, separate from the JDK's; only Netty uses direct memory in
-    quantity. The login server's `max-frame` is 2 KB for this limit: 10,000 connections (`max-connections`), each with an
+    the heap, and heap plus direct memory exceed the container, whose kill leaves neither a log nor a dump. **It limits
+    two counters, each to its full value:** Netty takes it as the limit of a counter of its own and appears in no
+    counter of the JDK, and the JDK counts the memory segments of the geodata tiles
+    ([spec 001 §7](001-project-design.md#7-spatial-engine)). So the network buffers cannot take the room of the tiles,
+    and a container needs twice the value. The JDK counts segments of `Arena.ofAuto` only, those of the other arenas
+    have no limit. The login server's `max-frame` is 2 KB for this limit: 10,000 connections (`max-connections`), each with an
     unfinished frame, hold 20 MB instead of the 160 MB of the shared 16 KB, and the rest is for its small answers.
   - `-XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=log/heap.hprof`: the exit on `OutOfMemoryError` would otherwise destroy the
     only evidence. `log` is the directory both images let the server user write to. The JVM never overwrites a dump, so

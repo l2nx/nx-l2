@@ -42,6 +42,30 @@ class GeodataTest {
         }
 
         @Test
+        void close_shouldTakeNoMemory_whenTheCellIsClosedAlready() throws IOException {
+            new TestTile().cell(3, 5, new Layer(0, Direction.EAST)).write(directory);
+            final Geodata geodata = Geodata.load(directory);
+            final long expected = geodata.memoryUsed();
+
+            geodata.close(GEO_X, GEO_Y, 0, Direction.WEST);
+
+            assertThat(geodata.memoryUsed()).isEqualTo(expected);
+        }
+
+        @Test
+        void close_shouldLeaveTheOtherBlocksOpen_thatHadTheSameCells() throws IOException {
+            new TestTile()
+                    .cells(0, 0, 15, 7, new Layer(0, Direction.ALL), new Layer(200, Direction.ALL))
+                    .write(directory);
+            final Geodata geodata = Geodata.load(directory);
+
+            geodata.close(GEO_X, GEO_Y, 200, Direction.NORTH);
+
+            assertThat(geodata.openDirections(GEO_X, GEO_Y, 200)).isEqualTo(Direction.ALL & ~Direction.NORTH);
+            assertThat(geodata.openDirections(GEO_X + 8, GEO_Y, 200)).isEqualTo(Direction.ALL);
+        }
+
+        @Test
         void close_shouldSplitAFlatBlock_leavingItsOtherCellsOpen() throws IOException {
             new TestTile().write(directory);
             final Geodata geodata = Geodata.load(directory);
@@ -50,6 +74,19 @@ class GeodataTest {
 
             assertThat(geodata.openDirections(GEO_X, GEO_Y, 0)).isEqualTo(Direction.ALL & ~Direction.WEST);
             assertThat(geodata.openDirections(GEO_X + 1, GEO_Y, 0)).isEqualTo(Direction.ALL);
+        }
+    }
+
+    @Nested
+    class MemoryUsed {
+        @Test
+        void memoryUsed_shouldCountEqualBlocksOnce() throws IOException {
+            final Layer[] floors = {new Layer(0, Direction.ALL), new Layer(200, Direction.EAST)};
+            new TestTile().cells(0, 0, 7, 7, floors).write(directory);
+            final long one = Geodata.load(directory).memoryUsed();
+            new TestTile().cells(0, 0, 63, 63, floors).write(directory);
+
+            assertThat(Geodata.load(directory).memoryUsed()).isEqualTo(one);
         }
     }
 

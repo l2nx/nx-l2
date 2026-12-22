@@ -144,7 +144,7 @@ services:
     stop_grace_period: 120s
     cpuset: ${L2NX_LOAD_GAME_CPUSET:-0-3}
     cpus: ${L2NX_LOAD_GAME_CPUS:-4}
-    # -Xmx4g and MaxDirectMemorySize=1g of the image, the rest for metaspace, code cache, stacks and the collector
+    # -Xmx3g and twice MaxDirectMemorySize=1g of the image, the rest for metaspace, code cache, stacks and the collector
     # (docs/public/en/operations.md, Memory).
     mem_limit: 6g
     memswap_limit: 6g

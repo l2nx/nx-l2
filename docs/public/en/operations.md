@@ -344,26 +344,30 @@ keep up and the queue is full, the server waits for it, so keep `./log` on a dis
 
 ## Memory
 
-The start scripts set the heap (`-Xmx`) and the limit of direct memory (`-XX:MaxDirectMemorySize`), which Netty uses for
-network buffers. The rest of the process has no fixed limit, so a container needs room above the two. The numbers
-below the first two rows are estimates to plan with, not measurements:
+The start scripts set the heap (`-Xmx`) and the limit of direct memory (`-XX:MaxDirectMemorySize`). Netty uses direct
+memory for network buffers, the game server also keeps the geodata there: a full set of 207 tiles takes about 750 MB. If
+it does not fit, the server does not start and says how much it needs. The limit counts twice on the game server, once
+for the geodata and once for the network buffers, so neither can take the room of the other; when you raise it, raise
+the container limit by twice as much. The rest of the process has no fixed limit, so a container needs room above all of
+them. The numbers below the first three rows are estimates to plan with, not measurements:
 
-| Part                            | Login server | Game server |
-| ------------------------------- | ------------ | ----------- |
-| heap, `-Xmx`                    | 256 MB       | 4096 MB     |
-| direct, `MaxDirectMemorySize`   | 128 MB       | 1024 MB     |
-| metaspace (classes)             | 100 MB       | 250 MB      |
-| code cache (at most 240 MB)     | 80 MB        | 240 MB      |
-| thread stacks (1 MB per thread) | 50 MB        | 100 MB      |
-| garbage collector               | 20 MB        | 130 MB      |
-| **sum**                         | **634 MB**   | **5840 MB** |
-| `mem_limit` in `compose.yaml`   | 768 MB       | 6144 MB     |
+| Part                                   | Login server | Game server |
+| -------------------------------------- | ------------ | ----------- |
+| heap, `-Xmx`                           | 256 MB       | 3072 MB     |
+| network buffers, `MaxDirectMemorySize` | 128 MB       | 1024 MB     |
+| geodata, `MaxDirectMemorySize`         | none         | 1024 MB     |
+| metaspace (classes)                    | 100 MB       | 250 MB      |
+| code cache (at most 240 MB)            | 80 MB        | 240 MB      |
+| thread stacks (1 MB per thread)        | 50 MB        | 100 MB      |
+| garbage collector                      | 20 MB        | 130 MB      |
+| **sum**                                | **634 MB**   | **5840 MB** |
+| `mem_limit` in `compose.yaml`          | 768 MB       | 6144 MB     |
 
 `compose.yaml` is the only Compose file that sets limits; its overrides `docker/compose.client.yaml` and
 `docker/compose.profiling.yaml` keep them. Raise the container limit together with the heap: `-Xmx512m` on the login
 server needs 1 GB. `LOGIN_SERVER_OPTS` and `GAME_SERVER_OPTS` are added after the built-in flags, so a flag there
-wins. The use is in `jvm_memory_used_bytes` (heap, metaspace and code cache) and `netty_allocator_memory_used_bytes`
-(network buffers).
+wins. The use is in `jvm_memory_used_bytes` (heap, metaspace and code cache), `netty_allocator_memory_used_bytes`
+(network buffers) and `l2nx_geodata_memory_used_bytes`.
 
 When the heap runs out, the JVM writes a heap dump to `log/heap.hprof` and exits with code 3. The dump is as
 large as the used heap, so leave that much free disk space; the server answers nobody while it is written. It holds
