@@ -25,12 +25,14 @@ import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.PriorityQueue;
 import java.util.Set;
 import java.util.StringJoiner;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.random.RandomGenerator;
 import java.util.random.RandomGeneratorFactory;
@@ -125,6 +127,9 @@ public class Loop {
     private long slowestNanos;
     private long itemStart;
     private boolean ownWork;
+    private int overdue;
+    // Null while nobody waits for it.
+    private CatchUp catchUp;
 
     public Loop(String name, GameClock clock, long seed, EngineProperties settings, MeterRegistry registry) {
         this.name = Objects.requireNonNull(name, "name");
@@ -169,6 +174,17 @@ public class Loop {
     public boolean offerStartup(Message work) {
         checkTimersAccepted();
         return inbox.offer(new StartupWork(Objects.requireNonNull(work, "work")));
+    }
+
+    /**
+     * Owner thread: tells once when the loop keeps up with its clock again, counted from the next pass. That takes a few
+     * passes in a row within the budget and without an overdue timer. A second call takes the place of the first one.
+     *
+     * @param outcome empty when it does; at the limit what the last pass still lagged by
+     */
+    public void whenCaughtUp(Duration limit, Consumer<Optional<String>> outcome) {
+        checkOwner();
+        catchUp = new CatchUp(limit.toNanos(), Objects.requireNonNull(outcome, "outcome"));
     }
 
     public boolean inLoop() {
@@ -342,7 +358,7 @@ public class Loop {
             return gate;
         }
         final long deadline =
-                Math.max(ownWork ? Long.MIN_VALUE : nextDeadlineAt(), lastPassStart + DEADLINE_PASS_SPACING_MILLIS);
+                Math.max(isBusy() ? Long.MIN_VALUE : nextDeadlineAt(), lastPassStart + DEADLINE_PASS_SPACING_MILLIS);
         return queued ? Math.min(deadline, gate) : deadline;
     }
 
@@ -439,6 +455,11 @@ public class Loop {
         return !inbox.isEmpty() || !ready.isEmpty() || !deferred.isEmpty();
     }
 
+    // Who waits for the loop to catch up needs passes, though nothing may be due.
+    private boolean isBusy() {
+        return ownWork || (catchUp != null);
+    }
+
     private long nextDeadlineAt() {
         final long at = Math.min(gameTimers.nextDeadline(), systems.nextDue());
         final long wallDeadline = wallTimers.nextDeadline();
@@ -499,6 +520,7 @@ public class Loop {
         passMessages = 0;
         passTimers = 0;
         passInput = 0;
+        overdue = 0;
         timerNanos = 0;
         ownWork = false;
         slowest = null;
@@ -514,7 +536,8 @@ public class Loop {
             // Both queues run whatever the budget: each fires at least one due timer, so neither starves the other.
             fireTimers(gameTimers, now, now);
             fireTimers(wallTimers, wallNow, wallNow);
-            metrics.overdue(gameTimers.takeOverdue() + wallTimers.takeOverdue());
+            overdue = gameTimers.takeOverdue() + wallTimers.takeOverdue();
+            metrics.overdue(overdue);
             mark = endPhase(PassPhase.DEADLINES, mark - inboxTimerNanos);
             systems.runDue(this, now, metrics, this::onFailure);
             mark = endPhase(PassPhase.SYSTEMS, mark);
@@ -526,7 +549,9 @@ public class Loop {
         runHooks(PassPhase.FLUSH, now);
         networkHandoff.wake();
         endPhase(PassPhase.FLUSH, mark);
-        completePass(metrics.monotonicTime() - start);
+        final long end = metrics.monotonicTime();
+        completePass(end - start);
+        followCatchUp(end, end - start);
     }
 
     private static Throwable runStage(Throwable failure, Runnable stage) {
@@ -816,6 +841,25 @@ public class Loop {
                     breakdown(phaseNanos),
                     LoopMetrics.millis(slowestNanos),
                     taskName(slowest));
+        }
+    }
+
+    private void followCatchUp(long now, long durationNanos) {
+        final CatchUp waiting = catchUp;
+        if (waiting == null) {
+            return;
+        }
+        final String lag = (durationNanos <= passBudgetNanos) && (overdue == 0)
+                ? null
+                : "pass %d took %s ms with %d overdue timers, slowest task %s ms: %s"
+                        .formatted(
+                                pass,
+                                LoopMetrics.millis(durationNanos),
+                                overdue,
+                                LoopMetrics.millis(slowestNanos),
+                                slowest == null ? "none" : taskName(slowest));
+        if (waiting.pass(now, lag) && (catchUp == waiting)) {
+            catchUp = null;
         }
     }
 
