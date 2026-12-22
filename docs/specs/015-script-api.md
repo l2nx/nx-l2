@@ -143,9 +143,10 @@ service of its module, so `script` knows none of them and a boss does not depend
   | rare | olympiad match (3), summon spawn (2), siege, profession, trap, summon talk, skill learned (1 or 2 each) |
 
 - **D13. The start fails on a broken script, with one list of all errors:** an NPC, item, zone or page that does not
-  exist, two handlers for the same link or for the same NPC and step, two scripts with one name. Of a conflict it names
-  both classes, so an operator who added a script sees which one it collides with. `ScriptRegistration` can list its
-  links, which makes the page test of 014 D5 exact in both directions.
+  exist, two handlers for the same link or for the same NPC and step, two scripts with one name, a registration that was
+  begun and never told what to do. Of a conflict it names both classes, so an operator who added a script sees which one
+  it collides with. `ScriptRegistration` can list its links, which makes the page test of 014 D5 exact in both
+  directions.
 - **D14. An exception in a handler ends that handler only.** It is logged with the script and the hook and counted in a
   meter with the script as its tag; the other handlers of the same event run. What the handler did before the exception
   stays done, since memory is not rolled back: checks stand before the first action, and payment and goods go through
@@ -522,7 +523,8 @@ become a table.
 ## 8. Delivery
 
 Old and new scripts run side by side: both register into the same lists, and a script name belongs to one of them. A
-file is converted once and completely.
+file is converted once and completely. Where the old code still asks for a `Quest` (progress, journal, quest abort,
+login), a converted quest is represented by an empty one of its number and name; it goes with the last old quest.
 
 1. **The API with the five scripts of §4,** the start checks, the ArchUnit rules (frozen), the recording run and the
    test support. The five prove the API; what they show to be clumsy is changed before anything else is converted.
