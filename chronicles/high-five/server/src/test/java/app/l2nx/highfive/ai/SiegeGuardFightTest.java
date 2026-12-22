@@ -53,7 +53,7 @@ class SiegeGuardFightTest {
                 both("out of its reach", s -> s.enemyAt(FightScene.REACH + 1), WALK),
                 both("a dead enemy", s -> s.enemyAt(50).deadEnemy(), "forget enemy, calm down, walk"),
                 both("up to 1,800 from its spawn", s -> s.enemyAt(1_800), WALK),
-                both("an enemy farther from its spawn", s -> s.enemyAt(1_801), "go idle"),
+                both("an enemy farther from its spawn", s -> s.enemyAt(1_801), "forget enemy, go idle"),
                 both(
                         "a skill of long range",
                         s -> s.enemyAt(600).knows(s.skill("bolt", 600)),
@@ -70,15 +70,42 @@ class SiegeGuardFightTest {
                         "no skill of short range in the others",
                         s -> s.enemyAt(50).knows(s.skill("smash", 60)).draws(6),
                         ATTACK),
+                both(
+                        "an enemy out of sight, as near as it is",
+                        s -> s.enemyAt(50).hidden(),
+                        "walk to enemy up to 0"),
+                both(
+                        "an enemy out of sight and far",
+                        s -> s.enemyAt(700).hidden().knows(s.skill("bolt", 900)),
+                        "walk to enemy up to 0"),
+                both(
+                        "an enemy out of sight and too far from its spawn",
+                        s -> s.enemyAt(1_801).hidden(),
+                        "forget enemy, go idle"),
+                both(
+                        "an enemy hidden below its tower",
+                        s -> s.enemyAt(50).below(170).hidden(),
+                        "forget enemy, go idle"),
+                both(
+                        "an enemy out of sight and another one that hits it",
+                        s -> s.enemyAt(700).hidden().otherAttackerAt(50),
+                        "attack other"),
+                both(
+                        "an enemy out of sight and one it has forgotten",
+                        s -> s.enemyAt(700).hidden().otherAttackerAt(50, 0),
+                        "walk to enemy up to 0"),
+                both(
+                        "an enemy hidden below its tower and another one that hits it",
+                        s -> s.enemyAt(50).below(170).hidden().otherAttackerAt(40),
+                        "attack other"),
 
                 // Where they differ.
-                differ(
-                        "an enemy out of sight within reach",
-                        s -> s.enemyAt(50).blind(),
-                        "forget enemy, go idle",
-                        ATTACK),
-                differ("an enemy out of sight and far", s -> s.enemyAt(700).blind(), "forget enemy, go idle", WALK),
                 differ("a healer within reach", s -> s.is(AIType.HEALER).enemyAt(50), NOTHING, ATTACK),
+                differ(
+                        "a healer whose enemy hides",
+                        s -> s.is(AIType.HEALER).enemyAt(700).hidden(),
+                        "forget enemy, go idle",
+                        "walk to enemy up to 0"),
                 differ("a healer out of reach", s -> s.is(AIType.HEALER).enemyAt(700), NOTHING, WALK));
     }
 

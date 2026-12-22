@@ -52,8 +52,8 @@ class MonsterFightTest {
                         "attack enemy"),
                 scene("nobody to hate", s -> s.nobody(), "calm down"),
                 scene("a dead enemy", s -> s.enemyAt(50).deadEnemy(), "forget enemy"),
-                scene("an enemy out of sight", s -> s.enemyAt(700).blind(), "walk to 700,0,0"),
-                scene("an enemy out of sight and far", s -> s.enemyAt(6_000).blind(), ""),
+                scene("an enemy out of sight", s -> s.enemyAt(700).hidden(), "walk to 700,0,0"),
+                scene("an enemy out of sight and far", s -> s.enemyAt(6_000).hidden(), ""),
                 scene(
                         "away from its spawn",
                         s -> s.enemyAt(50).spawnedAt(5_000),

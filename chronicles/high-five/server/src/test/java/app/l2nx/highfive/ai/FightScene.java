@@ -46,6 +46,7 @@ import java.util.Map;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.random.RandomGenerator;
+import java.util.stream.Stream;
 import org.mockito.MockedStatic;
 
 /**
@@ -98,8 +99,14 @@ final class FightScene {
         return this;
     }
 
-    FightScene blind() {
+    /** Nothing between the NPC and its enemy can be seen through. */
+    FightScene hidden() {
         seen = false;
+        return this;
+    }
+
+    FightScene below(int height) {
+        when(enemy.getZ()).thenReturn(-height);
         return this;
     }
 
@@ -188,6 +195,11 @@ final class FightScene {
     }
 
     FightScene otherAttackerAt(int x) {
+        return otherAttackerAt(x, 1);
+    }
+
+    /** @param hate 0 for one the NPC has forgotten, or who has left the world: both stay on its list */
+    FightScene otherAttackerAt(int x, long hate) {
         other = mock(Player.class);
         place(other, "other", x);
         traits.add(m -> {
@@ -195,6 +207,13 @@ final class FightScene {
             doAnswer(call -> call.<List<Creature>>getArgument(1).add(other))
                     .when(m)
                     .collectAttackers(any(), any());
+            when(m.getHating(enemy)).thenReturn(2L);
+            when(m.getHating(other)).thenReturn(hate);
+            when(m.getMostHatedAttacker(any()))
+                    .thenAnswer(call -> Stream.of(enemy, other)
+                            .filter(call.<Predicate<Creature>>getArgument(0))
+                            .findFirst()
+                            .orElse(null));
         });
         return this;
     }
@@ -278,7 +297,7 @@ final class FightScene {
         when(template.getAISkills(any()))
                 .thenAnswer(call -> skills.getOrDefault(call.<AISkillScope>getArgument(0), List.of()));
         when(geo.canSee(anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt()))
-                .thenReturn(seen);
+                .thenAnswer(call -> seen || (call.<Integer>getArgument(3) != enemy.getX()));
         when(geo.canMove(anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt()))
                 .thenReturn(true);
         when(spawn.getLocation()).thenReturn(new Location(home, 0, 0));
