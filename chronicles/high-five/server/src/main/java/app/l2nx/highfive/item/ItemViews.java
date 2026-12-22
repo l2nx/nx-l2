@@ -68,6 +68,10 @@ public final class ItemViews {
     }
 
     private static Elements elements(Item item) {
+        if (!item.hasElementals() && (item.getTemplate().getElementals() == null)) {
+            return null;
+        }
+
         final byte attackElement = item.getAttackElementType();
         final Elements elements = Elements.builder()
                 .attackElement(attackElement == NO_ATTACK_ELEMENT ? null : (int) attackElement)
