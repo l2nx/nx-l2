@@ -23,8 +23,10 @@
 package app.l2nx.highfive.config.custom;
 
 import app.l2nx.highfive.config.ConfigReader;
-import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -37,39 +39,31 @@ public class MultilingualSupportConfig {
     // File
     private static final String MULTILANGUAL_SUPPORT_CONFIG_FILE = "./config/Custom/MultilingualSupport.ini";
 
-    // Constants
     public static String MULTILANG_DEFAULT = "en";
-    public static boolean MULTILANG_ENABLE;
-    public static List<String> MULTILANG_ALLOWED = new ArrayList<>();
+    /** By the id of a client protocol, in the order a player sees them. */
+    public static Map<String, List<String>> MULTILANG_ALLOWED = Map.of();
+
     public static boolean MULTILANG_VOICED_ALLOW;
 
     public static void load() {
         final ConfigReader config = new ConfigReader(MULTILANGUAL_SUPPORT_CONFIG_FILE);
-        MULTILANG_DEFAULT = config.getString("MultiLangDefault", "en").toLowerCase();
-
-        MULTILANG_ENABLE = config.getBoolean("MultiLangEnable", false);
-        final String[] allowed =
-                config.getString("MultiLangAllowed", "ru;en;uk;es").split(";");
-        MULTILANG_ALLOWED = new ArrayList<>(allowed.length);
-        for (String lang : allowed) {
-            MULTILANG_ALLOWED.add(lang.toLowerCase());
-        }
-
-        if (!MULTILANG_ALLOWED.contains(MULTILANG_DEFAULT)) {
-            log.warn(
-                    "MultiLang[MultilingualSupportConfig.load()]: default language: {} is not in allowed list!",
-                    MULTILANG_DEFAULT);
-        }
-
+        MULTILANG_DEFAULT = config.getString("MultiLangDefault", "en").trim().toLowerCase(Locale.ROOT);
+        MULTILANG_ALLOWED = Map.of(
+                "p267", languages(config.getString("MultiLangAllowedP267", "en")),
+                "p557", languages(config.getString("MultiLangAllowedP557", "ru;en;uk;es")));
+        MULTILANG_ALLOWED.forEach((protocol, languages) -> {
+            if (!languages.contains(MULTILANG_DEFAULT)) {
+                log.warn(
+                        "Multilingual support: {} does not allow the default language {}", protocol, MULTILANG_DEFAULT);
+            }
+        });
         MULTILANG_VOICED_ALLOW = config.getBoolean("MultiLangVoiceCommand", true);
     }
 
-    /** @return the chosen language, the default when there is no choice or the server does not have it */
-    public static String languageOf(String chosen) {
-        return has(chosen) ? chosen : MULTILANG_DEFAULT;
-    }
-
-    public static boolean has(String language) {
-        return MULTILANG_ENABLE && (language != null) && MULTILANG_ALLOWED.contains(language);
+    private static List<String> languages(String list) {
+        return Arrays.stream(list.split(";"))
+                .map(language -> language.trim().toLowerCase(Locale.ROOT))
+                .filter(language -> !language.isEmpty())
+                .toList();
     }
 }
