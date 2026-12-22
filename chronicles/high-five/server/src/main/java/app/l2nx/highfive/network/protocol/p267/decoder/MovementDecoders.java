@@ -5,10 +5,12 @@
 package app.l2nx.highfive.network.protocol.p267.decoder;
 
 import app.l2nx.highfive.movement.MoveInput;
+import app.l2nx.highfive.movement.command.CompleteTeleport;
 import app.l2nx.highfive.movement.command.MoveBlocked;
 import app.l2nx.highfive.movement.command.MoveTo;
 import app.l2nx.highfive.movement.command.ReportPosition;
 import app.l2nx.highfive.network.GameConnection;
+import app.l2nx.protocol.game.p267.clientpackets.CAppearing;
 import app.l2nx.protocol.game.p267.clientpackets.CCanNotMoveAnymore;
 import app.l2nx.protocol.game.p267.clientpackets.CMoveToLocation;
 import app.l2nx.protocol.game.p267.clientpackets.CValidatePosition;
@@ -16,6 +18,11 @@ import io.netty.buffer.ByteBuf;
 
 public final class MovementDecoders {
     private MovementDecoders() {}
+
+    public static Object appearing(ByteBuf frame, GameConnection connection) {
+        CAppearing.decode(frame);
+        return new CompleteTeleport();
+    }
 
     /** The client sends 0 for the cursor keys; any mode but the mouse is read as the keys. */
     public static Object moveToLocation(ByteBuf frame, GameConnection connection) {

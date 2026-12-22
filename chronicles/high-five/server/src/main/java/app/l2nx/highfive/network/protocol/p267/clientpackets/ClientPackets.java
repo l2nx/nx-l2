@@ -70,7 +70,6 @@ public enum ClientPackets {
     REQUEST_SELL_ITEM(0x37, RequestSellItem::new),
     REQUEST_MAGIC_SKILL_LIST(0x38, null),
     REQUEST_MAGIC_SKILL_USE(0x39, RequestMagicSkillUse::new),
-    APPEARING(0x3A, Appearing::new),
     SEND_WARE_HOUSE_DEPOSIT_LIST(0x3B, SendWareHouseDepositList::new),
     SEND_WARE_HOUSE_WITH_DRAW_LIST(0x3C, SendWareHouseWithDrawList::new),
     REQUEST_SHORT_CUT_REG(0x3D, RequestShortcutReg::new),

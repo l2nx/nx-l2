@@ -8,10 +8,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import app.l2nx.highfive.movement.MoveInput;
+import app.l2nx.highfive.movement.command.CompleteTeleport;
 import app.l2nx.highfive.movement.command.MoveBlocked;
 import app.l2nx.highfive.movement.command.MoveTo;
 import app.l2nx.highfive.movement.command.ReportPosition;
 import app.l2nx.protocol.codec.PacketDecodeException;
+import app.l2nx.protocol.game.p267.clientpackets.CAppearing;
 import app.l2nx.protocol.game.p267.clientpackets.CCanNotMoveAnymore;
 import app.l2nx.protocol.game.p267.clientpackets.CMoveToLocation;
 import app.l2nx.protocol.game.p267.clientpackets.CValidatePosition;
@@ -101,6 +103,12 @@ class MovementDecodersTest {
             assertThat(actual)
                     .isEqualTo(MoveBlocked.builder().x(5).y(6).z(7).heading(8).build());
         }
+    }
+
+    @Test
+    void appearing_shouldEndATeleport() {
+        assertThat(decode(CAppearing.INSTANCE::encode, frame -> MovementDecoders.appearing(frame, null)))
+                .isEqualTo(new CompleteTeleport());
     }
 
     private static Object decode(Consumer<ByteBuf> encode, Function<ByteBuf, Object> decoder) {

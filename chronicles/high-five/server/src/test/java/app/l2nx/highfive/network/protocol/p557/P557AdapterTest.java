@@ -21,6 +21,7 @@ import app.l2nx.highfive.chat.command.StopSnooping;
 import app.l2nx.highfive.login.command.Authenticate;
 import app.l2nx.highfive.manor.command.ListManorCastles;
 import app.l2nx.highfive.movement.MoveInput;
+import app.l2nx.highfive.movement.command.CompleteTeleport;
 import app.l2nx.highfive.movement.command.MoveBlocked;
 import app.l2nx.highfive.movement.command.MoveTo;
 import app.l2nx.highfive.movement.command.ReportPosition;
@@ -32,6 +33,7 @@ import app.l2nx.highfive.shortcut.command.SaveKeyMapping;
 import app.l2nx.network.config.NetworkProperties;
 import app.l2nx.network.metrics.NetworkMetrics;
 import app.l2nx.protocol.codec.crypt.GameFrameCipher;
+import app.l2nx.protocol.game.p557.clientpackets.CAppearing;
 import app.l2nx.protocol.game.p557.clientpackets.CCharacterSelect;
 import app.l2nx.protocol.game.p557.clientpackets.CEnterWorld;
 import app.l2nx.protocol.game.p557.clientpackets.CExLoadUiSetting;
@@ -194,7 +196,8 @@ class P557AdapterTest {
                                 .build()::encode),
                 command(
                         MoveBlocked.builder().x(1).y(2).z(3).heading(4).build(),
-                        CCanNotMoveAnymore.builder().x(1).y(2).z(3).heading(4).build()::write));
+                        CCanNotMoveAnymore.builder().x(1).y(2).z(3).heading(4).build()::write),
+                command(new CompleteTeleport(), CAppearing.INSTANCE::encode));
     }
 
     private static List<Inet4Address> route() {

@@ -27,6 +27,7 @@ import app.l2nx.highfive.chat.command.StopSnooping;
 import app.l2nx.highfive.config.DevelopmentConfig;
 import app.l2nx.highfive.html.command.FollowLink;
 import app.l2nx.highfive.login.command.Authenticate;
+import app.l2nx.highfive.movement.command.CompleteTeleport;
 import app.l2nx.highfive.movement.command.MoveBlocked;
 import app.l2nx.highfive.movement.command.MoveTo;
 import app.l2nx.highfive.movement.command.ReportPosition;
@@ -158,6 +159,7 @@ public final class P267Inbound {
                 GameClientOpcode.VALIDATE_POSITION.opcode(), ReportPosition.class, MovementDecoders::validatePosition);
         table.command(
                 GameClientOpcode.CAN_NOT_MOVE_ANYMORE.opcode(), MoveBlocked.class, MovementDecoders::cannotMoveAnymore);
+        table.command(GameClientOpcode.APPEARING.opcode(), CompleteTeleport.class, MovementDecoders::appearing);
         table.command(GameClientOpcode.SAY2.opcode(), SendChat.class, ChatDecoders::say2);
         table.command(CSnoopQuit.OPCODE, StopSnooping.class, ChatDecoders::snoopQuit);
         table.command(REQUEST_LINK_HTML, FollowLink.class, HtmlDecoders::link);
