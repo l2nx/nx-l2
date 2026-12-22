@@ -23,7 +23,11 @@ public enum ServerText implements TextKey {
     CANNOT_DROP_WHILE_CASTING,
     CANNOT_USE_ITEMS_IN_JAIL,
     OVER_ENCHANTED_ITEMS,
-    RESPECT_THE_RULES;
+    RESPECT_THE_RULES,
+    PASSWORD_CHANGED,
+    PASSWORD_INVALID,
+    WRONG_CURRENT_PASSWORD,
+    PASSWORD_NOT_CHANGED;
 
     @Override
     public String bundle() {
