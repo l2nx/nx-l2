@@ -13,6 +13,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.Location;
@@ -45,6 +46,7 @@ class PlayerAITest {
 
     @BeforeEach
     void setUp() {
+        when(player.getPort()).thenReturn(ClientPort.DETACHED);
         follow = mockStatic(CreatureFollowTaskManager.class);
         follow.when(CreatureFollowTaskManager::getInstance).thenReturn(mock(CreatureFollowTaskManager.class));
         stance = mockStatic(AttackStanceTaskManager.class);

@@ -7,15 +7,27 @@ package app.l2nx.highfive.network.protocol.p557.decoder;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import app.l2nx.highfive.combat.RestartPoint;
+import app.l2nx.highfive.combat.command.AttackTarget;
 import app.l2nx.highfive.combat.command.ReturnToRestartPoint;
 import app.l2nx.protocol.game.p557.clientpackets.CRestartPoint;
+import app.l2nx.protocol.game.p557.wire.CAttack;
+import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
 class CombatDecodersTest {
+    @Test
+    void attack_shouldReadTheTarget() {
+        final ByteBuf frame = Unpooled.buffer();
+        new CAttack(7, 1, 2, 3, false).write(frame);
+
+        assertThat(CombatDecoders.attack(frame.skipBytes(1), null)).isEqualTo(new AttackTarget(7));
+    }
+
     @ParameterizedTest
     @MethodSource("points")
     void restartPoint_shouldReadThePoint(int type, RestartPoint point) {

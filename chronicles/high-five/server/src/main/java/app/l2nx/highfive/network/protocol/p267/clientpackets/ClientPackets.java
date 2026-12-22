@@ -33,7 +33,6 @@ import lombok.extern.slf4j.Slf4j;
  */
 @Slf4j
 public enum ClientPackets {
-    ATTACK(0x01, AttackRequest::new),
     REQUEST_START_PLEDGE_WAR(0x03, RequestStartPledgeWar::new),
     REQUEST_REPLY_START_PLEDGE(0x04, null),
     REQUEST_STOP_PLEDGE_WAR(0x05, RequestStopPledgeWar::new),
@@ -52,7 +51,6 @@ public enum ClientPackets {
     REQUEST_ALLY_INFO(0x2E, RequestAllyInfo::new),
     REQUEST_CRYSTALLIZE_ITEM(0x2F, RequestCrystallizeItem::new),
     REQUEST_PRIVATE_STORE_MANAGE_SELL(0x30, null),
-    ATTACK_REQUEST(0x32, AttackRequest::new),
     REQUEST_TELEPORT(0x33, null),
     SOCIAL_ACTION(0x34, null),
     CHANGE_MOVE_TYPE(0x35, null),
