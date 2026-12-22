@@ -49,6 +49,7 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.SocialAction;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.vitality.Nevit;
 import app.l2nx.highfive.vitality.Recommendations;
 import app.l2nx.highfive.vitality.Vitality;
 
@@ -122,7 +123,7 @@ public class PlayerStat extends PlayableStat {
         }
 
         if (PlayerConfig.NEVIT_ENABLED && (addToExp > 0) && !player.isInsideZone(ZoneId.PEACE)) {
-            player.getNevitSystem().startAdventTask();
+            Nevit.hunt(player);
         }
 
         addToExp *= bonusExp;
@@ -284,7 +285,7 @@ public class PlayerStat extends PlayableStat {
 
         if (PlayerConfig.NEVIT_ENABLED) {
             Recommendations.show(player);
-            player.getNevitSystem().addPoints(2000);
+            Nevit.addPoints(player, 2000);
         }
 
         return levelIncreased;

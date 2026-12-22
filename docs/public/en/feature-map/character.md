@@ -647,7 +647,7 @@ Nevit's Herald announcer. Sub-features: advent points · advent timer · hunting
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/holders/player/Nevit.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/ai/others/NevitsHerald/NevitsHerald.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/skill/effects/NevitsHourglass.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/vitality/Nevit.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/ai/others/NevitsHerald/NevitsHerald.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/skill/effects/NevitsHourglass.java`
 
 Packets
 

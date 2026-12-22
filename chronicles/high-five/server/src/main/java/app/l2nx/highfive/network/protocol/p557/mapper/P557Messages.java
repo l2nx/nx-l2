@@ -36,6 +36,11 @@ final class P557Messages {
             case PURCHASE_AGAIN_IN_MINUTES -> 2_035;
             case IN_ANOTHER_INSTANCE_ZONE -> 2_105;
             case INSTANCE_ZONE_RESTRICTED -> 2_720;
+            case NEVIT_BLESSING_STARTS_TO_SHOW -> 3_267;
+            case NEVIT_BLESSING_GROWS -> 3_268;
+            case NEVIT_BLESSING_IS_NEAR -> 3_269;
+            case NEVIT_BLESSED -> 3_266;
+            case NEVIT_BLESSING_ENDED -> 3_275;
         };
     }
 }
