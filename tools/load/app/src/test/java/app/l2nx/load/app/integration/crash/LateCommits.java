@@ -270,6 +270,14 @@ final class LateCommits {
         }
     }
 
+    static boolean isMailLate(Connection connection) throws SQLException {
+        try (Statement statement = connection.createStatement();
+                ResultSet row = statement.executeQuery("SELECT last_value FROM crash_test.late_mails")) {
+            row.next();
+            return row.getLong(1) == 1;
+        }
+    }
+
     static boolean isSaleLate(Connection connection) throws SQLException {
         try (Statement statement = connection.createStatement();
                 ResultSet row = statement.executeQuery("SELECT last_value FROM crash_test.late_sales")) {
