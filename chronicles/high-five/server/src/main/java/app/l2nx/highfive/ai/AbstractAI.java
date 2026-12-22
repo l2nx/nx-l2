@@ -25,6 +25,7 @@ package app.l2nx.highfive.ai;
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.clock.GameTime;
 import app.l2nx.highfive.combat.RestartPoints;
+import app.l2nx.highfive.combat.view.AttackStanceChanged;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.WorldRegion;
@@ -36,8 +37,6 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.movement.Routes;
 import app.l2nx.highfive.movement.view.MovementStarted;
 import app.l2nx.highfive.movement.view.MovementStopped;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.AutoAttackStart;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.AutoAttackStop;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
 import app.l2nx.highfive.taskmanagers.CreatureFollowTaskManager;
@@ -272,11 +271,11 @@ public abstract class AbstractAI {
             if (actor instanceof Player player) {
                 if (player.hasSummon()) {
                     final Summon summon = player.getSummon();
-                    summon.broadcastPacket(new AutoAttackStart(summon.getObjectId()));
+                    Replication.emit(summon, AttackStanceChanged.begun(summon));
                 }
             }
 
-            actor.broadcastPacket(new AutoAttackStart(actor.getObjectId()));
+            Replication.emit(actor, AttackStanceChanged.begun(actor));
             setAutoAttacking(true);
         }
 
@@ -297,7 +296,7 @@ public abstract class AbstractAI {
                 AttackStanceTaskManager.getInstance().addAttackStanceTask(actor);
             }
         } else if (autoAttacking) {
-            actor.broadcastPacket(new AutoAttackStop(actor.getObjectId()));
+            Replication.emit(actor, AttackStanceChanged.over(actor));
             setAutoAttacking(false);
         }
     }

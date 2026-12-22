@@ -1,6 +1,4 @@
 app.l2nx.highfive.Shutdown references app.l2nx.highfive.network.protocol.p267.serverpackets.ServerClose
-app.l2nx.highfive.ai.AbstractAI references app.l2nx.highfive.network.protocol.p267.serverpackets.AutoAttackStart
-app.l2nx.highfive.ai.AbstractAI references app.l2nx.highfive.network.protocol.p267.serverpackets.AutoAttackStop
 app.l2nx.highfive.ai.AirShipAI references app.l2nx.highfive.network.protocol.p267.serverpackets.ExMoveToLocationAirShip
 app.l2nx.highfive.ai.AirShipAI references app.l2nx.highfive.network.protocol.p267.serverpackets.ExStopMoveAirShip
 app.l2nx.highfive.ai.BoatAI references app.l2nx.highfive.network.protocol.p267.serverpackets.VehicleDeparture
@@ -271,7 +269,6 @@ app.l2nx.highfive.scripts.instances.CrystalCaverns.CrystalCaverns references app
 app.l2nx.highfive.scripts.instances.IceQueensCastleBattle.IceQueensCastleBattle references app.l2nx.highfive.network.protocol.p267.serverpackets.ExChangeClientEffectInfo
 app.l2nx.highfive.scripts.instances.IceQueensCastleBattle.IceQueensCastleBattle references app.l2nx.highfive.network.protocol.p267.serverpackets.ExSendUIEvent
 app.l2nx.highfive.scripts.instances.IceQueensCastleBattle.IceQueensCastleBattle references app.l2nx.highfive.network.protocol.p267.serverpackets.OnEventTrigger
-app.l2nx.highfive.scripts.instances.PailakaInjuredDragon.PailakaInjuredDragon references app.l2nx.highfive.network.protocol.p267.serverpackets.AutoAttackStart
 app.l2nx.highfive.scripts.instances.RimKamaloka.RimKamaloka references app.l2nx.highfive.network.protocol.p267.serverpackets.ExPCCafePointInfo
 app.l2nx.highfive.scripts.quests.Q00255_Tutorial.Q00255_Tutorial references app.l2nx.highfive.network.protocol.p267.serverpackets.TutorialEnableClientEvent
 app.l2nx.highfive.scripts.quests.Q00508_AClansReputation.Q00508_AClansReputation references app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowInfoUpdate
@@ -286,7 +283,6 @@ app.l2nx.highfive.security.SecondaryPasswordAuth references app.l2nx.highfive.ne
 app.l2nx.highfive.security.SecondaryPasswordAuth references app.l2nx.highfive.network.protocol.p267.serverpackets.Ex2ndPasswordCheck
 app.l2nx.highfive.security.SecondaryPasswordAuth references app.l2nx.highfive.network.protocol.p267.serverpackets.Ex2ndPasswordVerify
 app.l2nx.highfive.security.SecondaryPasswordAuth references app.l2nx.highfive.network.protocol.p267.serverpackets.LeaveWorld
-app.l2nx.highfive.taskmanagers.AttackStanceTaskManager references app.l2nx.highfive.network.protocol.p267.serverpackets.AutoAttackStop
 app.l2nx.highfive.util.FloodProtectorAction references app.l2nx.highfive.network.protocol.p267.serverpackets.LeaveWorld
 app.l2nx.highfive.util.GeoUtils references app.l2nx.highfive.network.protocol.p267.serverpackets.ExServerPrimitive
 app.l2nx.highfive.util.HtmlUtil references app.l2nx.highfive.network.protocol.p267.serverpackets.ShowBoard

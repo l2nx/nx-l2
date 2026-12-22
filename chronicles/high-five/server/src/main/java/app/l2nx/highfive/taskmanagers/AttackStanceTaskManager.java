@@ -21,12 +21,13 @@ package app.l2nx.highfive.taskmanagers;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.combat.view.AttackStanceChanged;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Cubic;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.AutoAttackStop;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.replication.Replication;
 import it.unimi.dsi.fastutil.objects.Object2LongLinkedOpenHashMap;
 import java.util.concurrent.TimeUnit;
 import lombok.extern.slf4j.Slf4j;
@@ -63,13 +64,11 @@ public class AttackStanceTaskManager implements Runnable {
                 }
 
                 attackStances.removeLong(creature);
-                creature.broadcastPacket(new AutoAttackStop(creature.getObjectId()));
+                Replication.emit(creature, AttackStanceChanged.over(creature));
                 creature.getAI().setAutoAttacking(false);
                 if (creature instanceof Player player) {
                     if (player.hasSummon()) {
-                        player.getSummon()
-                                .broadcastPacket(
-                                        new AutoAttackStop(player.getSummon().getObjectId()));
+                        Replication.emit(player.getSummon(), AttackStanceChanged.over(player.getSummon()));
                     }
                 }
             }

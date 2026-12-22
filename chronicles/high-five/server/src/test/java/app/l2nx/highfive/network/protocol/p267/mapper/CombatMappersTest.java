@@ -11,11 +11,14 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.combat.RestartPoint;
+import app.l2nx.highfive.combat.view.AttackStanceChanged;
 import app.l2nx.highfive.combat.view.AttackStarted;
 import app.l2nx.highfive.combat.view.AttackStarted.Blow;
 import app.l2nx.highfive.combat.view.DeathShown;
 import app.l2nx.highfive.combat.view.Revived;
 import app.l2nx.highfive.network.protocol.Rows;
+import app.l2nx.highfive.network.protocol.p267.wire.SAutoAttackStart;
+import app.l2nx.highfive.network.protocol.p267.wire.SAutoAttackStop;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.world.view.PlaceView;
 import app.l2nx.protocol.game.p267.serverpackets.SAttack;
@@ -73,6 +76,8 @@ class CombatMappersTest {
                                 .toFixed(true)
                                 .toFortress(true)
                                 .build()),
+                argumentSet("the weapon is raised", new AttackStanceChanged(7, true), new SAutoAttackStart(7)),
+                argumentSet("the weapon is lowered", new AttackStanceChanged(7, false), new SAutoAttackStop(7)),
                 argumentSet("revival", new Revived(7), new SRevive(7)));
     }
 

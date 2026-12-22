@@ -37,6 +37,8 @@ class ActionPacketsTest {
 
     static Stream<Arguments> notConfirmedByAClient() {
         return Stream.of(
+                argumentSet("the weapon is raised", new SAutoAttackStart(7), "25" + "07000000"),
+                argumentSet("the weapon is lowered", new SAutoAttackStop(7), "26" + "07000000"),
                 argumentSet(
                         "posture",
                         new SChangeWaitType(7, 1, 2, -3, 4),
