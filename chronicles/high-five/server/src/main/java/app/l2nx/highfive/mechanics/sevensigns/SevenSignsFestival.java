@@ -52,9 +52,9 @@ import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.groups.PartyMessageType;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
-import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.spawns.Spawn;
+import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.message.MessageKey;
@@ -1095,10 +1095,8 @@ public class SevenSignsFestival implements CharacterRowHolder {
 
         // Remove any unused blood offerings from online players.
         for (Player player : World.getPlayers()) {
-            final Item bloodOfferings = player.getInventory().getItemByItemId(FESTIVAL_OFFERING_ID);
-            if (bloodOfferings != null) {
-                player.destroyItem(ItemProcessType.FEE, bloodOfferings, null, false);
-            }
+            final long held = player.getInventory().getInventoryItemCount(FESTIVAL_OFFERING_ID, -1);
+            ItemTransfers.take(ItemProcessType.FEE, player, FESTIVAL_OFFERING_ID, held, null);
         }
 
         log.info("Reinitialized engine for next competition period.");
@@ -1905,10 +1903,8 @@ public class SevenSignsFestival implements CharacterRowHolder {
                         participant.stopAllEffectsExceptThoseThatLastThroughDeath();
 
                         // Remove any stray blood offerings in inventory
-                        final Item bloodOfferings = participant.getInventory().getItemByItemId(FESTIVAL_OFFERING_ID);
-                        if (bloodOfferings != null) {
-                            participant.destroyItem(ItemProcessType.FEE, bloodOfferings, null, true);
-                        }
+                        final long held = participant.getInventory().getInventoryItemCount(FESTIVAL_OFFERING_ID, -1);
+                        Items.charge(ItemProcessType.FEE, participant, FESTIVAL_OFFERING_ID, held, null);
                     }
                 } catch (NullPointerException e) {
                     // deleteMe handling should teleport party out in case of disconnect

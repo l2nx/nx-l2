@@ -101,7 +101,7 @@ public class ItemSkillsTemplate implements IItemHandler {
             }
         }
 
-        if (takenHere && !playable.destroyItem(ItemProcessType.NONE, item.getObjectId(), 1, playable, false)) {
+        if (takenHere && !playable.useUp(ItemProcessType.NONE, item, 1)) {
             playable.tell(MessageKey.INCORRECT_ITEM_COUNT);
             return false;
         }

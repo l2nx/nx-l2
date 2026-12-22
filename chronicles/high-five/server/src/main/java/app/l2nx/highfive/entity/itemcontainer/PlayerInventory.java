@@ -202,11 +202,6 @@ public class PlayerInventory extends Inventory {
         return ObjectLists.unmodifiable(result);
     }
 
-    public List<Item> getAllItemsByItemId(int itemId, int enchantment) {
-        WorldPartition.assertOwner();
-        return getAllItemsByItemId(itemId, enchantment, true);
-    }
-
     /**
      * @return read-only, in inventory order
      */
@@ -270,15 +265,6 @@ public class PlayerInventory extends Inventory {
         }
     }
 
-    public boolean reduceAdena(ItemProcessType process, long count, Player actor, Object reference) {
-        WorldPartition.assertOwner();
-        if (count > 0) {
-            return destroyItemByItemId(process, ADENA_ID, count, actor, reference) != null;
-        }
-
-        return false;
-    }
-
     @Override
     public Item addItem(ItemProcessType process, Item item, Player actor, Object reference) {
         WorldPartition.assertOwner();
@@ -331,12 +317,6 @@ public class PlayerInventory extends Inventory {
     }
 
     @Override
-    public Item destroyItem(ItemProcessType process, Item item, Player actor, Object reference) {
-        WorldPartition.assertOwner();
-        return destroyItem(process, item, item.getCount(), actor, reference);
-    }
-
-    @Override
     public Item destroyItem(ItemProcessType process, Item item, long count, Player actor, Object reference) {
         WorldPartition.assertOwner();
         final Item destroyedItem = super.destroyItem(process, item, count, actor, reference);
@@ -346,57 +326,6 @@ public class PlayerInventory extends Inventory {
         }
 
         return destroyedItem;
-    }
-
-    @Override
-    public Item destroyItem(ItemProcessType process, int objectId, long count, Player actor, Object reference) {
-        WorldPartition.assertOwner();
-        final Item item = getItemByObjectId(objectId);
-        return item == null ? null : destroyItem(process, item, count, actor, reference);
-    }
-
-    /**
-     * Destroys unequipped items first; several non-stackable items are destroyed one by one.
-     */
-    @Override
-    public Item destroyItemByItemId(ItemProcessType process, int itemId, long count, Player actor, Object reference) {
-        WorldPartition.assertOwner();
-        try (Snapshot<Item> items = ScratchBuffers.empty()) {
-            Item destroyItem = null;
-            long unequipped = 0;
-            for (Item item : freeItems(item -> item.getId() == itemId)) {
-                items.add(item);
-                if (!item.isEquipped()) {
-                    unequipped++;
-                }
-
-                if ((destroyItem == null) || destroyItem.isEquipped()) {
-                    destroyItem = item;
-                }
-            }
-
-            if (destroyItem == null) {
-                return null;
-            }
-
-            if (!destroyItem.isStackable() && (count > 1)) {
-                if (unequipped < count) {
-                    return null;
-                }
-
-                long destroyed = 0;
-                for (Item item : items) {
-                    if (!item.isEquipped() && (destroyItem(process, item, 1, actor, reference) != null)) {
-                        if (++destroyed == count) {
-                            refreshWeight();
-                            return item;
-                        }
-                    }
-                }
-            }
-
-            return destroyItem(process, destroyItem, count, actor, reference);
-        }
     }
 
     @Override

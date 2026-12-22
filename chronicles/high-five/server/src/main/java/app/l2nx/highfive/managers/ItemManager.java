@@ -52,6 +52,8 @@ import app.l2nx.highfive.entity.item.instance.ItemHolding;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.itemcontainer.ItemContainer;
 import app.l2nx.highfive.entity.itemcontainer.PetInventory;
+import app.l2nx.highfive.item.ItemTransfers;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.mail.WorldMail;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.References;
@@ -61,6 +63,7 @@ import app.l2nx.highfive.util.GMAudit;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
@@ -387,9 +390,10 @@ public class ItemManager {
                 .applyToCharacter(
                         ownerHandle,
                         player -> {
-                            registry.findHandle(itemId)
-                                    .ifPresent(handle ->
-                                            player.destroyItem(ItemProcessType.DESTROY, handle, 1, null, true));
+                            registry.findHandle(itemId).stream()
+                                    .mapToObj(player.getInventory()::getItemByObjectId)
+                                    .filter(Objects::nonNull)
+                                    .forEach(item -> Items.charge(ItemProcessType.DESTROY, player, item, 1, null));
                             PetInventory.giveWithoutControlItem(player);
                         },
                         characterId -> itemRepository.deleteOfOwner(itemId, characterId));
@@ -433,16 +437,15 @@ public class ItemManager {
 
     private static boolean destroyLoaded(Item item) {
         final int ownerId = item.getOwnerId();
-        final int objectId = item.getObjectId();
         final long count = item.getCount();
         return switch (item.getItemLocation()) {
             case INVENTORY, PAPERDOLL -> {
                 final Player player = World.getPlayer(ownerId);
-                yield (player != null) && player.destroyItem(ItemProcessType.DESTROY, objectId, count, null, true);
+                yield (player != null) && Items.charge(ItemProcessType.DESTROY, player, item, count, null);
             }
             case PET, PET_EQUIP -> {
                 final Pet pet = World.getPet(ownerId);
-                yield (pet != null) && pet.destroyItem(ItemProcessType.DESTROY, objectId, count, null, true);
+                yield (pet != null) && pet.useUp(ItemProcessType.DESTROY, item, count);
             }
             case VOID -> {
                 if (!item.isSpawned() || !item.decayMe()) {
@@ -458,7 +461,7 @@ public class ItemManager {
             default -> {
                 final ItemContainer container = storageOf(item);
                 yield (container != null)
-                        && (container.destroyItem(ItemProcessType.DESTROY, objectId, count, null, null) != null);
+                        && ItemTransfers.take(ItemProcessType.DESTROY, container, item, count, null, null);
             }
         };
     }

@@ -7,7 +7,6 @@ package app.l2nx.highfive.henna;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.clearInvocations;
@@ -22,8 +21,7 @@ import app.l2nx.highfive.entity.SavedRows;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.item.Henna;
-import app.l2nx.highfive.entity.item.enums.ItemProcessType;
-import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
+import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.henna.repository.CharacterHenna;
 import app.l2nx.highfive.henna.repository.CharacterHennaRepository;
 import app.l2nx.highfive.henna.repository.HennaTable;
@@ -69,7 +67,6 @@ class HennasTest {
     private final Hennas hennas = new Hennas(table);
     private final HennaData data = mock(HennaData.class);
     private final ClientPort port = mock(ClientPort.class);
-    private final PlayerInventory inventory = mock(PlayerInventory.class);
     private final Player player = mock(Player.class);
     private final Stats stats = mock(Stats.class);
     private MockedStatic<HennaData> hennaData;
@@ -102,6 +99,8 @@ class HennasTest {
     @BeforeEach
     void setUp() {
         items.template(DYE_ITEM, "is_stackable", true);
+        items.giveBag(player, 80, 20, 1_000);
+        WorldLoopExtension.runInPass(() -> items.hold(player.getInventory(), items.adena(), 80));
         when(data.getHenna(STRONG)).thenReturn(strong);
         when(data.getHenna(STRONGER)).thenReturn(stronger);
         hennaData = mockStatic(HennaData.class);
@@ -109,7 +108,6 @@ class HennasTest {
         when(player.getCharacterId()).thenReturn(CHARACTER_ID);
         when(player.getPlayerClass()).thenReturn(PlayerClass.GLADIATOR);
         when(player.getPort()).thenReturn(port);
-        when(player.getInventory()).thenReturn(inventory);
         when(player.getStats()).thenReturn(stats);
     }
 
@@ -117,6 +115,10 @@ class HennasTest {
     void tearDown() {
         hennaData.close();
         items.close();
+    }
+
+    private long held(int itemId) {
+        return WorldLoopExtension.callInPass(() -> player.getInventory().getInventoryItemCount(itemId, -1));
     }
 
     private void load(CharacterHenna... saved) {
@@ -179,8 +181,8 @@ class HennasTest {
 
                 assertThat(table.rows(player)).containsExactly(row(0, 2, STRONGER));
             });
-            verify(inventory).addItem(ItemProcessType.RESTORE, DYE_ITEM, 5, player, null);
-            verify(player).reduceAdena(ItemProcessType.FEE, 50, player, false);
+            assertThat(held(DYE_ITEM)).isEqualTo(5);
+            assertThat(held(Inventory.ADENA_ID)).isEqualTo(80 - 50);
         }
 
         @ParameterizedTest
@@ -246,7 +248,7 @@ class HennasTest {
 
                 assertThat(table.rows(player)).isEmpty();
             });
-            verify(inventory).addItem(eq(ItemProcessType.RESTORE), eq(DYE_ITEM), eq(5L), eq(player), any());
+            assertThat(held(DYE_ITEM)).isEqualTo(5);
         }
 
         @Test

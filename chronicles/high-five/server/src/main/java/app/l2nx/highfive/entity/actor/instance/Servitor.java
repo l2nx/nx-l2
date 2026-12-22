@@ -36,6 +36,7 @@ import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.holders.ItemHolder;
+import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.StoredEffect;
 import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
@@ -251,20 +252,6 @@ public class Servitor extends Summon implements Runnable {
     }
 
     @Override
-    public boolean destroyItem(
-            ItemProcessType process, int objectId, long count, WorldObject reference, boolean sendMessage) {
-        WorldPartition.assertOwner();
-        return getOwner().destroyItem(process, objectId, count, reference, sendMessage);
-    }
-
-    @Override
-    public boolean destroyItemByItemId(
-            ItemProcessType process, int itemId, long count, WorldObject reference, boolean sendMessage) {
-        WorldPartition.assertOwner();
-        return getOwner().destroyItemByItemId(process, itemId, count, reference, sendMessage);
-    }
-
-    @Override
     public byte getAttackElement() {
         WorldPartition.assertOwner();
         return getOwner() != null ? getOwner().getAttackElement() : super.getAttackElement();
@@ -323,7 +310,8 @@ public class Servitor extends Summon implements Runnable {
                     && (itemConsume.getCount() > 0)
                     && (itemConsume.getId() > 0)
                     && !isDead()) {
-                if (destroyItemByItemId(null, itemConsume.getId(), itemConsume.getCount(), this, false)) {
+                if (ItemTransfers.take(
+                        ItemProcessType.NONE, getOwner(), itemConsume.getId(), itemConsume.getCount(), this)) {
                     final MessageShownBuilder msg = MessageShown.builder(MessageKey.A_SUMMONED_MONSTER_USES_S1);
                     msg.item(itemConsume.getId());
                     tell(msg.build());
