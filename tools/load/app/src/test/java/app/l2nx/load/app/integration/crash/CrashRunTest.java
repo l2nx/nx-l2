@@ -274,9 +274,11 @@ class CrashRunTest {
                 connection, bots, Window.CLAN_WITHDRAW, "CLANWH", bot -> clanOf(names.indexOf(bot.account())));
         sendAMailNobodyTakes(connection, loop, bots);
         assertMailShown(connection, bots);
+        awaitInTheGame(connection, names);
         for (CrashBot bot : bots) {
             leave(bot);
         }
+        awaitOutOfTheGame(connection, names);
         assertFreightShown(connection, loop);
         final ItemLaws laws = assertItemLaws(connection);
         assertThat(laws.feesWithoutALine())
@@ -694,6 +696,8 @@ class CrashRunTest {
 
         final UUID characterId = characterId(connection, leaving.account());
         final long failedBefore = failedSaves(round.name(), characterId);
+        awaitInTheGame(connection, List.of(leaving.account()));
+        final long offlineBefore = savesOutOfTheGame(connection, characterId);
         LateCommits.delayExchangeOf(connection, leaving.account());
         requestTrade(loop, leaving, partner, ownItems);
         final long notYetLate =
@@ -728,6 +732,9 @@ class CrashRunTest {
         assertThat(failedSaves(round.name(), characterId) - failedBefore)
                 .as("saves of %s that failed before it was back", back.account())
                 .isGreaterThanOrEqualTo(3);
+        assertThat(savesOutOfTheGame(connection, characterId))
+                .as("saves that say %s is not in the game", back.account())
+                .isGreaterThan(offlineBefore);
         loop.submit(() -> all.forEach(CrashBot::wakeUp)).sync();
     }
 
@@ -1416,6 +1423,7 @@ class CrashRunTest {
             TimeUnit.MILLISECONDS.sleep(DIALOG_PAUSE.toMillis());
             return false;
         });
+        awaitInTheGame(connection, List.of(sender.account()));
         loop.submit(sender::leaveNow).sync();
         await(sender.account() + " has left", () -> sender.stopped().isDone());
         final TownClient receiver = new TownClient(loop, sender.account(), null, 1);
@@ -1428,6 +1436,7 @@ class CrashRunTest {
                 Window.FREIGHT_WITHDRAW,
                 "FREIGHT",
                 client -> receiverOf(client.account()));
+        awaitOutOfTheGame(connection, List.of(sender.account()));
         leave(receiver);
         playAgain(loop, bots, returnWithBag(connection, loop, sender, () -> {}), journal, duties, round);
     }
@@ -1679,6 +1688,49 @@ class CrashRunTest {
             """) > 0) {
             TimeUnit.MILLISECONDS.sleep(50);
         }
+    }
+
+    /** A save says so, which may take a save window after the login. */
+    private static void awaitInTheGame(Connection connection, List<String> characters) throws Exception {
+        awaitOnlineStatus(connection, characters, "ONLINE");
+    }
+
+    /** Nobody enters these characters meanwhile, so what their last save says stays. */
+    private static void awaitOutOfTheGame(Connection connection, List<String> characters) throws Exception {
+        awaitOnlineStatus(connection, characters, "OFFLINE");
+    }
+
+    private static void awaitOnlineStatus(Connection connection, List<String> characters, String status)
+            throws Exception {
+        await(
+                "stored as " + status,
+                () -> {
+                    final List<String> others = new ArrayList<>();
+                    try (PreparedStatement statement = connection.prepareStatement(
+                            "SELECT name FROM game.characters WHERE name = ANY (?) AND online_status <> ?")) {
+                        statement.setArray(1, connection.createArrayOf("text", characters.toArray()));
+                        statement.setString(2, status);
+                        try (ResultSet rows = statement.executeQuery()) {
+                            while (rows.next()) {
+                                others.add(rows.getString(1));
+                            }
+                        }
+                    }
+                    return others;
+                },
+                List::isEmpty);
+    }
+
+    /** From the stream, for the next login may overwrite the row before anybody reads it. */
+    private long savesOutOfTheGame(Connection connection, UUID characterId) throws Exception {
+        commits.drain(connection);
+        final AtomicLong saves = new AtomicLong();
+        commits.forEach(commit -> commit.changes().stream()
+                .filter(change -> change.table().equals("game.characters")
+                        && characterId.toString().equals(change.columns().get("id"))
+                        && "OFFLINE".equals(change.columns().get("online_status")))
+                .forEach(_ -> saves.incrementAndGet()));
+        return saves.get();
     }
 
     private ItemLaws assertItemLaws(Connection connection) throws SQLException, IOException {
