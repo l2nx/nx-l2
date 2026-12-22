@@ -78,8 +78,7 @@ public class PetInventory extends Inventory {
 
     public boolean validateCapacity(Item item) {
         WorldPartition.assertOwner();
-        // A herb acts at once and never enters the bag.
-        if (item.getTemplate().hasExImmediateEffect() || validateCapacity(1)) {
+        if (validateCapacity(1)) {
             return true;
         }
         final Item held = getItemByItemIdIncludingPending(item.getId());

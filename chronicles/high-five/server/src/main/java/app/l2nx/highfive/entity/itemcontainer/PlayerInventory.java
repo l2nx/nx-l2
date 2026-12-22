@@ -264,13 +264,6 @@ public class PlayerInventory extends Inventory {
         return ObjectLists.unmodifiable(result);
     }
 
-    public void addAdena(ItemProcessType process, long count, Player actor, Object reference) {
-        WorldPartition.assertOwner();
-        if (count > 0) {
-            addItem(process, ADENA_ID, count, actor, reference);
-        }
-    }
-
     @Override
     public Item addItem(ItemProcessType process, Item item, Player actor, Object reference) {
         WorldPartition.assertOwner();
@@ -575,24 +568,13 @@ public class PlayerInventory extends Inventory {
         return inventoryStatusOK;
     }
 
-    public boolean validateCapacity(Item item) {
-        WorldPartition.assertOwner();
-        // A herb acts at once and never enters the bag.
-        return item.getTemplate().hasExImmediateEffect() || hasRoomForOne(item.getTemplate());
-    }
-
     public boolean validateCapacityByItemId(int itemId) {
         WorldPartition.assertOwner();
-        return hasRoomForOne(ItemData.getInstance().getTemplate(itemId));
-    }
-
-    /** What joins a stack always has room: a reward may have filled the bag above its limit. */
-    private boolean hasRoomForOne(ItemTemplate template) {
         // The walk over the bag comes last: auto loot asks this of every member of a party.
-        if (validateCapacity(1, template.isQuestItem())) {
+        if (validateCapacity(1, ItemData.getInstance().getTemplate(itemId).isQuestItem())) {
             return true;
         }
-        final Item held = getItemByItemIdIncludingPending(template.getId());
+        final Item held = getItemByItemIdIncludingPending(itemId);
         return (held != null) && held.isStackable();
     }
 
@@ -611,9 +593,8 @@ public class PlayerInventory extends Inventory {
 
     public boolean validateCapacity(long slots, boolean questItem) {
         WorldPartition.assertOwner();
-        final boolean questInventory = ((slots == 0) && !PlayerConfig.AUTO_LOOT_SLOT_LIMIT) || questItem;
-        final int limit = questInventory ? owner.getQuestInventoryLimit() : owner.getInventoryLimit();
-        return (sizeOf(questInventory) + slots) <= limit;
+        final int limit = questItem ? owner.getQuestInventoryLimit() : owner.getInventoryLimit();
+        return (sizeOf(questItem) + slots) <= limit;
     }
 
     @Override

@@ -60,7 +60,6 @@ class MonsterLootTest {
 
     @BeforeEach
     void setUp() {
-        when(player.controller()).thenReturn(player);
         doCallRealMethod().when(monster).doItemDrop(any(), any());
         doCallRealMethod().when(monster).dropItem(any(), anyInt(), anyLong());
         doCallRealMethod().when(monster).dropItem(any(), any(ItemHolder.class));

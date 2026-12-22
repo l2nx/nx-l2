@@ -28,7 +28,6 @@ import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.sql.CharSummonTable;
 import app.l2nx.highfive.data.sql.SummonEffectTable;
-import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
@@ -174,11 +173,6 @@ public class Servitor extends Summon implements Runnable {
 
         CharSummonTable.getInstance().removeServitor(getOwner());
         return true;
-    }
-
-    @Override
-    public void doPickupItem(WorldObject object) {
-        WorldPartition.assertOwner();
     }
 
     @Override

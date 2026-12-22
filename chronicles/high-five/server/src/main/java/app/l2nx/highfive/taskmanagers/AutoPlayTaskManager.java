@@ -39,6 +39,7 @@ import app.l2nx.highfive.entity.item.Weapon;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.geo.Geo;
+import app.l2nx.highfive.loot.GroundItems;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.util.LocationUtil;
@@ -241,7 +242,7 @@ public class AutoPlayTaskManager {
                                 continue PLAY;
                             }
 
-                            player.doPickupItem(droppedItem);
+                            GroundItems.take(player, droppedItem);
                             continue PLAY;
                         }
                     }
