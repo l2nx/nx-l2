@@ -17,9 +17,12 @@ import app.l2nx.highfive.clan.view.ClanMemberChanged;
 import app.l2nx.highfive.clan.view.ClanMemberJoined;
 import app.l2nx.highfive.clan.view.ClanMemberLeft;
 import app.l2nx.highfive.clan.view.ClanMemberView;
+import app.l2nx.highfive.clan.view.ClanNamed;
 import app.l2nx.highfive.clan.view.ClanShown;
 import app.l2nx.highfive.clan.view.ClanSubunitView;
+import app.l2nx.highfive.clan.view.CrestShown;
 import app.l2nx.highfive.config.ServerConfig;
+import app.l2nx.highfive.entity.clan.enums.CrestType;
 import app.l2nx.highfive.network.protocol.Rows;
 import app.l2nx.protocol.game.p557.wire.WirePacket;
 import io.netty.buffer.ByteBuf;
@@ -101,7 +104,15 @@ class ClanMappersTest {
                 arguments(new ClanInvited(0x11, "A", "W", 0, null), List.of("2c11000000410000005700000000000000")),
                 arguments(
                         new ClanInvited(0x11, "A", "W", 100, "G"),
-                        List.of("2c1100000041000000570000006400000047000000")));
+                        List.of("2c1100000041000000570000006400000047000000")),
+                arguments(new ClanNamed(1, "W", "U"), List.of("89SERVER010000005700000055000000")),
+                arguments(
+                        new CrestShown(CrestType.PLEDGE, 5, 1, new byte[] {1, 2}),
+                        List.of("6a010000000500000002000000020000000102")),
+                arguments(new CrestShown(CrestType.PLEDGE, 5, 1, null), List.of("6a01000000050000000000000000000000")),
+                arguments(
+                        new CrestShown(CrestType.ALLY, 5, 1, new byte[] {1, 2}),
+                        List.of("af050000000100000002000000020000000102")));
     }
 
     private static ByteBuf littleEndian(int value) {

@@ -41,4 +41,5 @@ The numbered specs above move there when a task touches their feature.
 | `player-question` | The yes-or-no window by which the server asks a player: which answer counts, for how long, for whom. What one player asks of another is `player-request`. | the same change |
 | `friend` | Two players who are friends: how it begins and ends, what each sees of the other, private messages. The invitation is `player-request`; the address book of the mail is not part of it. | [change nx-l2-friends](../openspec/changes/nx-l2-friends/proposal.md) |
 | `block-list` | Whom a player does not want to hear, and the refusal of everybody at once: who can be blocked and what it keeps away. | the same change |
+| `clan-crest` | The name of a clan and the crests of it and its alliance: what picture a crest is, who sets it, how often, and who sees it. | [change](../openspec/changes/nx-l2-348-clan-crests/proposal.md) |
 | `clan-membership` | Who is in a clan: joining, leaving, being expelled, and what the members see of their clan. Rights of a rank, wars, alliances and the growth of a clan are not part of it. | [change](../openspec/changes/nx-l2-348-clan-membership/proposal.md) |

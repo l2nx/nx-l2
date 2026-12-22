@@ -22,20 +22,12 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.data.sql.CrestTable;
-import app.l2nx.highfive.entity.clan.Crest;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.network.codec.PacketWriter;
 
 public class AllyCrest extends ServerPacket {
     private final int crestId;
     private final byte[] data;
-
-    public AllyCrest(int crestId) {
-        this.crestId = crestId;
-        final Crest crest = CrestTable.getInstance().getCrest(crestId);
-        data = crest != null ? crest.getData() : null;
-    }
 
     public AllyCrest(int crestId, byte[] data) {
         this.crestId = crestId;

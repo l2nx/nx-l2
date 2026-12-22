@@ -2017,40 +2017,35 @@ public class Clan {
     /** A {@code crestId} of 0 removes the crest. */
     public void changeClanCrest(int crestId) {
         WorldPartition.assertOwner();
-        if (this.crestId != 0) {
-            CrestTable.getInstance().removeCrest(getCrestId());
-        }
-
+        final int replaced = this.crestId;
         setCrestId(crestId);
+        CrestTable.getInstance().forget(replaced, List.of(this));
         broadcastOnlineMembersInfo();
     }
 
     /** A {@code crestId} of 0 removes the crest. */
     public void changeAllyCrest(int crestId, boolean onlyThisClan) {
         WorldPartition.assertOwner();
-        if (!onlyThisClan && (allyCrestId != 0)) {
-            CrestTable.getInstance().removeCrest(getAllyCrestId());
-        }
-
         if (onlyThisClan) {
             setAllyCrestId(crestId);
             broadcastOnlineMembersInfo();
-        } else {
-            for (Clan clan : ClanTable.getInstance().getClanAllies(allyId)) {
-                clan.setAllyCrestId(crestId);
-                clan.broadcastOnlineMembersInfo();
-            }
+            return;
         }
+        final int replaced = allyCrestId;
+        final List<Clan> alliance = ClanTable.getInstance().getClanAllies(allyId);
+        for (Clan clan : alliance) {
+            clan.setAllyCrestId(crestId);
+            clan.broadcastOnlineMembersInfo();
+        }
+        CrestTable.getInstance().forget(replaced, alliance);
     }
 
     /** A {@code crestId} of 0 removes the crest. */
     public void changeLargeCrest(int crestId) {
         WorldPartition.assertOwner();
-        if (crestLargeId != 0) {
-            CrestTable.getInstance().removeCrest(getCrestLargeId());
-        }
-
+        final int replaced = crestLargeId;
         setCrestLargeId(crestId);
+        CrestTable.getInstance().forget(replaced, List.of(this));
         broadcastOnlineMembersInfo();
     }
 

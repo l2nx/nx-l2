@@ -15,11 +15,14 @@ import app.l2nx.engine.core.persistence.aggregate.AggregateWriter;
 import app.l2nx.engine.core.persistence.aggregate.CommitMode;
 import app.l2nx.engine.core.persistence.aggregate.SaveOutcome;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
+import app.l2nx.highfive.clan.CrestPictures;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.data.sql.CharSummonTable;
 import app.l2nx.highfive.data.sql.ClanTable;
+import app.l2nx.highfive.data.sql.CrestTable;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.clan.Clan;
+import app.l2nx.highfive.entity.clan.enums.CrestType;
 import app.l2nx.highfive.integration.repository.RepositoryTest;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.ItemManager;
@@ -39,6 +42,7 @@ import app.l2nx.highfive.repository.clan.model.ClanSkill;
 import app.l2nx.highfive.repository.clan.model.ClanWar;
 import app.l2nx.highfive.repository.clan.model.RankPrivilege;
 import app.l2nx.highfive.repository.clan.model.SubPledgeRow;
+import app.l2nx.highfive.repository.crest.CrestRepository;
 import app.l2nx.highfive.repository.residence.CastleStateRepository;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Duration;
@@ -61,6 +65,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.MockedStatic;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
+import org.springframework.scheduling.TaskScheduler;
 
 /** Every table of a clan's aggregate: what memory holds after a change is what the database holds after a save. */
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
@@ -161,6 +166,41 @@ class ClanAggregateWriteTest extends RepositoryTest {
         WorldLoopExtension.runInPass(
                 () -> WorldPartition.writeBehind().save(clanId, CommitMode.SYNCHRONOUS, outcomes::add));
         WorldLoopExtension.passAfter(Duration.ZERO);
+    }
+
+    // A crash before the clans are stored must not find them without a crest.
+    @Test
+    void replacedCrest_shouldGoOnceEveryClanOfTheAllianceIsStoredWithTheNewOne() {
+        final CrestRepository crests = new CrestRepository(JDBC);
+        final int old =
+                crests.create(CrestPictures.of(CrestType.ALLY), CrestType.ALLY).getId();
+        JDBC.sql("UPDATE clans SET ally_clan_id = ?, ally_name = 'Union', ally_crest_id = ? WHERE id IN (?, ?)")
+                .params(clanId, old, clanId, otherId)
+                .update();
+        final List<Runnable> deletes = new ArrayList<>();
+        final CrestTable table = new CrestTable(crests, new BackgroundQueries(deletes::add, mock(TaskScheduler.class)));
+        final int next =
+                crests.create(CrestPictures.of(CrestType.ALLY), CrestType.ALLY).getId();
+        WorldLoopExtension.runInPass(() -> {
+            for (UUID id : List.of(clanId, enemyId, otherId)) {
+                WorldPartition.writeBehind().unregister(id);
+            }
+            this.table.load();
+            table.load();
+        });
+        deletes.clear();
+
+        WorldLoopExtension.runInPass(() -> clan(clanId).changeAllyCrest(next, false));
+        for (int pass = 0; pass < 5; pass++) {
+            WorldLoopExtension.passAfter(Duration.ZERO);
+        }
+
+        assertThat(deletes).as("the delete of the old crest").hasSize(1);
+        assertThat(JDBC.sql("SELECT count(*) FROM clans WHERE ally_crest_id = ?")
+                        .param(next)
+                        .query(Integer.class)
+                        .single())
+                .isEqualTo(2);
     }
 
     /** A change of one table in memory and what the database holds for that table after the save. */

@@ -33,10 +33,13 @@ import app.l2nx.highfive.character.command.UseAction;
 import app.l2nx.highfive.chat.command.SendChat;
 import app.l2nx.highfive.chat.command.StopSnooping;
 import app.l2nx.highfive.clan.command.AnswerClanInvitation;
+import app.l2nx.highfive.clan.command.AskClanName;
+import app.l2nx.highfive.clan.command.AskCrest;
 import app.l2nx.highfive.clan.command.ExpelFromClan;
 import app.l2nx.highfive.clan.command.InviteToClan;
 import app.l2nx.highfive.clan.command.LeaveClan;
 import app.l2nx.highfive.clan.command.ShowClan;
+import app.l2nx.highfive.clan.command.UploadCrest;
 import app.l2nx.highfive.combat.command.AttackTarget;
 import app.l2nx.highfive.combat.command.ReturnToRestartPoint;
 import app.l2nx.highfive.cursedweapon.command.ListCursedWeapons;
@@ -134,6 +137,7 @@ import app.l2nx.highfive.warehouse.command.WithdrawItems;
 import app.l2nx.protocol.game.p557.clientpackets.GameClientExOpcode;
 import app.l2nx.protocol.game.p557.clientpackets.GameClientOpcode;
 import app.l2nx.protocol.game.p557.wire.CAcquireSkillInfo;
+import app.l2nx.protocol.game.p557.wire.CAllianceCrest;
 import app.l2nx.protocol.game.p557.wire.CAnswerJoinParty;
 import app.l2nx.protocol.game.p557.wire.CAnswerJoinPledge;
 import app.l2nx.protocol.game.p557.wire.CAttack;
@@ -175,6 +179,8 @@ import app.l2nx.protocol.game.p557.wire.CMoveToLocation;
 import app.l2nx.protocol.game.p557.wire.CNewCharacter;
 import app.l2nx.protocol.game.p557.wire.COustPartyMember;
 import app.l2nx.protocol.game.p557.wire.COustPledgeMember;
+import app.l2nx.protocol.game.p557.wire.CPledgeCrest;
+import app.l2nx.protocol.game.p557.wire.CPledgeInfo;
 import app.l2nx.protocol.game.p557.wire.CPrivateStoreBuyBuyListSend;
 import app.l2nx.protocol.game.p557.wire.CPrivateStoreBuyListSend;
 import app.l2nx.protocol.game.p557.wire.CPrivateStoreBuyListSet;
@@ -209,6 +215,8 @@ final class P557Inbound {
     private static final int ICON_ACTION = 0x56;
     private static final int ANSWER_COUPLE_ACTION = 0x07A;
     private static final int LEAVE_PARTY = 0x44;
+    private static final int SET_CLAN_CREST = 0x09;
+    private static final int SET_ALLIANCE_CREST = 0x91;
     private static final int LEAVE_CLAN = 0x28;
     private static final int SHOW_CLAN = 0x4D;
     private static final int SHOW_FRIENDS = 0x6A;
@@ -338,6 +346,11 @@ final class P557Inbound {
     }
 
     private static void clan(OpcodeTable.Builder table) {
+        table.command(CPledgeInfo.OPCODE, AskClanName.class, ClanDecoders::name);
+        table.command(CPledgeCrest.OPCODE, AskCrest.class, ClanDecoders::crest);
+        table.command(CAllianceCrest.OPCODE, AskCrest.class, ClanDecoders::allianceCrest);
+        table.command(SET_CLAN_CREST, UploadCrest.class, ClanDecoders::setCrest);
+        table.command(SET_ALLIANCE_CREST, UploadCrest.class, ClanDecoders::setAllianceCrest);
         table.command(CJoinPledge.OPCODE, InviteToClan.class, ClanDecoders::invite);
         table.command(CAnswerJoinPledge.OPCODE, AnswerClanInvitation.class, ClanDecoders::answer);
         table.command(LEAVE_CLAN, LeaveClan.class, ClanDecoders::leave);
