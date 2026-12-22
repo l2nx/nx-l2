@@ -16,7 +16,12 @@ import static org.mockito.Mockito.when;
 import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.config.custom.MultilingualSupportConfig;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.network.GameConnection;
+import app.l2nx.highfive.network.protocol.GameProtocolAdapter;
+import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -29,21 +34,19 @@ import org.mockito.MockedStatic;
 
 @ResourceLock("MultilingualSupportConfig")
 class LanguageWindowTest {
-    private final boolean enabled = MultilingualSupportConfig.MULTILANG_ENABLE;
     private final boolean command = MultilingualSupportConfig.MULTILANG_VOICED_ALLOW;
-    private final List<String> allowed = MultilingualSupportConfig.MULTILANG_ALLOWED;
+    private final Map<String, List<String>> allowed = MultilingualSupportConfig.MULTILANG_ALLOWED;
     private final Player player = mock(Player.class);
 
     @BeforeEach
     void setUp() {
-        MultilingualSupportConfig.MULTILANG_ENABLE = true;
         MultilingualSupportConfig.MULTILANG_VOICED_ALLOW = true;
-        MultilingualSupportConfig.MULTILANG_ALLOWED = List.of("ru", "en");
+        MultilingualSupportConfig.MULTILANG_ALLOWED = Map.of("p267", List.of("en"), "p557", List.of("ru", "en"));
+        playOn("p557");
     }
 
     @AfterEach
     void tearDown() {
-        MultilingualSupportConfig.MULTILANG_ENABLE = enabled;
         MultilingualSupportConfig.MULTILANG_VOICED_ALLOW = command;
         MultilingualSupportConfig.MULTILANG_ALLOWED = allowed;
     }
@@ -79,7 +82,7 @@ class LanguageWindowTest {
 
         @Test
         void offer_shouldNotAsk_whenThereIsNothingToChooseFrom() {
-            MultilingualSupportConfig.MULTILANG_ALLOWED = List.of("en");
+            playOn("p267");
 
             assertNotAsked();
         }
@@ -99,11 +102,26 @@ class LanguageWindowTest {
     }
 
     @Nested
-    class LanguageOf {
-        @ParameterizedTest(name = "{0} reads {1}")
-        @CsvSource({"ru, ru", "el, en", ", en"})
-        void languageOf_shouldBeTheDefault_whenTheServerDoesNotHaveTheChosenOne(String chosen, String expected) {
-            assertThat(MultilingualSupportConfig.languageOf(chosen)).isEqualTo(expected);
+    class Language {
+        @ParameterizedTest(name = "{1} chosen, {2} read on {0}")
+        @CsvSource({"p557, ru, ru", "p267, ru, en", "p557, el, en", "p557, , en"})
+        void language_shouldBeTheDefault_whenTheProtocolDoesNotHaveTheChosenOne(
+                String protocol, String chosen, String expected) {
+            when(player.getLang()).thenReturn(chosen);
+
+            assertThat(playOn(protocol).language()).isEqualTo(expected);
         }
+    }
+
+    private GameClient playOn(String protocol) {
+        final GameProtocolAdapter adapter = mock(GameProtocolAdapter.class);
+        when(adapter.id()).thenReturn(protocol);
+        final GameConnection connection = mock(GameConnection.class);
+        when(connection.adapter()).thenReturn(adapter);
+        when(connection.channel()).thenReturn(new EmbeddedChannel());
+        final GameClient client = new GameClient(connection);
+        client.setPlayer(player);
+        when(player.getClient()).thenReturn(client);
+        return client;
     }
 }

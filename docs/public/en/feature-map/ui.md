@@ -165,7 +165,7 @@ Sub-features: player language command · NPC-name localisation · NpcString loca
 | High Five | differs | nx-l2, eternity, sunrise          | `nx-l2`: texts of the server as keys, in ru, en, uk, es |
 | Essence   | differs | mobius-ess (custom)               | adds `ItemNamesLocalisation.xml`            |
 
-`differs` = optional Mobius custom, off by default (`MultilingualSupport.ini`).
+`differs` = optional Mobius custom, off by default (`MultilingualSupport.ini`). In `nx-l2` each client protocol has its own list of languages: 557 all four, 267 English.
 
 Entry points
 

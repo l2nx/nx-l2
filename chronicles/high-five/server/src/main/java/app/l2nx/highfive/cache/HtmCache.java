@@ -29,6 +29,7 @@ import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.config.custom.MultilingualSupportConfig;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.io.BufferedInputStream;
 import java.io.File;
@@ -160,7 +161,8 @@ public class HtmCache {
             return null;
         }
 
-        final String language = MultilingualSupportConfig.languageOf((player == null) ? null : player.getLang());
+        final GameClient client = (player == null) ? null : player.getClient();
+        final String language = (client == null) ? MultilingualSupportConfig.MULTILANG_DEFAULT : client.language();
         final String prefix = language.equals("en") ? "" : ("data/lang/" + language + "/");
         String newPath = prefix + path;
         String content = htmlCache.get(newPath);

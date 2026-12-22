@@ -506,9 +506,7 @@ public class MasterHandler {
             AutoPlayConfig.ENABLE_AUTO_PLAY ? AutoPlay.class : null,
             BankingConfig.BANKING_SYSTEM_ENABLED ? Banking.class : null,
             ChatModerationConfig.CHAT_ADMIN ? ChatAdmin.class : null,
-            MultilingualSupportConfig.MULTILANG_ENABLE && MultilingualSupportConfig.MULTILANG_VOICED_ALLOW
-                    ? Lang.class
-                    : null,
+            MultilingualSupportConfig.MULTILANG_VOICED_ALLOW ? Lang.class : null,
             PasswordChangeConfig.ALLOW_CHANGE_PASSWORD ? ChangePassword.class : null,
             OfflinePlayConfig.ENABLE_OFFLINE_PLAY_COMMAND ? OfflinePlay.class : null,
             OfflineTradeConfig.ENABLE_OFFLINE_COMMAND
