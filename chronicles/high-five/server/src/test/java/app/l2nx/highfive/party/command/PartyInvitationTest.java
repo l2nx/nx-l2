@@ -165,6 +165,9 @@ class PartyInvitationTest {
             verify(leader).tell(new PartyInvitationAnswered(PartyAnswer.DECLINED, null));
             assertThat(bob.getParty()).isNull();
             assertThat(isBusy()).isFalse();
+
+            invites(leader);
+            assertThat(isBusy()).as("invited again at once").isFalse();
         }
     }
 

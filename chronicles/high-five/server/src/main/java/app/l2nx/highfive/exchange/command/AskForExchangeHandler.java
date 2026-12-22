@@ -19,7 +19,6 @@ import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.request.PlayerRequests;
 import app.l2nx.highfive.session.GameContexts;
-import app.l2nx.highfive.util.PacketLimit;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -36,18 +35,12 @@ class AskForExchangeHandler implements ContextCommandHandler<Player, AskForExcha
                 partner == null ? MessageShown.of(MessageKey.INVALID_TARGET) : ExchangeRefusals.of(player, partner);
         if (refusal != null) {
             player.tell(refusal);
-        } else if (PlayerRequests.mayAsk(player, partner)) {
-            if (Exchanges.isRefusing(partner)) {
-                player.tell(ServerText.TRADE_PARTNER_REFUSES_TRADES);
-            } else if (!player.getClient().getFloodProtectors().admits(PacketLimit.QUESTION)) {
-                // Last: it counts the questions that are really asked.
-                player.tell(ServerText.TRADING_TOO_FAST);
-            } else {
-                PlayerRequests.ask(player, partner, new ExchangeRequest());
-                partner.tell(new ExchangeAsked(player.getObjectId(), player.getLevel()));
-                player.tell(ExchangeRefusals.about(MessageKey.YOU_HAVE_REQUESTED_A_TRADE_WITH_C1, partner));
-                return;
-            }
+        } else if (Exchanges.isRefusing(partner)) {
+            player.tell(ServerText.TRADE_PARTNER_REFUSES_TRADES);
+        } else if (PlayerRequests.ask(player, partner, new ExchangeRequest())) {
+            partner.tell(new ExchangeAsked(player.getObjectId(), player.getLevel()));
+            player.tell(ExchangeRefusals.about(MessageKey.YOU_HAVE_REQUESTED_A_TRADE_WITH_C1, partner));
+            return;
         }
         player.tell(ActionCancelled.INSTANCE);
     }

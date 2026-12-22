@@ -45,7 +45,8 @@ public class RequestAnswerJoinAlly extends ClientPacket {
             return;
         }
 
-        final ReceivedRequest<AllianceInvitation> received = PlayerRequests.take(player, AllianceInvitation.class);
+        final ReceivedRequest<AllianceInvitation> received =
+                PlayerRequests.take(player, AllianceInvitation.class, response != 0);
         if (received == null) {
             return;
         }

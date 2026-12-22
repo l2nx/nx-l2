@@ -28,7 +28,8 @@ class AnswerExchangeHandler implements ContextCommandHandler<Player, AnswerExcha
 
     @Override
     public void handle(Player player, AnswerExchange command) {
-        final ReceivedRequest<ExchangeRequest> received = PlayerRequests.take(player, ExchangeRequest.class);
+        final ReceivedRequest<ExchangeRequest> received =
+                PlayerRequests.take(player, ExchangeRequest.class, command.accepted());
         if (received == null) {
             player.tell(new ExchangeClosed(false));
             player.tell(MessageShown.of(MessageKey.PLAYER_NOT_ONLINE));

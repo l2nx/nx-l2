@@ -55,7 +55,7 @@ public class RequestDuelAnswerStart extends ClientPacket {
             return;
         }
 
-        final ReceivedRequest<DuelChallenge> received = PlayerRequests.take(player, DuelChallenge.class);
+        final ReceivedRequest<DuelChallenge> received = PlayerRequests.take(player, DuelChallenge.class, response == 1);
         if (received == null) {
             return;
         }

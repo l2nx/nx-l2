@@ -4,6 +4,7 @@
  */
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -12,13 +13,17 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.clan.AllianceInvitation;
 import app.l2nx.highfive.clan.ClanInvitation;
+import app.l2nx.highfive.duel.DuelChallenge;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.appearance.PlayerAppearance;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.groups.CommandChannel;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.groups.matching.PartyMatchRoom;
 import app.l2nx.highfive.entity.groups.matching.PartyMatchRoomList;
+import app.l2nx.highfive.friend.FriendInvitation;
 import app.l2nx.highfive.message.ServerText;
+import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.party.CommandChannelInvitation;
 import app.l2nx.highfive.party.PartyMatchingRooms;
@@ -38,6 +43,7 @@ import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 
@@ -157,5 +163,59 @@ class InvitationAnswersTest {
         Packets.send(invited, alliance ? new RequestAnswerJoinAlly() : new RequestAnswerJoinPledge(), 1);
 
         verify(invited).tell(ServerText.INVITATION_NO_LONGER_VALID);
+    }
+
+    private boolean mayAskAgain(PlayerRequest request) {
+        return WorldLoopExtension.callInPass(() -> PlayerRequests.ask(inviter, invited, request));
+    }
+
+    @ParameterizedTest(name = "{1} answered with {2}")
+    @MethodSource
+    void refusal_shouldKeepTheInviterFromAskingAgainAtOnce(PlayerRequest request, ClientPacket answer, Object[] body) {
+        when(invited.getAppearance()).thenReturn(mock(PlayerAppearance.class));
+        invite(request);
+
+        Packets.send(invited, answer, body);
+
+        assertThat(mayAskAgain(request)).isFalse();
+        verify(inviter)
+                .tell(ServerTextShown.builder(ServerText.DECLINED_JUST_NOW)
+                        .text("Bob")
+                        .build());
+    }
+
+    static Stream<Arguments> refusal_shouldKeepTheInviterFromAskingAgainAtOnce() {
+        return Stream.of(
+                answered(new ClanInvitation(0), new RequestAnswerJoinPledge(), 0),
+                answered(new AllianceInvitation(), new RequestAnswerJoinAlly(), 0),
+                answered(new PartyRoomInvitation(), new AnswerJoinPartyRoom(), 0),
+                answered(new PartyRoomInvitation(), new AnswerJoinPartyRoom(), 2),
+                answered(new CommandChannelInvitation(), new RequestExAcceptJoinMPCC(), 0),
+                answered(new FriendInvitation(), new RequestAnswerFriendInvite(), 0),
+                answered(new DuelChallenge(false), new RequestDuelAnswerStart(), 0, 0, 0),
+                answered(new DuelChallenge(true), new RequestDuelAnswerStart(), 0, 0, -1));
+    }
+
+    // Each is refused for another reason than the answer.
+    @ParameterizedTest(name = "{1}")
+    @MethodSource
+    void acceptance_shouldLetTheInviterAskAgain(PlayerRequest request, ClientPacket answer, Object[] body) {
+        invite(request);
+
+        Packets.send(invited, answer, body);
+
+        assertThat(mayAskAgain(request)).isTrue();
+    }
+
+    static Stream<Arguments> acceptance_shouldLetTheInviterAskAgain() {
+        return Stream.of(
+                answered(new ClanInvitation(0), new RequestAnswerJoinPledge(), 1),
+                answered(new AllianceInvitation(), new RequestAnswerJoinAlly(), 1),
+                answered(new PartyRoomInvitation(), new AnswerJoinPartyRoom(), 1),
+                answered(new CommandChannelInvitation(), new RequestExAcceptJoinMPCC(), 1));
+    }
+
+    private static Arguments answered(PlayerRequest request, ClientPacket answer, Object... body) {
+        return Arguments.of(request, Named.of(answer.getClass().getSimpleName(), answer), body);
     }
 }

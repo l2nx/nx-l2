@@ -27,3 +27,28 @@ The server SHALL ask again when a request is accepted whether it is still allowe
 
 - **WHEN** an invitation into a command channel is accepted after one of the two has handed over the lead of their party
 - **THEN** neither party joins a channel
+
+### Requirement: Requests are limited
+
+The server SHALL let one client ask eight times at once and then once in 3 seconds, whatever it asks for: eight is a whole party. Only a question that really opens counts. A player who was declined SHALL NOT ask the same player for anything for
+10 seconds.
+
+#### Scenario: A leader invites a party
+
+- **WHEN** a leader invites eight players one after another, and each accepts
+- **THEN** no invitation is refused for its haste
+
+#### Scenario: A gesture while walking
+
+- **WHEN** a player asks for a couple gesture while they walk
+- **THEN** both are free until the walk ends and the other one sees the question
+
+#### Scenario: Asking again after a refusal
+
+- **WHEN** a player is declined and asks the same player again at once, for the same or for something else
+- **THEN** the other one sees nothing, and the asking player is told to wait
+
+#### Scenario: The one who declined asks
+
+- **WHEN** the player who has declined asks the other one
+- **THEN** the request opens

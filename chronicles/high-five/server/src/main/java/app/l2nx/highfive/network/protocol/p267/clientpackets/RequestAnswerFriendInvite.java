@@ -54,18 +54,21 @@ public class RequestAnswerFriendInvite extends ClientPacket {
             return;
         }
 
-        final ReceivedRequest<FriendInvitation> received = PlayerRequests.take(player, FriendInvitation.class);
+        final ReceivedRequest<FriendInvitation> received =
+                PlayerRequests.take(player, FriendInvitation.class, response == 1);
         if (received == null) {
             return;
         }
 
         final Player requestor = received.from();
+        if (response != 1) {
+            requestor.tell(MessageKey.YOU_HAVE_FAILED_TO_ADD_A_FRIEND_TO_YOUR_FRIENDS_LIST);
+            return;
+        }
 
         final MessageShown forRequestor = FriendRules.refusal(requestor, player);
         final MessageShown forPlayer = FriendRules.refusal(player, requestor);
-        if (response != 1) {
-            requestor.tell(MessageKey.YOU_HAVE_FAILED_TO_ADD_A_FRIEND_TO_YOUR_FRIENDS_LIST);
-        } else if ((forRequestor != null) || (forPlayer != null)) {
+        if ((forRequestor != null) || (forPlayer != null)) {
             // What stands against it may be on one side only.
             requestor.tell(
                     forRequestor == null

@@ -33,6 +33,14 @@ class PacketLimitTest {
         assertThat(admitted(PacketLimit.ROTATION)).as("a second later").isEqualTo(10);
     }
 
+    @Test
+    void admits_shouldLetALeaderInviteAWholeParty_thenOneInThreeSeconds() {
+        assertThat(admitted(PacketLimit.QUESTION)).isEqualTo(8);
+
+        WorldLoopExtension.passAfter(Duration.ofSeconds(3));
+        assertThat(admitted(PacketLimit.QUESTION)).isEqualTo(1);
+    }
+
     private int admitted(PacketLimit kind) {
         return WorldLoopExtension.callInPass(() ->
                 (int) IntStream.range(0, 40).filter(_ -> limits.admits(kind)).count());

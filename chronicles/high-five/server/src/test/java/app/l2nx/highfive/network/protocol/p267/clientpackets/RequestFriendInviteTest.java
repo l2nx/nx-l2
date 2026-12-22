@@ -27,6 +27,7 @@ import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.repository.character.CharacterRepository;
 import app.l2nx.highfive.repository.social.CharacterRelationRepository;
 import app.l2nx.highfive.request.PlayerRequests;
+import app.l2nx.highfive.request.RequestingPlayers;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import java.nio.charset.StandardCharsets;
@@ -61,6 +62,7 @@ class RequestFriendInviteTest {
         when(client.getPlayer()).thenReturn(player);
         when(player.getBlockList()).thenReturn(new BlockList(player));
         when(friend.getBlockList()).thenReturn(new BlockList(friend));
+        RequestingPlayers.asksWithoutALimit(player);
         when(friend.isOnline()).thenReturn(true);
         world = mockStatic(World.class);
         world.when(() -> World.getPlayer(FRIEND_NAME)).thenReturn(friend);

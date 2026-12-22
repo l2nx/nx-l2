@@ -59,7 +59,7 @@ public class RequestAnswerJoinPledge extends ClientPacket {
             return;
         }
 
-        final ReceivedRequest<ClanInvitation> received = PlayerRequests.take(player, ClanInvitation.class);
+        final ReceivedRequest<ClanInvitation> received = PlayerRequests.take(player, ClanInvitation.class, answer != 0);
         if (received == null) {
             return;
         }
