@@ -90,10 +90,12 @@ class WorldLifecycleTest {
             new WorldLifecycle(runtime, loader, shutdown, onlinePlayers, groundItems, List.of(system, writeBehind));
 
     private Loop previous;
+    private MassWork previousWork;
 
     @BeforeEach
     void startTheRuntime() {
         previous = WorldPartition.swap(null);
+        previousWork = MassWork.swap(new MassWork(() -> 0));
         runtime.start();
     }
 
@@ -101,6 +103,7 @@ class WorldLifecycleTest {
     void stopTheRuntime() {
         runtime.stop();
         WorldPartition.swap(previous);
+        MassWork.swap(previousWork);
     }
 
     @Nested

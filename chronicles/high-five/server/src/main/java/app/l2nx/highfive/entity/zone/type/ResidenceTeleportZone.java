@@ -26,6 +26,7 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.entity.zone.ZoneRespawn;
+import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.WorldPartition;
 
 /**
@@ -70,11 +71,7 @@ public class ResidenceTeleportZone extends ZoneRespawn {
         WorldPartition.assertOwner();
         try (Snapshot<Player> players = ScratchBuffers.empty()) {
             collectPlayersInside(players);
-            for (Player player : players) {
-                if (player.isOnline()) {
-                    player.teleToLocation(getSpawnLoc(), 200);
-                }
-            }
+            MassWork.forEach(players, this::isCharacterInZone, player -> player.teleToLocation(getSpawnLoc(), 200));
         }
     }
 }

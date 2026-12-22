@@ -31,6 +31,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.TeleportWhereType;
 import app.l2nx.highfive.entity.zone.ZoneType;
 import app.l2nx.highfive.managers.GrandBossManager;
+import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.WorldPartition;
 import it.unimi.dsi.fastutil.objects.Object2LongOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectLinkedOpenHashSet;
@@ -220,11 +221,7 @@ public class BossZone extends ZoneType {
         // A teleport may take the player out of this zone, so the walk runs over a copy.
         try (Snapshot<Player> players = ScratchBuffers.empty()) {
             collectPlayersInside(players);
-            for (Player player : players) {
-                if (player.isOnline()) {
-                    player.teleToLocation(loc);
-                }
-            }
+            MassWork.forEach(players, this::isCharacterInZone, player -> player.teleToLocation(loc));
         }
     }
 
@@ -239,11 +236,7 @@ public class BossZone extends ZoneType {
         // A teleport takes the player out of this zone, so the walk runs over a copy.
         try (Snapshot<Player> players = ScratchBuffers.empty()) {
             collectPlayersInside(players);
-            for (Player player : players) {
-                if (player.isOnline()) {
-                    oust(player);
-                }
-            }
+            MassWork.forEach(players, this::isCharacterInZone, this::oust);
         }
 
         playerAllowedReEntryTimes.clear();

@@ -6,19 +6,30 @@ package app.l2nx.highfive.managers;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.data.holders.StringStringHolder;
+import app.l2nx.highfive.entity.World;
+import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.instancezone.Instance;
+import app.l2nx.highfive.partition.BusyMassWork;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.time.Duration;
 import java.util.Map;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
+import org.mockito.MockedStatic;
 
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
 @Execution(ExecutionMode.SAME_THREAD)
@@ -93,6 +104,62 @@ class InstanceManagerTest {
                 assertThat(made.getTemplateId()).isEqualTo(-1);
                 assertThat(made.isSummonAllowed()).isTrue();
             });
+        }
+    }
+
+    @Nested
+    class DestroyInstance {
+        private static final int HANDLE = 7;
+
+        private final Player player = mock(Player.class);
+        private InstanceManager manager;
+        private int id;
+
+        @BeforeEach
+        void setUp() {
+            WorldLoopExtension.runInPass(() -> {
+                manager = new InstanceManager();
+                id = manager.createDynamicInstance(0).getId();
+                manager.getInstance(id).addPlayer(HANDLE);
+            });
+            when(player.getInstanceId()).thenReturn(id);
+        }
+
+        private void destroy() {
+            WorldLoopExtension.runInPass(() -> manager.destroyInstance(id));
+        }
+
+        private boolean exists() {
+            return WorldLoopExtension.callInPass(() -> manager.getInstance(id)) != null;
+        }
+
+        @Test
+        void destroyInstance_shouldSendItsPlayersOut() {
+            try (MockedStatic<World> world = mockStatic(World.class)) {
+                world.when(() -> World.getPlayer(HANDLE)).thenReturn(player);
+
+                destroy();
+
+                verify(player).setInstanceId(0);
+                assertThat(exists()).isFalse();
+            }
+        }
+
+        @Test
+        void destroyInstance_shouldKeepItUntilTheLastPlayerIsOut() {
+            try (MockedStatic<World> world = mockStatic(World.class);
+                    BusyMassWork others = new BusyMassWork()) {
+                world.when(() -> World.getPlayer(HANDLE)).thenReturn(player);
+
+                destroy();
+                destroy();
+                assertThat(exists()).isTrue();
+                verify(player, never()).setInstanceId(anyInt());
+
+                when(player.getInstanceId()).thenReturn(0);
+                others.end();
+                assertThat(exists()).isFalse();
+            }
         }
     }
 }

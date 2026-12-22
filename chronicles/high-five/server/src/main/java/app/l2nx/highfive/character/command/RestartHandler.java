@@ -42,6 +42,8 @@ import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.partition.MassWork;
+import app.l2nx.highfive.partition.MassWork.Kind;
 import app.l2nx.highfive.session.GameContexts;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
 import app.l2nx.highfive.trade.PrivateStores;
@@ -63,6 +65,15 @@ class RestartHandler implements ContextCommandHandler<Player, Restart> {
 
     @Override
     public void handle(Player player, Restart command) {
+        MassWork.run(Kind.PLAYER, () -> {
+            // Asked twice, or the connection was lost before its turn.
+            if (player.getClient() != null) {
+                restart(player);
+            }
+        });
+    }
+
+    private void restart(Player player) {
         if (EnchantWindows.isAnyOpen(player)) {
             refuse(player);
             return;

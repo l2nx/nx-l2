@@ -829,6 +829,16 @@ slice, E10).
 - **A pass over budget** (`pass-budget`, configurable, default 50 ms) is counted and logged with the phase breakdown and
   its slowest single task (message, input, timer or deferred work; by class, since its content may be player text), so a heavy task has a name without a profiler. No
   meter per task class: thousands of legacy lambdas would each be a series.
+- **What thousands do or suffer at the same moment goes through `MassWork`:** an arrival after a teleport, the way to a village, a logout or a lost
+  connection, being sent out of a castle, a zone or an instance, the guards of a siege, a changed PvP flag. A piece runs at once while all such work has taken
+  less than 5 ms of the running 10 ms (25 ms while timers are late), so a single player notices nothing; otherwise it waits in the queue of its kind, served by a loop timer. The kinds
+  (`PLAYER`, `CROWD`, `FLAG`, `LOOT`) take turns, so a castle that is emptied does not hold up a traveller. Within a kind the order is kept, so whoever has to follow a crowd is a
+  piece behind it: a siege opens when the last enemy is out and its guards stand, an instance ends when its last player has left. Each piece asks again
+  when its turn comes, since the player may have left the place or the game. A piece may belong to a player and is then done before the player leaves. A
+  stopping server does all of it at once, before the last saves. Portions of 5 ms and not more: the timers of a pass share 25 ms, and replication comes on top. Rejected: a queue inside
+  every teleport, since callers rely on where the player stands afterwards.
+- **Replication takes what is left of a pass** (`Loop.passNanosLeft`), up to its own budgets, and at least one portion of each queue: after a pass full of input it
+  sends little and goes on in the next one.
 - **A running pass:** `l2nx.engine.pass.running{loop}`, a gauge of the seconds since the running pass started, 0
   between passes, since the pass timer records a blocked pass only once it ends.
 - **Ownership violations** (§7): `l2nx.engine.ownership.violations`, a counter per partition; any value above zero
