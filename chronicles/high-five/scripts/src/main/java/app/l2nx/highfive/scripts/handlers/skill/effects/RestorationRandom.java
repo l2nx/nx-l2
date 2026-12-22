@@ -117,6 +117,10 @@ public class RestorationRandom extends AbstractEffect {
 
             final long itemCount = (long) (createdItem.count() * RatesConfig.RATE_EXTRACTABLE);
             final Item newItem = player.addItem(ItemProcessType.REWARD, createdItem.id(), itemCount, effector, false);
+            if (newItem == null) {
+                // A rate below 1 leaves nothing of a small count.
+                continue;
+            }
 
             if (createdItem.maxEnchant() > 0) {
                 final int minEnchant = createdItem.minEnchant();

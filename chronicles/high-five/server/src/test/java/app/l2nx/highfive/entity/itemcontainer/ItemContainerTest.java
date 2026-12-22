@@ -779,6 +779,20 @@ class ItemContainerTest {
             assertThat(actual).isEqualTo(15);
         }
 
+        @ParameterizedTest
+        @ValueSource(longs = {0, -10})
+        void addItem_shouldLeaveTheStack_whenTheCountIsBelowOne(long count) {
+            final Bag bag = new Bag();
+            final long actual = WorldLoopExtension.callInPass(() -> {
+                bag.put(stack(10));
+                assertThat(bag.addItem(ItemProcessType.NONE, ARROW_ID, count, null, null))
+                        .isNull();
+                return heldItems(bag).getFirst().getCount();
+            });
+
+            assertThat(actual).isEqualTo(10);
+        }
+
         @Test
         void destroyItemByItemId_shouldDestroyAFreeInstance_whenAnotherIsPending() {
             final Bag bag = new Bag();

@@ -2078,7 +2078,7 @@ public class Player extends Playable {
 
     public void setPkKills(int pkKills) {
         WorldPartition.assertOwner();
-        this.pkKills = pkKills;
+        this.pkKills = Math.max(0, pkKills);
     }
 
     @Override
@@ -2284,7 +2284,7 @@ public class Player extends Playable {
 
     public void setPvpKills(int pvpKills) {
         WorldPartition.assertOwner();
-        this.pvpKills = pvpKills;
+        this.pvpKills = Math.max(0, pvpKills);
     }
 
     public void setFame(int fame) {

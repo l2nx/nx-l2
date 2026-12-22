@@ -267,8 +267,13 @@ public abstract class ItemContainer {
         return newItem;
     }
 
+    /** @return {@code null} when nothing was added: a count below 1 must not eat up the stack, nor leave it with none */
     public Item addItem(ItemProcessType process, int itemId, long count, Player actor, Object reference) {
         WorldPartition.assertOwner();
+        if (count < 1) {
+            return null;
+        }
+
         joinMove();
         Item item = findByItemId(itemId, null, true);
 
