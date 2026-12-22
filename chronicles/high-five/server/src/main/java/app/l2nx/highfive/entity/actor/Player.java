@@ -43,7 +43,6 @@ import app.l2nx.highfive.ai.CreatureAI;
 import app.l2nx.highfive.ai.Intention;
 import app.l2nx.highfive.ai.PlayerAI;
 import app.l2nx.highfive.ai.SummonAI;
-import app.l2nx.highfive.cache.RelationCache;
 import app.l2nx.highfive.character.PlayTimes;
 import app.l2nx.highfive.character.StoredCharacter;
 import app.l2nx.highfive.character.view.StatusIconsShown;
@@ -113,7 +112,6 @@ import app.l2nx.highfive.entity.actor.enums.player.RequestKind;
 import app.l2nx.highfive.entity.actor.enums.player.Sex;
 import app.l2nx.highfive.entity.actor.enums.player.TeleportWhereType;
 import app.l2nx.highfive.entity.actor.holders.creature.TimeStamp;
-import app.l2nx.highfive.entity.actor.holders.player.ArenaParticipantsHolder;
 import app.l2nx.highfive.entity.actor.holders.player.AutoPlaySettingsHolder;
 import app.l2nx.highfive.entity.actor.holders.player.AutoUseSettingsHolder;
 import app.l2nx.highfive.entity.actor.holders.player.BlockList;
@@ -202,7 +200,6 @@ import app.l2nx.highfive.managers.DimensionalRiftManager;
 import app.l2nx.highfive.managers.FortManager;
 import app.l2nx.highfive.managers.FortSiegeManager;
 import app.l2nx.highfive.managers.GrandBossManager;
-import app.l2nx.highfive.managers.HandysBlockCheckerManager;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.managers.ItemManager;
@@ -263,7 +260,6 @@ import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.message.view.ServerTextShown;
-import app.l2nx.highfive.minigame.BlockChecker;
 import app.l2nx.highfive.movement.SitAnimation;
 import app.l2nx.highfive.movement.view.MovementStopped;
 import app.l2nx.highfive.movement.view.PositionCorrected;
@@ -271,9 +267,7 @@ import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.holders.RequestPartner;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ChangeWaitType;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.CharInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ConfirmDlg;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExBrExtraUserInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExGetOnAirShip;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExOlympiadMode;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExSetCompassZoneCode;
@@ -291,7 +285,6 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowMemberLis
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowMemberListUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.RecipeShopMsg;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.RecipeShopSellList;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.RelationChanged;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.Ride;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SetupGauge;
@@ -303,8 +296,10 @@ import app.l2nx.highfive.partition.LoadedGameAccounts;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.quest.QuestLog;
 import app.l2nx.highfive.replication.CrowdEvent;
+import app.l2nx.highfive.replication.RelationUpdates;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.replication.StateChange;
+import app.l2nx.highfive.replication.view.PlayerShown;
 import app.l2nx.highfive.repository.character.model.CharacterEntity;
 import app.l2nx.highfive.repository.character.model.CharacterItemReuse;
 import app.l2nx.highfive.repository.character.model.CharacterPremium;
@@ -1556,118 +1551,6 @@ public class Player extends Playable {
         return client == null ? null : client.getAccountName();
     }
 
-    public int getRelation(Player target) {
-        WorldPartition.assertOwner();
-        int result = 0;
-        if (clan != null) {
-            result |= RelationChanged.RELATION_CLAN_MEMBER;
-            if (getClan() == target.getClan()) {
-                result |= RelationChanged.RELATION_CLAN_MATE;
-            }
-
-            if (getAllyId() != 0) {
-                result |= RelationChanged.RELATION_ALLY_MEMBER;
-            }
-        }
-
-        if (isClanLeader()) {
-            result |= RelationChanged.RELATION_LEADER;
-        }
-
-        if ((getParty() != null) && (getParty() == target.getParty())) {
-            result |= RelationChanged.RELATION_HAS_PARTY;
-            for (int i = 0; i < party.getMemberCount(); i++) {
-                if (party.getMember(i) != this) {
-                    continue;
-                }
-
-                switch (i) {
-                    case 0: {
-                        result |= RelationChanged.RELATION_PARTYLEADER;
-                        break;
-                    }
-                    case 1: {
-                        result |= RelationChanged.RELATION_PARTY4;
-                        break;
-                    }
-                    case 2: {
-                        result |= RelationChanged.RELATION_PARTY3
-                                + RelationChanged.RELATION_PARTY2
-                                + RelationChanged.RELATION_PARTY1;
-                        break;
-                    }
-                    case 3: {
-                        result |= RelationChanged.RELATION_PARTY3 + RelationChanged.RELATION_PARTY2;
-                        break;
-                    }
-                    case 4: {
-                        result |= RelationChanged.RELATION_PARTY3 + RelationChanged.RELATION_PARTY1;
-                        break;
-                    }
-                    case 5: {
-                        result |= RelationChanged.RELATION_PARTY3;
-                        break;
-                    }
-                    case 6: {
-                        result |= RelationChanged.RELATION_PARTY2 + RelationChanged.RELATION_PARTY1;
-                        break;
-                    }
-                    case 7: {
-                        result |= RelationChanged.RELATION_PARTY2;
-                        break;
-                    }
-                    case 8: {
-                        result |= RelationChanged.RELATION_PARTY1;
-                        break;
-                    }
-                }
-            }
-        }
-
-        if (siegeState != 0) {
-            if (TerritoryWarManager.getInstance().getRegisteredTerritoryId(this) != 0) {
-                result |= RelationChanged.RELATION_TERRITORY_WAR;
-            } else {
-                result |= RelationChanged.RELATION_INSIEGE;
-                if (getSiegeState() != target.getSiegeState()) {
-                    result |= RelationChanged.RELATION_ENEMY;
-                } else {
-                    result |= RelationChanged.RELATION_ALLY;
-                }
-
-                if (siegeState == 1) {
-                    result |= RelationChanged.RELATION_ATTACKER;
-                }
-            }
-        }
-
-        if ((getClan() != null) && (target.getClan() != null)) {
-            if ((ClanMemberships.subunitOf(target) != Clan.SUBUNIT_ACADEMY)
-                    && (ClanMemberships.subunitOf(this) != Clan.SUBUNIT_ACADEMY)
-                    && target.getClan().isAtWarWith(getClan().getId())) {
-                result |= RelationChanged.RELATION_1SIDED_WAR;
-                if (getClan().isAtWarWith(target.getClan().getId())) {
-                    result |= RelationChanged.RELATION_MUTUAL_WAR;
-                }
-            }
-        }
-
-        if (BlockChecker.isPlaying(this)) {
-            result |= RelationChanged.RELATION_INSIEGE;
-            final ArenaParticipantsHolder holder =
-                    HandysBlockCheckerManager.getInstance().getHolder(BlockChecker.arenaOf(this));
-            if (holder.getPlayerTeam(this) == 0) {
-                result |= RelationChanged.RELATION_ENEMY;
-            } else {
-                result |= RelationChanged.RELATION_ALLY;
-            }
-
-            result |= RelationChanged.RELATION_ATTACKER;
-        }
-
-        return result;
-    }
-
     private void initPcStatusUpdateValues() {
         cpUpdateInterval = getMaxCp() / 352.0;
         cpUpdateIncCheck = getMaxCp();
@@ -1774,16 +1657,9 @@ public class Player extends Playable {
         updateUserInfo();
 
         if (hasSummon()) {
-            sendPacket(new RelationChanged(summon, getRelation(this), false));
+            RelationUpdates.tell(summon, this);
         }
-
-        forEachViewer(target -> {
-            target.sendPacket(new RelationChanged(this, getRelation(target), Hostility.attacksOnClick(target, this)));
-            if (hasSummon()) {
-                target.sendPacket(
-                        new RelationChanged(summon, getRelation(target), Hostility.attacksOnClick(target, this)));
-            }
-        });
+        RelationUpdates.tellViewers(this);
     }
 
     @Override
@@ -1883,7 +1759,7 @@ public class Player extends Playable {
                 }
             });
         } else if ((getKarma() > 0) && (karma == 0)) {
-            setKarmaFlag();
+            updateUserInfo();
         }
 
         super.setKarma(karma);
@@ -4367,46 +4243,13 @@ public class Player extends Playable {
         }
     }
 
-    public void sendRelationIfChanged(Player viewer) {
-        WorldPartition.assertOwner();
-        final int relation = getRelation(viewer);
-        final boolean autoAttackable = Hostility.attacksOnClick(viewer, this);
-        final RelationCache known = getKnownRelation(viewer.getObjectId());
-        if ((known != null) && (known.relation() == relation) && (known.autoAttackable() == autoAttackable)) {
-            return;
-        }
-        viewer.sendPacket(new RelationChanged(this, relation, autoAttackable));
-        if (hasSummon()) {
-            viewer.sendPacket(new RelationChanged(summon, relation, autoAttackable));
-        }
-        putKnownRelation(viewer.getObjectId(), new RelationCache(relation, autoAttackable));
-    }
-
-    public void setKarmaFlag() {
-        WorldPartition.assertOwner();
-        updateUserInfo();
-        forEachViewer(player -> {
-            player.sendPacket(new RelationChanged(this, getRelation(player), Hostility.attacksOnClick(player, this)));
-            if (hasSummon()) {
-                player.sendPacket(
-                        new RelationChanged(summon, getRelation(player), Hostility.attacksOnClick(player, this)));
-            }
-        });
-    }
-
     public void broadcastKarma() {
         WorldPartition.assertOwner();
         final StatusUpdate su = new StatusUpdate(this);
         su.addAttribute(StatusUpdate.KARMA, getKarma());
         sendPacket(su);
 
-        forEachViewer(player -> {
-            player.sendPacket(new RelationChanged(this, getRelation(player), Hostility.attacksOnClick(player, this)));
-            if (hasSummon()) {
-                player.sendPacket(
-                        new RelationChanged(summon, getRelation(player), Hostility.attacksOnClick(player, this)));
-            }
-        });
+        RelationUpdates.tellViewers(this);
     }
 
     /** Whether it is in the game, with a client or without; the last saves of a server that stops say that it is not. */
@@ -8031,20 +7874,17 @@ public class Player extends Playable {
         WorldPartition.assertOwner();
         if (isInBoat() && vehicle.isWith(this)) {
             setXYZ(getBoat().getLocation());
-            player.sendPacket(new CharInfo(this, isInvisible() && player.isGM()));
-            player.sendPacket(new ExBrExtraUserInfo(this));
+            player.tell(PlayerShown.of(this));
             player.sendPacket(new GetOnVehicle(getObjectId(), getBoat().getObjectId(), inVehiclePosition));
         } else if (isInAirShip()) {
             setXYZ(getAirShip().getLocation());
-            player.sendPacket(new CharInfo(this, isInvisible() && player.isGM()));
-            player.sendPacket(new ExBrExtraUserInfo(this));
+            player.tell(PlayerShown.of(this));
             player.sendPacket(new ExGetOnAirShip(this, getAirShip()));
         } else {
-            player.sendPacket(new CharInfo(this, isInvisible() && player.isGM()));
-            player.sendPacket(new ExBrExtraUserInfo(this));
+            player.tell(PlayerShown.of(this));
         }
 
-        sendRelationIfChanged(player);
+        RelationUpdates.tellIfChanged(this, player);
 
         if (PrivateStores.kindOf(this) == PrivateStoreType.MANUFACTURE) {
             player.sendPacket(new RecipeShopMsg(this));
@@ -8054,7 +7894,7 @@ public class Player extends Playable {
 
         // Required for showing mount transformations to players that just entered the game.
         if (isTransformed()) {
-            player.sendPacket(new CharInfo(this, isInvisible() && player.isGM()));
+            player.tell(PlayerShown.of(this));
         }
     }
 

@@ -15,12 +15,17 @@ import app.l2nx.highfive.replication.view.DoorShown;
 import app.l2nx.highfive.replication.view.EmitterSwitched;
 import app.l2nx.highfive.replication.view.FenceShown;
 import app.l2nx.highfive.replication.view.HealthShown;
+import app.l2nx.highfive.replication.view.RelationShown;
 import app.l2nx.highfive.replication.view.StaticObjectShown;
+import app.l2nx.highfive.world.combat.Relation;
+import app.l2nx.highfive.world.combat.Relations;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufUtil;
 import io.netty.buffer.UnpooledByteBufAllocator;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 class ReplicationMappersTest {
     private static final DoorShown GATE = DoorShown.builder()
@@ -70,6 +75,39 @@ class ReplicationMappersTest {
                 .containsExactly(
                         "9f111f2501010000100100000001000000010000000100000001000000ee020000e80300000100000002000000",
                         "4d01000010010000000200000001000000111f2501ee020000e8030000");
+    }
+
+    @ParameterizedTest(name = "{0}, place in the party {1}")
+    @CsvSource({
+        "CLAN_MEMBER, , 40000000",
+        "CLAN_LEADER, , 80000000",
+        "SAME_CLAN, , 00010000",
+        "IN_SIEGE, , 00020000",
+        "SIEGE_ATTACKER, , 00040000",
+        "SIEGE_ALLY, , 00080000",
+        "SIEGE_ENEMY, , 00100000",
+        "ONE_SIDED_WAR, , 00800000",
+        "MUTUAL_WAR, , 00c00000",
+        "ALLIANCE_MEMBER, , 00000100",
+        "TERRITORY_WAR, , 00000800",
+        ", 0, 30000000",
+        ", 1, 28000000",
+        ", 2, 27000000",
+        ", 8, 21000000"
+    })
+    void relation_shouldBeTheBitsOfTheClient(Relation relation, Integer partyPlace, String bits) {
+        final int flag = relation == null ? 0 : 1 << relation.ordinal();
+        final int place = partyPlace == null ? 0 : (partyPlace + 1) << 16;
+        final RelationShown shown = RelationShown.builder()
+                .handle(5)
+                .relations(new Relations(flag | place))
+                .attackable(true)
+                .karma(6)
+                .pvpFlag(1)
+                .build();
+
+        assertThat(frames(shown))
+                .containsExactly("ce" + "01000000" + "05000000" + bits + "01000000" + "06000000" + "01000000");
     }
 
     @Test

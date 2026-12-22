@@ -20,7 +20,8 @@ public record PlayerLooks(Player player) implements LooksView {
 
     @Override
     public String title() {
-        return StringUtils.trimToNull(player.getAppearance().getVisibleTitle());
+        final String title = player.getAppearance().getVisibleTitle();
+        return StringUtils.isBlank(title) ? null : title;
     }
 
     @Override

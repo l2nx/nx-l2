@@ -28,11 +28,11 @@ class ViewerWalkArchitectureTest {
             "app.l2nx.highfive.entity.World",
             "app.l2nx.highfive.entity.WorldObject",
             "app.l2nx.highfive.entity.actor.Npc",
-            "app.l2nx.highfive.entity.actor.Player",
             "app.l2nx.highfive.entity.actor.Summon",
             "app.l2nx.highfive.entity.actor.instance.Door",
-            "app.l2nx.highfive.mechanics.siege.Siege",
             "app.l2nx.highfive.network.protocol.p267.P267StatePackets",
+            // Every viewer gets an answer of its own.
+            "app.l2nx.highfive.replication.RelationUpdates",
             // When a crowd is over: only those who missed a change of the appearance get it.
             "app.l2nx.highfive.replication.system.CrowdReplication",
             "app.l2nx.highfive.scripts.handlers.chat.commands.admin.AdminTargetSay");

@@ -6,10 +6,8 @@ package app.l2nx.highfive.replication.system;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.doAnswer;
-import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 
@@ -160,7 +158,6 @@ class CrowdAppearanceTest {
         doReturn(false).when(player).isTeleporting();
         doReturn(false).when(player).hasSummon();
         doReturn(true).when(player).isVisibleFor(any());
-        doNothing().when(player).removeKnownRelation(anyInt());
         return player;
     }
 }
