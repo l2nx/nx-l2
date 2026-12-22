@@ -85,7 +85,7 @@ final class QuestRecorder {
     // Stops a page that leads back to itself with one item more each time.
     private static final int MAX_LINKS_OF_CASE = 300;
     // A quest that can be repeated without an end has points without an end.
-    private static final int MAX_POINTS = 200;
+    private static final int MAX_POINTS = 1_000;
     private static final int KILLS_IN_VAIN = 60;
     // Some quests take trophies without a limit.
     private static final int MAX_KILLS_OF_HUNT = 5_000;

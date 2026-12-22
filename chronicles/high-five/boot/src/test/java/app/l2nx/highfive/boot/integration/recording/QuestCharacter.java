@@ -12,8 +12,10 @@ import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.actor.enums.player.Sex;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
+import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.mechanics.variables.PlayerVariables;
 import app.l2nx.highfive.quest.QuestLog;
 import app.l2nx.highfive.repository.character.model.CharacterEntity;
@@ -22,6 +24,7 @@ import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.SortedMap;
 import java.util.TreeMap;
 import java.util.UUID;
@@ -46,6 +49,7 @@ final class QuestCharacter {
 
     private final PlayerClass playerClass;
     private final Collection<String> questNames;
+    private Set<String> completed = Set.of();
 
     /** @param questNames every script that may keep a quest state */
     QuestCharacter(PlayerClass playerClass, Collection<String> questNames, Instant now) {
@@ -74,6 +78,11 @@ final class QuestCharacter {
         player.setCurrentHpMp(player.getMaxHp(), player.getMaxMp());
         player.addScript(new PlayerVariables(player.getCharacterId(), Map.of()));
         questNames.forEach(name -> QuestLog.remove(player, name));
+        completed = point.completed();
+        completed.forEach(name -> ScriptManager.getInstance()
+                .getScript(name)
+                .newQuestState(player)
+                .setState(State.COMPLETED));
         resetItems(point.items());
         if (point.state() != null) {
             final QuestState state = quest.newQuestState(player);
@@ -102,6 +111,7 @@ final class QuestCharacter {
                 .level(player.getLevel())
                 // An old script makes an empty state with the first talk, a new one with the start.
                 .state((state == null) || (state.isCreated() && variables.isEmpty()) ? null : state.getState())
+                .completed(completed)
                 .variables(variables)
                 .items(items())
                 .build();

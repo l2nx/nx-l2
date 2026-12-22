@@ -6,6 +6,7 @@ package app.l2nx.highfive.boot.integration.recording;
 
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import java.util.Map;
+import java.util.Set;
 import java.util.SortedMap;
 import lombok.Builder;
 
@@ -13,6 +14,7 @@ import lombok.Builder;
  * All of a character that a quest asks about, to put it back there for another case.
  *
  * @param state {@code null} for a character that never talked about the quest
+ * @param completed the other quests it is done with
  * @param variables the rows of the quest besides its state
  * @param items the count by template
  */
@@ -21,5 +23,6 @@ record QuestPoint(
         PlayerClass playerClass,
         int level,
         Byte state,
+        Set<String> completed,
         Map<String, String> variables,
         SortedMap<Integer, Long> items) {}

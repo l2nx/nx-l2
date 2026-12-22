@@ -29,6 +29,7 @@ import lombok.Builder;
 /**
  * What the source of an old quest names. A value the script only computes is not found.
  *
+ * @param others the quests it asks about
  * @param items what it asks a player for, by a number or a constant; many of them are not among its quest items
  */
 @Builder(toBuilder = true)
@@ -37,6 +38,7 @@ record QuestSources(
         SortedSet<Integer> memoStates,
         SortedSet<Integer> levels,
         SortedSet<PlayerClass> classes,
+        SortedSet<String> others,
         SortedSet<Integer> items,
         SortedSet<String> events) {
     private static final Pattern MOVES_ITEMS =
@@ -50,7 +52,7 @@ record QuestSources(
             Pattern.compile("\\bgetMemoState\\(\\)\\s*[=!<>]=?\\s*(\\d+)"));
     private static final List<Pattern> LEVELS = List.of(
             Pattern.compile("\\b\\w*(?:LEVEL|LVL|LV)\\w*\\s*=\\s*(\\d+)"),
-            Pattern.compile("\\bgetLevel\\(\\)\\s*[=!<>]=?\\s*(\\d+)"));
+            Pattern.compile("\\b(?:getLevel\\(\\)|level)\\s*[=!<>]=?\\s*(\\d+)"));
     private static final List<Pattern> EVENTS = List.of(
             Pattern.compile("\\bcase\\s+\"([^\"]+)\""),
             Pattern.compile("\\bevent\\.equals(?:IgnoreCase)?\\(\\s*\"([^\"]+)\""),
@@ -60,6 +62,10 @@ record QuestSources(
     private static final Pattern NAME_OR_NUMBER = Pattern.compile("\\b(?:[A-Z][A-Z0-9_]+|\\d{2,5})\\b");
     private static final Pattern NUMBER = Pattern.compile("\\d+");
     private static final Pattern CLASS = Pattern.compile("\\bPlayerClass\\.([A-Z_]+)\\b");
+    private static final Pattern OTHER_QUEST = Pattern.compile("\\b(Q\\d{5}_\\w+)\\.class\\b");
+    // The fields of a saga quest, which its superclass reads.
+    private static final Pattern CLASS_BEFORE = Pattern.compile("\\bprevClass\\s*=\\s*new int\\[]\\s*\\{([^}]*)}");
+    private static final Pattern SAGA_ITEMS = Pattern.compile("\\bitems\\s*=\\s*new int\\[]\\s*\\{([^}]*)}");
     private static final Pattern ASKS_FOR_CLASS =
             Pattern.compile("\\bRace\\.|\\bCategoryType\\.|\\bisMageClass\\(|\\bgetPlayerClass\\(");
 
@@ -75,12 +81,14 @@ record QuestSources(
                 .memoStates(new TreeSet<>())
                 .levels(new TreeSet<>())
                 .classes(new TreeSet<>())
+                .others(new TreeSet<>())
                 .items(new TreeSet<>())
                 .events(new TreeSet<>())
                 .build();
         // The first step is set by QuestState.startQuest, which names no number.
         found.steps.add(1);
         textsOf(quest, sources).forEach(found::add);
+        found.others.remove(quest.getName());
         return found;
     }
 
@@ -112,9 +120,19 @@ record QuestSources(
                 .flatMap(name -> Arrays.stream(PlayerClass.values())
                         .filter(playerClass -> playerClass.name().equals(name)))
                 .forEach(classes::add);
+        numbersIn(CLASS_BEFORE, source).map(PlayerClass::getPlayerClass).forEach(classes::add);
+        numbersIn(SAGA_ITEMS, source).filter(QuestSources::isItem).forEach(items::add);
+        matches(OTHER_QUEST, source).forEach(others::add);
         if (ASKS_FOR_CLASS.matcher(source).find()) {
             addOneOfEachKind();
         }
+    }
+
+    private static Stream<Integer> numbersIn(Pattern array, String source) {
+        return matches(array, source)
+                .flatMap(numbers -> Arrays.stream(numbers.split(",")))
+                .map(String::trim)
+                .map(Integer::decode);
     }
 
     /** Of a constant that is a number, an {@code ItemHolder} or an array of numbers. */

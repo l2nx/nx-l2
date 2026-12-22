@@ -21,6 +21,7 @@ import lombok.Builder;
  *
  * @param levels to begin the quest at, besides the highest
  * @param classes to play besides the usual one
+ * @param others the quests it asks about, {@code null} in a plan written before they were played
  * @param events the links and timers the old source names, to tell which of them no case reached
  */
 @Builder(toBuilder = true)
@@ -29,11 +30,16 @@ record QuestPlan(
         SortedSet<Integer> memoStates,
         SortedSet<Integer> levels,
         SortedSet<PlayerClass> classes,
+        SortedSet<String> others,
         SortedSet<Integer> items,
         SortedSet<Integer> talks,
         SortedSet<Integer> firstTalks,
         SortedSet<Integer> kills,
         SortedSet<String> events) {
+    QuestPlan {
+        others = others == null ? new TreeSet<>() : others;
+    }
+
     static QuestPlan of(Quest quest, QuestSources sources) {
         final SortedSet<Integer> talks = npcIds(quest, EventType.ON_NPC_TALK);
         talks.addAll(npcIds(quest, EventType.ON_NPC_QUEST_START));
@@ -42,6 +48,7 @@ record QuestPlan(
                 .memoStates(sources.memoStates())
                 .levels(sources.levels())
                 .classes(sources.classes())
+                .others(sources.others())
                 .items(Stream.concat(
                                 sources.items().stream(),
                                 Stream.ofNullable(quest.getRegisteredItemIds())
