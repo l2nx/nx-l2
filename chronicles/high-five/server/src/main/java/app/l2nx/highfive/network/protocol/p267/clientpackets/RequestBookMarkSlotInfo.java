@@ -20,7 +20,7 @@
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExGetBookMarkInfoPacket;
+import app.l2nx.highfive.teleport.Bookmarks;
 
 /**
  * @author ShanSoft
@@ -32,6 +32,6 @@ public class RequestBookMarkSlotInfo extends ClientPacket {
     @Override
     protected void runImpl() {
         final Player player = getPlayer();
-        player.sendPacket(new ExGetBookMarkInfoPacket(player));
+        Bookmarks.show(player);
     }
 }

@@ -139,7 +139,6 @@ import app.l2nx.highfive.repository.social.CharacterContactRepository;
 import app.l2nx.highfive.repository.social.CharacterRelationRepository;
 import app.l2nx.highfive.taskmanagers.GameTimeTaskManager;
 import app.l2nx.highfive.taskmanagers.ItemsAutoDestroyTaskManager;
-import app.l2nx.highfive.teleport.repository.CharacterTeleportBookmarkRepository;
 import app.l2nx.highfive.util.StatSet;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Duration;
@@ -1000,7 +999,6 @@ class CharacterLoopJdbcTest extends RepositoryTest {
                 data.repository(CharacterMacroRepository.class),
                 data.repository(CharacterRecipeRepository.class),
                 data.repository(CharacterRecipeShopRepository.class),
-                data.repository(CharacterTeleportBookmarkRepository.class),
                 data.repository(CharacterQuestRepository.class),
                 data.repository(CharacterVariableRepository.class),
                 data.repository(CharacterContactRepository.class),

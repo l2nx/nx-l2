@@ -143,7 +143,6 @@ public class CharacterLoader {
                 .macros(List.of())
                 .recipes(List.of())
                 .recipeShop(List.of())
-                .bookmarks(List.of())
                 .premiumItems(List.of())
                 .friends(List.of())
                 .blocked(List.of())

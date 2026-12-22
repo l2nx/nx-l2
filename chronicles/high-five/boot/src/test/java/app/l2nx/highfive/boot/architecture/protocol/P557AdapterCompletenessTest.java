@@ -34,6 +34,7 @@ class P557AdapterCompletenessTest {
             "ReceivedMailOpened",
             "SentMailList",
             "SentMailOpened",
+            "BookmarksShown",
             "FishFought",
             "FishHooked",
             "HennasShown",

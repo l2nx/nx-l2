@@ -99,7 +99,6 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.Die;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.EtcStatusUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExBasicActionList;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExGetBookMarkInfoPacket;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExNotifyPremiumItem;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExRotation;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowContactList;
@@ -119,6 +118,7 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.UserInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ValidateLocation;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.taskmanagers.GameTimeTaskManager;
+import app.l2nx.highfive.teleport.Bookmarks;
 import app.l2nx.highfive.vitality.Recommendations;
 import app.l2nx.highfive.vitality.Vitality;
 import java.net.Inet4Address;
@@ -370,7 +370,7 @@ public final class PlayerWorldEntry {
 
         player.sendItemListNow(false);
 
-        player.sendPacket(new ExGetBookMarkInfoPacket(player));
+        Bookmarks.show(player);
 
         player.sendPacket(new ShortcutInit(player));
 

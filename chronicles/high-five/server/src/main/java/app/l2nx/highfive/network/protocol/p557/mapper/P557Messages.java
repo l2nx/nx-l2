@@ -51,6 +51,21 @@ final class P557Messages {
             case REELING_HURTS_FISH -> 1_467;
             case REELING_HEALS_FISH -> 1_468;
             case REELING_PENALTY -> 1_671;
+            case BOOKMARK_IN_BATTLE -> 2_348;
+            case BOOKMARK_IN_SIEGE -> 2_349;
+            case BOOKMARK_IN_DUEL -> 2_350;
+            case BOOKMARK_WHILE_FLYING -> 2_351;
+            case BOOKMARK_IN_THE_OLYMPIAD -> 2_352;
+            case BOOKMARK_WHILE_PARALYZED -> 2_353;
+            case BOOKMARK_WHILE_DEAD -> 2_354;
+            case BOOKMARK_UNDER_WATER -> 2_356;
+            case BOOKMARK_NO_TELEPORT_FROM_HERE -> 2_355;
+            case BOOKMARK_NO_SAVING_HERE -> 2_410;
+            case BOOKMARKS_FULL -> 2_358;
+            case BOOKMARK_TELEPORT_ITEM_MISSING -> 2_359;
+            case BOOKMARK_FLAG_MISSING -> 6_501;
+            case INCORRECT_ITEM_COUNT -> 351;
+            case ITEM_DISAPPEARED -> 302;
         };
     }
 }

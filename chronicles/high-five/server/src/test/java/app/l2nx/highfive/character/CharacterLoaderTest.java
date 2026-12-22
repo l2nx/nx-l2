@@ -65,7 +65,6 @@ import app.l2nx.highfive.repository.pet.CharacterSummonRepository;
 import app.l2nx.highfive.repository.pet.SummonSkillSaveRepository;
 import app.l2nx.highfive.repository.social.CharacterContactRepository;
 import app.l2nx.highfive.repository.social.CharacterRelationRepository;
-import app.l2nx.highfive.teleport.repository.CharacterTeleportBookmarkRepository;
 import java.sql.SQLException;
 import java.time.Clock;
 import java.time.Duration;
@@ -471,7 +470,6 @@ class CharacterLoaderTest {
                 mock(CharacterMacroRepository.class),
                 mock(CharacterRecipeRepository.class),
                 mock(CharacterRecipeShopRepository.class),
-                mock(CharacterTeleportBookmarkRepository.class),
                 mock(CharacterQuestRepository.class),
                 mock(CharacterVariableRepository.class),
                 mock(CharacterContactRepository.class),

@@ -479,7 +479,7 @@ their parameters and the instance worlds of the scripts, residences with their f
 siegeable halls), the clan hall and item auctions, cursed weapons, couples, the block checker teams, the player
 appearance, the cast task and item attributes. Every world entity is then a single writer. Three kinds of type stay
 outside by design: `Location` is a value type that static data builds in the parse pool, so it carries no check, and
-the world-state subclasses that extend it (`Spawn`, `TeleportBookmark`) override all its getters and mutators with
+the world-state subclass that extends it (`Spawn`) overrides all its getters and mutators with
 the check while every holder hands its locations out as copies (`Location.copiesOf`); static data (templates,
 geometry, holders with final fields) is built once and only read; and the global managers, data tables, mechanics,
 task managers and scripts that keep their own collections are the next scope (§7.3). A class is

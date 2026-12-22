@@ -48,7 +48,6 @@ import app.l2nx.highfive.repository.social.CharacterContactRepository;
 import app.l2nx.highfive.repository.social.CharacterRelationRepository;
 import app.l2nx.highfive.repository.social.model.RelationType;
 import app.l2nx.highfive.security.SecondaryPasswords;
-import app.l2nx.highfive.teleport.repository.CharacterTeleportBookmarkRepository;
 import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -79,7 +78,6 @@ public class StoredCharacterRepository {
     private final CharacterMacroRepository macros;
     private final CharacterShortcutRepository shortcuts;
     private final List<PlayerTable<?, ?>> tables;
-    private final CharacterTeleportBookmarkRepository bookmarks;
     private final CharacterRecipeRepository recipes;
     private final CharacterRecipeShopRepository recipeShop;
     private final CharacterPremiumItemRepository premiumItems;
@@ -136,7 +134,6 @@ public class StoredCharacterRepository {
                         shortcuts.findAllByCharacterId(characterId),
                         row -> row.id().classIndex()))
                 .ofSlices(SavedRows.read(tables, characterId))
-                .bookmarks(bookmarks.findAllByCharacterId(characterId))
                 .recipes(recipes.findAllByCharacterId(characterId))
                 .recipeShop(
                         PlayerConfig.STORE_RECIPE_SHOPLIST ? recipeShop.findAllByCharacterId(characterId) : List.of())

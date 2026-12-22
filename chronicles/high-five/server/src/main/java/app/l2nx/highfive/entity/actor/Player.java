@@ -126,7 +126,6 @@ import app.l2nx.highfive.entity.actor.holders.player.Radar;
 import app.l2nx.highfive.entity.actor.holders.player.Shortcut;
 import app.l2nx.highfive.entity.actor.holders.player.Shortcuts;
 import app.l2nx.highfive.entity.actor.holders.player.SubClassHolder;
-import app.l2nx.highfive.entity.actor.holders.player.TeleportBookmark;
 import app.l2nx.highfive.entity.actor.instance.AirShip;
 import app.l2nx.highfive.entity.actor.instance.Boat;
 import app.l2nx.highfive.entity.actor.instance.ControlTower;
@@ -279,7 +278,6 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ConfirmDlg;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.EtcStatusUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExAutoSoulShot;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExBrExtraUserInfo;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExGetBookMarkInfoPacket;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExGetOnAirShip;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExOlympiadMode;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPrivateStoreSetWholeMsg;
@@ -367,7 +365,7 @@ import app.l2nx.highfive.taskmanagers.AutoUseTaskManager;
 import app.l2nx.highfive.taskmanagers.DecayTaskManager;
 import app.l2nx.highfive.taskmanagers.ItemsAutoDestroyTaskManager;
 import app.l2nx.highfive.taskmanagers.PvpFlagTaskManager;
-import app.l2nx.highfive.teleport.repository.CharacterTeleportBookmark;
+import app.l2nx.highfive.teleport.Bookmarks;
 import app.l2nx.highfive.util.LocationUtil;
 import app.l2nx.highfive.vitality.Nevit;
 import app.l2nx.highfive.vitality.Vitality;
@@ -503,11 +501,6 @@ public class Player extends Playable {
     private boolean in7sDungeon = false;
 
     private final ContactList contactList = new ContactList(this);
-
-    private int bookmarkSlot = 0;
-
-    /** By bookmark id, which orders the client's list. */
-    private final Int2ObjectSortedMap<TeleportBookmark> tpbookmarks = new Int2ObjectRBTreeMap<>();
 
     private boolean canFeed;
 
@@ -1002,11 +995,6 @@ public class Player extends Playable {
     public ContactList getContactList() {
         WorldPartition.assertOwner();
         return contactList;
-    }
-
-    public int getBookmarkSlot() {
-        WorldPartition.assertOwner();
-        return bookmarkSlot;
     }
 
     public boolean isInSiege() {
@@ -5681,7 +5669,7 @@ public class Player extends Playable {
                 .language(textOrNull(lang))
                 .vitalityPoints(Vitality.pointsOf(this))
                 .deathPenaltyLevel(deathPenaltyBuffLevel)
-                .bookmarkSlots(bookmarkSlot)
+                .bookmarkSlots(Bookmarks.slotsOf(this))
                 .pcCafePoints(pcCafePoints)
                 .effectsSavedAtGameMs(storesRunningEffects(savedAt) ? savedAt : null)
                 .clanId(storedIdOrNull(clanId))
@@ -5834,7 +5822,7 @@ public class Player extends Playable {
         player.setXYZInvisible(x, y, z);
         player.setLastServerPosition(x, y, z);
 
-        player.setBookmarkSlot(character.bookmarkSlots());
+        Bookmarks.startWith(player, character.bookmarkSlots());
 
         player.getCreateDate().setTimeInMillis(epochMillisOrZero(character.createdAt()));
 
@@ -5887,7 +5875,6 @@ public class Player extends Playable {
 
         player.restoreClasses(stored);
         player.getMacros().restore(stored.macros());
-        player.restoreTeleportBookmark(stored.bookmarks());
         if (PlayerConfig.STORE_RECIPE_SHOPLIST) {
             player.restoreRecipeShopList(stored.recipeShop());
         }
@@ -9568,187 +9555,6 @@ public class Player extends Playable {
         chargeTask = null;
     }
 
-    public void teleportBookmarkModify(int id, int icon, String tag, String name) {
-        WorldPartition.assertOwner();
-        if (StringUtils.isBlank(name)) {
-            return;
-        }
-
-        final TeleportBookmark bookmark = tpbookmarks.get(id);
-        if (bookmark != null) {
-            bookmark.setIcon(icon);
-            bookmark.setTag(tag);
-            bookmark.setName(name);
-        }
-
-        sendPacket(new ExGetBookMarkInfoPacket(this));
-    }
-
-    public void teleportBookmarkDelete(int id) {
-        WorldPartition.assertOwner();
-        if (tpbookmarks.remove(id) == null) {
-            return;
-        }
-
-        sendPacket(new ExGetBookMarkInfoPacket(this));
-    }
-
-    public void teleportBookmarkGo(int id) {
-        WorldPartition.assertOwner();
-        if (!teleportBookmarkCondition(0)) {
-            return;
-        }
-
-        if (inventory.getInventoryItemCount(13016, 0) == 0) {
-            sendPacket(SystemMessageId.YOU_CANNOT_TELEPORT_BECAUSE_YOU_DO_NOT_HAVE_A_TELEPORT_ITEM);
-            return;
-        }
-
-        final SystemMessage sm = new SystemMessage(SystemMessageId.S1_HAS_DISAPPEARED);
-        sm.addItemName(13016);
-        sendPacket(sm);
-
-        final TeleportBookmark bookmark = tpbookmarks.get(id);
-        if (bookmark != null) {
-            destroyItem(ItemProcessType.NONE, inventory.getItemByItemId(13016).getObjectId(), 1, null, false);
-            teleToLocation(bookmark, false);
-        }
-
-        sendPacket(new ExGetBookMarkInfoPacket(this));
-    }
-
-    public boolean teleportBookmarkCondition(int type) {
-        WorldPartition.assertOwner();
-        if (isInCombat()) {
-            sendPacket(SystemMessageId.YOU_CANNOT_USE_MY_TELEPORTS_DURING_A_BATTLE);
-            return false;
-        } else if (inSiege || (siegeState != 0)) {
-            sendPacket(
-                    SystemMessageId
-                            .YOU_CANNOT_USE_MY_TELEPORTS_WHILE_PARTICIPATING_A_LARGE_SCALE_BATTLE_SUCH_AS_A_CASTLE_SIEGE_FORTRESS_SIEGE_OR_HIDEOUT_SIEGE);
-            return false;
-        }
-
-        if (Duels.isEngaged(this)) {
-            sendPacket(SystemMessageId.YOU_CANNOT_USE_MY_TELEPORTS_DURING_A_DUEL);
-            return false;
-        } else if (isFlying()) {
-            sendPacket(SystemMessageId.YOU_CANNOT_USE_MY_TELEPORTS_WHILE_FLYING);
-            return false;
-        } else if (inOlympiadMode) {
-            sendPacket(SystemMessageId.YOU_CANNOT_USE_MY_TELEPORTS_WHILE_PARTICIPATING_IN_AN_OLYMPIAD_MATCH);
-            return false;
-        } else if (isParalyzed()) {
-            sendPacket(SystemMessageId.YOU_CANNOT_USE_MY_TELEPORTS_WHILE_YOU_ARE_IN_A_PETRIFIED_OR_PARALYZED_STATE);
-            return false;
-        } else if (isDead()) {
-            sendPacket(SystemMessageId.YOU_CANNOT_USE_MY_TELEPORTS_WHILE_YOU_ARE_DEAD);
-            return false;
-        } else if ((type == 1) && (in7sDungeon || (isInParty() && party.isInDimensionalRift()))) {
-            sendPacket(SystemMessageId.YOU_CANNOT_USE_MY_TELEPORTS_TO_REACH_THIS_AREA);
-            return false;
-        } else if (isInWater()) {
-            sendPacket(SystemMessageId.YOU_CANNOT_USE_MY_TELEPORTS_UNDERWATER);
-            return false;
-        } else if ((type == 1)
-                && (isInsideZone(ZoneId.SIEGE)
-                        || isInsideZone(ZoneId.CLAN_HALL)
-                        || isInsideZone(ZoneId.JAIL)
-                        || isInsideZone(ZoneId.CASTLE)
-                        || isInsideZone(ZoneId.NO_SUMMON_FRIEND)
-                        || isInsideZone(ZoneId.FORT))) {
-            sendPacket(SystemMessageId.YOU_CANNOT_USE_MY_TELEPORTS_TO_REACH_THIS_AREA);
-            return false;
-        } else if (isInsideZone(ZoneId.NO_BOOKMARK) || isInBoat() || isInAirShip()) {
-            if (type == 0) {
-                sendPacket(SystemMessageId.YOU_CANNOT_USE_MY_TELEPORTS_IN_THIS_AREA);
-            } else if (type == 1) {
-                sendPacket(SystemMessageId.YOU_CANNOT_USE_MY_TELEPORTS_TO_REACH_THIS_AREA);
-            }
-
-            return false;
-        } else {
-            return true;
-        }
-    }
-
-    public void teleportBookmarkAdd(int x, int y, int z, int icon, String tag, String name) {
-        WorldPartition.assertOwner();
-        if (StringUtils.isBlank(name) || !teleportBookmarkCondition(1)) {
-            return;
-        }
-
-        if (tpbookmarks.size() >= bookmarkSlot) {
-            sendPacket(SystemMessageId.YOU_HAVE_NO_SPACE_TO_SAVE_THE_TELEPORT_LOCATION);
-            return;
-        }
-
-        if (GeneralConfig.BOOKMARK_CONSUME_ITEM_ID > 0) {
-            if (inventory.getInventoryItemCount(GeneralConfig.BOOKMARK_CONSUME_ITEM_ID, -1) == 0) {
-                if (GeneralConfig.BOOKMARK_CONSUME_ITEM_ID == 20033) {
-                    sendPacket(
-                            SystemMessageId
-                                    .YOU_CANNOT_BOOKMARK_THIS_LOCATION_BECAUSE_YOU_DO_NOT_HAVE_A_MY_TELEPORT_FLAG);
-                } else {
-                    sendPacket(SystemMessageId.INCORRECT_ITEM_COUNT_2);
-                }
-                return;
-            }
-
-            destroyItem(
-                    ItemProcessType.NONE,
-                    inventory
-                            .getItemByItemId(GeneralConfig.BOOKMARK_CONSUME_ITEM_ID)
-                            .getObjectId(),
-                    1,
-                    null,
-                    true);
-        }
-
-        int id;
-        for (id = 1; id <= bookmarkSlot; ++id) {
-            if (!tpbookmarks.containsKey(id)) {
-                break;
-            }
-        }
-
-        tpbookmarks.put(id, new TeleportBookmark(id, x, y, z, icon, tag, name));
-
-        sendPacket(new ExGetBookMarkInfoPacket(this));
-    }
-
-    public List<CharacterTeleportBookmark> bookmarkRows() {
-        WorldPartition.assertOwner();
-        final List<CharacterTeleportBookmark> rows = new ArrayList<>(tpbookmarks.size());
-        for (TeleportBookmark bookmark : tpbookmarks.values()) {
-            rows.add(CharacterTeleportBookmark.builder()
-                    .id(new CharacterTeleportBookmark.Key(characterId, bookmark.getId()))
-                    .x(bookmark.getX())
-                    .y(bookmark.getY())
-                    .z(bookmark.getZ())
-                    .icon(bookmark.getIcon())
-                    .tag(textOrNull(bookmark.getTag()))
-                    .name(bookmark.getName())
-                    .build());
-        }
-        return rows;
-    }
-
-    private void restoreTeleportBookmark(List<CharacterTeleportBookmark> stored) {
-        for (CharacterTeleportBookmark bookmark : stored) {
-            tpbookmarks.put(
-                    bookmark.id().bookmarkId(),
-                    new TeleportBookmark(
-                            bookmark.id().bookmarkId(),
-                            bookmark.x(),
-                            bookmark.y(),
-                            bookmark.z(),
-                            bookmark.icon(),
-                            bookmark.tag(),
-                            bookmark.name()));
-        }
-    }
-
     @Override
     public void sendInfo(Player player) {
         WorldPartition.assertOwner();
@@ -10169,17 +9975,6 @@ public class Player extends Playable {
         WorldPartition.assertOwner();
         multiSociaAction = id;
         multiSocialTarget = targetId;
-    }
-
-    public Collection<TeleportBookmark> getTeleportBookmarks() {
-        WorldPartition.assertOwner();
-        return ObjectLists.unmodifiable(new ObjectArrayList<>(tpbookmarks.values()));
-    }
-
-    public void setBookmarkSlot(int slot) {
-        WorldPartition.assertOwner();
-        bookmarkSlot = slot;
-        sendPacket(new ExGetBookMarkInfoPacket(this));
     }
 
     public int getQuestInventoryLimit() {
