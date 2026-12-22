@@ -27,6 +27,7 @@ dependencies {
     testImplementation(libs.testcontainers)
     testImplementation(libs.l2.protocol.game.p267.packet)
     testImplementation(project(":libs:protocol-p557"))
+    testImplementation(project(":engine:geo"))
 }
 
 application {
@@ -83,4 +84,16 @@ tasks.withType<Test>().configureEach {
             .withPathSensitivity(PathSensitivity.RELATIVE)
         systemProperty("l2nx.load.test.$name-distribution", distribution.second.get().asFile.absolutePath)
     }
+}
+
+// By hand, after a change of the spawns: -Pgeodata=<directory with the .l2j files>.
+tasks.register<JavaExec>("huntingPlaces") {
+    description = "Makes the hunting places of the load bots from the spawns of the datapack and the geodata"
+    classpath = sourceSets.test.get().runtimeClasspath
+    mainClass = "app.l2nx.load.app.seed.place.HuntingPlacesGenerator"
+    args(
+        rootDir.resolve("chronicles/high-five/datapack/data"),
+        providers.gradleProperty("geodata").orElse("geodata").get(),
+        file("src/main/resources/hunting-places.txt"),
+    )
 }

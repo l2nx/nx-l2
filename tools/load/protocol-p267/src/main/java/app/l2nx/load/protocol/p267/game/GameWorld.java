@@ -13,6 +13,7 @@ import app.l2nx.load.bot.intent.MoveTo;
 import app.l2nx.load.bot.intent.ResurrectInPlace;
 import app.l2nx.load.bot.intent.ReviveAtRestartPoint;
 import app.l2nx.load.bot.intent.Say;
+import app.l2nx.load.bot.intent.UseItem;
 import app.l2nx.load.bot.intent.UseSkill;
 import app.l2nx.load.bot.model.CharacterTeam;
 import app.l2nx.load.bot.model.Position;
@@ -74,6 +75,7 @@ final class GameWorld {
 
     static final Duration VALIDATE_INTERVAL = Duration.ofSeconds(1);
 
+    private static final int USE_ITEM = 0x19;
     private static final int NO_TARGET = 0;
     // Destinations the server never echoed stay until this many newer ones pushed them out.
     private static final int MAX_MOVES = 8;
@@ -84,6 +86,7 @@ final class GameWorld {
     private final EventLoop loop;
     private final LongSupplier clock;
     private final OwnPosition own;
+    private final Inventory inventory = new Inventory();
     private final ArrayDeque<Position> moves = new ArrayDeque<>();
     private Position teleport;
     private IntentKind revival = IntentKind.REVIVE_AT_RESTART_POINT;
@@ -143,6 +146,7 @@ final class GameWorld {
                 out.accept(CMagicSkillUse.builder().skillId(skill.skillId()).build()::encode);
             case ReviveAtRestartPoint _ -> revive(IntentKind.REVIVE_AT_RESTART_POINT, CRestartPoint.TO_RESTART_POINT);
             case ResurrectInPlace _ -> revive(IntentKind.RESURRECT_IN_PLACE, CRestartPoint.IN_PLACE);
+            case UseItem use -> useItem(use.itemTemplateId());
             case AdminCommand admin -> {
                 out.accept(new CSysCmd2(admin.command())::encode);
                 listener.acknowledged(IntentKind.ADMIN_COMMAND);
@@ -206,6 +210,24 @@ final class GameWorld {
                 targetSelected(SMyTargetSelected.read(body).objectId());
             default -> {}
         }
+    }
+
+    void itemFrame(int opcode, ByteBuf body) {
+        if (opcode == Inventory.ITEM_LIST) {
+            inventory.list(body);
+        } else if (opcode == Inventory.INVENTORY_UPDATE) {
+            inventory.update(body).forEach(template -> listener.acknowledged(IntentKind.USE_ITEM, template));
+        }
+    }
+
+    private void useItem(int itemTemplateId) {
+        final int objectId = inventory.objectId(itemTemplateId);
+        if (objectId == Inventory.NO_OBJECT) {
+            listener.failed(new IllegalStateException("No item " + itemTemplateId + " in the inventory: does the database"
+                    + " have the kit of this scenario?"));
+            return;
+        }
+        out.accept(frame -> frame.writeByte(USE_ITEM).writeIntLE(objectId).writeIntLE(0));
     }
 
     private void moveTo(Position destination) {

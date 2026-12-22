@@ -6,6 +6,7 @@ package app.l2nx.load.app.scenario;
 
 import app.l2nx.load.app.seed.model.CharacterKit;
 import app.l2nx.load.app.seed.model.CharacterPlan;
+import app.l2nx.load.app.seed.place.HuntingPlaces;
 import app.l2nx.load.bot.LoadBotView;
 import app.l2nx.load.bot.intent.IntentKind;
 import app.l2nx.load.bot.intent.ReviveAtRestartPoint;
@@ -42,10 +43,10 @@ public final class PveLoadScenario implements LoadScenario {
     @Override
     public LoadBehaviour behaviour(LoadBotView bot) {
         return new CombatBehaviour(
-                bot.position(),
+                HuntingPlaces.of(bot.identity().index()).center(),
                 CharacterKit.of(bot.identity().index()).skillId(),
                 seen -> seen.kind() == ObjectSeen.Kind.MONSTER,
-                true,
+                HuntingPlaces.of(bot.identity().index()).walks(),
                 new ReviveAtRestartPoint());
     }
 }

@@ -180,12 +180,15 @@ counts as reached on `load-battle`; on `load-battle-heavy` the capacity is only 
 | of these, on an area                   | none          | every fifth                                 | the same with every target hit in one cast            |
 | buffs itself                           | every 30 s    | every 30 s                                  | cast and launch                                       |
 | slows an enemy                         | none          | every 10 s                                  | cast, launch, the changed speed of the target         |
-| drinks a haste potion                  | every 60 s    | every 60 s                                  | item use, the new speed, and the old one when it ends |
+| drinks a haste potion                  | every 60 s    | every 60 s                                  | item use; the new speed only the first time, the effect lasts 20 min |
 | takes its boots off or puts them on    | every 60 s    | every 60 s                                  | the whole look (`CharInfo`)                           |
 | leaves the world dead and comes back   | none          | every 20 min (5% of the load bots a minute) | it disappears and appears again                       |
 
 - **Rates are intentions:** a cast, its reuse or a lack of MP delays an action. The report counts what was sent, and a
-  reading of a run starts from those counts.
+  reading of a run starts from those counts. A Sorcerer spends its MP within a minute at the heavy rates, so a load bot
+  short of MP drinks a mana potion, at most one every 2 s.
+- **What a load bot gives up is no timeout:** a walk ends the pending attack and skill, a skill or another target the
+  pending attack, since the server drops them too. Only the count of sent intents above the answered ones shows them.
 - **The rates are constants of the scenario,** not settings, so two reports of one id always compare.
 - **Load bots do not act in step:** each draws the first moment of every periodic action from its own random generator,
   or 2,000 load bots would change boots in one pass.
@@ -198,7 +201,7 @@ counts as reached on `load-battle`; on `load-battle-heavy` the capacity is only 
   from the database.
 - **New intents:** `UseItem(itemTemplateId)`, for which the adapter keeps the inventory (`ItemList`, `InventoryUpdate`), since the
   server takes an object id; and `LeaveWorld`, back to `CHARACTER_SELECT` on the same connection.
-- **Kit:** plus boots, haste potions, War Cry or Seed of Fire. A new kit needs a new snapshot (§6), so reports of
+- **Kit:** plus boots, haste and mana potions and the Spirit Ore of Aura Flash; War Cry or Seed of Fire is the self-buff. A new kit needs a new snapshot (§6), so reports of
   `load-crowd-pvp` before and after it do not compare.
 
 ### 5.2 `load-roam` and `load-pve` play in the fields
@@ -207,12 +210,12 @@ Both put every load bot into one circle (28 monsters for all of them in `load-pv
 They move to the **field placement**: slot 1 of each account stands at a hunting place of the open world.
 
 - **Places** are a resource of the harness, one line per place: its centre and the points around it a load bot walks to. The
-  harness command `places` makes the file from the spawn territories of the datapack and the geodata: open world only, at
+  Gradle task `huntingPlaces` makes the file from the spawn territories of the datapack and the geodata: open world only, at
   least 4,100 units apart, so no group sees another; every point is one the server lets a character stand on and
   walk to from the centre. A run reads neither the datapack nor geodata.
 - **Walks go to those points only.** A point drawn at the height of the load bot is refused on a slope, and such refusals
   hid the real timeouts.
-- **Groups:** 40% of the load bots alone, 24% in pairs, 36% in parties of 5 to 9, drawn from a fixed seed. The shares are an
+- **Groups:** 40% of the load bots alone, 24% in pairs, 36% in parties of 5 to 9, drawn from a fixed seed. With more groups than places the later ones share a place. The shares are an
   assumption, not measured. They matter: the flush rate of a connection and the awake monsters per player follow from them.
 - **What it answers:** the cost of a player outside a crowd (flushes, awake monsters and regions, `ai-think`, movement and path
   finding of monsters). It scales by groups and awake monsters, never by the number of load bots alone.
