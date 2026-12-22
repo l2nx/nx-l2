@@ -71,7 +71,8 @@ Notes: —
 ID: `clan.ranks-privileges` · Shared: **engine**
 
 Members get a power grade (rank) with a privilege bitmask (invite, expel, manage ranks, warehouse, war, crest, castle/clan hall
-rights …); the clan leader edits grades and assigns them to members. Pledge class (social rank) depends on clan level and role.
+rights …); the clan leader edits grades and assigns them to members. In nx-l2 a member with the
+right to manage ranks assigns them too, but only within their own rights. Pledge class (social rank) depends on clan level and role.
 Sub-features: power grades · privilege mask · member power info · pledge class.
 
 | Chronicle | Present | Builds (evidence)                             | Difference                                                  |
