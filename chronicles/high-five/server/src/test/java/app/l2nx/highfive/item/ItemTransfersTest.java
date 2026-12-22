@@ -178,7 +178,7 @@ class ItemTransfersTest {
             return switch (held.isEmpty() ? 0 : random.nextInt(5)) {
                 case 0 -> Transfer.give(template.getId(), count, to);
                 case 1 -> Transfer.take(template.getId(), count, from);
-                case 2 -> new Transfer(from, to == from ? null : to, null, template.getId(), count);
+                case 2 -> new Transfer(from, to == from ? null : to, null, template.getId(), count, null);
                 default -> {
                     final Item item = held.get(random.nextInt(held.size()));
                     final long part = random.nextBoolean() ? item.getCount() : 1 + random.nextLong(item.getCount());

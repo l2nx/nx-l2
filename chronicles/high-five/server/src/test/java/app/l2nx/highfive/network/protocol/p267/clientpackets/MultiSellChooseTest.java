@@ -6,15 +6,10 @@ package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyBoolean;
-import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.ArgumentMatchers.anyLong;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -25,21 +20,25 @@ import app.l2nx.engine.core.persistence.aggregate.AggregateWriter;
 import app.l2nx.engine.core.persistence.aggregate.PartWriter;
 import app.l2nx.engine.core.persistence.aggregate.UnheldRow;
 import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.custom.CommunityBoardConfig;
 import app.l2nx.highfive.data.xml.MultisellData;
 import app.l2nx.highfive.entity.World;
-import app.l2nx.highfive.entity.WorldTestObjects;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
-import app.l2nx.highfive.entity.item.enums.ItemProcessType;
+import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.instance.ItemHolding;
+import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
+import app.l2nx.highfive.item.HeldItems;
 import app.l2nx.highfive.mechanics.multisell.Entry;
 import app.l2nx.highfive.mechanics.multisell.Ingredient;
 import app.l2nx.highfive.mechanics.multisell.PreparedListContainer;
 import app.l2nx.highfive.mechanics.siege.Castle;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -76,12 +75,15 @@ class MultiSellChooseTest {
     private static final int LIST_ID = 1;
     private static final int ENTRY_ID = 2;
     private static final int TOKEN_ID = 20_000_060;
-    private static final int TOKEN_OBJECT_ID = 268_435_600;
+    private static final int SWORD_ID = 20_000_061;
     private static final int CLAN_ID = 268_435_601;
     private static final int NPC_HANDLE = 268_435_603;
     private static final int NPC_ID = 30_001;
 
-    private final Player player = WorldTestObjects.player(268_435_602);
+    private HeldItems items;
+    private Player player;
+    private PlayerInventory inventory;
+    private EtcItem sword;
     private final GameClient client = mock(GameClient.class);
     private final Castle castle = mock(Castle.class);
     private final Entry entry = mock(Entry.class);
@@ -92,6 +94,13 @@ class MultiSellChooseTest {
 
     @BeforeEach
     void playerFacesATaxedEntry() {
+        items = new HeldItems();
+        player = items.player(80, 80, 100_000);
+        inventory = player.getInventory();
+        items.template(Inventory.ADENA_ID, "is_stackable", true);
+        final EtcItem token = items.template(TOKEN_ID, "is_stackable", true, "weight", 5_000);
+        sword = items.template(SWORD_ID);
+        when(player.isOnline()).thenReturn(true);
         final FloodProtectors floodProtectors = mock(FloodProtectors.class);
         when(floodProtectors.canUseMultiSell()).thenReturn(true);
         when(client.getFloodProtectors()).thenReturn(floodProtectors);
@@ -108,15 +117,7 @@ class MultiSellChooseTest {
         when(list.getNpcObjectId()).thenReturn(NPC_HANDLE);
         when(npc.getCastle()).thenReturn(castle);
         WorldLoopExtension.runInPass(() -> MultisellWindows.open(player, list));
-        final Item held = mock(Item.class);
-        when(held.isStackable()).thenReturn(true);
-        when(held.getObjectId()).thenReturn(TOKEN_OBJECT_ID);
-        final PlayerInventory inventory = mock(PlayerInventory.class);
-        when(inventory.validateWeight(anyLong())).thenReturn(true);
-        when(inventory.validateCapacity(anyLong())).thenReturn(true);
-        when(inventory.getInventoryItemCount(TOKEN_ID, -1, false)).thenReturn(5L);
-        when(inventory.getItemByItemId(TOKEN_ID)).thenReturn(held);
-        when(player.getInventory()).thenReturn(inventory);
+        WorldLoopExtension.runInPass(() -> items.hold(inventory, token, 5));
 
         amountLimit = GeneralConfig.MULTISELL_AMOUNT_LIMIT;
         GeneralConfig.MULTISELL_AMOUNT_LIMIT = 10_000;
@@ -124,6 +125,8 @@ class MultiSellChooseTest {
 
     @AfterEach
     void restoreLimit() {
+        WorldLoopExtension.runInPass(items::forgetTheItems);
+        items.close();
         GeneralConfig.MULTISELL_AMOUNT_LIMIT = amountLimit;
     }
 
@@ -132,12 +135,6 @@ class MultiSellChooseTest {
         @Test
         void run_shouldTakeTheIngredientsAndPayTheCastleTax_inOneMove() {
             when(entry.getTaxAmount()).thenReturn(30L);
-            when(player.destroyItem(eq(ItemProcessType.FEE), eq(TOKEN_OBJECT_ID), eq(5L), any(), anyBoolean()))
-                    .thenAnswer(_ -> {
-                        actual.add("ingredients taken, moving "
-                                + WorldPartition.writeBehind().isMoving());
-                        return true;
-                    });
             doAnswer(_ -> actual.add(
                             "tax paid, moving " + WorldPartition.writeBehind().isMoving()))
                     .when(castle)
@@ -145,7 +142,8 @@ class MultiSellChooseTest {
 
             WorldLoopExtension.runInPass(MultiSellChooseTest.this::choose);
 
-            assertThat(actual).containsExactly("ingredients taken, moving true", "tax paid, moving true");
+            assertThat(actual).containsExactly("tax paid, moving true");
+            assertThat(held(TOKEN_ID)).isZero();
         }
 
         @Test
@@ -207,8 +205,6 @@ class MultiSellChooseTest {
     class Reach {
         @BeforeEach
         void theListBelongsToOneNpc() {
-            when(player.destroyItem(eq(ItemProcessType.FEE), eq(TOKEN_OBJECT_ID), eq(5L), any(), anyBoolean()))
-                    .thenAnswer(_ -> actual.add("ingredients taken"));
             when(list.isNpcAllowed(-1)).thenReturn(false);
             when(list.isNpcAllowed(NPC_ID)).thenReturn(true);
             when(npc.getId()).thenReturn(NPC_ID);
@@ -220,14 +216,14 @@ class MultiSellChooseTest {
 
             WorldLoopExtension.runInPass(MultiSellChooseTest.this::choose);
 
-            assertThat(actual).containsExactly("ingredients taken");
+            assertThat(held(TOKEN_ID)).isZero();
         }
 
         @Test
         void run_shouldCloseTheWindow_whenTheNpcThatOpenedItIsFar() {
             WorldLoopExtension.runInPass(MultiSellChooseTest.this::choose);
 
-            assertThat(actual).isEmpty();
+            assertThat(held(TOKEN_ID)).isEqualTo(5);
             assertThat(WorldLoopExtension.<PreparedListContainer>callInPass(() -> MultisellWindows.listOf(player)))
                     .isNull();
         }
@@ -241,7 +237,7 @@ class MultiSellChooseTest {
 
             WorldLoopExtension.runInPass(MultiSellChooseTest.this::choose);
 
-            verify(player, never()).destroyItem(any(), anyInt(), anyLong(), any(), anyBoolean());
+            assertThat(held(TOKEN_ID)).isEqualTo(5);
             assertThat(WorldLoopExtension.<PreparedListContainer>callInPass(() -> MultisellWindows.listOf(player)))
                     .isSameAs(list);
         }
@@ -264,24 +260,105 @@ class MultiSellChooseTest {
                 CommunityBoardConfig.COMMUNITYBOARD_COMBAT_DISABLED = combatDisabled;
             }
 
-            verify(player, never()).destroyItem(any(), anyInt(), anyLong(), any(), anyBoolean());
+            assertThat(held(TOKEN_ID)).isEqualTo(5);
             verify(player).sendMessage("You can't use the Community Board right now.");
         }
 
         @Test
         void run_shouldAskForTheWholeWeight_whenItIsMoreThanAnIntHolds() {
-            final Ingredient heavy = ingredient(TOKEN_ID, 1_000_000);
-            when(heavy.isStackable()).thenReturn(true);
-            when(heavy.getWeight()).thenReturn(5_000);
-            when(entry.getIngredients()).thenReturn(List.of());
-            when(entry.getProducts()).thenReturn(List.of(heavy));
-            final PlayerInventory inventory = player.getInventory();
-            when(inventory.validateWeight(5_000_000_000L)).thenReturn(false);
+            sells(ingredient(TOKEN_ID, 1_000_000));
 
             WorldLoopExtension.runInPass(MultiSellChooseTest.this::choose);
 
-            verify(inventory, never()).addItem(any(), anyInt(), anyLong(), any(), any());
+            assertThat(held(TOKEN_ID)).isEqualTo(5);
+            verify(player.getPort()).emit(MessageShown.of(MessageKey.YOU_HAVE_EXCEEDED_THE_WEIGHT_LIMIT));
         }
+
+        @Test
+        void run_shouldTakeNothing_whenTheAdenaItSellsWouldPassTheLimit() {
+            final long maxAdena = PlayerConfig.MAX_ADENA;
+            PlayerConfig.MAX_ADENA = 100;
+            sells(ingredient(Inventory.ADENA_ID, 101));
+            try {
+                WorldLoopExtension.runInPass(MultiSellChooseTest.this::choose);
+            } finally {
+                PlayerConfig.MAX_ADENA = maxAdena;
+            }
+
+            assertThat(held(TOKEN_ID)).isEqualTo(5);
+            verify(player.getPort()).emit(MessageShown.of(MessageKey.YOU_HAVE_EXCEEDED_YOUR_OUT_OF_POCKET_ADENA_LIMIT));
+        }
+    }
+
+    /** Two swords for a dual one: an entry may name an ingredient twice. */
+    @Nested
+    class Swords {
+        @BeforeEach
+        void twoSwordsForOne() {
+            final List<Ingredient> swords = List.of(ingredient(SWORD_ID, 1), ingredient(SWORD_ID, 1));
+            when(entry.getIngredients()).thenReturn(swords);
+        }
+
+        @Test
+        void run_shouldTakeTheLeastEnchantedOnes() {
+            sells(ingredient(TOKEN_ID, 1));
+
+            WorldLoopExtension.runInPass(() -> {
+                enchanted(3);
+                final Item best = enchanted(7);
+                enchanted(0);
+                choose();
+                assertThat(inventory.getAllItemsByItemId(SWORD_ID)).containsExactly(best);
+            });
+
+            assertThat(held(TOKEN_ID)).isEqualTo(6);
+        }
+
+        @Test
+        void run_shouldTakeNothing_whenOneOfThemIsMissing() {
+            WorldLoopExtension.runInPass(() -> {
+                enchanted(0);
+                choose();
+            });
+
+            assertThat(held(SWORD_ID)).isEqualTo(1);
+        }
+
+        @Test
+        void run_shouldGiveTheEnchantTheListShows_whenItKeepsIt() {
+            when(list.getMaintainEnchantment()).thenReturn(true);
+            entry.getIngredients()
+                    .forEach(price -> when(price.getEnchantLevel()).thenReturn(4));
+            final Ingredient made = ingredient(TOKEN_ID + 10, 1);
+            items.template(TOKEN_ID + 10);
+            when(made.getEnchantLevel()).thenReturn(4);
+            sells(made);
+
+            WorldLoopExtension.runInPass(() -> {
+                enchanted(4);
+                enchanted(4);
+                final Item other = enchanted(5);
+                choose();
+
+                assertThat(inventory.getAllItemsByItemId(SWORD_ID)).containsExactly(other);
+                assertThat(inventory.getItemByItemId(TOKEN_ID + 10).getEnchantLevel())
+                        .isEqualTo(4);
+            });
+        }
+
+        private Item enchanted(int level) {
+            final Item item = items.hold(inventory, sword, 1);
+            item.setEnchantLevel(level);
+            return item;
+        }
+    }
+
+    private void sells(Ingredient product) {
+        when(entry.getProducts()).thenReturn(List.of(product));
+    }
+
+    private long held(int itemId) {
+        return WorldLoopExtension.<Long>callInPass(() -> inventory.getInventoryItemCount(itemId, -1));
     }
 
     private record Character(UUID id, List<AggregatePart<?, ?>> parts) implements Aggregate {

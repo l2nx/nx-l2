@@ -338,12 +338,12 @@ public class MultisellData implements IXmlReader {
         return false;
     }
 
-    public static boolean takeSpecialIngredient(int id, long amount, Player player) {
+    public static void takeSpecialIngredient(int id, long amount, Player player) {
         switch (id) {
             case PC_CAFE_POINTS: {
                 player.setPcCafePoints(player.getPcCafePoints() - (int) amount);
                 player.sendPacket(new ExPCCafePointInfo(player.getPcCafePoints(), (int) -amount, 0));
-                return true;
+                break;
             }
             case CLAN_REPUTATION: {
                 player.getClan().takeReputationScore((int) amount);
@@ -351,16 +351,14 @@ public class MultisellData implements IXmlReader {
                         SystemMessageId.S1_POINTS_HAVE_BEEN_DEDUCTED_FROM_THE_CLAN_S_REPUTATION_SCORE);
                 smsg.addLong(amount);
                 player.sendPacket(smsg);
-                return true;
+                break;
             }
             case FAME: {
                 player.setFame(player.getFame() - (int) amount);
                 player.updateUserInfo();
-                return true;
+                break;
             }
         }
-
-        return false;
     }
 
     public static void giveSpecialProduct(int id, long amount, Player player) {

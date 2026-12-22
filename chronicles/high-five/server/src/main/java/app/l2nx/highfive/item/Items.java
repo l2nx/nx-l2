@@ -139,7 +139,8 @@ public class Items {
         return item;
     }
 
-    private static MessageShown earned(int itemId, long count) {
+    /** What a player reads who gets items. */
+    public static MessageShown earned(int itemId, long count) {
         final MessageParam number = new MessageParam.Numeric(count);
         if (itemId == Inventory.ADENA_ID) {
             return MessageShown.of(MessageKey.ADENA_EARNED, number);
@@ -326,7 +327,8 @@ public class Items {
         return true;
     }
 
-    private static MessageShown lost(int itemId, long count) {
+    /** What a player reads who pays with items. */
+    public static MessageShown lost(int itemId, long count) {
         final MessageParam item = new MessageParam.ItemTemplate(itemId);
         return count > 1
                 ? MessageShown.of(MessageKey.S2_S1_HAS_DISAPPEARED, item, new MessageParam.Numeric(count))

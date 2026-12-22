@@ -24,6 +24,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 import lombok.RequiredArgsConstructor;
 
 /**
@@ -37,8 +38,10 @@ public final class ItemTransfers {
      * @param from {@code null} for items that come into being
      * @param to {@code null} for items that are used up
      * @param item {@code null} for any of the template, the worn ones last
+     * @param made gets every item of the template that comes into being and does not stack
      */
-    public record Transfer(ItemContainer from, ItemContainer to, Item item, int itemTemplateId, long count) {
+    public record Transfer(
+            ItemContainer from, ItemContainer to, Item item, int itemTemplateId, long count, Consumer<Item> made) {
         public Transfer {
             if ((count <= 0) || (from == to)) {
                 throw new IllegalArgumentException(
@@ -48,15 +51,19 @@ public final class ItemTransfers {
 
         /** @param to {@code null} when the item is used up */
         public static Transfer of(Item item, long count, ItemContainer from, ItemContainer to) {
-            return new Transfer(from, to, item, item.getId(), count);
+            return new Transfer(from, to, item, item.getId(), count, null);
         }
 
         public static Transfer take(int itemTemplateId, long count, ItemContainer from) {
-            return new Transfer(from, null, null, itemTemplateId, count);
+            return new Transfer(from, null, null, itemTemplateId, count, null);
         }
 
         public static Transfer give(int itemTemplateId, long count, ItemContainer to) {
-            return new Transfer(null, to, null, itemTemplateId, count);
+            return give(itemTemplateId, count, to, null);
+        }
+
+        public static Transfer give(int itemTemplateId, long count, ItemContainer to, Consumer<Item> made) {
+            return new Transfer(null, to, null, itemTemplateId, count, made);
         }
     }
 
@@ -268,7 +275,10 @@ public final class ItemTransfers {
 
         // One by one: without MultipleItemDrop the container makes a single one of any count.
         for (long i = 0; i < step.count(); i++) {
-            step.to().addItem(process, step.itemTemplateId(), 1, actor, reference);
+            final Item item = step.to().addItem(process, step.itemTemplateId(), 1, actor, reference);
+            if (step.made() != null) {
+                step.made().accept(item);
+            }
         }
     }
 

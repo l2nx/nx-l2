@@ -33,18 +33,26 @@ import app.l2nx.highfive.entity.item.holders.Elementals;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.instance.ItemHolding;
 import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
+import app.l2nx.highfive.item.ItemTransfers;
+import app.l2nx.highfive.item.ItemTransfers.Refusal;
+import app.l2nx.highfive.item.ItemTransfers.Transfer;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.mechanics.multisell.Entry;
 import app.l2nx.highfive.mechanics.multisell.Ingredient;
 import app.l2nx.highfive.mechanics.multisell.PreparedListContainer;
 import app.l2nx.highfive.mechanics.options.Augmentation;
+import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.shop.MultisellWindows;
+import it.unimi.dsi.fastutil.objects.Reference2LongLinkedOpenHashMap;
+import it.unimi.dsi.fastutil.objects.Reference2LongMap;
 import java.util.ArrayList;
-import java.util.Collection;
+import java.util.Comparator;
 import java.util.Iterator;
 import java.util.List;
+import java.util.function.Consumer;
 
 /**
  * The Class MultiSellChoose.
@@ -163,337 +171,164 @@ public class MultiSellChoose extends ClientPacket {
 
         for (Entry entry : list.getEntries()) {
             if (entry.getEntryId() == entryId) {
-                if (!entry.isStackable() && (amount > 1)) {
-                    warn(
-                            "Character: {} is trying to set amount > 1 on non-stackable multisell, id:{}:{}",
-                            player.getName(),
-                            listId,
-                            entryId);
-                    MultisellWindows.close(player);
-                    return;
-                }
-
-                final PlayerInventory inv = player.getInventory();
-                long slots = 0;
-                long weight = 0;
-                for (Ingredient e : entry.getProducts()) {
-                    if (e.getItemId() < 0) {
-                        continue;
-                    }
-
-                    if (!e.isStackable()) {
-                        slots += e.getItemCount() * amount;
-                    } else if (player.getInventory().getItemByItemId(e.getItemId()) == null) {
-                        slots++;
-                    }
-
-                    weight += e.getItemCount() * amount * e.getWeight();
-                }
-
-                if (!inv.validateWeight(weight)) {
-                    player.sendPacket(SystemMessageId.YOU_HAVE_EXCEEDED_THE_WEIGHT_LIMIT);
-                    return;
-                }
-
-                if (!inv.validateCapacity(slots)) {
-                    player.sendPacket(SystemMessageId.YOUR_INVENTORY_IS_FULL);
-                    return;
-                }
-
-                final List<Ingredient> ingredientsList =
-                        new ArrayList<>(entry.getIngredients().size());
-
-                // Generate a list of distinct ingredients and counts in order to check if the correct item-counts
-                // are possessed by the player
-                boolean newIng;
-                for (Ingredient e : entry.getIngredients()) {
-                    newIng = true;
-
-                    // at this point, the template has already been modified so that enchantments are properly included
-                    // whenever they need to be applied. Uniqueness of items is thus judged by item id AND enchantment
-                    // level
-                    for (int i = ingredientsList.size(); --i >= 0; ) {
-                        final Ingredient ex = ingredientsList.get(i);
-
-                        // if the item was already added in the list, merely increment the count
-                        // this happens if 1 list entry has the same ingredient twice (example 2 swords = 1 dual)
-                        if ((ex.getItemId() == e.getItemId()) && (ex.getEnchantLevel() == e.getEnchantLevel())) {
-                            if ((ex.getItemCount() + e.getItemCount()) > Integer.MAX_VALUE) {
-                                player.sendPacket(SystemMessageId.YOU_HAVE_EXCEEDED_THE_QUANTITY_THAT_CAN_BE_INPUTTED);
-                                return;
-                            }
-
-                            // two same ingredients, merge into one and replace old
-                            final Ingredient ing = ex.getCopy();
-                            ing.setItemCount(ex.getItemCount() + e.getItemCount());
-                            ingredientsList.set(i, ing);
-                            newIng = false;
-                            break;
-                        }
-                    }
-
-                    if (newIng) {
-                        // if it's a new ingredient, just store its info directly (item id, count, enchantment)
-                        ingredientsList.add(e);
-                    }
-                }
-
-                // now check if the player has sufficient items in the inventory to cover the ingredients' expences
-                for (Ingredient e : ingredientsList) {
-                    if ((e.getItemCount() * amount) > Integer.MAX_VALUE) {
-                        player.sendPacket(SystemMessageId.YOU_HAVE_EXCEEDED_THE_QUANTITY_THAT_CAN_BE_INPUTTED);
-                        return;
-                    }
-
-                    if (e.getItemId() < 0) {
-                        if (!MultisellData.hasSpecialIngredient(e.getItemId(), e.getItemCount() * amount, player)) {
-                            return;
-                        }
-                    } else {
-                        // if this is not a list that maintains enchantment, check the count of all items that have the
-                        // given id.
-                        // otherwise, check only the count of items with exactly the needed enchantment level
-                        final long required = ((PlayerConfig.ALT_BLACKSMITH_USE_RECIPES || !e.getMaintainIngredient())
-                                ? (e.getItemCount() * amount)
-                                : e.getItemCount());
-                        if (inv.getInventoryItemCount(
-                                        e.getItemId(),
-                                        (list.getMaintainEnchantment() || (e.getEnchantLevel() > 0))
-                                                ? e.getEnchantLevel()
-                                                : -1,
-                                        false)
-                                < required) {
-                            final SystemMessage sm =
-                                    new SystemMessage(SystemMessageId.S2_UNIT_S_OF_THE_ITEM_S1_IS_ARE_REQUIRED);
-                            sm.addItemName(e.getTemplate());
-                            sm.addLong(required);
-                            player.sendPacket(sm);
-                            return;
-                        }
-                    }
-                }
-
-                final List<Augmentation> augmentation = new ArrayList<>();
-                Elementals[] elemental = null;
-                /** All ok, remove items and add final product */
-                for (Ingredient e : entry.getIngredients()) {
-                    if (e.getItemId() < 0) {
-                        if (!MultisellData.takeSpecialIngredient(e.getItemId(), e.getItemCount() * amount, player)) {
-                            return;
-                        }
-                    } else {
-                        Item itemToTake = inv.getItemByItemId(
-                                e.getItemId()); // initialize and initial guess for the item to take.
-                        if (itemToTake
-                                == null) { // this is a cheat, transaction will be aborted and if any items already
-                            // taken will not be returned back to inventory!
-                            warn(
-                                    "Character: {} is trying to cheat in multisell, id:{}:{}",
-                                    player.getName(),
-                                    listId,
-                                    entryId);
-                            MultisellWindows.close(player);
-                            return;
-                        }
-
-                        if (PlayerConfig.ALT_BLACKSMITH_USE_RECIPES || !e.getMaintainIngredient()) {
-                            // if it's a stackable item, just reduce the amount from the first (only) instance that is
-                            // found in the inventory
-                            if (itemToTake.isStackable()) {
-                                if (!player.destroyItem(
-                                        ItemProcessType.FEE,
-                                        itemToTake.getObjectId(),
-                                        (e.getItemCount() * amount),
-                                        player.getTarget(),
-                                        true)) {
-                                    MultisellWindows.close(player);
-                                    return;
-                                }
-                            } else {
-                                // for non-stackable items, one of two scenaria are possible:
-                                // a) list maintains enchantment: get the instances that exactly match the requested
-                                // enchantment level
-                                // b) list does not maintain enchantment: get the instances with the LOWEST enchantment
-                                // level
-
-                                // a) if enchantment is maintained, then get a list of items that exactly match this
-                                // enchantment
-                                if (list.getMaintainEnchantment() || (e.getEnchantLevel() > 0)) {
-                                    // loop through this list and remove (one by one) each item until the required
-                                    // amount is taken.
-                                    final Collection<Item> inventoryContents =
-                                            inv.getAllItemsByItemId(e.getItemId(), e.getEnchantLevel(), false);
-                                    final Iterator<Item> it = inventoryContents.iterator();
-                                    for (int i = 0; (i < (e.getItemCount() * amount)) && it.hasNext(); i++) {
-                                        final Item current = it.next();
-                                        if (current.isAugmented()) {
-                                            augmentation.add(current.getAugmentation());
-                                        }
-
-                                        if (current.hasElementals()) {
-                                            elemental = current.getElementals();
-                                        }
-
-                                        if (!player.destroyItem(
-                                                ItemProcessType.FEE,
-                                                current.getObjectId(),
-                                                1,
-                                                player.getTarget(),
-                                                true)) {
-                                            MultisellWindows.close(player);
-                                            return;
-                                        }
-                                    }
-                                } else
-                                // b) enchantment is not maintained. Get the instances with the LOWEST enchantment level
-                                {
-                                    // NOTE: There are 2 ways to achieve the above goal.
-                                    // 1) Get all items that have the correct itemId, loop through them until the lowest
-                                    // enchantment
-                                    // level is found. Repeat all this for the next item until proper count of items is
-                                    // reached.
-                                    // 2) Get all items that have the correct itemId, sort them once based on
-                                    // enchantment level,
-                                    // and get the range of items that is necessary.
-                                    // Method 1 is faster for a small number of items to be exchanged.
-                                    // Method 2 is faster for large amounts.
-                                    //
-                                    // EXPLANATION:
-                                    // Worst case scenario for algorithm 1 will make it run in a number of cycles given
-                                    // by:
-                                    // m*(2n-m+1)/2 where m is the number of items to be exchanged and n is the total
-                                    // number of inventory items that have a matching id.
-                                    // With algorithm 2 (sort), sorting takes n*log(n) time and the choice is done in a
-                                    // single cycle
-                                    // for case b (just grab the m first items) or in linear time for case a (find the
-                                    // beginning of items
-                                    // with correct enchantment, index x, and take all items from x to x+m).
-                                    // Basically, whenever m > log(n) we have: m*(2n-m+1)/2 = (2nm-m*m+m)/2 >
-                                    // (2nlogn-logn*logn+logn)/2 = nlog(n) - log(n*n) + log(n) = nlog(n) + log(n/n*n) =
-                                    // nlog(n) + log(1/n) = nlog(n) - log(n) = (n-1)log(n)
-                                    // So for m < log(n) then m*(2n-m+1)/2 > (n-1)log(n) and m*(2n-m+1)/2 > nlog(n)
-                                    //
-                                    // IDEALLY:
-                                    // In order to best optimize the performance, choose which algorithm to run, based
-                                    // on whether 2^m > n
-                                    // if ( (2<<(e.getItemCount()// _amount)) < inventoryContents.length )
-                                    // // do Algorithm 1, no sorting
-                                    // else
-                                    // // do Algorithm 2, sorting
-                                    //
-                                    // CURRENT IMPLEMENTATION:
-                                    // In general, it is going to be very rare for a person to do a massive exchange of
-                                    // non-stackable items
-                                    // For this reason, we assume that algorithm 1 will always suffice and we keep
-                                    // things simple.
-                                    // If, in the future, it becomes necessary that we optimize, the above discussion
-                                    // should make it clear
-                                    // what optimization exactly is necessary (based on the comments under "IDEALLY").
-                                    //
-
-                                    // choice 1. Small number of items exchanged. No sorting.
-                                    for (int i = 1; i <= (e.getItemCount() * amount); i++) {
-                                        final Collection<Item> inventoryContents =
-                                                inv.getAllItemsByItemId(e.getItemId(), false);
-                                        itemToTake =
-                                                inventoryContents.iterator().next();
-
-                                        // get item with the LOWEST enchantment level from the inventory...
-                                        // +0 is lowest by default...
-                                        if (itemToTake.isEnchanted()) {
-                                            for (Item item : inventoryContents) {
-                                                if (item.getEnchantLevel() < itemToTake.getEnchantLevel()) {
-                                                    itemToTake = item;
-
-                                                    // nothing will have enchantment less than 0. If a zero-enchanted
-                                                    // item is found, just take it
-                                                    if (itemToTake.getEnchantLevel() == 0) {
-                                                        break;
-                                                    }
-                                                }
-                                            }
-                                        }
-
-                                        if (!player.destroyItem(
-                                                ItemProcessType.FEE,
-                                                itemToTake.getObjectId(),
-                                                1,
-                                                player.getTarget(),
-                                                true)) {
-                                            MultisellWindows.close(player);
-                                            return;
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-
-                // Generate the appropriate items.
-                for (Ingredient e : entry.getProducts()) {
-                    if (e.getItemId() < 0) {
-                        MultisellData.giveSpecialProduct(e.getItemId(), e.getItemCount() * amount, player);
-                    } else {
-                        if (e.isStackable()) {
-                            inv.addItem(
-                                    ItemProcessType.BUY,
-                                    e.getItemId(),
-                                    e.getItemCount() * amount,
-                                    player,
-                                    player.getTarget());
-                        } else {
-                            Item product = null;
-                            for (int i = 0; i < (e.getItemCount() * amount); i++) {
-                                product =
-                                        inv.addItem(ItemProcessType.BUY, e.getItemId(), 1, player, player.getTarget());
-                                if ((product != null) && (list.getMaintainEnchantment() || (e.getEnchantLevel() > 0))) {
-                                    if (i < augmentation.size()) {
-                                        product.setAugmentation(new Augmentation(
-                                                augmentation.get(i).getAugmentationId()));
-                                    }
-
-                                    if (elemental != null) {
-                                        for (Elementals elm : elemental) {
-                                            product.setElementAttr(elm.getElement(), elm.getValue());
-                                        }
-                                    }
-
-                                    product.setEnchantLevel(e.getEnchantLevel());
-                                }
-                            }
-                        }
-
-                        // msg part
-                        SystemMessage sm;
-                        if ((e.getItemCount() * amount) > 1) {
-                            sm = new SystemMessage(SystemMessageId.YOU_HAVE_EARNED_S2_S1_S);
-                            sm.addItemName(e.getItemId());
-                            sm.addLong(e.getItemCount() * amount);
-                            player.sendPacket(sm);
-                        } else {
-                            if (list.getMaintainEnchantment() && (e.getEnchantLevel() > 0)) {
-                                sm = new SystemMessage(SystemMessageId.ACQUIRED_S1_S2);
-                                sm.addLong(e.getEnchantLevel());
-                                sm.addItemName(e.getItemId());
-                            } else {
-                                sm = new SystemMessage(SystemMessageId.YOU_HAVE_EARNED_S1);
-                                sm.addItemName(e.getItemId());
-                            }
-
-                            player.sendPacket(sm);
-                        }
-                    }
-                }
-
-                player.getInventory().show(false);
-
-                // finally, give the tax to the castle...
-                if ((npc != null) && (entry.getTaxAmount() > 0)) {
-                    npc.getCastle().depositTax(entry.getTaxAmount() * amount);
-                }
-                break;
+                exchange(player, list, entry, npc);
+                return;
             }
         }
+    }
+
+    private void exchange(Player player, PreparedListContainer list, Entry entry, Npc npc) {
+        if (!entry.isStackable() && (amount > 1)) {
+            warn(
+                    "Character: {} is trying to set amount > 1 on non-stackable multisell, id:{}:{}",
+                    player.getName(),
+                    listId,
+                    entryId);
+            MultisellWindows.close(player);
+            return;
+        }
+
+        final Reference2LongMap<Item> taken = new Reference2LongLinkedOpenHashMap<>();
+        for (Ingredient ingredient : entry.getIngredients()) {
+            if (!take(player, list, entry, ingredient, taken)) {
+                return;
+            }
+        }
+
+        final PlayerInventory inventory = player.getInventory();
+        final List<Transfer> deal = new ArrayList<>();
+        taken.reference2LongEntrySet()
+                .forEach(item -> deal.add(Transfer.of(item.getKey(), item.getLongValue(), inventory, null)));
+        for (Ingredient product : entry.getProducts()) {
+            if (product.getItemId() > 0) {
+                deal.add(Transfer.give(
+                        product.getItemId(),
+                        product.getItemCount() * amount,
+                        inventory,
+                        likeTheTaken(list, product, List.copyOf(taken.keySet()))));
+            }
+        }
+
+        final Refusal refusal = ItemTransfers.transfer(ItemProcessType.BUY, deal, player, player.getTarget());
+        if (refusal != null) {
+            player.getPort().emit(MessageShown.of(refusal.message()));
+            return;
+        }
+
+        for (Ingredient ingredient : entry.getIngredients()) {
+            if (ingredient.getItemId() < 0) {
+                MultisellData.takeSpecialIngredient(ingredient.getItemId(), ingredient.getItemCount() * amount, player);
+            }
+        }
+        taken.reference2LongEntrySet()
+                .forEach(item -> player.getPort().emit(Items.lost(item.getKey().getId(), item.getLongValue())));
+        for (Ingredient product : entry.getProducts()) {
+            if (product.getItemId() < 0) {
+                MultisellData.giveSpecialProduct(product.getItemId(), product.getItemCount() * amount, player);
+            } else {
+                tellEarned(player, list, product);
+            }
+        }
+
+        inventory.show(false);
+        if ((npc != null) && (entry.getTaxAmount() > 0)) {
+            npc.getCastle().depositTax(entry.getTaxAmount() * amount);
+        }
+    }
+
+    /**
+     * Plans one ingredient into {@code taken}: of the enchant the list shows when it keeps the enchant, else the least
+     * enchanted first, and nothing the player wears.
+     *
+     * @return whether the player has it; if not they read what is missing
+     */
+    private boolean take(
+            Player player,
+            PreparedListContainer list,
+            Entry entry,
+            Ingredient ingredient,
+            Reference2LongMap<Item> taken) {
+        final int id = ingredient.getItemId();
+        // An entry may name an ingredient twice, two swords for a dual one.
+        final long all = entry.getIngredients().stream()
+                .filter(another ->
+                        (another.getItemId() == id) && (another.getEnchantLevel() == ingredient.getEnchantLevel()))
+                .mapToLong(Ingredient::getItemCount)
+                .sum();
+        if ((all * amount) > Integer.MAX_VALUE) {
+            player.sendPacket(SystemMessageId.YOU_HAVE_EXCEEDED_THE_QUANTITY_THAT_CAN_BE_INPUTTED);
+            return false;
+        }
+
+        if (id < 0) {
+            return MultisellData.hasSpecialIngredient(id, all * amount, player);
+        }
+
+        final boolean spent = PlayerConfig.ALT_BLACKSMITH_USE_RECIPES || !ingredient.getMaintainIngredient();
+        final List<Item> held = new ArrayList<>(
+                keepsEnchant(list, ingredient)
+                        ? player.getInventory().getAllItemsByItemId(id, ingredient.getEnchantLevel(), false)
+                        : player.getInventory().getAllItemsByItemId(id, false));
+        held.sort(Comparator.comparingInt(Item::getEnchantLevel));
+        long missing = spent ? ingredient.getItemCount() * amount : ingredient.getItemCount();
+        for (Item item : held) {
+            final long part = Math.min(missing, item.getCount() - taken.getLong(item));
+            if ((part > 0) && spent) {
+                taken.mergeLong(item, part, Long::sum);
+            }
+            missing -= part;
+        }
+
+        if (missing > 0) {
+            final SystemMessage sm = new SystemMessage(SystemMessageId.S2_UNIT_S_OF_THE_ITEM_S1_IS_ARE_REQUIRED);
+            sm.addItemName(ingredient.getTemplate());
+            sm.addLong(spent ? all * amount : all);
+            player.sendPacket(sm);
+        }
+        return missing <= 0;
+    }
+
+    private static boolean keepsEnchant(PreparedListContainer list, Ingredient ingredient) {
+        return list.getMaintainEnchantment() || (ingredient.getEnchantLevel() > 0);
+    }
+
+    /** The enchant the list shows, and when it keeps the enchant also the augmentation and attributes of the price. */
+    private static Consumer<Item> likeTheTaken(PreparedListContainer list, Ingredient product, List<Item> taken) {
+        if (!keepsEnchant(list, product)) {
+            return null;
+        }
+
+        final List<Integer> augmentations = new ArrayList<>();
+        final List<Elementals> attributes = new ArrayList<>();
+        for (Item item : list.getMaintainEnchantment() ? taken : List.<Item>of()) {
+            if (item.isAugmented()) {
+                augmentations.add(item.getAugmentation().getAugmentationId());
+            }
+            if (item.hasElementals()) {
+                attributes.clear();
+                attributes.addAll(List.of(item.getElementals()));
+            }
+        }
+        final Iterator<Integer> augmentation = augmentations.iterator();
+        return made -> {
+            if (augmentation.hasNext()) {
+                made.setAugmentation(new Augmentation(augmentation.next()));
+            }
+            attributes.forEach(attribute -> made.setElementAttr(attribute.getElement(), attribute.getValue()));
+            made.setEnchantLevel(product.getEnchantLevel());
+        };
+    }
+
+    private void tellEarned(Player player, PreparedListContainer list, Ingredient product) {
+        final long count = product.getItemCount() * amount;
+        if ((count > 1) || !list.getMaintainEnchantment() || (product.getEnchantLevel() == 0)) {
+            player.getPort().emit(Items.earned(product.getItemId(), count));
+            return;
+        }
+
+        final SystemMessage sm = new SystemMessage(SystemMessageId.ACQUIRED_S1_S2);
+        sm.addLong(product.getEnchantLevel());
+        sm.addItemName(product.getItemId());
+        player.sendPacket(sm);
     }
 }
