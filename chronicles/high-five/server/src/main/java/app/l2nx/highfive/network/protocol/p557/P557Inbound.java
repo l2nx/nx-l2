@@ -60,6 +60,7 @@ import app.l2nx.highfive.network.protocol.p557.decoder.LoginDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.MailDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.MovementDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.ShortcutDecoders;
+import app.l2nx.highfive.network.protocol.p557.decoder.StoreDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.WarehouseDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.WorldDecoders;
 import app.l2nx.highfive.shortcut.command.DeleteMacro;
@@ -68,6 +69,12 @@ import app.l2nx.highfive.shortcut.command.PlaceShortcut;
 import app.l2nx.highfive.shortcut.command.RemoveShortcut;
 import app.l2nx.highfive.shortcut.command.SaveKeyMapping;
 import app.l2nx.highfive.shortcut.command.SaveMacro;
+import app.l2nx.highfive.trade.command.BuyFromStore;
+import app.l2nx.highfive.trade.command.CloseStore;
+import app.l2nx.highfive.trade.command.OpenBuyStore;
+import app.l2nx.highfive.trade.command.OpenSellStore;
+import app.l2nx.highfive.trade.command.SellToStore;
+import app.l2nx.highfive.trade.command.WriteSign;
 import app.l2nx.highfive.warehouse.command.DepositItems;
 import app.l2nx.highfive.warehouse.command.WithdrawItems;
 import app.l2nx.protocol.game.p557.clientpackets.GameClientExOpcode;
@@ -91,6 +98,11 @@ import app.l2nx.protocol.game.p557.wire.CLinkHtml;
 import app.l2nx.protocol.game.p557.wire.CMakeMacro;
 import app.l2nx.protocol.game.p557.wire.CMoveToLocation;
 import app.l2nx.protocol.game.p557.wire.CNewCharacter;
+import app.l2nx.protocol.game.p557.wire.CPrivateStoreBuyBuyListSend;
+import app.l2nx.protocol.game.p557.wire.CPrivateStoreBuyListSend;
+import app.l2nx.protocol.game.p557.wire.CPrivateStoreBuyListSet;
+import app.l2nx.protocol.game.p557.wire.CPrivateStoreListSet;
+import app.l2nx.protocol.game.p557.wire.CPrivateStoreSetMsg;
 import app.l2nx.protocol.game.p557.wire.CRestart;
 import app.l2nx.protocol.game.p557.wire.CRestoreCharacter;
 import app.l2nx.protocol.game.p557.wire.CSay2;
@@ -114,6 +126,9 @@ final class P557Inbound {
     static final int EX_PREFIX = 0xD0;
     /** The highest extended opcode seen from the client, sent by its interface scripts. */
     static final int LAST_EX_OPCODE = 0x348;
+
+    private static final int CLOSE_SELL_STORE = 0x96;
+    private static final int CLOSE_BUY_STORE = 0x9C;
 
     private static final InboundDecoder PING_ANSWER = (frame, connection) -> OpcodeTable.CONSUMED;
 
@@ -160,6 +175,7 @@ final class P557Inbound {
         mail(table);
         deals(table);
         inventory(table);
+        store(table);
         // As for the High Five client; a key mapping is up to 8 KiB either way.
         table.extraCost(CSay2.OPCODE, 3);
         table.extraCost(GameClientOpcode.PASS_CMD_TO_SERVER.opcode(), 3);
@@ -225,6 +241,32 @@ final class P557Inbound {
         table.command(GameClientOpcode.USE_ITEM.opcode(), UseItem.class, InventoryDecoders::use);
         table.command(CDestroyItem.OPCODE, DestroyItem.class, InventoryDecoders::destroy);
         table.exCommand(CExAutoSoulshot.EX_OPCODE, SwitchAutoShots.class, InventoryDecoders::autoSoulshot);
+    }
+
+    // How the owner asks for the windows that fill the lists comes with the actions of a character.
+    private static void store(OpcodeTable.Builder table) {
+        table.command(CPrivateStoreBuyListSend.OPCODE, BuyFromStore.class, StoreDecoders::buy);
+        table.command(CPrivateStoreBuyBuyListSend.OPCODE, SellToStore.class, StoreDecoders::sell);
+        table.command(CPrivateStoreListSet.OPCODE, OpenSellStore.class, StoreDecoders::openSelling);
+        table.command(CPrivateStoreBuyListSet.OPCODE, OpenBuyStore.class, StoreDecoders::openBuying);
+        table.command(CLOSE_SELL_STORE, CloseStore.class, StoreDecoders::close);
+        table.command(CLOSE_BUY_STORE, CloseStore.class, StoreDecoders::close);
+        table.command(CPrivateStoreSetMsg.SELL_OPCODE, WriteSign.class, StoreDecoders::signOfSelling);
+        table.command(CPrivateStoreSetMsg.BUY_OPCODE, WriteSign.class, StoreDecoders::signOfBuying);
+        table.exCommand(CPrivateStoreSetMsg.PACKAGE_EX_OPCODE, WriteSign.class, StoreDecoders::signOfPackage);
+        for (int opcode : new int[] {
+            CPrivateStoreBuyListSend.OPCODE,
+            CPrivateStoreBuyBuyListSend.OPCODE,
+            CPrivateStoreListSet.OPCODE,
+            CPrivateStoreBuyListSet.OPCODE,
+            CLOSE_SELL_STORE,
+            CLOSE_BUY_STORE,
+            CPrivateStoreSetMsg.SELL_OPCODE,
+            CPrivateStoreSetMsg.BUY_OPCODE
+        }) {
+            table.extraCost(opcode, 3);
+        }
+        table.exExtraCost(CPrivateStoreSetMsg.PACKAGE_EX_OPCODE, 3);
     }
 
     private static InboundDecoder unsupported(String name) {
