@@ -147,6 +147,21 @@ class GoldenPacketsTest {
                         SExEnterWorld::read),
                 golden("SDeleteObject", new SDeleteObject(0x10000002), SDeleteObject::read),
                 golden(
+                        "SMoveToPawn",
+                        SMoveToPawn.builder()
+                                .objectId(0x10000002)
+                                .targetObjectId(0x10000003)
+                                .distance(40)
+                                .x(1)
+                                .y(-2)
+                                .z(3)
+                                .targetX(7)
+                                .targetY(-8)
+                                .targetZ(9)
+                                .build(),
+                        SMoveToPawn::read),
+                golden("SChangeMoveType", new SChangeMoveType(0x10000002, true), SChangeMoveType::read),
+                golden(
                         "SSay2",
                         SSay2.builder()
                                 .channel(10)

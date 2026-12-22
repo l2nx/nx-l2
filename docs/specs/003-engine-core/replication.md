@@ -108,6 +108,13 @@ knows, plus the routing of events to the clients that know the object.
   front of `Die` it would take the fall away. No other event does: an attack that flushed the HP would undo the
   coalescing in the fight, where it matters most. A faked death and the death shown on entering the world change no
   HP. A spawn carries the state of its moment, and a mark still pending repeats it at most once.
+- **A movement does not send a waiting appearance first.** The client moves an object at the speed it was last shown, so
+  a haste that comes with the first step shows for up to an interval too slow, about 3 units of way at 100 ms. Rejected: sending
+  it ahead, as `Die` does with the HP. An appearance costs about 3 ms of the loop for 2,000 viewers, and 500
+  players who start to run in one pass would hold everybody's HP and input for 1.5 s (computed), past the interval and the budget.
+  The player itself waits for nobody else's interval: its speed is in `OWN_STATE`. Running and walking go at once, in a
+  small packet of their own. Not confirmed on a real client yet: that it applies a new speed to an object already
+  on its way ([#363](https://github.com/l2nx/nx-l2/issues/363)); if not, the movement is sent again after the speed.
 - **A summon** sends its arrival at once, since the packet carries the animation; its icons follow its status, whose
   packet wipes them on the client.
 - **Leaving the world** needs no clean-up: a creature without viewers sends to no one, and a player's own state still

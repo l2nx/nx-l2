@@ -21,17 +21,27 @@ import app.l2nx.highfive.data.xml.DoorData;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.stat.PlayerStat;
 import app.l2nx.highfive.movement.view.PositionCorrected;
+import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.session.GameContexts;
 import java.util.function.Consumer;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
+import org.junit.jupiter.api.parallel.Execution;
+import org.junit.jupiter.api.parallel.ExecutionMode;
+import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.MockedStatic;
 
+@Execution(ExecutionMode.SAME_THREAD)
+@ResourceLock(WorldLoopExtension.LOCK)
 class ReportPositionHandlerTest {
     private static final int REAL_X = 1_000;
+
+    @RegisterExtension
+    static final WorldLoopExtension WORLD = WorldLoopExtension.perTest();
 
     private final Player player = mock(Player.class);
     private final ClientPort port = mock(ClientPort.class);
@@ -104,7 +114,8 @@ class ReportPositionHandlerTest {
                     .when(player)
                     .forEachViewer(any());
 
-            handle(ReportPosition.builder().x(REAL_X + 10).y(20).z(30).build());
+            WorldLoopExtension.runInPass(() ->
+                    handle(ReportPosition.builder().x(REAL_X + 10).y(20).z(30).build()));
 
             verify(player).setSyncedXYZ(REAL_X + 10, 20, 30);
             assertThat(own.events()).containsExactly(PositionCorrected.of(player));

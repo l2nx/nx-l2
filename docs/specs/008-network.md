@@ -457,7 +457,7 @@ Lineage 2.
 | --- | ---------------------------------------------------------------- | ---------------------------------------------------- |
 | 1   | log in, list, create, delete, restore and select characters      | the commands and events below; the `p557` load bot is the first test |
 | 2a  | enter the world and chat | the commands and events below, no E8 |
-| 2b  | stand in the world, walk, leave to the lobby and enter again | view events of own state, and of movement with the views `PlaceView` and `SpeedView` |
+| 2b  | stand in the world, walk, leave to the lobby and enter again | view events of own state, and of movement |
 | 2c  | see others | E8 view events of spawn, changed state and relation |
 | 3   | fight as `load-crowd-pvp` does                                   | view events of status, attack, cast, death           |
 | 4   | use each further feature                                         | its slice (E10)                                      |
@@ -521,10 +521,20 @@ Delivery 2a:
   with the parameters filled in. The list of ids is renewed by a script ([runbook](../runbooks/client-tables.md)).
   `MultilingualSupport`, a translation on the server, does not apply: this client shows a string in its own language.
 
-Delivery 2b, agreed with E8: `MovementStarted`, `MovementStopped` and `Teleported` carry the object's handle, the
-movement itself and read-only views. The client moves an object with the speed it knows, and no movement packet carries one, so a
-waiting change of speed or looks goes out before the movement that depends on it; a test pins the order. Running and
-walking is a change of its own, 13 bytes instead of the whole appearance. A component of the own state whose group has no view yet is sent as zeros, not left out: recorded sessions start with all of them, and whether
+Delivery 2b, agreed with E8, for both protocols:
+
+| View event        | Carries                                                                       | `p557`, and the same packets in `p267`     |
+| ----------------- | ----------------------------------------------------------------------------- | ------------------------------------------ |
+| `MovementStarted` | the place, and the destination: a point, or an object and the distance before it | `S_MOVE_TO_LOCATION` or `S_MOVE_TO_PAWN` |
+| `MovementStopped` | the place                                                                     | `S_STOP_MOVE`                              |
+| `Teleported`      | the coordinates of the arrival, which is not the place of the object yet      | `S_TELEPORT_TO_LOCATION`                   |
+| `RunningChanged`  | runs or walks                                                                 | `S_CHANGE_MOVE_TYPE`, 13 bytes instead of the whole appearance |
+
+The place is read through `PlaceView`. No movement packet carries a speed: the client moves an object at the speed it was last
+shown, so a viewer gets an object before its movement, and `RunningChanged` goes out at once. Any other change of speed waits for its turn in
+the replication phase ([replication.md §3.1](003-engine-core/replication.md#31-changed-state)).
+
+A component of the own state whose group has no view yet is sent as zeros, not left out: recorded sessions start with all of them, and whether
 the client takes less is not known.
 
 The load bot module is `tools/load/protocol-p557`. Its session does not assume that every frame is decoded: a light bot

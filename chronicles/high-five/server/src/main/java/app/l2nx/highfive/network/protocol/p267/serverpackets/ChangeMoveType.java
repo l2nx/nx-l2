@@ -34,8 +34,12 @@ public class ChangeMoveType extends ServerPacket {
     private final boolean running;
 
     public ChangeMoveType(Creature creature) {
-        objectId = creature.getObjectId();
-        running = creature.isRunning();
+        this(creature.getObjectId(), creature.isRunning());
+    }
+
+    public ChangeMoveType(int objectId, boolean running) {
+        this.objectId = objectId;
+        this.running = running;
     }
 
     @Override

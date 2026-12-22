@@ -109,7 +109,8 @@ app.l2nx.highfive
   movement    the periodic systems `player-movement` and `npc-movement`, the root bridge `Movement` for legacy callers;
               the way around what blocks a move (`Routes`); move commands and position view events
   replication what the clients are shown: the `Despawned` view event, the changed state of creatures sent in the
-              replication phase (the root bridge `Replication` for legacy callers); `ClientView` itself lies in `entity`, where
+              replication phase, an event for all who see a creature (the root bridge `Replication` for legacy callers);
+              `ClientView` itself lies in `entity`, where
               `World` and `WorldObject` keep it without opening it to other packages
   message     system message keys and parameters, the `MessageShown` view event
   action      the `ActionCancelled` view event
@@ -127,7 +128,7 @@ app.l2nx.highfive
   geo         the static bridge `Geo` of legacy code to `engine/geo` and the doors and fences the engine asks for; not
               a migrated slice
   world       the simulation core: kinds, stats, effects, skills, casting, combat, movement, ai, space
-              ([entities.md §1.4](entities.md#14-one-module-for-the-core))
+              ([entities.md §1.4](entities.md#14-one-module-for-the-core)); `view`, the read-only views mappers get
   item  trade  auction
   clan  party  siege  olympiad  quest  reflection  ...
 ```

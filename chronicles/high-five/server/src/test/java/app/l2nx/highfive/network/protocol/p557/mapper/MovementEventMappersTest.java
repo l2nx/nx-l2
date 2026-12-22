@@ -1,0 +1,92 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.network.protocol.p557.mapper;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import app.l2nx.highfive.movement.view.Destination;
+import app.l2nx.highfive.movement.view.MovementStarted;
+import app.l2nx.highfive.movement.view.MovementStopped;
+import app.l2nx.highfive.movement.view.RunningChanged;
+import app.l2nx.highfive.movement.view.Teleported;
+import app.l2nx.highfive.world.view.PlaceView;
+import app.l2nx.protocol.game.p557.serverpackets.SMoveToLocation;
+import app.l2nx.protocol.game.p557.serverpackets.SStopMove;
+import app.l2nx.protocol.game.p557.serverpackets.STeleportToLocation;
+import app.l2nx.protocol.game.p557.wire.SChangeMoveType;
+import app.l2nx.protocol.game.p557.wire.SMoveToPawn;
+import org.junit.jupiter.api.Test;
+
+class MovementEventMappersTest {
+    private static final int HANDLE = 0x10000001;
+
+    private record Place(int x, int y, int z, int heading) implements PlaceView {}
+
+    @Test
+    void started_shouldGoFromThePlaceToThePoint() {
+        assertThat(new MovementStartedMapper()
+                        .map(new MovementStarted(HANDLE, new Place(1, -2, 3, 4), new Destination.Point(7, -8, 9))))
+                .isEqualTo(SMoveToLocation.builder()
+                        .objectId(HANDLE)
+                        .targetX(7)
+                        .targetY(-8)
+                        .targetZ(9)
+                        .x(1)
+                        .y(-2)
+                        .z(3)
+                        .build());
+    }
+
+    @Test
+    void started_shouldStopBeforeTheTarget() {
+        assertThat(new MovementStartedMapper()
+                        .map(new MovementStarted(
+                                HANDLE, new Place(1, -2, 3, 4), new Destination.Target(5, 40, new Place(7, -8, 9, 0)))))
+                .isEqualTo(SMoveToPawn.builder()
+                        .objectId(HANDLE)
+                        .targetObjectId(5)
+                        .distance(40)
+                        .x(1)
+                        .y(-2)
+                        .z(3)
+                        .targetX(7)
+                        .targetY(-8)
+                        .targetZ(9)
+                        .build());
+    }
+
+    @Test
+    void stopped_shouldCarryThePlaceAndTheHeading() {
+        assertThat(new MovementStoppedMapper().map(new MovementStopped(HANDLE, new Place(1, -2, 3, 4))))
+                .isEqualTo(SStopMove.builder()
+                        .objectId(HANDLE)
+                        .x(1)
+                        .y(-2)
+                        .z(3)
+                        .heading(4)
+                        .build());
+    }
+
+    @Test
+    void teleported_shouldCarryTheNewPlace() {
+        final Teleported event =
+                Teleported.builder().handle(HANDLE).x(7).y(-8).z(9).heading(4).build();
+
+        assertThat(new TeleportedMapper().map(event))
+                .isEqualTo(STeleportToLocation.builder()
+                        .objectId(HANDLE)
+                        .x(7)
+                        .y(-8)
+                        .z(9)
+                        .heading(4)
+                        .build());
+    }
+
+    @Test
+    void running_shouldBeItsOwnPacket() {
+        assertThat(new RunningChangedMapper().map(new RunningChanged(HANDLE, true)))
+                .isEqualTo(new SChangeMoveType(HANDLE, true));
+    }
+}

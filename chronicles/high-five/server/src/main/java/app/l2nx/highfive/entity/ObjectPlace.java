@@ -1,0 +1,30 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.entity;
+
+import app.l2nx.highfive.world.view.PlaceView;
+
+/** Goes once the place is a component, which then is the view itself. */
+public record ObjectPlace(WorldObject object) implements PlaceView {
+    @Override
+    public int x() {
+        return object.getX();
+    }
+
+    @Override
+    public int y() {
+        return object.getY();
+    }
+
+    @Override
+    public int z() {
+        return object.getZ();
+    }
+
+    @Override
+    public int heading() {
+        return object.getHeading();
+    }
+}

@@ -4,7 +4,11 @@
  */
 package app.l2nx.highfive.replication;
 
+import app.l2nx.engine.core.session.outbound.Audience;
+import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.system.StateReplication;
 
 /** Bridge of legacy code to the replication phase of the running world. World loop only. */
@@ -33,6 +37,17 @@ public final class Replication {
     /** Sends a waiting status at once, ahead of an event that shows wrong without it: a death, a revival. */
     public static void sendStatus(Creature creature) {
         current().sendStatus(creature);
+    }
+
+    /** Sends the event to everybody whose client has the creature; a player has itself. */
+    public static void emit(Creature creature, ViewEvent event) {
+        WorldPartition.assertOwner();
+        Audience.emit(event, send -> {
+            if (creature instanceof Player player) {
+                send.accept(player.getPort());
+            }
+            creature.forEachViewer(viewer -> send.accept(viewer.getPort()));
+        });
     }
 
     private static StateReplication current() {
