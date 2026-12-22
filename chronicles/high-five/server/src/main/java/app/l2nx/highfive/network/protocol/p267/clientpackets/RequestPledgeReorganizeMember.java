@@ -78,8 +78,12 @@ public class RequestPledgeReorganizeMember extends ClientPacket {
             return;
         }
 
+        // The two change places, so no unit grows; the academy is joined and left by its own rules.
         final int oldPledgeType = member1.getPledgeType();
-        if (oldPledgeType == newPledgeType) {
+        if ((oldPledgeType == newPledgeType)
+                || (member2.getPledgeType() != newPledgeType)
+                || (oldPledgeType == Clan.SUBUNIT_ACADEMY)
+                || (newPledgeType == Clan.SUBUNIT_ACADEMY)) {
             return;
         }
 

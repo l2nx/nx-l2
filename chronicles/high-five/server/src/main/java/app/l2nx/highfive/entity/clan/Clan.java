@@ -1727,6 +1727,11 @@ public class Clan {
             return false;
         }
 
+        if ((pledgeType != 0) && (getSubPledge(pledgeType) == null)) {
+            player.sendPacket(SystemMessageId.YOU_HAVE_INVITED_THE_WRONG_TARGET);
+            return false;
+        }
+
         if (((target.getLevel() > 40) || (target.getPlayerClass().level() >= 2)) && (pledgeType == -1)) {
             final SystemMessage sm =
                     new SystemMessage(SystemMessageId.S1_DOES_NOT_MEET_THE_REQUIREMENTS_TO_JOIN_A_CLAN_ACADEMY);
