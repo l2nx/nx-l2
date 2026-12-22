@@ -276,7 +276,7 @@ class InventoryTest {
             final Doll doll = new Doll();
             final Player player = mock(Player.class);
             when(doll.owner.isPlayer()).thenReturn(true);
-            when(doll.owner.asPlayer()).thenReturn(player);
+            when(doll.owner.controller()).thenReturn(player);
 
             WorldLoopExtension.runInPass(() -> {
                 final Item item = item(shield);

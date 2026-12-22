@@ -40,7 +40,7 @@ public final class P267StatePackets implements StateSender {
     public void send(Creature creature, Set<StateChange> changes) {
         WorldPartition.assertOwner();
         if (changes.contains(StateChange.OWN_STATE)) {
-            final Player player = creature.asPlayer();
+            final Player player = creature.controller();
             player.sendPacket(new UserInfo(player));
             player.sendPacket(new ExBrExtraUserInfo(player));
         }

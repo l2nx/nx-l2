@@ -46,6 +46,6 @@ public class ConditionPlayerRace extends Condition {
             return false;
         }
 
-        return races.contains(effector.asPlayer().getRace());
+        return races.contains(effector.controller().getRace());
     }
 }

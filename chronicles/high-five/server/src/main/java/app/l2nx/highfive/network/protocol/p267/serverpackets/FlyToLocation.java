@@ -48,7 +48,7 @@ public class FlyToLocation extends ServerPacket {
         this.destZ = destZ;
         this.type = type;
         if (creature.isPlayer()) {
-            creature.asPlayer().setBlinkActive(true);
+            creature.controller().setBlinkActive(true);
         }
     }
 

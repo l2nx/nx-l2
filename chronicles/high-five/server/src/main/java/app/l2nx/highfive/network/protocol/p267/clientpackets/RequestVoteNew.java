@@ -54,7 +54,7 @@ public class RequestVoteNew extends ClientPacket {
             return;
         }
 
-        final Player target = object.asPlayer();
+        final Player target = object.controller();
         if (target.getObjectId() != targetId) {
             return;
         }

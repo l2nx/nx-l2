@@ -71,7 +71,7 @@ public class TerritoryWard extends Attackable {
             return;
         }
 
-        final Player actingPlayer = attacker.asPlayer();
+        final Player actingPlayer = attacker.controller();
         if (actingPlayer == null) {
             return;
         }
@@ -111,7 +111,7 @@ public class TerritoryWard extends Attackable {
         }
 
         if (killer.isPlayer()) {
-            final Player player = killer.asPlayer();
+            final Player player = killer.controller();
             if ((player.getSiegeSide() > 0) && !player.isCombatFlagEquipped()) {
                 player.addItem(ItemProcessType.PICKUP, getId() - 23012, 1, null, false);
             } else {

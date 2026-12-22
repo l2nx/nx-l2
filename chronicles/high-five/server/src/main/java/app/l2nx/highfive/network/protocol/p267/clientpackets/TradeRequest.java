@@ -98,7 +98,7 @@ public class TradeRequest extends ClientPacket {
             return;
         }
 
-        final Player partner = target.asPlayer();
+        final Player partner = target.controller();
         if (partner.isInOlympiadMode() || player.isInOlympiadMode()) {
             player.sendMessage("A user currently participating in the Olympiad cannot accept or request a trade.");
             return;

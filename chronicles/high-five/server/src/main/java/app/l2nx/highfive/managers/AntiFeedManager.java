@@ -71,7 +71,7 @@ public class AntiFeedManager {
             return false;
         }
 
-        final Player targetPlayer = target.asPlayer();
+        final Player targetPlayer = target.controller();
         if (targetPlayer == null) {
             return false;
         }
@@ -89,7 +89,7 @@ public class AntiFeedManager {
         }
 
         if (PvpConfig.ANTIFEED_DUALBOX && (attacker != null)) {
-            final Player attackerPlayer = attacker.asPlayer();
+            final Player attackerPlayer = attacker.controller();
             if (attackerPlayer == null) {
                 return false;
             }

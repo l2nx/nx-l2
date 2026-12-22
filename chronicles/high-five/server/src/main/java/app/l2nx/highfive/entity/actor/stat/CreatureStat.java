@@ -237,10 +237,10 @@ public class CreatureStat {
         if ((skill != null) && (target != null) && activeChar.isPlayable()) {
             if (target.isPlayable()) {
                 val *= ClassBalanceConfig.PVP_MAGICAL_SKILL_CRITICAL_CHANCE_MULTIPLIERS[
-                        activeChar.asPlayer().getPlayerClass().getId()];
+                        activeChar.controller().getPlayerClass().getId()];
             } else {
                 val *= ClassBalanceConfig.PVE_MAGICAL_SKILL_CRITICAL_CHANCE_MULTIPLIERS[
-                        activeChar.asPlayer().getPlayerClass().getId()];
+                        activeChar.controller().getPlayerClass().getId()];
             }
         }
 
@@ -260,10 +260,10 @@ public class CreatureStat {
         if ((skill != null) && (target != null) && target.isPlayable()) {
             if (skill.isMagic()) {
                 defence *= ClassBalanceConfig.PVE_MAGICAL_SKILL_DEFENCE_MULTIPLIERS[
-                        target.asPlayer().getPlayerClass().getId()];
+                        target.controller().getPlayerClass().getId()];
             } else {
                 defence *= ClassBalanceConfig.PVE_PHYSICAL_SKILL_DEFENCE_MULTIPLIERS[
-                        target.asPlayer().getPlayerClass().getId()];
+                        target.controller().getPlayerClass().getId()];
             }
         }
 
@@ -403,7 +403,7 @@ public class CreatureStat {
         if (activeChar.isPlayable() && (target != null)) {
             if (target.isPlayable()) {
                 return ClassBalanceConfig.PVP_PHYSICAL_ATTACK_DEFENCE_MULTIPLIERS[
-                                activeChar.asPlayer().getPlayerClass().getId()]
+                                activeChar.controller().getPlayerClass().getId()]
                         * calc(
                                 Stat.POWER_DEFENCE,
                                 activeChar.isRaid()
@@ -414,7 +414,7 @@ public class CreatureStat {
             }
 
             return ClassBalanceConfig.PVE_PHYSICAL_ATTACK_DEFENCE_MULTIPLIERS[
-                            activeChar.asPlayer().getPlayerClass().getId()]
+                            activeChar.controller().getPlayerClass().getId()]
                     * calc(
                             Stat.POWER_DEFENCE,
                             activeChar.isRaid()
@@ -438,7 +438,7 @@ public class CreatureStat {
         final Transform transform = activeChar.getTransformation();
         int baseAttackRange;
         if (transform != null) {
-            baseAttackRange = transform.getBaseAttackRange(activeChar.asPlayer());
+            baseAttackRange = transform.getBaseAttackRange(activeChar.controller());
         } else if (activeChar.getActiveWeaponItem() == null) {
             baseAttackRange = template().getBaseAttackRange();
         } else {

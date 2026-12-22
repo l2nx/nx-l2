@@ -39,14 +39,14 @@ public class EffectPoint extends Npc {
         super(template);
         setInstanceType(InstanceType.EffectPoint);
         setInvul(false);
-        this.owner = owner == null ? null : owner.asPlayer();
+        this.owner = owner == null ? null : owner.controller();
         if (owner != null) {
             setInstanceId(owner.getInstanceId());
         }
     }
 
     @Override
-    public Player asPlayer() {
+    public Player controller() {
         WorldPartition.assertOwner();
         return owner;
     }

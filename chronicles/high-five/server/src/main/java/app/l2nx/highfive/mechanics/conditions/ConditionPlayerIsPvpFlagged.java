@@ -44,7 +44,7 @@ public class ConditionPlayerIsPvpFlagged extends Condition {
 
     @Override
     public boolean testImpl(Creature effector, Creature effected, Skill skill, ItemTemplate item) {
-        final Player player = effector.asPlayer();
+        final Player player = effector.controller();
         return (player != null) && ((player.getPvpFlag() > 0) == value);
     }
 }

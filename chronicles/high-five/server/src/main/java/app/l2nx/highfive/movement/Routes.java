@@ -172,7 +172,7 @@ public final class Routes {
             return known.path();
         }
 
-        final Player player = creature.isPlayable() ? creature.asPlayer() : null;
+        final Player player = creature.isPlayable() ? creature.controller() : null;
         if ((player != null) && !player.getPathSearches().tryConsume(1)) {
             return null;
         }

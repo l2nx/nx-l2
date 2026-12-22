@@ -24,6 +24,7 @@ import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
+import app.l2nx.highfive.config.OlympiadConfig;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.World;
@@ -126,7 +127,7 @@ class ItemTest {
                     Named.of("pickupMe", item -> item.pickupMe(null)),
                     Named.of("dropMe", item -> item.dropMe(null, 0, 0, 0)),
                     Named.of("decayMe", Item::decayMe),
-                    Named.of("asPlayer", Item::asPlayer),
+                    Named.of("getOwner", Item::getOwner),
                     Named.of("clearEnchantStats", Item::clearEnchantStats),
                     Named.of("setHeading", item -> item.setHeading(0)),
                     Named.of("restoreCommitted", _ -> Item.restoreCommitted(OWNER_ID, null, null, List.of())),
@@ -141,6 +142,32 @@ class ItemTest {
             final long actual = WorldLoopExtension.callInPass(item::getCount);
 
             assertThat(actual).isOne();
+        }
+    }
+
+    @Nested
+    class GetOlyEnchantLevel {
+        @Test
+        void getOlyEnchantLevel_shouldBeLimited_whenTheOwnerFightsInTheOlympiad() {
+            final Player owner = mock(Player.class);
+            when(owner.isInOlympiadMode()).thenReturn(true);
+            final Item item = item();
+            final int limit = OlympiadConfig.OLYMPIAD_ENCHANT_LIMIT;
+            OlympiadConfig.OLYMPIAD_ENCHANT_LIMIT = 3;
+            try {
+                final int actual = WorldLoopExtension.callInPass(() -> {
+                    try (MockedStatic<World> world = mockStatic(World.class)) {
+                        world.when(() -> World.getPlayer(OWNER_ID)).thenReturn(owner);
+                        item.setEnchantLevel(7);
+                        item.setOwnerId(OWNER_ID);
+                        return item.getOlyEnchantLevel();
+                    }
+                });
+
+                assertThat(actual).isEqualTo(3);
+            } finally {
+                OlympiadConfig.OLYMPIAD_ENCHANT_LIMIT = limit;
+            }
         }
     }
 

@@ -51,7 +51,7 @@ public class ConditionPlayerBaseStats extends Condition {
      */
     @Override
     public boolean testImpl(Creature effector, Creature effected, Skill skill, ItemTemplate item) {
-        final Player player = effector.asPlayer();
+        final Player player = effector.controller();
         if (player == null) {
             return false;
         }

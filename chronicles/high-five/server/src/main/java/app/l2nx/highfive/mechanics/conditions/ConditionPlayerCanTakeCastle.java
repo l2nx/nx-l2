@@ -40,7 +40,7 @@ public class ConditionPlayerCanTakeCastle extends Condition {
             return false;
         }
 
-        final Player player = effector.asPlayer();
+        final Player player = effector.controller();
         if (player.isAlikeDead() || player.isCursedWeaponEquipped() || !player.isClanLeader()) {
             return false;
         }

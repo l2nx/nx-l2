@@ -42,6 +42,6 @@ public class ConditionPlayerCloakStatus extends Condition {
 
     @Override
     public boolean testImpl(Creature effector, Creature effected, Skill skill, ItemTemplate item) {
-        return effector.isPlayer() && (effector.asPlayer().getInventory().canEquipCloak() == value);
+        return effector.isPlayer() && (effector.controller().getInventory().canEquipCloak() == value);
     }
 }

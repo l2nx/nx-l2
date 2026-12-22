@@ -100,7 +100,7 @@ class TradeListTest {
         for (Player trader : List.of(owner, player)) {
             when(trader.isOnline()).thenReturn(true);
             when(trader.isPlayer()).thenReturn(true);
-            when(trader.asPlayer()).thenReturn(trader);
+            when(trader.controller()).thenReturn(trader);
             when(trader.checkItemManipulation(anyInt(), anyLong(), anyString())).thenCallRealMethod();
             when(trader.getInventoryLimit()).thenReturn(80);
             when(trader.getName()).thenReturn("Trader");

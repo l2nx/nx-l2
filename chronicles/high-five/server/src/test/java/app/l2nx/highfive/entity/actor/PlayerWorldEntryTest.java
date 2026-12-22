@@ -46,7 +46,7 @@ class PlayerWorldEntryTest {
         new IdManager(registry);
         when(player.getObjectId()).thenReturn(registry.handleOf(characterId));
         when(player.isPlayer()).thenReturn(true);
-        when(player.asPlayer()).thenReturn(player);
+        when(player.controller()).thenReturn(player);
         when(player.getClient()).thenThrow(new IllegalStateException("broken entry step"));
         WorldLoopExtension.runInPass(() -> {
             final LoadedCharacters loaded = WorldPartition.loadedCharacters();

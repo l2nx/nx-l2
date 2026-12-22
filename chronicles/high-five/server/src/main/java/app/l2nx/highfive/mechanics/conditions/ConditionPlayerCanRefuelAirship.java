@@ -39,7 +39,7 @@ public class ConditionPlayerCanRefuelAirship extends Condition {
     @Override
     public boolean testImpl(Creature effector, Creature effected, Skill skill, ItemTemplate item) {
         boolean canRefuelAirship = true;
-        final Player player = effector.asPlayer();
+        final Player player = effector.controller();
         if ((player == null)
                 || (player.getAirShip() == null)
                 || !(player.getAirShip() instanceof ControllableAirShip)

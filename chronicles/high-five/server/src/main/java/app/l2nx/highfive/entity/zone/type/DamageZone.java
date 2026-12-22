@@ -82,7 +82,7 @@ public class DamageZone extends ZoneType {
     @Override
     protected void onEnter(Creature creature) {
         if ((task == null) && ((hpDamagePerSecond != 0) || (mpDamagePerSecond != 0))) {
-            final Player player = creature.asPlayer();
+            final Player player = creature.controller();
             final Castle castle = getCastle();
             if (castle != null) {
                 if (!(castle.getSiege().isInProgress() && (player != null) && (player.getSiegeState() != 2))) {
@@ -157,7 +157,7 @@ public class DamageZone extends ZoneType {
                 for (Creature character : inside) {
                     if (character.isPlayer() && !character.isDead()) {
                         if (siege) {
-                            final Player player = character.asPlayer();
+                            final Player player = character.controller();
                             if ((player != null) && player.isInSiege() && (player.getSiegeState() == 2)) {
                                 continue;
                             }

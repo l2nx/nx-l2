@@ -1043,7 +1043,7 @@ public class Npc extends Creature {
         final Weapon weapon = (killer != null) ? killer.getActiveWeaponItem() : null;
         killingBlowWeapon = (weapon != null) ? weapon.getId() : 0;
         if (fakePlayer && (killer != null) && killer.isPlayable()) {
-            final Player player = killer.asPlayer();
+            final Player player = killer.controller();
             if (isScriptValue(0) && (getKarma() < 0)) {
                 if (FakePlayersConfig.FAKE_PLAYER_KILL_KARMA) {
                     player.setKarma(
@@ -1335,7 +1335,7 @@ public class Npc extends Creature {
                     .notifyEventAsync(
                             OnNpcSkillFinished.builder()
                                     .caster(this)
-                                    .target(target.asPlayer())
+                                    .target(target.controller())
                                     .skill(skill)
                                     .build(),
                             this);

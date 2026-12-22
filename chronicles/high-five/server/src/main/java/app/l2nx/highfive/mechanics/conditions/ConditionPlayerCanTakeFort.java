@@ -46,7 +46,7 @@ public class ConditionPlayerCanTakeFort extends Condition {
             return !value;
         }
 
-        final Player player = effector.asPlayer();
+        final Player player = effector.controller();
         boolean canTakeFort = true;
         if (player.isAlikeDead() || player.isCursedWeaponEquipped() || !player.isClanLeader()) {
             canTakeFort = false;

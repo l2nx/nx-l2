@@ -108,7 +108,7 @@ public class CharInfo extends ServerPacket {
     }
 
     public CharInfo(Decoy decoy, boolean gmSeeInvis) {
-        this(decoy.asPlayer(), gmSeeInvis);
+        this(decoy.controller(), gmSeeInvis);
         objId = decoy.getObjectId();
         x = decoy.getX();
         y = decoy.getY();

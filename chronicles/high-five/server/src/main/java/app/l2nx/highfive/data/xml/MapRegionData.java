@@ -368,7 +368,7 @@ public class MapRegionData implements IXmlReader {
      */
     public Location getTeleToLocation(Creature creature, TeleportWhereType teleportWhere) {
         if (creature.isPlayer()) {
-            final Player player = creature.asPlayer();
+            final Player player = creature.controller();
             if (player.getUCState() != Player.UC_STATE_NONE) {
                 return null;
             }
@@ -553,14 +553,14 @@ public class MapRegionData implements IXmlReader {
         try {
             final RespawnZone zone = ZoneManager.getInstance().getZone(creature, RespawnZone.class);
             if (zone != null) {
-                return getRestartRegionSpawnLoc(creature, zone.getRespawnPoint(creature.asPlayer()));
+                return getRestartRegionSpawnLoc(creature, zone.getRespawnPoint(creature.controller()));
             }
 
             final RegionData region = getMapRegion(creature);
             if (region != null) {
                 // Check for banned races and redirect to alternate region.
                 if (creature.isPlayer()) {
-                    final Player player = creature.asPlayer();
+                    final Player player = creature.controller();
                     if ((region.bannedRaces != null) && region.bannedRaces.containsKey(player.getRace())) {
                         final String alternateRegionName = region.bannedRaces.get(player.getRace());
                         final RegionData alternateRegion = regions.get(alternateRegionName);
@@ -593,7 +593,7 @@ public class MapRegionData implements IXmlReader {
      */
     public Location getRestartRegionSpawnLoc(Creature creature, String point) {
         try {
-            final Player player = creature.asPlayer();
+            final Player player = creature.controller();
             RegionData region = regions.get(point);
             if (region == null) {
                 region = defaultRespawnRegion;
@@ -627,7 +627,7 @@ public class MapRegionData implements IXmlReader {
                 region = defaultRespawnRegion;
             }
 
-            final Player player = creature.asPlayer();
+            final Player player = creature.controller();
             if ((region.bannedRaces != null) && region.bannedRaces.containsKey(player.getRace())) {
                 return getRestartRegionChaoticSpawnLoc(player, region.bannedRaces.get(player.getRace()));
             }
@@ -656,7 +656,7 @@ public class MapRegionData implements IXmlReader {
                 return defaultRespawnRegion != null ? defaultRespawnRegion.locId : 0;
             }
 
-            final Player player = creature.asPlayer();
+            final Player player = creature.controller();
             if ((region.bannedRaces != null) && region.bannedRaces.containsKey(player.getRace())) {
                 return getRestartRegionLocId(player, region.bannedRaces.get(player.getRace()));
             }

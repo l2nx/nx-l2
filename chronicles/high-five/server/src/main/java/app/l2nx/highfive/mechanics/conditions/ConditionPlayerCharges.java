@@ -42,6 +42,6 @@ public class ConditionPlayerCharges extends Condition {
 
     @Override
     public boolean testImpl(Creature effector, Creature effected, Skill skill, ItemTemplate item) {
-        return effector.isPlayer() && (effector.asPlayer().getCharges() >= charges);
+        return effector.isPlayer() && (effector.controller().getCharges() >= charges);
     }
 }

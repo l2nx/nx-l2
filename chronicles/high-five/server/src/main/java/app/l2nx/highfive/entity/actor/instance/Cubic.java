@@ -310,7 +310,7 @@ public class Cubic {
             }
 
             if (owner.isOnEvent()) {
-                final Player target = ownerTarget.asPlayer();
+                final Player target = ownerTarget.controller();
                 if ((target != null)
                         && ((owner.getTeam() != target.getTeam()) || owner.isOnSoloEvent())
                         && !(target.isDead())) {
@@ -355,7 +355,7 @@ public class Cubic {
                     }
 
                     if (partyEnemy != null) {
-                        if (ownerTarget.isPlayer() && partyEnemy.containsPlayer(ownerTarget.asPlayer())) {
+                        if (ownerTarget.isPlayer() && partyEnemy.containsPlayer(ownerTarget.controller())) {
                             this.target = ownerTarget.asCreature();
                         }
                         return;
@@ -378,7 +378,7 @@ public class Cubic {
 
             if (owner.isInOlympiadMode()) {
                 if (owner.isOlympiadStart() && ownerTarget.isPlayable()) {
-                    final Player targetPlayer = ownerTarget.asPlayer();
+                    final Player targetPlayer = ownerTarget.controller();
                     if ((targetPlayer != null)
                             && (targetPlayer.getOlympiadGameId() == owner.getOlympiadGameId())
                             && (targetPlayer.getOlympiadSide() != owner.getOlympiadSide())) {
@@ -405,7 +405,7 @@ public class Cubic {
                 Player enemy = null;
                 if (((owner.getPvpFlag() > 0) && !owner.isInsideZone(ZoneId.PEACE)) || owner.isInsideZone(ZoneId.PVP)) {
                     if (!ownerTarget.asCreature().isDead()) {
-                        enemy = ownerTarget.asPlayer();
+                        enemy = ownerTarget.controller();
                     }
 
                     if (enemy != null) {
@@ -505,7 +505,7 @@ public class Cubic {
             applyCubicEffects(skill, target);
 
             if (target.isPlayer()) {
-                final Player player = target.asPlayer();
+                final Player player = target.controller();
                 if (player.isInDuel() && skill.hasNegativeEffect() && (owner.getDuelId() == player.getDuelId())) {
                     DuelManager.getInstance().onBuff(player, skill);
                 }
@@ -591,7 +591,7 @@ public class Cubic {
                 applyCubicEffects(skill, target);
 
                 if (target.isPlayer()) {
-                    final Player player = target.asPlayer();
+                    final Player player = target.controller();
                     if (player.isInDuel() && skill.hasNegativeEffect() && (owner.getDuelId() == player.getDuelId())) {
                         DuelManager.getInstance().onBuff(player, skill);
                     }
@@ -647,7 +647,7 @@ public class Cubic {
                         target = partyMember;
                     }
 
-                    final Player player = partyMember.asPlayer();
+                    final Player player = partyMember.controller();
                     if (player != null) {
                         final Summon summon = player.getSummon();
                         if (summon != null) {

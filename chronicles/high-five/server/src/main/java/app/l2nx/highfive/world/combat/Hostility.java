@@ -54,7 +54,7 @@ public final class Hostility {
         return switch (target) {
             case Player player -> attacksPlayer(attacker, player, player);
             case Summon summon -> attacksPlayer(attacker, summon.getOwner(), summon);
-            case Decoy decoy -> attacksPlayer(attacker, decoy.asPlayer(), decoy);
+            case Decoy decoy -> attacksPlayer(attacker, decoy.controller(), decoy);
             case Door door -> attacksDoor(attacker, door);
             case Npc npc -> attacksNpc(attacker, npc);
             default -> false;
@@ -88,7 +88,7 @@ public final class Hostility {
     /** Allies of a siege or a territory war: no attack or harmful skill of one reaches the other, forced or not. */
     public static boolean areSiegeAllies(Player player, WorldObject target) {
         WorldPartition.assertOwner();
-        final Player other = target.asPlayer();
+        final Player other = target.controller();
         if ((other == null) || (other == player) || !isInSiegeZone(player, other)) {
             return false;
         }
@@ -144,7 +144,7 @@ public final class Hostility {
             return false;
         }
         // A summon is judged by its master, whoever of the two attacks or is attacked.
-        final Player controller = attacker.asPlayer();
+        final Player controller = attacker.controller();
         if (attacker.isPlayable() && (controller == target)) {
             return false;
         }
@@ -240,7 +240,7 @@ public final class Hostility {
             return false;
         }
 
-        final Player controller = attacker.asPlayer();
+        final Player controller = attacker.controller();
         if (door.getClanHall() instanceof SiegableHall hall) {
             return hall.isInSiege()
                     && hall.getSiege().doorIsAutoAttackable()
@@ -282,10 +282,10 @@ public final class Hostility {
                         && isUnderSiege(tower)
                         && tower.getCastle()
                                 .getSiege()
-                                .checkIsAttacker(attacker.asPlayer().getClan());
+                                .checkIsAttacker(attacker.controller().getClan());
             case TerritoryWard ward -> attacksWard(attacker, ward);
             case Trap trap -> !trap.canBeSeen(attacker);
-            case Block _ -> !attacker.isPlayer() || (attacker.asPlayer().getBlockCheckerArena() > -1);
+            case Block _ -> !attacker.isPlayer() || (attacker.controller().getBlockCheckerArena() > -1);
             case FestivalMonster _ -> !(attacker instanceof FestivalMonster);
             case TamedBeast beast -> !beast.isFreyaBeast();
             case Monster monster -> attacksMonster(attacker, monster);
@@ -300,7 +300,7 @@ public final class Hostility {
             case DUMMY, MONSTER -> true;
             case ESCORT -> !attacker.isPlayer();
             case GUARD -> (attacker.isMonster() && !attacker.isFakePlayer()) || isOfOtherFaction(target, attacker);
-            case FRIENDLY -> attacker.isPlayer() && (attacker.asPlayer().getKarma() > 0);
+            case FRIENDLY -> attacker.isPlayer() && (attacker.controller().getKarma() > 0);
             case PEACEFUL -> (target instanceof Teleporter) && attacker.isMonster();
             case DEFENDER, FEATURE -> false;
         };
@@ -335,7 +335,7 @@ public final class Hostility {
         if (!attacker.isPlayable() || !defender.isResidenceUnderSiege()) {
             return false;
         }
-        final Player controller = attacker.asPlayer();
+        final Player controller = attacker.controller();
         final int residenceId = defender.getDefendedResidenceId();
         return switch (controller.getSiegeState()) {
             case 0 -> true;
@@ -353,7 +353,7 @@ public final class Hostility {
                 && !commander
                         .getFort()
                         .getSiege()
-                        .checkIsDefender(attacker.asPlayer().getClan());
+                        .checkIsDefender(attacker.controller().getClan());
     }
 
     private static boolean attacksWard(Creature attacker, TerritoryWard ward) {
@@ -362,7 +362,7 @@ public final class Hostility {
                 || !ward.getCastle().getZone().isActive()) {
             return false;
         }
-        final Player controller = attacker.asPlayer();
+        final Player controller = attacker.controller();
         return (controller != null)
                 && (controller.getSiegeSide() != 0)
                 && !TerritoryWarManager.getInstance()
@@ -388,7 +388,7 @@ public final class Hostility {
     }
 
     private static boolean isKiller(Creature target) {
-        final Player player = target.asPlayer();
+        final Player player = target.controller();
         return (player != null) && (player.getKarma() > 0);
     }
 
@@ -426,7 +426,7 @@ public final class Hostility {
                 || !other.isPlayable()) {
             return false;
         }
-        final Player player = other.asPlayer();
+        final Player player = other.controller();
         return (player.isGood() && guard.asNpc().getTemplate().isClan(FactionSystemConfig.FACTION_EVIL_TEAM_NAME))
                 || (player.isEvil() && guard.asNpc().getTemplate().isClan(FactionSystemConfig.FACTION_GOOD_TEAM_NAME));
     }

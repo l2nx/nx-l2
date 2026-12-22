@@ -165,7 +165,7 @@ public class OlympiadStadiumZone extends ZoneRespawn {
             return;
         }
 
-        final Player player = creature.asPlayer();
+        final Player player = creature.controller();
         if (player != null) {
             if (!player.isGM() && !player.isInOlympiadMode() && !player.inObserverMode()) {
                 WorldPartition.loop().execute(new KickPlayer(player));

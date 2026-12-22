@@ -41,12 +41,12 @@ public class ConditionPlayerCallPc extends Condition {
     @Override
     public boolean testImpl(Creature effector, Creature effected, Skill skill, ItemTemplate item) {
         boolean canCallPlayer = true;
-        final Player player = effector.asPlayer();
+        final Player player = effector.controller();
         if (player == null) {
             canCallPlayer = false;
         } else if ((effected != null) && effected.isPlayer() && effected.isDead()) {
             final SystemMessage sm = new SystemMessage(SystemMessageId.C1_IS_DEAD_AT_THE_MOMENT_AND_CANNOT_BE_SUMMONED);
-            sm.addPcName(effected.asPlayer());
+            sm.addPcName(effected.controller());
             player.sendPacket(sm);
             canCallPlayer = false;
         } else if (player.isInOlympiadMode()) {

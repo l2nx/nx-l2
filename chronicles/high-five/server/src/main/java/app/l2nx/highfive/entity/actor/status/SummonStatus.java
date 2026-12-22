@@ -46,7 +46,7 @@ public class SummonStatus extends PlayableStatus {
             return;
         }
 
-        final Player attackerPlayer = attacker.asPlayer();
+        final Player attackerPlayer = attacker.controller();
         if ((attackerPlayer != null)
                 && ((summon.getOwner() == null) || (summon.getOwner().getDuelId() != attackerPlayer.getDuelId()))) {
             attackerPlayer.setDuelState(Duel.DUELSTATE_INTERRUPTED);

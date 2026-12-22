@@ -143,13 +143,13 @@ public class Trap extends Npc {
         }
 
         if (creature.isPlayer()) {
-            if (creature.asPlayer().inObserverMode()) {
+            if (creature.controller().inObserverMode()) {
                 return false;
             }
 
             if (owner.isInOlympiadMode()
-                    && creature.asPlayer().isInOlympiadMode()
-                    && (creature.asPlayer().getOlympiadSide() != owner.getOlympiadSide())) {
+                    && creature.controller().isInOlympiadMode()
+                    && (creature.controller().getOlympiadSide() != owner.getOlympiadSide())) {
                 return false;
             }
         }
@@ -177,7 +177,7 @@ public class Trap extends Npc {
             return false;
         }
 
-        final Player player = target.asPlayer();
+        final Player player = target.controller();
         if (target.isPlayer() && player.inObserverMode()) {
             return false;
         }
@@ -219,7 +219,7 @@ public class Trap extends Npc {
     }
 
     @Override
-    public Player asPlayer() {
+    public Player controller() {
         WorldPartition.assertOwner();
         return owner;
     }
@@ -282,8 +282,8 @@ public class Trap extends Npc {
 
         if (owner.isInOlympiadMode()
                 && target.isPlayer()
-                && target.asPlayer().isInOlympiadMode()
-                && (target.asPlayer().getOlympiadGameId() == owner.getOlympiadGameId())) {
+                && target.controller().isInOlympiadMode()
+                && (target.controller().getOlympiadGameId() == owner.getOlympiadGameId())) {
             OlympiadGameManager.getInstance().notifyCompetitorDamage(getOwner(), damage);
         }
 
@@ -333,7 +333,7 @@ public class Trap extends Npc {
         playersWhoDetectedMe.add(detector.getObjectId());
         if (detector.isPlayable()) {
             // A servitor detects for its owner, whose client has to show the trap.
-            playersWhoDetectedMe.add(detector.asPlayer().getObjectId());
+            playersWhoDetectedMe.add(detector.controller().getObjectId());
         }
         World.updateVisibility(this);
     }

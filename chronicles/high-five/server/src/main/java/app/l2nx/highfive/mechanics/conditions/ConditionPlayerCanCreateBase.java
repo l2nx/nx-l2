@@ -51,7 +51,7 @@ public class ConditionPlayerCanCreateBase extends Condition {
             return !value;
         }
 
-        final Player player = effector.asPlayer();
+        final Player player = effector.controller();
         boolean canCreateBase = true;
         final Clan clan = player.getClan();
         if (player.isAlikeDead() || player.isCursedWeaponEquipped() || (clan == null)) {

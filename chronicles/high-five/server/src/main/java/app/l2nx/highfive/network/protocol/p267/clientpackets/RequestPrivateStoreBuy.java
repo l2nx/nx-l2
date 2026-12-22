@@ -95,7 +95,7 @@ public class RequestPrivateStoreBuy extends ClientPacket {
             return;
         }
 
-        final Player storePlayer = object.asPlayer();
+        final Player storePlayer = object.controller();
         if (!player.isInsideRadius3D(storePlayer, INTERACTION_DISTANCE)) {
             return;
         }

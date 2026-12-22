@@ -49,7 +49,7 @@ public class ConditionPlayerCanCreateOutpost extends Condition {
             return !value;
         }
 
-        final Player player = effector.asPlayer();
+        final Player player = effector.controller();
         final Clan clan = player.getClan();
         boolean canCreateOutpost = true;
         if (player.isAlikeDead() || player.isCursedWeaponEquipped() || (clan == null)) {

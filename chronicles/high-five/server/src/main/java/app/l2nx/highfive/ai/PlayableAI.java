@@ -44,8 +44,8 @@ public abstract class PlayableAI extends CreatureAI {
     @Override
     public void setIntentionAttack(WorldObject target) {
         if ((target != null) && target.isPlayable()) {
-            final Player player = actor.asPlayer();
-            final Player targetPlayer = target.asPlayer();
+            final Player player = actor.controller();
+            final Player targetPlayer = target.controller();
             if ((player != null) && (targetPlayer != null)) {
                 if (targetPlayer.isProtectionBlessingAffected()
                         && ((player.getLevel() - targetPlayer.getLevel()) >= 10)
@@ -88,8 +88,8 @@ public abstract class PlayableAI extends CreatureAI {
     @Override
     public void setIntentionCast(Skill skill, WorldObject target) {
         if ((target != null) && (target.isPlayable()) && (skill != null) && skill.hasNegativeEffect()) {
-            final Player player = actor.asPlayer();
-            final Player targetPlayer = target.asPlayer();
+            final Player player = actor.controller();
+            final Player targetPlayer = target.controller();
             if ((player != null) && (targetPlayer != null)) {
                 if (targetPlayer.isProtectionBlessingAffected()
                         && ((player.getLevel() - targetPlayer.getLevel()) >= 10)

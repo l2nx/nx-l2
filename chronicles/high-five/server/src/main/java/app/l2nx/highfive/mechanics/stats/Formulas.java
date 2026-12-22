@@ -92,7 +92,7 @@ public class Formulas {
 
     public static double calcHpRegen(Creature creature) {
         double init = creature.isPlayer()
-                ? creature.asPlayer().getTemplate().getBaseHpRegen(creature.getLevel())
+                ? creature.controller().getTemplate().getBaseHpRegen(creature.getLevel())
                 : creature.getTemplate().getBaseHpReg();
         double hpRegenMultiplier =
                 creature.isRaid() ? NpcConfig.RAID_HP_REGEN_MULTIPLIER : PlayerConfig.HP_REGEN_MULTIPLIER;
@@ -103,7 +103,7 @@ public class Formulas {
         }
 
         if (creature.isPlayer()) {
-            final Player player = creature.asPlayer();
+            final Player player = creature.controller();
 
             if (SevenSignsFestival.getInstance().isFestivalInProgress() && player.isFestivalParticipant()) {
                 hpRegenMultiplier *= calcFestivalRegenModifier(player);
@@ -186,14 +186,14 @@ public class Formulas {
 
     public static double calcMpRegen(Creature creature) {
         double init = creature.isPlayer()
-                ? creature.asPlayer().getTemplate().getBaseMpRegen(creature.getLevel())
+                ? creature.controller().getTemplate().getBaseMpRegen(creature.getLevel())
                 : creature.getTemplate().getBaseMpReg();
         double mpRegenMultiplier =
                 creature.isRaid() ? NpcConfig.RAID_MP_REGEN_MULTIPLIER : PlayerConfig.MP_REGEN_MULTIPLIER;
         double mpRegenBonus = 0;
 
         if (creature.isPlayer()) {
-            final Player player = creature.asPlayer();
+            final Player player = creature.controller();
 
             if (SevenSignsFestival.getInstance().isFestivalInProgress() && player.isFestivalParticipant()) {
                 mpRegenMultiplier *= calcFestivalRegenModifier(player);
@@ -270,7 +270,7 @@ public class Formulas {
     }
 
     public static double calcCpRegen(Player player) {
-        final double init = player.asPlayer().getTemplate().getBaseCpRegen(player.getLevel())
+        final double init = player.controller().getTemplate().getBaseCpRegen(player.getLevel())
                 * player.getLevelMod()
                 * BaseStat.CON.calcBonus(player);
         double cpRegenMultiplier = PlayerConfig.CP_REGEN_MULTIPLIER;
@@ -359,21 +359,21 @@ public class Formulas {
         if (isPvP) {
             pvpBonus = attacker.calcStat(Stat.PVP_PHYS_SKILL_DMG, 1, null, null);
             pvpBonus *= ClassBalanceConfig.PVP_BLOW_SKILL_DAMAGE_MULTIPLIERS[
-                    attacker.asPlayer().getPlayerClass().getId()];
+                    attacker.controller().getPlayerClass().getId()];
 
             defence *= target.calcStat(Stat.PVP_PHYS_SKILL_DEF, 1, null, null);
             defence *= ClassBalanceConfig.PVP_BLOW_SKILL_DEFENCE_MULTIPLIERS[
-                    target.asPlayer().getPlayerClass().getId()];
+                    target.controller().getPlayerClass().getId()];
         }
 
         if (isPvE) {
             pvpBonus *= ClassBalanceConfig.PVE_BLOW_SKILL_DAMAGE_MULTIPLIERS[
-                    attacker.asPlayer().getPlayerClass().getId()];
+                    attacker.controller().getPlayerClass().getId()];
         }
 
         if (attacker.isAttackable() && target.isPlayable()) {
             defence *= ClassBalanceConfig.PVE_BLOW_SKILL_DEFENCE_MULTIPLIERS[
-                    target.asPlayer().getPlayerClass().getId()];
+                    target.controller().getPlayerClass().getId()];
         }
 
         final double baseMod = ((77 * (power + (attacker.getPAtk(target) * ssboost))) / defence);
@@ -396,7 +396,7 @@ public class Formulas {
                 && !target.isRaid()
                 && !target.isRaidMinion()
                 && (target.getLevel() >= NpcConfig.MIN_NPC_LEVEL_DMG_PENALTY)) {
-            final Player attackerPlayer = attacker.asPlayer();
+            final Player attackerPlayer = attacker.controller();
             if ((attackerPlayer != null) && ((target.getLevel() - attackerPlayer.getLevel()) >= 2)) {
                 final int levelDiff = target.getLevel() - attackerPlayer.getLevel() - 1;
                 if (levelDiff >= NpcConfig.NPC_SKILL_DMG_PENALTY.length) {
@@ -442,11 +442,11 @@ public class Formulas {
         if (isPvP) {
             pvpBonus = attacker.calcStat(Stat.PVP_PHYS_SKILL_DMG, 1, null, null);
             pvpBonus *= ClassBalanceConfig.PVP_PHYSICAL_SKILL_DAMAGE_MULTIPLIERS[
-                    attacker.asPlayer().getPlayerClass().getId()];
+                    attacker.controller().getPlayerClass().getId()];
 
             defence *= target.calcStat(Stat.PVP_PHYS_SKILL_DEF, 1, null, null);
             defence *= ClassBalanceConfig.PVP_PHYSICAL_SKILL_DEFENCE_MULTIPLIERS[
-                    target.asPlayer().getPlayerClass().getId()];
+                    target.controller().getPlayerClass().getId()];
         }
 
         final double baseMod = ((77 * (skill.getPower(isPvP, isPvE) + attacker.getPAtk(target))) / defence) * ssboost;
@@ -469,7 +469,7 @@ public class Formulas {
                 && !target.isRaid()
                 && !target.isRaidMinion()
                 && (target.getLevel() >= NpcConfig.MIN_NPC_LEVEL_DMG_PENALTY)) {
-            final Player attackerPlayer = attacker.asPlayer();
+            final Player attackerPlayer = attacker.controller();
             if ((attackerPlayer != null) && ((target.getLevel() - attackerPlayer.getLevel()) >= 2)) {
                 final int levelDiff = target.getLevel() - attackerPlayer.getLevel() - 1;
                 if (levelDiff >= NpcConfig.NPC_SKILL_DMG_PENALTY.length) {
@@ -504,7 +504,7 @@ public class Formulas {
                     ? target.calcStat(Stat.PVP_PHYSICAL_DEF, 1, null, null)
                     : target.calcStat(Stat.PVP_PHYS_SKILL_DEF, 1, null, null);
             defence *= ClassBalanceConfig.PVP_PHYSICAL_SKILL_DEFENCE_MULTIPLIERS[
-                    target.asPlayer().getPlayerClass().getId()];
+                    target.controller().getPlayerClass().getId()];
         }
 
         switch (shld) {
@@ -535,18 +535,18 @@ public class Formulas {
             if (skill == null) {
                 if (isPvP) {
                     damage *= ClassBalanceConfig.PVP_PHYSICAL_ATTACK_CRITICAL_DAMAGE_MULTIPLIERS[
-                            attacker.asPlayer().getPlayerClass().getId()];
+                            attacker.controller().getPlayerClass().getId()];
                 } else if (isPvE) {
                     damage *= ClassBalanceConfig.PVE_PHYSICAL_ATTACK_CRITICAL_DAMAGE_MULTIPLIERS[
-                            attacker.asPlayer().getPlayerClass().getId()];
+                            attacker.controller().getPlayerClass().getId()];
                 }
             } else {
                 if (isPvP) {
                     damage *= ClassBalanceConfig.PVP_PHYSICAL_SKILL_CRITICAL_DAMAGE_MULTIPLIERS[
-                            attacker.asPlayer().getPlayerClass().getId()];
+                            attacker.controller().getPlayerClass().getId()];
                 } else if (isPvE) {
                     damage *= ClassBalanceConfig.PVE_PHYSICAL_SKILL_CRITICAL_DAMAGE_MULTIPLIERS[
-                            attacker.asPlayer().getPlayerClass().getId()];
+                            attacker.controller().getPlayerClass().getId()];
                 }
             }
         } else {
@@ -577,11 +577,11 @@ public class Formulas {
             if (skill == null) {
                 damage *= attacker.calcStat(Stat.PVP_PHYSICAL_DMG, 1, null, null);
                 damage *= ClassBalanceConfig.PVP_PHYSICAL_ATTACK_DAMAGE_MULTIPLIERS[
-                        attacker.asPlayer().getPlayerClass().getId()];
+                        attacker.controller().getPlayerClass().getId()];
             } else {
                 damage *= attacker.calcStat(Stat.PVP_PHYS_SKILL_DMG, 1, null, null);
                 damage *= ClassBalanceConfig.PVP_PHYSICAL_SKILL_DAMAGE_MULTIPLIERS[
-                        attacker.asPlayer().getPlayerClass().getId()];
+                        attacker.controller().getPlayerClass().getId()];
             }
         }
 
@@ -605,10 +605,10 @@ public class Formulas {
                 if (attacker.isPlayable()) {
                     if (skill == null) {
                         damage *= ClassBalanceConfig.PVE_PHYSICAL_ATTACK_DAMAGE_MULTIPLIERS[
-                                attacker.asPlayer().getPlayerClass().getId()];
+                                attacker.controller().getPlayerClass().getId()];
                     } else {
                         damage *= ClassBalanceConfig.PVE_PHYSICAL_SKILL_DAMAGE_MULTIPLIERS[
-                                attacker.asPlayer().getPlayerClass().getId()];
+                                attacker.controller().getPlayerClass().getId()];
                     }
                 }
             }
@@ -616,7 +616,7 @@ public class Formulas {
             if (!target.isRaid()
                     && !target.isRaidMinion()
                     && (target.getLevel() >= NpcConfig.MIN_NPC_LEVEL_DMG_PENALTY)) {
-                final Player attackerPlayer = attacker.asPlayer();
+                final Player attackerPlayer = attacker.controller();
                 if ((attackerPlayer != null) && ((target.getLevel() - attackerPlayer.getLevel()) >= 2)) {
                     final int levelDiff = target.getLevel() - attackerPlayer.getLevel() - 1;
                     if (skill != null) {
@@ -666,11 +666,11 @@ public class Formulas {
             if (skill.isMagic()) {
                 mDef *= target.calcStat(Stat.PVP_MAGICAL_DEF, 1, null, null);
                 mDef *= ClassBalanceConfig.PVP_MAGICAL_SKILL_DEFENCE_MULTIPLIERS[
-                        target.asPlayer().getPlayerClass().getId()];
+                        target.controller().getPlayerClass().getId()];
             } else {
                 mDef *= target.calcStat(Stat.PVP_PHYS_SKILL_DEF, 1, null, null);
                 mDef *= ClassBalanceConfig.PVP_PHYSICAL_SKILL_DEFENCE_MULTIPLIERS[
-                        target.asPlayer().getPlayerClass().getId()];
+                        target.controller().getPlayerClass().getId()];
             }
         }
 
@@ -711,9 +711,9 @@ public class Formulas {
             if (attacker.isPlayable()) {
                 damage *= target.isPlayable()
                         ? ClassBalanceConfig.PVP_MAGICAL_SKILL_CRITICAL_DAMAGE_MULTIPLIERS[
-                                attacker.asPlayer().getPlayerClass().getId()]
+                                attacker.controller().getPlayerClass().getId()]
                         : ClassBalanceConfig.PVE_MAGICAL_SKILL_CRITICAL_DAMAGE_MULTIPLIERS[
-                                attacker.asPlayer().getPlayerClass().getId()];
+                                attacker.controller().getPlayerClass().getId()];
             }
         }
 
@@ -726,11 +726,11 @@ public class Formulas {
             if (skill.isMagic()) {
                 stat = Stat.PVP_MAGICAL_DMG;
                 damage *= ClassBalanceConfig.PVP_MAGICAL_SKILL_DAMAGE_MULTIPLIERS[
-                        attacker.asPlayer().getPlayerClass().getId()];
+                        attacker.controller().getPlayerClass().getId()];
             } else {
                 stat = Stat.PVP_PHYS_SKILL_DMG;
                 damage *= ClassBalanceConfig.PVP_PHYSICAL_SKILL_DAMAGE_MULTIPLIERS[
-                        attacker.asPlayer().getPlayerClass().getId()];
+                        attacker.controller().getPlayerClass().getId()];
             }
             damage *= attacker.calcStat(stat, 1, null, null);
         }
@@ -740,7 +740,7 @@ public class Formulas {
         if (target.isAttackable()) {
             damage *= attacker.calcStat(Stat.PVE_MAGICAL_DMG, 1, null, null);
 
-            final Player attackerPlayer = attacker.asPlayer();
+            final Player attackerPlayer = attacker.controller();
             if (attackerPlayer != null) {
                 damage *= ClassBalanceConfig.PVE_MAGICAL_SKILL_DAMAGE_MULTIPLIERS[
                         attackerPlayer.getPlayerClass().getId()];
@@ -853,18 +853,18 @@ public class Formulas {
         if (skill == null) {
             if (isPvP) {
                 rate *= ClassBalanceConfig.PVP_PHYSICAL_ATTACK_CRITICAL_CHANCE_MULTIPLIERS[
-                        attacker.asPlayer().getPlayerClass().getId()];
+                        attacker.controller().getPlayerClass().getId()];
             } else if (attacker.isPlayable() && target.isAttackable()) {
                 rate *= ClassBalanceConfig.PVE_PHYSICAL_ATTACK_CRITICAL_CHANCE_MULTIPLIERS[
-                        attacker.asPlayer().getPlayerClass().getId()];
+                        attacker.controller().getPlayerClass().getId()];
             }
         } else {
             if (isPvP) {
                 rate *= ClassBalanceConfig.PVP_PHYSICAL_SKILL_CRITICAL_CHANCE_MULTIPLIERS[
-                        attacker.asPlayer().getPlayerClass().getId()];
+                        attacker.controller().getPlayerClass().getId()];
             } else if (attacker.isPlayable() && target.isAttackable()) {
                 rate *= ClassBalanceConfig.PVE_PHYSICAL_SKILL_CRITICAL_CHANCE_MULTIPLIERS[
-                        attacker.asPlayer().getPlayerClass().getId()];
+                        attacker.controller().getPlayerClass().getId()];
             }
         }
 
@@ -975,7 +975,7 @@ public class Formulas {
         }
 
         if (sendSysMsg && target.isPlayer()) {
-            final Player enemy = target.asPlayer();
+            final Player enemy = target.controller();
 
             switch (shldSuccess) {
                 case SHIELD_DEFENSE_SUCCEED: {
@@ -1169,7 +1169,7 @@ public class Formulas {
                 && !target.isRaid()
                 && !target.isRaidMinion()
                 && (target.getLevel() >= NpcConfig.MIN_NPC_LEVEL_MAGIC_PENALTY)) {
-            final Player attackerPlayer = attacker.asPlayer();
+            final Player attackerPlayer = attacker.controller();
             if ((attackerPlayer != null) && ((target.getLevel() - attackerPlayer.getLevel()) >= 3)) {
                 final int levelDiff = target.getLevel() - attackerPlayer.getLevel() - 2;
                 if (levelDiff >= NpcConfig.NPC_SKILL_CHANCE_PENALTY.length) {
@@ -1212,7 +1212,7 @@ public class Formulas {
         if (target.isAttackable()) {
             damage *= attacker.calcStat(Stat.PVE_MAGICAL_DMG, 1, null, null);
 
-            final Player attackerPlayer = attacker.asPlayer();
+            final Player attackerPlayer = attacker.controller();
             if (attackerPlayer != null) {
                 damage *= ClassBalanceConfig.PVE_MAGICAL_SKILL_DAMAGE_MULTIPLIERS[
                         attackerPlayer.getPlayerClass().getId()];
@@ -1282,13 +1282,13 @@ public class Formulas {
             if (creature.isPlayer()) {
                 final SystemMessage sm = new SystemMessage(SystemMessageId.C1_DODGES_THE_ATTACK);
                 sm.addString(target.getName());
-                creature.asPlayer().sendPacket(sm);
+                creature.controller().sendPacket(sm);
             }
 
             if (target.isPlayer()) {
                 final SystemMessage sm = new SystemMessage(SystemMessageId.YOU_HAVE_AVOIDED_C1_S_ATTACK_2);
                 sm.addString(creature.getName());
-                target.asPlayer().sendPacket(sm);
+                target.controller().sendPacket(sm);
             }
 
             return true;
@@ -1327,7 +1327,7 @@ public class Formulas {
         return (ClockBridge.random().nextInt(100)
                 < (chance
                         * ClassBalanceConfig.SKILL_MASTERY_CHANCE_MULTIPLIERS[
-                                actor.asPlayer().getPlayerClass().getId()]));
+                                actor.controller().getPlayerClass().getId()]));
     }
 
     /** {@code skill} may be null. Skills without an element still use the attacker's biggest attack attribute. */

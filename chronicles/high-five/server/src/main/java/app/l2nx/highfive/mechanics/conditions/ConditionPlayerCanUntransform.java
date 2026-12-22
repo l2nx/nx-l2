@@ -40,7 +40,7 @@ public class ConditionPlayerCanUntransform extends Condition {
     @Override
     public boolean testImpl(Creature effector, Creature effected, Skill skill, ItemTemplate item) {
         boolean canUntransform = true;
-        final Player player = effector.asPlayer();
+        final Player player = effector.controller();
         if (player == null) {
             canUntransform = false;
         } else if (player.isAlikeDead() || player.isCursedWeaponEquipped()) {

@@ -34,7 +34,7 @@ public final class ZoneTestObjects {
         when(player.getCharacterId()).thenReturn(characterId(objectId));
         when(player.isPlayer()).thenReturn(true);
         when(player.isPlayable()).thenReturn(true);
-        when(player.asPlayer()).thenReturn(player);
+        when(player.controller()).thenReturn(player);
         when(player.isOnline()).thenReturn(true);
         return player;
     }

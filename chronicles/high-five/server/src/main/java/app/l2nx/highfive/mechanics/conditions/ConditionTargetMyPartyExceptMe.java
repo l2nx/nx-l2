@@ -40,7 +40,7 @@ public class ConditionTargetMyPartyExceptMe extends Condition {
     @Override
     public boolean testImpl(Creature effector, Creature effected, Skill skill, ItemTemplate item) {
         boolean isPartyMember = true;
-        final Player player = effector.asPlayer();
+        final Player player = effector.controller();
         if ((player == null) || (effected == null) || !effected.isPlayer()) {
             isPartyMember = false;
         } else if (player == effected) {

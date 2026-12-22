@@ -46,7 +46,7 @@ public class ConditionTargetAggro extends Condition {
             }
 
             if (effected.isPlayer()) {
-                return effected.asPlayer().getKarma() > 0;
+                return effected.controller().getKarma() > 0;
             }
         }
 

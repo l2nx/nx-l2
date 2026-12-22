@@ -73,7 +73,7 @@ public class MotherTreeZone extends ZoneType {
     @Override
     protected void onEnter(Creature creature) {
         if (creature.isPlayer()) {
-            final Player player = creature.asPlayer();
+            final Player player = creature.controller();
             creature.setInsideZone(ZoneId.MOTHER_TREE, true);
             if (enterMsg != 0) {
                 player.sendPacket(new SystemMessage(enterMsg));
@@ -84,7 +84,7 @@ public class MotherTreeZone extends ZoneType {
     @Override
     protected void onExit(Creature creature) {
         if (creature.isPlayer()) {
-            final Player player = creature.asPlayer();
+            final Player player = creature.controller();
             player.setInsideZone(ZoneId.MOTHER_TREE, false);
             if (leaveMsg != 0) {
                 player.sendPacket(new SystemMessage(leaveMsg));

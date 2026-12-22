@@ -345,9 +345,19 @@ public abstract class WorldObject extends ListenersContainer implements IPositio
         return null;
     }
 
-    public Player asPlayer() {
+    /**
+     * The player on whose side this object acts: the player itself, or the master of a summon, a trap, a decoy or an
+     * effect point.
+     * @return {@code null} when no player stands behind it: an NPC, a trap of the datapack, a door
+     */
+    public Player controller() {
         WorldPartition.assertOwner();
         return null;
+    }
+
+    // TODO: goes with the new script API; the server itself asks controller() or matches the type.
+    public final Player asPlayer() {
+        return controller();
     }
 
     public Servitor asServitor() {
@@ -633,7 +643,7 @@ public abstract class WorldObject extends ListenersContainer implements IPositio
         final Instance oldI = InstanceManager.getInstance().getInstance(oldInstanceId);
 
         if (isPlayer()) {
-            final Player player = asPlayer();
+            final Player player = controller();
             if ((oldInstanceId > 0) && (oldI != null)) {
                 oldI.removePlayer(objectId);
                 if (oldI.isShowTimer()) {
@@ -659,9 +669,9 @@ public abstract class WorldObject extends ListenersContainer implements IPositio
         }
 
         location.setInstanceId(instanceId);
-        if (isPlayer() && asPlayer().hasSummon()) {
+        if (isPlayer() && controller().hasSummon()) {
             // Before the views change, so the owner keeps seeing it.
-            asPlayer().getSummon().setInstanceId(instanceId);
+            controller().getSummon().setInstanceId(instanceId);
         }
         World.hideUnseen(this);
     }
@@ -670,9 +680,9 @@ public abstract class WorldObject extends ListenersContainer implements IPositio
         final int startTime = (int) ((ClockBridge.gameMillis() - instance.getInstanceStartTime()) / 1000);
         final int endTime = (int) ((instance.getInstanceEndTime() - instance.getInstanceStartTime()) / 1000);
         if (instance.isTimerIncrease()) {
-            sendPacket(new ExSendUIEvent(asPlayer(), hide, true, startTime, endTime, instance.getTimerText()));
+            sendPacket(new ExSendUIEvent(controller(), hide, true, startTime, endTime, instance.getTimerText()));
         } else {
-            sendPacket(new ExSendUIEvent(asPlayer(), hide, false, endTime - startTime, 0, instance.getTimerText()));
+            sendPacket(new ExSendUIEvent(controller(), hide, false, endTime - startTime, 0, instance.getTimerText()));
         }
     }
 

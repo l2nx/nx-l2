@@ -63,7 +63,7 @@ public class JailZone extends ZoneType {
     @Override
     protected void onExit(Creature creature) {
         if (creature.isPlayer()) {
-            final Player player = creature.asPlayer();
+            final Player player = creature.controller();
             player.setInsideZone(ZoneId.JAIL, false);
             player.setInsideZone(ZoneId.NO_SUMMON_FRIEND, false);
 

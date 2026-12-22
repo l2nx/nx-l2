@@ -333,7 +333,7 @@ public class Weapon extends ItemTemplate {
                 if (EventDispatcher.getInstance().hasListener(EventType.ON_NPC_SKILL_SEE, npc)) {
                     EventDispatcher.getInstance()
                             .notifyEventAsync(
-                                    new OnNpcSkillSee(npc, caster.asPlayer(), onMagicSkill, targets, false), npc);
+                                    new OnNpcSkillSee(npc, caster.controller(), onMagicSkill, targets, false), npc);
                 }
             });
         }

@@ -135,7 +135,7 @@ public class World {
         allObjects.putIfAbsent(object.getObjectId(), object);
 
         if (object.isPlayer()) {
-            final Player newPlayer = object.asPlayer();
+            final Player newPlayer = object.controller();
             if (newPlayer.isTeleporting()) // TODO: Drop when we stop removing player from the world while teleporting.
             {
                 return;
@@ -156,7 +156,7 @@ public class World {
         WorldPartition.checkOwner();
         allObjects.remove(object.getObjectId());
         if (object.isPlayer()) {
-            final Player player = object.asPlayer();
+            final Player player = object.controller();
             if (player.isTeleporting()) // TODO: Drop when we stop removing player from the world while teleporting.
             {
                 return;
@@ -286,7 +286,7 @@ public class World {
     static void hideUnseen(WorldObject object) {
         hideFrom(object, viewer -> !viewer.clientView().mayShow(object));
         if (object.isPlayer()) {
-            object.asPlayer().clientView().hideUnseen();
+            object.controller().clientView().hideUnseen();
         }
     }
 
@@ -305,7 +305,7 @@ public class World {
     private static void leaveViews(WorldObject object) {
         hideFrom(object, _ -> true);
         if (object.isPlayer()) {
-            object.asPlayer().clientView().clear();
+            object.controller().clientView().clear();
         }
     }
 
@@ -395,11 +395,11 @@ public class World {
 
     private static void reveal(WorldObject object, WorldObject wo) {
         if (object.isPlayer()) {
-            show(object.asPlayer(), wo);
+            show(object.controller(), wo);
         }
 
         if (wo.isPlayer()) {
-            show(wo.asPlayer(), object);
+            show(wo.controller(), object);
         }
     }
 
@@ -416,11 +416,11 @@ public class World {
 
     private static void hide(WorldObject object, WorldObject wo) {
         if (object.isPlayer()) {
-            object.asPlayer().clientView().hide(wo);
+            object.controller().clientView().hide(wo);
         }
 
         if (wo.isPlayer()) {
-            wo.asPlayer().clientView().hide(object);
+            wo.controller().clientView().hide(object);
         }
     }
 
@@ -1099,7 +1099,7 @@ public class World {
     public static void disposeOutOfBoundsObject(WorldObject object) {
         WorldPartition.checkOwner();
         if (object.isPlayer()) {
-            object.asCreature().stopMove(object.asPlayer().getLastServerPosition());
+            object.asCreature().stopMove(object.controller().getLastServerPosition());
         } else if (object.isSummon()) {
             final Summon summon = object.asSummon();
             summon.unSummon(summon.getOwner());

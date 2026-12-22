@@ -49,7 +49,7 @@ public final class StatValues {
         double given = base;
         final Transform transform = creature.getTransformation();
         if (transform != null) {
-            final double transformed = transform.getStat(creature.asPlayer(), stat);
+            final double transformed = transform.getStat(creature.controller(), stat);
             if (transformed > 0) {
                 given = transformed;
             }

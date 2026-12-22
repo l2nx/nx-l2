@@ -141,7 +141,7 @@ public class EffectZone extends ZoneType {
             creature.setInsideZone(ZoneId.ALTERED, true);
             if (showDangerIcon) {
                 creature.setInsideZone(ZoneId.DANGER_AREA, true);
-                creature.sendPacket(new EtcStatusUpdate(creature.asPlayer()));
+                creature.sendPacket(new EtcStatusUpdate(creature.controller()));
             }
         }
     }
@@ -153,7 +153,7 @@ public class EffectZone extends ZoneType {
             if (showDangerIcon) {
                 creature.setInsideZone(ZoneId.DANGER_AREA, false);
                 if (!creature.isInsideZone(ZoneId.DANGER_AREA)) {
-                    creature.sendPacket(new EtcStatusUpdate(creature.asPlayer()));
+                    creature.sendPacket(new EtcStatusUpdate(creature.controller()));
                 }
             }
 

@@ -66,7 +66,7 @@ public class AttackStanceTaskManager implements Runnable {
                 creature.broadcastPacket(new AutoAttackStop(creature.getObjectId()));
                 creature.getAI().setAutoAttacking(false);
                 if (creature.isPlayer()) {
-                    final Player player = creature.asPlayer();
+                    final Player player = creature.controller();
                     if (player.hasSummon()) {
                         player.getSummon()
                                 .broadcastPacket(
@@ -87,7 +87,7 @@ public class AttackStanceTaskManager implements Runnable {
         }
 
         if (creature.isPlayable()) {
-            for (Cubic cubic : creature.asPlayer().getCubics().values()) {
+            for (Cubic cubic : creature.controller().getCubics().values()) {
                 if (cubic.getId() != Cubic.LIFE_CUBIC) {
                     cubic.doAction();
                 }
@@ -102,7 +102,7 @@ public class AttackStanceTaskManager implements Runnable {
         Creature actor = creature;
         if (actor != null) {
             if (actor.isSummon()) {
-                actor = actor.asPlayer();
+                actor = actor.controller();
             }
 
             attackStances.removeLong(actor);
@@ -114,7 +114,7 @@ public class AttackStanceTaskManager implements Runnable {
         Creature actor = creature;
         if (actor != null) {
             if (actor.isSummon()) {
-                actor = actor.asPlayer();
+                actor = actor.controller();
             }
 
             return attackStances.containsKey(actor);

@@ -204,7 +204,7 @@ public class Decoy extends Creature {
     }
 
     @Override
-    public Player asPlayer() {
+    public Player controller() {
         WorldPartition.assertOwner();
         return owner;
     }

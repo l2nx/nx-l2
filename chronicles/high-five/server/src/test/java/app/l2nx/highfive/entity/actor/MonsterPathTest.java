@@ -139,7 +139,7 @@ class MonsterPathTest {
             }
 
             @Override
-            public Player asPlayer() {
+            public Player controller() {
                 return owner;
             }
 

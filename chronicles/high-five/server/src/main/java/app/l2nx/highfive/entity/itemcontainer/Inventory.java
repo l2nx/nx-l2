@@ -209,7 +209,7 @@ public abstract class Inventory extends ItemContainer {
                 return;
             }
 
-            final Player player = inventory.getOwner().asPlayer();
+            final Player player = inventory.getOwner().controller();
             Skill enchant4Skill;
             Skill itemSkill;
             final ItemTemplate it = item.getTemplate();
@@ -303,7 +303,7 @@ public abstract class Inventory extends ItemContainer {
                 return;
             }
 
-            final Player player = inventory.getOwner().asPlayer();
+            final Player player = inventory.getOwner().controller();
             Skill enchant4Skill;
             Skill itemSkill;
             final ItemTemplate it = item.getTemplate();
@@ -376,7 +376,7 @@ public abstract class Inventory extends ItemContainer {
                 return;
             }
 
-            final Player player = inventory.getOwner().asPlayer();
+            final Player player = inventory.getOwner().controller();
 
             final Item chestItem = inventory.getPaperdollItem(PAPERDOLL_CHEST);
             if (chestItem == null) {
@@ -467,7 +467,7 @@ public abstract class Inventory extends ItemContainer {
                 return;
             }
 
-            final Player player = inventory.getOwner().asPlayer();
+            final Player player = inventory.getOwner().controller();
             boolean remove = false;
             Skill itemSkill;
             List<SkillHolder> skills = null;
@@ -551,7 +551,7 @@ public abstract class Inventory extends ItemContainer {
 
         @Override
         public void notifyUnequiped(int slot, Item item, Inventory inventory) {
-            final Player player = item.asPlayer();
+            final Player player = item.getOwner();
             if ((player != null) && player.isChangingClass()) {
                 return;
             }
@@ -633,7 +633,7 @@ public abstract class Inventory extends ItemContainer {
         }
 
         if (item.getTemplate().getSkills() != null) {
-            final Player owner = getOwner().asPlayer();
+            final Player owner = getOwner().controller();
             if (owner != null) {
                 owner.sendSkillList();
             }
@@ -649,7 +649,7 @@ public abstract class Inventory extends ItemContainer {
         }
 
         if (item.getTemplate().getSkills() != null) {
-            final Player owner = getOwner().asPlayer();
+            final Player owner = getOwner().controller();
             if (owner != null) {
                 owner.sendSkillList();
             }
@@ -814,7 +814,7 @@ public abstract class Inventory extends ItemContainer {
 
             final Creature wearer = getOwner();
             if ((wearer != null) && wearer.isPlayer()) {
-                wearer.asPlayer().broadcastUserInfo();
+                wearer.controller().broadcastUserInfo();
             }
         }
 
@@ -850,7 +850,7 @@ public abstract class Inventory extends ItemContainer {
         try {
             unEquipItemInSlot(slot);
             if (getOwner().isPlayer()) {
-                getOwner().asPlayer().refreshExpertisePenalty();
+                getOwner().controller().refreshExpertisePenalty();
             }
         } finally {
             removePaperdollListener(recorder);
@@ -869,7 +869,7 @@ public abstract class Inventory extends ItemContainer {
         if (pdollSlot >= 0) {
             final Item old = setPaperdollItem(pdollSlot, null);
             if ((old != null) && getOwner().isPlayer()) {
-                getOwner().asPlayer().refreshExpertisePenalty();
+                getOwner().controller().refreshExpertisePenalty();
             }
 
             return old;
@@ -900,11 +900,11 @@ public abstract class Inventory extends ItemContainer {
         }
 
         if (getOwner().isPlayer()) {
-            if (getOwner().asPlayer().isInStoreMode()) {
+            if (getOwner().controller().isInStoreMode()) {
                 return;
             }
 
-            final Player player = getOwner().asPlayer();
+            final Player player = getOwner().controller();
             if (!player.isGM() && !player.isHero() && item.isHeroItem()) {
                 return;
             }
@@ -1138,7 +1138,7 @@ public abstract class Inventory extends ItemContainer {
         }
 
         if (getOwner().isPlayer()) {
-            final Player player = getOwner().asPlayer();
+            final Player player = getOwner().controller();
             if (!player.isGM() && !player.isHero() && item.isHeroItem()) {
                 item.setItemLocation(ItemLocation.INVENTORY);
             }
@@ -1147,7 +1147,7 @@ public abstract class Inventory extends ItemContainer {
         World.addObject(item);
 
         if (item.isStackable() && (getItemByItemIdIncludingPending(item.getId()) != null)) {
-            addItem(ItemProcessType.RESTORE, item, getOwner().asPlayer(), null);
+            addItem(ItemProcessType.RESTORE, item, getOwner().controller(), null);
         } else {
             addItem(item);
         }
@@ -1155,7 +1155,7 @@ public abstract class Inventory extends ItemContainer {
 
     public int getTalismanSlots() {
         WorldPartition.assertOwner();
-        return getOwner().asPlayer().getStat().getTalismanSlots();
+        return getOwner().controller().getStat().getTalismanSlots();
     }
 
     private void equipTalisman(Item item) {
@@ -1182,7 +1182,7 @@ public abstract class Inventory extends ItemContainer {
 
     public boolean canEquipCloak() {
         WorldPartition.assertOwner();
-        return getOwner().asPlayer().getStat().canEquipCloak();
+        return getOwner().controller().getStat().canEquipCloak();
     }
 
     public void reloadEquippedItems() {

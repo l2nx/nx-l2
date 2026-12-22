@@ -45,6 +45,6 @@ public class RequestRecipeShopManagePrev extends ClientPacket {
             return;
         }
 
-        player.sendPacket(new RecipeShopSellList(player, player.getTarget().asPlayer()));
+        player.sendPacket(new RecipeShopSellList(player, player.getTarget().controller()));
     }
 }

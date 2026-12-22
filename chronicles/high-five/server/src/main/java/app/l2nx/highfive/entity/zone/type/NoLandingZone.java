@@ -55,7 +55,7 @@ public class NoLandingZone extends ZoneType {
         if (creature.isPlayer()) {
             creature.setInsideZone(ZoneId.NO_LANDING, true);
 
-            final Player player = creature.asPlayer();
+            final Player player = creature.controller();
 
             if (player.isGM()) {
                 player.sendMessage("You have entered a no-landing zone. Dismount restrictions are ignored for GMs.");
@@ -76,7 +76,7 @@ public class NoLandingZone extends ZoneType {
         if (creature.isPlayer()) {
             creature.setInsideZone(ZoneId.NO_LANDING, false);
 
-            final Player player = creature.asPlayer();
+            final Player player = creature.controller();
             if (player.getMountType() == MountType.WYVERN) {
                 player.exitedNoLanding();
             }

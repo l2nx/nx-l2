@@ -205,7 +205,7 @@ public class SkillChannelizer implements Runnable {
                             if (creature.isPlayable()
                                     && channelizer.isPlayer()
                                     && channelingSkill.hasNegativeEffect()) {
-                                channelizer.asPlayer().updatePvPStatus(creature);
+                                channelizer.controller().updatePvPStatus(creature);
                             }
 
                             channelingSkill.applyEffects(channelizer, creature);

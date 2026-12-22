@@ -574,7 +574,7 @@ public abstract class ItemContainer {
         // A stored stack merged into another one is destroyed: the holder's save deletes its row.
         item.setHolder(holder());
 
-        final Player owner = getOwner() != null ? getOwner().asPlayer() : null;
+        final Player owner = getOwner() != null ? getOwner().controller() : null;
 
         if (item.isStackable() && (findByItemId(item.getId(), null, true) != null)) {
             addItem(ItemProcessType.RESTORE, item, owner, null);

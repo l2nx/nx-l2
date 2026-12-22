@@ -54,7 +54,7 @@ class EventDropManagerTest {
         PlayerConfig.AUTO_LOOT_ITEM_IDS = Set.of();
         PlayerConfig.AUTO_LOOT = false;
         when(player.isPlayable()).thenReturn(true);
-        when(player.asPlayer()).thenReturn(player);
+        when(player.controller()).thenReturn(player);
     }
 
     @AfterEach

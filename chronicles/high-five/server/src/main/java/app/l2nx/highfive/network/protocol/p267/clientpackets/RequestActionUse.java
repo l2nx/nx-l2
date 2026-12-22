@@ -1316,7 +1316,7 @@ public class RequestActionUse extends ClientPacket {
         }
 
         // Checks for partner.
-        final Player partner = target.asPlayer();
+        final Player partner = target.controller();
         if (partner.isInStoreMode() || partner.isCrafting()) {
             sm = new SystemMessage(
                     SystemMessageId

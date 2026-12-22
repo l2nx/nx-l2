@@ -118,7 +118,7 @@ public class CaptchaManager {
             return;
         }
 
-        final Player killer = player.asPlayer();
+        final Player killer = player.controller();
         if (AutoPlayConfig.ENABLE_AUTO_PLAY && killer.isAutoPlaying()) {
             return;
         }
@@ -159,11 +159,12 @@ public class CaptchaManager {
         sb.append("<title>Bot Protection</title>");
         sb.append("<body><center><br><br><img src=\"L2UI_CH3.herotower_deco\" width=\"256\" height=\"32\">");
         sb.append(
-                "<br><br><font color=\"a2a0a2\">If such window appears it means server suspect,<br1>that you may using cheating software.</font>");
-        sb.append(
-                "<br><br><font color=\"b09979\">If given answer results are incorrect or no action is made character will be punished instantly.</font>");
-        sb.append(
-                "<br><br><button value=\"CONTINUE\" action=\"bypass report_continue\" width=\"100\" height=\"27\" back=\"L2UI_CT1.Button_DF_Down\" fore=\"L2UI_CT1.Button_DF\">");
+                "<br><br><font color=\"a2a0a2\">If such window appears it means server suspect,<br1>that you may using"
+                        + " cheating software.</font>");
+        sb.append("<br><br><font color=\"b09979\">If given answer results are incorrect or no action is made character"
+                + " will be punished instantly.</font>");
+        sb.append("<br><br><button value=\"CONTINUE\" action=\"bypass report_continue\" width=\"100\" height=\"27\""
+                + " back=\"L2UI_CT1.Button_DF_Down\" fore=\"L2UI_CT1.Button_DF\">");
         sb.append("</center></body>");
         sb.append("</html>");
         html.setHtml(sb.toString());
@@ -177,15 +178,15 @@ public class CaptchaManager {
         sb.append("<html>");
         sb.append("<title>Bot Protection</title>");
         sb.append("<body><center><br><br><img src=\"L2UI_CH3.herotower_deco\" width=\"256\" height=\"32\">");
-        sb.append(
-                "<br><br><font color=\"a2a0a2\">in order to prove you are a human being<br1>you've to</font> <font color=\"b09979\">enter the code from picture:</font>");
+        sb.append("<br><br><font color=\"a2a0a2\">in order to prove you are a human being<br1>you've to</font> <font"
+                + " color=\"b09979\">enter the code from picture:</font>");
 
         sb.append("<br><br><img src=\"Crest.crest_" + ServerConfig.SERVER_ID + "_" + data.captchaId
                 + "\" width=256 height=64></td></tr>");
         sb.append("<br>");
         sb.append("<br><br><edit var=\"answer\" width=110>");
-        sb.append(
-                "<br><button value=\"Confirm\" action=\"bypass -h report_ $answer\" width=\"100\" height=\"27\" back=\"L2UI_CT1.Button_DF_Down\" fore=\"L2UI_CT1.Button_DF\"><br/>");
+        sb.append("<br><button value=\"Confirm\" action=\"bypass -h report_ $answer\" width=\"100\" height=\"27\""
+                + " back=\"L2UI_CT1.Button_DF_Down\" fore=\"L2UI_CT1.Button_DF\"><br/>");
         sb.append("</center></body>");
         sb.append("</html>");
 
@@ -202,8 +203,8 @@ public class CaptchaManager {
         sb.append("<html>");
         sb.append("<title>Bot Protection</title>");
         sb.append("<body><center><br><br><img src=\"L2UI_CH3.herotower_deco\" width=\"256\" height=\"32\">");
-        sb.append(
-                "<br><br><font color=\"a2a0a2\">If such window appears, it means character haven't passed through prevention system.");
+        sb.append("<br><br><font color=\"a2a0a2\">If such window appears, it means character haven't passed through"
+                + " prevention system.");
         sb.append("<br><br><font color=\"b09979\">In such case character get moved to nearest town.</font>");
         sb.append("</center></body>");
         sb.append("</html>");

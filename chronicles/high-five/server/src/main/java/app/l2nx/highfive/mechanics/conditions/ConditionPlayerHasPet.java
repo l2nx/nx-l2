@@ -55,7 +55,7 @@ public class ConditionPlayerHasPet extends Condition {
             return true;
         }
 
-        final Player player = effector.asPlayer();
+        final Player player = effector.controller();
         if (player == null) {
             return false;
         }

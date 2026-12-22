@@ -38,7 +38,7 @@ class OnlinePlayersGaugeTest {
     void preparePlayer() {
         when(player.getObjectId()).thenReturn(PLAYER_ID);
         when(player.isPlayer()).thenReturn(true);
-        when(player.asPlayer()).thenReturn(player);
+        when(player.controller()).thenReturn(player);
     }
 
     @AfterEach

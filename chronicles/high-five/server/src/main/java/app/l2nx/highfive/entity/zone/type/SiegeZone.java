@@ -112,7 +112,7 @@ public class SiegeZone extends ZoneType {
             return;
         }
 
-        final Player player = creature.asPlayer();
+        final Player player = creature.controller();
         if (player.isRegisteredOnThisSiegeField(siegeableId)) {
             player.setInSiege(true);
             if (siege.giveFame() && (siege.getFameFrequency() > 0)) {
@@ -161,7 +161,7 @@ public class SiegeZone extends ZoneType {
         creature.setInsideZone(ZoneId.SIEGE, false);
         creature.setInsideZone(ZoneId.NO_SUMMON_FRIEND, false);
         if (activeSiege && creature.isPlayer()) {
-            final Player player = creature.asPlayer();
+            final Player player = creature.controller();
             creature.sendPacket(SystemMessageId.YOU_HAVE_LEFT_A_COMBAT_ZONE);
             if (player.getMountType() == MountType.WYVERN) {
                 player.exitedNoLanding();
@@ -176,7 +176,7 @@ public class SiegeZone extends ZoneType {
             return;
         }
 
-        final Player player = creature.asPlayer();
+        final Player player = creature.controller();
         player.stopFameTask();
         player.setInSiege(false);
 
@@ -205,7 +205,7 @@ public class SiegeZone extends ZoneType {
     @Override
     public void onDieInside(Creature creature) {
         WorldPartition.assertOwner();
-        if (!activeSiege || !creature.isPlayer() || !creature.asPlayer().isRegisteredOnThisSiegeField(siegeableId)) {
+        if (!activeSiege || !creature.isPlayer() || !creature.controller().isRegisteredOnThisSiegeField(siegeableId)) {
             return;
         }
 
@@ -245,7 +245,7 @@ public class SiegeZone extends ZoneType {
                     creature.setInsideZone(ZoneId.NO_SUMMON_FRIEND, false);
 
                     if (creature.isPlayer()) {
-                        final Player player = creature.asPlayer();
+                        final Player player = creature.controller();
                         creature.sendPacket(SystemMessageId.YOU_HAVE_LEFT_A_COMBAT_ZONE);
                         player.stopFameTask();
                         if (player.getMountType() == MountType.WYVERN) {

@@ -163,7 +163,7 @@ public class WorldBenchmark {
         final Player player = mock(Player.class, withSettings().stubOnly());
         when(player.getObjectId()).thenReturn(objectId);
         when(player.isPlayer()).thenReturn(true);
-        when(player.asPlayer()).thenReturn(player);
+        when(player.controller()).thenReturn(player);
         return player;
     }
 

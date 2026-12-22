@@ -60,7 +60,7 @@ public class ItemManaTaskManager implements Runnable {
 
                 // Remove first: decreaseMana re-adds the item.
                 items.removeLong(item);
-                final Player player = item.asPlayer();
+                final Player player = item.getOwner();
                 if ((player == null) || player.isInOfflineMode() || player.hasLeftWorld()) {
                     continue;
                 }

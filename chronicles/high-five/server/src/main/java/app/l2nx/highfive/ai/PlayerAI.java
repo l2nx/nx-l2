@@ -247,7 +247,7 @@ public class PlayerAI extends PlayableAI {
             return;
         }
 
-        final Player player = actor.asPlayer();
+        final Player player = actor.controller();
         if (player.getDuelState() == Duel.DUELSTATE_DEAD) {
             clientActionFailed();
             player.sendPacket(new SystemMessage(SystemMessageId.YOU_CANNOT_MOVE_WHILE_FROZEN_PLEASE_WAIT));
@@ -322,7 +322,7 @@ public class PlayerAI extends PlayableAI {
         final Creature target = getCastTarget();
         if ((skill.getTargetType() == TargetType.GROUND) && actor.isPlayer()) {
             if (maybeMoveToPosition(
-                    actor.asPlayer().getCurrentSkillWorldPosition(), actor.getMagicalAttackRange(skill))) {
+                    actor.controller().getCurrentSkillWorldPosition(), actor.getMagicalAttackRange(skill))) {
                 actor.setCastingNow(false);
                 return;
             }
@@ -370,7 +370,7 @@ public class PlayerAI extends PlayableAI {
         }
 
         setIntentionIdle();
-        actor.asPlayer().doPickupItem(target);
+        actor.controller().doPickupItem(target);
     }
 
     private void thinkInteract() {
@@ -384,7 +384,7 @@ public class PlayerAI extends PlayableAI {
         }
 
         if (!(target instanceof StaticObject)) {
-            actor.asPlayer().doInteract(target.asCreature());
+            actor.controller().doInteract(target.asCreature());
         }
 
         setIntentionIdle();

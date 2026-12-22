@@ -393,11 +393,11 @@ public class Item extends WorldObject {
         if (creature.isPlayer()) {
             if (EventDispatcher.getInstance().hasListener(EventType.ON_PLAYER_ITEM_PICKUP, getTemplate())) {
                 EventDispatcher.getInstance()
-                        .notifyEventAsync(new OnPlayerItemPickup(creature.asPlayer(), this), getTemplate());
+                        .notifyEventAsync(new OnPlayerItemPickup(creature.controller(), this), getTemplate());
             } else if (EventDispatcher.getInstance()
-                    .hasListener(EventType.ON_PLAYER_ITEM_PICKUP, creature.asPlayer())) {
+                    .hasListener(EventType.ON_PLAYER_ITEM_PICKUP, creature.controller())) {
                 EventDispatcher.getInstance()
-                        .notifyEventAsync(new OnPlayerItemPickup(creature.asPlayer(), this), creature.asPlayer());
+                        .notifyEventAsync(new OnPlayerItemPickup(creature.controller(), this), creature.controller());
             }
         }
     }
@@ -822,7 +822,7 @@ public class Item extends WorldObject {
         clearEnchantStats();
         enchantLevel = newLevel;
         applyEnchantStats();
-        final Player wearer = isEquipped() ? asPlayer() : null;
+        final Player wearer = isEquipped() ? getOwner() : null;
         if (wearer != null) {
             wearer.getInventory().refreshStats();
         }
@@ -994,7 +994,7 @@ public class Item extends WorldObject {
             consumingMana = false;
         }
 
-        final Player player = asPlayer();
+        final Player player = getOwner();
         if (player == null) {
             return;
         }
@@ -1269,7 +1269,7 @@ public class Item extends WorldObject {
         final Player keeper = dropper == null
                 ? null
                 : dropper.isPlayer()
-                        ? dropper.asPlayer()
+                        ? dropper.controller()
                         : dropper.isSummon() ? dropper.asSummon().getOwner() : null;
         if (keeper != null) {
             holder = keeper.getItemHolding();
@@ -1401,7 +1401,7 @@ public class Item extends WorldObject {
 
     public void endOfLife() {
         WorldPartition.assertOwner();
-        final Player player = asPlayer();
+        final Player player = getOwner();
         if (player == null) {
             return;
         }
@@ -1526,7 +1526,7 @@ public class Item extends WorldObject {
 
     public int getOlyEnchantLevel() {
         WorldPartition.assertOwner();
-        final Player player = asPlayer();
+        final Player player = getOwner();
         int enchant = enchantLevel;
 
         if (player == null) {
@@ -1565,7 +1565,7 @@ public class Item extends WorldObject {
             return;
         }
 
-        final Player player = asPlayer();
+        final Player player = getOwner();
         if (player == null) {
             return;
         }
@@ -1584,7 +1584,7 @@ public class Item extends WorldObject {
             return;
         }
 
-        final Player player = asPlayer();
+        final Player player = getOwner();
         if (player != null) {
             for (SkillHolder holder : template.getSkills()) {
                 final Skill skill = holder.getSkill();
@@ -1601,8 +1601,8 @@ public class Item extends WorldObject {
         return true;
     }
 
-    @Override
-    public Player asPlayer() {
+    /** @return {@code null} while nobody in the world owns it */
+    public Player getOwner() {
         WorldPartition.assertOwner();
         if ((owner == null) && (ownerId != 0)) {
             owner = World.getPlayer(ownerId);
@@ -1682,7 +1682,7 @@ public class Item extends WorldObject {
             return;
         }
 
-        final Player player = asPlayer();
+        final Player player = getOwner();
         if (player == null) {
             enchantOptions.clear();
             return;
@@ -1700,7 +1700,7 @@ public class Item extends WorldObject {
 
     public void applyEnchantStats() {
         WorldPartition.assertOwner();
-        final Player player = asPlayer();
+        final Player player = getOwner();
         if (!isEquipped() || (player == null) || (getEnchantOptions() == DEFAULT_ENCHANT_OPTIONS)) {
             return;
         }

@@ -259,7 +259,7 @@ public class AutoPlayTaskManager {
                             if ((leaderTarget != null)
                                     && (leaderTarget.isAttackable()
                                             || (leaderTarget.isPlayable()
-                                                    && !party.containsPlayer(leaderTarget.asPlayer())))) {
+                                                    && !party.containsPlayer(leaderTarget.controller())))) {
                                 creature = leaderTarget.asCreature();
                             } else if ((player.getAI().getIntention() != Intention.FOLLOW) && !player.isDisabled()) {
                                 player.getAI().setIntentionFollow(leader);

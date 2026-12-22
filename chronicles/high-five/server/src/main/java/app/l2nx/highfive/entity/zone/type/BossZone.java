@@ -85,7 +85,7 @@ public class BossZone extends ZoneType {
     @Override
     protected void onEnter(Creature creature) {
         if (creature.isPlayer()) {
-            final Player player = creature.asPlayer();
+            final Player player = creature.controller();
             if (player.isGM()) {
                 return;
             }
@@ -108,7 +108,7 @@ public class BossZone extends ZoneType {
 
             oust(player);
         } else if (creature.isSummon()) {
-            final Player player = creature.asPlayer();
+            final Player player = creature.controller();
             if (player != null) {
                 if (playersAllowed.contains(player.getCharacterId()) || player.isGM()) {
                     return;
@@ -124,7 +124,7 @@ public class BossZone extends ZoneType {
     @Override
     protected void onExit(Creature creature) {
         if (creature.isPlayer()) {
-            final Player player = creature.asPlayer();
+            final Player player = creature.controller();
             if (player.isGM()) {
                 return;
             }

@@ -49,7 +49,7 @@ public class ConditionPlayerHasCastle extends Condition {
             return false;
         }
 
-        final Clan clan = effector.asPlayer().getClan();
+        final Clan clan = effector.controller().getClan();
         if (clan == null) {
             return castle == 0;
         }

@@ -67,7 +67,7 @@ public class MagicSkillUse extends ServerPacket {
 
     private static List<GroundLocation> groundLocations(Creature creature) {
         final Location groundLocation =
-                creature.isPlayer() ? creature.asPlayer().getCurrentSkillWorldPosition() : null;
+                creature.isPlayer() ? creature.controller().getCurrentSkillWorldPosition() : null;
         if (groundLocation == null) {
             return List.of();
         }

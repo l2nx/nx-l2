@@ -86,7 +86,7 @@ public class DecayTaskManager implements Runnable {
         }
 
         if (creature.isPlayer()) {
-            final Player player = creature.asPlayer();
+            final Player player = creature.controller();
             if (player.isOfflinePlay() && OfflinePlayConfig.OFFLINE_PLAY_LOGOUT_ON_DEATH) {
                 delay = 10; // 10 seconds
             } else if (PlayerConfig.DISCONNECT_AFTER_DEATH) {

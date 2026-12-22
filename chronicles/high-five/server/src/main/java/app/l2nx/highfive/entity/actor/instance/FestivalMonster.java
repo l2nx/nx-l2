@@ -69,7 +69,7 @@ public class FestivalMonster extends Monster {
             return;
         }
 
-        killingChar = lastAttacker.asPlayer();
+        killingChar = lastAttacker.controller();
         final Party associatedParty = killingChar.getParty();
         if (associatedParty == null) {
             return;

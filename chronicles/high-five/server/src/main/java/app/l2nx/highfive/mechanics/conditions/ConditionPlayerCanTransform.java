@@ -39,7 +39,7 @@ public class ConditionPlayerCanTransform extends Condition {
     @Override
     public boolean testImpl(Creature effector, Creature effected, Skill skill, ItemTemplate item) {
         boolean canTransform = true;
-        final Player player = effector.asPlayer();
+        final Player player = effector.controller();
         if ((player == null) || player.isAlikeDead() || player.isCursedWeaponEquipped()) {
             canTransform = false;
         } else if (player.isSitting()) {

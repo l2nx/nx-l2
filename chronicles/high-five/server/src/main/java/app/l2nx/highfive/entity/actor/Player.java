@@ -4221,7 +4221,7 @@ public class Player extends Playable {
         }
 
         if (target.isPlayer()) {
-            final Player temp = target.asPlayer();
+            final Player temp = target.controller();
             sendPacket(ActionFailed.STATIC_PACKET);
 
             if ((temp.getPrivateStoreType() == PrivateStoreType.SELL)
@@ -4589,7 +4589,8 @@ public class Player extends Playable {
         WorldPartition.assertOwner();
         WorldObject newTarget = worldObject;
         if (newTarget != null) {
-            final boolean isInParty = newTarget.isPlayer() && isInParty() && party.containsPlayer(newTarget.asPlayer());
+            final boolean isInParty =
+                    newTarget.isPlayer() && isInParty() && party.containsPlayer(newTarget.controller());
 
             // Prevents /target exploiting.
             if (!isInParty && (Math.abs(newTarget.getZ() - getZ()) > 3000)) {
@@ -4723,7 +4724,7 @@ public class Player extends Playable {
         if (arena != null) {
             arena.setRespawnTask(this);
             if ((killer != null) && killer.isPlayable()) {
-                final Player player = killer.asPlayer();
+                final Player player = killer.controller();
                 if (player != null) {
                     final KrateiArena killerArena = player.getKrateiArena();
                     if (killerArena != null) {
@@ -4734,7 +4735,7 @@ public class Player extends Playable {
         }
 
         if (killer != null) {
-            final Player pk = killer.asPlayer();
+            final Player pk = killer.controller();
             final boolean fpcKill = killer.isFakePlayer();
             if ((pk != null) || fpcKill) {
                 if ((getParty() != null) && (getParty().getUCState() instanceof UCTeam)) {
@@ -4917,7 +4918,7 @@ public class Player extends Playable {
             return;
         }
 
-        final Player pk = killer.asPlayer();
+        final Player pk = killer.controller();
         if ((getKarma() <= 0)
                 && (pk != null)
                 && (pk.getClan() != null)
@@ -5013,7 +5014,7 @@ public class Player extends Playable {
             return;
         }
 
-        final Player killedPlayer = target.asPlayer();
+        final Player killedPlayer = target.controller();
         if ((killedPlayer == null) || (killedPlayer == this)) {
             return;
         }
@@ -5148,7 +5149,7 @@ public class Player extends Playable {
 
     public void updatePvPStatus(Creature target) {
         WorldPartition.assertOwner();
-        final Player targetPlayer = target.asPlayer();
+        final Player targetPlayer = target.controller();
         if (targetPlayer == null) {
             return;
         }
@@ -7429,7 +7430,7 @@ public class Player extends Playable {
         }
 
         if (inDuel && target.isPlayable()) {
-            final Player cha = target.asPlayer();
+            final Player cha = target.controller();
             if (cha.getDuelId() != getDuelId()) {
                 sendMessage("You cannot do this while duelling.");
                 sendPacket(ActionFailed.STATIC_PACKET);
@@ -7627,7 +7628,7 @@ public class Player extends Playable {
         }
 
         if (skill.isDebuff() || skill.hasEffectType(EffectType.STEAL_ABNORMAL) || skill.hasNegativeEffect()) {
-            final Player targetPlayer = target.asPlayer();
+            final Player targetPlayer = target.controller();
             if ((targetPlayer == null) || (this == target)) {
                 return false;
             }
@@ -9981,7 +9982,7 @@ public class Player extends Playable {
         if (miss) {
             if (target.isPlayer()) {
                 final SystemMessage sm = new SystemMessage(SystemMessageId.C1_HAS_EVADED_C2_S_ATTACK);
-                sm.addPcName(target.asPlayer());
+                sm.addPcName(target.controller());
                 sm.addString(getName());
                 target.sendPacket(sm);
             }
@@ -10004,8 +10005,8 @@ public class Player extends Playable {
 
         if (isInOlympiadMode()
                 && target.isPlayer()
-                && target.asPlayer().isInOlympiadMode()
-                && (target.asPlayer().getOlympiadGameId() == getOlympiadGameId())) {
+                && target.controller().isInOlympiadMode()
+                && (target.controller().getOlympiadGameId() == getOlympiadGameId())) {
             OlympiadGameManager.getInstance().notifyCompetitorDamage(this, damage);
         }
 
@@ -11097,7 +11098,7 @@ public class Player extends Playable {
     }
 
     @Override
-    public Player asPlayer() {
+    public Player controller() {
         WorldPartition.assertOwner();
         return this;
     }

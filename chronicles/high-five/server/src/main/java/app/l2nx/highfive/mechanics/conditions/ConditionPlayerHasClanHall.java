@@ -50,7 +50,7 @@ public class ConditionPlayerHasClanHall extends Condition {
             return false;
         }
 
-        final Clan clan = effector.asPlayer().getClan();
+        final Clan clan = effector.controller().getClan();
         if (clan == null) {
             return (clanHall.size() == 1) && (clanHall.get(0) == 0);
         }

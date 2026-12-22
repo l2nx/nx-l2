@@ -140,7 +140,7 @@ public class FortSiegeGuardAI extends CreatureAI implements Runnable {
                 || target.isPlayable()) {
             Player player = null;
             if (target.isPlayer()) {
-                player = target.asPlayer();
+                player = target.controller();
             } else if (target.isSummon()) {
                 player = target.asSummon().getOwner();
             }
@@ -390,7 +390,7 @@ public class FortSiegeGuardAI extends CreatureAI implements Runnable {
                         && actor.asNpc()
                                 .getFort()
                                 .getSiege()
-                                .checkIsDefender(creature.asPlayer().getClan()) //
+                                .checkIsDefender(creature.controller().getClan()) //
                         && !actor.isAttackDisabled()
                         && (creature.getCurrentHp() < (creature.getMaxHp() * 0.6))
                         && (actor.getCurrentHp() > (actor.getMaxHp() / 2))
@@ -502,7 +502,7 @@ public class FortSiegeGuardAI extends CreatureAI implements Runnable {
         if (attackTarget.isPlayer()
                 && sGuard.getFort()
                         .getSiege()
-                        .checkIsDefender(attackTarget.asPlayer().getClan())) {
+                        .checkIsDefender(attackTarget.controller().getClan())) {
             // Cancel the target
             sGuard.stopHating(attackTarget);
             actor.setTarget(null);

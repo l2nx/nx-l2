@@ -41,7 +41,7 @@ public class FlagPvPZone extends ZoneType {
     @Override
     protected void onEnter(Creature creature) {
         if (creature.isPlayer()) {
-            final Player player = creature.asPlayer();
+            final Player player = creature.controller();
             player.updatePvPFlag(1);
             player.sendMessage("You entered a PvP Flag zone.");
             player.broadcastUserInfo();
@@ -51,7 +51,7 @@ public class FlagPvPZone extends ZoneType {
     @Override
     protected void onExit(Creature creature) {
         if (creature.isPlayer()) {
-            final Player player = creature.asPlayer();
+            final Player player = creature.controller();
             if (player.getPvpFlag() > 0) {
                 player.updatePvPFlag(0);
             }

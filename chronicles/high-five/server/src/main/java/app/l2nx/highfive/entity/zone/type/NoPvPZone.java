@@ -46,7 +46,7 @@ public class NoPvPZone extends ZoneType {
     @Override
     protected void onEnter(Creature creature) {
         if (creature.isPlayer()) {
-            final Player player = creature.asPlayer();
+            final Player player = creature.controller();
 
             if ((player.getSiegeState() != 0) && (GeneralConfig.PEACE_ZONE_MODE == 1)) {
                 return;

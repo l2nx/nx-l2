@@ -42,7 +42,7 @@ public class ConditionTargetInvSize extends Condition {
     @Override
     public boolean testImpl(Creature effector, Creature effected, Skill skill, ItemTemplate item) {
         if ((effected != null) && effected.isPlayer()) {
-            final Player target = effected.asPlayer();
+            final Player target = effected.controller();
             return target.getInventory().getNonQuestSize() <= (target.getInventoryLimit() - size);
         }
 

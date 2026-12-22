@@ -43,7 +43,7 @@ public class WaterZone extends ZoneType {
 
         // TODO: update to only send speed status when that packet is known
         if (creature.isPlayer()) {
-            final Player player = creature.asPlayer();
+            final Player player = creature.controller();
             if (player.isTransformed() && !player.getTransformation().canSwim()) {
                 creature.stopTransformation(true);
             } else {
@@ -61,11 +61,11 @@ public class WaterZone extends ZoneType {
         // TODO: update to only send speed status when that packet is known
         if (creature.isPlayer()) {
             if (!creature.isInsideZone(ZoneId.WATER)) {
-                creature.asPlayer().stopWaterTask();
+                creature.controller().stopWaterTask();
             }
 
             if (!creature.isTeleporting()) {
-                creature.asPlayer().broadcastUserInfo();
+                creature.controller().broadcastUserInfo();
             }
         } else if (creature.isNpc()) {
             Replication.markChanged(creature, StateChange.APPEARANCE);

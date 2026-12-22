@@ -273,7 +273,7 @@ public abstract class AbstractAI {
 
         if (!autoAttacking) {
             if (actor.isPlayer()) {
-                final Player player = actor.asPlayer();
+                final Player player = actor.controller();
                 if (player.hasSummon()) {
                     final Summon summon = player.getSummon();
                     summon.broadcastPacket(new AutoAttackStart(summon.getObjectId()));

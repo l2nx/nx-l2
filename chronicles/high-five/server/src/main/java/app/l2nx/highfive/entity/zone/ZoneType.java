@@ -239,7 +239,7 @@ public abstract class ZoneType extends ListenersContainer {
 
         if (creature.isPlayer()) {
             if (classType != 0) {
-                if (creature.asPlayer().isMageClass()) {
+                if (creature.controller().isMageClass()) {
                     if (classType == 1) {
                         return false;
                     }
@@ -265,7 +265,7 @@ public abstract class ZoneType extends ListenersContainer {
             if (classIds != null) {
                 boolean ok = false;
                 for (int clas : classIds) {
-                    if (creature.asPlayer().getPlayerClass().getId() == clas) {
+                    if (creature.controller().getPlayerClass().getId() == clas) {
                         ok = true;
                         break;
                     }
@@ -402,7 +402,7 @@ public abstract class ZoneType extends ListenersContainer {
     private void collectPlayers(List<? super Player> into) {
         for (Creature creature : characters.values()) {
             if (creature.isPlayer()) {
-                into.add(creature.asPlayer());
+                into.add(creature.controller());
             }
         }
     }

@@ -554,7 +554,7 @@ public class Skill {
         }
 
         if (creature.isPlayer()
-                && creature.asPlayer().isMounted()
+                && creature.controller().isMounted()
                 && hasNegativeEffect()
                 && !MountEnabledSkillList.contains(id)) {
             final SystemMessage sm = new SystemMessage(SystemMessageId.S1_CANNOT_BE_USED_DUE_TO_UNSUITABLE_TERMS);
@@ -648,8 +648,8 @@ public class Skill {
             return false;
         }
 
-        final Player player = caster.asPlayer();
-        final Player targetPlayer = target.asPlayer();
+        final Player player = caster.controller();
+        final Player targetPlayer = target.controller();
         if (player != null) {
             if (targetPlayer != null) {
                 if ((targetPlayer == caster) || (targetPlayer == player)) {

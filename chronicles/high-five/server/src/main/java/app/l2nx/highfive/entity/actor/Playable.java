@@ -138,7 +138,7 @@ public abstract class Playable extends Creature {
             deleteBuffs = false;
         }
 
-        final Player player = asPlayer();
+        final Player player = controller();
         if (isPlayer() && player.hasCharmOfCourage()) {
             if (player.isInSiege()) {
                 player.reviveRequest(player, false, 0);
@@ -170,7 +170,7 @@ public abstract class Playable extends Creature {
         }
 
         if (killer != null) {
-            final Player killerPlayer = killer.asPlayer();
+            final Player killerPlayer = killer.controller();
             if (killerPlayer != null) {
                 killerPlayer.onKillUpdatePvPKarma(this);
             }
@@ -195,7 +195,7 @@ public abstract class Playable extends Creature {
             return false;
         }
 
-        final Player player = asPlayer();
+        final Player player = controller();
         if (player == null) {
             return false;
         }
@@ -204,7 +204,7 @@ public abstract class Playable extends Creature {
             return false;
         }
 
-        final Player targetPlayer = target.asPlayer();
+        final Player targetPlayer = target.controller();
         if (targetPlayer == null) {
             return false;
         }

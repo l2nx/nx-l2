@@ -58,7 +58,7 @@ final class WornStats {
             addItem(modifiers, owner, rightHand);
         }
 
-        final Player player = owner.asPlayer();
+        final Player player = owner.controller();
         if (owner.isPlayer()) {
             replaceBareDefence(modifiers, player, inventory);
             addArmorSet(modifiers, player);

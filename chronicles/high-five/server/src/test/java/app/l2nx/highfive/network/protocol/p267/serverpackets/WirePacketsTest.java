@@ -90,7 +90,7 @@ class WirePacketsTest {
         void writeImpl_shouldWriteTheGroundLocation_whenThePlayerHasOne() {
             final Player player = mock(Player.class);
             when(player.isPlayer()).thenReturn(true);
-            when(player.asPlayer()).thenReturn(player);
+            when(player.controller()).thenReturn(player);
             when(player.getObjectId()).thenReturn(ID);
             when(player.getCurrentSkillWorldPosition()).thenReturn(new Location(10, -11, 12));
 
@@ -133,7 +133,7 @@ class WirePacketsTest {
             when(inventory.haveItemForSelfResurrection()).thenReturn(true);
             final Player player = mock(Player.class);
             when(player.isPlayer()).thenReturn(true);
-            when(player.asPlayer()).thenReturn(player);
+            when(player.controller()).thenReturn(player);
             when(player.getObjectId()).thenReturn(ID);
             when(player.getAccessLevel()).thenReturn(mock(AccessLevel.class));
             when(player.getClan()).thenReturn(clan);

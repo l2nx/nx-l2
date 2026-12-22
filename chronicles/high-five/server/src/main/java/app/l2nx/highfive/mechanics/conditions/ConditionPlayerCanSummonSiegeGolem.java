@@ -47,7 +47,7 @@ public class ConditionPlayerCanSummonSiegeGolem extends Condition {
             return !value;
         }
 
-        final Player player = effector.asPlayer();
+        final Player player = effector.controller();
         boolean canSummonSiegeGolem = true;
         if (player.isAlikeDead() || player.isCursedWeaponEquipped() || (player.getClan() == null)) {
             canSummonSiegeGolem = false;

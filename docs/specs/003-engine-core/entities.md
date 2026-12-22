@@ -13,13 +13,13 @@ Decision of 2026-12-21 for [#348](https://github.com/l2nx/nx-l2/issues/348), rep
 `WorldObject` → `Creature` → `Playable` / `Npc` → `Attackable` → `Monster` and 82 classes in total answer five different
 questions with one mechanism, the class:
 
-| Question                      | How the tree answers                                                                    | Measured on `26b58e7c1`                                                                                                                |
-| ----------------------------- | --------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| What is it?                   | subclass, `isX()`, `asX()`, `instanceof`                                                | 3,160 checks and casts in 655 files; `Creature` asks **its own** type 182 times                                                        |
-| What can it do?               | a subclass switches inherited behaviour off with an empty override                      | of 601 overrides 30 are empty and 77 return a constant; `Door` 11 of 27, `StaticObject` 12 of 18                                       |
-| Who does it belong to?        | `asPlayer()` returns the owner for a summon, trap, decoy, effect point and even an item | 691 calls; a decoy is a `Creature` but not a `Playable`, a trap is an `Npc`, so each rule about "a player's side" has to remember them |
-| May A attack B?               | `isAutoAttackable`, `isAggressive`, `canBeAttacked` overridden per type                 | 25, 4 and 8 classes, plus `instanceof` in `AttackableAI`                                                                               |
-| What does it offer in a talk? | an NPC class per profession, found by `Class.forName` from the `type` in the datapack   | 40 of the 64 types under `Npc` have no field of their own                                                                              |
+| Question                      | How the tree answers                                                                     | Measured on `26b58e7c1`                                                                                                                |
+| ----------------------------- | ---------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| What is it?                   | subclass, `isX()`, `asX()`, `instanceof`                                                 | 3,160 checks and casts in 655 files; `Creature` asks **its own** type 182 times                                                        |
+| What can it do?               | a subclass switches inherited behaviour off with an empty override                       | of 601 overrides 30 are empty and 77 return a constant; `Door` 11 of 27, `StaticObject` 12 of 18                                       |
+| Who does it belong to?        | `asPlayer()` returned the owner for a summon, trap, decoy, effect point and even an item | 691 calls; a decoy is a `Creature` but not a `Playable`, a trap is an `Npc`, so each rule about "a player's side" has to remember them |
+| May A attack B?               | `isAutoAttackable`, `isAggressive`, `canBeAttacked` overridden per type                  | 25, 4 and 8 classes, plus `instanceof` in `AttackableAI`                                                                               |
+| What does it offer in a talk? | an NPC class per profession, found by `Class.forName` from the `type` in the datapack    | 40 of the 64 types under `Npc` have no field of their own                                                                              |
 
 Two more costs follow from it. **Order is hidden in `super` calls:** a death runs through up to five `doDie` overrides, and
 `Creature.doDie` still has to ask `isMonster()`, `isAttackable()` and `instanceof GrandBoss`. **An item in a bag is a world object:** every
@@ -52,7 +52,7 @@ flowchart LR
   moving now" is allowed. Only the system that owns a component changes it.
 - **Master.** `master` is the handle (§2) of the entity a summon, trap, decoy or effect point belongs to. `controller()` answers "which
   player stands behind this": the player itself, the master, or `null`. "Is it a player" is `instanceof Player`. The two
-  meanings of today's `asPlayer()` are separated.
+  meanings of the old `asPlayer()` are separated; only scripts still call it. An item has an owner, not a controller.
 - **What it is, who drives it and how it looks are three things.** None follows from another:
   - A `Player` is a character with its saved state. Its session is optional: an offline store or a character playing by itself is
     the same `Player` without a session, driven by its `ai`. A command from the client and a decision of the AI call the same
@@ -293,7 +293,7 @@ buffed: such code does not compile. "Only siege weapons hurt a wall" is one rule
 with 11 methods switched off. In C a door is an entity with vitals and no movement: as short as B, checked at run time.
 
 **A pet fights for its master.** B: `Summon` is a creature, so combat needs no special case. Experience, karma, the PvP flag and
-the drop owner ask `attacker.controller()`. Today each place calls `asPlayer()` and has to know that it may be the owner. C is the
+the drop owner ask `attacker.controller()`. With `asPlayer()` each place had to know that it may be the owner. C is the
 same, with the master in a component.
 
 **A player without a client.** B: the same `Player` with no session, its `ai` calls the same systems; view events for it go nowhere. The reverse, an NPC that looks

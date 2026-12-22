@@ -572,7 +572,7 @@ public class NpcTemplate extends CreatureTemplate {
         int dropOccurrenceCounter =
                 victim.isRaid() ? RatesConfig.DROP_MAX_OCCURRENCES_RAIDBOSS : RatesConfig.DROP_MAX_OCCURRENCES_NORMAL;
         if (dropOccurrenceCounter > 0) {
-            final Player player = killer.asPlayer();
+            final Player player = killer.controller();
             List<ItemHolder> randomDrops = null;
             ItemHolder cachedItem = null;
             double totalChance; // total group chance is 100
@@ -871,7 +871,7 @@ public class NpcTemplate extends CreatureTemplate {
             }
 
             // premium amount
-            final Player player = killer.asPlayer();
+            final Player player = killer.controller();
             if (player != null) {
                 if (PremiumSystemConfig.PREMIUM_SYSTEM_ENABLED && player.hasPremiumStatus()) {
                     if (PremiumSystemConfig.PREMIUM_RATE_DROP_AMOUNT_BY_ID.get(itemId) != null) {
@@ -937,7 +937,7 @@ public class NpcTemplate extends CreatureTemplate {
                 }
 
                 // premium chance
-                final Player player = killer.asPlayer();
+                final Player player = killer.controller();
                 if (player != null) {
                     if (PremiumSystemConfig.PREMIUM_SYSTEM_ENABLED && player.hasPremiumStatus()) {
                         if (PremiumSystemConfig.PREMIUM_RATE_DROP_CHANCE_BY_ID.get(itemId) != null) {
@@ -1008,7 +1008,7 @@ public class NpcTemplate extends CreatureTemplate {
                 double rateChance = RatesConfig.RATE_SPOIL_DROP_CHANCE_MULTIPLIER;
 
                 // premium chance
-                final Player player = killer.asPlayer();
+                final Player player = killer.controller();
                 if (player != null) {
                     if (PremiumSystemConfig.PREMIUM_SYSTEM_ENABLED && player.hasPremiumStatus()) {
                         rateChance *= PremiumSystemConfig.PREMIUM_RATE_SPOIL_CHANCE;

@@ -117,7 +117,7 @@ public class PlayerStatus extends PlayableStatus {
         int tDmg = 0;
         int mpDam = 0;
         if ((attacker != null) && (attacker != player)) {
-            final Player attackerPlayer = attacker.asPlayer();
+            final Player attackerPlayer = attacker.controller();
             if (attackerPlayer != null) {
                 if (attackerPlayer.isGM() && !attackerPlayer.getAccessLevel().canGiveDamage()) {
                     return;

@@ -89,7 +89,7 @@ public class SwampZone extends ZoneType {
                 return;
             }
 
-            final Player player = creature.asPlayer();
+            final Player player = creature.controller();
             if ((player != null) && player.isInSiege() && (player.getSiegeState() == 2)) {
                 return;
             }
@@ -101,7 +101,7 @@ public class SwampZone extends ZoneType {
                 creature.sendPacket(new OnEventTrigger(eventId, true));
             }
 
-            creature.asPlayer().broadcastUserInfo();
+            creature.controller().broadcastUserInfo();
         }
     }
 
@@ -115,7 +115,7 @@ public class SwampZone extends ZoneType {
                 }
 
                 if (!creature.isTeleporting()) {
-                    creature.asPlayer().broadcastUserInfo();
+                    creature.controller().broadcastUserInfo();
                 }
             }
         }

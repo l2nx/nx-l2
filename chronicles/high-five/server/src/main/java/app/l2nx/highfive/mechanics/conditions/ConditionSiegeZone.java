@@ -96,7 +96,7 @@ public class ConditionSiegeZone extends Condition {
             return false;
         }
 
-        final Player player = creature.asPlayer();
+        final Player player = creature.controller();
         if ((castle == null) || (castle.getResidenceId() <= 0)) {
             if ((value & COND_NOT_ZONE) != 0) {
                 return true;
@@ -132,7 +132,7 @@ public class ConditionSiegeZone extends Condition {
             return false;
         }
 
-        final Player player = creature.asPlayer();
+        final Player player = creature.controller();
         if ((fort == null) || (fort.getResidenceId() <= 0)) {
             if ((value & COND_NOT_ZONE) != 0) {
                 return true;

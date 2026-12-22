@@ -44,6 +44,6 @@ public class ConditionTargetClassIdRestriction extends Condition {
     @Override
     public boolean testImpl(Creature effector, Creature effected, Skill skill, ItemTemplate item) {
         return effected.isPlayer()
-                && classIds.contains(effected.asPlayer().getPlayerClass().getId());
+                && classIds.contains(effected.controller().getPlayerClass().getId());
     }
 }

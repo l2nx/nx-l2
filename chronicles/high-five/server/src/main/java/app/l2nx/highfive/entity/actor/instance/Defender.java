@@ -162,7 +162,7 @@ public class Defender extends Attackable {
 
         if (!(attacker instanceof Defender)) {
             if ((damage == 0) && (aggro <= 1) && attacker.isPlayable()) {
-                final Player player = attacker.asPlayer();
+                final Player player = attacker.controller();
 
                 if (((fort != null) && fort.getZone().isActive())
                         || ((castle != null) && castle.getZone().isActive())

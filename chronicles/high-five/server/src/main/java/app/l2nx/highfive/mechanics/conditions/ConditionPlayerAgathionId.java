@@ -42,6 +42,6 @@ public class ConditionPlayerAgathionId extends Condition {
 
     @Override
     public boolean testImpl(Creature effector, Creature effected, Skill skill, ItemTemplate item) {
-        return effector.isPlayer() && (effector.asPlayer().getAgathionId() == agathionId);
+        return effector.isPlayer() && (effector.controller().getAgathionId() == agathionId);
     }
 }

@@ -39,7 +39,7 @@ public class ConditionPlayerCanEscape extends Condition {
     @Override
     public boolean testImpl(Creature effector, Creature effected, Skill skill, ItemTemplate item) {
         boolean canTeleport = true;
-        final Player player = effector.asPlayer();
+        final Player player = effector.controller();
         if (player == null) {
             canTeleport = false;
         } else if (player.isOnEvent()) {

@@ -747,8 +747,8 @@ public abstract class Summon extends Playable {
 
             if (owner.isInOlympiadMode()
                     && target.isPlayer()
-                    && target.asPlayer().isInOlympiadMode()
-                    && (target.asPlayer().getOlympiadGameId() == owner.getOlympiadGameId())) {
+                    && target.controller().isInOlympiadMode()
+                    && (target.controller().getOlympiadGameId() == owner.getOlympiadGameId())) {
                 OlympiadGameManager.getInstance().notifyCompetitorDamage(getOwner(), damage);
             }
 
@@ -801,7 +801,7 @@ public abstract class Summon extends Playable {
     }
 
     @Override
-    public Player asPlayer() {
+    public Player controller() {
         WorldPartition.assertOwner();
         return owner;
     }

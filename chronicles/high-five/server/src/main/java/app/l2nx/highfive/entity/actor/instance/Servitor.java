@@ -342,7 +342,7 @@ public class Servitor extends Summon implements Runnable {
     @Override
     public double getMAtk(Creature target, Skill skill) {
         WorldPartition.assertOwner();
-        final Player player = asPlayer();
+        final Player player = controller();
         if (player == null) {
             return super.getMAtk(target, skill);
         }
@@ -354,7 +354,7 @@ public class Servitor extends Summon implements Runnable {
     @Override
     public double getMDef(Creature target, Skill skill) {
         WorldPartition.assertOwner();
-        final Player player = asPlayer();
+        final Player player = controller();
         if (player == null) {
             return super.getMDef(target, skill);
         }
@@ -366,7 +366,7 @@ public class Servitor extends Summon implements Runnable {
     @Override
     public double getPAtk(Creature target) {
         WorldPartition.assertOwner();
-        final Player player = asPlayer();
+        final Player player = controller();
         if (player == null) {
             return super.getPAtk(target);
         }
@@ -378,7 +378,7 @@ public class Servitor extends Summon implements Runnable {
     @Override
     public double getPDef(Creature target) {
         WorldPartition.assertOwner();
-        final Player player = asPlayer();
+        final Player player = controller();
         if (player == null) {
             return super.getPDef(target);
         }
@@ -390,7 +390,7 @@ public class Servitor extends Summon implements Runnable {
     @Override
     public int getMAtkSpd() {
         WorldPartition.assertOwner();
-        final Player player = asPlayer();
+        final Player player = controller();
         if (player == null) {
             return super.getMAtkSpd();
         }
@@ -402,7 +402,7 @@ public class Servitor extends Summon implements Runnable {
     @Override
     public int getMaxHp() {
         WorldPartition.assertOwner();
-        final Player player = asPlayer();
+        final Player player = controller();
         if (player == null) {
             return super.getMaxHp();
         }
@@ -413,7 +413,7 @@ public class Servitor extends Summon implements Runnable {
     @Override
     public int getMaxMp() {
         WorldPartition.assertOwner();
-        final Player player = asPlayer();
+        final Player player = controller();
         if (player == null) {
             return super.getMaxMp();
         }
@@ -424,7 +424,7 @@ public class Servitor extends Summon implements Runnable {
     @Override
     public int getCriticalHit(Creature target, Skill skill) {
         WorldPartition.assertOwner();
-        final Player player = asPlayer();
+        final Player player = controller();
         if (player == null) {
             return super.getCriticalHit(target, skill);
         }
@@ -436,7 +436,7 @@ public class Servitor extends Summon implements Runnable {
     @Override
     public double getPAtkSpd() {
         WorldPartition.assertOwner();
-        final Player player = asPlayer();
+        final Player player = controller();
         if (player == null) {
             return super.getPAtkSpd();
         }

@@ -241,7 +241,7 @@ public class AutoUseTaskManager {
 
                                 final Playable caster = pet != null ? pet : player;
                                 if ((target != null) && (target.isPlayable())) {
-                                    final Player targetPlayer = target.asPlayer();
+                                    final Player targetPlayer = target.controller();
                                     if (((targetPlayer.getPvpFlag() == 0) && (targetPlayer.getKarma() <= 0))
                                             || (targetPlayer.getParty() == caster.getParty())) {
                                         caster.doCast(skill);
@@ -389,7 +389,7 @@ public class AutoUseTaskManager {
                 return false;
             }
 
-            if (playable.isPlayer() && (playable.asPlayer().getCharges() < skill.getChargeConsumeCount())) {
+            if (playable.isPlayer() && (playable.controller().getCharges() < skill.getChargeConsumeCount())) {
                 return false;
             }
 

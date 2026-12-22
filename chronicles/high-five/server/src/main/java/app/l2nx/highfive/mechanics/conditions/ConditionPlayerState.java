@@ -50,7 +50,7 @@ public class ConditionPlayerState extends Condition {
 
     @Override
     public boolean testImpl(Creature effector, Creature effected, Skill skill, ItemTemplate item) {
-        final Player player = effector.asPlayer();
+        final Player player = effector.controller();
         switch (check) {
             case RESTING: {
                 if (player != null) {

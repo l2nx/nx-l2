@@ -38,7 +38,7 @@ public class ConditionPlayerInsideZoneId extends Condition {
 
     @Override
     public boolean testImpl(Creature effector, Creature effected, Skill skill, ItemTemplate item) {
-        if (effector.asPlayer() == null) {
+        if (effector.controller() == null) {
             return false;
         }
 

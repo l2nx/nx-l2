@@ -45,7 +45,7 @@ public class NpcStatus extends CreatureStatus {
         }
 
         if (attacker != null) {
-            final Player attackerPlayer = attacker.asPlayer();
+            final Player attackerPlayer = attacker.controller();
             if ((attackerPlayer != null) && attackerPlayer.isInDuel()) {
                 attackerPlayer.setDuelState(Duel.DUELSTATE_INTERRUPTED);
             }

@@ -41,7 +41,7 @@ public class PeaceZone extends ZoneType {
     @Override
     protected void onEnter(Creature creature) {
         if (creature.isPlayer()) {
-            final Player player = creature.asPlayer();
+            final Player player = creature.controller();
             if (player.isCombatFlagEquipped()
                     && TerritoryWarManager.getInstance().isTWInProgress()) {
                 TerritoryWarManager.getInstance().dropCombatFlag(player, false, true);

@@ -117,7 +117,7 @@ class BotReportsAggregateWriteTest extends RepositoryTest {
         final int handle = registry.handleOf(characterId);
         when(player.getObjectId()).thenReturn(handle);
         when(player.asCreature()).thenReturn(player);
-        when(player.asPlayer()).thenReturn(player);
+        when(player.controller()).thenReturn(player);
         when(player.isPlayer()).thenReturn(true);
         when(player.getExp()).thenReturn(100L);
         when(player.getStat()).thenReturn(mock(PlayerStat.class));

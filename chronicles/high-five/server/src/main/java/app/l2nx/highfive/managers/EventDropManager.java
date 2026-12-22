@@ -67,7 +67,7 @@ public class EventDropManager {
             return;
         }
 
-        final Player player = attacker.asPlayer();
+        final Player player = attacker.controller();
         if ((player.getLevel() - attackable.getLevel()) > RatesConfig.EVENT_ITEM_MAX_LEVEL_DIFFERENCE) {
             return;
         }

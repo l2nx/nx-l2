@@ -575,7 +575,7 @@ public abstract class ItemTemplate extends ListenersContainer {
         // Don't allow hero equipment and restricted items during Olympiad.
         if ((isOlyRestrictedItem() || heroItem)
                 && creature.isPlayer()
-                && creature.asPlayer().isInOlympiadMode()) {
+                && creature.controller().isInOlympiadMode()) {
             if (isEquipable()) {
                 creature.sendPacket(SystemMessageId.YOU_CANNOT_EQUIP_THAT_ITEM_IN_A_GRAND_OLYMPIAD_MATCH);
             } else {

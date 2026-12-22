@@ -453,7 +453,7 @@ public class Attackable extends Npc {
     }
 
     protected void notifyKill(Creature killer) {
-        final Player player = killer.asPlayer();
+        final Player player = killer.controller();
         if ((player != null) && EventDispatcher.getInstance().hasListener(EventType.ON_ATTACKABLE_KILL, this)) {
             EventDispatcher.getInstance()
                     .notifyEventAsyncDelayed(
@@ -518,7 +518,7 @@ public class Attackable extends Npc {
         long totalDamage = 0;
 
         for (Map.Entry<Creature, Long> dealt : death.damage().entrySet()) {
-            final Player attacker = dealt.getKey().asPlayer();
+            final Player attacker = dealt.getKey().controller();
             if (attacker == null) {
                 continue;
             }
@@ -637,7 +637,7 @@ public class Attackable extends Npc {
 
                 final Creature overhitAttacker = death.overhitAttacker();
                 if (overhitAttacker != null) {
-                    final Player player = overhitAttacker.asPlayer();
+                    final Player player = overhitAttacker.controller();
                     if ((player != null) && (attacker == player)) {
                         attacker.sendPacket(SystemMessageId.OVER_HIT);
                         exp += exp * death.overhitExpShare();
@@ -724,7 +724,7 @@ public class Attackable extends Npc {
 
             final Creature overhitAttacker = death.overhitAttacker();
             if (overhitAttacker != null) {
-                final Player player = overhitAttacker.asPlayer();
+                final Player player = overhitAttacker.controller();
                 if ((player != null) && (attacker == player)) {
                     attacker.sendPacket(SystemMessageId.OVER_HIT);
                     exp += exp * death.overhitExpShare();
@@ -804,7 +804,7 @@ public class Attackable extends Npc {
                 final long hateValue = (long) ((((long) damage * 100) / (getLevel() + 7)) * getHateRatio(attacker));
                 addDamageHate(attacker, damage, (int) hateValue);
 
-                final Player player = attacker.asPlayer();
+                final Player player = attacker.controller();
                 if ((player != null)
                         && EventDispatcher.getInstance().hasListener(EventType.ON_ATTACKABLE_ATTACK, this)) {
                     EventDispatcher.getInstance()
@@ -836,7 +836,7 @@ public class Attackable extends Npc {
             return 1;
         }
 
-        final Player player = attacker.asPlayer();
+        final Player player = attacker.controller();
         int ratio = 0;
         final CategoryType group = params.getEnum("SetHateGroup", CategoryType.class, null);
         if ((group != null) && player.isInCategory(group)) {
@@ -869,7 +869,7 @@ public class Attackable extends Npc {
 
         // Trap damage cannot be told apart, so a triggered trap's hate is skipped.
         long aggro = aggroValue;
-        final Player targetPlayer = attacker.asPlayer();
+        final Player targetPlayer = attacker.controller();
         if ((targetPlayer == null)
                 || (targetPlayer.getTrap() == null)
                 || !targetPlayer.getTrap().isTriggered()) {
@@ -1108,7 +1108,7 @@ public class Attackable extends Npc {
         }
 
         if (ai.getAttacker().isPlayer()) {
-            final Player act = ai.getAttacker().asPlayer();
+            final Player act = ai.getAttacker().controller();
             if (act.isInvisible() || act.isInvul() || act.isSpawnProtected()) {
                 aggroList.remove(target);
                 return 0;
@@ -1139,7 +1139,7 @@ public class Attackable extends Npc {
             return;
         }
 
-        final Player player = mainDamageDealer.asPlayer();
+        final Player player = mainDamageDealer.controller();
 
         if (player == null) {
             // Only a fake player may drop without a player owner.

@@ -43,7 +43,7 @@ class PlayerAITest {
         stance.when(AttackStanceTaskManager::getInstance).thenReturn(mock(AttackStanceTaskManager.class));
         clock = mockStatic(ClockBridge.class);
         when(player.isPlayer()).thenReturn(true);
-        when(player.asPlayer()).thenReturn(player);
+        when(player.controller()).thenReturn(player);
         when(player.isSpawned()).thenReturn(true);
         when(player.hasAI()).thenReturn(true);
         ai = new PlayerAI(player);

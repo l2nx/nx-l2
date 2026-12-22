@@ -84,7 +84,7 @@ class ItemManaTaskManagerTest {
 
     private static Item itemOf(Player owner) {
         final Item item = mock(Item.class);
-        when(item.asPlayer()).thenReturn(owner);
+        when(item.getOwner()).thenReturn(owner);
         return item;
     }
 

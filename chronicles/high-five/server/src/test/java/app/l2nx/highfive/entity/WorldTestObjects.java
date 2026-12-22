@@ -18,7 +18,7 @@ public final class WorldTestObjects {
         when(player.isPlayer()).thenReturn(true);
         when(player.isPlayable()).thenReturn(true);
         when(player.isOnline()).thenReturn(true);
-        when(player.asPlayer()).thenReturn(player);
+        when(player.controller()).thenReturn(player);
         final ClientView view = new ClientView(player);
         when(player.clientView()).thenReturn(view);
         return player;

@@ -165,7 +165,7 @@ public class PlayableStat extends CreatureStat {
 
         final Playable playable = getActiveChar();
         if (!levelIncreased && playable.isPlayer() && !playable.isGM() && PlayerConfig.DECREASE_SKILL_LEVEL) {
-            playable.asPlayer().checkPlayerSkills();
+            playable.controller().checkPlayerSkills();
         }
 
         if (!levelIncreased) {

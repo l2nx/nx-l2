@@ -128,7 +128,7 @@ class WorldLifecycleTest {
             final Player player = mock(Player.class);
             when(player.getObjectId()).thenReturn(PLAYER_ID);
             when(player.isPlayer()).thenReturn(true);
-            when(player.asPlayer()).thenReturn(player);
+            when(player.controller()).thenReturn(player);
             doAnswer(invocation -> {
                         expected.set(World.getPlayers().size() + 1);
                         World.addObject(player);
@@ -429,7 +429,7 @@ class WorldLifecycleTest {
             final Player player = mock(Player.class);
             when(player.getObjectId()).thenReturn(PLAYER_ID);
             when(player.isPlayer()).thenReturn(true);
-            when(player.asPlayer()).thenReturn(player);
+            when(player.controller()).thenReturn(player);
             final RowWriter writer = new RowWriter(0);
             final List<String> steps = new ArrayList<>();
             doAnswer(invocation -> steps.add("left after " + writer.written.size() + " rows"))

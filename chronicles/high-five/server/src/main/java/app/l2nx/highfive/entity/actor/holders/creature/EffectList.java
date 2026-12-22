@@ -848,7 +848,7 @@ public class EffectList {
                 ps = new PartySpelled(owner);
             }
 
-            final Player player = owner.asPlayer();
+            final Player player = owner.controller();
             if (player.isInOlympiadMode() && player.isOlympiadStart()) {
                 os = new ExOlympiadSpelledInfo(player);
             }
@@ -900,7 +900,7 @@ public class EffectList {
 
         if (os != null) {
             final OlympiadGameTask game = OlympiadGameManager.getInstance()
-                    .getOlympiadTask(owner.asPlayer().getOlympiadGameId());
+                    .getOlympiadTask(owner.controller().getOlympiadGameId());
             if ((game != null) && game.isBattleStarted()) {
                 game.getZone().broadcastPacketToObservers(os);
             }
@@ -990,7 +990,7 @@ public class EffectList {
         final boolean chatWasBlocked = isAffected(EffectFlag.CHAT_BLOCKED);
         effectFlags = flagsOf(buffs) | flagsOf(triggered) | flagsOf(debuffs) | flagsOf(dances) | flagsOf(toggles);
         if ((chatWasBlocked != isAffected(EffectFlag.CHAT_BLOCKED)) && owner.isPlayer()) {
-            owner.asPlayer().refreshStatusIcons();
+            owner.controller().refreshStatusIcons();
         }
     }
 

@@ -199,7 +199,7 @@ public class BuffInfo {
         }
 
         if (effected.isPlayer()
-                && (effected.asPlayer().hasEnteredWorld() || PlayerConfig.SHOW_EFFECT_MESSAGES_ON_LOGIN)
+                && (effected.controller().hasEnteredWorld() || PlayerConfig.SHOW_EFFECT_MESSAGES_ON_LOGIN)
                 && !skill.isPassive()) {
             final SystemMessage sm = new SystemMessage(SystemMessageId.S1_S_EFFECT_CAN_BE_FELT);
             sm.addSkillName(skill);

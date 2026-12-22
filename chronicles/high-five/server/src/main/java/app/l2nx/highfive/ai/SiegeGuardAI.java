@@ -381,7 +381,7 @@ public class SiegeGuardAI extends CreatureAI implements Runnable {
                         && (actor.asNpc()
                                 .getCastle()
                                 .getSiege()
-                                .checkIsDefender(creature.asPlayer().getClan())) //
+                                .checkIsDefender(creature.controller().getClan())) //
                         && !actor.isAttackDisabled()
                         && (creature.getCurrentHp() < (creature.getMaxHp() * 0.6))
                         && (actor.getCurrentHp() > (actor.getMaxHp() / 2))
@@ -495,7 +495,7 @@ public class SiegeGuardAI extends CreatureAI implements Runnable {
                 && (sGuard.getConquerableHall() == null)
                 && sGuard.getCastle()
                         .getSiege()
-                        .checkIsDefender(attackTarget.asPlayer().getClan())) {
+                        .checkIsDefender(attackTarget.controller().getClan())) {
             // Cancel the target
             sGuard.stopHating(attackTarget);
             actor.setTarget(null);

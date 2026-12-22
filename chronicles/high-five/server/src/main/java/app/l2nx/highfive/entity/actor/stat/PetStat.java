@@ -201,12 +201,12 @@ public class PetStat extends SummonStat {
         if (target != null) {
             if (target.isPlayable()) {
                 return ClassBalanceConfig.PVP_PHYSICAL_ATTACK_DEFENCE_MULTIPLIERS[
-                                pet.asPlayer().getPlayerClass().getId()]
+                                pet.controller().getPlayerClass().getId()]
                         * calc(Stat.POWER_DEFENCE, pet.getPetLevelData().getPetPDef(), target, null);
             }
 
             return ClassBalanceConfig.PVE_PHYSICAL_ATTACK_DEFENCE_MULTIPLIERS[
-                            pet.asPlayer().getPlayerClass().getId()]
+                            pet.controller().getPlayerClass().getId()]
                     * calc(Stat.POWER_DEFENCE, pet.getPetLevelData().getPetPDef(), target, null);
         }
 

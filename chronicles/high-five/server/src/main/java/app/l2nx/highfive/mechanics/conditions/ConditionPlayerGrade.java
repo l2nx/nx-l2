@@ -51,6 +51,6 @@ public class ConditionPlayerGrade extends Condition {
 
     @Override
     public boolean testImpl(Creature effector, Creature effected, Skill skill, ItemTemplate item) {
-        return effector.isPlayer() && (value == (byte) effector.asPlayer().getExpertiseLevel());
+        return effector.isPlayer() && (value == (byte) effector.controller().getExpertiseLevel());
     }
 }

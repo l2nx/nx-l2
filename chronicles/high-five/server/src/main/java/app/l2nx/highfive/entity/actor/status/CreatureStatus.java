@@ -141,7 +141,7 @@ public class CreatureStatus {
         }
 
         if (attacker != null) {
-            final Player attackerPlayer = attacker.asPlayer();
+            final Player attackerPlayer = attacker.controller();
             if ((attackerPlayer != null)
                     && attackerPlayer.isGM()
                     && !attackerPlayer.getAccessLevel().canGiveDamage()) {

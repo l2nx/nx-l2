@@ -529,7 +529,7 @@ public class QuestState {
             return;
         }
 
-        creature.asPlayer().addNotifyQuestOfDeath(this);
+        creature.controller().addNotifyQuestOfDeath(this);
     }
 
     /**

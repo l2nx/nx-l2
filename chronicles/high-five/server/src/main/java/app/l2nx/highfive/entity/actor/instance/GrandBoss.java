@@ -72,7 +72,7 @@ public class GrandBoss extends Monster {
 
         if ((killer != null) && killer.isPlayable()) {
             final SystemMessage msg = new SystemMessage(SystemMessageId.CONGRATULATIONS_YOUR_RAID_WAS_SUCCESSFUL);
-            final Player player = killer.asPlayer();
+            final Player player = killer.controller();
             final Party party = player.getParty();
             if (party != null) {
                 party.broadcastPacket(msg);

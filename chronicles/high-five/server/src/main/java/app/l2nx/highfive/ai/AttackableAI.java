@@ -202,7 +202,7 @@ public class AttackableAI extends CreatureAI {
         }
 
         if ((npc instanceof FestivalMonster) && target.isPlayer()) {
-            final Player targetPlayer = target.asPlayer();
+            final Player targetPlayer = target.controller();
             if (!(targetPlayer.isFestivalParticipant())) {
                 return;
             }
@@ -225,7 +225,7 @@ public class AttackableAI extends CreatureAI {
                         .notifyEvent(
                                 OnAttackableHate.builder()
                                         .npc(getActiveChar())
-                                        .player(target.asPlayer())
+                                        .player(target.controller())
                                         .summon(target.isSummon())
                                         .build(),
                                 getActiveChar(),
@@ -283,7 +283,7 @@ public class AttackableAI extends CreatureAI {
         }
 
         // Gets the player if there is any.
-        final Player player = target.asPlayer();
+        final Player player = target.controller();
         if (player != null) {
             // Don't take the aggro if the GM has the access level below or equal to GM_DONT_TAKE_AGGRO.
             if (!player.getAccessLevel().canTakeAggro()) {
@@ -582,7 +582,7 @@ public class AttackableAI extends CreatureAI {
                         || getTarget().isInvisible()
                         || (getTarget().isPlayer()
                                 && !NpcConfig.ATTACKABLES_CAMP_PLAYER_CORPSES
-                                && getTarget().asPlayer().isAlikeDead()))) {
+                                && getTarget().controller().isAlikeDead()))) {
             npc.setWalking();
             npc.returnHome();
             return;
@@ -591,7 +591,7 @@ public class AttackableAI extends CreatureAI {
         // Do not leave dead player.
         if ((getTarget() != null)
                 && getTarget().isPlayer()
-                && getTarget().asPlayer().isAlikeDead()) {
+                && getTarget().controller().isAlikeDead()) {
             return;
         }
 
@@ -2365,7 +2365,7 @@ public class AttackableAI extends CreatureAI {
                                                 OnAttackableFactionCall.builder()
                                                         .npc(nearby)
                                                         .caller(me)
-                                                        .attacker(finalTarget.asPlayer())
+                                                        .attacker(finalTarget.controller())
                                                         .summon(finalTarget.isSummon())
                                                         .build(),
                                                 nearby);
