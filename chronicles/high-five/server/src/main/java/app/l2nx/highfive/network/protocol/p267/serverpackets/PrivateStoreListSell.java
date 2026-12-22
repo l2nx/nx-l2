@@ -26,6 +26,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.managers.SellBuffsManager;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.holders.TradeItem;
+import app.l2nx.highfive.trade.BuffSales;
 import app.l2nx.network.codec.PacketWriter;
 
 public class PrivateStoreListSell extends AbstractItemPacket {
@@ -39,7 +40,7 @@ public class PrivateStoreListSell extends AbstractItemPacket {
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
-        if (seller.isSellingBuffs()) {
+        if (BuffSales.isOpen(seller)) {
             SellBuffsManager.getInstance().sendBuffMenu(player, seller, 0);
         } else {
             ServerPackets.PRIVATE_STORE_SELL_LIST.writeId(this, buffer);

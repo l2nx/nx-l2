@@ -19,7 +19,6 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.config.custom.SellBuffsConfig;
-import app.l2nx.highfive.data.holders.SellBuffHolder;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Creature;
@@ -32,6 +31,8 @@ import app.l2nx.highfive.managers.SellBuffsManager;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.trade.BuffSales;
+import app.l2nx.highfive.trade.BuffSales.BuffOffer;
 import app.l2nx.highfive.util.LocationUtil;
 import java.util.ArrayList;
 import java.util.List;
@@ -63,7 +64,6 @@ class SellBuffBypassHandlerTest {
     private final PlayerInventory sellerInventory = mock(PlayerInventory.class);
     private final PlayerInventory buyerInventory = mock(PlayerInventory.class);
     private final Skill skill = mock(Skill.class);
-    private final SellBuffHolder offer = new SellBuffHolder(SKILL_ID, PRICE);
     private final List<MockedStatic<?>> statics = new ArrayList<>();
     private boolean enabled;
     private long minPrice;
@@ -120,11 +120,11 @@ class SellBuffBypassHandlerTest {
         @ParameterizedTest(name = "{0}")
         @CsvSource({"-1, Too small price", "99, Too small price", "1001, Too big price", "99999999999, Too big price"})
         void changePrice_shouldKeepThePrice_whenTheNewOneIsOutsideTheLimits(String price, String answer) {
-            when(seller.getSellingBuff(SKILL_ID)).thenReturn(offer);
+            WorldLoopExtension.runInPass(() -> BuffSales.offer(seller, SKILL_ID, PRICE));
 
             say(seller, "sellbuffchangeprice " + SKILL_ID + " " + price);
 
-            assertThat(offer.getPrice()).isEqualTo(PRICE);
+            assertThat(offers()).containsExactly(new BuffOffer(SKILL_ID, PRICE));
             verify(seller).sendMessage(startsWith(answer));
         }
 
@@ -133,7 +133,7 @@ class SellBuffBypassHandlerTest {
         void addSkill_shouldOfferNothing_whenThePriceIsOutsideTheLimits(String price, String answer) {
             say(seller, "sellbuffaddskill " + SKILL_ID + " " + price);
 
-            verify(seller, never()).addSellingBuff(any());
+            assertThat(offers()).isEmpty();
             verify(seller).sendMessage(startsWith(answer));
         }
     }
@@ -142,8 +142,10 @@ class SellBuffBypassHandlerTest {
     class Buy {
         @BeforeEach
         void openTheShop() {
-            when(seller.isSellingBuffs()).thenReturn(true);
-            when(seller.getSellingBuff(SKILL_ID)).thenReturn(offer);
+            WorldLoopExtension.runInPass(() -> {
+                BuffSales.offer(seller, SKILL_ID, PRICE);
+                BuffSales.open(seller);
+            });
         }
 
         @ParameterizedTest
@@ -185,6 +187,10 @@ class SellBuffBypassHandlerTest {
     private <T> MockedStatic<T> track(MockedStatic<T> mocked) {
         statics.add(mocked);
         return mocked;
+    }
+
+    private List<BuffOffer> offers() {
+        return WorldLoopExtension.callInPass(() -> BuffSales.offersOf(seller));
     }
 
     private void say(Player player, String command) {
