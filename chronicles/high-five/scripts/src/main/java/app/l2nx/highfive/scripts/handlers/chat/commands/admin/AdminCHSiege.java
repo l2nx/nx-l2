@@ -89,7 +89,6 @@ public class AdminCHSiege implements IAdminCommandHandler {
                 final Clan owner = ClanTable.getInstance().getClan(hall.getOwnerId());
                 if (owner != null) {
                     hall.free();
-                    owner.setHideoutId(0);
                     hall.addAttacker(owner);
                 }
 

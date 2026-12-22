@@ -710,8 +710,6 @@ public class RainbowSpringsChateau extends ClanHallSiegeEngine {
     public void endSiege() {
         WorldPartition.assertOwner();
         if (hall.getOwnerId() > 0) {
-            final Clan clan = ClanTable.getInstance().getClan(hall.getOwnerId());
-            clan.setHideoutId(0);
             hall.free();
         }
 

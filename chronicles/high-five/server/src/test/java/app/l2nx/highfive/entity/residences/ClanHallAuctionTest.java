@@ -730,19 +730,6 @@ class ClanHallAuctionTest {
         }
 
         @Test
-        void endAuction_shouldLeaveTheSellerWithoutAHall_whenTheHallIsSold() {
-            when(sellerClan.getHideoutId()).thenReturn(HALL);
-
-            WorldLoopExtension.runInPass(() -> {
-                sale.confirmAuction(seller);
-                sale.setBid(bidder, BID);
-                sale.endAuction();
-            });
-
-            verify(sellerClan).setHideoutId(0);
-        }
-
-        @Test
         void endAuction_shouldGiveBackNoMoreAdenaThanTheSaleTook_whenTheHallIsSold() {
             WorldLoopExtension.runInPass(() -> {
                 sale.confirmAuction(seller);

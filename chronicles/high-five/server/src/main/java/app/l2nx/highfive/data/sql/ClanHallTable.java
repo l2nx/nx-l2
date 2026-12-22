@@ -196,7 +196,6 @@ public class ClanHallTable {
     public void setFree(int chId) {
         WorldPartition.assertOwner();
         freeClanHalls.put(chId, clanHalls.get(chId));
-        ClanTable.getInstance().getClan(freeClanHalls.get(chId).getOwnerId()).setHideoutId(0);
         freeClanHalls.get(chId).free();
         clanHalls.remove(chId);
     }

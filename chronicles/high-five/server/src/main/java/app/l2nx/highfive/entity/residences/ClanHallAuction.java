@@ -636,10 +636,6 @@ public class ClanHallAuction {
                         seller,
                         ClanHallTable.getInstance().getAuctionableHallById(id).getLease(),
                         false);
-                // The hall table tells only the new owner; a clan that still counts as an owner may not bid.
-                if ((seller != null) && (seller.getHideoutId() == id)) {
-                    seller.setHideoutId(0);
-                }
             }
 
             deleteAuctionFromDB();

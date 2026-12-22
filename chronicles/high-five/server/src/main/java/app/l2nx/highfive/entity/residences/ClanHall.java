@@ -240,6 +240,12 @@ public abstract class ClanHall {
 
     public void free() {
         WorldPartition.assertOwner();
+        final Clan owner = ClanTable.getInstance().getClan(ownerId);
+        if ((owner != null) && (owner.getHideoutId() == id)) {
+            owner.setHideoutId(0);
+            owner.broadcastToOnlineMembers(new PledgeShowInfoUpdate(owner));
+        }
+
         ownerId = 0;
         free = true;
         functions.forEachType(this::removeFunction);

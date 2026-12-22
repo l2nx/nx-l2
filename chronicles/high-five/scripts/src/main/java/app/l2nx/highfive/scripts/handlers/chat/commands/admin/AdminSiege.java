@@ -149,7 +149,6 @@ public class AdminSiege implements IAdminCommandHandler {
                                     clanhall.free();
                                     clan = ClanTable.getInstance().getClan(oldOwner);
                                     if (clan != null) {
-                                        clan.setHideoutId(0);
                                         clan.broadcastClanStatus();
                                     }
                                 }
