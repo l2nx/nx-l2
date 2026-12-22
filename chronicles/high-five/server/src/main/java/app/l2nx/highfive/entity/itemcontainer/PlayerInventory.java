@@ -595,11 +595,12 @@ public class PlayerInventory extends Inventory {
         }
     }
 
-    /** The entry into the world: from here on the client is told of every change. */
+    /** The entry into the world: the client gets all items at once, and from here on every change. */
     public void showFirst() {
         WorldPartition.assertOwner();
         watched = true;
         show(false);
+        tellNow();
     }
 
     /** The client gets all items in the replication phase; before the entry into the world, which shows them, nothing. */
@@ -611,6 +612,14 @@ public class PlayerInventory extends Inventory {
         shows = true;
         opens |= opensWindow;
         mark();
+    }
+
+    /** Ahead of a window that counts by what the client shows; else the replication phase tells it. */
+    public void tellNow() {
+        WorldPartition.assertOwner();
+        if (watched) {
+            Replication.sendInventory(owner);
+        }
     }
 
     private void mark() {

@@ -39,7 +39,7 @@ public final class Replication {
         current().sendStatus(creature);
     }
 
-    /** Sends what waits of the inventory at once, ahead of a window that counts by it. */
+    /** Sends what waits of the inventory at once. */
     public static void sendInventory(Player player) {
         current().sendNow(player, StateChange.INVENTORY);
     }
