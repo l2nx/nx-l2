@@ -92,7 +92,10 @@ public final class ItemTransfers {
         }
     }
 
-    /** Who acts, for the item log and the bonuses of an item: each of two players on what they hold. */
+    /**
+     * Who acts, for the item log and the audit of game masters: of two players each on what they hold, or what a game
+     * master gives would go unseen when the other one closes the deal.
+     */
     private record Acting(ItemProcessType process, Player actor, Object reference) {
         private Acting on(ItemContainer container) {
             return (reference instanceof Player other) && (container == other.getInventory())

@@ -85,7 +85,7 @@ public class RequestGetItemFromPet extends ClientPacket {
             return;
         }
 
-        final Refusal refusal = pet.getInventory().give(item, amount);
+        final Refusal refusal = pet.getInventory().giveToMaster(item, amount);
         if (refusal != null) {
             player.getPort().emit(MessageShown.of(refusal.message()));
         }

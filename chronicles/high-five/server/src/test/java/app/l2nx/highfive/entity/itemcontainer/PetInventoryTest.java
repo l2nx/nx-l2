@@ -29,8 +29,10 @@ import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.ItemManager;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PetInventoryUpdate;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.item.ItemRepository;
 import app.l2nx.highfive.util.StatSet;
+import it.unimi.dsi.fastutil.ints.IntList;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.List;
@@ -111,12 +113,12 @@ class PetInventoryTest {
 
     @Nested
     class Carrying {
-        private final HeldItems items = new HeldItems();
+        private final HeldItems held = new HeldItems();
         private final long maxAdena = PlayerConfig.MAX_ADENA;
-        private final EtcItem adena = items.template(Inventory.ADENA_ID, "is_stackable", true);
-        private final EtcItem potion = items.template(20_000_031, "is_stackable", true, "weight", 5);
-        private final EtcItem ring = items.template(20_000_032);
-        private final Player holder = items.player(2, 2, 100);
+        private final EtcItem adena = held.template(Inventory.ADENA_ID, "is_stackable", true);
+        private final EtcItem potion = held.template(20_000_031, "is_stackable", true, "weight", 5);
+        private final EtcItem ring = held.template(20_000_032);
+        private final Player holder = held.player(2, 2, 100);
         private final PlayerInventory bag = holder.getInventory();
         private final PetInventory inventory = new PetInventory(pet);
 
@@ -130,16 +132,16 @@ class PetInventoryTest {
 
         @AfterEach
         void tearDown() {
-            items.close();
+            held.close();
             PlayerConfig.MAX_ADENA = maxAdena;
         }
 
         @Test
-        void take_shouldMoveAPartOfTheStack() {
+        void takeFromMaster_shouldMoveAPartOfTheStack() {
             WorldLoopExtension.runInPass(() -> {
-                final Item stack = items.hold(bag, potion, 9);
+                final Item stack = held.hold(bag, potion, 9);
 
-                assertThat(inventory.take(stack, 6)).isNull();
+                assertThat(inventory.takeFromMaster(stack, 6)).isNull();
 
                 assertThat(bag.getInventoryItemCount(potion.getId(), -1)).isEqualTo(3);
                 assertThat(inventory.getInventoryItemCount(potion.getId(), -1)).isEqualTo(6);
@@ -148,11 +150,11 @@ class PetInventoryTest {
         }
 
         @Test
-        void take_shouldMoveNothing_whenThePetCannotCarryIt() {
+        void takeFromMaster_shouldMoveNothing_whenThePetCannotCarryIt() {
             WorldLoopExtension.runInPass(() -> {
-                final Item stack = items.hold(bag, potion, 9);
+                final Item stack = held.hold(bag, potion, 9);
 
-                assertThat(inventory.take(stack, 7)).isEqualTo(Refusal.TOO_HEAVY);
+                assertThat(inventory.takeFromMaster(stack, 7)).isEqualTo(Refusal.TOO_HEAVY);
 
                 assertThat(stack.getCount()).isEqualTo(9);
                 assertThat(inventory.getItems()).isEmpty();
@@ -160,24 +162,24 @@ class PetInventoryTest {
         }
 
         @Test
-        void give_shouldMoveNothing_whenTheBagIsFull() {
+        void giveToMaster_shouldMoveNothing_whenTheBagIsFull() {
             WorldLoopExtension.runInPass(() -> {
-                final Item worn = items.hold(inventory, ring, 1);
-                items.hold(bag, ring, 1);
-                items.hold(bag, ring, 1);
+                final Item carried = held.hold(inventory, ring, 1);
+                held.hold(bag, ring, 1);
+                held.hold(bag, ring, 1);
 
-                assertThat(inventory.give(worn, 1)).isEqualTo(Refusal.NO_SLOTS);
+                assertThat(inventory.giveToMaster(carried, 1)).isEqualTo(Refusal.NO_SLOTS);
 
-                assertThat(inventory.getItems()).containsExactly(worn);
+                assertThat(inventory.getItems()).containsExactly(carried);
             });
         }
 
         @Test
         void transferItemsToOwner_shouldGiveEverything_alsoAboveTheSlots() {
             WorldLoopExtension.runInPass(() -> {
-                items.hold(bag, ring, 1);
-                items.hold(bag, ring, 1);
-                final Item last = items.hold(inventory, ring, 1);
+                held.hold(bag, ring, 1);
+                held.hold(bag, ring, 1);
+                final Item last = held.hold(inventory, ring, 1);
 
                 inventory.transferItemsToOwner();
 
@@ -186,17 +188,48 @@ class PetInventoryTest {
             });
         }
 
-        /** What the pet still holds is deleted with it. */
-        @ParameterizedTest(name = "the master holds {0} of 1000: gets {1} of 500")
-        @CsvSource({"1, 500", "900, 100", "1000, 0"})
-        void transferItemsToOwner_shouldGiveAllTheAdenaThatFits(long held, long given) {
+        /** With its row it would lie next to the stack of a delivery that is still being written. */
+        @Test
+        void transferItemsToOwner_shouldGiveASavedStackAsANewOne() {
             WorldLoopExtension.runInPass(() -> {
-                items.hold(bag, adena, held);
-                items.hold(inventory, adena, 500);
+                held.hold(inventory, potion, 4).setVersion(1);
 
                 inventory.transferItemsToOwner();
 
-                assertThat(bag.getAdena()).isEqualTo(held + given);
+                final Item given = bag.getItemByItemId(potion.getId());
+                assertThat(given.getCount()).isEqualTo(4);
+                assertThat(given.hasRow()).isFalse();
+            });
+        }
+
+        @Test
+        void transferItemsToOwner_shouldGiveAStackThatWaitsForADelivery() {
+            WorldLoopExtension.runInPass(() -> {
+                held.hold(inventory, potion, 4);
+                final IntList awaited = IntList.of(potion.getId());
+                WorldPartition.awaitedStacks().await(holder.getObjectId(), awaited);
+                try {
+                    inventory.transferItemsToOwner();
+                } finally {
+                    WorldPartition.awaitedStacks().release(holder.getObjectId(), awaited);
+                }
+
+                assertThat(bag.getInventoryItemCount(potion.getId(), -1)).isEqualTo(4);
+                assertThat(inventory.getItems()).isEmpty();
+            });
+        }
+
+        /** What the pet still holds is deleted with it. */
+        @ParameterizedTest(name = "the master holds {0} of 1000: gets {1} of 500")
+        @CsvSource({"1, 500", "900, 100", "1000, 0"})
+        void transferItemsToOwner_shouldGiveAllTheAdenaThatFits(long before, long given) {
+            WorldLoopExtension.runInPass(() -> {
+                held.hold(bag, adena, before);
+                held.hold(inventory, adena, 500);
+
+                inventory.transferItemsToOwner();
+
+                assertThat(bag.getAdena()).isEqualTo(before + given);
                 assertThat(inventory.getInventoryItemCount(Inventory.ADENA_ID, -1))
                         .isEqualTo(500 - given);
             });

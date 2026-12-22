@@ -106,8 +106,11 @@ public class RequestGiveItemToPet extends ClientPacket {
             return;
         }
 
-        if ((player.checkItemManipulation(objectId, amount, "transfer") != null)
-                && (pet.getInventory().take(item, amount) != null)) {
+        if (player.checkItemManipulation(objectId, amount, "transfer") == null) {
+            return;
+        }
+
+        if (pet.getInventory().takeFromMaster(item, amount) != null) {
             player.sendPacket(SystemMessageId.YOUR_PET_CANNOT_CARRY_ANY_MORE_ITEMS);
         }
     }

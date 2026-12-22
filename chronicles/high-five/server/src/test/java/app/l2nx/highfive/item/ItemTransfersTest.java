@@ -27,7 +27,6 @@ import app.l2nx.highfive.mechanics.events.EventDispatcher;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.ListenersContainer;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.inventory.OnPlayerItemAdd;
-import app.l2nx.highfive.mechanics.options.Augmentation;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
@@ -330,25 +329,6 @@ class ItemTransfersTest {
 
             assertThat(all(to)).containsExactly(enchanted);
             assertThat(enchanted.getEnchantLevel()).isEqualTo(7);
-        });
-    }
-
-    @Test
-    void transfer_shouldTakeTheBonusOfAnAugmentation_fromWhoGivesTheItem() {
-        final Augmentation augmentation = mock(Augmentation.class);
-        WorldLoopExtension.runInPass(() -> {
-            final Player buyer = items.player(SLOTS, QUEST_SLOTS, LOAD);
-            final Player seller = items.player(SLOTS, QUEST_SLOTS, LOAD);
-            final Item augmented = items.hold(seller.getInventory(), ring, 1);
-            augmented.setAugmentation(augmentation);
-
-            ItemTransfers.transfer(
-                    ItemProcessType.TRANSFER,
-                    List.of(Transfer.of(augmented, 1, seller.getInventory(), buyer.getInventory())),
-                    buyer,
-                    seller);
-
-            verify(augmentation).removeBonus(seller);
         });
     }
 

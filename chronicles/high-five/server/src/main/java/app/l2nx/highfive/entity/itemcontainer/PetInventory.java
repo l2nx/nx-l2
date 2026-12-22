@@ -196,12 +196,8 @@ public class PetInventory extends Inventory {
         discard();
     }
 
-    /**
-     * From the bag of the master.
-     *
-     * @return {@code null} when it is done
-     */
-    public Refusal take(Item item, long count) {
+    /** @return {@code null} when it is done */
+    public Refusal takeFromMaster(Item item, long count) {
         WorldPartition.assertOwner();
         final Player master = owner.getOwner();
         final Refusal refusal = ItemTransfers.transfer(
@@ -210,7 +206,7 @@ public class PetInventory extends Inventory {
                 master,
                 owner);
         if (refusal == null) {
-            final Item held = item.isStackable() ? getItemByItemId(item.getId()) : item;
+            final Item held = item.isStackable() ? getItemByItemIdIncludingPending(item.getId()) : item;
             final PetInventoryUpdate update = new PetInventoryUpdate();
             if (held.getCount() > count) {
                 update.addModifiedItem(held);
@@ -222,12 +218,8 @@ public class PetInventory extends Inventory {
         return refusal;
     }
 
-    /**
-     * Into the bag of the master.
-     *
-     * @return {@code null} when it is done
-     */
-    public Refusal give(Item item, long count) {
+    /** @return {@code null} when it is done */
+    public Refusal giveToMaster(Item item, long count) {
         WorldPartition.assertOwner();
         final Player master = owner.getOwner();
         final Refusal refusal = ItemTransfers.transfer(
@@ -237,7 +229,7 @@ public class PetInventory extends Inventory {
                 owner);
         if (refusal == null) {
             final PetInventoryUpdate update = new PetInventoryUpdate();
-            if (getItemByObjectId(item.getObjectId()) == item) {
+            if (holds(item)) {
                 update.addModifiedItem(item);
             } else {
                 update.addRemovedItem(item);
@@ -252,20 +244,33 @@ public class PetInventory extends Inventory {
         WorldPartition.assertOwner();
         final Player master = owner.getOwner();
         final PlayerInventory bag = master.getInventory();
-        for (Item item : getItems()) {
-            if (item.getId() != ADENA_ID) {
-                removeItem(item);
-                bag.addItem(ItemProcessType.TRANSFER, item, master, owner);
+        final List<Item> items = new ArrayList<>();
+        // What another delivery is still being written for would otherwise be lost with the pet.
+        collectItemsIncludingPending(items, _ -> true);
+        for (Item item : items) {
+            if ((item.getId() != ADENA_ID) || bag.hasRoomForAdena(item.getCount())) {
+                moveTo(bag, item, master);
                 continue;
             }
 
-            final long fits = Math.min(item.getCount(), bag.adenaRoom());
-            if (fits < item.getCount()) {
-                master.sendPacket(SystemMessageId.YOU_HAVE_EXCEEDED_YOUR_OUT_OF_POCKET_ADENA_LIMIT);
-            }
+            master.sendPacket(SystemMessageId.YOU_HAVE_EXCEEDED_YOUR_OUT_OF_POCKET_ADENA_LIMIT);
+            final long fits = bag.adenaRoom();
             if (fits > 0) {
-                give(item, fits);
+                giveToMaster(item, fits);
             }
         }
+    }
+
+    private void moveTo(PlayerInventory bag, Item item, Player master) {
+        final long count = item.getCount();
+        // Not as itself: with a row of its own it would lie next to a stack another delivery is still bringing. One
+        // that waits for that delivery cannot be destroyed, and has no row yet.
+        if (item.isStackable() && (destroyItem(ItemProcessType.TRANSFER, item, master, owner) != null)) {
+            bag.addItem(ItemProcessType.TRANSFER, item.getId(), count, master, owner);
+            return;
+        }
+
+        removeItem(item);
+        bag.addItem(ItemProcessType.TRANSFER, item, master, owner);
     }
 }
