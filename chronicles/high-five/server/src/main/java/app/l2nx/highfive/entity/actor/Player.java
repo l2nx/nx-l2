@@ -8794,45 +8794,37 @@ public class Player extends Playable {
     /**
      * Stops what time changes on the player for its logout (AI, regeneration, timers, save time). The memory stays
      * whole so the logout save reads the state it left with; {@link #deleteMe()} drops it.
+     * Each step is guarded: whatever fails, the player leaves the world and is saved.
      */
     public void leaveWorld() {
         WorldPartition.assertOwner();
         leftWorldAt = ClockBridge.gameMillis();
-        if (EventDispatcher.getInstance().hasListener(EventType.ON_PLAYER_LOGOUT, this)) {
-            EventDispatcher.getInstance().notifyEventAsync(new OnPlayerLogout(this), this);
-        }
-
+        PlayerLifecycles.guarded("logout event", this, () -> {
+            if (EventDispatcher.getInstance().hasListener(EventType.ON_PLAYER_LOGOUT, this)) {
+                EventDispatcher.getInstance().notifyEventAsync(new OnPlayerLogout(this), this);
+            }
+        });
         PlayerLifecycles.current().leaving(this);
-
-        try {
+        PlayerLifecycles.guarded("zones told of the logout", this, () -> {
             for (ZoneType zone : ZoneManager.getInstance().getZones(this)) {
                 zone.onPlayerLogoutInside(this);
             }
-        } catch (Exception e) {
-            log.error("leaveWorld()", e);
-        }
-
-        try {
+        });
+        PlayerLifecycles.guarded("offline status", this, () -> {
             if (!online) {
                 log.error("leaveWorld() called on offline character {}", this, new RuntimeException());
             }
 
             setOnlineStatus(false, true);
-        } catch (Exception e) {
-            log.error("leaveWorld()", e);
-        }
-
-        try {
+        });
+        PlayerLifecycles.guarded("attack, cast and move", this, () -> {
             online = false;
             offlinePlay = false;
             abortAttack();
             abortCast();
             stopMove(null);
-        } catch (Exception e) {
-            log.error("leaveWorld()", e);
-        }
-
-        try {
+        });
+        PlayerLifecycles.guarded("combat flag", this, () -> {
             if (inventory.getItemByItemId(9819) != null) {
                 final Fort fort = FortManager.getInstance().getFort(this);
                 if (fort != null) {
@@ -8845,73 +8837,42 @@ public class Player extends Playable {
             } else if (combatFlagEquipped) {
                 TerritoryWarManager.getInstance().dropCombatFlag(this, false, false);
             }
-        } catch (Exception e) {
-            log.error("leaveWorld()", e);
-        }
-
-        try {
+        });
+        PlayerLifecycles.guarded("wyvern breath", this, () -> {
             if (isFlying()) {
                 removeSkill(CommonSkill.WYVERN_BREATH.getSkill());
             }
-        } catch (Exception e) {
-            log.error("leaveWorld()", e);
-        }
-
-        try {
-            stopAllTimers();
-        } catch (Exception e) {
-            log.error("leaveWorld()", e);
-        }
-
-        try {
-            setTeleporting(false);
-        } catch (Exception e) {
-            log.error("leaveWorld()", e);
-        }
-
-        try {
-            RecipeManager.getInstance().requestMakeItemAbort(this);
-        } catch (Exception e) {
-            log.error("leaveWorld()", e);
-        }
-
-        try {
-            setTarget(null);
-        } catch (Exception e) {
-            log.error("leaveWorld()", e);
-        }
-
-        if (isChannelized()) {
-            getSkillChannelized().abortChannelization();
-        }
-
-        final ZoneRegion region = ZoneManager.getInstance().getRegion(this);
-        if (region != null) {
-            region.removeFromZones(this);
-        }
-
-        if (isInParty()) {
-            try {
-                leaveParty();
-            } catch (Exception e) {
-                log.error("leaveWorld()", e);
+        });
+        PlayerLifecycles.guarded("timers", this, this::stopAllTimers);
+        PlayerLifecycles.guarded("teleport", this, () -> setTeleporting(false));
+        PlayerLifecycles.guarded(
+                "recipe making", this, () -> RecipeManager.getInstance().requestMakeItemAbort(this));
+        PlayerLifecycles.guarded("target", this, () -> setTarget(null));
+        PlayerLifecycles.guarded("channelling", this, () -> {
+            if (isChannelized()) {
+                getSkillChannelized().abortChannelization();
             }
-        }
-
-        stopCubics();
-
-        try {
-            decayMe();
-        } catch (Exception e) {
-            log.error("leaveWorld()", e);
-        }
-
-        if (OlympiadManager.getInstance().isRegistered(this) || (getOlympiadGameId() != -1)) {
-            OlympiadManager.getInstance().removeDisconnectedCompetitor(this);
-        }
-
-        if (hasSummon()) {
-            try {
+        });
+        PlayerLifecycles.guarded("zones", this, () -> {
+            final ZoneRegion region = ZoneManager.getInstance().getRegion(this);
+            if (region != null) {
+                region.removeFromZones(this);
+            }
+        });
+        PlayerLifecycles.guarded("party", this, () -> {
+            if (isInParty()) {
+                leaveParty();
+            }
+        });
+        PlayerLifecycles.guarded("cubics", this, this::stopCubics);
+        PlayerLifecycles.guarded("world", this, this::decayMe);
+        PlayerLifecycles.guarded("olympiad", this, () -> {
+            if (OlympiadManager.getInstance().isRegistered(this) || (getOlympiadGameId() != -1)) {
+                OlympiadManager.getInstance().removeDisconnectedCompetitor(this);
+            }
+        });
+        PlayerLifecycles.guarded("summon", this, () -> {
+            if (hasSummon()) {
                 summon.setRestoreSummon(true);
 
                 summon.unSummon(this);
@@ -8920,29 +8881,24 @@ public class Player extends Playable {
                 if (hasSummon()) {
                     summon.broadcastNpcInfo(0);
                 }
-            } catch (Exception e) {
-                log.error("leaveWorld()", e);
             }
-        }
-
-        if (clan != null) {
-            try {
+        });
+        PlayerLifecycles.guarded("clan member", this, () -> {
+            if (clan != null) {
                 final ClanMember clanMember = clan.getClanMember(getObjectId());
                 if (clanMember != null) {
                     clanMember.setPlayer(null);
                 }
-            } catch (Exception e) {
-                log.error("leaveWorld()", e);
             }
-        }
+        });
 
         setActiveRequester(null);
-        cancelActiveTrade();
-        PetitionManager.getInstance().leaveConsultation(this);
-
-        GmListTable.getInstance().deleteGm(this);
-
-        try {
+        PlayerLifecycles.guarded("trade", this, this::cancelActiveTrade);
+        PlayerLifecycles.guarded(
+                "petition", this, () -> PetitionManager.getInstance().leaveConsultation(this));
+        PlayerLifecycles.guarded(
+                "gm list", this, () -> GmListTable.getInstance().deleteGm(this));
+        PlayerLifecycles.guarded("observer and vehicle", this, () -> {
             if (observerMode) {
                 setLocationInvisible(lastLocation);
             }
@@ -8950,11 +8906,8 @@ public class Player extends Playable {
             if (vehicle != null) {
                 vehicle.oustPlayer(this);
             }
-        } catch (Exception e) {
-            log.error("leaveWorld()", e);
-        }
-
-        try {
+        });
+        PlayerLifecycles.guarded("instance", this, () -> {
             final int instanceId = getInstanceId();
             if ((instanceId != 0) && !GeneralConfig.RESTORE_PLAYER_INSTANCE) {
                 final Instance inst = InstanceManager.getInstance().getInstance(instanceId);
@@ -8972,33 +8925,22 @@ public class Player extends Playable {
                     }
                 }
             }
-        } catch (Exception e) {
-            log.error("leaveWorld()", e);
-        }
-
-        if (isCursedWeaponEquipped()) {
-            try {
+        });
+        PlayerLifecycles.guarded("cursed weapon", this, () -> {
+            if (isCursedWeaponEquipped()) {
                 CursedWeaponsManager.getInstance()
                         .getCursedWeapon(cursedWeaponEquippedId)
                         .setPlayer(null);
-            } catch (Exception e) {
-                log.error("leaveWorld()", e);
             }
-        }
-
-        if (clanId > 0) {
-            clan.broadcastToOtherOnlineMembers(new PledgeShowMemberListUpdate(this), this);
-        }
-
-        ChatService.getInstance().forget(this);
-
-        try {
-            notifyFriends();
-        } catch (Exception e) {
-            log.warn("Exception on leaveWorld() notifyFriends: {}", e.getMessage(), e);
-        }
-
-        getEffectList().stopTimers();
+        });
+        PlayerLifecycles.guarded("clan told of the logout", this, () -> {
+            if (clanId > 0) {
+                clan.broadcastToOtherOnlineMembers(new PledgeShowMemberListUpdate(this), this);
+            }
+        });
+        PlayerLifecycles.guarded("chat", this, () -> ChatService.getInstance().forget(this));
+        PlayerLifecycles.guarded("friends", this, this::notifyFriends);
+        PlayerLifecycles.guarded("effect timers", this, getEffectList()::stopTimers);
     }
 
     /** @return whether the player has left the world for its logout and still holds its memory */
@@ -9018,35 +8960,19 @@ public class Player extends Playable {
             leaveWorld();
         }
 
-        getEffectList().stopAllToggles();
-        SummonEffectTable.getInstance().release(this);
-        CommunityBoardHandler.getInstance().removeBypass(this);
+        PlayerLifecycles.guarded("toggles", this, getEffectList()::stopAllToggles);
+        PlayerLifecycles.guarded(
+                "summon effects", this, () -> SummonEffectTable.getInstance().release(this));
+        PlayerLifecycles.guarded(
+                "community board",
+                this,
+                () -> CommunityBoardHandler.getInstance().removeBypass(this));
+        PlayerLifecycles.guarded("inventory", this, inventory::deleteMe);
+        PlayerLifecycles.guarded("warehouse", this, getWarehouse()::deleteMe);
+        PlayerLifecycles.guarded("freight", this, freight::deleteMe);
 
-        try {
-            inventory.deleteMe();
-        } catch (Exception e) {
-            log.error("deleteMe()", e);
-        }
-
-        try {
-            getWarehouse().deleteMe();
-        } catch (Exception e) {
-            log.error("deleteMe()", e);
-        }
-
-        try {
-            freight.deleteMe();
-        } catch (Exception e) {
-            log.error("deleteMe()", e);
-        }
-
-        itemHolding.release();
-
-        try {
-            clearRefund();
-        } catch (Exception e) {
-            log.error("deleteMe()", e);
-        }
+        PlayerLifecycles.guarded("item holding", this, itemHolding::release);
+        PlayerLifecycles.guarded("refund", this, this::clearRefund);
 
         leftWorldAt = 0;
         return super.deleteMe();

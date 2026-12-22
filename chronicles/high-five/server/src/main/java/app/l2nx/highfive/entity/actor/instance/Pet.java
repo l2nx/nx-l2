@@ -776,13 +776,15 @@ public class Pet extends Summon {
             restoreSummon = false;
         }
 
+        // First: a pet still listed here after a failure would keep its owner from calling another.
+        CharSummonTable.getInstance().setPetRestored(getOwner().getObjectId(), getControlObjectId(), restoreSummon);
+
         final Item itemInst = getControlItem();
         if (itemInst != null) {
             itemInst.setPet(petRow(itemInst.getPet()));
         }
 
         respawned = true;
-        CharSummonTable.getInstance().setPetRestored(getOwner().getObjectId(), getControlObjectId(), restoreSummon);
 
         if ((itemInst != null) && (itemInst.getEnchantLevel() != getStat().getLevel())) {
             itemInst.setEnchantLevel(getStat().getLevel());
@@ -907,14 +909,16 @@ public class Pet extends Summon {
     public void unSummon(Player owner) {
         WorldPartition.assertOwner();
         stopFeed();
-        super.unSummon(owner);
+        try {
+            super.unSummon(owner);
+        } finally {
+            if (!isDead()) {
+                if (inventory != null) {
+                    inventory.deleteMe();
+                }
 
-        if (!isDead()) {
-            if (inventory != null) {
-                inventory.deleteMe();
+                World.removePet(owner.getObjectId());
             }
-
-            World.removePet(owner.getObjectId());
         }
     }
 

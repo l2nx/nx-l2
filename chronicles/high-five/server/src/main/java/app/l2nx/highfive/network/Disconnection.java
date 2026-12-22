@@ -27,6 +27,7 @@ import app.l2nx.engine.core.persistence.aggregate.CommitMode;
 import app.l2nx.engine.core.persistence.aggregate.SaveOutcome;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.character.CharacterAggregate;
+import app.l2nx.highfive.entity.PlayerLifecycles;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.managers.AntiFeedManager;
 import app.l2nx.highfive.managers.IdManager;
@@ -63,8 +64,11 @@ public class Disconnection {
 
         // A session closes off the loop before it authed and once the loop has stopped; then no world task runs.
         if ((this.player != null) && WorldPartition.loop().inLoop()) {
-            this.player.stopAllTasks();
-            AntiFeedManager.getInstance().onDisconnect(this.client);
+            PlayerLifecycles.guarded("tasks", this.player, this.player::stopAllTasks);
+            PlayerLifecycles.guarded(
+                    "anti-feed",
+                    this.player,
+                    () -> AntiFeedManager.getInstance().onDisconnect(this.client));
         }
 
         if (this.client != null) {
@@ -200,7 +204,7 @@ public class Disconnection {
 
                 ACCOUNTING_LOG.info("Logged out, {}", player);
             }
-        } catch (RuntimeException e) {
+        } catch (RuntimeException | StackOverflowError | LinkageError e) {
             log.error("Could not take {} out of the world on logout", player, e);
         } finally {
             WorldPartition.loadedGameAccounts().detach(player, player.getAccountId());
@@ -223,6 +227,16 @@ public class Disconnection {
         }
     }
 
+    // On a failure it waits like a player in combat: leaving at once could be a way out of a fight.
+    private boolean mayLeaveAtOnce() {
+        try {
+            return player.canLogout();
+        } catch (RuntimeException | StackOverflowError | LinkageError e) {
+            log.error("Could not tell whether {} may log out now", player, e);
+            return false;
+        }
+    }
+
     public void onDisconnection() {
         if (player == null) {
             return;
@@ -233,10 +247,11 @@ public class Disconnection {
             return;
         }
 
-        if (player.canLogout()) {
+        if (mayLeaveAtOnce()) {
             storeAndDelete();
         } else {
-            player.clientView().clear();
+            PlayerLifecycles.guarded(
+                    "client view", player, () -> player.clientView().clear());
             try {
                 WorldPartition.loop()
                         .schedule(

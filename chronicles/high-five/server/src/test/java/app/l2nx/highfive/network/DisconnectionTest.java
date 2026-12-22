@@ -23,6 +23,7 @@ import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerClose;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
 import io.micrometer.core.instrument.Metrics;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Duration;
@@ -469,6 +470,21 @@ class DisconnectionTest {
             WorldLoopExtension.runInPass(() -> Disconnection.of(player).onDisconnection());
             WorldLoopExtension.runInPass(() -> {});
 
+            assertThat(written).containsExactly(2);
+        }
+
+        @Test
+        void onDisconnection_shouldSaveThePlayerAfterTheCombatDelay_whenTheQuestionWhetherItMayLeaveFails() {
+            when(player.canLogout()).thenThrow(new IllegalStateException("the zone"));
+            when(player.isOnline()).thenReturn(true);
+            registerChanged();
+
+            WorldLoopExtension.runInPass(() -> Disconnection.of(player).onDisconnection());
+            verify(player, never()).leaveWorld();
+
+            WorldLoopExtension.passAfter(Duration.ofMillis(AttackStanceTaskManager.COMBAT_TIME));
+            WorldLoopExtension.runInPass(() -> {});
+            verify(player).leaveWorld();
             assertThat(written).containsExactly(2);
         }
 

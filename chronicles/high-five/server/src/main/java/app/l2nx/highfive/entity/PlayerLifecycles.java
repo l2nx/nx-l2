@@ -70,11 +70,16 @@ public class PlayerLifecycles implements WorldSystem {
 
     private void forEachGuarded(String step, Player player, Consumer<PlayerLifecycle> call) {
         for (PlayerLifecycle slice : slices) {
-            try {
-                call.accept(slice);
-            } catch (RuntimeException | StackOverflowError | LinkageError e) {
-                log.error("{} failed in the step {} of {}", slice, step, player, e);
-            }
+            guarded(slice + ", " + step, player, () -> call.accept(slice));
+        }
+    }
+
+    /** For the steps of an exit that are in no slice yet: a failed one must not skip those after it. */
+    public static void guarded(String step, Player player, Runnable work) {
+        try {
+            work.run();
+        } catch (RuntimeException | StackOverflowError | LinkageError e) {
+            log.error("The step \"{}\" of {} failed", step, player, e);
         }
     }
 

@@ -353,9 +353,9 @@ public class World {
                     }
                 }
             }
+        } finally {
+            leaveViews(object);
         }
-
-        leaveViews(object);
     }
 
     static void switchRegion(WorldObject object, WorldRegion oldRegion, WorldRegion newRegion) {

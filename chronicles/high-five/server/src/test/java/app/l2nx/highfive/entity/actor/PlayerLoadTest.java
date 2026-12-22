@@ -26,6 +26,7 @@ import app.l2nx.engine.core.clock.ManualGameClock;
 import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
+import app.l2nx.highfive.ai.PlayerAI;
 import app.l2nx.highfive.character.StoredCharacter;
 import app.l2nx.highfive.chat.ChatService;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
@@ -1596,6 +1597,30 @@ class PlayerLoadTest {
             }
         }
 
+        @Test
+        void leaveWorld_shouldTakeThePlayerOutAndGoOn_whenStepsFail() {
+            final List<Boolean> actual = inWorld(() -> {
+                final Player player = Player.load(stored(null));
+                player.setOnlineStatus(true, false);
+                World.addObject(player);
+                final PlayerAI ai = mock(PlayerAI.class);
+                doThrow(new IllegalStateException("the AI")).when(ai).stopAITask();
+                player.setAI(ai);
+                final ChatService chat = ChatService.getInstance();
+                doThrow(new IllegalStateException("the chat")).when(chat).forget(player);
+
+                player.leaveWorld();
+
+                verify(ai).stopAITask();
+                verify(chat).forget(player);
+                return List.of(
+                        World.getPlayer(player.getObjectId()) == null,
+                        player.getEffectList().areTimersStopped());
+            });
+
+            assertThat(actual).as("out of the world, effect timers stopped").containsExactly(true, true);
+        }
+
         private static List<Object> saveRows(Player player) {
             return List.of(player.characterRow(), player.skillSaveRows());
         }
@@ -1743,6 +1768,7 @@ class PlayerLoadTest {
         final PlayerLifecycles bound = new PlayerLifecycles(slices);
         try (MockedStatic<PlayerLifecycles> lifecycles = mockStatic(PlayerLifecycles.class)) {
             lifecycles.when(PlayerLifecycles::current).thenReturn(bound);
+            lifecycles.when(() -> PlayerLifecycles.guarded(any(), any(), any())).thenCallRealMethod();
             return inWorld(body);
         }
     }

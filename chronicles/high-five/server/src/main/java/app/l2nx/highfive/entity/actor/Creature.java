@@ -2327,20 +2327,23 @@ public abstract class Creature extends WorldObject {
     @Override
     public boolean decayMe() {
         WorldPartition.assertOwner();
-        if (hasAI()) {
-            if (isAttackable()) {
-                attackByList.clear();
-                asAttackable().clearAggroList();
-                getAI().setIntentionIdle();
-            }
+        try {
+            if (hasAI()) {
+                if (isAttackable()) {
+                    attackByList.clear();
+                    asAttackable().clearAggroList();
+                    getAI().setIntentionIdle();
+                }
 
-            getAI().stopAITask();
+                getAI().stopAITask();
+            }
+        } finally {
+            coreAIDisabled = false;
+            status.pauseRegeneration();
+            super.decayMe();
         }
 
-        coreAIDisabled = false;
-        status.pauseRegeneration();
-
-        return super.decayMe();
+        return true;
     }
 
     public boolean deleteMe() {
