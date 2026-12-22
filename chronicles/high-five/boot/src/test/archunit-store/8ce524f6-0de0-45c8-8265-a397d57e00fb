@@ -4,7 +4,6 @@ app.l2nx.highfive.ai.AirShipAI references app.l2nx.highfive.network.protocol.p26
 app.l2nx.highfive.ai.BoatAI references app.l2nx.highfive.network.protocol.p267.serverpackets.VehicleDeparture
 app.l2nx.highfive.ai.BoatAI references app.l2nx.highfive.network.protocol.p267.serverpackets.VehicleInfo
 app.l2nx.highfive.ai.BoatAI references app.l2nx.highfive.network.protocol.p267.serverpackets.VehicleStarted
-app.l2nx.highfive.ai.CreatureAI references app.l2nx.highfive.network.protocol.p267.serverpackets.AutoAttackStop
 app.l2nx.highfive.data.sql.CharSummonTable references app.l2nx.highfive.network.protocol.p267.serverpackets.PetItemList
 app.l2nx.highfive.data.sql.ClanTable references app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowInfoUpdate
 app.l2nx.highfive.data.sql.ClanTable references app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowMemberListAll

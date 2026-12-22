@@ -7,9 +7,11 @@ package app.l2nx.highfive.network.protocol.p267.decoder;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import app.l2nx.highfive.skill.CastPoint;
 import app.l2nx.highfive.skill.SkillTreeKind;
 import app.l2nx.highfive.skill.command.AskSkillToLearn;
 import app.l2nx.highfive.skill.command.LearnSkill;
+import app.l2nx.highfive.skill.command.UseSkill;
 import app.l2nx.protocol.codec.PacketDecodeException;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
@@ -42,6 +44,19 @@ class SkillDecodersTest {
                 .isInstanceOf(PacketDecodeException.class);
         assertThatThrownBy(() -> SkillDecoders.askToLearn(body(SKILL + kind), null))
                 .isInstanceOf(PacketDecodeException.class);
+    }
+
+    @Test
+    void use_shouldReadTheSkillAndTheKeysHeld() {
+        assertThat(SkillDecoders.use(body("72010000" + "01000000" + "00"), null))
+                .isEqualTo(new UseSkill(370, null, true, false));
+    }
+
+    @Test
+    void useOnTheGround_shouldReadThePointFirst() {
+        assertThat(SkillDecoders.useOnTheGround(
+                        body("01000000" + "feffffff" + "03000000" + "72010000" + "00000000" + "01"), null))
+                .isEqualTo(new UseSkill(370, new CastPoint(1, -2, 3), false, true));
     }
 
     private static ByteBuf body(String hex) {
