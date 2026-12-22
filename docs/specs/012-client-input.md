@@ -62,7 +62,7 @@ Neither refusal punishes: the owner may have changed the store, or destroyed the
 
 The server keeps the actions of every page it sends, per window, and runs a bypass or a link only when it finds it
 there (`DialogWindows.follow`); an action of an NPC page also needs that NPC within reach. The tutorial window is
-a window like any other: its two packets look only at the tutorial's own actions (`DialogWindows.follow` with the scope of the tutorial), so an
+a window like any other: its two packets are the command `FollowTutorialLink`, which looks only at the tutorial's own actions, so an
 NPC action cannot lose its range check by coming through them.
 
 Commands the client builds itself need no page: `_match`, `_diary` and `_olympiad` (they read, or need an Olympiad

@@ -15,5 +15,8 @@ public interface UntypedLinks {
     /** @param npc the NPC whose page offered the link; {@code null} for a page of no NPC */
     void follow(Player player, Npc npc, String link);
 
+    /** A link of the page in the tutorial window. */
+    void followTutorial(Player player, String link);
+
     void refused(Player player, String link);
 }

@@ -115,8 +115,6 @@ public enum ClientPackets {
     REQUEST_PARTY_MATCH_LIST(0x80, RequestPartyMatchList::new),
     REQUEST_PARTY_MATCH_DETAIL(0x81, RequestPartyMatchDetail::new),
     REQUEST_PRIVATE_STORE_BUY(0x83, RequestPrivateStoreBuy::new),
-    REQUEST_TUTORIAL_LINK_HTML(0x85, RequestTutorialLinkHtml::new),
-    REQUEST_TUTORIAL_PASS_CMD_TO_SERVER(0x86, RequestTutorialPassCmdToServer::new),
     REQUEST_TUTORIAL_QUESTION_MARK(0x87, RequestTutorialQuestionMark::new),
     REQUEST_TUTORIAL_CLIENT_EVENT(0x88, RequestTutorialClientEvent::new),
     REQUEST_PETITION(0x89, RequestPetition::new),

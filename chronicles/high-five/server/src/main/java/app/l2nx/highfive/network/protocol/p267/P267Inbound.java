@@ -29,6 +29,7 @@ import app.l2nx.highfive.chat.command.SendChat;
 import app.l2nx.highfive.chat.command.StopSnooping;
 import app.l2nx.highfive.config.DevelopmentConfig;
 import app.l2nx.highfive.html.command.FollowLink;
+import app.l2nx.highfive.html.command.FollowTutorialLink;
 import app.l2nx.highfive.login.command.Authenticate;
 import app.l2nx.highfive.movement.command.CompleteTeleport;
 import app.l2nx.highfive.movement.command.MoveBlocked;
@@ -82,6 +83,8 @@ public final class P267Inbound {
     private static final int REQUEST_SHORTCUT_REG = 0x3D;
     private static final int REQUEST_SHORTCUT_DEL = 0x3F;
     private static final int REQUEST_TARGET_CANCEL = 0x48;
+    private static final int REQUEST_TUTORIAL_LINK_HTML = 0x85;
+    private static final int REQUEST_TUTORIAL_PASS_CMD_TO_SERVER = 0x86;
     private static final int REQUEST_GOTO_LOBBY = 0x36;
     private static final int BOOKMARK = 0x51;
     private static final int BOOKMARK_PACKETS = 6;
@@ -180,6 +183,8 @@ public final class P267Inbound {
         table.command(REQUEST_SHORTCUT_DEL, RemoveShortcut.class, ShortcutDecoders::remove);
         table.command(REQUEST_LINK_HTML, FollowLink.class, HtmlDecoders::link);
         table.command(REQUEST_BYPASS, FollowLink.class, HtmlDecoders::bypass);
+        table.command(REQUEST_TUTORIAL_LINK_HTML, FollowTutorialLink.class, HtmlDecoders::tutorialLink);
+        table.command(REQUEST_TUTORIAL_PASS_CMD_TO_SERVER, FollowTutorialLink.class, HtmlDecoders::tutorialBypass);
         table.exCommand(REQUEST_GOTO_LOBBY, ListCharacters.class, CharacterDecoders::gotoLobby);
         mail(table);
     }

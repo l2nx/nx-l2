@@ -23,6 +23,7 @@ import app.l2nx.highfive.chat.command.SendChat;
 import app.l2nx.highfive.chat.command.StopSnooping;
 import app.l2nx.highfive.entity.actor.enums.player.ShortcutType;
 import app.l2nx.highfive.html.command.FollowLink;
+import app.l2nx.highfive.html.command.FollowTutorialLink;
 import app.l2nx.highfive.login.command.Authenticate;
 import app.l2nx.highfive.manor.command.ListManorCastles;
 import app.l2nx.highfive.movement.MoveInput;
@@ -66,6 +67,8 @@ import app.l2nx.protocol.game.p557.wire.CRestoreCharacter;
 import app.l2nx.protocol.game.p557.wire.CSay2;
 import app.l2nx.protocol.game.p557.wire.CShortcutReg;
 import app.l2nx.protocol.game.p557.wire.CSnoopQuit;
+import app.l2nx.protocol.game.p557.wire.CTutorialLinkHtml;
+import app.l2nx.protocol.game.p557.wire.CTutorialPassCmdToServer;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufUtil;
@@ -161,6 +164,10 @@ class P557AdapterTest {
                 command(new ClearTarget(false), new CTargetUnselected(true)::encode),
                 command(new FollowLink("npc_1_Chat 1"), new CPassCmdToServer("npc_1_Chat 1")::encode),
                 command(new FollowLink("link a/b.htm"), new CLinkHtml("a/b.htm")::write),
+                command(
+                        new FollowTutorialLink("link close"),
+                        CTutorialLinkHtml.builder().window(1).link("close").build()::write),
+                command(new FollowTutorialLink("Script A 1"), new CTutorialPassCmdToServer("Script A 1")::write),
                 command(
                         CreateCharacter.builder()
                                 .name("Alice")

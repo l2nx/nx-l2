@@ -5,18 +5,23 @@
 package app.l2nx.highfive.handler;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.managers.CaptchaManager;
+import app.l2nx.highfive.mechanics.script.Quest;
+import app.l2nx.highfive.mechanics.script.QuestState;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.MockedStatic;
@@ -96,5 +101,33 @@ class LinkCommandRouteTest {
         }
 
         verify(captcha).answer(player, null);
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @CsvSource({"link tutorial_page_7, TL:tutorial_page_7", "Script ClassMaster 1, TC:Script ClassMaster 1"})
+    void followTutorial_shouldTellTheTutorialWhatWasClicked(String link, String event) {
+        final Quest scripts = mock(Quest.class);
+        final QuestState tutorial = mock(QuestState.class);
+        when(tutorial.getQuest()).thenReturn(scripts);
+        when(player.getQuestState("Q00255_Tutorial")).thenReturn(tutorial);
+
+        route.followTutorial(player, link);
+
+        verify(scripts).notifyEvent(event, null, player);
+    }
+
+    @Test
+    void followTutorial_shouldRunTheHandlerInsteadOfTheTutorial_whenOneKnowsTheCommand() {
+        final IBypassHandler shop = mock(IBypassHandler.class);
+        final BypassHandler registry = mock(BypassHandler.class);
+        when(registry.getHandler("shop 1")).thenReturn(shop);
+        try (MockedStatic<BypassHandler> handlers = mockStatic(BypassHandler.class)) {
+            handlers.when(BypassHandler::getInstance).thenReturn(registry);
+
+            route.followTutorial(player, "shop 1");
+        }
+
+        verify(shop).onCommand("shop 1", player, null);
+        verify(player, never()).getQuestState(any());
     }
 }

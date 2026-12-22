@@ -19,6 +19,7 @@ import app.l2nx.highfive.character.command.SelectCharacter;
 import app.l2nx.highfive.chat.command.SendChat;
 import app.l2nx.highfive.chat.command.StopSnooping;
 import app.l2nx.highfive.html.command.FollowLink;
+import app.l2nx.highfive.html.command.FollowTutorialLink;
 import app.l2nx.highfive.login.command.Authenticate;
 import app.l2nx.highfive.manor.command.ListManorCastles;
 import app.l2nx.highfive.movement.command.CompleteTeleport;
@@ -57,6 +58,8 @@ import app.l2nx.protocol.game.p557.wire.CRestoreCharacter;
 import app.l2nx.protocol.game.p557.wire.CSay2;
 import app.l2nx.protocol.game.p557.wire.CShortcutReg;
 import app.l2nx.protocol.game.p557.wire.CSnoopQuit;
+import app.l2nx.protocol.game.p557.wire.CTutorialLinkHtml;
+import app.l2nx.protocol.game.p557.wire.CTutorialPassCmdToServer;
 
 /**
  * Every opcode the client can send has a route, the ones without a command an ignored one: the client sends more kinds
@@ -105,6 +108,8 @@ final class P557Inbound {
         table.command(CDelShortcut.OPCODE, RemoveShortcut.class, ShortcutDecoders::remove);
         table.command(CLinkHtml.OPCODE, FollowLink.class, HtmlDecoders::linkHtml);
         table.command(GameClientOpcode.PASS_CMD_TO_SERVER.opcode(), FollowLink.class, HtmlDecoders::passCmdToServer);
+        table.command(CTutorialLinkHtml.OPCODE, FollowTutorialLink.class, HtmlDecoders::tutorialLink);
+        table.command(CTutorialPassCmdToServer.OPCODE, FollowTutorialLink.class, HtmlDecoders::tutorialPassCmdToServer);
         // As for the High Five client; a key mapping is up to 8 KiB either way.
         table.extraCost(CSay2.OPCODE, 3);
         table.extraCost(GameClientOpcode.PASS_CMD_TO_SERVER.opcode(), 3);

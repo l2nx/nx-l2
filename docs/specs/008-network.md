@@ -645,7 +645,8 @@ Scene and vitality, for `p557`: every event of the slices `message`, `vitality` 
 - **A line on the screen** follows the rule of an NPC's speech: the id of the client's string, or our English text where this client has another text under the id.
 
 The window of a quest (`S_EX_NPC_QUEST_HTML_MESSAGE`) and of the tutorial (`S_TUTORIAL_SHOW_HTML`), for `p557`: `HtmlDialogShown` as in High Five, the tutorial with the
-kind of its window before the page. No recorded session has either.
+kind of its window before the page. A click in the tutorial is `FollowTutorialLink` for both protocols: `C_TUTORIAL_LINK_HTML` (a number, then the link; also the button that closes
+the window) and `C_TUTORIAL_PASS_CMD_TO_SERVER`. No recorded session has any of the four.
 
 Fishing and bookmarks, for `p557`:
 
