@@ -4,6 +4,8 @@
  */
 package app.l2nx.engine.mail.view;
 
+import app.l2nx.engine.core.item.Augmentation;
+import app.l2nx.engine.core.item.Elements;
 import java.time.Instant;
 import java.util.List;
 import lombok.Builder;

@@ -4,10 +4,10 @@
  */
 package app.l2nx.highfive.network.protocol.p267.mapper.mail;
 
+import app.l2nx.engine.core.item.Augmentation;
+import app.l2nx.engine.core.item.Elements;
 import app.l2nx.engine.mail.MailType;
 import app.l2nx.engine.mail.view.AttachmentSnapshot;
-import app.l2nx.engine.mail.view.Augmentation;
-import app.l2nx.engine.mail.view.Elements;
 import app.l2nx.engine.mail.view.MailSummary;
 import app.l2nx.highfive.character.CharacterService;
 import app.l2nx.highfive.data.xml.ItemData;

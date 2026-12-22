@@ -8,12 +8,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 
 import app.l2nx.engine.core.identity.EntityIds;
+import app.l2nx.engine.core.item.Augmentation;
+import app.l2nx.engine.core.item.Elements;
 import app.l2nx.engine.mail.AttachmentState;
 import app.l2nx.engine.mail.MailSettings;
 import app.l2nx.engine.mail.fixture.MailWorld;
 import app.l2nx.engine.mail.view.AttachmentSnapshot;
-import app.l2nx.engine.mail.view.Augmentation;
-import app.l2nx.engine.mail.view.Elements;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
