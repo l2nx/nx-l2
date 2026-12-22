@@ -24,10 +24,10 @@ package app.l2nx.highfive.movement.command;
 
 import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.engine.core.session.command.ContextResolver;
+import app.l2nx.engine.geo.GeoPoint;
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.data.xml.DoorData;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.geo.Geo;
@@ -93,9 +93,12 @@ class MoveToHandler implements ContextCommandHandler<Player, MoveTo> {
         }
 
         // A door between the last server position and the current one is the door logout exploit.
-        if (DoorData.getInstance()
-                .checkIfDoorsBetween(player.getLastServerPosition(), player.getLocation(), player.getInstanceId())) {
-            player.stopMove(player.getLastServerPosition());
+        final Location last = player.getLastServerPosition();
+        if (Geo.obstructed(
+                new GeoPoint(last.getX(), last.getY(), last.getZ()),
+                new GeoPoint(player.getX(), player.getY(), player.getZ()),
+                player.getInstanceId())) {
+            player.stopMove(last);
             player.getPort().emit(ActionCancelled.INSTANCE);
             return;
         }

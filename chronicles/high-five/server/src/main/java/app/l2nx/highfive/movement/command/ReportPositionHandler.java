@@ -24,7 +24,7 @@ package app.l2nx.highfive.movement.command;
 
 import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.engine.core.session.command.ContextResolver;
-import app.l2nx.highfive.data.xml.DoorData;
+import app.l2nx.engine.geo.GeoPoint;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
@@ -102,7 +102,7 @@ class ReportPositionHandler implements ContextCommandHandler<Player, ReportPosit
             compare(player, x, y, z);
         }
 
-        if (!DoorData.getInstance().checkIfDoorsBetween(realX, realY, realZ, x, y, z, player.getInstanceId(), false)) {
+        if (!Geo.obstructed(new GeoPoint(realX, realY, realZ), new GeoPoint(x, y, z), player.getInstanceId())) {
             player.setLastServerPosition(realX, realY, realZ);
         }
     }

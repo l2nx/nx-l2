@@ -20,7 +20,6 @@
 package app.l2nx.highfive.data.xml;
 
 import app.l2nx.engine.geo.GeoPoint;
-import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldRegion;
 import app.l2nx.highfive.entity.actor.instance.Door;
@@ -154,15 +153,6 @@ public class DoorData implements IXmlReader {
 
     public Collection<Door> getDoors() {
         return doors.values();
-    }
-
-    public boolean checkIfDoorsBetween(Location start, Location end, int instanceId) {
-        return checkIfDoorsBetween(
-                start.getX(), start.getY(), start.getZ(), end.getX(), end.getY(), end.getZ(), instanceId);
-    }
-
-    public boolean checkIfDoorsBetween(int x, int y, int z, int tx, int ty, int tz, int instanceId) {
-        return checkIfDoorsBetween(x, y, z, tx, ty, tz, instanceId, false);
     }
 
     public boolean checkIfDoorsBetween(

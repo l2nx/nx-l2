@@ -18,7 +18,6 @@ import app.l2nx.engine.geo.GeoEngine;
 import app.l2nx.engine.geo.GeoPoint;
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.data.xml.DoorData;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Vehicle;
@@ -69,6 +68,7 @@ class MoveToHandlerTest {
     @BeforeEach
     void setUp() {
         when(player.getPort()).thenReturn(port);
+        when(player.getLastServerPosition()).thenReturn(new Location(0, 0, 0));
     }
 
     @Nested
@@ -123,10 +123,8 @@ class MoveToHandlerTest {
         void handle_shouldCancelAKeyboardMove_whenKeyboardMovementIsOff() {
             final MoveTo move = MOUSE_MOVE.toBuilder().input(MoveInput.KEYBOARD).build();
 
-            try (MockedStatic<Geo> geo = mockStatic(Geo.class);
-                    MockedStatic<DoorData> doors = mockStatic(DoorData.class)) {
+            try (MockedStatic<Geo> geo = mockStatic(Geo.class)) {
                 geo.when(() -> Geo.standable(anyInt(), anyInt(), anyInt())).thenReturn(true);
-                doors.when(DoorData::getInstance).thenReturn(mock(DoorData.class));
 
                 handler.handle(player, move);
             }
@@ -146,10 +144,8 @@ class MoveToHandlerTest {
                     .input(MoveInput.KEYBOARD)
                     .build();
 
-            try (MockedStatic<Geo> geo = mockStatic(Geo.class);
-                    MockedStatic<DoorData> doors = mockStatic(DoorData.class)) {
+            try (MockedStatic<Geo> geo = mockStatic(Geo.class)) {
                 geo.when(() -> Geo.standable(anyInt(), anyInt(), anyInt())).thenReturn(true);
-                doors.when(DoorData::getInstance).thenReturn(mock(DoorData.class));
 
                 handler.handle(player, move);
             }
@@ -185,9 +181,7 @@ class MoveToHandlerTest {
             final boolean keyboard = PlayerConfig.ENABLE_KEYBOARD_MOVEMENT;
             PlayerConfig.ENABLE_KEYBOARD_MOVEMENT = true;
 
-            try (MockedStatic<DoorData> doors = mockStatic(DoorData.class);
-                    MockedStatic<ZoneBuildManager> zones = mockStatic(ZoneBuildManager.class)) {
-                doors.when(DoorData::getInstance).thenReturn(mock(DoorData.class));
+            try (MockedStatic<ZoneBuildManager> zones = mockStatic(ZoneBuildManager.class)) {
                 zones.when(ZoneBuildManager::getInstance).thenReturn(mock(ZoneBuildManager.class));
                 WorldLoopExtension.runInPass(() -> {
                     Geo.bind(engine, null);
