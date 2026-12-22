@@ -30,7 +30,7 @@ import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.effects.EffectFlag;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.enums.FlyType;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.FlyToLocation;
+import app.l2nx.highfive.movement.Flights;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ValidateLocation;
 import app.l2nx.highfive.util.StatSet;
 import lombok.extern.slf4j.Slf4j;
@@ -102,7 +102,7 @@ public class ThrowUp extends AbstractEffect {
         final int y = effector.getY() - (int) (offset * sin);
         final int z = effected.getZ();
         final Location destination = Geo.reachable(effected, x, y, z);
-        effected.broadcastPacket(new FlyToLocation(effected, destination, FlyType.THROW_UP));
+        Flights.show(effected, destination, FlyType.THROW_UP);
         effected.setXYZ(destination);
         effected.broadcastPacket(new ValidateLocation(effected));
     }

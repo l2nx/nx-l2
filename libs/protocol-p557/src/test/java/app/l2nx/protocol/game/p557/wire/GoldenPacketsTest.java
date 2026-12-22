@@ -219,6 +219,8 @@ class GoldenPacketsTest {
                         new SSkillCoolTime(List.of(new SSkillCoolTime.Entry(3, 37, 300, 61))),
                         SSkillCoolTime::read),
                 unconfirmed(
+                        "SFlyToLocation", new SFlyToLocation(0x10000002, 1, -2, 3, 4, 5, -6, 3), SFlyToLocation::read),
+                unconfirmed(
                         "SSpawnItem",
                         SSpawnItem.builder()
                                 .objectId(0x10000004)
