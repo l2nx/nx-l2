@@ -65,6 +65,12 @@ class MessageMappersTest {
                     .isEqualTo(new SSystemMsg(SystemMessageId.S1_2.getId(), List.of(expected)));
         }
 
+        @Test
+        void map_shouldShowTheTextOfTheServer_asItIs() {
+            assertThat(mapper.map(MessageShown.of(MessageKey.PLAIN_TEXT, new MessageParam.Text("hi")), null))
+                    .isEqualTo(new SSystemMsg(1983, List.of(new SystemMessageParam.Text("hi"))));
+        }
+
         static Stream<Arguments> parameters() {
             return Stream.of(
                     argumentSet("text", new MessageParam.Text("x"), new SystemMessageParam.Text("x")),

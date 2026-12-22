@@ -259,6 +259,7 @@ import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.mechanics.variables.AccountVariables;
 import app.l2nx.highfive.mechanics.variables.PlayerVariables;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.MessageParam;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.minigame.BlockChecker;
 import app.l2nx.highfive.movement.view.MovementStopped;
@@ -6928,7 +6929,10 @@ public class Player extends Playable {
     @Override
     public void sendMessage(String message) {
         WorldPartition.assertOwner();
-        sendPacket(new SystemMessage(SendMessageLocalisationData.getLocalisation(this, message)));
+        getPort()
+                .emit(MessageShown.of(
+                        MessageKey.PLAIN_TEXT,
+                        new MessageParam.Text(SendMessageLocalisationData.getLocalisation(this, message))));
     }
 
     /** With the GM startup builder-hide config enabled the message goes out as a localized chat line. */

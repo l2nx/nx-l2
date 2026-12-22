@@ -29,6 +29,12 @@ import org.junit.jupiter.api.Test;
 
 class WorldAndChatMappersTest {
     @Test
+    void message_shouldShowTheTextOfTheServer_asItIs() {
+        assertThat(new MessageShownMapper().map(MessageShown.of(MessageKey.PLAIN_TEXT, new MessageParam.Text("hi"))))
+                .isEqualTo(new SSystemMsg(1983, List.of(new SystemMessageParam.Text("hi"))));
+    }
+
+    @Test
     void entered_shouldCarryTheServersOffsetAndItsDaylightPart() {
         final ZonedDateTime summer = ZonedDateTime.of(2026, 7, 1, 12, 0, 0, 0, ZoneId.of("Europe/Warsaw"));
 

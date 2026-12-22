@@ -14,6 +14,7 @@ final class P557Messages {
         return switch (key) {
             case CANNOT_MOVE_TOO_ENCUMBERED -> 555;
             case CANNOT_MOVE_WHILE_SPEAKING_TO_NPC -> 3_226;
+            case PLAIN_TEXT -> 1_983;
             case CANNOT_RESTART_IN_COMBAT -> 102;
             case CANNOT_LOGOUT_IN_COMBAT -> 101;
             case OBSERVERS_CANNOT_PARTICIPATE -> 781;
