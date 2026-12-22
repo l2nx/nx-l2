@@ -33,7 +33,8 @@ import app.l2nx.highfive.handler.IItemHandler;
 import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.message.MessageKey;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
+import app.l2nx.highfive.replication.Replication;
+import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
@@ -91,8 +92,7 @@ public class SpiritShot implements IItemHandler {
         player.setChargedShot(ShotType.SPIRITSHOTS, true);
 
         player.tell(MessageKey.YOUR_SPIRITSHOT_HAS_BEEN_ENABLED);
-        player.broadcastSkillPacket(
-                new MagicSkillUse(player, player, skills[0].getSkillId(), skills[0].getSkillLevel(), 0, 0), player);
+        Replication.emit(player, SkillAnimationPlayed.of(player, skills[0].getSkillId(), skills[0].getSkillLevel()));
         return true;
     }
 }

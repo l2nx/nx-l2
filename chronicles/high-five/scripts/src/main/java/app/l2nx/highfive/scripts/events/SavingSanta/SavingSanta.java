@@ -45,9 +45,9 @@ import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.message.view.MessageShown;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
+import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
 import app.l2nx.highfive.util.LocationUtil;
 import app.l2nx.highfive.util.MathUtil;
 import java.util.ArrayList;
@@ -177,8 +177,7 @@ public class SavingSanta extends LongTimeEvent {
     @Override
     public void onSkillSee(Npc npc, Player caster, Skill skill, List<WorldObject> targets, boolean isSummon) {
         if (waitingForPlayerSkill && (skill.getId() > 21013) && (skill.getId() < 21017)) {
-            caster.broadcastSkillPacket(
-                    new MagicSkillUse(caster, caster, 23019, skill.getId() - 21013, 3000, 1), caster);
+            Replication.emit(caster, SkillAnimationPlayed.of(caster, caster, 23019, skill.getId() - 21013, 3000));
             SkillData.getInstance().getSkill(23019, skill.getId() - 21013).applyEffects(caster, caster);
         }
     }
@@ -212,7 +211,7 @@ public class SavingSanta extends LongTimeEvent {
                     // Now!! Those of you who lost, go away!
                     // What a bunch of losers.
                     npc.say(ChatType.NPC_GENERAL, NPC_STRINGS[6 + getRandom(2)]);
-                    pl.broadcastSkillPacket(new MagicSkillUse(pl, pl, 23023, 1, 3000, 1), pl);
+                    Replication.emit(pl, SkillAnimationPlayed.of(pl, pl, 23023, 1, 3000));
                     pl.getEffectList().stopSkillEffects(SkillFinishType.REMOVED, 23022);
                 } else if ((result == 1) || (result == -2)) {
                     final int level = (pl.isAffectedBySkill(23022)
@@ -222,7 +221,7 @@ public class SavingSanta extends LongTimeEvent {
                                             .getLevel()
                                     + 1)
                             : 1);
-                    pl.broadcastSkillPacket(new MagicSkillUse(pl, pl, 23022, level, 3000, 1), pl);
+                    Replication.emit(pl, SkillAnimationPlayed.of(pl, pl, 23022, level, 3000));
                     SkillData.getInstance().getSkill(23022, level).applyEffects(pl, pl);
 
                     if ((level == 1) || (level == 2)) {
@@ -435,9 +434,9 @@ public class SavingSanta extends LongTimeEvent {
                                 if (playerx.getPlayerClass().isMage()) {
                                     for (int buffId : SANTA_MAGE_BUFFS) {
                                         if (!playerx.getEffectList().isAffectedBySkill(buffId)) {
-                                            playerx.broadcastSkillPacket(
-                                                    new MagicSkillUse(santaHelper, playerx, buffId, 1, 2000, 1),
-                                                    playerx);
+                                            Replication.emit(
+                                                    playerx,
+                                                    SkillAnimationPlayed.of(santaHelper, playerx, buffId, 1, 2000));
                                             SkillData.getInstance()
                                                     .getSkill(buffId, 1)
                                                     .applyEffects(playerx, playerx);
@@ -448,9 +447,9 @@ public class SavingSanta extends LongTimeEvent {
                                 } else {
                                     for (int buffId : SANTA_FIGHTER_BUFFS) {
                                         if (!playerx.getEffectList().isAffectedBySkill(buffId)) {
-                                            playerx.broadcastSkillPacket(
-                                                    new MagicSkillUse(santaHelper, playerx, buffId, 1, 2000, 1),
-                                                    playerx);
+                                            Replication.emit(
+                                                    playerx,
+                                                    SkillAnimationPlayed.of(santaHelper, playerx, buffId, 1, 2000));
                                             SkillData.getInstance()
                                                     .getSkill(buffId, 1)
                                                     .applyEffects(playerx, playerx);
@@ -623,7 +622,7 @@ public class SavingSanta extends LongTimeEvent {
                 Items.grant(ItemProcessType.BUY, player, BR_XMAS_GAWIBAWIBO_CAP, 1, player);
             } else if (event.equalsIgnoreCase("HolidayFestival")) {
                 if (santaFree) {
-                    npc.broadcastPacket(new MagicSkillUse(npc, player, BR_XMAS_REWARD_BUFF, 1, 2000, 1));
+                    Replication.emit(npc, SkillAnimationPlayed.of(npc, player, BR_XMAS_REWARD_BUFF, 1, 2000));
                     SkillData.getInstance().getSkill(BR_XMAS_REWARD_BUFF, 1).applyEffects(player, player);
                 } else {
                     return "savingsanta-nobuff.htm";

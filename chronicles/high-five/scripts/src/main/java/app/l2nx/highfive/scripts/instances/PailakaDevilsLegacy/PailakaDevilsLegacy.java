@@ -32,8 +32,9 @@ import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.mechanics.script.InstanceScript;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
+import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.scripts.quests.Q00129_PailakaDevilsLegacy.Q00129_PailakaDevilsLegacy;
+import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -351,8 +352,9 @@ public class PailakaDevilsLegacy extends InstanceScript {
     public void onMoveFinished(Npc npc) {
         if (npc.isScriptValue(1)) {
             npc.setScriptValue(2);
-            npc.broadcastPacket(
-                    new MagicSkillUse(npc, npc, AV_TELEPORT.getSkillId(), AV_TELEPORT.getSkillLevel(), 2000, 0));
+            Replication.emit(
+                    npc,
+                    SkillAnimationPlayed.of(npc, npc, AV_TELEPORT.getSkillId(), AV_TELEPORT.getSkillLevel(), 2000));
             startQuestTimer("LEMATAN_TELEPORT", 2000, npc, null);
         }
     }

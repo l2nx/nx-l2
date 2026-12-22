@@ -19,13 +19,17 @@ import app.l2nx.highfive.shortcut.view.MacroDeleted;
 import app.l2nx.highfive.shortcut.view.MacroShown;
 import app.l2nx.highfive.shortcut.view.ShortcutShown;
 import app.l2nx.highfive.shortcut.view.ShortcutsShown;
+import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
 import app.l2nx.highfive.skill.view.SkillsShown;
 import app.l2nx.highfive.skill.view.SkillsShown.ShownSkill;
+import app.l2nx.highfive.world.view.PlaceView;
+import app.l2nx.protocol.game.p557.serverpackets.SMagicSkillUse;
 import app.l2nx.protocol.game.p557.wire.SMacroList;
 import app.l2nx.protocol.game.p557.wire.SShortcutInit;
 import app.l2nx.protocol.game.p557.wire.SShortcutRegister;
 import app.l2nx.protocol.game.p557.wire.SSkillList;
 import app.l2nx.protocol.game.p557.wire.Shortcut;
+import java.time.Duration;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -124,5 +128,40 @@ class ShortcutAndSkillMappersTest {
                                 .passive(true)
                                 .disabled(true)
                                 .build())));
+    }
+
+    @Test
+    void animation_shouldBeACastWithoutACooldown() {
+        final PlaceView here = place(1, -2, 3);
+        final PlaceView there = place(4, 5, -6);
+        final SkillAnimationPlayed event = SkillAnimationPlayed.builder()
+                .handle(7)
+                .place(here)
+                .targetHandle(8)
+                .targetPlace(there)
+                .skillId(2_039)
+                .skillLevel(1)
+                .time(Duration.ofMillis(1_500))
+                .build();
+
+        assertThat(Rows.packet(new SkillMappers(skills).rows(), event))
+                .isEqualTo(SMagicSkillUse.builder()
+                        .objectId(7)
+                        .targetId(8)
+                        .skillId(2_039)
+                        .skillLevel(1)
+                        .hitTime(1_500)
+                        .reuseGroup(-1)
+                        .position(new SMagicSkillUse.Point(1, -2, 3))
+                        .targetPosition(new SMagicSkillUse.Point(4, 5, -6))
+                        .build());
+    }
+
+    private static PlaceView place(int x, int y, int z) {
+        final PlaceView place = mock(PlaceView.class);
+        when(place.x()).thenReturn(x);
+        when(place.y()).thenReturn(y);
+        when(place.z()).thenReturn(z);
+        return place;
     }
 }

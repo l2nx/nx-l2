@@ -48,8 +48,8 @@ import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.Earthquake;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillCanceled;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
+import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
 import app.l2nx.highfive.util.ArrayUtil;
 import app.l2nx.highfive.util.LocationUtil;
 import java.time.Duration;
@@ -350,7 +350,7 @@ public class LastImperialTomb extends InstanceScript {
                 final Npc frintezza = world.getParameters().getObject("frintezza", Npc.class);
                 tell(world, ScreenLineShown.of(NpcStringId.MOURNFUL_CHORALE_PRELUDE, Duration.ofSeconds(5)));
                 tell(world, CameraMoved.of(frintezza, 120, 180, 45, 1500, 10000).turning(0, 1));
-                broadcastPacket(world, new MagicSkillUse(frintezza, frintezza, 5006, 1, 34000, 0));
+                tell(world, SkillAnimationPlayed.of(frintezza, frintezza, 5006, 1, 34000));
                 startQuestTimer("FRINTEZZA_INTRO_13", 1500, null, player, false);
                 break;
             }
@@ -378,7 +378,7 @@ public class LastImperialTomb extends InstanceScript {
                 tell(
                         world,
                         CameraMoved.of(overheadDummy, 1000, 180, 0, 0, 10000).turning(0, 1));
-                broadcastPacket(world, new MagicSkillUse(scarletDummy, overheadDummy, 5004, 1, 5800, 0));
+                tell(world, SkillAnimationPlayed.of(scarletDummy, overheadDummy, 5004, 1, 5800));
                 startQuestTimer("FRINTEZZA_INTRO_16", 5000, null, player, false);
                 break;
             }
@@ -544,7 +544,7 @@ public class LastImperialTomb extends InstanceScript {
                 final Npc frintezza = world.getParameters().getObject("frintezza", Npc.class);
                 tell(world, ScreenLineShown.of(NpcStringId.MOURNFUL_CHORALE_PRELUDE, Duration.ofSeconds(5)));
                 tell(world, CameraMoved.of(frintezza, 500, 70, 15, 3000, 10000).turning(0, 1));
-                broadcastPacket(world, new MagicSkillUse(frintezza, frintezza, 5006, 1, 34000, 0));
+                tell(world, SkillAnimationPlayed.of(frintezza, frintezza, 5006, 1, 34000));
                 startQuestTimer("SCARLET_SECOND_MORPH_CAMERA_3", 3000, null, player, false);
                 break;
             }
@@ -948,15 +948,14 @@ public class LastImperialTomb extends InstanceScript {
         tell(
                 world,
                 ScreenLineShown.of(SKILL_MSG.get(random), Duration.ofSeconds(4)).withEffect());
-        broadcastPacket(
+        tell(
                 world,
-                new MagicSkillUse(
+                SkillAnimationPlayed.of(
                         frintezza,
                         frintezza,
                         skill.getSkillId(),
                         skill.getSkillLevel(),
-                        skill.getSkill().getHitTime(),
-                        0));
+                        skill.getSkill().getHitTime()));
         for (Player player : world.getAllowed()) {
             if ((player != null) && player.isOnline()) {
                 frintezza.setTarget(player);

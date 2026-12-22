@@ -27,8 +27,9 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.instance.Cubic;
 import app.l2nx.highfive.entity.cubic.CubicSkill;
 import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.replication.Replication;
+import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
 import java.util.Collections;
 import lombok.extern.slf4j.Slf4j;
 
@@ -88,9 +89,9 @@ public class CubicHeal implements Runnable {
             }
 
             skill.activateSkill(cubic, Collections.singletonList(target));
-            cubic.getOwner()
-                    .broadcastPacket(
-                            new MagicSkillUse(cubic.getOwner(), target, skill.getId(), skill.getLevel(), 0, 0));
+            Replication.emit(
+                    cubic.getOwner(),
+                    SkillAnimationPlayed.of(cubic.getOwner(), target, skill.getId(), skill.getLevel(), 0));
             currentCount++;
         } catch (Exception e) {
             log.error(

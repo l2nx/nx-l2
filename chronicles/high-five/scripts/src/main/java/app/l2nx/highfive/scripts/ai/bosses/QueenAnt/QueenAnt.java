@@ -40,8 +40,8 @@ import app.l2nx.highfive.mechanics.skill.CommonSkill;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.message.view.SoundPlayedAt;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
 import app.l2nx.highfive.replication.Replication;
+import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
 import app.l2nx.highfive.util.StatSet;
 import java.util.LinkedHashSet;
 import java.util.Set;
@@ -384,8 +384,10 @@ public class QueenAnt extends Script {
             }
 
             if (curse != null) {
-                npc.broadcastPacket(new MagicSkillUse(
-                        npc, attackerCharacter, curse.getId(), curse.getLevel(), RAID_CURSE_CAST_TIME_MILLIS, 0));
+                Replication.emit(
+                        npc,
+                        SkillAnimationPlayed.of(
+                                npc, attackerCharacter, curse.getId(), curse.getLevel(), RAID_CURSE_CAST_TIME_MILLIS));
                 curse.applyEffects(npc, attackerCharacter);
             }
 
