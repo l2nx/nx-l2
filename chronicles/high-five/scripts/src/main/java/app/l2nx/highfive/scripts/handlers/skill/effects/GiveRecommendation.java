@@ -26,9 +26,9 @@ import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExVoteSystemInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.util.StatSet;
+import app.l2nx.highfive.vitality.Recommendations;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -58,19 +58,19 @@ public class GiveRecommendation extends AbstractEffect {
         final Player target = (effected != null) && effected.isPlayer() ? effected.asPlayer() : null;
         if (target != null) {
             int recommendationsGiven = amount;
-            if ((target.getRecomHave() + amount) >= 255) {
-                recommendationsGiven = 255 - target.getRecomHave();
+            if ((Recommendations.receivedBy(target) + amount) >= Recommendations.MAX_RECEIVED) {
+                recommendationsGiven = Recommendations.MAX_RECEIVED - Recommendations.receivedBy(target);
             }
 
             if (recommendationsGiven > 0) {
-                target.setRecomHave(target.getRecomHave() + recommendationsGiven);
+                Recommendations.setReceived(target, Recommendations.receivedBy(target) + recommendationsGiven);
 
                 final SystemMessage sm = new SystemMessage(SystemMessageId.YOU_OBTAINED_S1_RECOMMENDATION_S);
                 sm.addInt(recommendationsGiven);
                 target.sendPacket(sm);
                 target.updateUserInfo();
                 if (PlayerConfig.NEVIT_ENABLED) {
-                    target.sendPacket(new ExVoteSystemInfo(target));
+                    Recommendations.show(target);
                 }
             } else {
                 final Player player = (effector != null) && effector.isPlayer() ? effector.asPlayer() : null;

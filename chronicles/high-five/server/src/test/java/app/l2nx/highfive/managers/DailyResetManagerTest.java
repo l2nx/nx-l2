@@ -14,7 +14,6 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -22,6 +21,7 @@ import app.l2nx.database.JdbcTimes;
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.persistence.SpringDataJdbc;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
+import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.character.CharacterAggregate;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
@@ -39,7 +39,10 @@ import app.l2nx.highfive.repository.character.CharacterRepository;
 import app.l2nx.highfive.repository.character.CharacterSkillSaveRepository;
 import app.l2nx.highfive.repository.item.ItemRepository;
 import app.l2nx.highfive.repository.world.GlobalVariableRepository;
+import app.l2nx.highfive.vitality.Recommendations;
+import app.l2nx.highfive.vitality.model.Recommendation;
 import app.l2nx.highfive.vitality.repository.CharacterRecommendationRepository;
+import app.l2nx.highfive.vitality.repository.RecommendationTable;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -97,7 +100,7 @@ class DailyResetManagerTest extends RepositoryTest {
             mock(CharacterRecommendationRepository.class, delegatesTo(recommendations));
     private final DailyResetManager manager = new DailyResetManager(
             data.repository(CharacterSkillSaveRepository.class),
-            answerLostOnce,
+            new Recommendations(new RecommendationTable(answerLostOnce), answerLostOnce),
             queries,
             new PlayerPersistenceManager(
                     mock(CharacterRepository.class),
@@ -207,13 +210,20 @@ class DailyResetManagerTest extends RepositoryTest {
         return WorldLoopExtension.callInPass(() -> LocalDate.now(ClockBridge.wallClock()));
     }
 
-    private void hold(Player player) {
-        WorldLoopExtension.runInPass(() -> WorldPartition.writeBehind()
-                .register(CharacterAggregate.builder()
-                        .id(characterId)
-                        .player(player)
-                        .parts(List.of())
-                        .build()));
+    private Recommendation hold(Player player) {
+        when(player.getPort()).thenReturn(mock(ClientPort.class));
+        final Recommendation recommendation = new Recommendation();
+        recommendation.setReceived(25);
+        WorldLoopExtension.runInPass(() -> {
+            Recommendation.KEY.attach(player, recommendation);
+            WorldPartition.writeBehind()
+                    .register(CharacterAggregate.builder()
+                            .id(characterId)
+                            .player(player)
+                            .parts(List.of())
+                            .build());
+        });
+        return recommendation;
     }
 
     // The test's wall clock stands still, so the reset would record the value the load found: a marker tells them
@@ -260,14 +270,12 @@ class DailyResetManagerTest extends RepositoryTest {
         @Test
         void load_shouldLeaveAHeldCharacter_whenItsMemoryWasResetThatDayBeforeTheRestart() {
             final Player player = mock(Player.class);
-            when(player.getRecomHave()).thenReturn(25);
-            when(player.getRecommendationResetOn()).thenReturn(today());
-            hold(player);
+            final Recommendation recommendation = hold(player);
+            recommendation.setResetOn(today());
 
             WorldLoopExtension.runInPass(manager::load);
 
-            verify(player, never()).setRecomHave(anyInt());
-            verify(player, never()).setRecomLeft(anyInt());
+            assertThat(recommendation.getReceived()).isEqualTo(25);
         }
     }
 
@@ -322,18 +330,16 @@ class DailyResetManagerTest extends RepositoryTest {
         @Test
         void load_shouldResetACharacterMemoryHoldsInMemoryOnly_andMarkItsMemoryWithTheDay_atTheNextReset() {
             final Player player = mock(Player.class);
-            when(player.getRecomHave()).thenReturn(25);
-            hold(player);
+            final Recommendation recommendation = hold(player);
             loadAfterTodaysReset();
 
             passToTheNextReset();
             WorldLoopExtension.settle(executor);
-            verify(player).setRecommendationResetOn(today());
-
+            assertThat(recommendation.getResetOn()).isEqualTo(today());
             assertThat(reuseStored()).as("reuse row of the held character").isTrue();
             assertThat(received()).as("received row of the held character").isEqualTo(25);
-            verify(player).setRecomLeft(20);
-            verify(player).setRecomHave(5);
+            assertThat(recommendation.getLeftToGive()).isEqualTo(20);
+            assertThat(recommendation.getReceived()).isEqualTo(5);
             WorldLoopExtension.assertNoJdbcOnTheLoop(probe);
         }
 

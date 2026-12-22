@@ -55,13 +55,13 @@ import app.l2nx.highfive.mechanics.html.pagehandlers.NextPrevPageHandler;
 import app.l2nx.highfive.mechanics.html.styles.ButtonsStyle;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExVoteSystemInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.GMViewItemList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PartySmallWindowAll;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PartySmallWindowDeleteAll;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.OfflineRows;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.vitality.Recommendations;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
@@ -256,10 +256,10 @@ public class AdminEditChar implements IAdminCommandHandler {
                 final WorldObject target = activeChar.getTarget();
                 if ((target != null) && target.isPlayer()) {
                     final Player player = target.asPlayer();
-                    player.setRecomHave(recVal);
+                    Recommendations.setReceived(player, recVal);
                     player.broadcastUserInfo();
                     if (PlayerConfig.NEVIT_ENABLED) {
-                        player.sendPacket(new ExVoteSystemInfo(player));
+                        Recommendations.show(player);
                     }
 
                     player.sendMessage("A GM changed your Recommend points to " + recVal);
@@ -1359,8 +1359,8 @@ public class AdminEditChar implements IAdminCommandHandler {
 
                 // Show icon if member is leader.
                 if (member == leader) {
-                    text.append(
-                            "<td width=20 align=center><img src=\"L2UI_CH3.party_leadericon\" width=12 height=12></td>");
+                    text.append("<td width=20 align=center><img src=\"L2UI_CH3.party_leadericon\" width=12"
+                            + " height=12></td>");
                 } else {
                     text.append("<td width=20></td>");
                 }

@@ -46,10 +46,9 @@ import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.OnDailyReset;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExNevitAdventTimeChange;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExVoteSystemInfo;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.character.CharacterSkillSaveRepository;
-import app.l2nx.highfive.vitality.repository.CharacterRecommendationRepository;
+import app.l2nx.highfive.vitality.Recommendations;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.ZonedDateTime;
@@ -80,9 +79,6 @@ public class DailyResetManager {
         22180, // Wondrous Cubic - 1 time use
     };
 
-    private static final int DAILY_RECOMMENDATIONS = 20;
-    private static final long RECOMMENDATION_BONUS_TIME_MS = 3_600_000;
-
     /**
      * In-flight mark of the reset of offline characters' rows: a character load waits for it, so it never reads the
      * rows the reset is about to change.
@@ -90,17 +86,17 @@ public class DailyResetManager {
     public static final UUID OFFLINE_RESET_ID = AggregateIds.named("daily-reset");
 
     private final CharacterSkillSaveRepository skillSaveRepository;
-    private final CharacterRecommendationRepository recommendationRepository;
+    private final Recommendations recommendations;
     private final BackgroundQueries queries;
     private final PlayerPersistenceManager persistence;
 
     public DailyResetManager(
             CharacterSkillSaveRepository skillSaveRepository,
-            CharacterRecommendationRepository recommendationRepository,
+            Recommendations recommendations,
             BackgroundQueries queries,
             PlayerPersistenceManager persistence) {
         this.skillSaveRepository = skillSaveRepository;
-        this.recommendationRepository = recommendationRepository;
+        this.recommendations = recommendations;
         this.queries = queries;
         this.persistence = persistence;
         instance = this;
@@ -253,8 +249,7 @@ public class DailyResetManager {
         for (int skillId : RESET_SKILLS) {
             skillSaveRepository.deleteSkillOfOfflineCharacters(skillId, spared);
         }
-        recommendationRepository.resetDaily(
-                day, DAILY_RECOMMENDATIONS, RECOMMENDATION_BONUS_TIME_MS, DAILY_RECOMMENDATIONS, spared);
+        recommendations.resetStored(day, spared);
     }
 
     private void resetDailySkills(Set<UUID> busy, List<CharacterAggregate> held) {
@@ -306,36 +301,21 @@ public class DailyResetManager {
 
     private void resetRecommends(Set<UUID> busy, List<CharacterAggregate> held, LocalDate day) {
         for (CharacterAggregate character : held) {
-            resetRecommendations(character.player(), day);
+            Recommendations.resetDaily(character.player(), day);
         }
 
         whenSettled(
                 busy,
-                player -> resetRecommendations(player, day),
-                characterId -> recommendationRepository.resetDaily(
-                        characterId, day, DAILY_RECOMMENDATIONS, RECOMMENDATION_BONUS_TIME_MS, DAILY_RECOMMENDATIONS));
+                player -> Recommendations.resetDaily(player, day),
+                characterId -> recommendations.resetStored(characterId, day));
 
         if (PlayerConfig.NEVIT_ENABLED) {
             for (Player player : World.getPlayers()) {
                 if (player != null) {
-                    player.stopNevitHourglassTask();
-                    player.startNevitHourglassTask();
+                    Recommendations.restartBonus(player);
                 }
             }
         }
-    }
-
-    // The day goes into memory with the reset, so the save stores it and a second run of the day skips the character.
-    private static void resetRecommendations(Player player, LocalDate day) {
-        if (day.equals(player.getRecommendationResetOn())) {
-            return;
-        }
-        player.setRecommendationResetOn(day);
-        player.setRecomLeft(DAILY_RECOMMENDATIONS);
-        player.setRecomHave(player.getRecomHave() - DAILY_RECOMMENDATIONS);
-        player.setRecoBonusTimeLeftMs(RECOMMENDATION_BONUS_TIME_MS);
-        player.sendPacket(new ExVoteSystemInfo(player));
-        player.broadcastUserInfo();
     }
 
     // The bulk statement spared busy characters; a reset applied after the build would lower the count twice.

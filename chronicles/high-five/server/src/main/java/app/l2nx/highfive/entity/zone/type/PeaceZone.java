@@ -27,6 +27,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.entity.zone.ZoneType;
 import app.l2nx.highfive.managers.TerritoryWarManager;
+import app.l2nx.highfive.vitality.Recommendations;
 
 /**
  * A Peace Zone
@@ -54,8 +55,7 @@ public class PeaceZone extends ZoneType {
             if (PlayerConfig.NEVIT_ENABLED) {
                 player.getNevitSystem().stopAdventTask(true);
 
-                player.pauseNevitHourglassTask();
-                player.getStat().setPausedNevitHourglassStatus(true);
+                Recommendations.pauseBonus(player);
             }
         }
 

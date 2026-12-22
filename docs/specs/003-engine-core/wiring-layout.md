@@ -121,7 +121,8 @@ app.l2nx.highfive
               games themselves are still in `managers` and `mechanics`
   party       the loot sharing a player offers with an invitation, which matching room a player is in; parties and rooms are still in
               `entity/groups`
-  vitality    the vitality points of a player, their use by kills and their recovery
+  vitality    the vitality points of a player, their use by kills and their recovery; the recommendations a player has received and
+              can give, the experience bonus they bring, their rows. Nevit's Blessing is still in `entity/actor/holders`
   couple      the engagement and the marriage of two players, the stored couples
   duel        the part of a player in a duel; the duels are still in `managers` and `entity/actor/holders`
   chat        chat commands, rules and delivery, the `ChatMessage` view event

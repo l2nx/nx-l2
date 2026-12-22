@@ -24,7 +24,6 @@ import app.l2nx.highfive.repository.offline.model.OfflineTrade;
 import app.l2nx.highfive.repository.offline.model.OfflineTradeItem;
 import app.l2nx.highfive.repository.pet.model.CharacterSummon;
 import app.l2nx.highfive.repository.pet.model.CharacterSummonSkillSave;
-import app.l2nx.highfive.vitality.repository.CharacterRecommendation;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -76,12 +75,11 @@ public record StoredCharacter(
         CharacterOfflinePlayPartyMember offlinePlayPartyMember,
         WorldEntry worldEntry) {
 
-    /** {@code recommendation} and {@code premiumEndsAt} are {@code null} when nothing is stored. */
+    /** {@code premiumEndsAt} is {@code null} when nothing is stored. */
     @Builder(toBuilder = true)
     public record WorldEntry(
             List<CharacterQuestVariable> questStates,
             List<CharacterQuestVariable> questVariables,
-            CharacterRecommendation recommendation,
             Instant premiumEndsAt,
             List<Integer> transmogItemIds) {}
 

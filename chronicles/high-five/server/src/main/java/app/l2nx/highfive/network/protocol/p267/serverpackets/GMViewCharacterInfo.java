@@ -27,6 +27,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.appearance.PlayerAppearance;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.protocol.p267.P267Looks;
+import app.l2nx.highfive.vitality.Recommendations;
 import app.l2nx.highfive.vitality.Vitality;
 import app.l2nx.network.codec.PacketWriter;
 
@@ -135,8 +136,8 @@ public class GMViewCharacterInfo extends ServerPacket {
         buffer.writeByte(player.hasDwarvenCraft());
         buffer.writeInt(player.getPkKills());
         buffer.writeInt(player.getPvpKills());
-        buffer.writeShort(player.getRecomLeft());
-        buffer.writeShort(player.getRecomHave()); // Blue value for name (0 = white, 255 = pure blue)
+        buffer.writeShort(Recommendations.leftToGive(player));
+        buffer.writeShort(Recommendations.receivedBy(player)); // Blue value for name (0 = white, 255 = pure blue)
         buffer.writeInt(player.getPlayerClass().getId());
         buffer.writeInt(0); // special effects? circles around player...
         buffer.writeInt(player.getMaxCp());

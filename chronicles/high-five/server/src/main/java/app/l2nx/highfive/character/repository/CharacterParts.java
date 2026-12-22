@@ -66,8 +66,6 @@ import app.l2nx.highfive.repository.social.CharacterRelationRepository;
 import app.l2nx.highfive.repository.social.model.CharacterContact;
 import app.l2nx.highfive.repository.social.model.CharacterRelation;
 import app.l2nx.highfive.repository.social.model.RelationType;
-import app.l2nx.highfive.vitality.repository.CharacterRecommendation;
-import app.l2nx.highfive.vitality.repository.CharacterRecommendationRepository;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -97,7 +95,6 @@ public class CharacterParts {
     private final CharacterRecipeRepository recipes;
     private final CharacterRecipeShopRepository recipeShop;
     private final CharacterTeleportBookmarkRepository bookmarks;
-    private final CharacterRecommendationRepository recommendations;
     private final CharacterQuestRepository quests;
     private final CharacterVariableRepository variables;
     private final CharacterContactRepository contacts;
@@ -167,12 +164,6 @@ public class CharacterParts {
                         player::bookmarkRows,
                         CharacterTeleportBookmark::id,
                         () -> bookmarks.findAllByCharacterId(characterId)),
-                part(
-                        "character_recommendations",
-                        optional(worldEntry.recommendation()),
-                        () -> List.of(player.recommendationRow()),
-                        CharacterRecommendation::characterId,
-                        () -> recommendations.findById(characterId).stream().toList()),
                 part(
                         "character_quests",
                         concat(worldEntry.questStates(), worldEntry.questVariables()),

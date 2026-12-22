@@ -26,8 +26,8 @@ import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExVoteSystemInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.vitality.Recommendations;
 
 public class RequestVoteNew extends ClientPacket {
     private int targetId;
@@ -63,21 +63,21 @@ public class RequestVoteNew extends ClientPacket {
             return;
         }
 
-        if (player.getRecomLeft() <= 0) {
+        if (Recommendations.leftToGive(player) <= 0) {
             player.sendPacket(SystemMessageId.YOU_ARE_OUT_OF_RECOMMENDATIONS_TRY_AGAIN_LATER);
             return;
         }
 
-        if (target.getRecomHave() >= 255) {
+        if (Recommendations.receivedBy(target) >= Recommendations.MAX_RECEIVED) {
             player.sendPacket(SystemMessageId.YOUR_SELECTED_TARGET_CAN_NO_LONGER_RECEIVE_A_RECOMMENDATION);
             return;
         }
 
-        player.giveRecom(target);
+        Recommendations.recommend(player, target);
 
         SystemMessage sm = new SystemMessage(SystemMessageId.YOU_HAVE_RECOMMENDED_C1_YOU_HAVE_S2_RECOMMENDATIONS_LEFT);
         sm.addPcName(target);
-        sm.addInt(player.getRecomLeft());
+        sm.addInt(Recommendations.leftToGive(player));
         player.sendPacket(sm);
 
         sm = new SystemMessage(SystemMessageId.YOU_HAVE_BEEN_RECOMMENDED_BY_C1);
@@ -87,8 +87,8 @@ public class RequestVoteNew extends ClientPacket {
         target.broadcastUserInfo();
 
         if (PlayerConfig.NEVIT_ENABLED) {
-            player.sendPacket(new ExVoteSystemInfo(player));
-            target.sendPacket(new ExVoteSystemInfo(target));
+            Recommendations.show(player);
+            Recommendations.show(target);
         }
     }
 }

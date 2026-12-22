@@ -30,6 +30,7 @@ final class P557Messages {
             case VITALITY_INCREASED -> 2_315;
             case VITALITY_EXHAUSTED -> 2_317;
             case VITALITY_AT_MAXIMUM -> 2_314;
+            case RECOMMENDATIONS_OBTAINED -> 3_207;
         };
     }
 }

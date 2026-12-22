@@ -36,7 +36,6 @@ import app.l2nx.highfive.repository.pet.PetRepository;
 import app.l2nx.highfive.repository.pet.SummonSkillSaveRepository;
 import app.l2nx.highfive.repository.social.CharacterContactRepository;
 import app.l2nx.highfive.repository.social.CharacterRelationRepository;
-import app.l2nx.highfive.vitality.repository.CharacterRecommendationRepository;
 import java.util.List;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -61,7 +60,6 @@ public final class StoredCharacterRepositories {
                 data.repository(CharacterItemReuseRepository.class),
                 data.repository(CharacterVariableRepository.class),
                 data.repository(CharacterQuestRepository.class),
-                data.repository(CharacterRecommendationRepository.class),
                 data.repository(CharacterSkillSaveRepository.class),
                 data.repository(CharacterPremiumRepository.class),
                 data.repository(AccountVariableRepository.class),

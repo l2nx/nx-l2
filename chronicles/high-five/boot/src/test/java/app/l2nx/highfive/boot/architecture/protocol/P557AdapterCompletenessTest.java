@@ -35,6 +35,7 @@ class P557AdapterCompletenessTest {
             "SentMailList",
             "SentMailOpened",
             "HennasShown",
+            "RecommendationsShown",
             "SevenSignsSkyShown",
             "TutorialClosed",
             "VitalityShown");

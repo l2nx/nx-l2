@@ -106,8 +106,10 @@ import app.l2nx.highfive.repository.social.model.CharacterContact;
 import app.l2nx.highfive.repository.social.model.CharacterRelation;
 import app.l2nx.highfive.repository.social.model.RelationType;
 import app.l2nx.highfive.util.StatSet;
+import app.l2nx.highfive.vitality.model.Recommendation;
 import app.l2nx.highfive.vitality.repository.CharacterRecommendation;
 import app.l2nx.highfive.vitality.repository.CharacterRecommendationRepository;
+import app.l2nx.highfive.vitality.repository.RecommendationTable;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -195,7 +197,6 @@ class CharacterAggregateWriteTest extends RepositoryTest {
                 recipeRows,
                 recipeShopRows,
                 bookmarkRows,
-                recommendationRows,
                 questRows,
                 variableRows,
                 contactRows,
@@ -302,7 +303,6 @@ class CharacterAggregateWriteTest extends RepositoryTest {
             when(player.recipeRows()).thenReturn(recipes);
             when(player.recipeShopRows()).thenReturn(shop);
             when(player.bookmarkRows()).thenReturn(bookmarks);
-            when(player.recommendationRow()).thenReturn(recommendation);
             final WriteBehind writeBehind = new WriteBehind(
                     new AggregateWriter(
                             JDBC_TEMPLATE,
@@ -320,7 +320,13 @@ class CharacterAggregateWriteTest extends RepositoryTest {
                 final DrawnHennas drawn = new DrawnHennas();
                 drawn.of(0)[0] = 20;
                 DrawnHennas.KEY.attach(player, drawn);
-                writeBehind.register(parts(new HennaTable(hennaRows)).aggregate(stored, player));
+                final Recommendation held = new Recommendation();
+                held.setReceived(4);
+                held.setLeftToGive(9);
+                held.setBonusMillisLeft(1_800_000);
+                Recommendation.KEY.attach(player, held);
+                writeBehind.register(parts(new HennaTable(hennaRows), new RecommendationTable(recommendationRows))
+                        .aggregate(stored, player));
                 macros.registerMacro(new Macro(1000, 2, "Heal", "Heals", "HL", List.of()));
                 writeBehind.save(characterId, CommitMode.SYNCHRONOUS, outcomes::add);
             });
@@ -354,10 +360,6 @@ class CharacterAggregateWriteTest extends RepositoryTest {
             when(player.getMacros()).thenReturn(macros);
             when(player.characterRow()).thenReturn(loaded);
             when(player.subclassRows()).thenReturn(swapped);
-            when(player.recommendationRow())
-                    .thenReturn(CharacterRecommendation.builder()
-                            .characterId(characterId)
-                            .build());
             final WriteBehind writeBehind = writeBehind(loop);
 
             WorldLoopExtension.runInPass(() -> {
@@ -452,10 +454,6 @@ class CharacterAggregateWriteTest extends RepositoryTest {
                         .build());
                 when(player.getMacros()).thenReturn(macros);
                 when(player.characterRow()).thenReturn(loaded);
-                when(player.recommendationRow())
-                        .thenReturn(CharacterRecommendation.builder()
-                                .characterId(characterId)
-                                .build());
                 when(player.questRows()).thenReturn(quests);
                 when(player.variableRows()).thenReturn(variables);
                 when(player.contactRows()).thenReturn(contacts);
@@ -510,10 +508,6 @@ class CharacterAggregateWriteTest extends RepositoryTest {
             DATA.template().insertAll(List.of(skill, potions));
             when(player.getMacros()).thenReturn(macros);
             when(player.characterRow()).thenReturn(loaded);
-            when(player.recommendationRow())
-                    .thenReturn(CharacterRecommendation.builder()
-                            .characterId(characterId)
-                            .build());
             when(player.offlinePlaySettingRows()).thenReturn(List.of(skill, soulshot));
             final WriteBehind writeBehind = writeBehind(loop);
             final StoredCharacter stored = storedCharacter(characterId, loaded, List.of()).toBuilder()
@@ -542,10 +536,6 @@ class CharacterAggregateWriteTest extends RepositoryTest {
                     .build();
             when(player.getMacros()).thenReturn(macros);
             when(player.characterRow()).thenReturn(loaded);
-            when(player.recommendationRow())
-                    .thenReturn(CharacterRecommendation.builder()
-                            .characterId(characterId)
-                            .build());
             when(player.offlinePlayPartyMemberRow()).thenReturn(Optional.of(member));
             final WriteBehind writeBehind = writeBehind(loop);
 
@@ -600,10 +590,6 @@ class CharacterAggregateWriteTest extends RepositoryTest {
                     .build();
             when(player.getMacros()).thenReturn(macros);
             when(player.characterRow()).thenReturn(loaded);
-            when(player.recommendationRow())
-                    .thenReturn(CharacterRecommendation.builder()
-                            .characterId(characterId)
-                            .build());
             when(player.shortcutRows()).thenReturn(List.of(itemShortcut));
             when(player.itemReuseRows()).thenReturn(List.of(reuse));
             final WriteBehind writeBehind = writeBehind(loop);
@@ -786,10 +772,6 @@ class CharacterAggregateWriteTest extends RepositoryTest {
             final CharacterEntity loaded = characterRows.findById(characterId).orElseThrow();
             when(player.getMacros()).thenReturn(macros);
             when(player.characterRow()).thenReturn(loaded);
-            when(player.recommendationRow())
-                    .thenReturn(CharacterRecommendation.builder()
-                            .characterId(characterId)
-                            .build());
             final WriteBehind writeBehind = writeBehind(loop, transactions);
             final StoredCharacter stored = storedCharacter(characterId, loaded, List.of()).toBuilder()
                     .inventory(inventory)
@@ -828,10 +810,6 @@ class CharacterAggregateWriteTest extends RepositoryTest {
         private void save(Loop loop, UUID characterId, CharacterEntity loaded, List<ItemEntity> inventory) {
             when(player.getMacros()).thenReturn(macros);
             when(player.characterRow()).thenReturn(loaded);
-            when(player.recommendationRow())
-                    .thenReturn(CharacterRecommendation.builder()
-                            .characterId(characterId)
-                            .build());
             final WriteBehind writeBehind = writeBehind(loop);
             final StoredCharacter stored = storedCharacter(characterId, loaded, List.of()).toBuilder()
                     .inventory(inventory)
@@ -886,10 +864,6 @@ class CharacterAggregateWriteTest extends RepositoryTest {
             final CharacterEntity loaded = characterRows.findById(characterId).orElseThrow();
             when(player.getMacros()).thenReturn(macros);
             when(player.characterRow()).thenReturn(loaded);
-            when(player.recommendationRow())
-                    .thenReturn(CharacterRecommendation.builder()
-                            .characterId(characterId)
-                            .build());
             final WriteBehind writeBehind = writeBehind(loop);
             final StoredCharacter stored = storedCharacter(characterId, loaded, List.of()).toBuilder()
                     .offlineTrade(trade)

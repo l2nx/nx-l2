@@ -19,7 +19,6 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.network.codec.PacketWriter;
 
@@ -34,12 +33,12 @@ public class ExVoteSystemInfo extends ServerPacket {
     private final int bonusVal;
     private final int bonusType;
 
-    public ExVoteSystemInfo(Player player) {
-        recomLeft = player.getRecomLeft();
-        recomHave = player.getRecomHave();
-        bonusTime = player.getNevitHourglassTime();
-        bonusVal = player.getNevitHourglassBonus();
-        bonusType = player.getNevitHourglassStatus();
+    public ExVoteSystemInfo(int recomLeft, int recomHave, int bonusTime, int bonusVal, int bonusType) {
+        this.recomLeft = recomLeft;
+        this.recomHave = recomHave;
+        this.bonusTime = bonusTime;
+        this.bonusVal = bonusVal;
+        this.bonusType = bonusType;
     }
 
     @Override

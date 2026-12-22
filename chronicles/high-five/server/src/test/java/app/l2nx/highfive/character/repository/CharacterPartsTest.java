@@ -79,8 +79,6 @@ import app.l2nx.highfive.repository.social.CharacterRelationRepository;
 import app.l2nx.highfive.repository.social.model.CharacterContact;
 import app.l2nx.highfive.repository.social.model.CharacterRelation;
 import app.l2nx.highfive.repository.social.model.RelationType;
-import app.l2nx.highfive.vitality.repository.CharacterRecommendation;
-import app.l2nx.highfive.vitality.repository.CharacterRecommendationRepository;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -134,7 +132,6 @@ class CharacterPartsTest {
             mock(CharacterRecipeRepository.class),
             mock(CharacterRecipeShopRepository.class),
             mock(CharacterTeleportBookmarkRepository.class),
-            mock(CharacterRecommendationRepository.class),
             mock(CharacterQuestRepository.class),
             mock(CharacterVariableRepository.class),
             mock(CharacterContactRepository.class),
@@ -240,7 +237,6 @@ class CharacterPartsTest {
                             "character_recipes",
                             "character_recipe_shop_items",
                             "character_teleport_bookmarks",
-                            "character_recommendations",
                             "character_quests",
                             "character_variables",
                             "character_contacts",
@@ -304,22 +300,6 @@ class CharacterPartsTest {
         @Test
         void changes_shouldBeEmpty_whenTheMemoryIsAsLoaded() {
             assertThat(changes(stored().build(), "characters").isEmpty()).isTrue();
-        }
-    }
-
-    @Nested
-    class Recommendations {
-        @Test
-        void changes_shouldInsertTheRow_whenNoneIsStored() {
-            final CharacterRecommendation row = CharacterRecommendation.builder()
-                    .characterId(CHARACTER_ID)
-                    .received(4)
-                    .build();
-            when(player.recommendationRow()).thenReturn(row);
-
-            final RowChanges<?, ?> actual = changes(stored().build(), "character_recommendations");
-
-            assertThat(List.copyOf(actual.inserts().values())).isEqualTo(List.of(row));
         }
     }
 

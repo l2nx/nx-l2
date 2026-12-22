@@ -51,6 +51,7 @@ public final class P267Messages {
         table.put(MessageKey.VITALITY_INCREASED, SystemMessageId.YOUR_VITALITY_HAS_INCREASED);
         table.put(MessageKey.VITALITY_EXHAUSTED, SystemMessageId.YOUR_VITALITY_IS_FULLY_EXHAUSTED);
         table.put(MessageKey.VITALITY_AT_MAXIMUM, SystemMessageId.YOUR_VITALITY_IS_AT_MAXIMUM);
+        table.put(MessageKey.RECOMMENDATIONS_OBTAINED, SystemMessageId.YOU_OBTAINED_S1_RECOMMENDATION_S);
         for (MessageKey key : MessageKey.values()) {
             if (table.get(key) == null) {
                 throw new IllegalStateException("No High Five message for " + key);

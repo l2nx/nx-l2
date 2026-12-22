@@ -587,7 +587,7 @@ Sub-features: give recommendation · daily reset · recommendation bonus (HF+) �
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/holders/player/RecoBonus.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/tasks/player/RecoGiveTask.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/serverpackets/ExVoteSystemInfo.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/tasks/player/RecoBonusTaskEnd.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/vitality/Recommendations.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/protocol/p267/serverpackets/ExVoteSystemInfo.java`
 - `mobius-il:java/org/l2jmobius/gameserver/network/clientpackets/RequestEvaluate.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/network/serverpackets/ExVoteSystemInfo.java`, `mobius-ess:dist/game/data/scripts/handlers/skill/effects/GiveRecommendation.java`, `mobius-ess:java/org/l2jmobius/gameserver/entity/actor/tasks/player/RecoBonusTaskEnd.java`
 

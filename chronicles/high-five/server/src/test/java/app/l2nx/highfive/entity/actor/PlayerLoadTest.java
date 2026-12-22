@@ -126,11 +126,9 @@ import app.l2nx.highfive.repository.social.model.CharacterRelation;
 import app.l2nx.highfive.repository.social.model.RelationType;
 import app.l2nx.highfive.util.StatSet;
 import app.l2nx.highfive.vitality.Vitality;
-import app.l2nx.highfive.vitality.repository.CharacterRecommendation;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
-import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
@@ -372,33 +370,6 @@ class PlayerLoadTest {
     }
 
     @Nested
-    class CheckRecoBonusTask {
-        @Test
-        void checkRecoBonusTask_shouldStartTheHourglassWithTheStoredRow_whenARowIsStored() {
-            final List<Integer> actual = inWorld(() -> {
-                final Player player = Player.load(withRecommendation(recommendationRow(4, 9, 1_800_000)));
-                player.checkRecoBonusTask();
-                return List.of(player.getRecomHave(), player.getRecomLeft(), player.getNevitHourglassTime());
-            });
-
-            assertThat(actual).containsExactly(4, 9, 1_800);
-            assertThat(reads()).as("reads of the world entry").isEmpty();
-        }
-
-        @Test
-        void checkRecoBonusTask_shouldStartTheHourglassForAnHour_whenNothingIsStored() {
-            final int actual = inWorld(() -> {
-                final Player player = Player.load(stored(null));
-                player.checkRecoBonusTask();
-                return player.getNevitHourglassTime();
-            });
-
-            assertThat(actual).isEqualTo(3_600);
-            assertThat(reads()).as("reads of the world entry").isEmpty();
-        }
-    }
-
-    @Nested
     class AddSkill {
         @Test
         void addSkill_shouldKeepTheSkillsInTheRowsOfTheClass_withoutAWrite() {
@@ -477,48 +448,6 @@ class PlayerLoadTest {
                             List.of(bookmarkRow(1, "Field").toBuilder().icon(2).build(), bookmarkRow(2, "Town")),
                             List.of(bookmarkRow(2, "Town")));
             assertThat(persistenceWrites()).isEmpty();
-        }
-    }
-
-    @Nested
-    class RecommendationRow {
-        @Test
-        void recommendationRow_shouldBeTheStoredRow_beforeTheWorldEntry() {
-            final CharacterRecommendation stored = recommendationRow(4, 9, 1_800_000).toBuilder()
-                    .dailyResetOn(LocalDate.of(2026, 1, 5))
-                    .build();
-
-            final CharacterRecommendation actual =
-                    inWorld(() -> Player.load(withRecommendation(stored)).recommendationRow());
-
-            assertThat(actual).isEqualTo(stored);
-        }
-
-        @Test
-        void recommendationRow_shouldKeepTheBonusTimeLeft_whenTheHourglassPauses() {
-            final CharacterRecommendation actual = inWorld(() -> {
-                final Player player = Player.load(withRecommendation(recommendationRow(4, 9, 1_800_000)));
-                player.checkRecoBonusTask();
-                clearInvocations(stores.get(PlayerPersistenceManager.class));
-                player.pauseNevitHourglassTask();
-                return player.recommendationRow();
-            });
-
-            assertThat(actual).isEqualTo(recommendationRow(4, 9, 1_800_000));
-            assertThat(persistenceWrites()).isEmpty();
-        }
-
-        @Test
-        void recommendationRow_shouldCarryTheDayOfTheDailyReset_onceTheResetMarksIt() {
-            final LocalDate day = LocalDate.of(2026, 1, 6);
-
-            final CharacterRecommendation actual = inWorld(() -> {
-                final Player player = Player.load(withRecommendation(recommendationRow(4, 9, 1_800_000)));
-                player.setRecommendationResetOn(day);
-                return player.recommendationRow();
-            });
-
-            assertThat(actual.dailyResetOn()).isEqualTo(day);
         }
     }
 
@@ -1668,25 +1597,7 @@ class PlayerLoadTest {
         }
 
         private static List<Object> saveRows(Player player) {
-            return List.of(player.characterRow(), player.skillSaveRows(), player.recommendationRow());
-        }
-    }
-
-    @Nested
-    class StartNevitHourglassTask {
-        @Test
-        void startNevitHourglassTask_shouldTakeTheBonusTimeLeftFromMemory_withoutARead() {
-            final int actual = inWorld(() -> {
-                final Player player = Player.load(withRecommendation(recommendationRow(4, 9, 1_800_000)));
-                player.checkRecoBonusTask();
-                player.pauseNevitHourglassTask();
-                stores.values().forEach(Mockito::clearInvocations);
-                player.startNevitHourglassTask();
-                return player.getNevitHourglassTime();
-            });
-
-            assertThat(actual).isEqualTo(1_800);
-            assertThat(reads()).as("reads of the hourglass restart").isEmpty();
+            return List.of(player.characterRow(), player.skillSaveRows());
         }
     }
 
@@ -1762,21 +1673,6 @@ class PlayerLoadTest {
                 .icon(1)
                 .name(name)
                 .build();
-    }
-
-    private CharacterRecommendation recommendationRow(int received, int leftToGive, long bonusTimeLeftMs) {
-        return CharacterRecommendation.builder()
-                .characterId(characterId)
-                .received(received)
-                .leftToGive(leftToGive)
-                .bonusTimeLeftMs(bonusTimeLeftMs)
-                .build();
-    }
-
-    private StoredCharacter withRecommendation(CharacterRecommendation recommendation) {
-        return stored(StoredCharacter.WorldEntry.builder()
-                .recommendation(recommendation)
-                .build());
     }
 
     private StoredCharacter stored(StoredCharacter.WorldEntry worldEntry) {
