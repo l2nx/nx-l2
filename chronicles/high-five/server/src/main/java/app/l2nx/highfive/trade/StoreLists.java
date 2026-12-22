@@ -26,34 +26,25 @@ public final class StoreLists {
         return listsOf(owner).toBuy();
     }
 
-    /** @return {@code false} when the owner may not sell this item, not so many of it, or not at this price */
-    public static boolean offer(Player owner, int itemHandle, long count, long price) {
-        final StoreList list = sellListOf(owner);
+    /** @return {@code null} when the owner may not sell this item, not so many of it, or not at this price */
+    public static StoreRow rowToSell(Player owner, int itemHandle, long count, long price) {
         final Item item = sellableBy(owner, itemHandle);
-        if ((item == null)
-                || (count < 1)
-                || (count > item.getCount())
-                || isAboveTheAdenaLimit(count, price)
-                || (list.rowOfItem(itemHandle) != null)) {
-            return false;
-        }
-        list.add(new StoreRow(itemHandle, item.getId(), count, price));
-        return true;
+        return (item == null) || (count < 1) || (count > item.getCount()) || isAboveTheAdenaLimit(count, price)
+                ? null
+                : new StoreRow(itemHandle, item.getId(), count, price);
     }
 
-    /** @return {@code false} when nobody may sell such an item, not so many of it in one row, or not at this price */
-    public static boolean ask(Player owner, int itemTemplateId, long count, long price) {
+    /** @return {@code null} when nobody may sell such an item, not so many of it in one row, or not at this price */
+    public static StoreRow rowToBuy(int itemTemplateId, long count, long price) {
         final ItemTemplate template = ItemData.getInstance().getTemplate(itemTemplateId);
-        if ((template == null)
-                || !template.isTradeable()
-                || template.isQuestItem()
-                || (count < 1)
-                || (!template.isStackable() && (count > 1))
-                || isAboveTheAdenaLimit(count, price)) {
-            return false;
-        }
-        buyListOf(owner).add(new StoreRow(0, itemTemplateId, count, price));
-        return true;
+        return (template == null)
+                        || !template.isTradeable()
+                        || template.isQuestItem()
+                        || (count < 1)
+                        || (!template.isStackable() && (count > 1))
+                        || isAboveTheAdenaLimit(count, price)
+                ? null
+                : new StoreRow(0, itemTemplateId, count, price);
     }
 
     /**
@@ -72,13 +63,14 @@ public final class StoreLists {
         SEEN_LIST.attach(customer, new SeenList(sellListOf(owner).getEdition()));
     }
 
-    /** The owner has not filled the list anew since: handles and prices may be the same, and an item be worth less. */
+    /** {@code false} when the owner has filled the list anew since, even with the same rows: an item can have lost its enchant. */
     public static boolean isStillTheOneShownTo(Player customer, StoreList list) {
         final SeenList seen = SEEN_LIST.get(customer);
         return (seen != null) && (seen.edition() == list.getEdition());
     }
 
-    private static boolean isAboveTheAdenaLimit(long count, long price) {
+    /** @param count at least 1 */
+    public static boolean isAboveTheAdenaLimit(long count, long price) {
         return (PlayerConfig.MAX_ADENA / count) < price;
     }
 

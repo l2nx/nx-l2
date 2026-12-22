@@ -21,14 +21,9 @@ package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
 import app.l2nx.highfive.entity.item.holders.ItemInfo;
 import app.l2nx.highfive.entity.item.instance.Item;
-import app.l2nx.highfive.network.holders.TradeItem;
 import app.l2nx.network.codec.PacketWriter;
 
 public abstract class AbstractItemPacket extends ServerPacket {
-    protected void writeItem(TradeItem item, PacketWriter buffer) {
-        writeItem(new ItemInfo(item), buffer);
-    }
-
     protected void writeItem(Item item, PacketWriter buffer) {
         writeItem(new ItemInfo(item), buffer);
     }

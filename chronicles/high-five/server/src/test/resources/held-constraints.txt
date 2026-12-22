@@ -17,7 +17,7 @@ character_offline_play_settings | CHECK ((entry_type = ANY (ARRAY['ACTIVE_SOULSH
 character_offline_play_settings | UNIQUE (character_id, entry_type, target_id) NULLS NOT DISTINCT | server
 character_offline_trade_items | CHECK ((item_count >= 0)) | server
 character_offline_trade_items | CHECK ((num_nonnulls(item_id, target_id) = 1)) | server
-character_offline_trade_items | CHECK ((price >= 0)) | client app.l2nx.highfive.network.protocol.p267.clientpackets.SetPrivateStoreListBuyTest#run_shouldCloseTheStore_whenAPriceIsNegative
+character_offline_trade_items | CHECK ((price >= 0)) | client app.l2nx.highfive.network.protocol.p267.decoder.StoreDecodersTest#list_shouldBeRefused_whenItIsMalformed
 character_offline_trade_items | CHECK ((sort_order >= 0)) | server
 character_offline_trade_items | UNIQUE (character_id, item_id, target_id) NULLS NOT DISTINCT | server
 character_offline_trades | CHECK ((store_type = ANY (ARRAY['SELL'::text, 'PACKAGE_SELL'::text, 'SELL_BUFFS'::text, 'BUY'::text, 'MANUFACTURE'::text]))) | server

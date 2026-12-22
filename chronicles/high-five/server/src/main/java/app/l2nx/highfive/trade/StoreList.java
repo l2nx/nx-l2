@@ -4,7 +4,6 @@
  */
 package app.l2nx.highfive.trade;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.function.UnaryOperator;
 import lombok.Getter;
@@ -29,15 +28,10 @@ public final class StoreList {
         return rows.isEmpty();
     }
 
-    public void clear() {
-        rows = List.of();
+    /** The owner has filled the list anew. */
+    public void fill(List<StoreRow> filled) {
+        rows = List.copyOf(filled);
         edition = new Object();
-    }
-
-    void add(StoreRow row) {
-        final List<StoreRow> longer = new ArrayList<>(rows);
-        longer.add(row);
-        rows = List.copyOf(longer);
     }
 
     /** @return {@code null} when no such item is on sale */

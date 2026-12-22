@@ -59,6 +59,7 @@ import app.l2nx.highfive.entity.actor.enums.creature.Race;
 import app.l2nx.highfive.entity.actor.enums.creature.Team;
 import app.l2nx.highfive.entity.actor.enums.npc.AISkillScope;
 import app.l2nx.highfive.entity.actor.enums.npc.AIType;
+import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
 import app.l2nx.highfive.entity.actor.holders.npc.FakePlayerHolder;
 import app.l2nx.highfive.entity.actor.instance.ClanHallManager;
 import app.l2nx.highfive.entity.actor.instance.Doorman;
@@ -115,11 +116,8 @@ import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.AbstractNpcInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExChangeNpcState;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPrivateStoreSetWholeMsg;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.FakePlayerInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.PrivateStoreMsgBuy;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.PrivateStoreMsgSell;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.RecipeShopMsg;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerObjectInfo;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -129,6 +127,7 @@ import app.l2nx.highfive.script.Lives;
 import app.l2nx.highfive.taskmanagers.DecayTaskManager;
 import app.l2nx.highfive.taskmanagers.ItemsAutoDestroyTaskManager;
 import app.l2nx.highfive.trade.PrivateStores;
+import app.l2nx.highfive.trade.view.StoreSignShown;
 import app.l2nx.highfive.world.combat.Disposition;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
@@ -1260,27 +1259,12 @@ public class Npc extends Creature {
                 if (storeType > 0) {
                     final String message = fakePlayerInfo.getPrivateStoreMessage();
                     if (!message.isEmpty()) {
-                        switch (storeType) {
-                            case 1: // Sell
-                            {
-                                player.sendPacket(new PrivateStoreMsgSell(getObjectId(), message));
-                                break;
-                            }
-                            case 3: // Buy
-                            {
-                                player.sendPacket(new PrivateStoreMsgBuy(getObjectId(), message));
-                                break;
-                            }
-                            case 5: // Manufacture
-                            {
-                                player.sendPacket(new RecipeShopMsg(getObjectId(), message));
-                                break;
-                            }
-                            case 8: // Package Sell
-                            {
-                                player.sendPacket(new ExPrivateStoreSetWholeMsg(getObjectId(), message));
-                                break;
-                            }
+                        final PrivateStoreType kind = PrivateStoreType.findById(storeType);
+                        switch (kind) {
+                            case SELL, PACKAGE_SELL, BUY ->
+                                player.tell(new StoreSignShown(getObjectId(), kind, message));
+                            case MANUFACTURE -> player.sendPacket(new RecipeShopMsg(getObjectId(), message));
+                            case null, default -> {}
                         }
                     }
                 }

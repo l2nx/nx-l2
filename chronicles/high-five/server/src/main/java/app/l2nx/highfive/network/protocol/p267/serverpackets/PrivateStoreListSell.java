@@ -22,25 +22,17 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.network.GameClient;
-import app.l2nx.highfive.network.holders.TradeItem;
-import app.l2nx.highfive.trade.StoreLists;
 import app.l2nx.network.codec.PacketWriter;
 import java.util.List;
+import lombok.RequiredArgsConstructor;
 
+@RequiredArgsConstructor
 public class PrivateStoreListSell extends AbstractItemPacket {
     private final int seller;
     private final boolean soldAsAWhole;
     private final long adena;
-    private final List<TradeItem> items;
-
-    public PrivateStoreListSell(Player player, Player seller) {
-        this.seller = seller.getObjectId();
-        soldAsAWhole = StoreLists.sellListOf(seller).isSoldAsAWhole();
-        adena = player.getAdena();
-        items = StoreItems.onSale(seller);
-    }
+    private final List<StoreEntry> items;
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
@@ -49,10 +41,10 @@ public class PrivateStoreListSell extends AbstractItemPacket {
         buffer.writeInt(soldAsAWhole);
         buffer.writeLong(adena);
         buffer.writeInt(items.size());
-        for (TradeItem item : items) {
-            writeItem(item, buffer);
-            buffer.writeLong(item.getPrice());
-            buffer.writeLong(item.getItem().getReferencePrice() * 2);
+        for (StoreEntry item : items) {
+            writeItem(item.item(), buffer);
+            buffer.writeLong(item.price());
+            buffer.writeLong(item.item().getItem().getReferencePrice() * 2);
         }
     }
 }

@@ -34,12 +34,13 @@ import app.l2nx.highfive.handler.CommunityBoardHandler;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadManager;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.MessageKey;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPrivateStoreSetWholeMsg;
+import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
 import app.l2nx.highfive.trade.BuffSales;
 import app.l2nx.highfive.trade.BuffSales.BuffOffer;
 import app.l2nx.highfive.trade.PrivateStores;
 import app.l2nx.highfive.trade.StoreLists;
+import app.l2nx.highfive.trade.StoreWindows;
 import app.l2nx.highfive.util.FormatUtil;
 import app.l2nx.highfive.util.HtmlUtil;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
@@ -125,7 +126,7 @@ public class SellBuffsManager implements IXmlReader {
         StoreLists.sellListOf(player).setTitle(title);
         StoreLists.sellListOf(player).setSoldAsAWhole(true);
         player.broadcastUserInfo();
-        player.broadcastPacket(new ExPrivateStoreSetWholeMsg(player));
+        Replication.emit(player, StoreWindows.signOf(player));
         sendSellMenu(player);
     }
 
@@ -477,7 +478,7 @@ public class SellBuffsManager implements IXmlReader {
         }
 
         // It is a private store too, and keeps the same distance to others.
-        return PrivateStores.mayOpen(player);
+        return PrivateStores.mayOpenHere(player);
     }
 
     public static SellBuffsManager getInstance() {

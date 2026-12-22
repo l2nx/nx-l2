@@ -6,6 +6,7 @@ package app.l2nx.highfive.network.protocol.p267.mapper;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import app.l2nx.highfive.exchange.command.OfferItem;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -17,7 +18,7 @@ class ExchangeTranscriptTest extends TranscriptOfTwoClients {
     private static final String CANCEL = "1c" + "00000000";
 
     ExchangeTranscriptTest() {
-        super("app.l2nx.highfive.exchange.command", items -> List.of(new ExchangeMappers(items), new ActionMappers()));
+        super(List.of(OfferItem.class), items -> List.of(new ExchangeMappers(items), new ActionMappers()));
     }
 
     @Test

@@ -96,19 +96,22 @@ abstract class TranscriptOfTwoClients {
     private final ItemData items = mock(ItemData.class);
     private final P267Adapter adapter;
     final EtcItem sword = template(20_000_060, "Sword", false);
-    private final EtcItem arrows = template(20_000_061, "Arrow", true);
+    final EtcItem arrows = template(20_000_061, "Arrow", true);
     private final EtcItem adena = template(Inventory.ADENA_ID, "Adena", true);
     final List<Item> held = new ArrayList<>();
-    private final String commandPackage;
+    private final List<Class<?>> beans;
     private AnnotationConfigApplicationContext commands;
     Client seller;
     Client buyer;
     private long maxAdena;
     private int maxItems;
 
-    /** @param tables the mappers of the slice under test */
-    TranscriptOfTwoClients(String commandPackage, Function<ItemData, List<P267Table>> tables) {
-        this.commandPackage = commandPackage;
+    /**
+     * @param beans one type of each package with the handlers and what they need
+     * @param tables the mappers of the slice under test
+     */
+    TranscriptOfTwoClients(List<Class<?>> beans, Function<ItemData, List<P267Table>> tables) {
+        this.beans = beans;
         adapter = new P267Adapter(new P267Mappers(
                 List.of(new MessageShownMapper(mock(NpcData.class), mock(SkillData.class), items)),
                 tables.apply(items)));
@@ -116,7 +119,7 @@ abstract class TranscriptOfTwoClients {
 
     private EtcItem template(int id, String name, boolean stackable) {
         final EtcItem template =
-                new EtcItem(new StatSet(Map.of("item_id", id, "name", name, "is_stackable", stackable)));
+                new EtcItem(new StatSet(Map.of("item_id", id, "name", name, "is_stackable", stackable, "price", 25)));
         when(items.getTemplate(id)).thenReturn(template);
         return template;
     }
@@ -262,7 +265,9 @@ abstract class TranscriptOfTwoClients {
 
     @BeforeEach
     void twoClientsWithTheirItems() throws ReflectiveOperationException {
-        commands = new AnnotationConfigApplicationContext(commandPackage);
+        commands = new AnnotationConfigApplicationContext();
+        beans.stream().map(Class::getPackageName).forEach(commands::scan);
+        commands.refresh();
         final IdentityRegistry registry =
                 new IdentityRegistry(new WireHandleAllocator(Clock.systemUTC(), Duration.ofMinutes(5)));
         new IdManager(registry);

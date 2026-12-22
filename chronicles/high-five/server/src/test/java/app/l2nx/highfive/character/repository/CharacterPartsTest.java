@@ -15,11 +15,13 @@ import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
 import app.l2nx.engine.core.persistence.aggregate.RowChanges;
 import app.l2nx.highfive.character.StoredCharacter;
+import app.l2nx.highfive.config.custom.OfflineTradeConfig;
 import app.l2nx.highfive.config.custom.PremiumSystemConfig;
 import app.l2nx.highfive.config.custom.TransmogConfig;
 import app.l2nx.highfive.entity.PlayerTable;
 import app.l2nx.highfive.entity.SavedRows;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
 import app.l2nx.highfive.entity.groups.PartyDistributionType;
 import app.l2nx.highfive.entity.item.instance.ItemHolding;
 import app.l2nx.highfive.mechanics.skill.LearnedSkills;
@@ -56,6 +58,7 @@ import app.l2nx.highfive.repository.offline.OfflineTradeRepository;
 import app.l2nx.highfive.repository.offline.model.CharacterOfflinePlayPartyMember;
 import app.l2nx.highfive.repository.offline.model.CharacterOfflinePlaySetting;
 import app.l2nx.highfive.repository.offline.model.OfflinePlayEntryType;
+import app.l2nx.highfive.repository.offline.model.OfflineTrade;
 import app.l2nx.highfive.repository.offline.model.OfflineTradeItem;
 import app.l2nx.highfive.repository.pet.CharacterSummonRepository;
 import app.l2nx.highfive.repository.pet.SummonSkillSaveRepository;
@@ -68,6 +71,7 @@ import app.l2nx.highfive.repository.social.model.CharacterRelation;
 import app.l2nx.highfive.repository.social.model.RelationType;
 import app.l2nx.highfive.shortcut.ShortcutType;
 import app.l2nx.highfive.shortcut.Shortcuts;
+import app.l2nx.highfive.trade.StoreTestObjects;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -93,6 +97,7 @@ import org.springframework.data.jdbc.core.JdbcAggregateOperations;
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
+@ResourceLock("OfflineTradeConfig")
 class CharacterPartsTest {
     private static final UUID CHARACTER_ID = UUID.fromString("0190a1b2-0000-7000-8000-000000000001");
     private static final UUID OTHER_ID = UUID.fromString("0190a1b2-0000-7000-8000-000000000002");
@@ -135,6 +140,18 @@ class CharacterPartsTest {
             mock(OfflineTradeItemWriter.class),
             mock(ItemRepository.class),
             new IdentityRegistry(new WireHandleAllocator(Clock.systemUTC(), Duration.ofMinutes(5))));
+
+    private final boolean offlineTradeEnabled = OfflineTradeConfig.OFFLINE_TRADE_ENABLE;
+
+    @BeforeEach
+    void enableOfflineTrade() {
+        OfflineTradeConfig.OFFLINE_TRADE_ENABLE = true;
+    }
+
+    @AfterEach
+    void restoreOfflineTrade() {
+        OfflineTradeConfig.OFFLINE_TRADE_ENABLE = offlineTradeEnabled;
+    }
 
     @BeforeEach
     void bindMemory() {
@@ -442,6 +459,7 @@ class CharacterPartsTest {
             final CharacterItemReuse reuseAdded = itemReuse(ADDED_ID);
             final OfflineTradeItem tradeItemGone = tradeItem(1864);
             final OfflineTradeItem tradeItemAdded = tradeItem(1868);
+            final OfflineTrade trade = new OfflineTrade(CHARACTER_ID, REENTER_AT, PrivateStoreType.BUY, null);
             return Stream.of(
                     Arguments.of(
                             "character_subclasses",
@@ -544,8 +562,8 @@ class CharacterPartsTest {
                             "character_offline_trade_items",
                             (Consumer<StoredCharacter.StoredCharacterBuilder>)
                                     stored -> stored.offlineTradeItems(List.of(tradeItemGone)),
-                            (Consumer<Player>) player ->
-                                    when(player.offlineTradeItemRows()).thenReturn(List.of(tradeItemAdded)),
+                            (Consumer<Player>)
+                                    player -> StoreTestObjects.leaveOpen(player, trade, List.of(tradeItemAdded)),
                             tradeItemGone,
                             tradeItemAdded));
         }

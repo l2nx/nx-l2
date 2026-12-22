@@ -39,7 +39,7 @@ public final class PrivateStores {
     }
 
     /**
-     * The owner stands up, unless nobody is there to see it: a trader left behind keeps its seat.
+     * The owner stands up, unless nobody plays the character any more.
      *
      * <p>Published also for a player without a store: a hit closes the work of a crafter too, who has none, and an offline
      * crafter leaves the world by this event like an offline seller.
@@ -53,17 +53,13 @@ public final class PrivateStores {
         DomainEvents.publish(new PrivateStoreClosed(player));
     }
 
-    /** Of all the reasons for a refusal the player is told here only about a neighbour that is too close. */
-    public static boolean mayOpen(Player player) {
-        if (isTooCloseToAnother(player)) {
+    /** Of all the reasons for a refusal the player is told here only about the place. */
+    public static boolean mayOpenHere(Player player) {
+        if (player.isInsideZone(ZoneId.NO_STORE) || isTooCloseToAnother(player)) {
             player.getPort().emit(MessageShown.of(MessageKey.PRIVATE_STORE_NOT_HERE));
             return false;
         }
-        return !player.isAlikeDead()
-                && !player.isInOlympiadMode()
-                && !player.isMounted()
-                && !player.isInsideZone(ZoneId.NO_STORE)
-                && !player.isCastingNow();
+        return !player.isAlikeDead() && !player.isInOlympiadMode() && !player.isMounted() && !player.isCastingNow();
     }
 
     private static boolean isTooCloseToAnother(Player player) {

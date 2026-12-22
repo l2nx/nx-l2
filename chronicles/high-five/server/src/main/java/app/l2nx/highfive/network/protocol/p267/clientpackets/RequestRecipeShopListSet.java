@@ -97,7 +97,7 @@ public class RequestRecipeShopListSet extends ClientPacket {
             return;
         }
 
-        if (!PrivateStores.mayOpen(player)) {
+        if (!PrivateStores.mayOpenHere(player)) {
             player.tell(ActionCancelled.INSTANCE);
             return;
         }

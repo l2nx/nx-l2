@@ -17,7 +17,6 @@ import app.l2nx.highfive.item.ItemTransfers.Refusal;
 import app.l2nx.highfive.item.ItemTransfers.Transfer;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
-import app.l2nx.highfive.partition.DomainEvents;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -63,7 +62,7 @@ public final class StoreDeals {
      * All lines and their price, or nothing.
      *
      * @param customer the one of the two who acts
-     * @return {@code null} when it is done; {@code NOT_HELD} is always the adena of the buyer when the items were checked before
+     * @return {@code null} when it is done; {@code NOT_HELD} means that the buyer lacks the adena, as the callers check the items before
      */
     public static Refusal settle(List<Line> lines, Player seller, Player buyer, Player customer) {
         final List<Transfer> deal = new ArrayList<>(lines.size() + 1);
@@ -105,7 +104,7 @@ public final class StoreDeals {
     /** The customer gets the reason and the list as it is now. */
     public static void refuse(Player customer, Player owner) {
         customer.getPort().emit(ActionCancelled.INSTANCE);
-        DomainEvents.publish(new StoreDealRefused(customer, owner));
+        StoreWindows.showList(customer, owner);
     }
 
     public static void closeIfEmpty(Player owner, StoreList list) {

@@ -16,8 +16,6 @@ import static org.mockito.Mockito.when;
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
-import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.data.holders.AccessLevel;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
@@ -31,15 +29,12 @@ import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.ItemManager;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.protocol.p267.clientpackets.ClientPacket;
-import app.l2nx.highfive.network.protocol.p267.clientpackets.SetPrivateStoreListSell;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.repository.item.ItemRepository;
-import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
 import app.l2nx.highfive.trade.StoreLists;
 import app.l2nx.highfive.util.FloodProtectors;
 import app.l2nx.highfive.util.StatSet;
 import io.netty.buffer.ByteBuf;
-import io.netty.buffer.Unpooled;
 import java.lang.reflect.Field;
 import java.time.Clock;
 import java.time.Duration;
@@ -132,53 +127,19 @@ class EnchantWindowItemPathsTest {
     }
 
     @Nested
-    @ResourceLock("PlayerConfig")
     class PrivateStore {
-        private final int maxItemsInPacket = PlayerConfig.MAX_ITEM_IN_PACKET;
-
-        @BeforeEach
-        void setUp() {
-            final AccessLevel access = mock(AccessLevel.class);
-            when(access.allowTransaction()).thenReturn(true);
-            when(player.getAccessLevel()).thenReturn(access);
-            when(player.getPrivateSellStoreLimit()).thenReturn(5);
-            PlayerConfig.MAX_ITEM_IN_PACKET = 10;
-        }
-
-        @AfterEach
-        void tearDown() {
-            PlayerConfig.MAX_ITEM_IN_PACKET = maxItemsInPacket;
-        }
-
         @Test
-        void list_shouldRefuseTheItemOnlyWhileItIsInTheWindow() {
+        void row_shouldBeRefusedOnlyWhileTheItemIsInTheWindow() {
             WorldLoopExtension.runInPass(() -> {
                 final Item stack = held(10);
                 EnchantWindows.openWithStone(player, stack);
-                list(stack);
-                assertThat(StoreLists.sellListOf(player).getRows()).isEmpty();
+                assertThat(StoreLists.rowToSell(player, stack.getObjectId(), 1, 0))
+                        .isNull();
 
                 EnchantWindows.closeStone(player);
-                list(stack);
-                assertThat(StoreLists.sellListOf(player).getRows())
-                        .singleElement()
-                        .satisfies(row -> assertThat(row.itemHandle()).isEqualTo(stack.getObjectId()));
+                assertThat(StoreLists.rowToSell(player, stack.getObjectId(), 1, 0))
+                        .isNotNull();
             });
-        }
-
-        private void list(Item stack) {
-            final AttackStanceTaskManager stances = mock(AttackStanceTaskManager.class);
-            try (MockedStatic<AttackStanceTaskManager> stance = mockStatic(AttackStanceTaskManager.class)) {
-                stance.when(AttackStanceTaskManager::getInstance).thenReturn(stances);
-                run(
-                        new SetPrivateStoreListSell(),
-                        Unpooled.buffer()
-                                .writeIntLE(0)
-                                .writeIntLE(1)
-                                .writeIntLE(stack.getObjectId())
-                                .writeLongLE(1)
-                                .writeLongLE(0));
-            }
         }
     }
 

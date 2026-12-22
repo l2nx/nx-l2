@@ -133,6 +133,7 @@ import app.l2nx.highfive.shortcut.ShortcutType;
 import app.l2nx.highfive.shortcut.Shortcuts;
 import app.l2nx.highfive.teleport.Bookmarks;
 import app.l2nx.highfive.trade.BuffSales;
+import app.l2nx.highfive.trade.OfflineStores;
 import app.l2nx.highfive.trade.PrivateStores;
 import app.l2nx.highfive.trade.StoreLists;
 import app.l2nx.highfive.trade.StoreTestObjects;
@@ -841,7 +842,7 @@ class PlayerLoadTest {
                     StoreLists.sellListOf(player).setTitle("Adena");
                     PrivateStores.open(player, PrivateStoreType.SELL);
                     player.setOfflineStartTime(STARTED_AT);
-                    return List.of(player.offlineTradeRow(), player.offlineTradeItemRows());
+                    return List.of(OfflineStores.rowOf(player), OfflineStores.itemRowsOf(player));
                 } finally {
                     World.removeObject(notHeld);
                 }
@@ -872,7 +873,7 @@ class PlayerLoadTest {
                 PrivateStores.open(player, PrivateStoreType.PACKAGE_SELL);
                 BuffSales.open(player);
                 player.setOfflineStartTime(STARTED_AT);
-                return List.of(player.offlineTradeRow(), player.offlineTradeItemRows());
+                return List.of(OfflineStores.rowOf(player), OfflineStores.itemRowsOf(player));
             });
 
             assertThat(actual)
@@ -904,7 +905,7 @@ class PlayerLoadTest {
                 Workshops.setTitle(player, "");
                 PrivateStores.open(player, type);
                 player.setOfflineStartTime(STARTED_AT);
-                return player.offlineTradeRow();
+                return OfflineStores.rowOf(player);
             });
 
             assertThat(actual).get().extracting(OfflineTrade::title).isNull();
@@ -919,7 +920,7 @@ class PlayerLoadTest {
                 BuffSales.setOffer(player, 1204, 5000);
                 PrivateStores.open(player, PrivateStoreType.PACKAGE_SELL);
                 BuffSales.open(player);
-                return List.of(player.offlineTradeRow(), player.offlineTradeItemRows());
+                return List.of(OfflineStores.rowOf(player), OfflineStores.itemRowsOf(player));
             });
 
             assertThat(actual).containsExactly(Optional.empty(), List.of());
