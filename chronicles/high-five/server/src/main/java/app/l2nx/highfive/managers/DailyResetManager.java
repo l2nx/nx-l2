@@ -47,6 +47,8 @@ import app.l2nx.highfive.mechanics.events.holders.OnDailyReset;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.character.CharacterSkillSaveRepository;
+import app.l2nx.highfive.skill.Cooldowns;
+import app.l2nx.highfive.skill.view.CooldownsShown;
 import app.l2nx.highfive.vitality.Nevit;
 import app.l2nx.highfive.vitality.Recommendations;
 import java.time.LocalDate;
@@ -270,9 +272,8 @@ public class DailyResetManager {
         boolean enabled = false;
         for (int skillId : RESET_SKILLS) {
             final Skill skill = SkillData.getInstance().getSkill(skillId, 1);
-            if ((skill != null) && player.hasSkillReuse(skill.getReuseHashCode())) {
-                // Drops the time stamp and the disabled mark: the skill stays locked while either is left.
-                player.enableSkill(skill);
+            if ((skill != null) && Cooldowns.leftMillis(player, skill) > 0) {
+                Cooldowns.end(player, skill);
                 enabled = true;
             }
 
@@ -280,7 +281,7 @@ public class DailyResetManager {
         }
 
         if (enabled) {
-            player.sendSkillCoolTime();
+            player.tell(CooldownsShown.of(player));
         }
     }
 

@@ -6,7 +6,6 @@ package app.l2nx.highfive.duel;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -18,6 +17,7 @@ import app.l2nx.highfive.entity.actor.status.PlayerStatus;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.fishing.FishingPlayers;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.skill.Cooldowns;
 import app.l2nx.highfive.trade.PrivateStores;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
@@ -91,12 +91,13 @@ class DuelsTest {
             WorldLoopExtension.runInPass(() -> {
                 Duels.begin(one, 1);
                 Duels.defeat(one);
+                Cooldowns.turnSkillsOff(one);
                 Duels.end(one, 1);
 
                 assertThat(Duels.isEngaged(one)).isFalse();
+                assertThat(Cooldowns.areSkillsOff(one)).isFalse();
             });
 
-            verify(one).enableAllSkills();
             verify(one.getStatus()).startHpMpRegeneration();
         }
 
@@ -115,10 +116,11 @@ class DuelsTest {
             WorldLoopExtension.runInPass(() -> {
                 Duels.begin(one, 1);
                 Duels.win(one);
+                Cooldowns.turnSkillsOff(one);
                 Duels.end(one, 1);
-            });
 
-            verify(one, never()).enableAllSkills();
+                assertThat(Cooldowns.areSkillsOff(one)).isTrue();
+            });
         }
     }
 

@@ -35,7 +35,7 @@ First what is shown without a cast:
 - [x] 4.1 `GaugeShown` in place of `SetupGauge`, first of all, since a bow that reloads needs it.
 - [x] 4.2 `SkillAnimationPlayed` where a skill is shown and nobody casts. The kind `ANIMATION` in `CrowdRulesTest` and in the
       requirement about the fight of strangers of `client-view-crowd`: which of soulshots, potions, cubics and souls it takes over.
-- [ ] 4.3 `Cooldowns`; `CooldownsShown`.
+- [x] 4.3 `Cooldowns`; `CooldownsShown`.
 
 Then the casts:
 

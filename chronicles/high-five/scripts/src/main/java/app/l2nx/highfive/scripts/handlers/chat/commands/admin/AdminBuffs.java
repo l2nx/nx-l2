@@ -40,7 +40,8 @@ import app.l2nx.highfive.mechanics.skill.BuffInfo;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
 import app.l2nx.highfive.message.MessageKey;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SkillCoolTime;
+import app.l2nx.highfive.skill.Cooldowns;
+import app.l2nx.highfive.skill.view.CooldownsShown;
 import app.l2nx.highfive.util.GMAudit;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -243,9 +244,8 @@ public class AdminBuffs implements IAdminCommandHandler {
             }
 
             try {
-                player.resetTimeStamps();
-                player.resetDisabledSkills();
-                player.sendPacket(new SkillCoolTime(player));
+                Cooldowns.endOfSkills(player);
+                player.tell(CooldownsShown.of(player));
                 activeChar.sendSysMessage("Skill reuse was removed from " + player.getName() + ".");
                 return true;
             } catch (NullPointerException e) {

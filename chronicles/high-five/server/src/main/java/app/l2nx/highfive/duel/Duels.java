@@ -10,6 +10,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.exchange.Exchanges;
 import app.l2nx.highfive.fishing.Angling;
+import app.l2nx.highfive.skill.Cooldowns;
 import app.l2nx.highfive.trade.PrivateStores;
 
 /** The part of a player in a duel. The duel itself keeps its two sides. */
@@ -90,7 +91,7 @@ public final class Duels {
         }
         // A defeated duelist stands frozen.
         if (isDefeated(player)) {
-            player.enableAllSkills();
+            Cooldowns.turnSkillsOn(player);
             player.getStatus().startHpMpRegeneration();
         }
         change(player, null);

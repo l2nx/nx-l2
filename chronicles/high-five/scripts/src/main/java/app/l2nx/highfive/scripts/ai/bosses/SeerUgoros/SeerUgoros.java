@@ -38,6 +38,7 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.scripts.quests.Q00288_HandleWithCare.Q00288_HandleWithCare;
 import app.l2nx.highfive.scripts.quests.Q00423_TakeYourBestShot.Q00423_TakeYourBestShot;
+import app.l2nx.highfive.skill.Cooldowns;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 
@@ -319,11 +320,11 @@ public class SeerUgoros extends Script {
 
         if (attacker instanceof Attackable) {
             weedKilledByPlayer = false;
-            ugoros.disableSkill(UGOROS_SKILL, 100000);
+            Cooldowns.holdBack(ugoros, UGOROS_SKILL, 100000);
             ugoros.setRunning();
             ugoros.addDamageHate(attacker, 0, Integer.MAX_VALUE);
         } else {
-            ugoros.enableSkill(UGOROS_SKILL);
+            Cooldowns.end(ugoros, UGOROS_SKILL);
             ugoros.addDamageHate(attacker, 0, 99);
             ugoros.setWalking();
         }

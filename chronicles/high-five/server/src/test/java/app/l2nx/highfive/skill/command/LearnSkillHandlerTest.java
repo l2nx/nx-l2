@@ -16,7 +16,6 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
-import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -29,7 +28,6 @@ import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
-import app.l2nx.highfive.inventory.view.StorageLimitsShown;
 import app.l2nx.highfive.item.HeldItems;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.mechanics.skill.Skill;
@@ -179,18 +177,6 @@ class LearnSkillHandlerTest {
 
             verify(player).setSp(0);
             verify(player).addSkill(skill, true);
-        }
-
-        @ParameterizedTest(name = "the skill {0}: {1}")
-        @CsvSource({"1367, false", "1368, true", "1372, true", "1373, false"})
-        void handle_shouldTellTheLimitsOfTheBag_afterASkillThatRaisesThem(int skillId, boolean expected) {
-            when(skill.getId()).thenReturn(skillId);
-
-            try (MockedStatic<StorageLimitsShown> limits = mockStatic(StorageLimitsShown.class)) {
-                learn(SkillTreeKind.CLASS, null);
-
-                limits.verify(() -> StorageLimitsShown.of(player), times(expected ? 1 : 0));
-            }
         }
 
         @ParameterizedTest

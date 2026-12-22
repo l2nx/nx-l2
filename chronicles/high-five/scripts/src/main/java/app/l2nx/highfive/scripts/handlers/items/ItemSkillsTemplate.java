@@ -31,6 +31,7 @@ import app.l2nx.highfive.mechanics.skill.targets.TargetType;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
+import app.l2nx.highfive.skill.Cooldowns;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
@@ -159,9 +160,8 @@ public class ItemSkillsTemplate implements IItemHandler {
      * @return {@code true} if the the item or skill to check is available, {@code false} otherwise
      */
     private boolean checkReuse(Playable playable, Skill skill, Item item) {
-        final long remainingTime = (skill != null)
-                ? playable.getSkillRemainingReuseTime(skill.getReuseHashCode())
-                : playable.getItemRemainingReuseTime(item.getObjectId());
+        final long remainingTime =
+                (skill != null) ? Cooldowns.leftMillis(playable, skill) : Cooldowns.leftMillis(playable, item);
         final boolean isAvailable = remainingTime <= 0;
         if (playable.isPlayer() && !isAvailable) {
             final int hours = (int) (remainingTime / 3600000);

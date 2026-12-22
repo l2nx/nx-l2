@@ -37,6 +37,7 @@ import app.l2nx.highfive.mechanics.events.holders.sieges.castle.OnCastleSiegeSta
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
+import app.l2nx.highfive.skill.Cooldowns;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -189,8 +190,8 @@ public class Venom extends Script {
         if ((venom != null) && !venom.isDead()) {
             venom.setCurrentHp(venom.getMaxHp());
             venom.setCurrentMp(venom.getMaxMp());
-            venom.enableSkill(VENOM_TELEPORT.getSkill());
-            venom.enableSkill(RANGE_TELEPORT.getSkill());
+            Cooldowns.end(venom, VENOM_TELEPORT.getSkill());
+            Cooldowns.end(venom, RANGE_TELEPORT.getSkill());
             startQuestTimer("tower_check", 30000, venom, null, true);
         }
     }
@@ -199,8 +200,8 @@ public class Venom extends Script {
         aggroMode = false;
         if ((venom != null) && !venom.isDead()) {
             changeLocation(MoveTo.PRISON);
-            venom.disableSkill(VENOM_TELEPORT.getSkill(), -1);
-            venom.disableSkill(RANGE_TELEPORT.getSkill(), -1);
+            Cooldowns.holdBack(venom, VENOM_TELEPORT.getSkill());
+            Cooldowns.holdBack(venom, RANGE_TELEPORT.getSkill());
         }
 
         updateStatus(ALIVE);
@@ -252,8 +253,8 @@ public class Venom extends Script {
             case VENOM: {
                 venom = npc;
                 loc = venom.getLocation();
-                venom.disableSkill(VENOM_TELEPORT.getSkill(), -1);
-                venom.disableSkill(RANGE_TELEPORT.getSkill(), -1);
+                Cooldowns.holdBack(venom, VENOM_TELEPORT.getSkill());
+                Cooldowns.holdBack(venom, RANGE_TELEPORT.getSkill());
                 venom.doRevive();
                 npc.say(
                         ChatType.NPC_SHOUT,

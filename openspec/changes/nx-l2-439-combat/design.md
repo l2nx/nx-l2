@@ -35,6 +35,10 @@ No class over 600 lines.
 10. **A question is a value held by the player, with what happens on "yes".** One of each kind may be open, so a summon cannot push away a resurrection. It replaces four `PlayerAction` flags, two request
     holders and three fields of the resurrection.
 11. **An item skill does not wait.** Retail behaviour is not known. Rejected: refuse every second one, then no potion during a Devotee Scroll (4 s); keep the queue and cancel it, then the item is lost.
+12. **A cooldown and a skill held back are two things.** A cooldown is shown to the client and saved. A skill is held back when its time is too short to show, when a blow set it off, or by a rule (the skills of a clan
+    without reputation, a boss in prison). `Cooldowns.end` takes away both, for a monster too: one word, one meaning. A change of class ends both before the skills of the new class come, so what these are held back by
+    stays. Neither is seen by a player today: the skills of a clan are all passive, the skills of the bosses that use `end` have no cooldown. An item is known by its id, since its handle passes to another one minutes
+    after it is used up.
 
 ## Events and commands
 
