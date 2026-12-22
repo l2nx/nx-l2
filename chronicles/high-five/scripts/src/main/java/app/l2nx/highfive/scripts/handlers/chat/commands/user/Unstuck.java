@@ -113,7 +113,7 @@ public class Unstuck implements IUserCommandHandler {
         player.setTarget(player);
         player.disableAllSkills();
 
-        Replication.emit(player, SkillAnimationPlayed.of(player, player, 1050, 1, unstuckTimer));
+        Replication.emit(player, SkillAnimationPlayed.of(player, 1050, 1, unstuckTimer));
         player.tell(GaugeShown.full(player, Gauge.CAST, unstuckTimer));
         // End SoE Animation section
 

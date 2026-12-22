@@ -482,11 +482,7 @@ public class TvT extends Event {
                             Replication.emit(
                                     participant,
                                     SkillAnimationPlayed.of(
-                                            participant,
-                                            participant,
-                                            skill.getId(),
-                                            skill.getLevel(),
-                                            skill.getHitTime()));
+                                            participant, skill.getId(), skill.getLevel(), skill.getHitTime()));
                             participant.broadcastSocialAction(3);
                             giveItems(participant, REWARD);
                         }
@@ -501,11 +497,7 @@ public class TvT extends Event {
                             Replication.emit(
                                     participant,
                                     SkillAnimationPlayed.of(
-                                            participant,
-                                            participant,
-                                            skill.getId(),
-                                            skill.getLevel(),
-                                            skill.getHitTime()));
+                                            participant, skill.getId(), skill.getLevel(), skill.getHitTime()));
                             participant.broadcastSocialAction(3);
                             giveItems(participant, REWARD);
                         }
@@ -520,11 +512,7 @@ public class TvT extends Event {
                             Replication.emit(
                                     participant,
                                     SkillAnimationPlayed.of(
-                                            participant,
-                                            participant,
-                                            skill.getId(),
-                                            skill.getLevel(),
-                                            skill.getHitTime()));
+                                            participant, skill.getId(), skill.getLevel(), skill.getHitTime()));
                             participant.broadcastSocialAction(3);
                             giveItems(participant, REWARD);
                         }

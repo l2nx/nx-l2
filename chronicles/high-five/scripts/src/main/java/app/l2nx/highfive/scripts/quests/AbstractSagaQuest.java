@@ -887,8 +887,8 @@ public abstract class AbstractSagaQuest extends Quest {
     }
 
     private void cast(Npc npc, Creature target, int skillId, int level) {
-        Replication.emit(target, SkillAnimationPlayed.of(target, target, skillId, level, 6000));
-        Replication.emit(target, SkillAnimationPlayed.of(npc, npc, skillId, level, 6000));
+        Replication.emit(target, SkillAnimationPlayed.of(target, skillId, level, 6000));
+        Replication.emit(target, SkillAnimationPlayed.of(npc, skillId, level, 6000));
     }
 
     private void addSpawn(QuestState st, Npc mob) {

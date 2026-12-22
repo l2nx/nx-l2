@@ -30,7 +30,12 @@ public record SkillAnimationPlayed(
         implements ViewEvent, CrowdEvent {
     /** The flash alone, on the creature itself. */
     public static SkillAnimationPlayed of(Creature creature, int skillId, int skillLevel) {
-        return of(creature, creature, skillId, skillLevel, 0);
+        return of(creature, skillId, skillLevel, 0);
+    }
+
+    /** On the creature itself. */
+    public static SkillAnimationPlayed of(Creature creature, int skillId, int skillLevel, int millis) {
+        return of(creature, creature, skillId, skillLevel, millis);
     }
 
     public static SkillAnimationPlayed of(
