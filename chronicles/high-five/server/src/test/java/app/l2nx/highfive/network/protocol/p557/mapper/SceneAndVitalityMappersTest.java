@@ -11,8 +11,10 @@ import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.chat.view.ScreenLineShown;
 import app.l2nx.highfive.html.view.TutorialClosed;
+import app.l2nx.highfive.message.Gauge;
 import app.l2nx.highfive.message.view.CameraMoved;
 import app.l2nx.highfive.message.view.EarthquakeFelt;
+import app.l2nx.highfive.message.view.GaugeShown;
 import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.message.view.MusicPlayed;
 import app.l2nx.highfive.message.view.RadarChanged;
@@ -38,6 +40,7 @@ import app.l2nx.protocol.game.p557.wire.SExVitalityPointInfo;
 import app.l2nx.protocol.game.p557.wire.SExVoteSystemInfo;
 import app.l2nx.protocol.game.p557.wire.SPlaySound;
 import app.l2nx.protocol.game.p557.wire.SRadarControl;
+import app.l2nx.protocol.game.p557.wire.SSetupGauge;
 import app.l2nx.protocol.game.p557.wire.SSocialAction;
 import app.l2nx.protocol.game.p557.wire.SSpecialCamera;
 import app.l2nx.protocol.game.p557.wire.SSsqInfo;
@@ -48,6 +51,7 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 
 class SceneAndVitalityMappersTest {
@@ -169,5 +173,18 @@ class SceneAndVitalityMappersTest {
 
     private static RadarChanged radar(RadarChanged.Change change) {
         return RadarChanged.builder().change(change).x(7).y(8).z(9).build();
+    }
+
+    @ParameterizedTest
+    @CsvSource({"CAST, 0", "RELOAD, 1", "BREATH, 2", "MOUNT, 3"})
+    void gauge_shouldHaveTheColourOfItsKind_andWhatIsLeft(Gauge gauge, int color) {
+        final GaugeShown event = GaugeShown.builder()
+                .handle(7)
+                .gauge(gauge)
+                .remaining(Duration.ofMillis(1_500))
+                .whole(Duration.ofSeconds(2))
+                .build();
+
+        assertThat(Rows.packet(ROWS, event)).isEqualTo(new SSetupGauge(7, color, 1_500, 2_000));
     }
 }
