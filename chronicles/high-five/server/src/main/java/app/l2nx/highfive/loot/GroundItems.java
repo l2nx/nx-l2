@@ -111,10 +111,7 @@ public final class GroundItems {
         final PickUpRule rule = PickUpRules.of(item.getId());
         // A rule may keep something of the player in a row of its own, as a cursed weapon its karma.
         if ((rule != null) || ItemHolding.hasHolderOrRow(item)) {
-            WorldPartition.writeBehind().move(() -> {
-                ItemHolding.link(item.getHolder(), null);
-                take(picker, item, rule);
-            });
+            take(picker, item, rule);
         } else {
             take(picker, item, null);
         }
