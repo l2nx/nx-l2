@@ -463,7 +463,7 @@ public final class Q00230_TestOfTheSummoner implements Script {
 
     private void reward(QuestTalk talk) {
         final Player player = talk.player();
-        quests.rewardAdena(player, 300_960);
+        items.rewardAdena(player, 300_960);
         items.give(player, MARK_OF_SUMMONER, 1);
         quests.rewardExperience(player, 1_664_494, 114_220);
         talk.progress().finish();

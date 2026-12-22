@@ -1,12 +1,30 @@
 /*
  * SPDX-FileCopyrightText: 2026 L2NX contributors
- * SPDX-License-Identifier: Apache-2.0
+ * SPDX-License-Identifier: MIT
+ *
+ * Copyright (c) 2013 L2jMobius
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be
+ * included in all copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+ * WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+ * IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
 package app.l2nx.highfive.world.ai;
 
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import org.springframework.stereotype.Component;
 
@@ -14,7 +32,9 @@ import org.springframework.stereotype.Component;
 public class NpcAi {
     /** @param hate how much damage by others it takes to draw the NPC off */
     public void attack(Npc npc, Creature target, int hate) {
-        Quest.addAttackDesire(npc, target, hate);
+        hate(npc, target, hate);
+        npc.setRunning();
+        npc.getAI().setIntentionAttack(target);
     }
 
     /** The NPC does nothing by itself any more: neither fights nor walks home. */
@@ -41,6 +61,14 @@ public class NpcAi {
 
     /** As soon as the NPC is free to; {@code Casting} casts at once. */
     public void cast(Npc npc, Creature target, SkillHolder skill, int hate) {
-        Quest.addSkillCastDesire(npc, target, skill.getSkill(), hate);
+        hate(npc, target, hate);
+        npc.setTarget(target);
+        npc.getAI().setIntentionCast(skill.getSkill(), target);
+    }
+
+    private static void hate(Npc npc, Creature target, int hate) {
+        if (npc.isAttackable()) {
+            npc.asAttackable().addDamageHate(target, 0, hate);
+        }
     }
 }

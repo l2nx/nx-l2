@@ -1,21 +1,45 @@
 /*
  * SPDX-FileCopyrightText: 2026 L2NX contributors
- * SPDX-License-Identifier: Apache-2.0
+ * SPDX-License-Identifier: MIT
+ *
+ * Copyright (c) 2013 L2jMobius
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be
+ * included in all copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+ * WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+ * IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
 package app.l2nx.highfive.quest;
 
+import app.l2nx.highfive.config.RatesConfig;
+import app.l2nx.highfive.config.custom.PremiumSystemConfig;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.managers.PcCafePointsManager;
 import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
+import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.message.view.GestureShown;
+import app.l2nx.highfive.message.view.SoundPlayed;
 import app.l2nx.highfive.script.ScriptRegistration;
 import org.springframework.stereotype.Component;
 
-/** The scope of a quest: its handlers run only for a player at the step they name. */
+/** Where a script defines its quest and asks how far a player is in another; and what a quest gives that is no item. */
 @Component
 public class Quests {
     private static final int VICTORY = 3;
+    private static final String MILESTONE = "ItemSound.quest_middle";
 
     /** @param questId the number the client knows the quest by */
     public QuestRegistration define(ScriptRegistration on, int questId) {
@@ -34,7 +58,7 @@ public class Quests {
 
     /** The sound of a new step, where the quest stays at its step. */
     public void playMilestone(Player player) {
-        Quest.playSound(player, QuestSound.ITEMSOUND_QUEST_MIDDLE);
+        player.getPort().emit(new SoundPlayed(MILESTONE));
     }
 
     /** The gesture of a player who passed the test of a class; only they see it. */
@@ -46,13 +70,14 @@ public class Quests {
                         .build());
     }
 
-    /** With the rates of quest rewards. */
-    public void rewardAdena(Player player, long count) {
-        Quest.giveAdena(player, count, true);
-    }
-
-    /** With the rates of quest rewards. */
+    /** With the rates of quest rewards and of a premium account. */
     public void rewardExperience(Player player, long exp, int sp) {
-        Quest.addExpAndSp(player, exp, sp);
+        final boolean premium = player.hasPremiumStatus();
+        final long ratedExp = premium ? (long) (exp * PremiumSystemConfig.PREMIUM_RATE_QUEST_XP) : exp;
+        final int ratedSp = premium ? (int) (sp * PremiumSystemConfig.PREMIUM_RATE_QUEST_SP) : sp;
+        player.addExpAndSp(
+                (long) player.calcStat(Stat.EXPSP_RATE, ratedExp * RatesConfig.RATE_QUEST_REWARD_XP, null, null),
+                (int) player.calcStat(Stat.EXPSP_RATE, ratedSp * RatesConfig.RATE_QUEST_REWARD_SP, null, null));
+        PcCafePointsManager.getInstance().givePcCafePoint(player, (long) (ratedExp * RatesConfig.RATE_QUEST_REWARD_XP));
     }
 }

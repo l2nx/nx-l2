@@ -1,41 +1,105 @@
 /*
  * SPDX-FileCopyrightText: 2026 L2NX contributors
- * SPDX-License-Identifier: Apache-2.0
+ * SPDX-License-Identifier: MIT
+ *
+ * Copyright (c) 2013 L2jMobius
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be
+ * included in all copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+ * WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+ * IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
 package app.l2nx.highfive.world.spawn;
 
+import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.config.custom.RandomSpawnsConfig;
+import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.mechanics.script.Quest;
+import app.l2nx.highfive.entity.spawns.Spawn;
+import java.util.random.RandomGenerator;
 import org.springframework.stereotype.Component;
 
 /** Brings NPCs into the world and takes them out; none of them comes back by itself. */
 @Component
 public class Spawns {
+    // Of the offset along each axis: the NPC stands 71 to 141 units from the place.
+    private static final int LEAST_OFFSET = 50;
+    private static final int MOST_OFFSET = 100;
+
+    /** In the open world, whatever reflection the place names. */
     public Npc spawn(int npcId, Location place) {
         return spawn(npcId, place, 0);
     }
 
     /** @param reflection 0 for the open world */
     public Npc spawn(int npcId, Location place, int reflection) {
-        return spawned(Quest.addSpawn(npcId, place, false, 0, false, reflection), npcId, place);
+        return spawn(npcId, place, reflection, false, false);
     }
 
-    /** Some steps away from the place, so that several do not stand in one another. */
+    /** Beside the place, so that several do not stand in one another, in the reflection of the place. */
     public Npc spawnNear(int npcId, Location place) {
-        return spawned(Quest.addSpawn(npcId, place, true, 0, false, place.getInstanceId()), npcId, place);
+        return spawn(npcId, place, place.getInstanceId(), true, false);
     }
 
     /** As {@link #spawnNear}, with the animation of a summoning. */
     public Npc summonNear(int npcId, Location place) {
-        return spawned(Quest.addSpawn(npcId, place, true, 0, true, place.getInstanceId()), npcId, place);
+        return spawn(npcId, place, place.getInstanceId(), true, true);
     }
 
-    private static Npc spawned(Npc npc, int npcId, Location place) {
+    /** Every choice at once, for {@code Quest.addSpawn} of the old scripts. */
+    public Npc spawn(int npcId, Location place, int reflection, boolean near, boolean animated) {
+        if ((place.getX() == 0) && (place.getY() == 0)) {
+            throw new IllegalArgumentException("No place for the NPC " + npcId);
+        }
+        if (NpcData.getInstance().getTemplate(npcId) == null) {
+            throw new IllegalArgumentException("No template of the NPC " + npcId);
+        }
+
+        final int x = place.getX() + (near ? offset() : 0);
+        final int y = place.getY() + (near ? offset() : 0);
+        final Npc npc;
+        try {
+            final Spawn spawn = new Spawn(npcId);
+            spawn.setInstanceId(reflection);
+            spawn.setHeading(place.getHeading());
+            spawn.setXYZ(x, y, place.getZ());
+            spawn.stopRespawn();
+            npc = spawn.doSpawn(animated);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("The NPC " + npcId + " has no class", e);
+        }
         if (npc == null) {
             throw new IllegalStateException("The NPC " + npcId + " cannot appear at " + place);
         }
+
+        // The random spawns of monsters move it; a script means the place it names.
+        if (RandomSpawnsConfig.ENABLE_RANDOM_MONSTER_SPAWNS && !near && npc.isMonster()) {
+            npc.getSpawn().setXYZ(x, y, place.getZ());
+            npc.setXYZ(x, y, place.getZ());
+        }
+
+        // Without it the players around may not see the NPC.
+        npc.broadcastInfo();
         return npc;
+    }
+
+    private static int offset() {
+        final RandomGenerator random = ClockBridge.random();
+        final int steps = random.nextInt(LEAST_OFFSET, MOST_OFFSET + 1);
+        return random.nextBoolean() ? -steps : steps;
     }
 
     /** Does nothing for an NPC that is gone already. */

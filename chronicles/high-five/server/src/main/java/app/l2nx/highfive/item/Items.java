@@ -1,9 +1,6 @@
 /*
  * SPDX-FileCopyrightText: 2026 L2NX contributors
  * SPDX-License-Identifier: MIT
- */
-/*
- * SPDX-License-Identifier: MIT
  *
  * Copyright (c) 2013 L2jMobius
  *
@@ -44,11 +41,15 @@ import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.SoundPlayed;
 import it.unimi.dsi.fastutil.objects.Reference2LongLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Reference2LongMap;
-import java.util.Arrays;
 import java.util.List;
+import java.util.random.RandomGenerator;
 import org.springframework.stereotype.Component;
 
-/** What a script does with the items of a player. The player reads what they got and what they lost. */
+/**
+ * What a script does with the items of a player, who reads what they got and what they lost. Three ways to give, by the
+ * rates of the server: {@link #give} counts as written, only quest items follow their rate; {@link #collect} is for what a
+ * monster drops into a quest; {@link #reward} is for the payment at its end.
+ */
 @Component
 public class Items {
     private static final String ITEM_FOUND = "ItemSound.quest_itemget";
@@ -73,7 +74,12 @@ public class Items {
     }
 
     public boolean hasAll(Player player, int... itemIds) {
-        return (itemIds.length > 0) && Arrays.stream(itemIds).allMatch(itemId -> has(player, itemId));
+        for (int itemId : itemIds) {
+            if (!has(player, itemId)) {
+                return false;
+            }
+        }
+        return itemIds.length > 0;
     }
 
     /** In the inventory, the warehouse or with the servitor. What waits in the mail only {@code WorldMail} knows. */
@@ -86,13 +92,13 @@ public class Items {
     }
 
     /**
-     * With the rates of quest items.
+     * As many as written; of a quest item as many as its rate makes of that.
      *
      * @return the item it went into, {@code null} when nothing was given
      */
     public Item give(Player player, int itemId, long count) {
         final ItemTemplate template = ItemData.getInstance().getTemplate(itemId);
-        if ((count <= 0) || (template == null)) {
+        if (template == null) {
             return null;
         }
         return add(player, itemId, template.isQuestItem() ? atQuestItemRate(count) : count);
@@ -104,12 +110,16 @@ public class Items {
         player.getPort().emit(new SoundPlayed(ITEM_FOUND));
     }
 
-    /** Gives with the rates of quest rewards. */
+    /** The payment for a quest, with the rate of its kind: adena, potions, scrolls, recipes, materials or the rest. */
     public void reward(Player player, int itemId, long count) {
         final ItemTemplate template = ItemData.getInstance().getTemplate(itemId);
-        if ((count > 0) && (template != null)) {
+        if (template != null) {
             add(player, itemId, atRewardRate(template, count));
         }
+    }
+
+    public void rewardAdena(Player player, long count) {
+        reward(player, Inventory.ADENA_ID, count);
     }
 
     private static Item add(Player player, int itemId, long count) {
@@ -157,9 +167,9 @@ public class Items {
     }
 
     /**
-     * For the trophies of a hunt: with the rates of quest items, more from a champion, never above the limit.
+     * For the trophies of a hunt: with the rate of quest items, more from a champion, never above the limit.
      *
-     * @return whether the player has as many as the limit now
+     * @return whether the player has as many as the limit now; {@code false} while some are missing, though one was given
      */
     public boolean collect(Player player, Npc from, int itemId, int count, int limit) {
         return collect(player, from, itemId, count, count, limit, 1, true);
@@ -168,7 +178,8 @@ public class Items {
     /**
      * @param from {@code null} when no NPC gives it
      * @param limit 0 for none
-     * @return whether the player has as many as the limit now; without a limit, whether something was given
+     * @param chance 1 for always; a champion raises it
+     * @return as {@link #collect(Player, Npc, int, int, int)}; without a limit, whether something was given
      */
     public boolean collect(
             Player player, Npc from, int itemId, long min, long max, long limit, double chance, boolean withSound) {
@@ -177,12 +188,24 @@ public class Items {
             return true;
         }
 
-        final boolean fromChampion = (from != null) && ChampionMonstersConfig.CHAMPION_ENABLE && from.isChampion();
-        final long found = random(
-                atChampionAmount(atQuestItemRate(min), itemId, fromChampion),
-                atChampionAmount(atQuestItemRate(max), itemId, fromChampion));
-        final double roll = ClockBridge.random().nextDouble();
-        if ((atChampionChance(chance, itemId, fromChampion) < roll)
+        long least = atQuestItemRate(min);
+        long most = atQuestItemRate(max);
+        double likely = chance;
+        if ((from != null) && ChampionMonstersConfig.CHAMPION_ENABLE && from.isChampion()) {
+            final boolean money = (itemId == Inventory.ADENA_ID) || (itemId == Inventory.ANCIENT_ADENA_ID);
+            final float amount = money
+                    ? ChampionMonstersConfig.CHAMPION_ADENAS_REWARDS_AMOUNT
+                    : ChampionMonstersConfig.CHAMPION_REWARDS_AMOUNT;
+            least = (long) (least * amount);
+            most = (long) (most * amount);
+            likely *= money
+                    ? ChampionMonstersConfig.CHAMPION_ADENAS_REWARDS_CHANCE
+                    : ChampionMonstersConfig.CHAMPION_REWARDS_CHANCE;
+        }
+
+        final RandomGenerator random = ClockBridge.random();
+        final long found = least >= most ? least : random.nextLong(least, most == Long.MAX_VALUE ? most : most + 1);
+        if ((likely < random.nextDouble())
                 || (found <= 0)
                 || !player.getInventory().validateCapacityByItemId(itemId)) {
             return false;
@@ -200,34 +223,6 @@ public class Items {
         return reached || (limit <= 0);
     }
 
-    private static long atChampionAmount(long amount, int itemId, boolean fromChampion) {
-        if (!fromChampion) {
-            return amount;
-        }
-        return (long) (amount
-                * (isMoney(itemId)
-                        ? ChampionMonstersConfig.CHAMPION_ADENAS_REWARDS_AMOUNT
-                        : ChampionMonstersConfig.CHAMPION_REWARDS_AMOUNT));
-    }
-
-    private static double atChampionChance(double chance, int itemId, boolean fromChampion) {
-        if (!fromChampion) {
-            return chance;
-        }
-        return chance
-                * (isMoney(itemId)
-                        ? ChampionMonstersConfig.CHAMPION_ADENAS_REWARDS_CHANCE
-                        : ChampionMonstersConfig.CHAMPION_REWARDS_CHANCE);
-    }
-
-    private static boolean isMoney(int itemId) {
-        return (itemId == Inventory.ADENA_ID) || (itemId == Inventory.ANCIENT_ADENA_ID);
-    }
-
-    private static long random(long min, long max) {
-        return min >= max ? min : ClockBridge.random().nextLong(min, max == Long.MAX_VALUE ? max : max + 1);
-    }
-
     /**
      * Takes all of it or nothing.
      *
@@ -237,15 +232,15 @@ public class Items {
         if (count <= 0) {
             throw new IllegalArgumentException("A take of " + count + " of the item " + itemId);
         }
-        return takeAll(player, List.of(new ItemHolder(itemId, count)));
+        return take(player, List.of(new ItemHolder(itemId, count)));
     }
 
     /**
-     * Takes the whole list or nothing, also when it names a kind twice.
+     * Takes the whole list or nothing, also when it names a kind twice. What the player wears goes last.
      *
      * @return whether it was taken
      */
-    public boolean takeAll(Player player, List<ItemHolder> items) {
+    public boolean take(Player player, List<ItemHolder> items) {
         final Reference2LongMap<Item> plan = new Reference2LongLinkedOpenHashMap<>();
         for (ItemHolder item : items) {
             if (player.getInventory().planTake(item.getId(), item.getCount(), true, plan) > 0) {
@@ -263,10 +258,10 @@ public class Items {
         take(player, plan);
     }
 
-    /** Takes every item of these kinds the player has. */
+    /** Takes every item of these kinds the player has; none is fine. */
     public void takeAll(Player player, int... itemIds) {
         for (int itemId : itemIds) {
-            takeAll(player, List.of(new ItemHolder(itemId, EVERYTHING)));
+            take(player, List.of(new ItemHolder(itemId, EVERYTHING)));
         }
     }
 

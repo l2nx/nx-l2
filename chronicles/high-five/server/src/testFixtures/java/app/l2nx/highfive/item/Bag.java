@@ -7,6 +7,7 @@ package app.l2nx.highfive.item;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import java.util.Map;
 import java.util.TreeMap;
 
@@ -34,16 +35,6 @@ public final class Bag extends Items {
     }
 
     @Override
-    public boolean hasAll(Player player, int... itemIds) {
-        for (int itemId : itemIds) {
-            if (!has(player, itemId)) {
-                return false;
-            }
-        }
-        return true;
-    }
-
-    @Override
     public boolean owns(Player player, int itemId) {
         return has(player, itemId);
     }
@@ -55,8 +46,8 @@ public final class Bag extends Items {
     }
 
     @Override
-    public void giveQuestItem(Player player, int itemId, long count) {
-        with(itemId, count);
+    public void rewardAdena(Player player, long count) {
+        with(Inventory.ADENA_ID, count);
     }
 
     @Override

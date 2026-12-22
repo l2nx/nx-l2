@@ -28,9 +28,6 @@ import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.clock.GameTime;
 import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.config.RatesConfig;
-import app.l2nx.highfive.config.custom.PremiumSystemConfig;
-import app.l2nx.highfive.config.custom.RandomSpawnsConfig;
 import app.l2nx.highfive.data.enums.CategoryType;
 import app.l2nx.highfive.data.xml.DoorData;
 import app.l2nx.highfive.data.xml.ItemData;
@@ -61,7 +58,6 @@ import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
-import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.entity.zone.ZoneType;
 import app.l2nx.highfive.handler.IHandler;
 import app.l2nx.highfive.html.HtmlDialog;
@@ -70,7 +66,6 @@ import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.managers.FortManager;
 import app.l2nx.highfive.managers.InstanceManager;
-import app.l2nx.highfive.managers.PcCafePointsManager;
 import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.events.Containers;
@@ -140,7 +135,6 @@ import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.enums.AcquireSkillType;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
-import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.message.Radar;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.enums.Movie;
@@ -149,10 +143,13 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowScreenMessage
 import app.l2nx.highfive.network.protocol.p267.serverpackets.InventoryUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SpecialCamera;
 import app.l2nx.highfive.quest.QuestLog;
+import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.script.OldScriptEvents;
 import app.l2nx.highfive.scripting.ScriptEngine;
 import app.l2nx.highfive.util.LocationUtil;
 import app.l2nx.highfive.util.StatSet;
+import app.l2nx.highfive.world.ai.NpcAi;
+import app.l2nx.highfive.world.spawn.Spawns;
 import java.lang.annotation.Annotation;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
@@ -162,7 +159,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
-import java.util.Objects;
 import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -182,6 +178,9 @@ import org.slf4j.LoggerFactory;
 public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String> {
     // The rules are in the service; the methods here are the names old scripts call them by.
     private static final Items ITEMS = new Items();
+    private static final Spawns SPAWNS = new Spawns();
+    private static final NpcAi NPC_AI = new NpcAi();
+    private static final Quests QUESTS = new Quests();
 
     private static final String DEFAULT_NO_QUEST_MSG =
             "<html><body>You are either not on a quest that involves this NPC, or you don't meet this NPC's minimum"
@@ -3658,63 +3657,22 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
             long despawnDelay,
             boolean isSummonSpawn,
             int instanceId) {
+        final Npc npc;
         try {
-            if ((xValue == 0) && (yValue == 0)) {
-                log.error("addSpawn(): invalid spawn coordinates for NPC #{}!", npcId);
-                return null;
-            }
-
-            int x = xValue;
-            int y = yValue;
-            if (randomOffset) {
-                final RandomGenerator random = ClockBridge.random();
-                int offset = random.nextInt(50, 101);
-                if (random.nextBoolean()) {
-                    offset *= -1;
-                }
-
-                x += offset;
-                offset = random.nextInt(50, 101);
-                if (random.nextBoolean()) {
-                    offset *= -1;
-                }
-
-                y += offset;
-            }
-
-            final Spawn spawn = new Spawn(npcId);
-            spawn.setInstanceId(instanceId);
-            spawn.setHeading(heading);
-            spawn.setXYZ(x, y, zValue);
-            spawn.stopRespawn();
-
-            final Npc npc = spawn.doSpawn(isSummonSpawn);
-            if (despawnDelay > 0) {
-                npc.scheduleDespawn(despawnDelay);
-            }
-
-            if (summoner != null) {
-                summoner.addSummonedNpc(npc);
-            }
-
-            // Retain monster original position if ENABLE_RANDOM_MONSTER_SPAWNS is enabled.
-            if (RandomSpawnsConfig.ENABLE_RANDOM_MONSTER_SPAWNS && !randomOffset && npc.isMonster()) {
-                spawn.setXYZ(x, y, zValue);
-                npc.setXYZ(x, y, zValue);
-                if (heading > -1) {
-                    npc.setHeading(heading);
-                }
-            }
-
-            // Fixes invisible NPCs spawned by script.
-            npc.broadcastInfo();
-
-            return npc;
+            npc = SPAWNS.spawn(
+                    npcId, new Location(xValue, yValue, zValue, heading), instanceId, randomOffset, isSummonSpawn);
         } catch (Exception e) {
             log.warn("Could not spawn NPC #{}; error: {}", npcId, e.getMessage());
+            return null;
         }
 
-        return null;
+        if (despawnDelay > 0) {
+            npc.scheduleDespawn(despawnDelay);
+        }
+        if (summoner != null) {
+            summoner.addSummonedNpc(npc);
+        }
+        return npc;
     }
 
     /**
@@ -3856,7 +3814,12 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
      * @return {@code true} if at least one items exist in player's inventory, {@code false} otherwise
      */
     public boolean hasAtLeastOneQuestItem(Player player, int... itemIds) {
-        return Arrays.stream(itemIds).anyMatch(itemId -> ITEMS.has(player, itemId));
+        for (int itemId : itemIds) {
+            if (ITEMS.has(player, itemId)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
@@ -3930,25 +3893,12 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
      * @param player
      * @param itemId
      * @param count
-     * @param enchantlevel
-     */
-    public static void giveItems(Player player, int itemId, long count, int enchantlevel) {
-        final Item item = ITEMS.give(player, itemId, count);
-        if ((item != null) && (enchantlevel > 0) && (itemId != Inventory.ADENA_ID)) {
-            item.setEnchantLevel(enchantlevel);
-        }
-    }
-
-    /**
-     * @param player
-     * @param itemId
-     * @param count
      * @param attributeId
      * @param attributeLevel
      */
     public static void giveItems(Player player, int itemId, long count, byte attributeId, int attributeLevel) {
         final Item item = ITEMS.give(player, itemId, count);
-        if ((item == null) || (attributeId < 0) || (attributeLevel <= 0)) {
+        if (item == null) {
             return;
         }
 
@@ -4027,7 +3977,7 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
      * @return {@code true} if the whole amount was taken; nothing is taken when the player holds less
      */
     public static boolean takeItems(Player player, int itemId, long amount) {
-        return ITEMS.takeAll(player, List.of(new ItemHolder(itemId, amount)));
+        return ITEMS.take(player, List.of(new ItemHolder(itemId, amount)));
     }
 
     /**
@@ -4047,10 +3997,7 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
      * @return {@code true} if all items were taken, {@code false} otherwise
      */
     protected static boolean takeAllItems(Player player, ItemHolder... itemList) {
-        return (itemList != null)
-                && (itemList.length > 0)
-                && Arrays.stream(itemList).noneMatch(Objects::isNull)
-                && ITEMS.takeAll(player, List.of(itemList));
+        return ITEMS.take(player, List.of(itemList));
     }
 
     /**
@@ -4096,19 +4043,7 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
      * @param sp the amount of SP to give to the player
      */
     public static void addExpAndSp(Player player, long exp, int sp) {
-        long addExp = exp;
-        int addSp = sp;
-
-        // Premium rates
-        if (player.hasPremiumStatus()) {
-            addExp *= PremiumSystemConfig.PREMIUM_RATE_QUEST_XP;
-            addSp *= PremiumSystemConfig.PREMIUM_RATE_QUEST_SP;
-        }
-
-        player.addExpAndSp(
-                (long) player.calcStat(Stat.EXPSP_RATE, addExp * RatesConfig.RATE_QUEST_REWARD_XP, null, null),
-                (int) player.calcStat(Stat.EXPSP_RATE, addSp * RatesConfig.RATE_QUEST_REWARD_SP, null, null));
-        PcCafePointsManager.getInstance().givePcCafePoint(player, (long) (addExp * RatesConfig.RATE_QUEST_REWARD_XP));
+        QUESTS.rewardExperience(player, exp, sp);
     }
 
     /**
@@ -4356,12 +4291,7 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
      * @param desire the desire to perform the attack
      */
     public static void addAttackDesire(Npc npc, Creature target, int desire) {
-        if (npc.isAttackable()) {
-            npc.asAttackable().addDamageHate(target, 0, desire);
-        }
-
-        npc.setRunning();
-        npc.getAI().setIntentionAttack(target);
+        NPC_AI.attack(npc, target, desire);
     }
 
     /**
@@ -4404,23 +4334,7 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
      * @param desire the desire to cast the skill
      */
     protected void addSkillCastDesire(Npc npc, Creature target, SkillHolder skill, int desire) {
-        addSkillCastDesire(npc, target, skill.getSkill(), desire);
-    }
-
-    /**
-     * Adds the desire to cast a skill to the given NPC.
-     * @param npc the NPC whom cast the skill
-     * @param target the skill target
-     * @param skill the skill to cast
-     * @param desire the desire to cast the skill
-     */
-    public static void addSkillCastDesire(Npc npc, Creature target, Skill skill, int desire) {
-        if (npc.isAttackable()) {
-            npc.asAttackable().addDamageHate(target, 0, desire);
-        }
-
-        npc.setTarget(target);
-        npc.getAI().setIntentionCast(skill, target);
+        NPC_AI.cast(npc, target, skill, desire);
     }
 
     /**

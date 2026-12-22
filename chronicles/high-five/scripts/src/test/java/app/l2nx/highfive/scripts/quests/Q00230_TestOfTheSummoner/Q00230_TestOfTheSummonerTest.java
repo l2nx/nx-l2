@@ -17,7 +17,6 @@ import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.chat.Speech;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
@@ -25,6 +24,7 @@ import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
+import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.item.Bag;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.variables.PlayerVariables;
@@ -81,7 +81,6 @@ class Q00230_TestOfTheSummonerTest {
     @BeforeEach
     void setUp() {
         world = mockStatic(World.class);
-        doNothing().when(quests).rewardAdena(any(), anyLong());
         doNothing().when(quests).rewardExperience(any(), anyLong(), anyInt());
         play = new ScriptPlay(new Q00230_TestOfTheSummoner(quests, bag, ScriptPlay.timers(), spawns, ai, speech));
         player = play.player();
@@ -262,12 +261,11 @@ class Q00230_TestOfTheSummonerTest {
     void reward_shouldBeGivenForTheArcana_whateverTheStepSays() {
         startedAt(3);
         holdAllArcana();
-        when(player.getPort()).thenReturn(mock(ClientPort.class));
 
         play.talk(player, GALATEA);
 
         assertThat(progress().isCompleted()).isTrue();
-        assertThat(bag.content()).containsEntry(MARK, 1L);
+        assertThat(bag.content()).containsEntry(MARK, 1L).containsEntry(Inventory.ADENA_ID, 300_960L);
         assertThat(play.pagesOf(player)).containsExactly("30634-12.html");
     }
 

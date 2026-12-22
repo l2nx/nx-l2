@@ -142,7 +142,7 @@ public final class MithrilMine implements Script {
             talk.open(mine.of(talk.npc()).potionGiven ? "18846-01.html" : "18846.html");
         } else if (sword.isAtStep(KEGOR_IS_SAFE)) {
             mine.leave(player, EXIT);
-            quests.rewardAdena(player, 296_425);
+            items.rewardAdena(player, 296_425);
             quests.rewardExperience(player, 921_805, 82_230);
             sword.finish();
             talk.open("18846-03.html");

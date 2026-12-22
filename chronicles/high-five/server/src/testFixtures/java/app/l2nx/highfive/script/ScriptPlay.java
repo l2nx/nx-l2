@@ -15,6 +15,7 @@ import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.data.xml.NpcData;
@@ -105,6 +106,7 @@ public final class ScriptPlay implements AutoCloseable {
         final Player player = mock(Player.class);
         when(player.getName()).thenReturn("Player");
         when(player.getInventory()).thenReturn(inventory);
+        when(player.getPort()).thenReturn(mock(ClientPort.class));
         when(player.getQuestState(anyString()))
                 .thenAnswer(call -> QuestLog.stateOf(player, call.<String>getArgument(0)));
         WorldLoopExtension.runInPass(() -> QuestStates.KEY.attach(player, new QuestStates(List.of())));

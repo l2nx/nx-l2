@@ -7,6 +7,7 @@ package app.l2nx.highfive.item;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
@@ -34,6 +35,7 @@ import app.l2nx.highfive.managers.ItemManager;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.MessageParam;
 import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.SoundPlayed;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.item.ItemRepository;
@@ -59,6 +61,7 @@ import org.mockito.MockedStatic;
 @ResourceLock(WorldLoopExtension.LOCK)
 class ItemsTest {
     private static final int RING_ID = 20_000_055;
+    private static final int HERB_ID = 20_000_056;
 
     private final IdentityRegistry registry =
             new IdentityRegistry(new WireHandleAllocator(Clock.systemUTC(), Duration.ofMinutes(5)));
@@ -83,6 +86,8 @@ class ItemsTest {
         itemData = mockStatic(ItemData.class);
         final ItemData templates = mock(ItemData.class);
         when(templates.getTemplate(RING_ID)).thenReturn(ring);
+        when(templates.getTemplate(HERB_ID))
+                .thenReturn(new EtcItem(new StatSet(Map.of("item_id", HERB_ID, "name", "Herb", "is_stackable", true))));
         itemData.when(ItemData::getInstance).thenReturn(templates);
         when(player.getPort()).thenReturn(port);
     }
@@ -97,11 +102,11 @@ class ItemsTest {
         @Test
         void give_shouldTellThePlayerWhatTheyEarned() {
             WorldLoopExtension.runInPass(() -> {
-                items.give(player, RING_ID, 1);
-                items.give(player, RING_ID, 2);
+                items.give(player, HERB_ID, 1);
+                items.give(player, HERB_ID, 2);
             });
 
-            final MessageParam name = new MessageParam.ItemTemplate(RING_ID);
+            final MessageParam name = new MessageParam.ItemTemplate(HERB_ID);
             verify(port).emit(MessageShown.of(MessageKey.ITEM_EARNED, name));
             verify(port).emit(MessageShown.of(MessageKey.ITEMS_EARNED, name, new MessageParam.Numeric(2)));
         }
@@ -128,11 +133,56 @@ class ItemsTest {
             RatesConfig.RATE_QUEST_REWARD = 3;
 
             final long actual = WorldLoopExtension.callInPass(() -> {
-                items.reward(player, RING_ID, 2);
-                return items.count(player, RING_ID);
+                items.reward(player, HERB_ID, 2);
+                return items.count(player, HERB_ID);
             });
 
             assertThat(actual).isEqualTo(6);
+        }
+    }
+
+    @Nested
+    class Collect {
+        private final float rate = RatesConfig.QUEST_ITEM_DROP_AMOUNT_MULTIPLIER;
+
+        @BeforeEach
+        void addToTheInventory() {
+            RatesConfig.QUEST_ITEM_DROP_AMOUNT_MULTIPLIER = 3;
+            when(player.getInventoryLimit()).thenReturn(80);
+            when(player.getQuestInventoryLimit()).thenReturn(80);
+            when(player.addItem(any(), anyInt(), anyLong(), any(), anyBoolean()))
+                    .thenAnswer(call -> inventory.addItem(
+                            call.getArgument(0), call.<Integer>getArgument(1), call.getArgument(2), player, null));
+        }
+
+        @AfterEach
+        void restoreRate() {
+            RatesConfig.QUEST_ITEM_DROP_AMOUNT_MULTIPLIER = rate;
+        }
+
+        @Test
+        void collect_shouldApplyTheRate_andStopAtTheLimit() {
+            WorldLoopExtension.runInPass(() -> {
+                assertThat(items.collect(player, null, HERB_ID, 1, 5)).isFalse();
+                assertThat(items.count(player, HERB_ID)).isEqualTo(3);
+                verify(port).emit(new SoundPlayed("ItemSound.quest_itemget"));
+
+                assertThat(items.collect(player, null, HERB_ID, 1, 5)).isTrue();
+                assertThat(items.count(player, HERB_ID)).isEqualTo(5);
+                verify(port).emit(new SoundPlayed("ItemSound.quest_middle"));
+
+                assertThat(items.collect(player, null, HERB_ID, 1, 5)).isTrue();
+                assertThat(items.count(player, HERB_ID)).isEqualTo(5);
+            });
+        }
+
+        @Test
+        void collect_shouldGiveNothing_whenTheChanceIsNone() {
+            WorldLoopExtension.runInPass(() -> {
+                assertThat(items.collect(player, null, HERB_ID, 1, 1, 0, -1, true))
+                        .isFalse();
+                assertThat(items.count(player, HERB_ID)).isZero();
+            });
         }
     }
 
@@ -210,16 +260,16 @@ class ItemsTest {
     }
 
     @Nested
-    class TakeAll {
+    class TakeAList {
         @Test
-        void takeAll_shouldTakeNothing_whenTheListNamesATemplateTwiceBeyondWhatIsHeld() {
+        void take_shouldTakeNothing_whenTheListNamesATemplateTwiceBeyondWhatIsHeld() {
             final Item[] held = new Item[3];
             final boolean[] taken = new boolean[1];
             final List<Item> actual = WorldLoopExtension.callInPass(() -> {
                 for (int i = 0; i < held.length; i++) {
                     held[i] = held();
                 }
-                taken[0] = items.takeAll(player, List.of(new ItemHolder(RING_ID, 2), new ItemHolder(RING_ID, 2)));
+                taken[0] = items.take(player, List.of(new ItemHolder(RING_ID, 2), new ItemHolder(RING_ID, 2)));
                 return inventory.getItems();
             });
 
@@ -228,14 +278,14 @@ class ItemsTest {
         }
 
         @Test
-        void takeAll_shouldTakeEveryListedCount_whenTheItemsCoverThem() {
+        void take_shouldTakeEveryListedCount_whenTheItemsCoverThem() {
             final Item[] kept = new Item[1];
             final boolean[] taken = new boolean[1];
             final List<Item> actual = WorldLoopExtension.callInPass(() -> {
                 held();
                 held();
                 kept[0] = held();
-                taken[0] = items.takeAll(player, List.of(new ItemHolder(RING_ID, 1), new ItemHolder(RING_ID, 1)));
+                taken[0] = items.take(player, List.of(new ItemHolder(RING_ID, 1), new ItemHolder(RING_ID, 1)));
                 return inventory.getItems();
             });
 

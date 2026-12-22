@@ -43,7 +43,7 @@ three to four minutes for a long one (23,000). One run per quest would pay the t
 | `giveItemRandomly(player, npc, item, n, limit, 1, true)` | `items.collect(player, npc, item, n, limit)` |
 | `takeItems(player, id, -1)` | `items.takeAll(player, id)` |
 | count, then take, then give | `items.exchange(player, cost, goods)`, which says whether it was paid |
-| `giveAdena(.., true)`, `addExpAndSp` | `quests.rewardAdena`, `quests.rewardExperience` |
+| `giveAdena(.., true)`, `addExpAndSp` | `items.rewardAdena`, `quests.rewardExperience` |
 | `startQuestTimer("NAME", ms, npc, player)` and its `case` | `timers.with(npc, player).after(Duration, code)`, or `every` |
 | `cancelQuestTimer` by name | keep the `TimerScope` of the phase, `cancelAll()` |
 | `scriptValue`, `NpcVariables`, a map by NPC | `ScriptState<T>`, a small class with named fields |
