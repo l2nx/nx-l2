@@ -24,7 +24,7 @@ import app.l2nx.engine.mail.command.SendMail;
 import app.l2nx.engine.mail.view.MailBox;
 import app.l2nx.highfive.network.GameConnection;
 import app.l2nx.highfive.network.protocol.InboundDecoder;
-import app.l2nx.highfive.network.protocol.p267.P267MailNumbers;
+import app.l2nx.highfive.network.protocol.mail.MailNumbers;
 import app.l2nx.protocol.codec.PacketDecodeException;
 import app.l2nx.protocol.game.p267.clientpackets.CExCancelSendPost;
 import app.l2nx.protocol.game.p267.clientpackets.CExDeleteReceivedPost;
@@ -67,8 +67,8 @@ class MailDecodersTest {
     @BeforeEach
     void showBoxes() {
         when(connection.channel()).thenReturn(channel);
-        P267MailNumbers.of(connection).show(MailBox.RECEIVED, List.of(RECEIVED));
-        P267MailNumbers.of(connection).show(MailBox.SENT, List.of(SENT));
+        MailNumbers.of(connection).show(MailBox.RECEIVED, List.of(RECEIVED));
+        MailNumbers.of(connection).show(MailBox.SENT, List.of(SENT));
     }
 
     @AfterEach
@@ -154,7 +154,7 @@ class MailDecodersTest {
 
         @Test
         void sentPost_shouldBeMalformed_whenTheBoxWasShownAgainWithoutTheMail() {
-            P267MailNumbers.of(connection).show(MailBox.SENT, List.of());
+            MailNumbers.of(connection).show(MailBox.SENT, List.of());
 
             assertThatThrownBy(() -> decode(new CExRequestSentPost(SENT_NUMBER)::encode, MailDecoders::sentPost))
                     .isInstanceOf(PacketDecodeException.class);
@@ -173,7 +173,7 @@ class MailDecodersTest {
 
         @Test
         void deleteSentPost_shouldDeleteNothing_whenTheBoxWasShownAgainWithoutTheMails() {
-            P267MailNumbers.of(connection).show(MailBox.SENT, List.of());
+            MailNumbers.of(connection).show(MailBox.SENT, List.of());
             final CExDeleteSentPost packet = new CExDeleteSentPost(List.of(SENT_NUMBER, UNKNOWN));
 
             assertThat(decode(packet::encode, MailDecoders::deleteSentPost)).isEqualTo(new DeleteSentMail(List.of()));

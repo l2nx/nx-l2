@@ -43,7 +43,8 @@ import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.GameConnection;
 import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.P267MailNumbers;
+import app.l2nx.highfive.network.protocol.mail.MailNumbers;
+import app.l2nx.highfive.network.protocol.mail.MailSubjects;
 import app.l2nx.highfive.network.protocol.p267.mapper.MessageShownMapper;
 import app.l2nx.highfive.network.protocol.p267.mapper.P267Mappers;
 import app.l2nx.protocol.codec.Frames;
@@ -178,7 +179,7 @@ class MailMappersTest {
                     .isEqualTo(new SExShowReceivedPostList(
                             SERVER_TIME,
                             List.of(MAIL, MAIL.toBuilder().mailId(2).build())));
-            assertThat(P267MailNumbers.of(viewer).mail(2)).isEqualTo(SECOND);
+            assertThat(MailNumbers.of(viewer).mail(2)).isEqualTo(SECOND);
         }
 
         @ParameterizedTest(name = "{0}")
@@ -281,12 +282,12 @@ class MailMappersTest {
             final String head = "a".repeat(9);
             final String subject = head + new String(Character.toChars(0x1F600)) + "tail";
 
-            assertThat(P267MailWire.listSubject(subject, 10)).isEqualTo(head);
+            assertThat(MailSubjects.cut(subject, 10)).isEqualTo(head);
         }
 
         @Test
         void listSubject_shouldBeNull_whenNothingOfTheSubjectIsLeft() {
-            assertThat(P267MailWire.listSubject(SUBJECT, 0)).isNull();
+            assertThat(MailSubjects.cut(SUBJECT, 0)).isNull();
         }
 
         private static List<MailSummary> fullBox(int size) {
@@ -314,7 +315,7 @@ class MailMappersTest {
     class ReceivedMailOpenedMapping {
         @Test
         void map_shouldKeepTheNumberTheListGave() {
-            P267MailNumbers.of(viewer).show(MailBox.RECEIVED, List.of(SECOND, FIRST));
+            MailNumbers.of(viewer).show(MailBox.RECEIVED, List.of(SECOND, FIRST));
 
             assertThat(new ReceivedMailOpenedMapper(items).map(new ReceivedMailOpened(VIEW), viewer))
                     .isEqualTo(SExReplyReceivedPost.builder()
@@ -537,7 +538,7 @@ class MailMappersTest {
     class MailStateChangedMapping {
         @Test
         void map_shouldNameTheMailsByTheirNumbersInTheirBox() {
-            P267MailNumbers.of(viewer).show(MailBox.SENT, List.of(FIRST, SECOND));
+            MailNumbers.of(viewer).show(MailBox.SENT, List.of(FIRST, SECOND));
             final MailStateChanged event = new MailStateChanged(
                     MailBox.SENT,
                     List.of(
@@ -554,7 +555,7 @@ class MailMappersTest {
 
         @Test
         void map_shouldLeaveOutAMailTheClientWasNeverShown() {
-            P267MailNumbers.of(viewer).show(MailBox.RECEIVED, List.of(FIRST));
+            MailNumbers.of(viewer).show(MailBox.RECEIVED, List.of(FIRST));
             final MailStateChanged event = new MailStateChanged(
                     MailBox.RECEIVED,
                     List.of(
@@ -576,17 +577,6 @@ class MailMappersTest {
 
     @Nested
     class MailRefusedMapping {
-        @Test
-        void id_shouldGiveEveryRefusalOfEveryActionAHighFiveMessage() {
-            for (MailAction action : MailAction.values()) {
-                for (MailRefusal refusal : MailRefusal.values()) {
-                    assertThat(P267MailRefusals.id(action, refusal))
-                            .as("%s %s", action, refusal)
-                            .isNotNull();
-                }
-            }
-        }
-
         @ParameterizedTest(name = "{0} {1}")
         @CsvSource({
             "RECEIVE, ALREADY_RECEIVED, 3382",

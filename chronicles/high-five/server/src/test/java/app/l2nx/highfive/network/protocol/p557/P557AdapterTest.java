@@ -6,6 +6,19 @@ package app.l2nx.highfive.network.protocol.p557;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import app.l2nx.engine.mail.ItemCount;
+import app.l2nx.engine.mail.command.CancelMail;
+import app.l2nx.engine.mail.command.DeleteReceivedMail;
+import app.l2nx.engine.mail.command.DeleteSentMail;
+import app.l2nx.engine.mail.command.ListMailableItems;
+import app.l2nx.engine.mail.command.ListReceivedMail;
+import app.l2nx.engine.mail.command.ListSentMail;
+import app.l2nx.engine.mail.command.OpenReceivedMail;
+import app.l2nx.engine.mail.command.OpenSentMail;
+import app.l2nx.engine.mail.command.ReceiveAttachments;
+import app.l2nx.engine.mail.command.ReturnMail;
+import app.l2nx.engine.mail.command.SendMail;
+import app.l2nx.engine.mail.view.MailBox;
 import app.l2nx.highfive.action.command.ClearTarget;
 import app.l2nx.highfive.action.command.ClickObject;
 import app.l2nx.highfive.character.command.CheckCharacterName;
@@ -33,6 +46,7 @@ import app.l2nx.highfive.movement.command.MoveTo;
 import app.l2nx.highfive.movement.command.ReportPosition;
 import app.l2nx.highfive.network.GameConnection;
 import app.l2nx.highfive.network.protocol.OpcodeTable;
+import app.l2nx.highfive.network.protocol.mail.MailNumbers;
 import app.l2nx.highfive.network.protocol.p557.mapper.P557Mappers;
 import app.l2nx.highfive.shortcut.command.LoadKeyMapping;
 import app.l2nx.highfive.shortcut.command.PlaceShortcut;
@@ -45,8 +59,16 @@ import app.l2nx.protocol.game.p557.clientpackets.CAction;
 import app.l2nx.protocol.game.p557.clientpackets.CAppearing;
 import app.l2nx.protocol.game.p557.clientpackets.CCharacterSelect;
 import app.l2nx.protocol.game.p557.clientpackets.CEnterWorld;
+import app.l2nx.protocol.game.p557.clientpackets.CExCancelSendPost;
+import app.l2nx.protocol.game.p557.clientpackets.CExDeleteReceivedPost;
+import app.l2nx.protocol.game.p557.clientpackets.CExDeleteSentPost;
 import app.l2nx.protocol.game.p557.clientpackets.CExLoadUiSetting;
+import app.l2nx.protocol.game.p557.clientpackets.CExReceivePost;
+import app.l2nx.protocol.game.p557.clientpackets.CExRejectPost;
 import app.l2nx.protocol.game.p557.clientpackets.CExReqManorList;
+import app.l2nx.protocol.game.p557.clientpackets.CExRequestReceivedPost;
+import app.l2nx.protocol.game.p557.clientpackets.CExRequestSentPostList;
+import app.l2nx.protocol.game.p557.clientpackets.CExSendPost;
 import app.l2nx.protocol.game.p557.clientpackets.CLogin;
 import app.l2nx.protocol.game.p557.clientpackets.CLogout;
 import app.l2nx.protocol.game.p557.clientpackets.CPassCmdToServer;
@@ -58,6 +80,9 @@ import app.l2nx.protocol.game.p557.wire.CCharacterDelete;
 import app.l2nx.protocol.game.p557.wire.CDelShortcut;
 import app.l2nx.protocol.game.p557.wire.CExCharacterBack;
 import app.l2nx.protocol.game.p557.wire.CExCheckCharName;
+import app.l2nx.protocol.game.p557.wire.CExRequestPostItemList;
+import app.l2nx.protocol.game.p557.wire.CExRequestReceivedPostList;
+import app.l2nx.protocol.game.p557.wire.CExRequestSentPost;
 import app.l2nx.protocol.game.p557.wire.CExSaveUiSetting;
 import app.l2nx.protocol.game.p557.wire.CLinkHtml;
 import app.l2nx.protocol.game.p557.wire.CMoveToLocation;
@@ -78,9 +103,11 @@ import io.netty.channel.embedded.EmbeddedChannel;
 import java.net.Inet4Address;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -88,12 +115,20 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 class P557AdapterTest {
+    /** The mail of number 1 in {@link #connection}, whose box does not matter to a decoder. */
+    private static final UUID MAIL = UUID.fromString("018f0000-0000-7000-8000-000000000001");
+
     private final P557Adapter adapter = new P557Adapter(new P557Mappers(List.of()));
     private final SimpleMeterRegistry meters = new SimpleMeterRegistry();
     private final EmbeddedChannel channel = new EmbeddedChannel();
     // Decoding only: the channel has no outbound queue.
     private final GameConnection connection = new GameConnection(
             channel, GameFrameCipher.server(), null, new NetworkMetrics(meters), NetworkProperties.defaults());
+
+    @BeforeEach
+    void showAMail() {
+        MailNumbers.of(connection).show(MailBox.RECEIVED, List.of(MAIL));
+    }
 
     @AfterEach
     void tearDown() {
@@ -167,6 +202,44 @@ class P557AdapterTest {
                 command(
                         new FollowTutorialLink("link close"),
                         CTutorialLinkHtml.builder().window(1).link("close").build()::write),
+                command(new ListMailableItems(), CExRequestPostItemList.INSTANCE::write),
+                command(new ListReceivedMail(), CExRequestReceivedPostList.INSTANCE::write),
+                command(new ListSentMail(), CExRequestSentPostList.INSTANCE::encode),
+                command(
+                        SendMail.builder()
+                                .receiverName("Bob")
+                                .subject("Hi")
+                                .items(List.of(new ItemCount(7, 2)))
+                                .build(),
+                        CExSendPost.builder()
+                                .receiverName("Bob")
+                                .subject("Hi")
+                                .attachments(List.of(new CExSendPost.Attachment(7, 2)))
+                                .codAdena(500)
+                                .build()::encode),
+                command(
+                        SendMail.builder()
+                                .receiverName("Bob")
+                                .subject("Hi")
+                                .body("Text")
+                                .items(List.of(new ItemCount(7, 2)))
+                                .codAdena(500L)
+                                .build(),
+                        CExSendPost.builder()
+                                .receiverName("Bob")
+                                .cashOnDelivery(true)
+                                .subject("Hi")
+                                .body("Text")
+                                .attachments(List.of(new CExSendPost.Attachment(7, 2)))
+                                .codAdena(500)
+                                .build()::encode),
+                command(new OpenReceivedMail(MAIL), new CExRequestReceivedPost(1)::encode),
+                command(new ReceiveAttachments(MAIL), new CExReceivePost(1)::encode),
+                command(new ReturnMail(MAIL), new CExRejectPost(1)::encode),
+                command(new DeleteReceivedMail(List.of(MAIL)), new CExDeleteReceivedPost(List.of(1, 99))::encode),
+                command(new OpenSentMail(MAIL), new CExRequestSentPost(1)::write),
+                command(new CancelMail(MAIL), new CExCancelSendPost(1)::encode),
+                command(new DeleteSentMail(List.of(MAIL)), new CExDeleteSentPost(List.of(1))::encode),
                 command(new FollowTutorialLink("Script A 1"), new CTutorialPassCmdToServer("Script A 1")::write),
                 command(
                         CreateCharacter.builder()

@@ -158,7 +158,7 @@ class InventoryMappersTest {
     }
 
     private List<?> packets(ViewEvent event) {
-        return (List<?>) Rows.packet(new InventoryMappers(items).rows(), event);
+        return (List<?>) Rows.packet(new InventoryMappers(items, new P557Items(items)).rows(), event);
     }
 
     private static InventoryChanged changed(Kind kind, ItemView item) {

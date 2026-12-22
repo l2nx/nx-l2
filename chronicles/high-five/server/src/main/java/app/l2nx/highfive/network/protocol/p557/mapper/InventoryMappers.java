@@ -6,9 +6,6 @@ package app.l2nx.highfive.network.protocol.p557.mapper;
 
 import static app.l2nx.highfive.network.protocol.ViewMapping.shared;
 
-import app.l2nx.engine.core.item.Augmentation;
-import app.l2nx.engine.core.item.Elements;
-import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.item.view.InventoryChanged;
@@ -25,7 +22,6 @@ import app.l2nx.protocol.game.p557.serverpackets.SInventoryUpdate.ChangeType;
 import app.l2nx.protocol.game.p557.serverpackets.SItemlist;
 import app.l2nx.protocol.game.p557.wire.SExAdenaInvenCount;
 import app.l2nx.protocol.game.p557.wire.SExQuestItemList;
-import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.AccessLevel;
@@ -35,12 +31,8 @@ import org.springframework.stereotype.Component;
 @Component
 @RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 final class InventoryMappers implements P557Table {
-    private static final int NO_WINDOW_SLOT = 0xFF;
-    private static final int NO_MANA = -1;
-    private static final int NO_TIME_LIMIT = -9_999;
-    private static final int NO_ATTACK_ELEMENT = -2;
-
-    private final ItemData items;
+    private final ItemData templates;
+    private final P557Items items;
 
     @Override
     public List<ViewMapping<?>> rows() {
@@ -52,7 +44,7 @@ final class InventoryMappers implements P557Table {
         final List<SInventoryUpdate.Change> takenOff = event.changes().stream()
                 .filter(change ->
                         (change.kind() == Kind.REMOVED) && change.item().worn())
-                .map(change -> new SInventoryUpdate.Change(ChangeType.MODIFIED, item(takenOff(change.item()))))
+                .map(change -> new SInventoryUpdate.Change(ChangeType.MODIFIED, items.item(takenOff(change.item()))))
                 .toList();
         if (!takenOff.isEmpty()) {
             packets.add(update(takenOff));
@@ -72,9 +64,9 @@ final class InventoryMappers implements P557Table {
 
     private SInventoryUpdate.Change change(Change change) {
         return switch (change.kind()) {
-            case ADDED -> new SInventoryUpdate.Change(ChangeType.ADDED, item(change.item()));
-            case MODIFIED -> new SInventoryUpdate.Change(ChangeType.MODIFIED, item(change.item()));
-            case REMOVED -> new SInventoryUpdate.Change(ChangeType.REMOVED, item(takenOff(change.item())));
+            case ADDED -> new SInventoryUpdate.Change(ChangeType.ADDED, items.item(change.item()));
+            case MODIFIED -> new SInventoryUpdate.Change(ChangeType.MODIFIED, items.item(change.item()));
+            case REMOVED -> new SInventoryUpdate.Change(ChangeType.REMOVED, items.item(takenOff(change.item())));
         };
     }
 
@@ -84,7 +76,7 @@ final class InventoryMappers implements P557Table {
         final List<Item> ordinary = new ArrayList<>(event.items().size());
         final List<Item> quest = new ArrayList<>();
         for (ItemView item : event.items()) {
-            (template(item).isQuestItem() ? quest : ordinary).add(item(item));
+            (template(item).isQuestItem() ? quest : ordinary).add(items.item(item));
         }
         final List<Object> packets = new ArrayList<>(6);
         packets.add(header(event, ordinary.size()));
@@ -116,55 +108,6 @@ final class InventoryMappers implements P557Table {
     }
 
     private ItemTemplate template(ItemView item) {
-        return items.getTemplate(item.itemTemplateId());
-    }
-
-    private Item item(ItemView item) {
-        final ItemTemplate template = template(item);
-        return Item.builder()
-                .objectId(item.handle())
-                .itemId(template.getDisplayId())
-                .slot((item.worn() || template.isQuestItem()) ? NO_WINDOW_SLOT : item.slot())
-                .count(item.count())
-                .type2(template.getType2())
-                .customType1(item.customType1())
-                .equipped(item.worn() ? 1 : 0)
-                .bodyPart(template.getBodyPart().getMask())
-                .enchantLevel(item.enchantLevel())
-                // Of unknown meaning; 1 in nearly all recorded items.
-                .reserved(1)
-                .mana((item.manaLeft() == null) ? NO_MANA : item.manaLeft())
-                .timeSec(secondsLeft(item.expiresAt()))
-                .available(true)
-                .augmentation(augmentation(item.augmentation()))
-                .attribute(attribute(item.elements()))
-                .build();
-    }
-
-    private static int secondsLeft(Instant expiresAt) {
-        return (expiresAt == null)
-                ? NO_TIME_LIMIT
-                : (int) ((expiresAt.toEpochMilli() - ClockBridge.wallMillis()) / 1_000);
-    }
-
-    private static Item.Augmentation augmentation(Augmentation augmentation) {
-        return (augmentation == null) ? null : new Item.Augmentation(augmentation.option1(), augmentation.option2(), 0);
-    }
-
-    private static Item.Attribute attribute(Elements elements) {
-        if (elements == null) {
-            return null;
-        }
-        return Item.Attribute.builder()
-                .attackType((elements.attackElement() == null) ? NO_ATTACK_ELEMENT : elements.attackElement())
-                .attackPower(elements.attackElementPower())
-                .defences(List.of(
-                        elements.fire(),
-                        elements.water(),
-                        elements.wind(),
-                        elements.earth(),
-                        elements.holy(),
-                        elements.dark()))
-                .build();
+        return templates.getTemplate(item.itemTemplateId());
     }
 }

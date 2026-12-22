@@ -10,7 +10,7 @@ import app.l2nx.engine.mail.view.ReceivedMailOpened;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.network.GameClient;
-import app.l2nx.highfive.network.protocol.p267.P267MailNumbers;
+import app.l2nx.highfive.network.protocol.mail.MailNumbers;
 import app.l2nx.highfive.network.protocol.p267.mapper.OutboundMapper;
 import app.l2nx.protocol.game.p267.serverpackets.GameServerPacket;
 import app.l2nx.protocol.game.p267.serverpackets.SExReplyReceivedPost;
@@ -32,7 +32,7 @@ public final class ReceivedMailOpenedMapper implements OutboundMapper<ReceivedMa
         final MailView mail = event.mail();
         final Long cod = mail.codAdenaPending();
         return SExReplyReceivedPost.builder()
-                .mailId(P267MailNumbers.of(viewer).number(MailBox.RECEIVED, mail.mailId()))
+                .mailId(MailNumbers.of(viewer).number(MailBox.RECEIVED, mail.mailId()))
                 .codPending(cod != null)
                 .returned(mail.returned())
                 .senderName(mail.senderName())

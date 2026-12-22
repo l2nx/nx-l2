@@ -123,6 +123,7 @@ class GoldenPacketsTest {
                                 .build(),
                         CSay2::decode),
                 unconfirmed("CSnoopQuit", new CSnoopQuit(0x10000001), CSnoopQuit::decode),
+                unconfirmed("CExRequestSentPost", new CExRequestSentPost(5), CExRequestSentPost::decode),
                 unconfirmed("CLinkHtml", new CLinkHtml("a/b.htm"), CLinkHtml::decode),
                 unconfirmed(
                         "CTutorialLinkHtml",

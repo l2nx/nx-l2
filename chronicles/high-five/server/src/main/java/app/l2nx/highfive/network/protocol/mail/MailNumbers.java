@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 L2NX contributors
  * SPDX-License-Identifier: Apache-2.0
  */
-package app.l2nx.highfive.network.protocol.p267;
+package app.l2nx.highfive.network.protocol.mail;
 
 import app.l2nx.engine.mail.view.MailBox;
 import app.l2nx.highfive.network.GameClient;
@@ -22,29 +22,29 @@ import java.util.concurrent.atomic.AtomicReference;
  * Session-local numbers the client gets for mails instead of ids; showing a box renumbers only that box. Decoders read
  * on the IO thread, mappers update on the emitting thread, so each change publishes a new immutable table.
  */
-public final class P267MailNumbers {
+public final class MailNumbers {
     public static final int NO_NUMBER = 0;
 
-    private static final AttributeKey<P267MailNumbers> KEY = AttributeKey.valueOf("l2nx.p267.mailNumbers");
+    private static final AttributeKey<MailNumbers> KEY = AttributeKey.valueOf("l2nx.mailNumbers");
 
     private final AtomicReference<Table> table = new AtomicReference<>(Table.EMPTY);
 
-    public static P267MailNumbers of(GameConnection connection) {
+    public static MailNumbers of(GameConnection connection) {
         return of(connection.channel());
     }
 
-    public static P267MailNumbers of(GameClient viewer) {
+    public static MailNumbers of(GameClient viewer) {
         return of(viewer.connection().channel());
     }
 
-    static P267MailNumbers of(Channel channel) {
-        final Attribute<P267MailNumbers> attribute = channel.attr(KEY);
-        final P267MailNumbers current = attribute.get();
+    static MailNumbers of(Channel channel) {
+        final Attribute<MailNumbers> attribute = channel.attr(KEY);
+        final MailNumbers current = attribute.get();
         if (current != null) {
             return current;
         }
-        final P267MailNumbers created = new P267MailNumbers();
-        final P267MailNumbers raced = attribute.setIfAbsent(created);
+        final MailNumbers created = new MailNumbers();
+        final MailNumbers raced = attribute.setIfAbsent(created);
         return (raced == null) ? created : raced;
     }
 
