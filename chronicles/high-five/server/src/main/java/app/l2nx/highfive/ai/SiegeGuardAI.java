@@ -377,11 +377,8 @@ public class SiegeGuardAI extends CreatureAI implements Runnable {
         for (Creature creature : World.getVisibleObjectsInRange(actor, sought, 1000)) {
             if (!(creature instanceof Npc)) {
                 if (selfAnalysis.hasHealOrResurrect
-                        && creature.isPlayer()
-                        && (actor.asNpc()
-                                .getCastle()
-                                .getSiege()
-                                .checkIsDefender(creature.controller().getClan())) //
+                        && (creature instanceof Player player)
+                        && (actor.asNpc().getCastle().getSiege().checkIsDefender(player.getClan())) //
                         && !actor.isAttackDisabled()
                         && (creature.getCurrentHp() < (creature.getMaxHp() * 0.6))
                         && (actor.getCurrentHp() > (actor.getMaxHp() / 2))
@@ -491,11 +488,9 @@ public class SiegeGuardAI extends CreatureAI implements Runnable {
 
         // never attack defenders
         final Defender sGuard = (Defender) actor;
-        if (attackTarget.isPlayer()
+        if ((attackTarget instanceof Player player)
                 && (sGuard.getConquerableHall() == null)
-                && sGuard.getCastle()
-                        .getSiege()
-                        .checkIsDefender(attackTarget.controller().getClan())) {
+                && sGuard.getCastle().getSiege().checkIsDefender(player.getClan())) {
             // Cancel the target
             sGuard.stopHating(attackTarget);
             actor.setTarget(null);

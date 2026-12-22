@@ -139,8 +139,8 @@ public class FortSiegeGuardAI extends CreatureAI implements Runnable {
                 || (target instanceof FortCommander)
                 || target.isPlayable()) {
             Player player = null;
-            if (target.isPlayer()) {
-                player = target.controller();
+            if (target instanceof Player targetPlayer) {
+                player = targetPlayer;
             } else if (target.isSummon()) {
                 player = target.asSummon().getOwner();
             }
@@ -386,11 +386,8 @@ public class FortSiegeGuardAI extends CreatureAI implements Runnable {
         for (Creature creature : World.getVisibleObjectsInRange(actor, sought, 1000)) {
             if (!(creature instanceof Npc)) {
                 if (selfAnalysis.hasHealOrResurrect
-                        && creature.isPlayer()
-                        && actor.asNpc()
-                                .getFort()
-                                .getSiege()
-                                .checkIsDefender(creature.controller().getClan()) //
+                        && (creature instanceof Player player)
+                        && actor.asNpc().getFort().getSiege().checkIsDefender(player.getClan()) //
                         && !actor.isAttackDisabled()
                         && (creature.getCurrentHp() < (creature.getMaxHp() * 0.6))
                         && (actor.getCurrentHp() > (actor.getMaxHp() / 2))
@@ -499,10 +496,8 @@ public class FortSiegeGuardAI extends CreatureAI implements Runnable {
 
         // never attack defenders
         final Defender sGuard = actor instanceof FortCommander ? (FortCommander) actor : (Defender) actor;
-        if (attackTarget.isPlayer()
-                && sGuard.getFort()
-                        .getSiege()
-                        .checkIsDefender(attackTarget.controller().getClan())) {
+        if ((attackTarget instanceof Player player)
+                && sGuard.getFort().getSiege().checkIsDefender(player.getClan())) {
             // Cancel the target
             sGuard.stopHating(attackTarget);
             actor.setTarget(null);

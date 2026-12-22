@@ -263,7 +263,7 @@ public class BotReportTable implements CharacterRowHolder {
             return false;
         }
 
-        if (bot.isPlayer() && bot.controller().isInOlympiadMode()) {
+        if ((bot instanceof Player player) && player.isInOlympiadMode()) {
             reporter.sendPacket(
                     SystemMessageId
                             .THIS_CHARACTER_CANNOT_MAKE_A_REPORT_YOU_CANNOT_MAKE_A_REPORT_WHILE_LOCATED_INSIDE_A_PEACE_ZONE_OR_A_BATTLEFIELD_WHILE_YOU_ARE_AN_OPPOSING_CLAN_MEMBER_DURING_A_CLAN_WAR_OR_WHILE_PARTICIPATING_IN_THE_OLYMPIAD);
@@ -277,8 +277,8 @@ public class BotReportTable implements CharacterRowHolder {
             return false;
         }
 
-        if (bot.isPlayer()
-                && (bot.controller().getExp() == bot.controller().getStat().getStartingExp())) {
+        if ((bot instanceof Player botPlayer)
+                && (botPlayer.getExp() == botPlayer.getStat().getStartingExp())) {
             reporter.sendPacket(
                     SystemMessageId.YOU_CANNOT_REPORT_A_CHARACTER_WHO_HAS_NOT_ACQUIRED_ANY_EXP_AFTER_CONNECTING);
             return false;
@@ -361,8 +361,8 @@ public class BotReportTable implements CharacterRowHolder {
         sm.addInt(rcdRep.getPointsLeft());
         reporter.sendPacket(sm);
 
-        if (bot.isPlayer()) {
-            handleReport(bot.controller(), rcd);
+        if (bot instanceof Player player) {
+            handleReport(player, rcd);
         }
 
         return true;

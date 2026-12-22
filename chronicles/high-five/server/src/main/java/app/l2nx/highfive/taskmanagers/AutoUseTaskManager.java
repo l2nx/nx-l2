@@ -389,7 +389,8 @@ public class AutoUseTaskManager {
                 return false;
             }
 
-            if (playable.isPlayer() && (playable.controller().getCharges() < skill.getChargeConsumeCount())) {
+            if ((playable instanceof Player playablePlayer)
+                    && (playablePlayer.getCharges() < skill.getChargeConsumeCount())) {
                 return false;
             }
 

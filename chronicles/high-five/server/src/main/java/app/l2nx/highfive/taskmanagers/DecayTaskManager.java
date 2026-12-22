@@ -85,8 +85,7 @@ public class DecayTaskManager implements Runnable {
             delay += NpcConfig.SPOILED_CORPSE_EXTEND_TIME;
         }
 
-        if (creature.isPlayer()) {
-            final Player player = creature.controller();
+        if (creature instanceof Player player) {
             if (player.isOfflinePlay() && OfflinePlayConfig.OFFLINE_PLAY_LOGOUT_ON_DEATH) {
                 delay = 10; // 10 seconds
             } else if (PlayerConfig.DISCONNECT_AFTER_DEATH) {

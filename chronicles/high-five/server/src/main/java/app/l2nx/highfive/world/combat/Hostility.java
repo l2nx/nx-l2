@@ -278,14 +278,12 @@ public final class Hostility {
             case UCTower _ -> true;
             case SiegeFlag flag -> !flag.isInvul();
             case Tower tower ->
-                attacker.isPlayer()
+                (attacker instanceof Player player)
                         && isUnderSiege(tower)
-                        && tower.getCastle()
-                                .getSiege()
-                                .checkIsAttacker(attacker.controller().getClan());
+                        && tower.getCastle().getSiege().checkIsAttacker(player.getClan());
             case TerritoryWard ward -> attacksWard(attacker, ward);
             case Trap trap -> !trap.canBeSeen(attacker);
-            case Block _ -> !attacker.isPlayer() || (attacker.controller().getBlockCheckerArena() > -1);
+            case Block _ -> !(attacker instanceof Player player) || (player.getBlockCheckerArena() > -1);
             case FestivalMonster _ -> !(attacker instanceof FestivalMonster);
             case TamedBeast beast -> !beast.isFreyaBeast();
             case Monster monster -> attacksMonster(attacker, monster);
@@ -300,7 +298,7 @@ public final class Hostility {
             case DUMMY, MONSTER -> true;
             case ESCORT -> !attacker.isPlayer();
             case GUARD -> (attacker.isMonster() && !attacker.isFakePlayer()) || isOfOtherFaction(target, attacker);
-            case FRIENDLY -> attacker.isPlayer() && (attacker.controller().getKarma() > 0);
+            case FRIENDLY -> (attacker instanceof Player player) && (player.getKarma() > 0);
             case PEACEFUL -> (target instanceof Teleporter) && attacker.isMonster();
             case DEFENDER, FEATURE -> false;
         };
@@ -346,14 +344,11 @@ public final class Hostility {
     }
 
     private static boolean attacksCommander(Creature attacker, FortCommander commander) {
-        return attacker.isPlayer()
+        return (attacker instanceof Player player)
                 && (commander.getFort() != null)
                 && (commander.getFort().getResidenceId() > 0)
                 && commander.getFort().getSiege().isInProgress()
-                && !commander
-                        .getFort()
-                        .getSiege()
-                        .checkIsDefender(attacker.controller().getClan());
+                && !commander.getFort().getSiege().checkIsDefender(player.getClan());
     }
 
     private static boolean attacksWard(Creature attacker, TerritoryWard ward) {

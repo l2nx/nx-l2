@@ -320,9 +320,8 @@ public class PlayerAI extends PlayableAI {
 
     private void thinkCast() {
         final Creature target = getCastTarget();
-        if ((skill.getTargetType() == TargetType.GROUND) && actor.isPlayer()) {
-            if (maybeMoveToPosition(
-                    actor.controller().getCurrentSkillWorldPosition(), actor.getMagicalAttackRange(skill))) {
+        if ((skill.getTargetType() == TargetType.GROUND) && (actor instanceof Player player)) {
+            if (maybeMoveToPosition(player.getCurrentSkillWorldPosition(), actor.getMagicalAttackRange(skill))) {
                 actor.setCastingNow(false);
                 return;
             }

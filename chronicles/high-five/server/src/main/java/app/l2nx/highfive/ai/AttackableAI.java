@@ -201,8 +201,7 @@ public class AttackableAI extends CreatureAI {
             return;
         }
 
-        if ((npc instanceof FestivalMonster) && target.isPlayer()) {
-            final Player targetPlayer = target.controller();
+        if ((npc instanceof FestivalMonster) && (target instanceof Player targetPlayer)) {
             if (!(targetPlayer.isFestivalParticipant())) {
                 return;
             }
@@ -580,18 +579,16 @@ public class AttackableAI extends CreatureAI {
                         : (npc.calculateDistance2D(npc.getSpawn()) > NpcConfig.MAX_DRIFT_RANGE))
                 && ((getTarget() == null)
                         || getTarget().isInvisible()
-                        || (getTarget().isPlayer()
+                        || ((getTarget() instanceof Player player)
                                 && !NpcConfig.ATTACKABLES_CAMP_PLAYER_CORPSES
-                                && getTarget().controller().isAlikeDead()))) {
+                                && player.isAlikeDead()))) {
             npc.setWalking();
             npc.returnHome();
             return;
         }
 
         // Do not leave dead player.
-        if ((getTarget() != null)
-                && getTarget().isPlayer()
-                && getTarget().controller().isAlikeDead()) {
+        if ((getTarget() instanceof Player player) && player.isAlikeDead()) {
             return;
         }
 

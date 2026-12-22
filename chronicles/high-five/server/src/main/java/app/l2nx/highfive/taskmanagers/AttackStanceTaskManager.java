@@ -65,8 +65,7 @@ public class AttackStanceTaskManager implements Runnable {
                 attackStances.removeLong(creature);
                 creature.broadcastPacket(new AutoAttackStop(creature.getObjectId()));
                 creature.getAI().setAutoAttacking(false);
-                if (creature.isPlayer()) {
-                    final Player player = creature.controller();
+                if (creature instanceof Player player) {
                     if (player.hasSummon()) {
                         player.getSummon()
                                 .broadcastPacket(

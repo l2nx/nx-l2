@@ -367,8 +367,7 @@ public class MapRegionData implements IXmlReader {
      * @return the teleport destination location.
      */
     public Location getTeleToLocation(Creature creature, TeleportWhereType teleportWhere) {
-        if (creature.isPlayer()) {
-            final Player player = creature.controller();
+        if (creature instanceof Player player) {
             if (player.getUCState() != Player.UC_STATE_NONE) {
                 return null;
             }
@@ -559,8 +558,7 @@ public class MapRegionData implements IXmlReader {
             final RegionData region = getMapRegion(creature);
             if (region != null) {
                 // Check for banned races and redirect to alternate region.
-                if (creature.isPlayer()) {
-                    final Player player = creature.controller();
+                if (creature instanceof Player player) {
                     if ((region.bannedRaces != null) && region.bannedRaces.containsKey(player.getRace())) {
                         final String alternateRegionName = region.bannedRaces.get(player.getRace());
                         final RegionData alternateRegion = regions.get(alternateRegionName);
