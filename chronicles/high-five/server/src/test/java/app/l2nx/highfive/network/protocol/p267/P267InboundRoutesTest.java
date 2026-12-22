@@ -20,6 +20,7 @@ import app.l2nx.engine.mail.command.ReturnMail;
 import app.l2nx.engine.mail.command.SendMail;
 import app.l2nx.highfive.character.command.ListCharacters;
 import app.l2nx.highfive.chat.command.SendChat;
+import app.l2nx.highfive.inventory.command.ShowInventory;
 import app.l2nx.highfive.login.command.Authenticate;
 import app.l2nx.highfive.network.protocol.OpcodeTable.Route;
 import app.l2nx.highfive.network.protocol.OpcodeTable.RouteKind;
@@ -74,7 +75,8 @@ class P267InboundRoutesTest {
 
         static Stream<Arguments> pinnedRoutes() {
             return Stream.of(
-                    pinned("REQUEST_ITEM_LIST", 0x14, Route.NO_EX_OPCODE, RouteKind.LEGACY, null),
+                    pinned("ATTACK_REQUEST", 0x32, Route.NO_EX_OPCODE, RouteKind.LEGACY, null),
+                    pinned("REQUEST_ITEM_LIST", 0x14, Route.NO_EX_OPCODE, RouteKind.COMMAND, ShowInventory.class),
                     pinned("REQUEST_BUY_PROCURE", 0xCF, Route.NO_EX_OPCODE, RouteKind.IGNORE, null),
                     pinned("SAY2", 0x49, Route.NO_EX_OPCODE, RouteKind.COMMAND, SendChat.class),
                     pinned("NET_PING answer", NET_PING_ANSWER, Route.NO_EX_OPCODE, RouteKind.CONNECTION, null),

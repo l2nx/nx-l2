@@ -228,7 +228,7 @@ Sub-features: drop with protection timer · pickup · destroy · pet pickup · i
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/clientpackets/{RequestDropItem,RequestDestroyItem}.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/inventory/command/{DropItemHandler,DestroyItemHandler}.java`
 - `mobius-il:java/org/l2jmobius/gameserver/network/clientpackets/{RequestDropItem,RequestDestroyItem}.java` (6 / 10 lines vs Mobius HF)
 - `mobius-ess:java/org/l2jmobius/gameserver/network/clientpackets/{RequestDropItem,RequestDestroyItem}.java`
 - Also: action handler `ItemClick` (Mobius Essence, Ess/IL): `mobius-ess:dist/game/data/scripts/handlers/actions/click/ItemClick.java`

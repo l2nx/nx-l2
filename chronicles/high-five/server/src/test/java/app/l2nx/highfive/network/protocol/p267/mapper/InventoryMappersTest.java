@@ -23,6 +23,7 @@ import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.entity.item.holders.Elementals;
 import app.l2nx.highfive.entity.item.holders.ItemInfo;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.inventory.view.AutoShotsSwitched;
 import app.l2nx.highfive.item.ItemViews;
 import app.l2nx.highfive.item.view.InventoryChanged;
 import app.l2nx.highfive.item.view.InventoryChanged.Change;
@@ -130,6 +131,12 @@ class InventoryMappersTest {
             assertThat(bytes(changed(new Change(Kind.MODIFIED, ItemViews.of(sword)))))
                     .containsExactly(old(new ItemInfo(sword, 2)), LOAD_SHOWN);
         });
+    }
+
+    @Test
+    void autoShots_shouldNameTheShotAndWhetherItIsInUse() {
+        assertThat(bytes(new AutoShotsSwitched(1835, true))).containsExactly("fe" + "0c00" + "2b070000" + "01000000");
+        assertThat(bytes(new AutoShotsSwitched(1835, false))).containsExactly("fe" + "0c00" + "2b070000" + "00000000");
     }
 
     @Test

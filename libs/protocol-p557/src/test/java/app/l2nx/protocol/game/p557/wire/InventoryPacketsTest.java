@@ -45,6 +45,29 @@ class InventoryPacketsTest {
         assertThat(body.isReadable()).isFalse();
     }
 
+    @Test
+    void clientPackets_shouldReadWhatTheClientSends() {
+        final CDropItem drop =
+                CDropItem.builder().objectId(7).count(2).x(10).y(20).z(-1).build();
+        assertThat(hex(drop)).isEqualTo("17" + "07000000" + "0200000000000000" + "0a000000" + "14000000" + "ffffffff");
+        assertThat(CDropItem.decode(written(drop).skipBytes(1))).isEqualTo(drop);
+        final CDestroyItem destroy = new CDestroyItem(7, 2);
+        assertThat(hex(destroy)).isEqualTo("60" + "07000000" + "0200000000000000");
+        assertThat(CDestroyItem.decode(written(destroy).skipBytes(1))).isEqualTo(destroy);
+        final CUnequipItem unequip = new CUnequipItem(0x80);
+        assertThat(hex(unequip)).isEqualTo("16" + "80000000");
+        assertThat(CUnequipItem.decode(written(unequip).skipBytes(1))).isEqualTo(unequip);
+        final CExAutoSoulshot shots = new CExAutoSoulshot(1463, true, 1);
+        assertThat(hex(shots)).isEqualTo("d00d00" + "b7050000" + "01000000" + "01000000");
+        assertThat(CExAutoSoulshot.decode(written(shots).skipBytes(3))).isEqualTo(shots);
+    }
+
+    @Test
+    void autoSoulshot_shouldNameTheKindOfTheShot() {
+        assertThat(hex(new SExAutoSoulshot(1463, false, AutoShotKind.SUMMON_SPIRITSHOT)))
+                .isEqualTo("fe0c00" + "b7050000" + "00000000" + "03000000");
+    }
+
     private static String hex(WirePacket packet) {
         return ByteBufUtil.hexDump(written(packet));
     }
