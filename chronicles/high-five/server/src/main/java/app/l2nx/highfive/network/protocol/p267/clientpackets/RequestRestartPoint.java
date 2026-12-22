@@ -70,7 +70,10 @@ public class RequestRestartPoint extends ClientPacket {
 
         @Override
         public void run() {
-            portPlayer(player);
+            // Several requests wait at once, and the player may have been resurrected meanwhile.
+            if (player.isDead() && !player.isTeleporting()) {
+                portPlayer(player);
+            }
         }
     }
 

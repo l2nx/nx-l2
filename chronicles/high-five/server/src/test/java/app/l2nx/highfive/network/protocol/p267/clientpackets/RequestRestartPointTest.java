@@ -59,4 +59,23 @@ class RequestRestartPointTest {
 
         verify(player, times(inMatch ? 0 : 1)).teleToLocation(any(Location.class), anyBoolean());
     }
+
+    /** The respawn of an attacker waits, and a healer may be faster. */
+    @ParameterizedTest(name = "still dead: {0}")
+    @ValueSource(booleans = {true, false})
+    void deathTask_shouldTakeThePlayerToTown_onlyWhenStillDead(boolean dead) {
+        final Player player = mock(Player.class);
+        when(player.isDead()).thenReturn(dead);
+        final MapRegionData regions = mock(MapRegionData.class);
+        when(regions.getTeleToLocation(any(), any())).thenReturn(new Location(1, 2, 3));
+
+        WorldLoopExtension.runInPass(() -> {
+            try (MockedStatic<MapRegionData> data = mockStatic(MapRegionData.class)) {
+                data.when(MapRegionData::getInstance).thenReturn(regions);
+                new RequestRestartPoint().new DeathTask(player).run();
+            }
+        });
+
+        verify(player, times(dead ? 1 : 0)).teleToLocation(any(Location.class), anyBoolean());
+    }
 }
