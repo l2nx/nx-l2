@@ -27,6 +27,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
+import app.l2nx.highfive.exchange.Exchanges;
 import app.l2nx.highfive.freight.WorldFreight;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.network.SystemMessageId;
@@ -89,7 +90,7 @@ public class RequestPackageSend extends ClientPacket {
             return;
         }
 
-        if (player.getActiveTradeList() != null) {
+        if (Exchanges.isOpen(player)) {
             return;
         }
 

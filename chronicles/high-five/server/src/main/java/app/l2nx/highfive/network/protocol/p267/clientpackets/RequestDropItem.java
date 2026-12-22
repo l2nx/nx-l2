@@ -32,6 +32,7 @@ import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.type.EtcItemType;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.zone.ZoneId;
+import app.l2nx.highfive.exchange.Exchanges;
 import app.l2nx.highfive.fishing.Angling;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.mechanics.skill.Skill;
@@ -130,7 +131,7 @@ public class RequestDropItem extends ClientPacket {
             return;
         }
 
-        if (player.isProcessingTransaction() || PrivateStores.isOpen(player)) {
+        if (Exchanges.isBusy(player) || PrivateStores.isOpen(player)) {
             player.sendPacket(
                     SystemMessageId
                             .WHILE_OPERATING_A_PRIVATE_STORE_OR_WORKSHOP_YOU_CANNOT_DISCARD_DESTROY_OR_TRADE_AN_ITEM);

@@ -37,10 +37,29 @@ import org.springframework.stereotype.Component;
 public class Exchanges implements PlayerLifecycle {
     static final ComponentKey<Exchange> EXCHANGE = ComponentKey.of(Exchange.class);
 
+    private static final ComponentKey<Refusal> REFUSAL = ComponentKey.of(Refusal.class);
+
     private static final int CHECK_SECONDS = 1;
 
     public static boolean isOpen(Player player) {
         return EXCHANGE.get(player) != null;
+    }
+
+    /** An exchange is open, or a question to or from the player waits for its answer: no other deal with items. */
+    public static boolean isBusy(Player player) {
+        return isOpen(player) || player.isProcessingRequest();
+    }
+
+    public static boolean isRefusing(Player player) {
+        return REFUSAL.get(player) != null;
+    }
+
+    public static void refuse(Player player, boolean refusing) {
+        if (refusing) {
+            REFUSAL.attach(player, new Refusal());
+        } else {
+            REFUSAL.detach(player);
+        }
     }
 
     /** Only for two players without an open exchange. */
@@ -167,11 +186,13 @@ public class Exchanges implements PlayerLifecycle {
                 .orElseGet(() -> ExchangeRoom.refusalOf(partner, given));
         if (refusal == null) {
             // Both directions are saved in one commit.
-            // TODO: show both the inventory afterwards, before this is wired (tasks.md 2.2).
             WorldPartition.writeBehind().move(() -> {
                 give(player, partner, given);
                 give(partner, player, received);
             });
+            // The client loses a part of the changes when the window closes.
+            player.getInventory().showLater();
+            partner.getInventory().showLater();
         }
         close(exchange, refusal == null);
         final MessageKey outcome = refusal == null ? MessageKey.YOUR_TRADE_WAS_SUCCESSFUL : refusal;
@@ -222,6 +243,9 @@ public class Exchanges implements PlayerLifecycle {
     private static void tellAbout(Player player, MessageKey message, Player other) {
         player.getPort().emit(ExchangeRefusals.about(message, other));
     }
+
+    /** The player wants no requests. */
+    private record Refusal() {}
 
     /** Both players are in the world while it is open: a player who leaves ends it. */
     @Getter

@@ -189,6 +189,7 @@ import app.l2nx.highfive.entity.zone.ZoneRegion;
 import app.l2nx.highfive.entity.zone.ZoneType;
 import app.l2nx.highfive.entity.zone.type.BossZone;
 import app.l2nx.highfive.entity.zone.type.WaterZone;
+import app.l2nx.highfive.exchange.Exchanges;
 import app.l2nx.highfive.fishing.Angling;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.geo.PathSearchLimit;
@@ -308,9 +309,6 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.SkillCoolTime;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SocialAction;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.TradeDone;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.TradeOtherDone;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.TradeStart;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ValidateLocation;
 import app.l2nx.highfive.npcservice.NpcServices;
 import app.l2nx.highfive.partition.LoadedGameAccounts;
@@ -548,8 +546,6 @@ public class Player extends Playable {
 
     private PlayerRefund refund;
 
-    private TradeList activeTradeList;
-
     private ItemContainer activeWarehouse;
 
     private TradeList sellList;
@@ -617,8 +613,6 @@ public class Player extends Playable {
     private List<Integer> silenceModeExcluded;
 
     private boolean dietMode = false; // ignore weight penalty
-
-    private boolean tradeRefusal = false;
 
     private Party party;
 
@@ -1163,16 +1157,6 @@ public class Player extends Playable {
         return warehouse;
     }
 
-    public TradeList getActiveTradeList() {
-        WorldPartition.assertOwner();
-        return activeTradeList;
-    }
-
-    public void setActiveTradeList(TradeList activeTradeList) {
-        WorldPartition.assertOwner();
-        this.activeTradeList = activeTradeList;
-    }
-
     public ItemContainer getActiveWarehouse() {
         WorldPartition.assertOwner();
         return activeWarehouse;
@@ -1344,11 +1328,6 @@ public class Player extends Playable {
     public void setDietMode(boolean dietMode) {
         WorldPartition.assertOwner();
         this.dietMode = dietMode;
-    }
-
-    public void setTradeRefusal(boolean tradeRefusal) {
-        WorldPartition.assertOwner();
-        this.tradeRefusal = tradeRefusal;
     }
 
     public Party getParty() {
@@ -3443,7 +3422,7 @@ public class Player extends Playable {
             return;
         }
 
-        if (getActiveTradeList() != null) {
+        if (Exchanges.isOpen(this)) {
             sendPacket(SystemMessageId.YOU_CANNOT_PICK_UP_OR_USE_ITEMS_WHILE_TRADING);
             sendPacket(ActionFailed.STATIC_PACKET);
             return;
@@ -4319,8 +4298,7 @@ public class Player extends Playable {
     public Player getActiveRequester() {
         WorldPartition.assertOwner();
         // A requester that left the world can no longer answer or be stored: a relog is a new object.
-        if ((activeRequester != null)
-                && (!activeRequester.isOnline() || (activeRequester.isRequestExpired() && (activeTradeList == null)))) {
+        if ((activeRequester != null) && (!activeRequester.isOnline() || activeRequester.isRequestExpired())) {
             activeRequester = null;
         }
 
@@ -4338,11 +4316,6 @@ public class Player extends Playable {
         return (getActiveRequester() != null) || (requestExpireTime > GameTime.ticks());
     }
 
-    public boolean isProcessingTransaction() {
-        WorldPartition.assertOwner();
-        return (getActiveRequester() != null) || (activeTradeList != null) || (requestExpireTime > GameTime.ticks());
-    }
-
     public void onTransactionRequest(Player partner, RequestKind kind) {
         WorldPartition.assertOwner();
         requestExpireTime = GameTime.ticks() + (REQUEST_TIMEOUT * GameTime.TICKS_PER_SECOND);
@@ -4358,73 +4331,6 @@ public class Player extends Playable {
     public void onTransactionResponse() {
         WorldPartition.assertOwner();
         requestExpireTime = 0;
-    }
-
-    public void onTradeStart(Player partner) {
-        WorldPartition.assertOwner();
-        activeTradeList = new TradeList(this);
-        activeTradeList.setPartner(partner);
-
-        final SystemMessage msg = new SystemMessage(SystemMessageId.YOU_BEGIN_TRADING_WITH_C1);
-        msg.addPcName(partner);
-        sendPacket(msg);
-        sendPacket(new TradeStart(this));
-    }
-
-    public void onTradeConfirm(Player partner) {
-        WorldPartition.assertOwner();
-        final SystemMessage msg = new SystemMessage(SystemMessageId.C1_HAS_CONFIRMED_THE_TRADE);
-        msg.addPcName(partner);
-        sendPacket(msg);
-        sendPacket(TradeOtherDone.STATIC_PACKET);
-    }
-
-    public void onTradeCancel(Player partner) {
-        WorldPartition.assertOwner();
-        if (activeTradeList == null) {
-            return;
-        }
-
-        activeTradeList.lock();
-        activeTradeList = null;
-        sendPacket(new TradeDone(0));
-        final SystemMessage msg = new SystemMessage(SystemMessageId.C1_HAS_CANCELLED_THE_TRADE);
-        msg.addPcName(partner);
-        sendPacket(msg);
-    }
-
-    public void onTradeFinish(boolean successfull) {
-        WorldPartition.assertOwner();
-        activeTradeList = null;
-        sendPacket(new TradeDone(1));
-        if (successfull) {
-            sendPacket(SystemMessageId.YOUR_TRADE_WAS_SUCCESSFUL);
-        }
-    }
-
-    /** @return {@code false} when either of the two has a trade open, which goes on untouched */
-    public boolean startTrade(Player partner) {
-        WorldPartition.assertOwner();
-        if ((activeTradeList != null) || (partner.activeTradeList != null)) {
-            return false;
-        }
-
-        onTradeStart(partner);
-        partner.onTradeStart(this);
-        return true;
-    }
-
-    public void cancelActiveTrade() {
-        WorldPartition.assertOwner();
-        if (activeTradeList == null) {
-            return;
-        }
-
-        if (activeTradeList.getCounterpart() != null) {
-            activeTradeList.getPartner().onTradeCancel(this);
-        }
-
-        onTradeCancel(this);
     }
 
     public TradeList getSellList() {
@@ -6977,11 +6883,6 @@ public class Player extends Playable {
         return dietMode;
     }
 
-    public boolean getTradeRefusal() {
-        WorldPartition.assertOwner();
-        return tradeRefusal;
-    }
-
     public void setHero(boolean hero) {
         WorldPartition.assertOwner();
         if (hero && (baseClass == activeClass)) {
@@ -8028,7 +7929,6 @@ public class Player extends Playable {
         });
 
         setActiveRequester(null);
-        PlayerLifecycles.guarded("trade", this, this::cancelActiveTrade);
         PlayerLifecycles.guarded(
                 "petition", this, () -> PetitionManager.getInstance().leaveConsultation(this));
         PlayerLifecycles.guarded(

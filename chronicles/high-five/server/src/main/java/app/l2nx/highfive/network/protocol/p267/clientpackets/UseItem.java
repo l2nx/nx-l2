@@ -43,6 +43,7 @@ import app.l2nx.highfive.entity.item.type.EtcItemType;
 import app.l2nx.highfive.entity.item.type.WeaponType;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.zone.ZoneId;
+import app.l2nx.highfive.exchange.Exchanges;
 import app.l2nx.highfive.fishing.Angling;
 import app.l2nx.highfive.handler.IItemHandler;
 import app.l2nx.highfive.handler.ItemHandler;
@@ -99,7 +100,7 @@ public class UseItem extends ClientPacket {
         // Pet Collar exclusion. This is handled in SummonItems handler.
         final boolean isPetCollar =
                 (item.getEtcItem() != null) && (item.getEtcItem().getItemType() == EtcItemType.PET_COLLAR);
-        if ((player.getActiveTradeList() != null) && !isPetCollar) {
+        if (Exchanges.isOpen(player) && !isPetCollar) {
             player.sendPacket(SystemMessageId.YOU_CANNOT_PICK_UP_OR_USE_ITEMS_WHILE_TRADING);
             return;
         }

@@ -15,7 +15,6 @@ import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.data.xml.EnchantItemOptionsData;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.data.xml.OptionData;
-import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.Weapon;
@@ -23,7 +22,6 @@ import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.entity.item.holders.Elementals;
 import app.l2nx.highfive.entity.item.holders.ItemInfo;
 import app.l2nx.highfive.entity.item.instance.Item;
-import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
 import app.l2nx.highfive.exchange.view.ExchangeAsked;
 import app.l2nx.highfive.exchange.view.ExchangeClosed;
 import app.l2nx.highfive.exchange.view.ExchangeOpened;
@@ -137,15 +135,15 @@ class ExchangeMappersTest {
                 .build();
     }
 
-    // The packets of TradeList are the ones the client has been getting so far.
+    // An entry of a store list shows an item in the same way.
     @Test
     void offered_shouldWriteTheBytesOfTheOldWindow() {
         WorldLoopExtension.runInPass(() -> {
             final Item sword = sword();
-            final TradeItem before = new TradeItem(sword, 1, 0);
+            final ItemInfo before = new ItemInfo(new TradeItem(sword, 1, 0));
 
             assertThat(bytes(new ItemOffered(ItemViews.of(sword), 0)))
-                    .containsExactly(old(new TradeOwnAdd(before)), old(new TradeUpdate(holderOf(sword), before)));
+                    .containsExactly(old(new TradeOwnAdd(before)), old(new TradeUpdate(before, 0)));
             assertThat(bytes(new PartnerOfferedItem(ItemViews.of(sword))))
                     .containsExactly(old(new TradeOtherAdd(before)));
         });
@@ -156,11 +154,11 @@ class ExchangeMappersTest {
     void offered_shouldWriteTheBytesOfTheOldWindow_forAPartOfAStack(long count) {
         WorldLoopExtension.runInPass(() -> {
             final Item arrows = arrows(10);
-            final TradeItem before = new TradeItem(arrows, count, 0);
+            final ItemInfo before = new ItemInfo(new TradeItem(arrows, count, 0));
 
             assertThat(bytes(new ItemOffered(
                             ItemViews.of(arrows).toBuilder().count(count).build(), 10 - count)))
-                    .containsExactly(old(new TradeOwnAdd(before)), old(new TradeUpdate(holderOf(arrows), before)));
+                    .containsExactly(old(new TradeOwnAdd(before)), old(new TradeUpdate(before, 10 - count)));
         });
     }
 
@@ -182,14 +180,6 @@ class ExchangeMappersTest {
         assertThat(bytes(new PartnerConfirmed())).containsExactly(old(TradeOtherDone.STATIC_PACKET));
         assertThat(bytes(new ExchangeClosed(true))).containsExactly(old(new TradeDone(1)));
         assertThat(bytes(new ExchangeClosed(false))).containsExactly(old(new TradeDone(0)));
-    }
-
-    private static Player holderOf(Item item) {
-        final PlayerInventory inventory = mock(PlayerInventory.class);
-        when(inventory.getItemByObjectId(item.getObjectId())).thenReturn(item);
-        final Player player = mock(Player.class);
-        when(player.getInventory()).thenReturn(inventory);
-        return player;
     }
 
     private String old(ServerPacket packet) {

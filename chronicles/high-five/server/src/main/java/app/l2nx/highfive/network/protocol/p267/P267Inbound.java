@@ -28,6 +28,10 @@ import app.l2nx.highfive.character.command.SelectCharacter;
 import app.l2nx.highfive.chat.command.SendChat;
 import app.l2nx.highfive.chat.command.StopSnooping;
 import app.l2nx.highfive.config.DevelopmentConfig;
+import app.l2nx.highfive.exchange.command.AnswerExchange;
+import app.l2nx.highfive.exchange.command.AskForExchange;
+import app.l2nx.highfive.exchange.command.ConfirmExchange;
+import app.l2nx.highfive.exchange.command.OfferItem;
 import app.l2nx.highfive.html.command.FollowLink;
 import app.l2nx.highfive.html.command.FollowTutorialLink;
 import app.l2nx.highfive.login.command.Authenticate;
@@ -51,6 +55,7 @@ import app.l2nx.highfive.network.protocol.p267.clientpackets.RequestTeleportBook
 import app.l2nx.highfive.network.protocol.p267.decoder.ActionDecoders;
 import app.l2nx.highfive.network.protocol.p267.decoder.CharacterDecoders;
 import app.l2nx.highfive.network.protocol.p267.decoder.ChatDecoders;
+import app.l2nx.highfive.network.protocol.p267.decoder.ExchangeDecoders;
 import app.l2nx.highfive.network.protocol.p267.decoder.HtmlDecoders;
 import app.l2nx.highfive.network.protocol.p267.decoder.LoginDecoders;
 import app.l2nx.highfive.network.protocol.p267.decoder.MailDecoders;
@@ -86,6 +91,10 @@ public final class P267Inbound {
     private static final int REQUEST_TUTORIAL_LINK_HTML = 0x85;
     private static final int REQUEST_TUTORIAL_PASS_CMD_TO_SERVER = 0x86;
     private static final int REQUEST_GOTO_LOBBY = 0x36;
+    private static final int TRADE_REQUEST = 0x1A;
+    private static final int ADD_TRADE_ITEM = 0x1B;
+    private static final int TRADE_DONE = 0x1C;
+    private static final int ANSWER_TRADE_REQUEST = 0x55;
     private static final int BOOKMARK = 0x51;
     private static final int BOOKMARK_PACKETS = 6;
     private static final InboundDecoder PING_ANSWER = (frame, connection) -> OpcodeTable.CONSUMED;
@@ -94,10 +103,6 @@ public final class P267Inbound {
     private static final int COSTLY = 3;
     private static final int MOVE = 1;
     private static final List<ClientPackets> COSTLY_PACKETS = List.of(
-            ClientPackets.TRADE_REQUEST,
-            ClientPackets.ADD_TRADE_ITEM,
-            ClientPackets.TRADE_DONE,
-            ClientPackets.ANSWER_TRADE_REQUEST,
             ClientPackets.REQUEST_PRIVATE_STORE_MANAGE_SELL,
             ClientPackets.SET_PRIVATE_STORE_LIST_SELL,
             ClientPackets.REQUEST_PRIVATE_STORE_BUY,
@@ -148,6 +153,9 @@ public final class P267Inbound {
         table.extraCost(GameClientOpcode.SAY2.opcode(), COSTLY);
         table.extraCost(REQUEST_BYPASS, COSTLY);
         table.extraCost(GameClientOpcode.MOVE_TO_LOCATION.opcode(), MOVE);
+        for (int exchange : new int[] {TRADE_REQUEST, ADD_TRADE_ITEM, TRADE_DONE, ANSWER_TRADE_REQUEST}) {
+            table.extraCost(exchange, COSTLY);
+        }
         for (ClientPackets packet : COSTLY_PACKETS) {
             table.extraCost(packet.getPacketId(), COSTLY);
         }
@@ -185,6 +193,10 @@ public final class P267Inbound {
         table.command(REQUEST_BYPASS, FollowLink.class, HtmlDecoders::bypass);
         table.command(REQUEST_TUTORIAL_LINK_HTML, FollowTutorialLink.class, HtmlDecoders::tutorialLink);
         table.command(REQUEST_TUTORIAL_PASS_CMD_TO_SERVER, FollowTutorialLink.class, HtmlDecoders::tutorialBypass);
+        table.command(TRADE_REQUEST, AskForExchange.class, ExchangeDecoders::request);
+        table.command(ANSWER_TRADE_REQUEST, AnswerExchange.class, ExchangeDecoders::answer);
+        table.command(ADD_TRADE_ITEM, OfferItem.class, ExchangeDecoders::addItem);
+        table.command(TRADE_DONE, ConfirmExchange.class, ExchangeDecoders::done);
         table.exCommand(REQUEST_GOTO_LOBBY, ListCharacters.class, CharacterDecoders::gotoLobby);
         mail(table);
     }

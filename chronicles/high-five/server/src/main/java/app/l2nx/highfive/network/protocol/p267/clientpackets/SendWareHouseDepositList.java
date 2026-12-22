@@ -33,6 +33,7 @@ import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.itemcontainer.ItemContainer;
 import app.l2nx.highfive.entity.itemcontainer.PlayerWarehouse;
+import app.l2nx.highfive.exchange.Exchanges;
 import app.l2nx.highfive.html.Talks;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.EnchantResult;
@@ -117,7 +118,7 @@ public class SendWareHouseDepositList extends ClientPacket {
             return;
         }
 
-        if (player.getActiveTradeList() != null) {
+        if (Exchanges.isOpen(player)) {
             return;
         }
 

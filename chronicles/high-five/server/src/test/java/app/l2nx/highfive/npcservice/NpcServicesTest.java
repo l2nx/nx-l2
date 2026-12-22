@@ -19,7 +19,7 @@ import app.l2nx.highfive.entity.WorldTestObjects;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.status.PlayerStatus;
-import app.l2nx.highfive.network.holders.TradeList;
+import app.l2nx.highfive.exchange.ExchangeTestObjects;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -83,8 +83,8 @@ class NpcServicesTest {
     }
 
     @Test
-    void admits_shouldRefuse_whileThePlayerTrades() {
-        when(player.getActiveTradeList()).thenReturn(mock(TradeList.class));
+    void admits_shouldRefuse_whileThePlayerExchanges() {
+        ExchangeTestObjects.open(player);
 
         assertThat(admits(NpcService.HENNA_DRAW)).isFalse();
     }

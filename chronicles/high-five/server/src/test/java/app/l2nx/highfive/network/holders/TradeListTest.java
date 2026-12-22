@@ -14,7 +14,6 @@ import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.spy;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.identity.EntityIds;
@@ -267,122 +266,6 @@ class TradeListTest {
             });
 
             assertThat(linked).isFalse();
-        }
-    }
-
-    @Nested
-    class Confirm {
-        @Test
-        void confirm_shouldMoveNothing_whenThePartnerConfirmedATradeWithSomebodyElse() {
-            final long[] actual = WorldLoopExtension.callInPass(() -> {
-                World.addObject(owner);
-                World.addObject(player);
-                final Item offered = held(ownerInventory, sword, 1);
-                final TradeList list = tradeOf(owner, player);
-                list.addItem(offered.getObjectId(), 1);
-                final Player accomplice = mock(Player.class);
-                tradeOf(accomplice, player);
-                tradeOf(player, accomplice).confirm();
-                try {
-                    final boolean confirmed = list.confirm();
-                    return new long[] {
-                        confirmed ? 1 : 0,
-                        ownerInventory.getInventoryItemCount(SWORD_ID, -1),
-                        playerInventory.getInventoryItemCount(SWORD_ID, -1)
-                    };
-                } finally {
-                    World.removeObject(owner);
-                    World.removeObject(player);
-                }
-            });
-
-            assertThat(actual).containsExactly(0, 1, 0);
-        }
-
-        @Test
-        void confirm_shouldMoveNothing_whenThePartnerCannotHoldTheAdena() {
-            when(owner.getMaxLoad()).thenReturn(1_000);
-            when(player.getMaxLoad()).thenReturn(1_000);
-            final long[] actual = WorldLoopExtension.callInPass(() -> {
-                World.addObject(owner);
-                World.addObject(player);
-                final Item offered = held(ownerInventory, sword, 1);
-                final Item price = held(ownerInventory, adena, PRICE);
-                held(playerInventory, adena, PlayerConfig.MAX_ADENA - PRICE + 1);
-                final TradeList list = tradeOf(owner, player);
-                list.addItem(offered.getObjectId(), 1);
-                list.addItem(price.getObjectId(), PRICE);
-                tradeOf(player, owner).confirm();
-                try {
-                    list.confirm();
-                    return new long[] {ownerInventory.getInventoryItemCount(SWORD_ID, -1), ownerInventory.getAdena()};
-                } finally {
-                    World.removeObject(owner);
-                    World.removeObject(player);
-                }
-            });
-
-            assertThat(actual).containsExactly(1, PRICE);
-        }
-
-        @Test
-        void confirm_shouldExchangeTheItems_whenBothConfirmTheSameTrade() {
-            when(owner.getMaxLoad()).thenReturn(1_000);
-            when(player.getMaxLoad()).thenReturn(1_000);
-            final long[] actual = WorldLoopExtension.callInPass(() -> {
-                World.addObject(owner);
-                World.addObject(player);
-                final Item offered = held(ownerInventory, sword, 1);
-                final TradeList list = tradeOf(owner, player);
-                list.addItem(offered.getObjectId(), 1);
-                tradeOf(player, owner).confirm();
-                try {
-                    list.confirm();
-                    return new long[] {
-                        ownerInventory.getInventoryItemCount(SWORD_ID, -1),
-                        playerInventory.getInventoryItemCount(SWORD_ID, -1)
-                    };
-                } finally {
-                    World.removeObject(owner);
-                    World.removeObject(player);
-                }
-            });
-
-            assertThat(actual).containsExactly(0, 1);
-        }
-
-        @Test
-        void confirm_shouldEndTheTradeAndMoveNothing_whenAnItemIsNoLongerWhatThePartnerSaw() {
-            final long[] actual = WorldLoopExtension.callInPass(() -> {
-                World.addObject(owner);
-                World.addObject(player);
-                final Item offered = held(ownerInventory, sword, 1);
-                offered.setEnchantLevel(16);
-                final TradeList list = tradeOf(owner, player);
-                list.addItem(offered.getObjectId(), 1);
-                tradeOf(player, owner).confirm();
-                offered.setEnchantLevel(0);
-                try {
-                    list.confirm();
-                    return new long[] {
-                        ownerInventory.getInventoryItemCount(SWORD_ID, -1),
-                        playerInventory.getInventoryItemCount(SWORD_ID, -1)
-                    };
-                } finally {
-                    World.removeObject(owner);
-                    World.removeObject(player);
-                }
-            });
-
-            assertThat(actual).containsExactly(1, 0);
-            verify(owner).cancelActiveTrade();
-        }
-
-        private TradeList tradeOf(Player trader, Player partner) {
-            final TradeList list = new TradeList(trader);
-            list.setPartner(partner);
-            when(trader.getActiveTradeList()).thenReturn(list);
-            return list;
         }
     }
 

@@ -24,7 +24,7 @@ import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
 import app.l2nx.highfive.entity.actor.holders.player.BlockList;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.zone.ZoneId;
-import app.l2nx.highfive.network.holders.TradeList;
+import app.l2nx.highfive.exchange.ExchangeTestObjects;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
@@ -273,7 +273,7 @@ class WorldMailParticipantsTest {
     }
 
     enum Busy {
-        TRADING(player -> when(player.getActiveTradeList()).thenReturn(mock(TradeList.class))),
+        EXCHANGING(ExchangeTestObjects::open),
         STORE(player -> WorldLoopExtension.runInPass(() -> PrivateStores.open(player, PrivateStoreType.SELL))),
         ENCHANTING(player -> WorldLoopExtension.runInPass(() -> {
             EnchantWindows.openWithScroll(player, mock(Item.class));

@@ -26,6 +26,7 @@ import app.l2nx.highfive.data.xml.EnchantItemOptionsData;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.appearance.PlayerAppearance;
 import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
 import app.l2nx.highfive.entity.actor.holders.creature.EffectList;
 import app.l2nx.highfive.entity.item.EtcItem;
@@ -115,6 +116,8 @@ class ExchangesTest {
             when(player.controller()).thenReturn(player);
             when(player.getInventory()).thenReturn(inventory);
             when(player.getInventoryLimit()).thenReturn(80);
+            when(player.getAppearance()).thenReturn(mock(PlayerAppearance.class));
+            when(player.getAppearance().getVisibleName()).thenReturn(name);
             when(player.getMaxLoad()).thenReturn(1_000);
             when(player.getEffectList()).thenReturn(mock(EffectList.class));
             when(player.checkItemManipulation(anyInt(), anyLong(), anyString())).thenCallRealMethod();
@@ -203,7 +206,9 @@ class ExchangesTest {
     }
 
     private static MessageShown about(MessageKey message, Trader other) {
-        return MessageShown.of(message, new MessageParam.PlayerName(other.player.getName()));
+        return MessageShown.of(
+                message,
+                new MessageParam.PlayerName(other.player.getAppearance().getVisibleName()));
     }
 
     @Nested

@@ -24,7 +24,6 @@ package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
 import app.l2nx.highfive.entity.item.holders.ItemInfo;
 import app.l2nx.highfive.network.GameClient;
-import app.l2nx.highfive.network.holders.TradeItem;
 import app.l2nx.network.codec.PacketWriter;
 
 /**
@@ -32,10 +31,6 @@ import app.l2nx.network.codec.PacketWriter;
  */
 public class TradeOtherAdd extends AbstractItemPacket {
     private final ItemInfo item;
-
-    public TradeOtherAdd(TradeItem item) {
-        this(new ItemInfo(item));
-    }
 
     public TradeOtherAdd(ItemInfo item) {
         this.item = item;

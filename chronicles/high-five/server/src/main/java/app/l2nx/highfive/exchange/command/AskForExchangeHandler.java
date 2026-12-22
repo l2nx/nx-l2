@@ -12,6 +12,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.RequestKind;
 import app.l2nx.highfive.entity.actor.holders.player.BlockList;
 import app.l2nx.highfive.exchange.ExchangeRefusals;
+import app.l2nx.highfive.exchange.Exchanges;
 import app.l2nx.highfive.exchange.view.ExchangeAsked;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.MessageParam;
@@ -58,7 +59,7 @@ class AskForExchangeHandler implements ContextCommandHandler<Player, AskForExcha
             return MessageShown.of(
                     MessageKey.S1_HAS_PLACED_YOU_ON_HIS_HER_IGNORE_LIST, new MessageParam.Text(partner.getName()));
         }
-        if (partner.getTradeRefusal()) {
+        if (Exchanges.isRefusing(partner)) {
             return ExchangeRefusals.text(player, "That person is in trade refusal mode.");
         }
         // Last: it counts the questions that are really asked.

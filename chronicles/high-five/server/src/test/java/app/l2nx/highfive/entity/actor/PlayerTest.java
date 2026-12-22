@@ -46,7 +46,6 @@ import app.l2nx.highfive.mechanics.script.QuestTimer;
 import app.l2nx.highfive.mechanics.script.timers.TimerExecutor;
 import app.l2nx.highfive.mechanics.script.timers.TimerHolder;
 import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.holders.TradeList;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.repository.character.model.CharacterSkillSave;
 import app.l2nx.highfive.repository.character.model.SkillRestoreType;
@@ -426,29 +425,6 @@ class PlayerTest {
                     states.verify(() -> GameMasterStates.rightsChanged(player), times(reviews));
                 }
             });
-        }
-    }
-
-    @Nested
-    class StartTrade {
-        @Test
-        void startTrade_shouldLeaveTheOpenTradeAlone_whenThePartnerAlreadyTrades() {
-            final Player victim = mock(Player.class, CALLS_REAL_METHODS);
-            final Player accomplice = mock(Player.class, CALLS_REAL_METHODS);
-            doNothing().when(player).onTradeStart(any());
-            doNothing().when(accomplice).onTradeStart(any());
-
-            final List<Object> actual = WorldLoopExtension.callInPass(() -> {
-                final TradeList open = new TradeList(player);
-                open.setPartner(victim);
-                player.setActiveTradeList(open);
-                return List.of(
-                        player.startTrade(accomplice),
-                        accomplice.startTrade(player),
-                        player.getActiveTradeList() == open);
-            });
-
-            assertThat(actual).containsExactly(false, false, true);
         }
     }
 

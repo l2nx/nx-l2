@@ -132,7 +132,7 @@ app.l2nx.highfive
   duel        the part of a player in a duel; the duels are still in `managers` and `entity/actor/holders`
   recipe      the recipe books and the private workshops of players, their rows; crafting is still in `managers`
   trade       private stores and the sale of buffs; the lists of a store are still in `network/holders`
-  exchange    the hand-to-hand exchange of two characters; the game still runs the one in `network/holders` until its packets are commands
+  exchange    the hand-to-hand exchange of two characters: who may have one, what both offer, how it ends
   teleport    the bookmarks of a player (My Teleports) and their rows; gatekeepers and scrolls of escape are still in the scripts
   fishing     the cast line of a player, the wait for a bite and the fight with the fish; the static data of fish, rods and lures is
               still in `mechanics/fishing` and `data/xml`, the championship in `managers`
@@ -249,7 +249,6 @@ Edges that point up today and how each is turned:
 | a dialog link calls a shop or a teleporter                     | a `DialogAction` is data; the module registers its handler, exactly one per kind of action, or the start fails                                                                  |
 | picking up an item asks `siege` and `cursedweapon`             | `item` owns the rule "may this player pick it up", asked before the item leaves the ground; dropped and picked up are facts                                                     |
 | `item` reads the bonus tables of `enchant` and `augmentation`  | the tables lie in `item`, whose equipment function reads them; the rules of changing an item stay in the two modules                                                            |
-| `exchange` and `trade` share `TradeList`                       | the class is split when they move; the modules do not know each other                                                                                                           |
 
 #### Inside a slice
 

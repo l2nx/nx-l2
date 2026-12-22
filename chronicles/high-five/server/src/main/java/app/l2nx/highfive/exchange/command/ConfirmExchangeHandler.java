@@ -20,11 +20,12 @@ class ConfirmExchangeHandler implements ContextCommandHandler<Player, ConfirmExc
 
     @Override
     public void handle(Player player, ConfirmExchange command) {
-        if (!player.getClient().getFloodProtectors().canPerformTransaction()) {
+        if (!command.confirmed()) {
+            Exchanges.cancel(player);
+        } else if (player.getClient().getFloodProtectors().canPerformTransaction()) {
+            Exchanges.confirm(player);
+        } else {
             player.sendMessage("You are trading too fast.");
-            return;
         }
-
-        Exchanges.confirm(player);
     }
 }

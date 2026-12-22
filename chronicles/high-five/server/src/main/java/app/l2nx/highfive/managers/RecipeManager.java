@@ -40,6 +40,7 @@ import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.recipe.RecipeItemInfo;
 import app.l2nx.highfive.entity.item.recipe.RecipeList;
 import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
+import app.l2nx.highfive.exchange.Exchanges;
 import app.l2nx.highfive.mechanics.skill.CommonSkill;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.stats.Stat;
@@ -206,13 +207,13 @@ public class RecipeManager {
                 return;
             }
 
-            if (target.isProcessingTransaction()) {
+            if (Exchanges.isBusy(target)) {
                 target.sendPacket(ActionFailed.STATIC_PACKET);
                 abort();
                 return;
             }
 
-            if (player.isProcessingTransaction()) {
+            if (Exchanges.isBusy(player)) {
                 player.sendPacket(ActionFailed.STATIC_PACKET);
                 abort();
                 return;
