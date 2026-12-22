@@ -99,7 +99,6 @@ public enum ExClientPackets {
     REQUEST_REFINE(0x41, RequestRefine::new),
     REQUEST_CONFIRM_CANCEL_ITEM(0x42, RequestConfirmCancelItem::new),
     REQUEST_REFINE_CANCEL(0x43, RequestRefineCancel::new),
-    REQUEST_EX_MAGIC_SKILL_USE_GROUND(0x44, RequestExMagicSkillUseGround::new),
     REQUEST_DUEL_SURRENDER(0x45, RequestDuelSurrender::new),
     REQUEST_EX_ENCHANT_SKILL_INFO_DETAIL(0x46, RequestExEnchantSkillInfoDetail::new),
     REQUEST_FORTRESS_MAP_INFO(0x48, RequestFortressMapInfo::new),

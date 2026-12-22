@@ -92,6 +92,7 @@ import app.l2nx.highfive.shortcut.command.SaveMacro;
 import app.l2nx.highfive.skill.command.AskSkillToLearn;
 import app.l2nx.highfive.skill.command.LearnSkill;
 import app.l2nx.highfive.skill.command.ShowCooldowns;
+import app.l2nx.highfive.skill.command.UseSkill;
 import app.l2nx.highfive.trade.command.BuyFromStore;
 import app.l2nx.highfive.trade.command.CloseStore;
 import app.l2nx.highfive.trade.command.OpenBuyStore;
@@ -117,6 +118,7 @@ import app.l2nx.protocol.game.p557.wire.CExAutoSoulshot;
 import app.l2nx.protocol.game.p557.wire.CExCharacterBack;
 import app.l2nx.protocol.game.p557.wire.CExCheckCharName;
 import app.l2nx.protocol.game.p557.wire.CExHandOverPartyMaster;
+import app.l2nx.protocol.game.p557.wire.CExMagicSkillUseGround;
 import app.l2nx.protocol.game.p557.wire.CExPartyLootingModify;
 import app.l2nx.protocol.game.p557.wire.CExPartyLootingModifyAgreement;
 import app.l2nx.protocol.game.p557.wire.CExRefundReq;
@@ -127,6 +129,7 @@ import app.l2nx.protocol.game.p557.wire.CExSaveUiSetting;
 import app.l2nx.protocol.game.p557.wire.CItemList;
 import app.l2nx.protocol.game.p557.wire.CJoinParty;
 import app.l2nx.protocol.game.p557.wire.CLinkHtml;
+import app.l2nx.protocol.game.p557.wire.CMagicSkillUse;
 import app.l2nx.protocol.game.p557.wire.CMakeMacro;
 import app.l2nx.protocol.game.p557.wire.CMoveToLocation;
 import app.l2nx.protocol.game.p557.wire.CNewCharacter;
@@ -291,6 +294,8 @@ final class P557Inbound {
     }
 
     private static void skills(OpcodeTable.Builder table) {
+        table.command(CMagicSkillUse.OPCODE, UseSkill.class, SkillDecoders::use);
+        table.exCommand(CExMagicSkillUseGround.EX_OPCODE, UseSkill.class, SkillDecoders::useOnTheGround);
         table.command(CAcquireSkillInfo.OPCODE, AskSkillToLearn.class, SkillDecoders::askToLearn);
         table.command(CReqAcquireSkill.OPCODE, LearnSkill.class, SkillDecoders::learn);
     }

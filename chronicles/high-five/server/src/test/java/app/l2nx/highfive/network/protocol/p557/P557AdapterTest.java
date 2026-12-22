@@ -74,7 +74,9 @@ import app.l2nx.highfive.shortcut.command.PlaceShortcut;
 import app.l2nx.highfive.shortcut.command.RemoveShortcut;
 import app.l2nx.highfive.shortcut.command.SaveKeyMapping;
 import app.l2nx.highfive.shortcut.command.SaveMacro;
+import app.l2nx.highfive.skill.CastPoint;
 import app.l2nx.highfive.skill.command.ShowCooldowns;
+import app.l2nx.highfive.skill.command.UseSkill;
 import app.l2nx.highfive.trade.command.BuyFromStore;
 import app.l2nx.highfive.trade.command.CloseStore;
 import app.l2nx.highfive.trade.command.OpenBuyStore;
@@ -120,6 +122,7 @@ import app.l2nx.protocol.game.p557.wire.CDropItem;
 import app.l2nx.protocol.game.p557.wire.CExAutoSoulshot;
 import app.l2nx.protocol.game.p557.wire.CExCharacterBack;
 import app.l2nx.protocol.game.p557.wire.CExCheckCharName;
+import app.l2nx.protocol.game.p557.wire.CExMagicSkillUseGround;
 import app.l2nx.protocol.game.p557.wire.CExRefundReq;
 import app.l2nx.protocol.game.p557.wire.CExRequestPostItemList;
 import app.l2nx.protocol.game.p557.wire.CExRequestReceivedPostList;
@@ -127,6 +130,7 @@ import app.l2nx.protocol.game.p557.wire.CExRequestSentPost;
 import app.l2nx.protocol.game.p557.wire.CExSaveUiSetting;
 import app.l2nx.protocol.game.p557.wire.CItemList;
 import app.l2nx.protocol.game.p557.wire.CLinkHtml;
+import app.l2nx.protocol.game.p557.wire.CMagicSkillUse;
 import app.l2nx.protocol.game.p557.wire.CMakeMacro;
 import app.l2nx.protocol.game.p557.wire.CMoveToLocation;
 import app.l2nx.protocol.game.p557.wire.CNewCharacter;
@@ -262,6 +266,10 @@ class P557AdapterTest {
                 command(new RemoveShortcut(13), new CDelShortcut(13)::write),
                 command(ShowQuestLog.INSTANCE, out -> out.writeByte(0x62)),
                 command(ShowCooldowns.INSTANCE, CRequestSkillCoolTime.INSTANCE::encode),
+                command(new UseSkill(370, null, true, false), new CMagicSkillUse(370, true, false)::write),
+                command(
+                        new UseSkill(370, new CastPoint(1, -2, 3), false, true),
+                        new CExMagicSkillUseGround(1, -2, 3, 370, false, true)::write),
                 command(new AbandonQuest(255), new CDestroyQuest(255)::write),
                 command(
                         new BuyFromShop(9, List.of(new BuyFromShop.Line(57, 3))),
