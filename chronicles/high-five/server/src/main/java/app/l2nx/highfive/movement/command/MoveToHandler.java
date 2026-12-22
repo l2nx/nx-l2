@@ -72,6 +72,12 @@ class MoveToHandler implements ContextCommandHandler<Player, MoveTo> {
             return;
         }
 
+        // A waiting boat is walked off before the client says that it gets off, a boat at sea is not.
+        if (player.isInVehicle() && player.getVehicle().isMoving()) {
+            player.getPort().emit(ActionCancelled.INSTANCE);
+            return;
+        }
+
         final int targetX = command.targetX();
         final int targetY = command.targetY();
         final int targetZ = command.targetZ();

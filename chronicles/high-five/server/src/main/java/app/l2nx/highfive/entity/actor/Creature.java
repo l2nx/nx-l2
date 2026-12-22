@@ -2997,6 +2997,14 @@ public abstract class Creature extends WorldObject {
             return true;
         }
 
+        if ((this instanceof Player player)
+                && player.isInVehicle()
+                && player.getVehicle().isMoving()) {
+            // The vehicle carries the player from now on: at the next stop its own walk would go on from here.
+            this.move = null;
+            return true;
+        }
+
         if (move.moveTimestamp == 0) {
             move.moveTimestamp = move.moveStartTime;
             move.xAccurate = getX();
@@ -3182,7 +3190,9 @@ public abstract class Creature extends WorldObject {
     public void moveToLocation(int xValue, int yValue, int zValue, int offsetValue) {
         WorldPartition.assertOwner();
         final double speed = stat.getMoveSpeed();
-        if ((speed <= 0) || isMovementDisabled()) {
+        // An airship is left by its own command only, or a click on the ground would lead off it into the air.
+        final boolean inAirShip = (this instanceof Player player) && player.isInAirShip();
+        if ((speed <= 0) || isMovementDisabled() || inAirShip) {
             sendPacket(ActionFailed.STATIC_PACKET);
             return;
         }
