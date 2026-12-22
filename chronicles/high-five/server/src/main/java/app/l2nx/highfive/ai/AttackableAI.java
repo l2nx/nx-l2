@@ -30,49 +30,29 @@ import app.l2nx.highfive.ai.system.AttackableThinkSystem;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.clock.GameTime;
 import app.l2nx.highfive.config.NpcConfig;
-import app.l2nx.highfive.config.custom.FactionSystemConfig;
-import app.l2nx.highfive.config.custom.FakePlayersConfig;
 import app.l2nx.highfive.entity.Location;
-import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.WorldRegion;
 import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Creature;
-import app.l2nx.highfive.entity.actor.Playable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.npc.AIType;
-import app.l2nx.highfive.entity.actor.instance.Decoy;
-import app.l2nx.highfive.entity.actor.instance.FestivalMonster;
 import app.l2nx.highfive.entity.actor.instance.GrandBoss;
-import app.l2nx.highfive.entity.actor.instance.Guard;
 import app.l2nx.highfive.entity.actor.instance.Monster;
-import app.l2nx.highfive.entity.actor.instance.RaidBoss;
-import app.l2nx.highfive.entity.actor.instance.RiftInvader;
-import app.l2nx.highfive.entity.actor.instance.StaticObject;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
-import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.entity.zone.type.BossZone;
 import app.l2nx.highfive.entity.zone.type.NpcSpawnTerritory;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.interfaces.ILocational;
-import app.l2nx.highfive.managers.DimensionalRiftManager;
 import app.l2nx.highfive.managers.ZoneManager;
-import app.l2nx.highfive.mechanics.events.EventDispatcher;
-import app.l2nx.highfive.mechanics.events.EventType;
-import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttackableFactionCall;
-import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttackableHate;
-import app.l2nx.highfive.mechanics.events.returns.TerminateReturn;
 import app.l2nx.highfive.mechanics.skill.AbnormalVisualEffect;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.util.LocationUtil;
-import app.l2nx.highfive.world.combat.Hostility;
-import java.util.List;
-import java.util.Set;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.random.RandomGenerator;
@@ -83,8 +63,6 @@ import lombok.Setter;
  * This class manages AI of Attackable.
  */
 public class AttackableAI extends CreatureAI {
-    private static final List<Class<? extends Creature>> EVERYONE = List.of(Creature.class);
-    private static final List<Class<? extends Creature>> PLAYERS = List.of(Playable.class, Decoy.class);
 
     protected static final int FEAR_TICKS = 5;
     private static final int RANDOM_WALK_RATE = 30; // confirmed
@@ -103,7 +81,6 @@ public class AttackableAI extends CreatureAI {
     /** The flag used to indicate that a thinking action is in progress, to prevent recursive thinking. */
     private boolean thinking;
 
-    private int chaosTime = 0;
     /** The time of the next raid minion territory check. */
     private long minionLeashTime;
 
@@ -114,196 +91,43 @@ public class AttackableAI extends CreatureAI {
 
     private ScheduledFuture<?> fearTask = null;
 
+    private final TargetChoice targetChoice;
     private final SkillChoice skillChoice;
 
     public AttackableAI(Attackable attackable) {
         super(attackable);
+        targetChoice = new TargetChoice(attackable);
         skillChoice = new SkillChoice(attackable);
         attackTimeout = Integer.MAX_VALUE;
         rollGlobalAggro();
     }
 
-    /**
-     * Guards and faction guards search everyone: what a player owns (traps, effect points) is an npc, not a
-     * {@link Playable}.
-     */
-    static List<Class<? extends Creature>> soughtTargets(Attackable npc) {
-        if (npc.isFakePlayer() || npc.isChaos() || (npc instanceof Guard) || isFactionGuard(npc)) {
-            return EVERYONE;
+    /** It looks for the nearest enemy, or for what its last one has dropped. */
+    private void seekAsFakePlayer(Attackable npc) {
+        final Item dropped = npc.getLastFakePlayerDrop();
+        if (dropped == null) {
+            targetChoice.lookAroundAsFakePlayer();
+            return;
         }
-
-        return npc.isAggressive() ? PLAYERS : List.of();
-    }
-
-    private static boolean isFactionGuard(Attackable npc) {
-        return FactionSystemConfig.FACTION_SYSTEM_ENABLED
-                && FactionSystemConfig.FACTION_GUARDS_ENABLED
-                && npc.getTemplate()
-                        .isClan(FactionSystemConfig.FACTION_GOOD_TEAM_NAME, FactionSystemConfig.FACTION_EVIL_TEAM_NAME);
-    }
-
-    private void considerTarget(Attackable npc, Creature target) {
-        if (target instanceof StaticObject) {
+        if (npc.isInCombat()) {
             return;
         }
 
-        if (npc.isFakePlayer() && npc.isAggressive()) {
-            final Item droppedItem = npc.getLastFakePlayerDrop();
-            if (droppedItem == null) {
-                final Creature nearestTarget = World.getNearestVisibleObjectInRange(
-                        npc,
-                        Creature.class,
-                        npc.getAggroRange(),
-                        t -> (t != actor)
-                                && !t.isDead()
-                                && ((FakePlayersConfig.FAKE_PLAYER_AGGRO_FPC && t.isFakePlayer())
-                                        || (FakePlayersConfig.FAKE_PLAYER_AGGRO_MONSTERS
-                                                && t.isMonster()
-                                                && !t.isFakePlayer())
-                                        || (FakePlayersConfig.FAKE_PLAYER_AGGRO_PLAYERS && t.isPlayer()))
-                                && (npc.getHating(t) == 0));
-                if (nearestTarget != null) {
-                    npc.addDamageHate(nearestTarget, 0, 1);
+        if (!dropped.isSpawned()) {
+            npc.removeLastFakePlayerDrop();
+        } else if (npc.calculateDistance2D(dropped) > 50) {
+            moveTo(dropped);
+        } else {
+            npc.removeLastFakePlayerDrop();
+            dropped.pickupMe(npc);
+            if (dropped.getTemplate().hasExImmediateEffect()) {
+                for (SkillHolder skill : dropped.getTemplate().getSkills()) {
+                    npc.doSimultaneousCast(skill.getSkill());
                 }
-            } else if (!npc.isInCombat()) {
-                if (droppedItem.isSpawned()) {
-                    if (npc.calculateDistance2D(droppedItem) > 50) {
-                        moveTo(droppedItem);
-                    } else {
-                        npc.removeLastFakePlayerDrop();
-                        droppedItem.pickupMe(npc);
-
-                        if (droppedItem.getTemplate().hasExImmediateEffect()) {
-                            for (SkillHolder skillHolder :
-                                    droppedItem.getTemplate().getSkills()) {
-                                npc.doSimultaneousCast(skillHolder.getSkill());
-                            }
-
-                            npc.broadcastInfo();
-                        }
-                    }
-                } else {
-                    npc.removeLastFakePlayerDrop();
-                }
-
-                npc.setRunning();
-            }
-            return;
-        }
-
-        if ((npc instanceof FestivalMonster) && (target instanceof Player targetPlayer)) {
-            if (!(targetPlayer.isFestivalParticipant())) {
-                return;
+                npc.broadcastInfo();
             }
         }
-
-        if (isAggressiveTowards(target)) {
-            if (target.isFakePlayer()) {
-                if (!npc.isFakePlayer() || (npc.isFakePlayer() && FakePlayersConfig.FAKE_PLAYER_AGGRO_FPC)) {
-                    final long hating = npc.getHating(target);
-                    if (hating == 0) {
-                        npc.addDamageHate(target, 0, 0);
-                    }
-                }
-                return;
-            }
-
-            if (target.isPlayable()
-                    && EventDispatcher.getInstance().hasListener(EventType.ON_NPC_HATE, getActiveChar())) {
-                final TerminateReturn term = EventDispatcher.getInstance()
-                        .notifyEvent(
-                                OnAttackableHate.builder()
-                                        .npc(getActiveChar())
-                                        .player(target.controller())
-                                        .summon(target.isSummon())
-                                        .build(),
-                                getActiveChar(),
-                                TerminateReturn.class);
-                if ((term != null) && term.terminate()) {
-                    return;
-                }
-            }
-
-            if (npc.getHating(target) == 0) {
-                npc.addDamageHate(target, 0, 0);
-            }
-        }
-    }
-
-    /**
-     * @param target The targeted WorldObject
-     * @return {@code true} if target can be auto attacked due aggression.
-     */
-    private boolean isAggressiveTowards(Creature target) {
-        if ((target == null) || (getActiveChar() == null)) {
-            return false;
-        }
-
-        // Check if the target isn't invulnerable.
-        if (target.isInvul()) {
-            // However EffectInvincible requires to check GMs specially.
-            if (target.isPlayer() && target.isGM()) {
-                return false;
-            }
-
-            if (target.isSummon() && target.asSummon().getOwner().isGM()) {
-                return false;
-            }
-        }
-
-        // Check if the target isn't a Folk or a Door.
-        if (target.isDoor()) {
-            return false;
-        }
-
-        // Check if the target isn't dead, is in the Aggro range and is at the same height.
-        final Attackable me = getActiveChar();
-        if (target.isAlikeDead() || (target.isPlayable() && !me.isInsideRadius3D(target, me.getAggroRange()))) {
-            return false;
-        }
-
-        // Check if the target is a Playable and if the AI isn't a Raid Boss, can see Silent Moving players and the
-        // target isn't in silent move mode.
-        if (target.isPlayable()
-                && !(me.isRaid())
-                && !(me.canSeeThroughSilentMove())
-                && target.asPlayable().isSilentMovingAffected()) {
-            return false;
-        }
-
-        // Gets the player if there is any.
-        final Player player = target.controller();
-        if (player != null) {
-            // Don't take the aggro if the GM has the access level below or equal to GM_DONT_TAKE_AGGRO.
-            if (!player.getAccessLevel().canTakeAggro()) {
-                return false;
-            }
-
-            // Check if the target is within the grace period for JUST getting up from fake death.
-            if (player.isRecentFakeDeath()) {
-                return false;
-            }
-
-            if (Hostility.isOfOtherFaction(me, player)) {
-                return true;
-            }
-
-            // Dimensional Rift check.
-            if ((me instanceof RiftInvader) && player.isInParty()) {
-                final Party party = player.getParty();
-                if (party.isInDimensionalRift()) {
-                    final byte riftType = party.getDimensionalRift().getType();
-                    final byte riftRoom = party.getDimensionalRift().getCurrentRoom();
-                    if (!DimensionalRiftManager.getInstance()
-                            .getRoom(riftType, riftRoom)
-                            .checkIfInZone(me.getX(), me.getY(), me.getZ())) {
-                        return false;
-                    }
-                }
-            }
-        }
-
-        return Hostility.aggressiveTo(me, target) && Geo.canSee(me, target);
+        npc.setRunning();
     }
 
     public void startAITask() {
@@ -513,8 +337,10 @@ public class AttackableAI extends CreatureAI {
         // Add all autoAttackable Creature in Attackable Aggro Range to its _aggroList with 0 damage and 1 hate.
         // An Attackable isn't aggressive during 10s after its spawn because globalAggro is set to -10.
         if (globalAggro >= 0) {
-            for (Class<? extends Creature> sought : soughtTargets(npc)) {
-                World.forEachVisibleObject(npc, sought, target -> considerTarget(npc, target));
+            if (npc.isFakePlayer() && npc.isAggressive()) {
+                seekAsFakePlayer(npc);
+            } else {
+                targetChoice.lookAround();
             }
 
             // Chose a target from its aggroList.
@@ -897,42 +723,13 @@ public class AttackableAI extends CreatureAI {
             }
         }
 
-        // BOSS/Raid Minion Target Reconsider.
-        if (npc.isRaid() || npc.isRaidMinion()) {
-            chaosTime++;
-            boolean changeTarget = false;
-            if ((npc instanceof RaidBoss) && (chaosTime > NpcConfig.RAID_CHAOS_TIME)) {
-                final double multiplier = npc.asMonster().hasMinions() ? 200 : 100;
-                changeTarget = ClockBridge.random().nextInt(100)
-                        <= (100 - ((npc.getCurrentHp() * multiplier) / npc.getMaxHp()));
-            } else if ((npc instanceof GrandBoss) && (chaosTime > NpcConfig.GRAND_CHAOS_TIME)) {
-                final double chaosRate = 100 - ((npc.getCurrentHp() * 300) / npc.getMaxHp());
-                changeTarget = ((chaosRate <= 10) && (ClockBridge.random().nextInt(100) <= 10))
-                        || ((chaosRate > 10) && (ClockBridge.random().nextInt(100) <= chaosRate));
-            } else if (chaosTime > NpcConfig.MINION_CHAOS_TIME) {
-                changeTarget =
-                        ClockBridge.random().nextInt(100) <= (100 - ((npc.getCurrentHp() * 200) / npc.getMaxHp()));
+        if (targetChoice.losesPatience()) {
+            final Creature other = targetChoice.anyone();
+            if (other != null) {
+                turnTo(other);
+                targetChoice.calmDown();
             }
-
-            if (changeTarget) {
-                mostHate = targetReconsider(true);
-                if (mostHate != null) {
-                    setAttackTarget(mostHate);
-                    setTarget(mostHate);
-                    chaosTime = 0;
-                    return;
-                }
-            }
-        }
-
-        if (mostHate == null) {
-            mostHate = targetReconsider(false);
-            if (mostHate == null) {
-                return;
-            }
-
-            setAttackTarget(mostHate);
-            setTarget(mostHate);
+            return;
         }
 
         if ((!npc.isMoving() || (npc.getAiType() == AIType.MAGE)) && follow(skillChoice.inFight(mostHate))) {
@@ -949,14 +746,12 @@ public class AttackableAI extends CreatureAI {
             range = 850 + combinedCollision; // Base bow range for NPCs.
         }
 
-        if ((npc.calculateDistance2D(mostHate) > range) && !checkTarget(mostHate)) {
-            mostHate = targetReconsider(false);
+        if ((npc.calculateDistance2D(mostHate) > range) && !targetChoice.mayFight(mostHate)) {
+            mostHate = targetChoice.next();
             if (mostHate == null) {
                 return;
             }
-
-            setAttackTarget(mostHate);
-            setTarget(mostHate);
+            turnTo(mostHate);
         }
 
         if (npc.calculateDistance2D(mostHate) > range) {
@@ -966,69 +761,6 @@ public class AttackableAI extends CreatureAI {
 
         // Attacks target
         actor.doAttack(getAttackTarget());
-    }
-
-    private boolean checkTarget(WorldObject target) {
-        if (target == null) {
-            return false;
-        }
-
-        final Attackable npc = getActiveChar();
-        if (target.isCreature()) {
-            if (target.asCreature().isDead()) {
-                return false;
-            }
-
-            if (npc.isMovementDisabled()) {
-                if (!npc.isInsideRadius2D(
-                        target,
-                        npc.getPhysicalAttackRange()
-                                + npc.getTemplate().getCollisionRadius()
-                                + target.asCreature().getTemplate().getCollisionRadius())) {
-                    return false;
-                }
-
-                if (!Geo.canSee(npc, target)) {
-                    return false;
-                }
-            }
-
-            if (!Hostility.attacksOnClick(npc, target)) {
-                return false;
-            }
-        }
-
-        // Fixes monsters not avoiding obstacles.
-        return true; // Geo.canMove(npc.getX(), npc.getY(), npc.getZ(), target.getX(),
-        // target.getY(), target.getZ(), npc.getInstanceWorld());
-    }
-
-    private Creature targetReconsider(boolean randomTarget) {
-        final Attackable npc = getActiveChar();
-        if (randomTarget) {
-            try (ScratchBuffers.Snapshot<Creature> result = ScratchBuffers.empty()) {
-                npc.collectAttackers(this::checkTarget, result);
-
-                // If npc is aggressive, add characters within aggro range too.
-                if (npc.isAggressive()) {
-                    World.forEachVisibleObjectInRange(npc, Creature.class, npc.getAggroRange(), creature -> {
-                        if (checkTarget(creature)) {
-                            result.add(creature);
-                        }
-                    });
-                }
-
-                if (!result.isEmpty()) {
-                    return result.get(ClockBridge.random().nextInt(result.size()));
-                }
-            }
-        }
-
-        final Creature attacker = npc.getMostHatedAttacker(hated -> npc.hates(hated) && checkTarget(hated));
-        if ((attacker != null) || !npc.isAggressive()) {
-            return attacker;
-        }
-        return World.getFirstVisibleObjectInRange(npc, Creature.class, npc.getAggroRange(), this::checkTarget);
     }
 
     private void movementDisable() {
@@ -1056,10 +788,15 @@ public class AttackableAI extends CreatureAI {
         }
 
         // Its enemy stays the first one: free again, it goes on with that.
-        final Creature within = npc.getMostHatedAttacker(hated -> npc.hates(hated) && checkTarget(hated));
+        final Creature within = targetChoice.nextAttacker();
         if (within != null) {
             actor.doAttack(within);
         }
+    }
+
+    private void turnTo(Creature enemy) {
+        setAttackTarget(enemy);
+        setTarget(enemy);
     }
 
     /** @param order {@code null} for none */
@@ -1250,93 +987,7 @@ public class AttackableAI extends CreatureAI {
             }
         }
 
-        // Handle all WorldObject of its Faction inside the Faction Range.
-        final NpcTemplate template = me.getTemplate();
-        final Set<Integer> clans = template.getClans();
-        if ((clans != null) && !clans.isEmpty()) {
-            final int collision = template.getCollisionRadius();
-            final int factionRange = template.getClanHelpRange() + collision;
-
-            // Go through all WorldObject that belong to its faction.
-            try {
-                // Call friendly npcs for help only if this NPC was attacked by the target creature.
-                final Creature finalTarget = attacker;
-                if (me.isAttackedBy(finalTarget)) {
-                    World.forEachVisibleObjectInRange(me, Attackable.class, factionRange, nearby -> {
-                        // Don't call dead npcs, npcs without ai or npcs which are too far away.
-                        if (nearby.isDead()
-                                || !nearby.hasAI()
-                                || (Math.abs(finalTarget.getZ() - nearby.getZ()) > 600)) {
-                            return;
-                        }
-
-                        // Don't call npcs spawned within the last 7 seconds.
-                        if ((ClockBridge.gameMillis() - nearby.getSpawnTime()) < 7000) {
-                            return;
-                        }
-
-                        // Don't call npcs who are already doing some action (e.g. attacking, casting).
-                        if ((nearby.getAI().intention != Intention.IDLE)
-                                && (nearby.getAI().intention != Intention.ACTIVE)) {
-                            return;
-                        }
-
-                        // Don't call npcs who aren't in the same clan.
-                        final NpcTemplate nearbytemplate = nearby.getTemplate();
-                        if (!template.isClan(nearbytemplate.getClans())
-                                || (nearbytemplate.hasIgnoreClanNpcIds()
-                                        && nearbytemplate.getIgnoreClanNpcIds().contains(me.getId()))) {
-                            return;
-                        }
-
-                        if (finalTarget.isPlayable()) {
-                            // Dimensional Rift check.
-                            if ((me instanceof RiftInvader) && finalTarget.isInParty()) {
-                                final Party party = finalTarget.getParty();
-                                if (party.isInDimensionalRift()) {
-                                    final byte riftType =
-                                            party.getDimensionalRift().getType();
-                                    final byte riftRoom =
-                                            party.getDimensionalRift().getCurrentRoom();
-                                    if (!DimensionalRiftManager.getInstance()
-                                            .getRoom(riftType, riftRoom)
-                                            .checkIfInZone(me.getX(), me.getY(), me.getZ())) {
-                                        return;
-                                    }
-                                }
-                            }
-
-                            // By default, when a faction member calls for help, attack the caller's attacker.
-                            if (Geo.canSee(nearby, finalTarget)) {
-                                nearby.getAI().notifyActionAggression(finalTarget, 1);
-                            }
-
-                            if (EventDispatcher.getInstance()
-                                    .hasListener(EventType.ON_ATTACKABLE_FACTION_CALL, nearby)) {
-                                EventDispatcher.getInstance()
-                                        .notifyEventAsync(
-                                                OnAttackableFactionCall.builder()
-                                                        .npc(nearby)
-                                                        .caller(me)
-                                                        .attacker(finalTarget.controller())
-                                                        .summon(finalTarget.isSummon())
-                                                        .build(),
-                                                nearby);
-                            }
-                        } else if (nearby.getAI().intention != Intention.ATTACK) {
-                            if (Geo.canSee(nearby, finalTarget)) {
-                                nearby.addDamageHate(finalTarget, 0, me.getHating(finalTarget));
-                                nearby.getAI().setIntentionAttack(finalTarget);
-                            }
-                        }
-                    });
-                }
-            } catch (NullPointerException e) {
-                // LOGGER.warning(getClass().getSimpleName() + ": There has been a problem trying to think the attack!",
-                // e);
-            }
-        }
-
+        targetChoice.callForHelp(attacker);
         super.notifyActionAttacked(attacker);
     }
 

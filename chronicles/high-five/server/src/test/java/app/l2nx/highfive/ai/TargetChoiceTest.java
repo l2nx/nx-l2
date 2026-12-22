@@ -21,7 +21,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
-class AttackableAITest {
+class TargetChoiceTest {
     @Nested
     class SoughtTargets {
         static Stream<Arguments> npcs() {
@@ -42,7 +42,7 @@ class AttackableAITest {
         @ParameterizedTest
         @MethodSource("npcs")
         void soughtTargets_shouldBeWhatTheNpcAttacksOnSight(Attackable npc, List<Class<? extends Creature>> expected) {
-            assertThat(AttackableAI.soughtTargets(npc)).isEqualTo(expected);
+            assertThat(TargetChoice.soughtTargets(npc)).isEqualTo(expected);
         }
     }
 }
