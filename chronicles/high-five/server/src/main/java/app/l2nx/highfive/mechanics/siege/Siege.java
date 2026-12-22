@@ -217,6 +217,15 @@ public class Siege implements Siegable {
                 }
 
                 final long timeRemaining = getSiegeDate().getTimeInMillis() - currentTime;
+                // Also after a restart in the last hours before the siege.
+                if ((timeRemaining <= 86400000) && !registrationOver) {
+                    final SystemMessage sm = new SystemMessage(SystemMessageId.THE_REGISTRATION_TERM_FOR_S1_HAS_ENDED);
+                    sm.addCastleId(getCastle().getResidenceId());
+                    World.broadcastToAllOnlinePlayers(sm);
+                    registrationOver = true;
+                    clearSiegeWaitingClan();
+                }
+
                 if (timeRemaining > 86400000) {
                     scheduledStartSiegeTask = WorldPartition.loop()
                             .schedule(
@@ -224,12 +233,7 @@ public class Siege implements Siegable {
                                     timeRemaining - 86400000,
                                     TimeUnit.MILLISECONDS); // Prepare task for 24 before siege start to end
                     // registration.
-                } else if ((timeRemaining <= 86400000) && (timeRemaining > 13600000)) {
-                    final SystemMessage sm = new SystemMessage(SystemMessageId.THE_REGISTRATION_TERM_FOR_S1_HAS_ENDED);
-                    sm.addCastleId(getCastle().getResidenceId());
-                    World.broadcastToAllOnlinePlayers(sm);
-                    registrationOver = true;
-                    clearSiegeWaitingClan();
+                } else if (timeRemaining > 13600000) {
                     scheduledStartSiegeTask = WorldPartition.loop()
                             .schedule(
                                     new ScheduleStartSiegeTask(castleInst),
@@ -951,6 +955,13 @@ public class Siege implements Siegable {
      */
     public void removeSiegeClan(Player player) {
         WorldPartition.assertOwner();
+        if (registrationOver || inProgress) {
+            player.sendPacket(
+                    SystemMessageId
+                            .THIS_IS_NOT_THE_TIME_FOR_SIEGE_REGISTRATION_AND_SO_REGISTRATION_AND_CANCELLATION_CANNOT_BE_DONE);
+            return;
+        }
+
         removeSiegeClan(player.getClan());
     }
 

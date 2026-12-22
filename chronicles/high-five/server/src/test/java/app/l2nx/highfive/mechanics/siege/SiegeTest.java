@@ -8,10 +8,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.data.xml.SiegeScheduleData;
+import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.managers.SiegeManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.util.ArrayList;
@@ -29,6 +32,7 @@ import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.MockedStatic;
 
@@ -105,6 +109,30 @@ class SiegeTest {
             WorldLoopExtension.runInPass(() -> siege.removeDissolvedClan(ATTACKER));
 
             verify(sieges).deleteSiegeClan(CASTLE_ID, ATTACKER);
+        }
+    }
+
+    @Nested
+    class RemoveSiegeClan {
+        private final Player officer = mock(Player.class);
+
+        @BeforeEach
+        void anOfficerOfAnAttacker() {
+            final Clan clan = mock(Clan.class);
+            when(clan.getId()).thenReturn(ATTACKER);
+            when(officer.getClan()).thenReturn(clan);
+            when(sieges.checkIsRegistered(clan, CASTLE_ID)).thenReturn(true);
+        }
+
+        @ParameterizedTest(name = "registration over {0}, siege in progress {1}")
+        @CsvSource({"false, false, 1", "true, false, 0", "false, true, 0"})
+        void removeSiegeClan_shouldCancel_onlyWhileClansRegister(boolean over, boolean inProgress, int cancelled) {
+            siege.registrationOver = over;
+            siege.inProgress = inProgress;
+
+            WorldLoopExtension.runInPass(() -> siege.removeSiegeClan(officer));
+
+            verify(sieges, times(cancelled)).deleteSiegeClan(CASTLE_ID, ATTACKER);
         }
     }
 
