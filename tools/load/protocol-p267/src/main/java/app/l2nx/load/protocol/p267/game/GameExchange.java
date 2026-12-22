@@ -65,6 +65,7 @@ public final class GameExchange extends ChannelInboundHandlerAdapter implements 
     private final GameFrameCipher cipher = GameFrameCipher.client();
     private final GameTicket ticket;
     private final SessionListener listener;
+    private final GameFrames frames;
     private final LongSupplier clock;
     private final ReadClock readClock;
     private Channel channel;
@@ -74,9 +75,10 @@ public final class GameExchange extends ChannelInboundHandlerAdapter implements 
     private SCharacterSelected selected;
     private boolean detached;
 
-    public GameExchange(GameTicket ticket, SessionListener listener, LongSupplier clock) {
+    public GameExchange(GameTicket ticket, SessionListener listener, GameFrames frames, LongSupplier clock) {
         this.ticket = ticket;
         this.listener = listener;
+        this.frames = frames;
         this.clock = clock;
         readClock = new ReadClock(clock);
     }
@@ -161,6 +163,7 @@ public final class GameExchange extends ChannelInboundHandlerAdapter implements 
 
     private void read(ByteBuf frame) {
         final int start = frame.readerIndex();
+        frames.received(frame);
         try {
             final GameServerOpcode opcode = GameServerOpcode.of(frame.readUnsignedByte());
             if (opcode != null) {
@@ -238,6 +241,7 @@ public final class GameExchange extends ChannelInboundHandlerAdapter implements 
     private void listed(SCharacterSelectionInfo list) {
         characters = list.slots().size();
         phase = Phase.CHARACTERS;
+        frames.opened(this::write);
         listener.stateChanged(LoadBotState.CHARACTER_SELECT);
     }
 

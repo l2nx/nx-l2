@@ -13,6 +13,7 @@ import app.l2nx.load.protocol.SessionListener;
 import app.l2nx.load.protocol.c621.C621Session;
 import app.l2nx.load.protocol.c621.C621Settings;
 import app.l2nx.load.protocol.p267.game.GameExchange;
+import app.l2nx.load.protocol.p267.game.GameFrames;
 import app.l2nx.network.config.NetworkProperties;
 import app.l2nx.network.config.Transport;
 import app.l2nx.network.transport.ResolvedTransport;
@@ -75,13 +76,18 @@ public final class P267Protocol implements ClientProtocol {
     /** {@code loop} must come from a group built on {@link #ioHandlerFactory()}. */
     @Override
     public ClientSession open(LoadBotIdentity identity, EventLoop loop, SessionListener listener) {
+        return open(loop, listener, GameFrames.NONE);
+    }
+
+    /** {@code loop} must come from a group built on {@link #ioHandlerFactory()}. */
+    public ClientSession open(EventLoop loop, SessionListener listener, GameFrames frames) {
         final C621Session session = new C621Session(
                 settings,
                 transport,
                 network,
                 loop,
                 listener,
-                ticket -> new GameExchange(ticket, listener, System::nanoTime));
+                ticket -> new GameExchange(ticket, listener, frames, System::nanoTime));
         session.start();
         return session;
     }

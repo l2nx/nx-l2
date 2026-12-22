@@ -104,7 +104,8 @@ class GameExchangeTest {
 
     private final MockTicker ticker = Ticker.newMockTicker();
     private final RecordingListener listener = new RecordingListener();
-    private final GameExchange exchange = new GameExchange(TICKET, listener, ticker::nanoTime);
+    private final OwnFrames ownFrames = new OwnFrames();
+    private final GameExchange exchange = new GameExchange(TICKET, listener, ownFrames, ticker::nanoTime);
     private final List<Long> frameTimes = Collections.synchronizedList(new ArrayList<>());
     private final GameFrameCipher serverCipher = GameFrameCipher.server();
     private final EmbeddedChannel client = connect();
@@ -249,6 +250,32 @@ class GameExchangeTest {
                             "observed "
                                     + StatusChanged.builder().hp(500).mp(300).build(),
                             "state IN_GAME");
+        }
+    }
+
+    @Nested
+    class FramesOfTheCaller {
+        @Test
+        void sender_shouldSendAFrame_onceTheServerAcceptedTheSession() {
+            authenticate();
+            assertThat(ownFrames.sender).isNull();
+            deliver(characterList(1));
+
+            ownFrames.sender.accept(out -> out.writeByte(0x1C).writeIntLE(1));
+
+            assertThat(sentHex()).isEqualTo("1c" + d(1));
+        }
+
+        @Test
+        void received_shouldSeeAFrameTheClientHasNoRecordOf_andLeaveTheOthersToTheClient() {
+            inWorld();
+            ownFrames.opcodes.clear();
+
+            deliverRaw(out -> out.writeByte(0x70).writeIntLE(OTHER));
+            deliver(new SDeleteObject(OTHER));
+
+            assertThat(ownFrames.opcodes).containsExactly(0x70, 0x08);
+            assertThat(listener.events()).endsWith("observed " + new ObjectGone(OTHER));
         }
     }
 
@@ -1082,5 +1109,20 @@ class GameExchangeTest {
 
     private static String s(String text) {
         return GoldenBytes.written(out -> writeName(out, text));
+    }
+
+    private static final class OwnFrames implements GameFrames {
+        private final List<Integer> opcodes = new ArrayList<>();
+        private Consumer<Consumer<ByteBuf>> sender;
+
+        @Override
+        public void opened(Consumer<Consumer<ByteBuf>> sender) {
+            this.sender = sender;
+        }
+
+        @Override
+        public void received(ByteBuf frame) {
+            opcodes.add((int) frame.getUnsignedByte(frame.readerIndex()));
+        }
     }
 }
