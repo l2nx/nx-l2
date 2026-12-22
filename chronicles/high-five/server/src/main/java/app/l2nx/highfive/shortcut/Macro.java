@@ -14,6 +14,8 @@ import lombok.Builder;
  */
 @Builder(toBuilder = true)
 public record Macro(int id, int icon, String name, String description, String acronym, List<Step> steps) {
+    public static final int MAX_STEPS = 12;
+
     public Macro {
         steps = List.copyOf(steps);
     }

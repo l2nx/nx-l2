@@ -162,8 +162,6 @@ public enum ClientPackets {
     REQUEST_PETITION_FEEDBACK(0xC9, RequestPetitionFeedback::new),
     GAME_GUARD_REPLY(0xCB, GameGuardReply::new),
     REQUEST_PLEDGE_POWER(0xCC, RequestPledgePower::new),
-    REQUEST_MAKE_MACRO(0xCD, RequestMakeMacro::new),
-    REQUEST_DELETE_MACRO(0xCE, RequestDeleteMacro::new),
     REQUEST_BUY_PROCURE(0xCF, null);
 
     @Getter

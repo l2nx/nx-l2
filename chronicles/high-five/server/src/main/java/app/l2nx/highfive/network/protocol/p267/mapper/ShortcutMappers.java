@@ -10,6 +10,7 @@ import app.l2nx.highfive.network.protocol.ViewMapping;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SendMacroList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ShortcutInit;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ShortcutRegister;
+import app.l2nx.highfive.shortcut.view.MacroDeleted;
 import app.l2nx.highfive.shortcut.view.MacroShown;
 import app.l2nx.highfive.shortcut.view.ShortcutShown;
 import app.l2nx.highfive.shortcut.view.ShortcutsShown;
@@ -23,6 +24,8 @@ final class ShortcutMappers implements P267Table {
         return List.of(
                 shared(ShortcutsShown.class, ShortcutInit::new),
                 shared(ShortcutShown.class, ShortcutRegister::new),
+                // This client drops a macro that the next list lacks.
+                shared(MacroDeleted.class, _ -> List.of()),
                 shared(MacroShown.class, event -> new SendMacroList(event.revision(), event.count(), event.macro())));
     }
 }
