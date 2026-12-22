@@ -31,7 +31,18 @@ What a change costs is estimated with the table under "What it costs" and proved
    nobody heals by the swings of another party.
 8. **No margin at the border.** The 400th viewer may see swings now and not 2 seconds later. A second number (near from 400 on, far from 450 on) would hide that; it is
    added when somebody sees it in the client.
-9. **An event without a rule is shown.** A forgotten rule costs traffic, which the load run shows; a forgotten event would be a hole in the picture that nobody reports.
+9. **The near viewers are taken from the cells of a grid of 128 units, nearest cells first.** The distances of all pairs would be 3.1 million every second for 2,500 players. All players of
+   one cell share the list, so a choice costs the number of cells, not of players; the last cell is cut to the number, or a crowd piled up at a boss would all be near.
+10. **"Sees it whole" is a set that is kept, not a question at each event.** Beside the shared near list every player in a crowd has a small set of its own: who has selected it (the server
+   keeps that list for the HP already), its party, whom it has attacked, game masters and observers. Each reason adds or removes a viewer when it begins or ends; an event is
+   sent to the near groups and to this set. "Attacked in the last 15 seconds" is therefore an entry with a time, dropped at the next choice after it has run out. An area skill
+   can add hundreds, but they stand around its target, mostly near anyway.
+11. **An area is asked for once more at the start of a cast,** with the search the skill itself uses at its launch: only for area skills, only in a crowd. At 250 such casts a second about
+   1 ms `[C]`. The launch needs nothing, it knows its targets.
+12. **Whether a viewer has the current appearance is one bit for each pair, and that is cheap:** each player online has a small number, each player in a crowd a bit set over these numbers,
+   3 MB for 2,500 players in a crowd with 10,000 online. A change clears the set and sets the bits of those who get it; who begins to see the player whole and has no bit gets the
+   appearance. Rejected: a version for each pair (25 to 50 MB); the appearance at every becoming near (424 bytes each time, also when nothing has changed).
+13. **An event without a rule is shown.** A forgotten rule costs traffic, which the load run shows; a forgotten event would be a hole in the picture that nobody reports.
 
 ## What it costs
 
@@ -44,6 +55,9 @@ What a change costs is estimated with the table under "What it costs" and proved
 | 400          | every 2 s                    | 123  | 1.0    | 3.2                      |
 | **400**      | **when it becomes near**, a crowd that keeps its places | **54** | **0.4** | **2.5** |
 | **400**      | the same, a crowd that mixes | **90** | **0.7** | **2.9**                |
+
+**These numbers hold for players who stand and fight.** Movement is shown to everybody, and it is not in the table: when each of 2,500 players starts to walk every 4 s `[G]`, start, walk to
+the target and stop are 3.9 million packets a second, **about 109 MB/s and 7 cores more** `[C]`, more than everything else after the rules. `load-battle` measures it.
 
 A new shape for everybody adds up to 7 MB/s, when each of 2,500 changes it every 5 minutes. The share of each kind in that crowd:
 
@@ -64,6 +78,8 @@ through the queue of the replication phase and within its budget, from the cells
 ## Risks
 
 - **A viewer keeps an appearance for ever** if it is not told on becoming near. Test: random walks, changes and selections; at the end every near viewer has the current appearance.
+- **Movement becomes the largest part.** If the run confirms the calculation, the rules alone do not bring a moving crowd of 2,500 into one gigabit. The next rule would be about it, for
+  example far viewers get at most one order of a player in 2 s, or only one that leads out of its cell of 128 units. Not decided here: it changes where a far player is seen to stand.
 - **Choosing the near viewers costs more than it saves** in a crowd that mixes. The load run measures the pass with it; `near-refresh` is the lever.
 
 ## Open questions

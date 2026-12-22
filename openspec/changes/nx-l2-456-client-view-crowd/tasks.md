@@ -8,10 +8,12 @@
 
 ## 2. Sending
 
-- [ ] 2.1 `Viewers` keeps the near groups of a player with more viewers than `near-viewers`; they are chosen again through the queue of the replication phase.
+- [ ] 2.1 `Viewers` keeps the near groups of a player with more viewers than `near-viewers`; they are chosen again through the queue of the replication phase, from cells of 128 units, one list for each cell. Test: a crowd in one cell gives exactly `near-viewers`.
 - [ ] 2.2 Every broadcast about a player or its summon names its kind; hits and casts aimed at a far viewer are sent to it one by one.
-- [ ] 2.3 The current appearance is sent when a viewer becomes near or begins to see the player whole, if it changed meanwhile. Property test with random walks, changes and selections.
+- [ ] 2.3 The current appearance is sent when a viewer becomes near or begins to see the player whole, if it changed meanwhile: a bit for each pair, cleared by a change. Property test with random walks, changes and selections.
 - [ ] 2.4 With `near-viewers` viewers or fewer the bytes are the ones of today: test for both protocols.
+
+- [ ] 2.5 The set of those who see a player whole for another reason: selection, party, attack with its time, game masters, observers; area of a cast at its start.
 
 ## 3. Proof
 
