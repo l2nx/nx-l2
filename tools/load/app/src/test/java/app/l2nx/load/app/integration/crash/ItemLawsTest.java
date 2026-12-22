@@ -28,7 +28,7 @@ class ItemLawsTest {
     private static final int ADENA = 57;
     private static final int UNSEEDED = 1835;
 
-    private final ItemLaws laws = new ItemLaws(Set.of(ARROW, ADENA), ADENA);
+    private final ItemLaws laws = new ItemLaws(Set.of(ARROW, ADENA), ADENA, Map.of(ARROW, 7L));
     private int commits;
 
     @BeforeEach
@@ -134,6 +134,45 @@ class ItemLawsTest {
             assertThat(laws.violation().isEmpty()).isEqualTo(lawful);
         }
 
+        @ParameterizedTest(name = "paid to the sender: {0}")
+        @ValueSource(booleans = {true, false})
+        void violation_shouldBeEmpty_onlyWhenAMailIsPaidOnDelivery(boolean paid) {
+            commit(
+                    change(
+                            "mails",
+                            Kind.INSERT,
+                            "id",
+                            "mail",
+                            "attachments",
+                            "RECEIVED",
+                            "cod_adena",
+                            "700",
+                            "receiver_id",
+                            "A",
+                            "sender_id",
+                            "B"),
+                    item(Kind.UPDATE, "sword", "INVENTORY", SWORD, 1, 3),
+                    change("value_transactions", Kind.INSERT, "type", "MAIL_RECEIVE"),
+                    payment("A", -700),
+                    payment(paid ? "B" : "C", 700));
+
+            assertThat(laws.violation().isEmpty()).isEqualTo(paid);
+        }
+
+        private static RowChange payment(String characterId, long delta) {
+            return change(
+                    "value_ledger",
+                    Kind.INSERT,
+                    "holder_type",
+                    "INVENTORY",
+                    "holder_id",
+                    characterId,
+                    "item_template_id",
+                    String.valueOf(ADENA),
+                    "delta",
+                    String.valueOf(delta));
+        }
+
         @Test
         void violation_shouldBeFound_whenAnItemComesOutOfAMailForAFee() {
             commit(
@@ -179,7 +218,7 @@ class ItemLawsTest {
 
             assertThat(laws.violation())
                     .hasValueSatisfying(actual -> assertThat(actual)
-                            .contains("too many of StoredItem[templateId=2")
+                            .contains("an extra row of StoredItem[templateId=2")
                             .doesNotContain("lost"));
         }
 
@@ -189,7 +228,7 @@ class ItemLawsTest {
 
             assertThat(laws.violation())
                     .hasValueSatisfying(
-                            actual -> assertThat(actual).contains("lost StoredItem", "too many of StoredItem"));
+                            actual -> assertThat(actual).contains("lost StoredItem", "an extra row of StoredItem"));
         }
 
         @Test
@@ -272,7 +311,7 @@ class ItemLawsTest {
             commit(item(Kind.INSERT, "sword", "INVENTORY", SWORD, 1, 3));
 
             assertThat(laws.violation())
-                    .hasValueSatisfying(actual -> assertThat(actual).contains("too many of StoredItem"));
+                    .hasValueSatisfying(actual -> assertThat(actual).contains("an extra row of StoredItem"));
         }
 
         @Test
@@ -310,6 +349,45 @@ class ItemLawsTest {
             commit(StreamMark.GROUND_SAVED);
             commit(delete("items", "sword"));
             commit(StreamMark.STARTED);
+        }
+    }
+
+    @Nested
+    class Payments {
+        @BeforeEach
+        void hand() {
+            commit(owned("arrows of A", ARROW, 100, "A"), owned("arrows of B", ARROW, 50, "B"));
+            commit(owned("adena", ADENA, 10_000, "B"));
+            commit(StreamMark.STARTING);
+            commit(StreamMark.GOODS_ONLY_SOLD);
+            commit(StreamMark.STARTED);
+        }
+
+        @Test
+        void violation_shouldBeEmpty_whenTenArrowsArePaidInTheirCommit() {
+            commit(
+                    owned("arrows of A", ARROW, 90, "A"),
+                    owned("arrows of B", ARROW, 60, "B"),
+                    owned("adena", ADENA, 9_930, "B"),
+                    owned("adena of A", ADENA, 70, "A"));
+
+            assertThat(laws.violation()).isEmpty();
+        }
+
+        @Test
+        void violation_shouldBeFound_whenTheGoodsCommitWithoutTheirPrice() {
+            commit(owned("arrows of A", ARROW, 90, "A"), owned("arrows of B", ARROW, 60, "B"));
+
+            assertThat(laws.violation())
+                    .hasValueSatisfying(actual -> assertThat(actual)
+                            .contains("goods and adena of A are worth -70", "goods and adena of B are worth +70"));
+        }
+
+        private static RowChange owned(String id, int template, long count, String owner) {
+            final RowChange item = item(Kind.UPDATE, id, "INVENTORY", template, count, 0);
+            final Map<String, String> columns = new HashMap<>(item.columns());
+            columns.put("owner_id", owner);
+            return item.toBuilder().columns(columns).build();
         }
     }
 

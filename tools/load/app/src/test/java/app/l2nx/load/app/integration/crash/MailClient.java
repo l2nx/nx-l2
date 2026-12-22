@@ -4,6 +4,7 @@
  */
 package app.l2nx.load.app.integration.crash;
 
+import app.l2nx.load.app.integration.crash.model.Duty;
 import app.l2nx.load.app.integration.crash.model.Letter;
 import app.l2nx.load.bot.intent.CreateCharacter;
 import app.l2nx.protocol.game.p267.clientpackets.CExCancelSendPost;
@@ -18,6 +19,7 @@ import app.l2nx.protocol.game.p267.serverpackets.SExShowSentPostList;
 import io.netty.buffer.ByteBuf;
 import io.netty.channel.EventLoop;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /** A client that uses the mailbox. */
@@ -27,6 +29,8 @@ class MailClient extends TownClient {
 
     /** System error, exchange in progress, item not to be mailed, not enough adena for the fee. */
     private static final Set<Integer> REFUSALS = Set.of(399, 2971, 2974, 2975);
+
+    private static final Map<Integer, Duty> SETTLED = Map.of(3010, Duty.RETURN_MAIL, 3011, Duty.CANCEL_MAIL);
 
     private volatile List<Letter> received;
     private volatile List<Letter> sent;
@@ -74,6 +78,9 @@ class MailClient extends TownClient {
     /** Called on the event loop when the server says that the mail is sent. */
     protected void mailSent() {}
 
+    /** Called on the event loop when the server says that a mail was returned or cancelled. */
+    protected void mailSettled(Duty duty) {}
+
     /** Called on the event loop when the server says that the mail is not sent. */
     protected void mailRefused() {}
 
@@ -81,8 +88,13 @@ class MailClient extends TownClient {
     protected void received(int opcode, ByteBuf body) {
         final ByteBuf own = body.slice();
         super.received(opcode, body);
-        if (opcode == SYSTEM_MESSAGE && REFUSALS.contains(own.readIntLE())) {
-            mailRefused();
+        if (opcode == SYSTEM_MESSAGE) {
+            final int message = own.readIntLE();
+            if (REFUSALS.contains(message)) {
+                mailRefused();
+            } else if (SETTLED.containsKey(message)) {
+                mailSettled(SETTLED.get(message));
+            }
         }
         if (opcode != EXTENDED) {
             return;

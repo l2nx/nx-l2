@@ -14,6 +14,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.function.BiConsumer;
 import java.util.stream.Collectors;
 import lombok.Builder;
 
@@ -26,15 +27,25 @@ final class Journal {
     private final Map<Integer, List<Entry>> seen = new HashMap<>();
     private final Map<Integer, List<Entry>> requested = new HashMap<>();
 
+    private final BiConsumer<Place, Place> moves;
+
     /** @param stored the holder of every item, by template, as the server starts */
     Journal(InstantSource clock, Map<Integer, Holder> stored) {
+        this(clock, stored, (_, _) -> {});
+    }
+
+    /** @param moves told of each move that is seen */
+    Journal(InstantSource clock, Map<Integer, Holder> stored, BiConsumer<Place, Place> moves) {
         this.clock = clock;
+        this.moves = moves;
         stored.forEach((templateId, holder) -> add(seen, templateId, holder));
     }
 
     void seen(int templateId, Holder holder) {
-        if (!last(templateId).holder().equals(holder)) {
+        final Holder before = last(templateId).holder();
+        if (!before.equals(holder)) {
             add(seen, templateId, holder);
+            moves.accept(before.place(), holder.place());
         }
     }
 
@@ -89,16 +100,24 @@ final class Journal {
 
     private boolean isExplained(int templateId, Holder stored, Instant oldestLost) {
         final List<Entry> entries = seen.get(templateId);
+        Instant oldestRequest = oldestLost;
         for (int index = entries.size() - 1; index >= 0; index--) {
             if (entries.get(index).holder().equals(stored)) {
                 return true;
             }
-            if (index > 0 && (entries.get(index).at().isBefore(oldestLost) || isMailed(entries, index))) {
+            if (index > 0 && isMailed(entries, index)) {
+                // The request behind it was granted, so it explains nothing any more.
+                final Instant told = entries.get(index).at();
+                oldestRequest = told.isAfter(oldestLost) ? told : oldestLost;
+                break;
+            }
+            if (index > 0 && entries.get(index).at().isBefore(oldestLost)) {
                 break;
             }
         }
+        final Instant oldest = oldestRequest;
         return requested.getOrDefault(templateId, List.of()).stream()
-                .anyMatch(entry -> entry.holder().equals(stored) && !entry.at().isBefore(oldestLost));
+                .anyMatch(entry -> entry.holder().equals(stored) && !entry.at().isBefore(oldest));
     }
 
     /** What goes into a mail or comes out of one is committed before the client is told. */

@@ -14,6 +14,7 @@ import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
@@ -36,6 +37,9 @@ final class SeededItems {
     private static final int ADENA_PER_CHARACTER = 1_000_000;
     /** Adena, arrows, stems and varnish: no character uses them up by itself. */
     private static final Set<Integer> STACKS = Set.of(ADENA, 17, 1864, 1865);
+
+    /** Stems and varnish, by the price of a piece: what stores sell in the rounds that check each payment. */
+    static final Map<Integer, Long> PRICES = Map.of(1864, 1_009L, 1865, 2_003L);
 
     private static final int ENCHANT_LEVELS = 4;
     private static final int ATTRIBUTE_STEP = 5;
@@ -82,7 +86,7 @@ final class SeededItems {
     ItemLaws laws() {
         final Set<Integer> stackable = new HashSet<>(STACKS);
         stackable.add(FREIGHT);
-        return new ItemLaws(stackable, ADENA);
+        return new ItemLaws(stackable, ADENA, PRICES);
     }
 
     void store(Connection connection, List<String> characters) throws SQLException {

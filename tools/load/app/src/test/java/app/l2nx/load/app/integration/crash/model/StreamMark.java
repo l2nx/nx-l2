@@ -12,6 +12,8 @@ public enum StreamMark {
     STARTING,
     /** The server about to start keeps the items on the ground over a restart. */
     GROUND_SAVED,
+    /** Until the next start {@link app.l2nx.load.app.integration.crash.SeededItems} of the stores are only sold, for their price. */
+    GOODS_ONLY_SOLD,
     /** The server has loaded the world and nobody has logged in yet. */
     STARTED
 }
