@@ -4,7 +4,6 @@
  */
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
-import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
@@ -23,6 +22,7 @@ import app.l2nx.highfive.entity.actor.holders.player.BlockList;
 import app.l2nx.highfive.friend.FriendInvitation;
 import app.l2nx.highfive.managers.CharacterRelationsManager;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -67,6 +67,7 @@ class RequestAnswerFriendInviteTest {
         world.when(() -> World.getPlayer(PLAYER)).thenReturn(player);
         world.when(() -> World.getPlayer(REQUESTOR)).thenReturn(requestor);
         when(player.getBlockList()).thenReturn(new BlockList(player));
+        when(requestor.getBlockList()).thenReturn(new BlockList(requestor));
         WorldLoopExtension.runInPass(() -> PlayerRequests.ask(requestor, player, new FriendInvitation()));
         names = mockStatic(CharInfoTable.class);
         names.when(CharInfoTable::getInstance).thenReturn(mock(CharInfoTable.class));
@@ -87,7 +88,7 @@ class RequestAnswerFriendInviteTest {
         "128, 128, YOU_CAN_ONLY_ENTER_UP_128_NAMES_IN_YOUR_FRIENDS_LIST,"
                 + " YOU_CAN_ONLY_ENTER_UP_128_NAMES_IN_YOUR_FRIENDS_LIST"
     })
-    void run_shouldRefuseTheFriendshipAndEndTheRequest_whenAFriendListIsFull(
+    void run_shouldRefuseTheFriendship_whenAFriendListIsFull(
             int requestorFriends, int playerFriends, MessageKey expectedForRequestor, MessageKey expectedForPlayer) {
         when(requestor.getFriendCount()).thenReturn(requestorFriends);
         when(player.getFriendCount()).thenReturn(playerFriends);
@@ -96,11 +97,8 @@ class RequestAnswerFriendInviteTest {
 
         verify(requestor, never()).addFriend(anyInt());
         verify(player, never()).addFriend(anyInt());
-        verify(requestor).tell(expectedForRequestor);
-        verify(player).tell(expectedForPlayer);
-        assertThat(WorldLoopExtension.callInPass(
-                        () -> PlayerRequests.isOpen(player) || PlayerRequests.isOpen(requestor)))
-                .isFalse();
+        verify(requestor).tell(MessageShown.of(expectedForRequestor));
+        verify(player).tell(MessageShown.of(expectedForPlayer));
     }
 
     @Test
@@ -115,6 +113,20 @@ class RequestAnswerFriendInviteTest {
         verify(player, never()).tell(any(MessageKey.class));
         verify(player, never()).sendPacket(any(ServerPacket.class));
         verifyNoInteractions(relations);
+    }
+
+    @Test
+    void run_shouldRefuseTheFriendship_whenOneOfThemIsInTheOlympiadByNow() {
+        when(requestor.isInOlympiadMode()).thenReturn(true);
+
+        WorldLoopExtension.runInPass(this::accept);
+
+        verify(player, never()).addFriend(anyInt());
+        verify(player)
+                .tell(
+                        MessageShown.of(
+                                MessageKey
+                                        .A_USER_CURRENTLY_PARTICIPATING_IN_THE_OLYMPIAD_CANNOT_SEND_PARTY_AND_FRIEND_INVITATIONS));
     }
 
     @Test

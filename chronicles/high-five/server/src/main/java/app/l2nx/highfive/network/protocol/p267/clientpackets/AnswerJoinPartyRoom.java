@@ -23,6 +23,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.groups.matching.PartyMatchRoom;
 import app.l2nx.highfive.entity.groups.matching.PartyMatchRoomList;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.party.PartyMatchingRooms;
 import app.l2nx.highfive.party.PartyRoomInvitation;
 import app.l2nx.highfive.request.PlayerRequests;
@@ -58,7 +59,8 @@ public class AnswerJoinPartyRoom extends ClientPacket {
         // If answer is positive, join the requester's PartyRoom.
         if (answer == 1) {
             final PartyMatchRoom room = PartyMatchRoomList.getInstance().getRoom(PartyMatchingRooms.roomOf(partner));
-            if (room == null) {
+            if ((room == null) || (room.getOwner() != partner)) {
+                player.tell(ServerText.INVITATION_NO_LONGER_VALID);
                 return;
             }
 

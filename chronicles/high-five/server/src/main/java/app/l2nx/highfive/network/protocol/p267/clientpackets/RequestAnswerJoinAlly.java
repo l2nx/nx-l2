@@ -26,6 +26,7 @@ import app.l2nx.highfive.clan.AllianceInvitation;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.request.PlayerRequests;
 import app.l2nx.highfive.request.ReceivedRequest;
 
@@ -58,7 +59,10 @@ public class RequestAnswerJoinAlly extends ClientPacket {
             final Clan requestorClan = requestor.getClan();
 
             // we must double check this cause of hack
-            if (requestorClan.checkAllyJoinCondition(requestor, player)) {
+            // The inviter is told why.
+            if ((requestorClan == null) || !requestorClan.checkAllyJoinCondition(requestor, player)) {
+                player.tell(ServerText.INVITATION_NO_LONGER_VALID);
+            } else {
                 // TODO: Need correct message id
                 requestor.tell(MessageKey.THAT_PERSON_HAS_BEEN_SUCCESSFULLY_ADDED_TO_YOUR_FRIEND_LIST);
                 player.tell(MessageKey.YOU_HAVE_ACCEPTED_THE_ALLIANCE);

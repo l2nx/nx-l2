@@ -38,6 +38,8 @@ import app.l2nx.highfive.request.PlayerRequests;
  * @author -Wooden-
  */
 public class RequestDuelStart extends ClientPacket {
+    static final int MAX_DISTANCE = 250;
+
     private String player;
     private int partyDuel;
 
@@ -79,11 +81,8 @@ public class RequestDuelStart extends ClientPacket {
             return;
         }
         // Players may not be too far apart.
-        if (!player.isInsideRadius2D(targetChar, 250)) {
-            final MessageShownBuilder msg =
-                    MessageShown.builder(MessageKey.C1_CANNOT_RECEIVE_A_DUEL_CHALLENGE_BECAUSE_C1_IS_TOO_FAR_AWAY);
-            msg.text(targetChar.getName());
-            player.tell(msg.build());
+        if (!player.isInsideRadius2D(targetChar, MAX_DISTANCE)) {
+            player.tell(tooFarAway(targetChar));
             return;
         }
 
@@ -161,6 +160,12 @@ public class RequestDuelStart extends ClientPacket {
                 targetChar.tell(msg.build());
             }
         }
+    }
+
+    static MessageShown tooFarAway(Player challenged) {
+        return MessageShown.builder(MessageKey.C1_CANNOT_RECEIVE_A_DUEL_CHALLENGE_BECAUSE_C1_IS_TOO_FAR_AWAY)
+                .text(challenged.getName())
+                .build();
     }
 
     static MessageKey messageOf(DuelRefusal refusal) {

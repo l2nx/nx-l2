@@ -19,7 +19,6 @@
  */
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
-import app.l2nx.highfive.clan.SocialClasses;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.groups.Party;
@@ -30,6 +29,7 @@ import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExAskJoinMPCC;
 import app.l2nx.highfive.party.CommandChannelInvitation;
+import app.l2nx.highfive.party.CommandChannelRules;
 import app.l2nx.highfive.request.PlayerRequests;
 
 /**
@@ -123,20 +123,7 @@ public class RequestExAskJoinMPCC extends ClientPacket {
     }
 
     private void askJoinMPCC(Player requestor, Player target) {
-        boolean hasRight = false;
-        if (requestor.isClanLeader() && (requestor.getClan().getLevel() >= 5)) {
-            // Clan leader of level5 Clan or higher.
-            hasRight = true;
-        } else if (requestor.getInventory().getItemByItemId(8871) != null) {
-            // 8871 Strategy Guide.
-            // TODO: Should destroyed after successful invite?
-            hasRight = true;
-        } else if ((SocialClasses.of(requestor) >= 5) && (requestor.getKnownSkill(391) != null)) {
-            // At least Baron or higher and the skill Clan Imperium.
-            hasRight = true;
-        }
-
-        if (!hasRight) {
+        if (!CommandChannelRules.hasTheRight(requestor)) {
             requestor.tell(
                     MessageKey
                             .COMMAND_CHANNELS_CAN_ONLY_BE_FORMED_BY_A_PARTY_LEADER_WHO_IS_ALSO_THE_LEADER_OF_A_LEVEL_5_CLAN);

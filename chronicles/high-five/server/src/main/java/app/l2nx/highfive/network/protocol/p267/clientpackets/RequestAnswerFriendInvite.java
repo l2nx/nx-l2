@@ -28,14 +28,16 @@ package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.friend.FriendInvitation;
+import app.l2nx.highfive.friend.FriendRules;
 import app.l2nx.highfive.managers.CharacterRelationsManager;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
+import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.FriendPacket;
 import app.l2nx.highfive.request.PlayerRequests;
 import app.l2nx.highfive.request.ReceivedRequest;
-import java.util.Optional;
 
 public class RequestAnswerFriendInvite extends ClientPacket {
     private int response;
@@ -59,21 +61,19 @@ public class RequestAnswerFriendInvite extends ClientPacket {
 
         final Player requestor = received.from();
 
-        if (player.isFriend(requestor.getObjectId()) || requestor.isFriend(player.getObjectId())) {
-            requestor.tell(MessageKey.THIS_PLAYER_IS_ALREADY_REGISTERED_ON_YOUR_FRIENDS_LIST);
-            return;
-        }
-
-        final CharacterRelationsManager relations = CharacterRelationsManager.getInstance();
-        final Optional<MessageKey> requestorRefusal = relations.findFriendLimitRefusal(requestor, player);
+        final MessageShown forRequestor = FriendRules.refusal(requestor, player);
+        final MessageShown forPlayer = FriendRules.refusal(player, requestor);
         if (response != 1) {
             requestor.tell(MessageKey.YOU_HAVE_FAILED_TO_ADD_A_FRIEND_TO_YOUR_FRIENDS_LIST);
-        } else if (requestorRefusal.isPresent()) {
-            // A full list on either side refuses both, so both sides hear why.
-            requestor.tell(requestorRefusal.get());
-            relations.findFriendLimitRefusal(player, requestor).ifPresent(refusal -> player.tell(refusal));
+        } else if ((forRequestor != null) || (forPlayer != null)) {
+            // What stands against it may be on one side only.
+            requestor.tell(
+                    forRequestor == null
+                            ? MessageShown.of(MessageKey.YOU_HAVE_FAILED_TO_ADD_A_FRIEND_TO_YOUR_FRIENDS_LIST)
+                            : forRequestor);
+            player.tell(forPlayer == null ? ServerTextShown.of(ServerText.INVITATION_NO_LONGER_VALID) : forPlayer);
         } else {
-            relations.addFriendship(requestor, player);
+            CharacterRelationsManager.getInstance().addFriendship(requestor, player);
             MessageShownBuilder msg =
                     MessageShown.builder(MessageKey.THAT_PERSON_HAS_BEEN_SUCCESSFULLY_ADDED_TO_YOUR_FRIEND_LIST);
             requestor.tell(msg.build());

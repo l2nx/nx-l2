@@ -17,9 +17,9 @@ import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.holders.player.BlockList;
-import app.l2nx.highfive.friend.FriendInvitation;
 import app.l2nx.highfive.managers.CharacterRelationsManager;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.FriendAddRequest;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
@@ -83,7 +83,7 @@ class RequestFriendInviteTest {
 
         WorldLoopExtension.runInPass(this::send);
 
-        verify(player).tell(expected);
+        verify(player).tell(MessageShown.of(expected));
         assertThat(WorldLoopExtension.callInPass(() -> PlayerRequests.isOpen(friend)))
                 .isFalse();
         verify(friend, never()).sendPacket(any(ServerPacket.class));
@@ -96,7 +96,7 @@ class RequestFriendInviteTest {
 
         WorldLoopExtension.runInPass(this::send);
 
-        assertThat(WorldLoopExtension.callInPass(() -> PlayerRequests.isOpen(friend, FriendInvitation.class)))
+        assertThat(WorldLoopExtension.callInPass(() -> PlayerRequests.isOpen(friend)))
                 .isTrue();
         verify(friend).sendPacket(isA(FriendAddRequest.class));
     }

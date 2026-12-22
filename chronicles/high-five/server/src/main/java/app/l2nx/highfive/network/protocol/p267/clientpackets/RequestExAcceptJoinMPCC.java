@@ -26,6 +26,7 @@ import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.party.CommandChannelInvitation;
+import app.l2nx.highfive.party.CommandChannelRules;
 import app.l2nx.highfive.request.PlayerRequests;
 import app.l2nx.highfive.request.ReceivedRequest;
 
@@ -54,8 +55,9 @@ public class RequestExAcceptJoinMPCC extends ClientPacket {
 
             final Player requestor = received.from();
 
-            // Either party may be gone since the invitation.
-            if ((response == 1) && (!requestor.isInParty() || !player.isInParty())) {
+            if ((response == 1) && !CommandChannelRules.mayJoin(requestor, player)) {
+                requestor.tell(ServerText.COMMAND_CHANNEL_DECLINED);
+                player.tell(ServerText.INVITATION_NO_LONGER_VALID);
                 return;
             }
 

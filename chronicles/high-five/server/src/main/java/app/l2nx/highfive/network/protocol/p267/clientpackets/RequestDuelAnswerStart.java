@@ -121,6 +121,10 @@ public class RequestDuelAnswerStart extends ClientPacket {
         if (partyDuel && !leadTwoParties(requestor, player)) {
             return MessageShown.of(MessageKey.YOU_ARE_UNABLE_TO_REQUEST_A_DUEL_AT_THIS_TIME);
         }
+        // A party is challenged through any of its members, so its leader may be anywhere.
+        if (!partyDuel && !requestor.isInsideRadius2D(player, RequestDuelStart.MAX_DISTANCE)) {
+            return RequestDuelStart.tooFarAway(player);
+        }
 
         final List<Player> duelists = new ArrayList<>();
         for (Player side : List.of(requestor, player)) {

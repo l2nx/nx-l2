@@ -31,6 +31,7 @@ import app.l2nx.highfive.managers.FortManager;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.JoinPledge;
@@ -79,7 +80,10 @@ public class RequestAnswerJoinPledge extends ClientPacket {
 
             // we must double check this cause during response time conditions can be changed, i.e. another player could
             // join clan
-            if (clan.checkClanJoinCondition(requestor, player, pledgeType)) {
+            // The inviter is told why.
+            if ((clan == null) || !clan.checkClanJoinCondition(requestor, player, pledgeType)) {
+                player.tell(ServerText.INVITATION_NO_LONGER_VALID);
+            } else {
                 player.sendPacket(new JoinPledge(requestor.getClanId()));
                 if (pledgeType == Clan.SUBUNIT_ACADEMY) {
                     player.setLvlJoinedAcademy(player.getLevel());

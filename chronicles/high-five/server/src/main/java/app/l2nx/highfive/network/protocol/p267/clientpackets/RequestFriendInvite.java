@@ -24,15 +24,13 @@ package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.holders.player.BlockList;
 import app.l2nx.highfive.friend.FriendInvitation;
-import app.l2nx.highfive.managers.CharacterRelationsManager;
+import app.l2nx.highfive.friend.FriendRules;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.FriendAddRequest;
 import app.l2nx.highfive.request.PlayerRequests;
-import java.util.Optional;
 
 public class RequestFriendInvite extends ClientPacket {
     private String name;
@@ -61,30 +59,9 @@ public class RequestFriendInvite extends ClientPacket {
             return;
         }
 
-        if (player.isInOlympiadMode() || friend.isInOlympiadMode()) {
-            player.tell(
-                    MessageKey.A_USER_CURRENTLY_PARTICIPATING_IN_THE_OLYMPIAD_CANNOT_SEND_PARTY_AND_FRIEND_INVITATIONS);
-            return;
-        }
-
-        MessageShownBuilder sm;
-
-        if (BlockList.isBlocked(player, friend)) {
-            sm = MessageShown.builder(MessageKey.YOU_HAVE_BLOCKED_C1);
-            sm.text(friend.getName());
-            player.tell(sm.build());
-            return;
-        }
-
-        if (player.isFriend(friend.getObjectId())) {
-            player.tell(MessageKey.THIS_PLAYER_IS_ALREADY_REGISTERED_ON_YOUR_FRIENDS_LIST);
-            return;
-        }
-
-        final Optional<MessageKey> limitRefusal =
-                CharacterRelationsManager.getInstance().findFriendLimitRefusal(player, friend);
-        if (limitRefusal.isPresent()) {
-            player.tell(limitRefusal.get());
+        final MessageShown refusal = FriendRules.refusal(player, friend);
+        if (refusal != null) {
+            player.tell(refusal);
             return;
         }
 
@@ -93,7 +70,7 @@ public class RequestFriendInvite extends ClientPacket {
         }
 
         friend.sendPacket(new FriendAddRequest(player.getName()));
-        sm = MessageShown.builder(MessageKey.YOU_VE_REQUESTED_C1_TO_BE_ON_YOUR_FRIENDS_LIST);
+        final MessageShownBuilder sm = MessageShown.builder(MessageKey.YOU_VE_REQUESTED_C1_TO_BE_ON_YOUR_FRIENDS_LIST);
         sm.text(name);
         player.tell(sm.build());
     }

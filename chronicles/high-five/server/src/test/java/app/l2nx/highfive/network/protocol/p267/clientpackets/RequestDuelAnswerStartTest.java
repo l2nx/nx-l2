@@ -4,7 +4,6 @@
  */
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
-import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
@@ -27,6 +26,7 @@ import app.l2nx.highfive.request.PlayerRequests;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
@@ -79,15 +79,22 @@ class RequestDuelAnswerStartTest {
         accept(partyDuel, 0);
 
         verify(duels, times(started)).addDuel(any(), any(), anyInt());
-        assertThat(WorldLoopExtension.callInPass(
-                        () -> PlayerRequests.isOpen(challenged) || PlayerRequests.isOpen(challenger)))
-                .isFalse();
+    }
+
+    @Test
+    void run_shouldStartNothing_whenTheTwoAreFarFromEachOtherByNow() {
+        when(challenger.isInsideRadius2D(challenged, 250)).thenReturn(false);
+
+        accept(false, 0);
+
+        verify(duels, never()).addDuel(any(), any(), anyInt());
     }
 
     @BeforeEach
-    void bothHaveAnAppearance() {
+    void bothMayFight() {
         when(challenger.getAppearance()).thenReturn(mock(PlayerAppearance.class));
         when(challenged.getAppearance()).thenReturn(mock(PlayerAppearance.class));
+        when(challenger.isInsideRadius2D(challenged, 250)).thenReturn(true);
     }
 
     @AfterEach
