@@ -54,6 +54,7 @@ import java.util.SplittableRandom;
 import java.util.TreeMap;
 import java.util.UUID;
 import java.util.concurrent.Callable;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
@@ -481,7 +482,10 @@ class CrashRunTest {
         try {
             await(
                     "what has to happen in " + round.name(),
-                    () -> loop.submit(duties::left).get(),
+                    () -> {
+                        assertNoneFailed(bots);
+                        return loop.submit(duties::left).get();
+                    },
                     List::isEmpty);
         } catch (AssertionError e) {
             // What the server does wrong may be why it does not happen, and the laws name it.
@@ -849,7 +853,16 @@ class CrashRunTest {
         }
     }
 
+    /** Throws the error of a bot that ended by one: whoever waits for it would wait in vain. */
+    private static void assertNoneFailed(List<CrashBot> bots) {
+        bots.stream()
+                .map(CrashBot::stopped)
+                .filter(CompletableFuture::isCompletedExceptionally)
+                .forEach(CompletableFuture::join);
+    }
+
     private static List<CrashBot> playing(EventLoop loop, List<CrashBot> bots) throws Exception {
+        assertNoneFailed(bots);
         return loop.submit(() -> bots.stream().filter(bot -> !bot.hasLeft()).toList())
                 .get();
     }

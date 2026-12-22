@@ -455,7 +455,7 @@ final class CrashBot extends StoreClient {
         // A scheduled task keeps its exception to itself, and the bot would only fall silent.
         loop.schedule(this::turn, pause, TimeUnit.MILLISECONDS).addListener(turn -> {
             if (!turn.isSuccess()) {
-                failed(turn.cause());
+                failed(new IllegalStateException("The turn of " + unfinished(), turn.cause()));
             }
         });
     }
