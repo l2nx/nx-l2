@@ -621,6 +621,8 @@ Own state, for both protocols: `OwnStateShown` in the slice `character`, for the
 - **`p557`:** `S_USER_INFO` with the 22 components a recorded server sends, `S_EX_USER_INFO_INVENWEIGHT`, `S_EX_USER_INFO_EQUIPSLOT`, `S_EX_USER_INFO_CUBIC` and
   `S_EX_USER_INFO_ABNORMALVISUALEFFECT`. The store and the party room are sent as zeros until the group activity has its view. `S_EX_USER_INFO_EQUIPSLOT` tells empty slots too, or the client would keep an item that was taken off.
 - **`p267`:** its two packets as before, read from the character of the viewer and not from the views.
+- **`OwnVitalsShown`** goes out for HP, MP and CP alone (`S_STATUS_UPDATE`), from the same queue as the change `STATUS`: before a death or a revival it is
+  sent at once. **`StatusIconsShown`** is what hinders the player and no effect: weight, grade, death penalty, a chat ban, force and souls (`S_ETC_STATUS_UPDATE`).
 - **A stranger never gets `VitalsView`,** which has HP, MP and CP as numbers, but `HealthView` with the shares and the pose: a feigned death looks like a real one.
 
 The load bot module is `tools/load/protocol-p557`. Its session does not assume that every frame is decoded: a light bot

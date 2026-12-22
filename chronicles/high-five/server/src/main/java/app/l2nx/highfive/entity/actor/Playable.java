@@ -23,6 +23,7 @@
 package app.l2nx.highfive.entity.actor;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.highfive.character.view.StatusIconsShown;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
 import app.l2nx.highfive.entity.actor.stat.PlayableStat;
@@ -39,7 +40,6 @@ import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureDeath
 import app.l2nx.highfive.mechanics.events.returns.TerminateReturn;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.EtcStatusUpdate;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.quest.QuestLog;
 
@@ -146,7 +146,7 @@ public abstract class Playable extends Creature {
             }
 
             player.setCharmOfCourage(false);
-            player.sendPacket(new EtcStatusUpdate(player));
+            player.getPort().emit(StatusIconsShown.of(player));
         }
 
         if (deleteBuffs) {

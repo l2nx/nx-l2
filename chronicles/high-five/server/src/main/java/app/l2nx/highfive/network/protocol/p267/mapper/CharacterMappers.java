@@ -5,13 +5,20 @@
 package app.l2nx.highfive.network.protocol.p267.mapper;
 
 import static app.l2nx.highfive.network.protocol.ViewMapping.perViewer;
+import static app.l2nx.highfive.network.protocol.ViewMapping.shared;
 
 import app.l2nx.highfive.character.view.OwnStateShown;
+import app.l2nx.highfive.character.view.OwnVitalsShown;
+import app.l2nx.highfive.character.view.StatusIconsShown;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.protocol.ViewMapping;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.EtcStatusUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExBrExtraUserInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.UserInfo;
+import app.l2nx.highfive.world.view.VitalsView;
+import app.l2nx.protocol.game.p267.serverpackets.SStatusUpdate;
+import app.l2nx.protocol.game.p267.serverpackets.SStatusUpdate.Attribute;
 import java.util.List;
 import org.springframework.stereotype.Component;
 
@@ -19,12 +26,28 @@ import org.springframework.stereotype.Component;
 final class CharacterMappers implements P267Table {
     @Override
     public List<ViewMapping<?>> rows() {
-        return List.of(perViewer(OwnStateShown.class, CharacterMappers::ownState));
+        return List.of(
+                perViewer(OwnStateShown.class, CharacterMappers::ownState),
+                shared(OwnVitalsShown.class, CharacterMappers::ownVitals),
+                shared(StatusIconsShown.class, EtcStatusUpdate::new));
     }
 
     /** The event is about the character of the viewer, so its packets still read the character itself. */
     private static Object ownState(OwnStateShown event, GameClient viewer) {
         final Player player = viewer.getPlayer();
         return List.of(new UserInfo(player), new ExBrExtraUserInfo(player));
+    }
+
+    private static Object ownVitals(OwnVitalsShown event) {
+        final VitalsView vitals = event.vitals();
+        return new SStatusUpdate(
+                event.handle(),
+                List.of(
+                        new Attribute(SStatusUpdate.MAX_HP, vitals.maxHp()),
+                        new Attribute(SStatusUpdate.CUR_HP, (int) vitals.hp()),
+                        new Attribute(SStatusUpdate.MAX_MP, vitals.maxMp()),
+                        new Attribute(SStatusUpdate.CUR_MP, (int) vitals.mp()),
+                        new Attribute(SStatusUpdate.MAX_CP, vitals.maxCp()),
+                        new Attribute(SStatusUpdate.CUR_CP, (int) vitals.cp())));
     }
 }

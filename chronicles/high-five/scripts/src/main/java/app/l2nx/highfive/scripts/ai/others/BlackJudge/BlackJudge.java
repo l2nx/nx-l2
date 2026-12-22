@@ -19,12 +19,12 @@
  */
 package app.l2nx.highfive.scripts.ai.others.BlackJudge;
 
+import app.l2nx.highfive.character.view.StatusIconsShown;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.EtcStatusUpdate;
 
 /**
  * Black Judge AI.
@@ -61,7 +61,7 @@ public class BlackJudge extends Script {
                         takeItems(player, Inventory.ADENA_ID, cost);
                         player.setDeathPenaltyBuffLevel(player.getDeathPenaltyBuffLevel() - 1);
                         player.sendPacket(SystemMessageId.YOUR_DEATH_PENALTY_HAS_BEEN_LIFTED);
-                        player.sendPacket(new EtcStatusUpdate(player));
+                        player.getPort().emit(StatusIconsShown.of(player));
                     } else {
                         htmltext = "30981-07.html";
                     }

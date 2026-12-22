@@ -205,6 +205,7 @@ class CharacterLoopJdbcTest extends RepositoryTest {
             Hero.class,
             CursedWeaponsManager.class,
             InstanceManager.class,
+            PunishmentManager.class,
             SkillTreeData.class,
             ScriptManager.class,
             ZoneManager.class,

@@ -124,6 +124,23 @@ class OwnStatePacketsTest {
                 .isEqualTo("fe5b01" + "05000000" + "06000000" + "01000000" + "1500");
     }
 
+    @Test
+    void etcStatusUpdate_shouldPackTheSwitchesIntoOneByte() {
+        final SEtcStatusUpdate packet = SEtcStatusUpdate.builder()
+                .charges(1)
+                .weightPenalty(2)
+                .weaponPenalty(3)
+                .armorPenalty(4)
+                .deathPenalty(5)
+                .souls(6)
+                .chatBlocked(true)
+                .charmOfCourage(true)
+                .build();
+
+        assertThat(ByteBufUtil.hexDump(written(packet)))
+                .isEqualTo("f9" + "01" + "02000000" + "03040506" + "05" + "0000");
+    }
+
     private static List<Integer> sizes(ByteBuf frame) {
         final List<Integer> sizes = new ArrayList<>();
         int at = HEAD_BYTES + RELATION_BYTES;

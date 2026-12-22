@@ -29,6 +29,7 @@ package app.l2nx.highfive.entity.actor;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.character.view.OwnStateShown;
+import app.l2nx.highfive.character.view.StatusIconsShown;
 import app.l2nx.highfive.character.view.WorldEntered;
 import app.l2nx.highfive.chat.ChatService;
 import app.l2nx.highfive.chat.ChatType;
@@ -97,7 +98,6 @@ import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.holders.ClientHardwareInfoHolder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.Die;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.EtcStatusUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExBasicActionList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExNotifyPremiumItem;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExRotation;
@@ -420,7 +420,7 @@ public final class PlayerWorldEntry {
 
         player.updateEffectIcons();
 
-        player.sendPacket(new EtcStatusUpdate(player));
+        player.getPort().emit(StatusIconsShown.of(player));
 
         player.sendPacket(new ExStorageMaxCount(player));
         player.sendPacket(new FriendList(player));

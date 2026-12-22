@@ -7,6 +7,8 @@ package app.l2nx.highfive.network.protocol.p557.mapper;
 import static app.l2nx.highfive.network.protocol.ViewMapping.shared;
 
 import app.l2nx.highfive.character.view.OwnStateShown;
+import app.l2nx.highfive.character.view.OwnVitalsShown;
+import app.l2nx.highfive.character.view.StatusIconsShown;
 import app.l2nx.highfive.entity.actor.enums.player.MountType;
 import app.l2nx.highfive.entity.item.holders.Elementals;
 import app.l2nx.highfive.mechanics.skill.AbnormalVisualEffect;
@@ -23,6 +25,9 @@ import app.l2nx.highfive.world.view.StandingView;
 import app.l2nx.highfive.world.view.StandingView.SiegeSide;
 import app.l2nx.highfive.world.view.VitalsView;
 import app.l2nx.protocol.game.p557.serverpackets.SExUserInfoInvenweight;
+import app.l2nx.protocol.game.p557.serverpackets.SStatusUpdate;
+import app.l2nx.protocol.game.p557.serverpackets.SStatusUpdate.Attribute;
+import app.l2nx.protocol.game.p557.wire.SEtcStatusUpdate;
 import app.l2nx.protocol.game.p557.wire.SExUserInfoAbnormalVisualEffect;
 import app.l2nx.protocol.game.p557.wire.SExUserInfoCubic;
 import app.l2nx.protocol.game.p557.wire.SExUserInfoEquipSlot;
@@ -44,7 +49,10 @@ final class CharacterMappers implements P557Table {
 
     @Override
     public List<ViewMapping<?>> rows() {
-        return List.of(shared(OwnStateShown.class, CharacterMappers::ownState).sizeHint(1_024));
+        return List.of(
+                shared(OwnStateShown.class, CharacterMappers::ownState).sizeHint(1_024),
+                shared(OwnVitalsShown.class, CharacterMappers::ownVitals),
+                shared(StatusIconsShown.class, CharacterMappers::statusIcons));
     }
 
     private static Object ownState(OwnStateShown event) {
@@ -66,6 +74,34 @@ final class CharacterMappers implements P557Table {
                         .transformationId(orNone(event.looks().transformationId()))
                         .effectIds(effects(event))
                         .build());
+    }
+
+    private static Object ownVitals(OwnVitalsShown event) {
+        final VitalsView vitals = event.vitals();
+        return SStatusUpdate.builder()
+                .objectId(event.handle())
+                .attributes(List.of(
+                        new Attribute(SStatusUpdate.MAX_HP, vitals.maxHp()),
+                        new Attribute(SStatusUpdate.CUR_HP, (int) vitals.hp()),
+                        new Attribute(SStatusUpdate.MAX_MP, vitals.maxMp()),
+                        new Attribute(SStatusUpdate.CUR_MP, (int) vitals.mp()),
+                        new Attribute(SStatusUpdate.MAX_CP, vitals.maxCp()),
+                        new Attribute(SStatusUpdate.CUR_CP, (int) vitals.cp())))
+                .build();
+    }
+
+    private static Object statusIcons(StatusIconsShown event) {
+        return SEtcStatusUpdate.builder()
+                .charges(event.charges())
+                .weightPenalty(event.weightPenalty())
+                .weaponPenalty(event.weaponPenalty())
+                .armorPenalty(event.armorPenalty())
+                .deathPenalty(event.deathPenalty())
+                .souls(event.souls())
+                .chatBlocked(event.chatBlocked())
+                .dangerArea(event.dangerArea())
+                .charmOfCourage(event.charmOfCourage())
+                .build();
     }
 
     private static List<Integer> effects(OwnStateShown event) {

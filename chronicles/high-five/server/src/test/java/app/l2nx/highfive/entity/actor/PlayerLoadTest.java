@@ -77,6 +77,7 @@ import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.managers.ItemManager;
 import app.l2nx.highfive.managers.PlayerPersistenceManager;
 import app.l2nx.highfive.managers.PremiumManager;
+import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.managers.RebirthManager;
 import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.managers.TerritoryWarManager;
@@ -172,6 +173,7 @@ class PlayerLoadTest {
             Hero.class,
             CursedWeaponsManager.class,
             InstanceManager.class,
+            PunishmentManager.class,
             SkillTreeData.class,
             TerritoryWarManager.class,
             ScriptManager.class,
