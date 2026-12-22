@@ -42,6 +42,7 @@ import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.data.xml.OptionData;
 import app.l2nx.highfive.enchant.EnchantWindows;
 import app.l2nx.highfive.entity.Location;
+import app.l2nx.highfive.entity.ObjectPlace;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
@@ -84,11 +85,12 @@ import app.l2nx.highfive.mechanics.variables.ItemVariables;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.DropItem;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.GetItem;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SpawnItem;
 import app.l2nx.highfive.partition.AwaitedStacks;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.replication.Replication;
+import app.l2nx.highfive.replication.view.GroundItemFell;
+import app.l2nx.highfive.replication.view.GroundItemShown;
+import app.l2nx.highfive.replication.view.GroundItemTaken;
 import app.l2nx.highfive.repository.item.model.GroundItem;
 import app.l2nx.highfive.repository.item.model.ItemAugmentation;
 import app.l2nx.highfive.repository.item.model.ItemColumns;
@@ -360,7 +362,7 @@ public class Item extends WorldObject {
         WorldPartition.assertOwner();
         final WorldRegion oldregion = getWorldRegion();
 
-        creature.broadcastPacket(new GetItem(this, creature.getObjectId()));
+        Replication.emit(creature, new GroundItemTaken(getObjectId(), creature.getObjectId(), new ObjectPlace(this)));
 
         setSpawned(false);
 
@@ -1446,11 +1448,8 @@ public class Item extends WorldObject {
     @Override
     public void sendInfo(Player player) {
         WorldPartition.assertOwner();
-        if (dropperObjectId != 0) {
-            player.sendPacket(new DropItem(this, dropperObjectId));
-        } else {
-            player.sendPacket(new SpawnItem(this));
-        }
+        final GroundItemShown shown = GroundItemShown.of(this);
+        player.tell(dropperObjectId == 0 ? shown : new GroundItemFell(dropperObjectId, shown));
     }
 
     public void publish() {

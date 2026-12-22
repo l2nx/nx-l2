@@ -162,9 +162,6 @@ app.l2nx.highfive.entity.groups.Party references app.l2nx.highfive.network.proto
 app.l2nx.highfive.entity.groups.matching.PartyMatchRoom references app.l2nx.highfive.network.protocol.p267.serverpackets.ExManagePartyRoomMember
 app.l2nx.highfive.entity.groups.matching.PartyMatchRoomList references app.l2nx.highfive.network.protocol.p267.serverpackets.ExClosePartyRoom
 app.l2nx.highfive.entity.instancezone.InstanceWorld references app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket
-app.l2nx.highfive.entity.item.instance.Item references app.l2nx.highfive.network.protocol.p267.serverpackets.DropItem
-app.l2nx.highfive.entity.item.instance.Item references app.l2nx.highfive.network.protocol.p267.serverpackets.GetItem
-app.l2nx.highfive.entity.item.instance.Item references app.l2nx.highfive.network.protocol.p267.serverpackets.SpawnItem
 app.l2nx.highfive.entity.itemcontainer.Inventory references app.l2nx.highfive.network.protocol.p267.serverpackets.SkillCoolTime
 app.l2nx.highfive.entity.residences.ClanHall references app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowInfoUpdate
 app.l2nx.highfive.entity.zone.ZoneType references app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket

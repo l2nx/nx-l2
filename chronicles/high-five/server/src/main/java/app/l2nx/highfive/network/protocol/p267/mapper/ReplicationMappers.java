@@ -9,17 +9,23 @@ import static app.l2nx.highfive.network.protocol.ViewMapping.shared;
 import app.l2nx.highfive.network.protocol.ViewMapping;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.CharInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.DoorStatusUpdate;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.DropItem;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExBrExtraUserInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExColosseumFenceInfo;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.GetItem;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.OnEventTrigger;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.RelationChanged;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerObjectInfo;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.SpawnItem;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.StaticObjectInfo;
 import app.l2nx.highfive.replication.view.Despawned;
 import app.l2nx.highfive.replication.view.DoorShown;
 import app.l2nx.highfive.replication.view.EmitterSwitched;
 import app.l2nx.highfive.replication.view.FenceShown;
+import app.l2nx.highfive.replication.view.GroundItemFell;
+import app.l2nx.highfive.replication.view.GroundItemShown;
+import app.l2nx.highfive.replication.view.GroundItemTaken;
 import app.l2nx.highfive.replication.view.HealthShown;
 import app.l2nx.highfive.replication.view.NpcShown;
 import app.l2nx.highfive.replication.view.PlayerShown;
@@ -39,6 +45,9 @@ final class ReplicationMappers implements P267Table {
                 shared(Despawned.class, event -> new SDeleteObject(event.handle())),
                 shared(DoorShown.class, event -> List.of(new StaticObjectInfo(event), new DoorStatusUpdate(event))),
                 shared(StaticObjectShown.class, StaticObjectInfo::new),
+                shared(GroundItemShown.class, SpawnItem::new),
+                shared(GroundItemFell.class, DropItem::new),
+                shared(GroundItemTaken.class, GetItem::new),
                 shared(
                         NpcShown.class,
                         event -> event.looks().immobile() ? new ServerObjectInfo(event) : new NpcInfo(event)),
