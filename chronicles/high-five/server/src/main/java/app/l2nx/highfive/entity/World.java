@@ -33,6 +33,7 @@ import app.l2nx.highfive.chat.view.ChatMessage;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.custom.FactionSystemConfig;
 import app.l2nx.highfive.data.sql.CharInfoTable;
+import app.l2nx.highfive.data.xml.MapRegionData;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
@@ -197,6 +198,18 @@ public class World {
     public static Collection<Player> getPlayers() {
         WorldPartition.checkOwner();
         return snapshotOf(allPlayers);
+    }
+
+    /** The players whose map region is that of the player, himself included. */
+    public static void forEachPlayerInMapRegion(Player player, Consumer<Player> action) {
+        WorldPartition.checkOwner();
+        final MapRegionData regions = MapRegionData.getInstance();
+        final int region = regions.getMapRegionLocId(player);
+        for (Player other : getPlayers()) {
+            if (regions.getMapRegionLocId(other) == region) {
+                action.accept(other);
+            }
+        }
     }
 
     public static Collection<Player> getAllGoodPlayers() {

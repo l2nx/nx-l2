@@ -39,10 +39,6 @@ public final class P267Messages {
                 SystemMessageId.YOU_HAVE_BEEN_REPORTED_AS_AN_ILLEGAL_PROGRAM_USER_SO_CHATTING_IS_NOT_ALLOWED);
         table.put(MessageKey.CHAT_PROHIBITED, SystemMessageId.CHATTING_IS_CURRENTLY_PROHIBITED);
         table.put(
-                MessageKey.CHAT_PROHIBITED_EXTENDED,
-                SystemMessageId
-                        .CHATTING_IS_CURRENTLY_PROHIBITED_IF_YOU_TRY_TO_CHAT_BEFORE_THE_PROHIBITION_IS_REMOVED_THE_PROHIBITION_TIME_WILL_INCREASE_EVEN_FURTHER);
-        table.put(
                 MessageKey.ACCOUNT_LOGGED_IN_ELSEWHERE,
                 SystemMessageId.ANOTHER_PERSON_HAS_LOGGED_IN_WITH_THE_SAME_ACCOUNT);
         table.put(MessageKey.MESSAGE_REFUSAL_MODE, SystemMessageId.THAT_PERSON_IS_IN_MESSAGE_REFUSAL_MODE);

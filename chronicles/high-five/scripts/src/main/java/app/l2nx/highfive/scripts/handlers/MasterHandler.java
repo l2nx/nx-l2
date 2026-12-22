@@ -34,7 +34,6 @@ import app.l2nx.highfive.handler.ActionClickHandler;
 import app.l2nx.highfive.handler.ActionShiftHandler;
 import app.l2nx.highfive.handler.AdminCommandHandler;
 import app.l2nx.highfive.handler.BypassHandler;
-import app.l2nx.highfive.handler.ChatHandler;
 import app.l2nx.highfive.handler.CommunityBoardHandler;
 import app.l2nx.highfive.handler.IHandler;
 import app.l2nx.highfive.handler.ItemHandler;
@@ -94,19 +93,6 @@ import app.l2nx.highfive.scripts.handlers.bypass.npc.TerritoryStatus;
 import app.l2nx.highfive.scripts.handlers.bypass.npc.TutorialClose;
 import app.l2nx.highfive.scripts.handlers.bypass.npc.VoiceCommand;
 import app.l2nx.highfive.scripts.handlers.bypass.npc.Wear;
-import app.l2nx.highfive.scripts.handlers.chat.channels.ChatAlliance;
-import app.l2nx.highfive.scripts.handlers.chat.channels.ChatBattlefield;
-import app.l2nx.highfive.scripts.handlers.chat.channels.ChatClan;
-import app.l2nx.highfive.scripts.handlers.chat.channels.ChatGeneral;
-import app.l2nx.highfive.scripts.handlers.chat.channels.ChatHeroVoice;
-import app.l2nx.highfive.scripts.handlers.chat.channels.ChatParty;
-import app.l2nx.highfive.scripts.handlers.chat.channels.ChatPartyMatchRoom;
-import app.l2nx.highfive.scripts.handlers.chat.channels.ChatPartyRoomAll;
-import app.l2nx.highfive.scripts.handlers.chat.channels.ChatPartyRoomCommander;
-import app.l2nx.highfive.scripts.handlers.chat.channels.ChatPetition;
-import app.l2nx.highfive.scripts.handlers.chat.channels.ChatShout;
-import app.l2nx.highfive.scripts.handlers.chat.channels.ChatTrade;
-import app.l2nx.highfive.scripts.handlers.chat.channels.ChatWhisper;
 import app.l2nx.highfive.scripts.handlers.chat.commands.admin.AdminAdmin;
 import app.l2nx.highfive.scripts.handlers.chat.commands.admin.AdminAnnouncements;
 import app.l2nx.highfive.scripts.handlers.chat.commands.admin.AdminAugment;
@@ -300,7 +286,6 @@ public class MasterHandler {
         ActionShiftHandler.getInstance(),
         AdminCommandHandler.getInstance(),
         BypassHandler.getInstance(),
-        ChatHandler.getInstance(),
         CommunityBoardHandler.getInstance(),
         ItemHandler.getInstance(),
         PunishmentHandler.getInstance(),
@@ -445,22 +430,6 @@ public class MasterHandler {
             VoiceCommand.class,
             Wear.class,
             Rebirth.class,
-        },
-        {
-            // Chat Handlers
-            ChatGeneral.class,
-            ChatAlliance.class,
-            ChatBattlefield.class,
-            ChatClan.class,
-            ChatHeroVoice.class,
-            ChatParty.class,
-            ChatPartyMatchRoom.class,
-            ChatPartyRoomAll.class,
-            ChatPartyRoomCommander.class,
-            ChatPetition.class,
-            ChatShout.class,
-            ChatWhisper.class,
-            ChatTrade.class,
         },
         {
             // Community Board

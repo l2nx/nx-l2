@@ -1,0 +1,141 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
+ * SPDX-FileCopyrightText: L2J Mobius contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * This file is part of the L2J Mobius project.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
+ * General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <http://www.gnu.org/licenses/>.
+ */
+package app.l2nx.highfive.chat;
+
+import app.l2nx.highfive.chat.ChatChannel.Factions;
+import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.entity.World;
+import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.enums.player.ChatBroadcastType;
+import app.l2nx.highfive.message.MessageKey;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.List;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+/** The channels that belong to no group of players. */
+@Configuration(proxyBeanMethods = false)
+class OpenChannels {
+    private static final int GENERAL_RANGE = 1_250;
+    private static final int TRADE_LEVEL = 20;
+
+    @Bean
+    ChatChannel generalChannel() {
+        return ChatChannel.builder()
+                .type(ChatType.GENERAL)
+                .refusal(speaker -> isBelowMinimum(speaker)
+                        ? ChatRefusal.of(
+                                "Players can use general chat after Lv. " + GeneralConfig.MINIMUM_CHAT_LEVEL + ".")
+                        : null)
+                .audience(OpenChannels::whoSees)
+                .factions(Factions.SCRAMBLED)
+                .build();
+    }
+
+    @Bean
+    ChatChannel shoutChannel() {
+        return ChatChannel.builder()
+                .type(ChatType.SHOUT)
+                .refusal(speaker -> isBelowMinimum(speaker)
+                        ? ChatRefusal.of("Players can Shout after Lv. " + GeneralConfig.MINIMUM_CHAT_LEVEL + ".")
+                        : refusedBy(GeneralConfig.DEFAULT_GLOBAL_CHAT, speaker, "Do not spam shout channel."))
+                .audience(speaker -> reachedBy(GeneralConfig.DEFAULT_GLOBAL_CHAT, speaker))
+                .factions(Factions.OWN)
+                .build();
+    }
+
+    @Bean
+    ChatChannel tradeChannel() {
+        return ChatChannel.builder()
+                .type(ChatType.TRADE)
+                .refusal(speaker -> speaker.getLevel() < TRADE_LEVEL
+                        ? ChatRefusal.of("Players can use Trade chat after Lv. " + TRADE_LEVEL + ".")
+                        : refusedBy(GeneralConfig.DEFAULT_TRADE_CHAT, speaker, "Do not spam trade channel."))
+                .audience(speaker -> reachedBy(GeneralConfig.DEFAULT_TRADE_CHAT, speaker))
+                .factions(Factions.OWN)
+                .build();
+    }
+
+    @Bean
+    ChatChannel heroChannel() {
+        return ChatChannel.builder()
+                .type(ChatType.HERO_VOICE)
+                .refusal(OpenChannels::refusedByHeroes)
+                .audience(speaker -> World.getPlayers())
+                .factions(Factions.OWN)
+                .build();
+    }
+
+    private static boolean isBelowMinimum(Player speaker) {
+        return (speaker.getLevel() < GeneralConfig.MINIMUM_CHAT_LEVEL) && !speaker.isGM();
+    }
+
+    private static ChatRefusal refusedByHeroes(Player speaker) {
+        if (!speaker.isHero() && !speaker.isGM()) {
+            return ChatRefusal.of("Only Heroes can enter the Hero channel.");
+        }
+
+        return speaker.getClient().getFloodProtectors().canUseHeroVoice()
+                ? null
+                : ChatRefusal.of(
+                        "Action failed. Heroes are only able to speak in the global channel once every 10 seconds.");
+    }
+
+    private static ChatRefusal refusedBy(ChatBroadcastType reach, Player speaker, String tooOften) {
+        if (speaker.isCursedWeaponEquipped()) {
+            return ChatRefusal.of(MessageKey.CANNOT_SHOUT_WITH_CURSED_WEAPON);
+        }
+
+        return switch (reach) {
+            case ON -> null;
+            case GM -> speaker.isGM() ? null : ChatRefusal.SILENT;
+            case GLOBAL ->
+                speaker.isGM() || speaker.getClient().getFloodProtectors().canUseGlobalChat()
+                        ? null
+                        : ChatRefusal.of(tooOften);
+            case OFF -> ChatRefusal.SILENT;
+        };
+    }
+
+    private static Collection<Player> whoSees(Player speaker) {
+        final List<Player> audience = World.getVisibleObjectsInRange(speaker, Player.class, GENERAL_RANGE);
+        audience.add(speaker);
+        return audience;
+    }
+
+    private static Collection<Player> reachedBy(ChatBroadcastType reach, Player speaker) {
+        if (reach == ChatBroadcastType.GLOBAL) {
+            return World.getPlayers();
+        }
+
+        final List<Player> audience = new ArrayList<>();
+        World.forEachPlayerInMapRegion(speaker, player -> {
+            if (player.getInstanceId() == speaker.getInstanceId()) {
+                audience.add(player);
+            }
+        });
+        return audience;
+    }
+}

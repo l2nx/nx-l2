@@ -22,7 +22,6 @@
  */
 package app.l2nx.highfive.config;
 
-import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.entity.actor.enums.player.ChatBroadcastType;
 import app.l2nx.highfive.entity.actor.enums.player.IllegalActionPunishmentType;
 import java.util.HashSet;
@@ -118,7 +117,6 @@ public class GeneralConfig {
     public static String BBS_DEFAULT;
     public static boolean USE_SAY_FILTER;
     public static String CHAT_FILTER_CHARS;
-    public static Set<ChatType> BAN_CHAT_CHANNELS;
     public static int ALT_MANOR_REFRESH_TIME;
     public static int ALT_MANOR_REFRESH_MIN;
     public static int ALT_MANOR_APPROVE_TIME;
@@ -282,17 +280,6 @@ public class GeneralConfig {
         BBS_DEFAULT = config.getString("BBSDefault", "_bbshome");
         USE_SAY_FILTER = config.getBoolean("UseChatFilter", false);
         CHAT_FILTER_CHARS = config.getString("ChatFilterChars", "^_^");
-        final String[] propertySplit4 = config.getString("BanChatChannels", "GENERAL;SHOUT;WORLD;TRADE;HERO_VOICE")
-                .trim()
-                .split(";");
-        BAN_CHAT_CHANNELS = new HashSet<>();
-        try {
-            for (String chatId : propertySplit4) {
-                BAN_CHAT_CHANNELS.add(Enum.valueOf(ChatType.class, chatId));
-            }
-        } catch (NumberFormatException nfe) {
-            log.warn("There was an error while parsing ban chat channels: ", nfe);
-        }
         ALT_MANOR_REFRESH_TIME = config.getInt("AltManorRefreshTime", 20);
         ALT_MANOR_REFRESH_MIN = config.getInt("AltManorRefreshMin", 0);
         ALT_MANOR_APPROVE_TIME = config.getInt("AltManorApproveTime", 4);

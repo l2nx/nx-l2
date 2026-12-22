@@ -20,7 +20,6 @@
 package app.l2nx.highfive.mechanics.petition;
 
 import app.l2nx.engine.core.loop.SingleWriter;
-import app.l2nx.highfive.chat.ChatService;
 import app.l2nx.highfive.chat.view.ChatMessage;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.actor.Player;
@@ -46,7 +45,8 @@ public class Petition {
     private PetitionState state = PetitionState.PENDING;
     private final String content;
     private final List<ChatMessage> logMessages = new ArrayList<>();
-    private final Player petitioner;
+    // A player who comes back is a new object.
+    private Player petitioner;
     private Player responder;
 
     public Petition(Player petitioner, String petitionText, int petitionType) {
@@ -91,21 +91,19 @@ public class Petition {
         return petitioner;
     }
 
+    public void setPetitioner(Player petitioner) {
+        WorldPartition.assertOwner();
+        this.petitioner = petitioner;
+    }
+
     public Player getResponder() {
         WorldPartition.assertOwner();
         return responder;
     }
 
-    public void say(ChatMessage message) {
+    public void archive(ChatMessage message) {
         WorldPartition.assertOwner();
         logMessages.add(message);
-        if (responderOnline()) {
-            ChatService.getInstance().deliver(responder, message);
-        }
-
-        if (petitionerOnline()) {
-            ChatService.getInstance().deliver(petitioner, message);
-        }
     }
 
     public boolean endPetitionConsultation(PetitionState endState) {

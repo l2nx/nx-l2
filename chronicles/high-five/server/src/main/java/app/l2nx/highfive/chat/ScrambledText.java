@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: MIT
+ */
+/*
  * SPDX-License-Identifier: MIT
  *
  * Copyright (c) 2013 L2jMobius
@@ -20,7 +24,7 @@
  * WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
  * IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
-package app.l2nx.highfive.scripts.handlers.chat.channels;
+package app.l2nx.highfive.chat;
 
 import app.l2nx.highfive.clock.ClockBridge;
 import java.util.random.RandomGenerator;
@@ -28,8 +32,10 @@ import java.util.random.RandomGenerator;
 /**
  * @author Mobius
  */
-class ChatRandomizer {
-    static String randomize(String text) {
+final class ScrambledText {
+    private ScrambledText() {}
+
+    static String of(String text) {
         final RandomGenerator random = ClockBridge.random();
         final StringBuilder textOut = new StringBuilder();
         for (char c : text.toCharArray()) {

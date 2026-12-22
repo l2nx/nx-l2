@@ -148,7 +148,7 @@ hero voice chat · Essence legend info.
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mechanics/olympiad/Hero.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/ai/others/MonumentOfHeroes/MonumentOfHeroes.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/chat/channels/ChatHeroVoice.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/clientpackets/RequestWriteHeroWords.java`, `nx-l2:chronicles/high-five/datapack/data/stats/players/skillTrees/heroSkillTree.xml`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mechanics/olympiad/Hero.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/ai/others/MonumentOfHeroes/MonumentOfHeroes.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/chat/OpenChannels.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/clientpackets/RequestWriteHeroWords.java`, `nx-l2:chronicles/high-five/datapack/data/stats/players/skillTrees/heroSkillTree.xml`
 - `mobius-il:java/org/l2jmobius/gameserver/mechanics/olympiad/Hero.java`, `mobius-il:java/org/l2jmobius/gameserver/data/HeroSkillTable.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/mechanics/olympiad/Hero.java`, `mobius-ess:java/org/l2jmobius/gameserver/network/clientpackets/ranking/RequestOlympiadHeroAndLegendInfo.java`
 

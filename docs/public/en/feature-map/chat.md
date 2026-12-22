@@ -18,12 +18,12 @@ Sub-features: general · shout · trade · whisper · party · clan · alliance 
 | Chronicle | Present | Builds (evidence)                             | Difference                                                                                                             |
 | --------- | ------- | --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
 | Interlude | yes     | mobius-il, acis, l2jfrozen, l2jbrasil, hellas | 14 channel handlers in Mobius IL incl. `ChatBattlefield`; `ChatType` 0..21                                             |
-| High Five | yes     | nx-l2, l2j-server, sunrise, eternity          | same 14 handlers (`nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/chat/channels`) |
+| High Five | yes     | nx-l2, l2j-server, sunrise, eternity          | the same channels as data, one record each (`nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/chat`) |
 | Essence   | differs | mobius-ess                                    | no `ChatBattlefield`; + `ChatWorld`, `ChatUniversal`; `ChatType` adds `NPC_WHISPER` 24, `WORLD` 25, `UNIVERSAL` 29     |
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/clientpackets/Say2.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/handler/ChatHandler.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/chat/channels/*.java`; also: `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/chat/channels/{ChatAlliance,ChatClan,ChatGeneral,ChatParty,ChatShout,ChatWhisper}.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/chat/command/SendChatHandler.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/chat/{ChatChannel,ChatChannels,OpenChannels,Whispers}.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/handler/GroupChannels.java`
 - `mobius-il:java/org/l2jmobius/gameserver/network/clientpackets/Say2.java`, `mobius-il:java/org/l2jmobius/gameserver/network/enums/ChatType.java`, `mobius-il:dist/game/data/scripts/handlers/chat/channels/*.java`; also: `mobius-il:dist/game/data/scripts/handlers/chat/channels/{ChatAlliance,ChatClan,ChatGeneral,ChatParty,ChatShout,ChatWhisper}.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/network/clientpackets/Say2.java`, `mobius-ess:java/org/l2jmobius/gameserver/network/enums/ChatType.java`, `mobius-ess:dist/game/data/scripts/handlers/chat/channels/*.java`; also: `mobius-ess:dist/game/data/scripts/handlers/chat/channels/{ChatAlliance,ChatClan,ChatGeneral,ChatParty,ChatShout,ChatWhisper}.java`
 
@@ -79,7 +79,7 @@ Sub-features: word filter file · replacement chars.
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/clientpackets/Say2.java`, `nx-l2:chronicles/high-five/datapack/config/chatfilter.txt`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/chat/command/SendChatHandler.java`, `nx-l2:chronicles/high-five/datapack/config/chatfilter.txt`
 - `mobius-il:java/org/l2jmobius/gameserver/network/clientpackets/Say2.java`, `mobius-il:dist/game/config/chatfilter.txt`; Mobius Essence: `mobius-ess:dist/game/config/chatfilter.txt`
 
 Packets

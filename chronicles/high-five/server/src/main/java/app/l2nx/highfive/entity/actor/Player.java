@@ -222,6 +222,7 @@ import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.managers.ItemManager;
 import app.l2nx.highfive.managers.ItemsOnGroundManager;
+import app.l2nx.highfive.managers.PetitionManager;
 import app.l2nx.highfive.managers.PlayerPersistenceManager;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.managers.RebirthManager;
@@ -9420,6 +9421,7 @@ public class Player extends Playable {
 
         setActiveRequester(null);
         cancelActiveTrade();
+        PetitionManager.getInstance().leaveConsultation(this);
 
         GmListTable.getInstance().deleteGm(this);
 

@@ -473,7 +473,7 @@ Sub-features: submit · cancel · queue and accept · petition chat · feedback/
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/managers/PetitionManager.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/chat/commands/admin/AdminPetition.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/chat/channels/ChatPetition.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/managers/PetitionManager.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/chat/commands/admin/AdminPetition.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/handler/GroupChannels.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/managers/PetitionManager.java`
 
 Packets
