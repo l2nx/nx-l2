@@ -24,6 +24,7 @@ import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.replication.view.Despawned;
+import app.l2nx.highfive.world.combat.Relations;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
@@ -382,6 +383,41 @@ class ClientViewTest {
             });
 
             assertThat(visited).hasSize(1);
+        }
+    }
+
+    @Nested
+    class LearnRelation {
+        @Test
+        void learnRelation_shouldBeNew_onlyWhenTheAnswerHasChanged() {
+            inWorld(() -> {
+                final Player viewer = viewerIn(near);
+                final Player shown = WorldTestObjects.player(OBJECT_ID);
+                when(shown.isSpawned()).thenReturn(true);
+                when(shown.isVisibleFor(viewer)).thenReturn(true);
+                WorldTestObjects.show(viewer, shown);
+                final Relations stranger = new Relations(0);
+                final ClientView view = viewer.clientView();
+
+                assertThat(view.learnRelation(shown, stranger, false)).isTrue();
+                assertThat(view.learnRelation(shown, stranger, false)).isFalse();
+                assertThat(view.learnRelation(shown, stranger, true)).isTrue();
+                assertThat(view.learnRelation(shown, new Relations(1), true)).isTrue();
+                WorldTestObjects.forget(viewer, shown);
+                WorldTestObjects.show(viewer, shown);
+                assertThat(view.learnRelation(shown, new Relations(1), true)).isTrue();
+            });
+        }
+
+        @Test
+        void learnRelation_shouldKeepNothing_ofAPlayerWhoIsNotInView() {
+            inWorld(() -> {
+                final ClientView view = viewerIn(near).clientView();
+                final Player shown = WorldTestObjects.player(OBJECT_ID);
+
+                assertThat(view.learnRelation(shown, new Relations(0), false)).isTrue();
+                assertThat(view.learnRelation(shown, new Relations(0), false)).isTrue();
+            });
         }
     }
 }

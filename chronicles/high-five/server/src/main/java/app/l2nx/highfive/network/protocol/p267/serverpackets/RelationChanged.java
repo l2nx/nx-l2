@@ -19,91 +19,62 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.entity.actor.Playable;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.replication.view.RelationShown;
+import app.l2nx.highfive.world.combat.Relation;
+import app.l2nx.highfive.world.combat.Relations;
 import app.l2nx.network.codec.PacketWriter;
-import java.util.ArrayList;
-import java.util.List;
+import java.util.Arrays;
+import lombok.RequiredArgsConstructor;
 
-/**
- * @author Luca Baldi
- */
+@RequiredArgsConstructor
 public class RelationChanged extends ServerPacket {
-    public static final int RELATION_PARTY1 = 0x00001; // party member
-    public static final int RELATION_PARTY2 = 0x00002; // party member
-    public static final int RELATION_PARTY3 = 0x00004; // party member
-    public static final int RELATION_PARTY4 = 0x00008; // party member (for information, see Player.getRelation())
-    public static final int RELATION_PARTYLEADER = 0x00010; // true if is party leader
-    public static final int RELATION_HAS_PARTY = 0x00020; // true if is in party
-    public static final int RELATION_CLAN_MEMBER = 0x00040; // true if is in clan
-    public static final int RELATION_LEADER = 0x00080; // true if is clan leader
-    public static final int RELATION_CLAN_MATE = 0x00100; // true if is in same clan
-    public static final int RELATION_INSIEGE = 0x00200; // true if in siege
-    public static final int RELATION_ATTACKER = 0x00400; // true when attacker
-    public static final int RELATION_ALLY = 0x00800; // blue siege icon, cannot have if red
-    public static final int RELATION_ENEMY = 0x01000; // true when red icon, doesn't matter with blue
-    public static final int RELATION_MUTUAL_WAR = 0x04000; // double fist
-    public static final int RELATION_1SIDED_WAR = 0x08000; // single fist
-    public static final int RELATION_ALLY_MEMBER = 0x10000; // clan is in alliance
-    public static final int RELATION_TERRITORY_WAR = 0x80000; // show Territory War icon
+    private static final int HAS_PARTY = 0x00020;
+    /** By the place in the party: the leader, then the members. */
+    private static final int[] PARTY_PLACES = {0x10, 0x8, 0x7, 0x6, 0x5, 0x4, 0x3, 0x2, 0x1};
 
-    protected static class Relation {
-        int objId;
-        int relation;
-        boolean autoAttackable;
-        int karma;
-        int pvpFlag;
-    }
+    // By the ordinal: written for one viewer at a time, thousands of them in a pass.
+    private static final Relation[] RELATIONS = Relation.values();
+    private static final int[] BITS =
+            Arrays.stream(RELATIONS).mapToInt(RelationChanged::bitOf).toArray();
 
-    private Relation singled;
-    private List<Relation> multi;
-
-    public RelationChanged(Playable activeChar, int relation, boolean autoattackable) {
-        singled = new Relation();
-        singled.objId = activeChar.getObjectId();
-        singled.relation = relation;
-        singled.autoAttackable = autoattackable;
-        singled.karma = activeChar.getKarma();
-        singled.pvpFlag = activeChar.getPvpFlag();
-    }
-
-    public RelationChanged() {
-        multi = new ArrayList<>();
-    }
-
-    public void addRelation(Playable activeChar, int relation, boolean autoattackable) {
-        if (activeChar.isInvisible()) {
-            return;
-        }
-
-        final Relation r = new Relation();
-        r.objId = activeChar.getObjectId();
-        r.relation = relation;
-        r.autoAttackable = autoattackable;
-        r.karma = activeChar.getKarma();
-        r.pvpFlag = activeChar.getPvpFlag();
-        multi.add(r);
-    }
+    private final RelationShown shown;
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.RELATION_CHANGED.writeId(this, buffer);
-        if (multi == null) {
-            buffer.writeInt(1);
-            writeRelation(singled, buffer);
-        } else {
-            buffer.writeInt(multi.size());
-            for (Relation relation : multi) {
-                writeRelation(relation, buffer);
-            }
-        }
+        buffer.writeInt(1);
+        buffer.writeInt(shown.handle());
+        buffer.writeInt(bits(shown.relations()));
+        buffer.writeInt(shown.attackable());
+        buffer.writeInt(shown.karma());
+        buffer.writeInt(shown.pvpFlag());
     }
 
-    private void writeRelation(Relation relation, PacketWriter buffer) {
-        buffer.writeInt(relation.objId);
-        buffer.writeInt(relation.relation);
-        buffer.writeInt(relation.autoAttackable);
-        buffer.writeInt(relation.karma);
-        buffer.writeInt(relation.pvpFlag);
+    private static int bits(Relations relations) {
+        final Integer place = relations.partyPlace();
+        int bits = place == null ? 0 : HAS_PARTY | PARTY_PLACES[place];
+        for (int i = 0; i < RELATIONS.length; i++) {
+            if (relations.has(RELATIONS[i])) {
+                bits |= BITS[i];
+            }
+        }
+        return bits;
+    }
+
+    private static int bitOf(Relation relation) {
+        return switch (relation) {
+            case CLAN_MEMBER -> 0x00040;
+            case CLAN_LEADER -> 0x00080;
+            case SAME_CLAN -> 0x00100;
+            case IN_SIEGE -> 0x00200;
+            case SIEGE_ATTACKER -> 0x00400;
+            case SIEGE_ALLY -> 0x00800;
+            case SIEGE_ENEMY -> 0x01000;
+            case ONE_SIDED_WAR -> 0x08000;
+            case MUTUAL_WAR -> 0x0c000;
+            case ALLIANCE_MEMBER -> 0x10000;
+            case TERRITORY_WAR -> 0x80000;
+        };
     }
 }

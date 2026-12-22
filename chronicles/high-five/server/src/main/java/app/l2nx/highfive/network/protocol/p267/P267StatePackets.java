@@ -20,18 +20,18 @@ import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.managers.DuelManager;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadGameManager;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadGameTask;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.CharInfo;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExBrExtraUserInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExDuelUpdateUserInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.party.PartyWindows;
 import app.l2nx.highfive.replication.AppearanceSender;
 import app.l2nx.highfive.replication.CrowdEvent;
+import app.l2nx.highfive.replication.RelationUpdates;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.replication.StateChange;
 import app.l2nx.highfive.replication.StateSender;
 import app.l2nx.highfive.replication.view.HealthShown;
+import app.l2nx.highfive.replication.view.PlayerShown;
 import java.util.Collection;
 import java.util.Set;
 import org.springframework.stereotype.Component;
@@ -43,8 +43,7 @@ public final class P267StatePackets implements StateSender, AppearanceSender {
     public void send(Creature shown, Collection<Player> viewers) {
         WorldPartition.assertOwner();
         if (shown instanceof Player player) {
-            new CharInfo(player, player.isInvisible()).sendToAll(viewers);
-            new ExBrExtraUserInfo(player).sendToAll(viewers);
+            Replication.tell(viewers, PlayerShown.of(player));
         } else {
             viewers.forEach(shown::sendInfo);
         }
@@ -80,7 +79,7 @@ public final class P267StatePackets implements StateSender, AppearanceSender {
         switch (creature) {
             case Player player -> sendAppearance(player);
             case Door door -> door.showToViewers();
-            case Decoy decoy -> new CharInfo(decoy, false).sendToPorts(decoy::forEachViewerPort);
+            case Decoy decoy -> Audience.emit(PlayerShown.of(decoy), decoy::forEachViewerPort);
             case Summon summon -> summon.broadcastNpcInfo(Summon.UPDATED);
             case Npc npc -> npc.broadcastInfo();
             default -> {}
@@ -92,9 +91,8 @@ public final class P267StatePackets implements StateSender, AppearanceSender {
         final Crowd crowd = player.crowd();
         final boolean newShape = crowd != null && crowd.changeShape(player);
         final CrowdEvent.Kind kind = newShape ? CrowdEvent.Kind.SHAPE : CrowdEvent.Kind.APPEARANCE;
-        new CharInfo(player, player.isInvisible()).sendToPorts(send -> Replication.toViewers(player, kind, send));
-        new ExBrExtraUserInfo(player).sendToPorts(send -> Replication.toViewers(player, kind, send));
-        player.forEachViewer(player::sendRelationIfChanged);
+        Audience.emit(PlayerShown.of(player), send -> Replication.toViewers(player, kind, send));
+        player.forEachViewer(viewer -> RelationUpdates.tellIfChanged(player, viewer));
     }
 
     private static void sendSpeed(Creature creature) {

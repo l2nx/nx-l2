@@ -33,11 +33,11 @@ import app.l2nx.highfive.entity.item.Weapon;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.CharInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.replication.StateChange;
+import app.l2nx.highfive.replication.view.PlayerShown;
 import app.l2nx.highfive.taskmanagers.DecayTaskManager;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
@@ -141,7 +141,7 @@ public class Decoy extends Creature {
     public void onSpawn() {
         WorldPartition.assertOwner();
         super.onSpawn();
-        sendPacket(new CharInfo(this, false));
+        owner.tell(PlayerShown.of(this));
     }
 
     @Override
@@ -218,7 +218,7 @@ public class Decoy extends Creature {
     @Override
     public void sendInfo(Player player) {
         WorldPartition.assertOwner();
-        player.sendPacket(new CharInfo(this, false));
+        player.tell(PlayerShown.of(this));
     }
 
     @Override

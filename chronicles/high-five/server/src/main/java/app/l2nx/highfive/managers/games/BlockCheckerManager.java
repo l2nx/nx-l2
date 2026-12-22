@@ -48,9 +48,8 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ExCubeGameChangePoi
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExCubeGameCloseUI;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExCubeGameEnd;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExCubeGameExtendedChangePoints;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.RelationChanged;
 import app.l2nx.highfive.partition.WorldPartition;
-import app.l2nx.highfive.world.combat.Hostility;
+import app.l2nx.highfive.replication.RelationUpdates;
 import it.unimi.dsi.fastutil.objects.Object2IntLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import it.unimi.dsi.fastutil.objects.ObjectLinkedOpenHashSet;
@@ -189,7 +188,7 @@ public class BlockCheckerManager {
 
     protected void broadcastRelationChanged(Player plr) {
         for (Player p : holder.getAllPlayers()) {
-            p.sendPacket(new RelationChanged(plr, plr.getRelation(p), Hostility.attacksOnClick(p, plr)));
+            RelationUpdates.tell(plr, p);
         }
     }
 

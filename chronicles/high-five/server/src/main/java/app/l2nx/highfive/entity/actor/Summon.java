@@ -79,7 +79,6 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.PetDelete;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PetInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PetItemList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PetStatusUpdate;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.RelationChanged;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.party.PartyWindows;
@@ -87,6 +86,7 @@ import app.l2nx.highfive.party.view.PartySummonChanged;
 import app.l2nx.highfive.party.view.PartySummonLeft;
 import app.l2nx.highfive.party.view.PartySummonShown;
 import app.l2nx.highfive.replication.CrowdEvent;
+import app.l2nx.highfive.replication.RelationUpdates;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.replication.StateChange;
 import app.l2nx.highfive.taskmanagers.DecayTaskManager;
@@ -167,11 +167,10 @@ public abstract class Summon extends Playable {
 
         setFollowStatus(true);
         showSummoned();
-        sendPacket(new RelationChanged(this, owner.getRelation(owner), false));
+        RelationUpdates.tell(this, owner);
         forEachViewer(player -> {
             if (player != owner) {
-                player.sendPacket(
-                        new RelationChanged(this, owner.getRelation(player), Hostility.attacksOnClick(player, this)));
+                RelationUpdates.tell(this, player);
             }
         });
         PartyWindows.tellOthersOfASummon(this, PartySummonShown::new);
