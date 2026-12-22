@@ -47,6 +47,12 @@ public class RequestSurrenderPledgeWar extends ClientPacket {
             return;
         }
 
+        // The end and the start of a war resend the member list to both clans.
+        if (!getClient().getFloodProtectors().canPerformTransaction()) {
+            player.sendMessage("You are doing that too fast.");
+            return;
+        }
+
         final Clan playerClan = player.getClan();
         if (playerClan == null) {
             return;

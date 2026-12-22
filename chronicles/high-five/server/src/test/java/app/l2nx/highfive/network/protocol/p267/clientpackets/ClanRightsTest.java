@@ -29,10 +29,12 @@ import app.l2nx.highfive.entity.groups.PartyDistributionType;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.holders.RequestPartner;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.util.FloodProtectors;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -69,12 +71,14 @@ class ClanRightsTest {
     private final Party party = mock(Party.class);
     private final Party targetParty = mock(Party.class);
     private final CommandChannel channel = mock(CommandChannel.class);
+    private final FloodProtectors floodProtectors = mock(FloodProtectors.class);
     private final int maxClansInAlly = PlayerConfig.ALT_MAX_NUM_OF_CLANS_IN_ALLY;
 
     /** Everything but the right is there. */
     @BeforeEach
     void memberOfAGrownClan() {
         PlayerConfig.ALT_MAX_NUM_OF_CLANS_IN_ALLY = 3;
+        when(floodProtectors.canPerformTransaction()).thenReturn(true);
         when(member.getClan()).thenReturn(clan);
         when(member.getClanId()).thenReturn(CLAN);
         when(member.getAllyId()).thenReturn(CLAN);
@@ -153,6 +157,24 @@ class ClanRightsTest {
         runWithoutAndWith(() -> when(member.hasAccess(right)).thenReturn(true), packet, fields);
     }
 
+    static Stream<Arguments> packetsThatResendTheMemberList() {
+        return packetsOfARight()
+                .filter(row -> Set.of(ClanAccess.MODIFY_RANKS, ClanAccess.WAR_DECLARATION)
+                        .contains((ClanAccess) row.get()[0]));
+    }
+
+    @ParameterizedTest(name = "{0}: {1}")
+    @MethodSource("packetsThatResendTheMemberList")
+    void run_shouldChangeNothing_whenSentTooFast(ClanAccess right, ClientPacket packet, List<Object> fields) {
+        when(floodProtectors.canPerformTransaction()).thenReturn(false);
+        when(clan.isAtWarWith(ENEMY)).thenReturn(!(packet instanceof RequestStartPledgeWar));
+        when(member.hasAccess(right)).thenReturn(true);
+
+        run(packet, fields);
+
+        assertThat(changes()).isEmpty();
+    }
+
     static Stream<Arguments> packetsOfTheClanLeader() {
         return Stream.of(
                 Arguments.of(named(new AllyDismiss()), List.of("Wolves")),
@@ -227,6 +249,7 @@ class ClanRightsTest {
     private void run(ClientPacket packet, List<Object> fields) {
         final GameClient client = mock(GameClient.class);
         when(client.getPlayer()).thenReturn(member);
+        when(client.getFloodProtectors()).thenReturn(floodProtectors);
         final ByteBuf frame = Unpooled.buffer();
         for (Object field : fields) {
             if (field instanceof Integer number) {

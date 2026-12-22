@@ -18,6 +18,7 @@ import app.l2nx.highfive.entity.clan.ClanMember;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
+import app.l2nx.highfive.util.FloodProtectors;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import java.nio.charset.StandardCharsets;
@@ -72,6 +73,9 @@ class ClanWarEndTest {
         when(stances.hasAttackStanceTask(fighter)).thenReturn(inCombat);
         final GameClient client = mock(GameClient.class);
         when(client.getPlayer()).thenReturn(leader);
+        final FloodProtectors floodProtectors = mock(FloodProtectors.class);
+        when(floodProtectors.canPerformTransaction()).thenReturn(true);
+        when(client.getFloodProtectors()).thenReturn(floodProtectors);
         final ByteBuf frame = Unpooled.buffer();
         frame.writeCharSequence("Wolves", StandardCharsets.UTF_16LE);
         frame.writeShortLE(0);
