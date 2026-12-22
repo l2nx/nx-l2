@@ -80,9 +80,9 @@ final class CrashBot extends StoreClient {
     private static final int MAX_PAUSE_MS = 300;
     private static final int MAX_PET_ITEMS = 10;
     /** The bot does nothing until its deposit or mail is answered: an item that leaves the bag meanwhile went there. */
-    private static final int ANSWER_TURNS = 50;
+    private static final long ANSWER_NANOS = TimeUnit.SECONDS.toNanos(10);
     /** Longer than a mail whose answer was lost takes to be looked up. */
-    private static final int LATE_ANSWER_TURNS = 200;
+    private static final long LATE_ANSWER_NANOS = TimeUnit.SECONDS.toNanos(40);
 
     /** Until what a bot asked out of a mail has come, a lost answer included; nobody would see it come afterwards. */
     private static final long LETTER_NANOS = TimeUnit.SECONDS.toNanos(15);
@@ -186,7 +186,9 @@ final class CrashBot extends StoreClient {
 
     private long letterAskedAt = System.nanoTime() - LETTER_NANOS;
 
-    private int unansweredTurns;
+    /** When it asked for the deposit or the mail that is not answered yet. */
+    private long askedAt;
+
     private int mailsWithoutAnswer;
     private int freightReceiver;
     private long freightAsked;
@@ -228,13 +230,16 @@ final class CrashBot extends StoreClient {
     }
 
     /**
-     * Called on the event loop. It drops what it was about to do and is gone with its next turn: until then its client sees
-     * what the server did last, and the save of it is still to come.
+     * Called on the event loop. It drops what it was about to do and is gone at once, for the server saves a deal in the
+     * moment it is made; only what it asked for and has not got yet it waits for.
      */
     void leaveNow() {
         leavesNow = true;
         errand.clear();
         storeTurns = Math.min(storeTurns, 1);
+        if (isFree()) {
+            goOut();
+        }
     }
 
     private void goOut() {
@@ -432,8 +437,9 @@ final class CrashBot extends StoreClient {
     }
 
     private void turnLater() {
-        final int pause =
-                resting ? random.nextInt(MIN_REST_PAUSE_MS, MIN_PAUSE_MS) : random.nextInt(MIN_PAUSE_MS, MAX_PAUSE_MS);
+        final int pause = resting && storeTurns == 0
+                ? random.nextInt(MIN_REST_PAUSE_MS, MIN_PAUSE_MS)
+                : random.nextInt(MIN_PAUSE_MS, MAX_PAUSE_MS);
         loop.schedule(this::turn, pause, TimeUnit.MILLISECONDS);
     }
 
@@ -442,8 +448,7 @@ final class CrashBot extends StoreClient {
             return;
         }
         if (deposit != null || mailUnanswered) {
-            unansweredTurns++;
-            if (unansweredTurns > (takesBack ? LATE_ANSWER_TURNS : ANSWER_TURNS)) {
+            if (System.nanoTime() - askedAt > (takesBack ? LATE_ANSWER_NANOS : ANSWER_NANOS)) {
                 mailsWithoutAnswer += mailUnanswered ? 1 : 0;
                 deposit = null;
                 mailUnanswered = false;
@@ -744,7 +749,7 @@ final class CrashBot extends StoreClient {
         final HeldItem stack = random.nextBoolean() ? stack(bag()) : null;
         requested(item.templateId(), to);
         deposit = new Deposit(item.templateId(), to);
-        unansweredTurns = 0;
+        askedAt = System.nanoTime();
         write(out -> {
             out.writeByte(DEPOSIT).writeIntLE(stack == null ? 1 : 2);
             out.writeIntLE(item.objectId()).writeLongLE(1);
@@ -967,7 +972,7 @@ final class CrashBot extends StoreClient {
         mailed = item.templateId();
         mailUnanswered = true;
         mailAnswer = 0;
-        unansweredTurns = 0;
+        askedAt = System.nanoTime();
         sendMail(CExSendPost.builder()
                 .receiverName(receiver.account())
                 .cashOnDelivery(paid)

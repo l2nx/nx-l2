@@ -674,6 +674,7 @@ class CrashRunTest {
         requestTrade(loop, leaving, partner, ownItems);
         final long notYetLate =
                 awaitLate("a late exchange of " + leaving.account(), () -> LateCommits.isExchangeLate(connection));
+        awaitExchange(loop, leaving, partner);
         loop.submit(leaving::leaveNow).sync();
         exchange(loop, partner, firstMember, ownItems);
         exchange(loop, firstMember, secondMember, ownItems);

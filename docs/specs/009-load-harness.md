@@ -494,8 +494,8 @@ and checks that no crash loses or doubles one ([spec 003, persistence §4.3](003
 - **Where it runs:** the job `crash` (about 9 minutes) on `main`, `gate/train*` and by hand. `check` leaves it out.
 - **The packets of the bots are numbers in the test,** an exception from §1: the wire library has no records for items, trade and pets of
   High Five, and the protocol is not developed further.
-- **A green run says nothing about a way no bot takes.** Not covered: workshops, logout after a move, a mail to somebody just coming in or leaving; items with
-  an augmentation, pets with saved effects; whatever uses up, creates or changes an item (shops, crafting, enchanting, fees, quests, drops of
+- **A green run says nothing about a way no bot takes.** Not covered: items with
+  an augmentation, pets with saved effects; whatever uses up, creates or changes an item (shops, crafting other than in a workshop, enchanting, fees, quests, drops of
   monsters, manor, bids), loss on death, GM commands, purges and the deletion of a character; a crash of PostgreSQL.
   Open steps: [#335](https://github.com/l2nx/nx-l2/issues/335), then [#416](https://github.com/l2nx/nx-l2/issues/416).
 
