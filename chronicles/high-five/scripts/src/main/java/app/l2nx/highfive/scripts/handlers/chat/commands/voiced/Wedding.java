@@ -25,6 +25,7 @@ package app.l2nx.highfive.scripts.handlers.chat.commands.voiced;
 
 import app.l2nx.highfive.clock.GameTime;
 import app.l2nx.highfive.config.custom.WeddingConfig;
+import app.l2nx.highfive.couple.CoupleManager;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.World;
@@ -33,7 +34,6 @@ import app.l2nx.highfive.entity.actor.enums.player.PlayerAction;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.handler.IVoicedCommandHandler;
-import app.l2nx.highfive.managers.CoupleManager;
 import app.l2nx.highfive.managers.GrandBossManager;
 import app.l2nx.highfive.managers.SiegeManager;
 import app.l2nx.highfive.mechanics.sevensigns.SevenSigns;
