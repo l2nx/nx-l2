@@ -5,23 +5,20 @@
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyLong;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Merchant;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
-import app.l2nx.highfive.entity.item.ItemTemplate;
-import app.l2nx.highfive.entity.item.enums.ItemProcessType;
+import app.l2nx.highfive.entity.item.EtcItem;
+import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
 import app.l2nx.highfive.html.Talks;
+import app.l2nx.highfive.item.HeldItems;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.managers.CastleManorManager;
 import app.l2nx.highfive.mechanics.siege.Castle;
@@ -54,10 +51,14 @@ class RequestBuySeedTest {
     private static final int MANOR_ID = 3;
     private static final int SEED_ID = 5016;
 
-    private final Player player = mock(Player.class);
+    private HeldItems items;
+    private Player player;
+    private PlayerInventory inventory;
+    private EtcItem adena;
     private final GameClient client = mock(GameClient.class);
     private final Castle castle = mock(Castle.class);
     private final CastleManorManager manor = mock(CastleManorManager.class);
+    private final SeedProduction stock = new SeedProduction(SEED_ID, 10, 50, 10);
     private final List<String> actual = new ArrayList<>();
     private final List<MockedStatic<?>> bridges = new ArrayList<>();
     private long maxAdena;
@@ -65,6 +66,11 @@ class RequestBuySeedTest {
 
     @BeforeEach
     void playerFacesTheManorManager() {
+        items = new HeldItems();
+        player = items.player(80, 80, 1000);
+        inventory = player.getInventory();
+        adena = items.template(Inventory.ADENA_ID, "is_stackable", true);
+        items.template(SEED_ID, "is_stackable", true, "weight", 1);
         final FloodProtectors floodProtectors = mock(FloodProtectors.class);
         when(floodProtectors.canPerformTransaction()).thenReturn(true);
         when(client.getFloodProtectors()).thenReturn(floodProtectors);
@@ -78,20 +84,11 @@ class RequestBuySeedTest {
         final MockedStatic<Talks> talks = mockStatic(Talks.class);
         talks.when(() -> Talks.npcOf(player)).thenReturn(manager);
         bridges.add(talks);
-        final PlayerInventory inventory = mock(PlayerInventory.class);
-        when(inventory.validateWeight(anyLong())).thenReturn(true);
-        when(inventory.validateCapacity(anyLong())).thenReturn(true);
-        when(player.getInventory()).thenReturn(inventory);
-        when(player.getAdena()).thenReturn(1_000L);
-
-        when(manor.getSeedProduct(MANOR_ID, SEED_ID, false)).thenReturn(new SeedProduction(SEED_ID, 10, 50, 10));
+        when(manor.getSeedProduct(MANOR_ID, SEED_ID, false)).thenReturn(stock);
         bind(CastleManorManager.class, CastleManorManager::getInstance, manor);
         final CastleManager castles = mock(CastleManager.class);
         when(castles.getCastleById(MANOR_ID)).thenReturn(castle);
         bind(CastleManager.class, CastleManager::getInstance, castles);
-        final ItemData items = mock(ItemData.class);
-        when(items.getTemplate(SEED_ID)).thenReturn(mock(ItemTemplate.class));
-        bind(ItemData.class, ItemData::getInstance, items);
 
         maxAdena = PlayerConfig.MAX_ADENA;
         maxItemsInPacket = PlayerConfig.MAX_ITEM_IN_PACKET;
@@ -102,6 +99,7 @@ class RequestBuySeedTest {
     @AfterEach
     void tearDown() {
         bridges.forEach(MockedStatic::close);
+        items.close();
         PlayerConfig.MAX_ADENA = maxAdena;
         PlayerConfig.MAX_ITEM_IN_PACKET = maxItemsInPacket;
     }
@@ -109,40 +107,48 @@ class RequestBuySeedTest {
     @Nested
     class Buy {
         @Test
-        void run_shouldChargeThePriceAndFillTheTreasury_inOneMove() {
-            when(player.reduceAdena(eq(ItemProcessType.BUY), eq(200L), any(), eq(false)))
-                    .thenAnswer(_ -> {
-                        actual.add("price taken, moving "
-                                + WorldPartition.writeBehind().isMoving());
-                        return true;
-                    });
+        void run_shouldChargeThePriceFillTheTreasuryAndSaveTheStock_inOneMove() {
             doAnswer(_ -> actual.add("treasury filled, moving "
                             + WorldPartition.writeBehind().isMoving()))
                     .when(castle)
                     .deposit(200L);
-
-            WorldLoopExtension.runInPass(() -> buy(4));
-
-            assertThat(actual).containsExactly("price taken, moving true", "treasury filled, moving true");
-        }
-
-        @Test
-        void run_shouldSaveTheSeedStockWithThePrice_inOneMove() {
-            when(player.reduceAdena(eq(ItemProcessType.BUY), eq(200L), any(), eq(false)))
-                    .thenAnswer(_ -> {
-                        actual.add("price taken, moving "
-                                + WorldPartition.writeBehind().isMoving());
-                        return true;
-                    });
             doAnswer(_ -> actual.add("stock joined, moving "
                             + WorldPartition.writeBehind().isMoving()))
                     .when(manor)
                     .joinMove(MANOR_ID);
 
-            WorldLoopExtension.runInPass(() -> buy(4));
+            WorldLoopExtension.runInPass(() -> {
+                items.hold(inventory, adena, 1000);
+                buy(4);
+                assertHeld(800, 4, 6);
+            });
 
-            assertThat(actual).containsExactly("price taken, moving true", "stock joined, moving true");
+            assertThat(actual).containsExactly("treasury filled, moving true", "stock joined, moving true");
         }
+
+        @Test
+        void run_shouldChangeNothing_whenThePlayerIsTooPoor() {
+            WorldLoopExtension.runInPass(() -> {
+                items.hold(inventory, adena, 199);
+                buy(4);
+                assertHeld(199, 0, 10);
+            });
+        }
+
+        @Test
+        void run_shouldChangeNothing_whenTheLinesTogetherExceedTheStock() {
+            WorldLoopExtension.runInPass(() -> {
+                items.hold(inventory, adena, 1000);
+                buy(6, 6);
+                assertHeld(1000, 0, 10);
+            });
+        }
+    }
+
+    private void assertHeld(long money, long seeds, long left) {
+        assertThat(inventory.getAdena()).isEqualTo(money);
+        assertThat(inventory.getInventoryItemCount(SEED_ID, -1)).isEqualTo(seeds);
+        assertThat(stock.getAmount()).isEqualTo(left);
     }
 
     private <T> void bind(Class<T> type, MockedStatic.Verification getInstance, T instance) {
@@ -151,12 +157,11 @@ class RequestBuySeedTest {
         bridges.add(bridge);
     }
 
-    private void buy(long count) {
-        final ByteBuf frame = Unpooled.buffer()
-                .writeIntLE(MANOR_ID)
-                .writeIntLE(1)
-                .writeIntLE(SEED_ID)
-                .writeLongLE(count);
+    private void buy(long... lines) {
+        final ByteBuf frame = Unpooled.buffer().writeIntLE(MANOR_ID).writeIntLE(lines.length);
+        for (long count : lines) {
+            frame.writeIntLE(SEED_ID).writeLongLE(count);
+        }
         final RequestBuySeed packet = new RequestBuySeed();
         try {
             packet.decode(client, frame);

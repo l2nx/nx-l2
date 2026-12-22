@@ -24,19 +24,24 @@ package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.type.CrystalType;
 import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
+import app.l2nx.highfive.item.ItemTransfers;
+import app.l2nx.highfive.item.ItemTransfers.Refusal;
+import app.l2nx.highfive.item.ItemTransfers.Transfer;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.mechanics.skill.CommonSkill;
+import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.trade.PrivateStores;
+import java.util.List;
 
 /**
  * @version $Revision: 1.2.2.3.2.5 $ $Date: 2005/03/27 15:29:30 $
@@ -168,14 +173,28 @@ public class RequestCrystallizeItem extends ClientPacket {
             return;
         }
 
-        // unequip if needed
-        SystemMessage sm;
-        if (itemToRemove.isEquipped()) {
-            player.getInventory().unEquipItemInSlotAndRecord(itemToRemove.getLocationSlot());
+        final boolean worn = itemToRemove.isEquipped();
+        final int enchantLevel = itemToRemove.getEnchantLevel();
+        final int crystalId = itemToRemove.getTemplate().getCrystalItemId();
+        final int crystalAmount = itemToRemove.getCrystalCount();
+        final Refusal refusal = ItemTransfers.transfer(
+                ItemProcessType.COMPENSATE,
+                List.of(
+                        Transfer.of(itemToRemove, count, player.getInventory(), null),
+                        Transfer.give(crystalId, crystalAmount, player.getInventory())),
+                player,
+                null);
+        if (refusal != null) {
+            player.getPort().emit(MessageShown.of(refusal.message()));
+            player.sendPacket(ActionFailed.STATIC_PACKET);
+            return;
+        }
 
-            if (itemToRemove.isEnchanted()) {
+        SystemMessage sm;
+        if (worn) {
+            if (enchantLevel > 0) {
                 sm = new SystemMessage(SystemMessageId.THE_EQUIPMENT_S1_S2_HAS_BEEN_REMOVED);
-                sm.addInt(itemToRemove.getEnchantLevel());
+                sm.addInt(enchantLevel);
                 sm.addItemName(itemToRemove);
             } else {
                 sm = new SystemMessage(SystemMessageId.S1_HAS_BEEN_DISARMED);
@@ -185,29 +204,10 @@ public class RequestCrystallizeItem extends ClientPacket {
             player.sendPacket(sm);
         }
 
-        // remove from inventory
-        final Item removedItem =
-                player.getInventory().destroyItem(ItemProcessType.DESTROY, objectId, count, player, null);
-        if (removedItem == null) {
-            return;
-        }
-
-        // add crystals
-        final int crystalId = itemToRemove.getTemplate().getCrystalItemId();
-        final int crystalAmount = itemToRemove.getCrystalCount();
-        final Item createditem =
-                player.getInventory().addItem(ItemProcessType.COMPENSATE, crystalId, crystalAmount, player, player);
         sm = new SystemMessage(SystemMessageId.S1_HAS_BEEN_CRYSTALLIZED);
-        sm.addItemName(removedItem);
+        sm.addItemName(itemToRemove);
         player.sendPacket(sm);
-
-        sm = new SystemMessage(SystemMessageId.YOU_HAVE_EARNED_S2_S1_S);
-        sm.addItemName(createditem);
-        sm.addLong(crystalAmount);
-        player.sendPacket(sm);
-
+        player.getPort().emit(Items.earned(crystalId, crystalAmount));
         player.broadcastUserInfo();
-
-        World.removeObject(removedItem);
     }
 }

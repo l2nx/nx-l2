@@ -28,20 +28,29 @@ import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Merchant;
-import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.holders.UniqueItemHolder;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.entity.itemcontainer.Inventory;
+import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
 import app.l2nx.highfive.html.Talks;
+import app.l2nx.highfive.item.ItemTransfers;
+import app.l2nx.highfive.item.ItemTransfers.Refusal;
+import app.l2nx.highfive.item.ItemTransfers.Transfer;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.CastleManorManager;
 import app.l2nx.highfive.mechanics.siege.manor.CropProcure;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import lombok.Getter;
 
@@ -110,66 +119,53 @@ public class RequestProcureCropList extends ClientPacket {
             return;
         }
 
-        long slots = 0;
-        long weight = 0;
-        for (CropHolder i : items) {
-            if (!isSellable(player, i)) {
+        final PlayerInventory inventory = player.getInventory();
+        final List<Transfer> deal = new ArrayList<>(items.size() * 3);
+        final Map<CropProcure, Long> bought = new LinkedHashMap<>();
+        final Set<Integer> buyingManors = new HashSet<>();
+        long fees = 0;
+        for (CropHolder crop : items) {
+            if (!isSellable(player, crop)
+                    || (bought.merge(crop.getCropProcure(), crop.getCount(), Long::sum)
+                            > crop.getCropProcure().getAmount())) {
                 player.sendPacket(ActionFailed.STATIC_PACKET);
                 return;
             }
 
-            final ItemTemplate template = ItemData.getInstance().getTemplate(i.getRewardId());
-            weight += (i.getCount() * template.getWeight());
-            if (!template.isStackable()) {
-                slots += i.getCount();
-            } else if (player.getInventory().getItemByItemId(i.getRewardId()) == null) {
-                slots++;
-            }
-        }
-
-        if (!player.getInventory().validateWeight(weight)) {
-            player.sendPacket(SystemMessageId.YOU_HAVE_EXCEEDED_THE_WEIGHT_LIMIT);
-            return;
-        } else if (!player.getInventory().validateCapacity(slots)) {
-            player.sendPacket(SystemMessageId.YOUR_INVENTORY_IS_FULL);
-            return;
-        }
-
-        final Set<Integer> buyingManors = new HashSet<>();
-        for (CropHolder i : items) {
-            final long rewardPrice =
-                    ItemData.getInstance().getTemplate(i.getRewardId()).getReferencePrice();
-            if (rewardPrice == 0) {
-                continue;
-            }
-
-            final long rewardItemCount = i.getPrice() / rewardPrice;
-            // Again: the lines before may have sold this item or used the stock up.
-            if ((rewardItemCount < 1) || !isSellable(player, i)) {
-                tellFailed(player, i);
-                continue;
+            if (crop.getRewardCount() < 1) {
+                tellFailed(player, crop);
+                return;
             }
 
             // Fee for selling to other manors.
-            final long fee = (castleId == i.getManorId()) ? 0 : ((long) (i.getPrice() * 0.05));
-            if ((fee != 0) && (player.getAdena() < fee)) {
-                tellFailed(player, i);
-                player.sendPacket(SystemMessageId.YOU_DO_NOT_HAVE_ENOUGH_ADENA);
-                continue;
-            }
-
-            if (((fee > 0) && !player.reduceAdena(ItemProcessType.FEE, fee, manager, true))
-                    || !player.destroyItem(ItemProcessType.FEE, i.getObjectId(), i.getCount(), manager, true)) {
-                continue;
-            }
-
-            i.getCropProcure().decreaseAmount(i.getCount());
-            player.addItem(ItemProcessType.REWARD, i.getRewardId(), rewardItemCount, manager, true);
-            buyingManors.add(i.getManorId());
+            fees += (castleId == crop.getManorId()) ? 0 : (long) (crop.getPrice() * 0.05);
+            deal.add(Transfer.of(inventory.getItemByObjectId(crop.getObjectId()), crop.getCount(), inventory, null));
+            deal.add(Transfer.give(crop.getRewardId(), crop.getRewardCount(), inventory));
+            buyingManors.add(crop.getManorId());
         }
 
+        if (fees > 0) {
+            deal.add(Transfer.take(Inventory.ADENA_ID, fees, inventory));
+        }
+
+        final Refusal refusal = ItemTransfers.transfer(ItemProcessType.SELL, deal, player, manager);
+        if (refusal != null) {
+            player.getPort().emit(MessageShown.of(refusal.message(MessageKey.YOU_DO_NOT_HAVE_ENOUGH_ADENA)));
+            return;
+        }
+
+        bought.forEach(CropProcure::decreaseAmount);
         for (int manorId : buyingManors) {
             manor.joinMove(manorId);
+        }
+        if (fees > 0) {
+            final SystemMessage sm = new SystemMessage(SystemMessageId.S1_ADENA_DISAPPEARED);
+            sm.addLong(fees);
+            player.sendPacket(sm);
+        }
+        for (CropHolder crop : items) {
+            player.getPort().emit(Items.lost(crop.getId(), crop.getCount()));
+            player.getPort().emit(Items.earned(crop.getRewardId(), crop.getRewardCount()));
         }
     }
 
@@ -204,6 +200,12 @@ public class RequestProcureCropList extends ClientPacket {
 
         public long getPrice() {
             return getCount() * cp.getPrice();
+        }
+
+        /** 0 when the price does not pay a single one. */
+        public long getRewardCount() {
+            final long price = ItemData.getInstance().getTemplate(getRewardId()).getReferencePrice();
+            return price == 0 ? 0 : getPrice() / price;
         }
 
         public CropProcure getCropProcure() {

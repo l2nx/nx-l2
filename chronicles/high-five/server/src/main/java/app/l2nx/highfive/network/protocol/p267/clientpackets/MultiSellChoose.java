@@ -115,10 +115,10 @@ public class MultiSellChoose extends ClientPacket {
 
     @Override
     protected void runImpl() {
-        WorldPartition.writeBehind().move(this::exchange);
+        WorldPartition.writeBehind().move(this::choose);
     }
 
-    private void exchange() {
+    private void choose() {
         final Player player = getPlayer();
         if (player == null) {
             return;

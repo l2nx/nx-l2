@@ -21,25 +21,31 @@ package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Merchant;
-import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.holders.ItemHolder;
+import app.l2nx.highfive.entity.itemcontainer.Inventory;
+import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
 import app.l2nx.highfive.html.Talks;
+import app.l2nx.highfive.item.ItemTransfers;
+import app.l2nx.highfive.item.ItemTransfers.Refusal;
+import app.l2nx.highfive.item.ItemTransfers.Transfer;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.managers.CastleManorManager;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.manor.SeedProduction;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.ArrayList;
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -114,16 +120,16 @@ public class RequestBuySeed extends ClientPacket {
             return;
         }
 
+        final PlayerInventory inventory = player.getInventory();
+        final List<Transfer> deal = new ArrayList<>(items.size() + 1);
+        final Map<SeedProduction, Long> sown = new LinkedHashMap<>();
         long totalPrice = 0;
-        long slots = 0;
-        long totalWeight = 0;
-
-        final Map<Integer, SeedProduction> productInfo = new HashMap<>();
         for (ItemHolder ih : items) {
             final SeedProduction sp = manor.getSeedProduct(manorId, ih.getId(), false);
             if ((sp == null)
                     || (sp.getPrice() <= 0)
                     || (sp.getAmount() < ih.getCount())
+                    || (sown.merge(sp, ih.getCount(), Long::sum) > sp.getAmount())
                     || ((PlayerConfig.MAX_ADENA / ih.getCount()) < sp.getPrice())) {
                 player.sendPacket(ActionFailed.STATIC_PACKET);
                 return;
@@ -140,48 +146,24 @@ public class RequestBuySeed extends ClientPacket {
                 return;
             }
 
-            final ItemTemplate template = ItemData.getInstance().getTemplate(ih.getId());
-            totalWeight += ih.getCount() * template.getWeight();
-
-            if (!template.isStackable()) {
-                slots += ih.getCount();
-            } else if (player.getInventory().getItemByItemId(ih.getId()) == null) {
-                slots++;
-            }
-
-            productInfo.put(ih.getId(), sp);
+            deal.add(Transfer.give(ih.getId(), ih.getCount(), inventory));
         }
 
-        if (!player.getInventory().validateWeight(totalWeight)) {
-            player.sendPacket(SystemMessageId.YOU_HAVE_EXCEEDED_THE_WEIGHT_LIMIT);
-            return;
-        } else if (!player.getInventory().validateCapacity(slots)) {
-            player.sendPacket(SystemMessageId.YOUR_INVENTORY_IS_FULL);
-            return;
-        } else if ((totalPrice < 0) || (player.getAdena() < totalPrice)) {
-            player.sendPacket(SystemMessageId.YOU_DO_NOT_HAVE_ENOUGH_ADENA);
+        deal.add(Transfer.take(Inventory.ADENA_ID, totalPrice, inventory));
+        final Refusal refusal = ItemTransfers.transfer(ItemProcessType.BUY, deal, player, manager);
+        if (refusal != null) {
+            player.getPort().emit(MessageShown.of(refusal.message(MessageKey.YOU_DO_NOT_HAVE_ENOUGH_ADENA)));
             return;
         }
 
-        for (ItemHolder i : items) {
-            final SeedProduction sp = productInfo.get(i.getId());
-            final long price = sp.getPrice() * i.getCount();
-
-            if (!sp.decreaseAmount(i.getCount()) || !player.reduceAdena(ItemProcessType.BUY, price, player, false)) {
-                totalPrice -= price;
-                continue;
-            }
-
-            player.addItem(ItemProcessType.BUY, i.getId(), i.getCount(), manager, true);
+        sown.forEach(SeedProduction::decreaseAmount);
+        castle.deposit(totalPrice);
+        manor.joinMove(manorId);
+        for (ItemHolder seed : items) {
+            player.getPort().emit(Items.earned(seed.getId(), seed.getCount()));
         }
-
-        if (totalPrice > 0) {
-            castle.deposit(totalPrice);
-
-            final SystemMessage sm = new SystemMessage(SystemMessageId.S1_ADENA_DISAPPEARED);
-            sm.addLong(totalPrice);
-            player.sendPacket(sm);
-            manor.joinMove(manorId);
-        }
+        final SystemMessage sm = new SystemMessage(SystemMessageId.S1_ADENA_DISAPPEARED);
+        sm.addLong(totalPrice);
+        player.sendPacket(sm);
     }
 }

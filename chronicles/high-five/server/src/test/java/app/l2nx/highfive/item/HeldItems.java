@@ -61,6 +61,10 @@ public final class HeldItems implements AutoCloseable {
         itemData.when(ItemData::getInstance).thenReturn(data);
     }
 
+    public IdentityRegistry registry() {
+        return registry;
+    }
+
     public EtcItem template(int id, Object... stats) {
         final Map<String, Object> values = new HashMap<>(Map.of("item_id", id, "name", "Item " + id));
         for (int i = 0; i < stats.length; i += 2) {

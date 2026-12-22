@@ -33,10 +33,17 @@ import app.l2nx.highfive.data.xml.PrimeShopData;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
+import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
+import app.l2nx.highfive.item.ItemTransfers;
+import app.l2nx.highfive.item.ItemTransfers.Refusal;
+import app.l2nx.highfive.item.ItemTransfers.Transfer;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.PrimeShopManager;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExBrBuyProduct;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExBrGamePoint;
 import app.l2nx.highfive.partition.WorldPartition;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * @author Mobius
@@ -83,40 +90,34 @@ public class RequestBrBuyProduct extends ClientPacket {
             return;
         }
 
-        final long totalCount = (long) product.getItemCount() * count;
-        if (!player.getInventory().validateCapacity(item.isStackable() ? 1 : totalCount)
-                || !player.getInventory().validateWeight(product.getItemWeight() * totalCount)) {
-            player.sendPacket(new ExBrBuyProduct(ExBrBuyProduct.RESULT_INVENTORY_FULL));
-            return;
+        final PlayerInventory inventory = player.getInventory();
+        final List<Transfer> deal = new ArrayList<>(2);
+        deal.add(Transfer.give(product.getItemId(), (long) product.getItemCount() * count, inventory));
+        if ((GeneralConfig.PRIME_SHOP_ITEM_ID != -1) && (totalPoints > 0)) {
+            deal.add(Transfer.take(GeneralConfig.PRIME_SHOP_ITEM_ID, totalPoints, inventory));
         }
 
-        final boolean bought = WorldPartition.writeBehind().move(() -> {
-            if (!pay(player, totalPoints)) {
-                return false;
+        final Refusal refusal = WorldPartition.writeBehind().move(() -> {
+            final Refusal refused = ItemTransfers.transfer(ItemProcessType.BUY, deal, player, null);
+            if (refused == null) {
+                if (GeneralConfig.PRIME_SHOP_ITEM_ID == -1) {
+                    player.setGamePoints(player.getGamePoints() - totalPoints);
+                }
+                PrimeShopManager.getInstance().recordPurchase(player.getObjectId(), product.getProductId(), count);
             }
-            player.addItem(ItemProcessType.BUY, product.getItemId(), totalCount, player, true);
-            PrimeShopManager.getInstance().recordPurchase(player.getObjectId(), product.getProductId(), count);
-            return true;
+            return refused;
         });
-        if (!bought) {
-            player.sendPacket(new ExBrBuyProduct(ExBrBuyProduct.RESULT_NOT_ENOUGH_POINTS));
+        if (refusal != null) {
+            player.sendPacket(new ExBrBuyProduct(
+                    refusal == Refusal.NOT_HELD
+                            ? ExBrBuyProduct.RESULT_NOT_ENOUGH_POINTS
+                            : ExBrBuyProduct.RESULT_INVENTORY_FULL));
             return;
         }
 
+        player.getPort().emit(Items.earned(product.getItemId(), (long) product.getItemCount() * count));
         player.sendPacket(new ExBrGamePoint(player));
         player.sendPacket(new ExBrBuyProduct(ExBrBuyProduct.RESULT_OK));
         player.broadcastUserInfo();
-    }
-
-    private static boolean pay(Player player, long totalPoints) {
-        if (GeneralConfig.PRIME_SHOP_ITEM_ID == -1) {
-            player.setGamePoints(player.getGamePoints() - totalPoints);
-            return true;
-        }
-
-        return player.getInventory()
-                        .destroyItemByItemId(
-                                ItemProcessType.FEE, GeneralConfig.PRIME_SHOP_ITEM_ID, totalPoints, player, null)
-                != null;
     }
 }

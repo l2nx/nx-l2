@@ -6,32 +6,25 @@ package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyBoolean;
-import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.identity.EntityIds;
-import app.l2nx.engine.core.identity.IdentityRegistry;
-import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.data.holders.PrimeShopProductHolder;
-import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.data.xml.PrimeShopData;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.item.ItemTemplate;
-import app.l2nx.highfive.entity.item.enums.ItemProcessType;
+import app.l2nx.highfive.entity.item.EtcItem;
+import app.l2nx.highfive.entity.item.instance.ItemHolding;
 import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
+import app.l2nx.highfive.item.HeldItems;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.PrimeShopManager;
 import app.l2nx.highfive.mechanics.variables.AccountVariables;
@@ -43,7 +36,6 @@ import app.l2nx.highfive.repository.item.PrimeShopTransactionRepository;
 import app.l2nx.highfive.repository.item.model.PrimeShopTransaction;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
-import java.time.Clock;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -72,25 +64,29 @@ class RequestBrBuyProductTest {
     private static final int PAYMENT_ID = 20_000_071;
     private static final int POINTS = 1_000_000_000;
 
-    private final IdentityRegistry registry =
-            new IdentityRegistry(new WireHandleAllocator(Clock.systemUTC(), Duration.ofMinutes(5)));
+    private HeldItems items;
     private final UUID characterId = EntityIds.next();
     private final UUID accountId = EntityIds.next();
     private final List<MockedStatic<?>> bridges = new ArrayList<>();
-    private final Player player = mock(Player.class);
-    private final PlayerInventory inventory = mock(PlayerInventory.class);
+    private Player player;
+    private PlayerInventory inventory;
     private final GameClient client = mock(GameClient.class);
     private final PrimeShopProductHolder product = mock(PrimeShopProductHolder.class);
     private final PrimeShopTransactionRepository purchases = mock(PrimeShopTransactionRepository.class);
     private int paymentItem;
-    private long itemsHeld;
 
     @BeforeEach
     void customerOpensTheItemMall() {
         paymentItem = GeneralConfig.PRIME_SHOP_ITEM_ID;
         GeneralConfig.PRIME_SHOP_ITEM_ID = -1;
+        items = new HeldItems();
+        items.template(ITEM_ID, "is_stackable", true, "weight", 1);
+        player = items.player(80, 80, 100_000);
+        inventory = player.getInventory();
         new PrimeShopManager(
-                purchases, new BackgroundQueries(Runnable::run, mock(TaskScheduler.class)), new IdManager(registry));
+                purchases,
+                new BackgroundQueries(Runnable::run, mock(TaskScheduler.class)),
+                new IdManager(items.registry()));
 
         when(product.getProductId()).thenReturn(PRODUCT_ID);
         when(product.getItemId()).thenReturn(ITEM_ID);
@@ -99,35 +95,22 @@ class RequestBrBuyProductTest {
         final PrimeShopData products = mock(PrimeShopData.class);
         when(products.getProduct(PRODUCT_ID)).thenReturn(product);
         bind(PrimeShopData.class, PrimeShopData::getInstance, products);
-        final ItemTemplate template = mock(ItemTemplate.class);
-        when(template.isStackable()).thenReturn(true);
-        final ItemData items = mock(ItemData.class);
-        when(items.getTemplate(ITEM_ID)).thenReturn(template);
-        bind(ItemData.class, ItemData::getInstance, items);
-
         final AccountVariables variables =
                 WorldLoopExtension.callInPass(() -> new AccountVariables(accountId, Map.of()));
         when(client.getPlayer()).thenReturn(player);
-        when(player.getObjectId()).thenReturn(registry.handleOf(characterId));
+        when(player.getObjectId()).thenReturn(items.registry().handleOf(characterId));
+        when(player.getItemHolding()).thenReturn(new ItemHolding(() -> characterId, _ -> {}));
         when(player.getAccountId()).thenReturn(accountId);
         when(player.getAccountVariables()).thenReturn(variables);
-        when(player.getInventory()).thenReturn(inventory);
-        when(inventory.validateCapacity(anyLong())).thenReturn(true);
-        when(inventory.validateWeight(anyLong())).thenReturn(true);
         when(player.getGamePoints()).thenCallRealMethod();
         doCallRealMethod().when(player).setGamePoints(anyLong());
-        when(player.addItem(any(), eq(ITEM_ID), anyLong(), any(), anyBoolean())).thenAnswer(call -> {
-            // The inventory joins the running move with its holder.
-            WorldPartition.writeBehind().join(characterId);
-            itemsHeld += call.<Long>getArgument(2);
-            return null;
-        });
         WorldLoopExtension.runInPass(() -> player.setGamePoints(POINTS));
     }
 
     @AfterEach
     void closeTheItemMall() {
         bridges.forEach(MockedStatic::close);
+        items.close();
         GeneralConfig.PRIME_SHOP_ITEM_ID = paymentItem;
     }
 
@@ -184,9 +167,8 @@ class RequestBrBuyProductTest {
 
         @Test
         void run_shouldRefuse_whenTheWeightOfAllPiecesExceedsTheLoad() {
-            when(product.getItemWeight()).thenReturn(120);
+            items.template(ITEM_ID, "is_stackable", true, "weight", 120);
             when(product.getItemCount()).thenReturn(1_000_000);
-            when(inventory.validateWeight(11_880_000_000L)).thenReturn(false);
 
             buy(99);
 
@@ -194,21 +176,27 @@ class RequestBrBuyProductTest {
         }
 
         @Test
-        void run_shouldGiveNothing_whenThePaymentItemWasNotTaken() {
+        void run_shouldTakeThePaymentItem_whenTheShopHasOne() {
             GeneralConfig.PRIME_SHOP_ITEM_ID = PAYMENT_ID;
-            when(inventory.getInventoryItemCount(PAYMENT_ID, -1)).thenReturn(300L);
+            final EtcItem payment = items.template(PAYMENT_ID, "is_stackable", true);
+            WorldLoopExtension.runInPass(() -> items.hold(inventory, payment, 350));
 
             buy(3);
 
-            verify(inventory).destroyItemByItemId(eq(ItemProcessType.FEE), eq(PAYMENT_ID), eq(300L), any(), any());
-            verifyNothingBought();
+            assertThat(held(PAYMENT_ID)).isEqualTo(50);
+            assertThat(held(ITEM_ID)).isEqualTo(30);
+            assertThat(WorldLoopExtension.callInPass(player::getGamePoints)).isEqualTo(POINTS);
         }
 
         private void verifyNothingBought() {
-            verify(player, never()).addItem(any(), anyInt(), anyLong(), any(), anyBoolean());
+            assertThat(held(ITEM_ID)).isZero();
             verifyNoInteractions(purchases);
             assertThat(WorldLoopExtension.callInPass(player::getGamePoints)).isEqualTo(POINTS);
         }
+    }
+
+    private long held(int itemId) {
+        return WorldLoopExtension.<Long>callInPass(() -> inventory.getInventoryItemCount(itemId, -1));
     }
 
     private TransactionRecorder recordTransactions() {
@@ -220,7 +208,7 @@ class RequestBrBuyProductTest {
                 .when(purchases)
                 .insert(any(PrimeShopTransaction.class));
         recorder.register(accountId, "points", player::getGamePoints);
-        recorder.register(characterId, "items", () -> itemsHeld);
+        recorder.register(characterId, "items", () -> inventory.getInventoryItemCount(ITEM_ID, -1));
         return recorder;
     }
 
