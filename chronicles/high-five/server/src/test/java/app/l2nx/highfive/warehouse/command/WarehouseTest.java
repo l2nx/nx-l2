@@ -354,6 +354,18 @@ class WarehouseTest {
         }
 
         @Test
+        void deposit_shouldTakeTheFeeFromTheLastAdenaItLeaves() {
+            inPass(() -> {
+                final Item coins = held(inventory, adena, 100);
+                Warehouses.showDeposit(player, WarehouseKind.OWN);
+                deposit(70, coins);
+
+                assertThat(stock(inventory)).containsExactly(0, 0, 0);
+                assertThat(stock(own)).containsExactly(70, 0, 0);
+            });
+        }
+
+        @Test
         void deposit_shouldMoveNothing_whenTheWarehouseIsFull() {
             when(player.getWareHouseLimit()).thenReturn(1);
             inPass(() -> {
