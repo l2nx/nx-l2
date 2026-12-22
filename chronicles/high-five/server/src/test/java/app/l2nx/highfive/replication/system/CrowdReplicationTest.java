@@ -16,6 +16,7 @@ import app.l2nx.engine.core.loop.Loop;
 import app.l2nx.highfive.entity.Crowd;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.entity.actor.status.PlayerStatus;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.time.Duration;
@@ -124,6 +125,36 @@ class CrowdReplicationTest {
         WorldLoopExtension.passAfter(CrowdReplication.ROUND);
 
         verify(shown, never()).becomeCrowd();
+    }
+
+    /** Its owner is a viewer of the summon, though not of itself. */
+    @Test
+    void choose_shouldShowTheSummonWholeToItsOwner_andToWhoeverSeesTheOwnerWhole() {
+        final Summon summon = mock(Summon.class);
+        final Crowd ofTheSummon = mock(Crowd.class);
+        final List<Player> chosen = new ArrayList<>();
+        when(shown.hasSummon()).thenReturn(true);
+        when(shown.getSummon()).thenReturn(summon);
+        when(summon.viewerCount()).thenReturn(3);
+        doAnswer(_ -> {
+                    when(summon.crowd()).thenReturn(ofTheSummon);
+                    return ofTheSummon;
+                })
+                .when(summon)
+                .becomeCrowd();
+        when(ofTheSummon.isSeenBy(any())).thenReturn(true);
+        doAnswer(call -> {
+                    chosen.clear();
+                    call.<Iterable<Player>>getArgument(0).forEach(chosen::add);
+                    return null;
+                })
+                .when(ofTheSummon)
+                .choose(any());
+
+        WorldLoopExtension.passAfter(CrowdReplication.ROUND);
+        WorldLoopExtension.passAfter(REFRESH);
+
+        assertThat(chosen).containsExactlyInAnyOrder(shown, near);
     }
 
     private static Player player(int objectId, int x) {

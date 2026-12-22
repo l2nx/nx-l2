@@ -9,7 +9,9 @@ import app.l2nx.engine.core.loop.PassPhase;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.entity.Crowd;
 import app.l2nx.highfive.entity.World;
+import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.partition.WorldPartition;
 import it.unimi.dsi.fastutil.objects.ReferenceLinkedOpenHashSet;
 import java.time.Duration;
@@ -74,6 +76,9 @@ final class CrowdReplication {
             } else if (!crowded && player.crowd() != null) {
                 end(player);
             }
+            if (player.hasSummon()) {
+                followOwner(player.getSummon(), player.crowd() != null);
+            }
         }
         if (due.isEmpty()) {
             grid.clear();
@@ -82,10 +87,18 @@ final class CrowdReplication {
         }
     }
 
-    private static void end(Player player) {
-        final Crowd crowd = player.crowd();
-        player.forEachViewer(viewer -> catchUp(player, crowd, viewer));
-        player.endCrowd();
+    private static void followOwner(Summon summon, boolean ownerInCrowd) {
+        if (ownerInCrowd && summon.crowd() == null && summon.viewerCount() > 0) {
+            summon.becomeCrowd();
+        } else if (!ownerInCrowd && summon.crowd() != null) {
+            end(summon);
+        }
+    }
+
+    private static void end(Creature shown) {
+        final Crowd crowd = shown.crowd();
+        shown.forEachViewer(viewer -> catchUp(shown, crowd, viewer));
+        shown.endCrowd();
     }
 
     private void choose(Loop world, long now) {
@@ -117,16 +130,26 @@ final class CrowdReplication {
         try {
             chosen.clear();
             WholeViewers.choose(shown.player, shown.crowd, grid, nearViewers, now, chosen);
-            shown.crowd.choose(chosen);
-            for (Player viewer : chosen) {
-                catchUp(shown.player, shown.crowd, viewer);
+            showWholeToChosen(shown.player, shown.crowd);
+            if (shown.player.hasSummon() && shown.player.getSummon().crowd() != null) {
+                final Summon summon = shown.player.getSummon();
+                chosen.add(shown.player);
+                chosen.removeIf(viewer -> !summon.crowd().isSeenBy(viewer));
+                showWholeToChosen(summon, summon.crowd());
             }
         } catch (RuntimeException | StackOverflowError | LinkageError e) {
             log.warn("Problem choosing who sees {} whole", shown.player, e);
         }
     }
 
-    private static void catchUp(Player shown, Crowd crowd, Player viewer) {
+    private void showWholeToChosen(Creature shown, Crowd crowd) {
+        crowd.choose(chosen);
+        for (Player viewer : chosen) {
+            catchUp(shown, crowd, viewer);
+        }
+    }
+
+    private static void catchUp(Creature shown, Crowd crowd, Player viewer) {
         if (crowd.catchUp(viewer)) {
             shown.sendInfo(viewer);
         }

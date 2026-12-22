@@ -3337,7 +3337,7 @@ public class Player extends Playable {
         WorldPartition.assertOwner();
         packet.sendToPorts(send -> {
             send.accept(getPort());
-            forEachViewerPort(send);
+            Replication.toViewers(this, packet.crowdKind(), send);
         });
     }
 

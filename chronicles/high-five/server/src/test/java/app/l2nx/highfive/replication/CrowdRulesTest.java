@@ -124,6 +124,21 @@ class CrowdRulesTest {
     }
 
     @Test
+    void showWhole_shouldShowTheSummonToo() {
+        final Player viewer = mock(Player.class);
+        final Summon summon = mock(Summon.class);
+        final Crowd ofTheSummon = mock(Crowd.class);
+        when(player.hasSummon()).thenReturn(true);
+        when(player.getSummon()).thenReturn(summon);
+        when(summon.crowd()).thenReturn(ofTheSummon);
+        when(ofTheSummon.isFar(viewer)).thenReturn(true);
+
+        WorldLoopExtension.runInPass(() -> Replication.showWhole(player, viewer));
+
+        verify(ofTheSummon).showWholeTo(viewer);
+    }
+
+    @Test
     void attacked_shouldShowTheOwnerOfTheAttackerToTheOwnerOfTheTarget() {
         final Player victim = mock(Player.class);
         final Summon attacker = mock(Summon.class);

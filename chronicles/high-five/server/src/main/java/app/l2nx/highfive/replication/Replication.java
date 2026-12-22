@@ -92,6 +92,13 @@ public final class Replication {
     /** A viewer begins to see the player whole at once: it has selected it, or is under its attack. */
     public static void showWhole(Player shown, Player viewer) {
         WorldPartition.assertOwner();
+        showOneWhole(shown, viewer);
+        if (shown.hasSummon()) {
+            showOneWhole(shown.getSummon(), viewer);
+        }
+    }
+
+    private static void showOneWhole(Creature shown, Player viewer) {
         final Crowd crowd = shown.crowd();
         if (crowd == null || !crowd.isFar(viewer)) {
             return;
