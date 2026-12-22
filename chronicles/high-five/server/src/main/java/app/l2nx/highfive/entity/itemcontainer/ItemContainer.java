@@ -393,22 +393,26 @@ public abstract class ItemContainer {
             target.addItem(process, sourceitem, actor, reference);
             targetitem = sourceitem;
         } else {
+            // The target first: what does not arrive must not have left.
+            if (targetitem != null) {
+                targetitem.changeCount(process, count, actor, reference);
+            } else {
+                targetitem = target.addItem(process, sourceitem.getId(), count, actor, reference);
+                if (targetitem == null) {
+                    return null;
+                }
+            }
+
             if (sourceitem.getCount() > count) {
                 sourceitem.changeCount(process, -count, actor, reference);
             } else {
                 removeItem(sourceitem);
                 ItemManager.destroyItem(process, sourceitem, actor, reference);
             }
-
-            if (targetitem != null) {
-                targetitem.changeCount(process, count, actor, reference);
-            } else {
-                targetitem = target.addItem(process, sourceitem.getId(), count, actor, reference);
-            }
         }
 
         sourceitem.saveUnheld();
-        if ((targetitem != sourceitem) && (targetitem != null)) {
+        if (targetitem != sourceitem) {
             targetitem.saveUnheld();
         }
 
