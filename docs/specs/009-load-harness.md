@@ -464,6 +464,8 @@ and checks that no crash loses or doubles one ([spec 003, persistence §4.3](003
 - **Who leaves in the moment an item has moved** is back at once and must have exactly the bag its client saw last, in each round without late answers: after it gave
   an item and after it got one, on whatever way; both partners of an exchange; after it bought part of a stack in a store and after it put part of one into the warehouse of its clan; and a character that a second client takes over right after an exchange. A mail is sent to one who is leaving and
   to one whose character is being loaded, and its item can be taken. Who sent freight goes over to the other character of the account and finds it there.
+- **Who plays is in the game in the database, and who has left is not** once the last save has committed: after a chain of failed saves (read
+  from the commit stream, for the character is back at once), while the other character of the account plays, and for all bots at the end.
 - **Who has no store any more stands up,** in the rounds without late commits: a store closed one second after it opened, while its owner still
   sits down, and one that has sold out when its owner sits. The owner then takes a weapon into the hand with the first click. A bot never asks to stand up, in no round: one that sits for ten
   seconds without a store fails the run.
