@@ -6,3 +6,7 @@ plugins {
 jmh {
     includes.set(providers.gradleProperty("jmh.includes").map { listOf(it) }.orElse(listOf(".*")))
 }
+
+dependencies {
+    testImplementation(libs.jqwik)
+}
