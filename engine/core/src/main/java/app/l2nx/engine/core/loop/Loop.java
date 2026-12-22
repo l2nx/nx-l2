@@ -858,7 +858,7 @@ public class Loop {
                                 overdue,
                                 LoopMetrics.millis(slowestNanos),
                                 slowest == null ? "none" : taskName(slowest));
-        if (waiting.pass(now, lag) && (catchUp == waiting)) {
+        if (waiting.pass(now, durationNanos, lag) && (catchUp == waiting)) {
             catchUp = null;
         }
     }
