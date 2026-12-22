@@ -1,0 +1,260 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.load.app.integration.crash;
+
+import app.l2nx.load.app.integration.crash.model.SkillLevel;
+import io.netty.buffer.ByteBuf;
+import io.netty.channel.EventLoop;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Deque;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.SplittableRandom;
+import java.util.concurrent.TimeUnit;
+
+/**
+ * Learns skills of its class and of its clan, again and again, and does nothing else: only learning changes its SP, its
+ * books and the reputation of its clan.
+ */
+final class LearnClient extends TownClient {
+    static final String NAME = "crashlearn";
+    /** In Gludio, within reach of {@link #TRAINER} and {@link #CLAN_MASTER}. */
+    static final String PLACE = "x = -13635, y = 123042, z = -3103";
+
+    private static final int TRAINER = 30326;
+    private static final int CLAN_MASTER = 30288;
+    private static final int CLASS_KIND = 0;
+    private static final int CLAN_KIND = 2;
+
+    private static final int LEARN = 0x7C;
+    private static final int SKILL_LIST = 0x5F;
+    private static final int OFFERS = 0x90;
+    private static final int LEARNED = 0x94;
+    private static final int SYSTEM_MESSAGE = 0x62;
+    /** The answer to a skill no trainer offers now. */
+    private static final int CANNOT_LEARN = 276;
+
+    private static final int EXTENDED = 0xFE;
+    private static final int CLAN_SKILLS = 0x3A;
+
+    private static final int PAUSE_MS = 200;
+    /** The clan has 64 levels to learn, and they have to last for all rounds. */
+    private static final int MOST_CLAN_LESSONS = 20;
+
+    private static final long PATIENCE_NANOS = TimeUnit.SECONDS.toNanos(10);
+    private final EventLoop loop;
+    private final SplittableRandom random;
+    private final SkillPrices ofTheClass;
+    private final List<Lesson> lessons = new ArrayList<>();
+    /** What it asks for although it has it. */
+    private final Deque<PaidSkill> paid = new ArrayDeque<>();
+
+    private Map<Integer, Integer> skills = Map.of();
+    private Map<Integer, Integer> clanSkills = Map.of();
+    private List<SkillLevel> offers;
+    private Step step = Step.OPEN;
+    private SkillLevel asked;
+    private boolean ofClan;
+    private boolean learned;
+    private boolean refused;
+    private boolean learns;
+    private long askedAt;
+
+    LearnClient(EventLoop loop, SplittableRandom random, SkillPrices ofTheClass) {
+        super(loop, NAME, null, 0);
+        this.loop = loop;
+        this.random = random;
+        this.ofTheClass = ofTheClass;
+    }
+
+    /**
+     * Called on the event loop.
+     *
+     * @param paid what the server must refuse to teach once more
+     * @param learns whether it learns afterwards
+     */
+    void play(List<PaidSkill> paid, boolean learns) {
+        this.paid.addAll(paid);
+        this.learns = learns;
+        turnLater(PAUSE_MS);
+    }
+
+    /** Called on the event loop. */
+    boolean isRefusedWhatItHas() {
+        return paid.isEmpty();
+    }
+
+    /** Called on the event loop; what the client was told it has learned. */
+    List<Lesson> lessons() {
+        return List.copyOf(lessons);
+    }
+
+    /** Called on the event loop; the level by skill, with the skills of the clan. */
+    Map<Integer, Integer> skills() {
+        return skills;
+    }
+
+    /** Called on the event loop; the level by skill. */
+    Map<Integer, Integer> clanSkills() {
+        return clanSkills;
+    }
+
+    private void turnLater(int pauseMs) {
+        // A scheduled task keeps its exception to itself.
+        loop.schedule(this::turn, pauseMs, TimeUnit.MILLISECONDS).addListener(turn -> {
+            if (!turn.isSuccess()) {
+                failed(turn.cause());
+            }
+        });
+    }
+
+    private void turn() {
+        if (stopped().isDone() || (paid.isEmpty() && !learns)) {
+            return;
+        }
+        int pauseMs = PAUSE_MS;
+        switch (step) {
+            case OPEN -> {
+                ofClan = paid.isEmpty()
+                        ? clanLessons() < MOST_CLAN_LESSONS && random.nextInt(3) == 0
+                        : paid.getFirst().ofClan();
+                offers = null;
+                askedAt = System.nanoTime();
+                open();
+                step = Step.CHOOSE;
+            }
+            case CHOOSE -> {
+                if (offers == null) {
+                    assertPatience("a list of skills");
+                } else if (paid.isEmpty()) {
+                    ask(chosen());
+                    step = Step.LEARN;
+                } else {
+                    ask(paid.getFirst().skill());
+                    step = Step.REFUSED;
+                }
+            }
+            case REFUSED -> {
+                if (learned) {
+                    throw new IllegalStateException(NAME + " was taught once more what it has: " + asked);
+                }
+                if (refused) {
+                    paid.removeFirst();
+                    step = Step.OPEN;
+                } else {
+                    assertPatience("a refusal of the skill " + asked + ", which it has");
+                }
+            }
+            case LEARN -> {
+                if (learned) {
+                    lessons.add(new Lesson(asked, ofClan, System.nanoTime()));
+                    step = Step.OPEN;
+                    pauseMs = random.nextInt(1_000, 5_000);
+                } else {
+                    assertPatience("the skill " + asked + (ofClan ? " of the clan" : ""));
+                }
+            }
+        }
+        turnLater(pauseMs);
+    }
+
+    private void open() {
+        final int npc = ofClan ? CLAN_MASTER : TRAINER;
+        // The first click selects the NPC, the second one talks to it.
+        clickNpc(npc);
+        clickNpc(npc);
+        if (ofClan) {
+            followScript("Script ClanMaster");
+            follow(npc, "learn_clan_skills");
+        } else {
+            follow(npc, "SkillList");
+        }
+    }
+
+    private void ask(SkillLevel skill) {
+        asked = skill;
+        learned = false;
+        refused = false;
+        askedAt = System.nanoTime();
+        write(out -> out.writeByte(LEARN)
+                .writeIntLE(skill.skillId())
+                .writeIntLE(skill.level())
+                .writeIntLE(ofClan ? CLAN_KIND : CLASS_KIND));
+    }
+
+    /** The first one is for a book, which hardly any skill costs, as long as one is on offer. */
+    private SkillLevel chosen() {
+        final boolean first = lessons.stream().allMatch(Lesson::ofClan);
+        return offers.stream()
+                .filter(offer -> first && !ofClan && ofTheClass.costsItems(offer))
+                .findFirst()
+                .orElseGet(() -> offers.get(random.nextInt(offers.size())));
+    }
+
+    private long clanLessons() {
+        return lessons.stream().filter(Lesson::ofClan).count();
+    }
+
+    private void assertPatience(String awaited) {
+        if (System.nanoTime() - askedAt > PATIENCE_NANOS) {
+            throw new IllegalStateException(NAME + " did not get " + awaited + " after " + lessons.size() + " lessons");
+        }
+    }
+
+    @Override
+    protected void received(int opcode, ByteBuf body) {
+        final ByteBuf own = body.slice();
+        super.received(opcode, body);
+        switch (opcode) {
+            case SKILL_LIST -> {
+                final Map<Integer, Integer> listed = new HashMap<>();
+                for (int left = own.readIntLE(); left > 0; left--) {
+                    own.skipBytes(Integer.BYTES); // passive
+                    final int level = own.readIntLE();
+                    listed.put(own.readIntLE(), level);
+                    own.skipBytes(2 * Byte.BYTES); // disabled, may be enchanted
+                }
+                skills = Map.copyOf(listed);
+            }
+            case OFFERS -> {
+                own.skipBytes(Integer.BYTES); // the kind
+                final List<SkillLevel> listed = new ArrayList<>();
+                for (int left = own.readIntLE(); left > 0; left--) {
+                    listed.add(new SkillLevel(own.readIntLE(), own.readIntLE()));
+                    own.skipBytes(3 * Integer.BYTES); // highest level, points, condition
+                }
+                offers = List.copyOf(listed);
+            }
+            case LEARNED -> learned = true;
+            case SYSTEM_MESSAGE -> refused |= own.readIntLE() == CANNOT_LEARN;
+            case EXTENDED -> {
+                if (own.readUnsignedShortLE() == CLAN_SKILLS) {
+                    final Map<Integer, Integer> listed = new HashMap<>();
+                    final int count = own.readIntLE();
+                    own.skipBytes(Integer.BYTES); // squad skills, which this clan has none of
+                    for (int left = count; left > 0; left--) {
+                        listed.put(own.readIntLE(), own.readIntLE());
+                    }
+                    clanSkills = Map.copyOf(listed);
+                }
+            }
+            default -> {}
+        }
+    }
+
+    /** @param toldAt nanoseconds of {@link System#nanoTime()} */
+    record Lesson(SkillLevel skill, boolean ofClan, long toldAt) {}
+
+    record PaidSkill(SkillLevel skill, boolean ofClan) {}
+
+    private enum Step {
+        OPEN,
+        CHOOSE,
+        REFUSED,
+        LEARN
+    }
+}

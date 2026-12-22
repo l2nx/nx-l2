@@ -8,6 +8,8 @@ package app.l2nx.load.app.integration.crash.model;
 public enum StreamMark {
     /** The state after this transaction is what every later one is compared with. */
     SEEDED,
+    /** What the character who learns skills begins with is there. */
+    LEARNER_STORED,
     /** No server is running and one is about to start. */
     STARTING,
     /** The server about to start keeps the items on the ground over a restart. */

@@ -471,6 +471,10 @@ and checks that no crash loses or doubles one ([spec 003, persistence §4.3](003
 - **A quest rewards a full bag:** a client of its own hands in 25 teeth for one of five pieces of armour, again and again in each round. An NPC does not talk to somebody
   with more than 72 slots used, so it puts things down, asks for the page, picks them up until all 80 slots are used, and takes the reward as the 81st. In every
   commit the teeth and what was given for the others are worth the same.
+- **One who only learns skills:** a character of its own learns for SP and books at a trainer, and at a clan master for the reputation of its clan and its own items. After every
+  commit what is left and what all learned levels cost make what there was at the beginning (`LearningLaws`): for SP, for the reputation and for each kind of item. The prices are read from the
+  skill trees of the datapack, not from what the server says. No stored level is ever lost. The first lesson of its class in each round is for a book while one is on offer. A lesson told longer than the save window plus 5 s before the kill is stored. After each start the client is told every stored level,
+  of its own skills and of the clan's, and is refused one skill of each kind that it asks for although it has paid for it. Not in the round with late commits. Not covered: squad skills and the certificates of a subclass.
 - **Who plays is in the game in the database, and who has left is not** once the last save has committed: after a chain of failed saves (read
   from the commit stream, for the character is back at once), while the other character of the account plays, and for all bots at the end.
 - **Who has no store any more stands up,** in the rounds without late commits: a store closed one second after it opened, while its owner still

@@ -79,7 +79,7 @@ class TownClient extends GameClient {
         }
     }
 
-    private void follow(int npc, String link) {
+    void follow(int npc, String link) {
         followScript("npc_" + npcs.get(npc) + "_" + link);
     }
 
