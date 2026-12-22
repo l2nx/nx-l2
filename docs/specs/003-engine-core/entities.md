@@ -341,7 +341,30 @@ the move kept as it was, for the slice `enchant` to decide on:
   Before the move the first two protected the scroll only and destroying asked nothing. An item in a window is still used up by a multisell or a quest and drops at the
   death of a player killer; then the window closes.
 
-### 1.11 The way there
+### 1.11 How a feature leaves `Player`
+
+The recipe of step 2, taken from the enchant windows. One feature is one delivery.
+
+1. **List the state.** All fields of the feature, every reader and writer of them (`git grep` over `server` and `scripts`), and what ends the state today: logout,
+   death, teleport, class change, an item that goes away. This list goes into the task before any code.
+2. **Cut the component by its life.** What opens and closes on its own is a component of its own. The component exists while the state does, so
+   "is it open" is "is it there": no flag, no empty value, no `isEmpty`. What never changes after opening is `final`. It holds plain state and handles,
+   never a `Player`, an `Item` or a timer that outlives it.
+3. **Place it.** `<slice>/model/<Component>` with its `ComponentKey`; the slice goes on the list of migrated ones, so the build checks it from the first commit.
+4. **Write the root in the words of the game** (`openWithScroll`, `holds`, `takeOut`), not as getters and setters of the old fields. It is a class with static methods
+   while it only touches its own component, and a bean as soon as it needs a repository, a port or `PlayerLifecycle`. A method that needs the component says so
+   in its comment and does not check for `null`; a question answers for an absent component.
+5. **Rewrite the callers and delete the old members** in the same delivery. No delegate stays in `Player`. Lower the limits of `EntityFacadeSizeTest`.
+6. **Keep the behaviour, write down what is odd.** A rule that looks wrong is kept and listed for the slice, or fixed in a commit of its own that says so.
+7. **State with rows or a class** implements `PlayerLifecycle` (§1.6): `loaded` builds the component from its rows, `switching` the one for the new class,
+   `leaving` stops its deadlines. The rows go to the slice with the repository; table and row record stay as they are.
+8. **Tests:** the root against a mocked `Player` inside a pass (`WorldLoopExtension`), and one test per way in or out that the feature guards, through the packet or method that
+   uses it. A component read outside a pass throws, so tests of old callers may need the extension too.
+
+For the reviewer: every rewritten condition against the old one, negations included; every method that needs the component, reached without it; what an open state blocks,
+on all ways an item, a session or a class can change.
+
+### 1.12 The way there
 
 Every step lands on `main` in pieces of hours, and the server is playable after each. Steps 2 to 4 run in parallel, by slice.
 
