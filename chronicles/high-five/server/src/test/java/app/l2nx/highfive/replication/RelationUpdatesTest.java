@@ -98,6 +98,23 @@ class RelationUpdatesTest {
     }
 
     @Test
+    void tellIfChanged_shouldWriteOneEvent_forAllWhoGetTheSameAnswer() {
+        final List<RecordingPort> strangers = List.of(new RecordingPort(), new RecordingPort());
+        final RecordingPort enemyPort = new RecordingPort();
+        final Player enemy = player(10, enemyPort);
+        final Player shown = player(20, new RecordingPort());
+        hostility.when(() -> Hostility.attacksOnClick(enemy, shown)).thenReturn(true);
+
+        WorldLoopExtension.runInPass(() -> RelationUpdates.tellIfChanged(
+                shown, List.of(player(11, strangers.getFirst()), enemy, player(12, strangers.getLast()))));
+
+        assertThat(strangers.getFirst().events())
+                .singleElement()
+                .isSameAs(strangers.getLast().events().getFirst())
+                .isNotSameAs(enemyPort.events().getFirst());
+    }
+
+    @Test
     void tellChanged_shouldSplitWhatIsTooMuchForOnePacket() {
         WorldLoopExtension.runInPass(() -> {
             inView(RelationUpdates.MOST_IN_A_PACKET + 1);

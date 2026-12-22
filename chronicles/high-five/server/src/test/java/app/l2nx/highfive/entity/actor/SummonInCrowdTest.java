@@ -18,6 +18,7 @@ import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.entity.Crowd;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.replication.view.OwnSummonShown;
+import app.l2nx.highfive.replication.view.RelationShown;
 import app.l2nx.highfive.replication.view.SummonShown;
 import app.l2nx.highfive.world.combat.Hostility;
 import java.util.List;
@@ -94,5 +95,19 @@ class SummonInCrowdTest {
 
         assertTold(near, OwnSummonShown.class);
         assertTold(far, SummonShown.class);
+    }
+
+    /** The 557 client takes the relation of a summon from each look, and a look for all has none. */
+    @Test
+    void showChanged_shouldTellTheRelationAfterTheLook() {
+        final Player owner = mock(Player.class);
+        when(summon.getOwner()).thenReturn(owner);
+        when(summon.controller()).thenReturn(owner);
+
+        run(summon::showChanged);
+
+        assertThat(toldTo(near))
+                .extracting(ViewEvent::getClass)
+                .containsExactly(SummonShown.class, RelationShown.class);
     }
 }
