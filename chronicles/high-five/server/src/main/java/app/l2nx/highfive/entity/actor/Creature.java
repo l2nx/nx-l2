@@ -1069,7 +1069,7 @@ public abstract class Creature extends WorldObject {
 
     public boolean isSkillDisabled(Skill skill) {
         WorldPartition.assertOwner();
-        return skill != null && (isAllSkillsDisabled() || !Cooldowns.isReady(this, skill));
+        return (skill != null) && (isStunned() || isSleeping() || isParalyzed() || !Cooldowns.isReady(this, skill));
     }
 
     /**
