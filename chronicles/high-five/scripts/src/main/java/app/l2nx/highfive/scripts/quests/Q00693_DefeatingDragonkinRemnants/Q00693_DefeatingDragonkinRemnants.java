@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -64,7 +68,7 @@ public class Q00693_DefeatingDragonkinRemnants extends Quest {
         String htmltext = getNoQuestMsg(talker);
         if (npc.getId() == EDRIC) {
             if (talker.getLevel() < 75) {
-                htmltext = "32527-lowlevel.htm";
+                htmltext = "32527-lowlevel.html";
             } else if (qs.getMemoState() < 1) {
                 htmltext = "32527-01.htm";
             } else if (qs.isStarted() && (qs.getMemoState() >= 1)) {
