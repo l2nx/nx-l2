@@ -208,11 +208,22 @@ final class FightScene {
     }
 
     Skill skill(String name, int range) {
+        return skill(name, range, range);
+    }
+
+    Skill skill(String name, int range, int radius) {
         final Skill skill = mock(Skill.class);
         when(skill.getName()).thenReturn(name);
         when(skill.getCastRange()).thenReturn(range);
-        when(skill.getAffectRange()).thenReturn(range);
+        when(skill.getAffectRange()).thenReturn(radius);
         when(skill.getTargetType()).thenReturn(TargetType.ONE);
+        return skill;
+    }
+
+    /** Hits whoever stands around the caster. */
+    Skill auraSkill(String name, int radius) {
+        final Skill skill = skill(name, -1, radius);
+        when(skill.getTargetType()).thenReturn(TargetType.AURA);
         return skill;
     }
 
@@ -279,12 +290,7 @@ final class FightScene {
                 MockedStatic<World> world = mockStatic(World.class);
                 MockedStatic<Hostility> hostility = mockStatic(Hostility.class)) {
             world.when(() -> World.getFirstVisibleObjectInRange(any(), any(), anyInt(), any()))
-                    .thenAnswer(call -> (ally != null)
-                                    && (call.getArgument(1) == Attackable.class)
-                                    && call.<Predicate<WorldObject>>getArgument(3)
-                                            .test(ally)
-                            ? ally
-                            : null);
+                    .thenAnswer(call -> firstOf(call.getArgument(1), call.getArgument(2), call.getArgument(3)));
             hostility.when(() -> Hostility.attacksOnClick(any(), any())).thenReturn(true);
             WorldLoopExtension.runInPass(() -> {
                 Geo.bind(geo, null);
@@ -296,6 +302,13 @@ final class FightScene {
             });
         }
         return orders;
+    }
+
+    private WorldObject firstOf(Class<?> kind, int range, Predicate<WorldObject> wanted) {
+        if (kind == Attackable.class) {
+            return (ally != null) && (ally.getX() <= range) && wanted.test(ally) ? ally : null;
+        }
+        return (kind == Creature.class) && (enemy.getX() <= range) && wanted.test(enemy) ? enemy : null;
     }
 
     /** The dice of the scene, from now on: the making of an AI throws some of its own. */
