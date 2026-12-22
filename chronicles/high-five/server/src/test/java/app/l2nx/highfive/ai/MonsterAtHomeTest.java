@@ -48,7 +48,7 @@ class MonsterAtHomeTest {
                         "buffs itself instead of wandering",
                         s -> s.looksAtNobody()
                                 .has(AISkillScope.BUFF, s.skill("shield", 0))
-                                .draws(0),
+                                .draws(0, 300, 500),
                         "cast shield on self"),
                 scene("up to the drift from its spawn", s -> s.looksAtNobody().spawnedAt(DRIFT), NOTHING),
                 scene("farther from its spawn", s -> s.looksAtNobody().spawnedAt(DRIFT + 1), "walk, return home"),
