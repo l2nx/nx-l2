@@ -54,6 +54,7 @@ import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.security.SecondaryPasswordAuth;
 import app.l2nx.highfive.session.GameContexts;
 import app.l2nx.highfive.sevensigns.view.SevenSignsSkyShown;
+import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -71,6 +72,7 @@ class SelectCharacterHandler implements ContextCommandHandler<GameClient, Select
     private static final Logger ACCOUNTING_LOG = LoggerFactory.getLogger("accounting");
     private static final int MINUTES_PER_DAY = 24 * 60;
     private static final String IP_RESTRICTION = "data/html/mods/IPRestriction.htm";
+    private static final String STILL_FIGHTING = "data/html/mods/StillFighting.htm";
     private static final String FACTION_LIMIT = "data/html/mods/Faction/ExceededOnlineLimit.htm";
 
     private final IdentityRegistry registry;
@@ -143,6 +145,17 @@ class SelectCharacterHandler implements ContextCommandHandler<GameClient, Select
         if (previous != null) {
             // The owner takes the character back: the save below drops the rows that would restore its offline play.
             previous.setOfflinePlay(false);
+
+            if (fights(previous) && isConnected(previous.getClient())) {
+                Disconnection.of(previous.getClient(), previous).dropWith(WorldLeft.INSTANCE);
+            }
+            // A new connection must not be a way out of a fight.
+            if (fights(previous) && WorldPartition.loadedCharacters().isStaying(characterId)) {
+                showHtml(client, STILL_FIGHTING, Map.of());
+                WorldPartition.loadedCharacters()
+                        .whenReleased(characterId, () -> afterOtherLoads(client, slot, characterId));
+                return true;
+            }
 
             final GameClient previousClient = previous.getClient();
             if (previousClient != null) {
@@ -237,6 +250,15 @@ class SelectCharacterHandler implements ContextCommandHandler<GameClient, Select
 
         loader.load(characterId, client, player -> selected(client, player));
         return true;
+    }
+
+    private static boolean fights(Player player) {
+        return player.isOnline() && AttackStanceTaskManager.getInstance().hasAttackStanceTask(player);
+    }
+
+    /** The character of a detached client plays or trades without its owner. */
+    private static boolean isConnected(GameClient client) {
+        return (client != null) && !client.isDetached();
     }
 
     // No player yet, so the page allows no action.

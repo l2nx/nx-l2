@@ -36,6 +36,7 @@ import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.Metrics;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
@@ -104,7 +105,11 @@ public class Disconnection {
             }
             return;
         }
-        IdManager.getInstance().findId(player.getObjectId()).ifPresentOrElse(this::leaveAndSave, this::logOut);
+        characterId().ifPresentOrElse(this::leaveAndSave, this::logOut);
+    }
+
+    private Optional<UUID> characterId() {
+        return IdManager.getInstance().findId(player.getObjectId());
     }
 
     private void leaveAndSave(UUID characterId) {
@@ -160,7 +165,7 @@ public class Disconnection {
      * dissolved offline play group the shutdown saved.
      */
     public void deleteSavedWith(ServerPacket packet) {
-        IdManager.getInstance().findId(player.getObjectId()).ifPresentOrElse(this::unregisterAndRelease, this::logOut);
+        characterId().ifPresentOrElse(this::unregisterAndRelease, this::logOut);
         if (client != null) {
             client.close(packet);
         }
@@ -237,6 +242,14 @@ public class Disconnection {
         }
     }
 
+    /** The character leaves as after a lost connection, so to be thrown out is no way out of a fight. */
+    public void dropWith(ViewEvent event) {
+        onDisconnection();
+        if (client != null) {
+            client.port().emitAndClose(event);
+        }
+    }
+
     public void onDisconnection() {
         if (player == null) {
             return;
@@ -252,6 +265,7 @@ public class Disconnection {
         } else {
             PlayerLifecycles.guarded(
                     "client view", player, () -> player.clientView().clear());
+            characterId().ifPresent(id -> WorldPartition.loadedCharacters().markStaying(id, player));
             try {
                 WorldPartition.loop()
                         .schedule(

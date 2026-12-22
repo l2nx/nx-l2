@@ -13,6 +13,7 @@ import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -24,10 +25,15 @@ import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
 import app.l2nx.engine.core.persistence.aggregate.PartWriter;
 import app.l2nx.engine.core.session.Session;
 import app.l2nx.engine.core.session.SessionState;
+import app.l2nx.engine.core.session.outbound.ClientPort;
+import app.l2nx.engine.core.session.outbound.ViewEvent;
+import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.character.CharacterAggregate;
 import app.l2nx.highfive.character.CharacterLoader;
 import app.l2nx.highfive.character.view.CharacterSummary;
+import app.l2nx.highfive.character.view.WorldLeft;
 import app.l2nx.highfive.data.xml.SecondaryAuthData;
+import app.l2nx.highfive.entity.ClientView;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.PunishmentManager;
@@ -35,6 +41,7 @@ import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.security.SecondaryPasswordAuth;
+import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
 import app.l2nx.highfive.util.FloodProtectors;
 import java.time.Clock;
 import java.time.Duration;
@@ -51,6 +58,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.InOrder;
 import org.mockito.MockedStatic;
 
@@ -202,6 +211,79 @@ class SelectCharacterHandlerTest {
             assertThat(WorldLoopExtension.callInPass(
                             () -> WorldPartition.loadedCharacters().find(characterId)))
                     .isEmpty();
+        }
+
+        /** Who loses the connection in a fight stays in the world for 15 seconds, and a new connection is no way out. */
+        @ParameterizedTest(name = "in a fight: {0}, lost its connection: {1}, stays: {2}")
+        @CsvSource({"true, true, true", "false, true, false", "true, false, false"})
+        void handle_shouldLeaveTheCharacterInTheWorld_whileItFights(boolean fights, boolean lost, boolean stays) {
+            final Player previous = mock(Player.class);
+            when(previous.getObjectId()).thenReturn(registry.handleOf(characterId));
+            when(previous.isOnline()).thenReturn(true);
+            final AttackStanceTaskManager stances = mock(AttackStanceTaskManager.class);
+            when(stances.hasAttackStanceTask(previous)).thenReturn(fights);
+            final ClientPort port = mock(ClientPort.class);
+            when(client.port()).thenReturn(port);
+            when(client.getConnectionState()).thenReturn(SessionState.AUTHED);
+            new IdManager(registry);
+
+            try (MockedStatic<PunishmentManager> punishments = mockStatic(PunishmentManager.class);
+                    MockedStatic<AttackStanceTaskManager> fighters = mockStatic(AttackStanceTaskManager.class);
+                    MockedStatic<HtmCache> pages = mockStatic(HtmCache.class)) {
+                punishments.when(PunishmentManager::getInstance).thenReturn(mock(PunishmentManager.class));
+                fighters.when(AttackStanceTaskManager::getInstance).thenReturn(stances);
+                pages.when(HtmCache::getInstance).thenReturn(mock(HtmCache.class));
+                WorldLoopExtension.runInPass(() -> {
+                    WorldPartition.loadedCharacters().loaded(characterId, previous);
+                    // Not of a character restored to play or trade without its owner: no timer takes it away.
+                    if (lost) {
+                        WorldPartition.loadedCharacters().markStaying(characterId, previous);
+                    }
+                    handler.handle(client, new SelectCharacter(SLOT));
+                });
+
+                verify(previous, times(stays ? 0 : 1)).leaveWorld();
+                verify(port, times(stays ? 1 : 0)).emit(any(ViewEvent.class));
+                verify(loader, times(stays ? 0 : 1)).load(eq(characterId), eq(client), any());
+
+                WorldLoopExtension.runInPass(
+                        () -> WorldPartition.loadedCharacters().release(characterId, previous));
+
+                verify(loader).load(eq(characterId), eq(client), any());
+            }
+        }
+
+        @Test
+        void handle_shouldCloseTheOldConnectionAndWait_whenItsCharacterFights() {
+            final Player previous = mock(Player.class);
+            when(previous.getObjectId()).thenReturn(registry.handleOf(characterId));
+            when(previous.isOnline()).thenReturn(true);
+            when(previous.clientView()).thenReturn(mock(ClientView.class));
+            final GameClient old = mock(GameClient.class);
+            final ClientPort oldPort = mock(ClientPort.class);
+            when(old.port()).thenReturn(oldPort);
+            when(previous.getClient()).thenReturn(old);
+            final AttackStanceTaskManager stances = mock(AttackStanceTaskManager.class);
+            when(stances.hasAttackStanceTask(previous)).thenReturn(true);
+            when(client.port()).thenReturn(mock(ClientPort.class));
+            when(client.getConnectionState()).thenReturn(SessionState.AUTHED);
+            new IdManager(registry);
+
+            try (MockedStatic<AttackStanceTaskManager> fighters = mockStatic(AttackStanceTaskManager.class);
+                    MockedStatic<HtmCache> pages = mockStatic(HtmCache.class)) {
+                fighters.when(AttackStanceTaskManager::getInstance).thenReturn(stances);
+                pages.when(HtmCache::getInstance).thenReturn(mock(HtmCache.class));
+                WorldLoopExtension.runInPass(() -> {
+                    WorldPartition.loadedCharacters().loaded(characterId, previous);
+                    handler.handle(client, new SelectCharacter(SLOT));
+                });
+            }
+
+            verify(oldPort).emitAndClose(WorldLeft.INSTANCE);
+            verify(previous, never()).leaveWorld();
+            verify(loader, never()).load(any(), any(), any());
+            verify(session, never()).release();
+            WorldLoopExtension.runInPass(() -> WorldPartition.loadedCharacters().release(characterId, previous));
         }
 
         @Test

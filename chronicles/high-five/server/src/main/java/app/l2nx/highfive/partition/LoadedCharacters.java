@@ -26,6 +26,7 @@ public final class LoadedCharacters {
     private final Map<UUID, Player> players = new HashMap<>();
     private final Set<UUID> loading = new HashSet<>();
     private final Set<UUID> entered = new HashSet<>();
+    private final Set<UUID> staying = new HashSet<>();
     // By instance: an old player's retried save must not hold back a newer player of the same character.
     private final Map<Player, UUID> saveRetried = new IdentityHashMap<>();
     private final Map<UUID, Queue<Runnable>> afterLoad = new HashMap<>();
@@ -66,9 +67,21 @@ public final class LoadedCharacters {
         saveRetried.remove(player);
         if (players.remove(characterId, player)) {
             entered.remove(characterId);
+            staying.remove(characterId);
             settle(characterId);
             drain(characterId, afterRelease, players::containsKey);
         }
+    }
+
+    /** The character has lost its connection in a fight and leaves the world by a timer. */
+    public void markStaying(UUID characterId, Player player) {
+        if (players.get(characterId) == player) {
+            staying.add(characterId);
+        }
+    }
+
+    public boolean isStaying(UUID characterId) {
+        return staying.contains(characterId);
     }
 
     public void markSaveRetried(UUID characterId, Player player) {
