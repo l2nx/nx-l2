@@ -77,8 +77,8 @@ public final class HuntingPlaces {
     }
 
     private static List<HuntingPlace> read() {
-        try (BufferedReader lines = new BufferedReader(new InputStreamReader(
-                HuntingPlaces.class.getResourceAsStream(RESOURCE), StandardCharsets.UTF_8))) {
+        try (BufferedReader lines = new BufferedReader(
+                new InputStreamReader(HuntingPlaces.class.getResourceAsStream(RESOURCE), StandardCharsets.UTF_8))) {
             return lines.lines().map(HuntingPlaces::parse).toList();
         } catch (IOException e) {
             throw new UncheckedIOException("Unable to read " + RESOURCE, e);

@@ -223,8 +223,8 @@ final class GameWorld {
     private void useItem(int itemTemplateId) {
         final int objectId = inventory.objectId(itemTemplateId);
         if (objectId == Inventory.NO_OBJECT) {
-            listener.failed(new IllegalStateException("No item " + itemTemplateId + " in the inventory: does the database"
-                    + " have the kit of this scenario?"));
+            listener.failed(new IllegalStateException("No item " + itemTemplateId
+                    + " in the inventory: does the database" + " have the kit of this scenario?"));
             return;
         }
         out.accept(frame -> frame.writeByte(USE_ITEM).writeIntLE(objectId).writeIntLE(0));

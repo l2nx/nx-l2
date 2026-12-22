@@ -88,7 +88,8 @@ final class HuntingPlacesGenerator {
         final List<HuntingPlace> candidates = new ArrayList<>();
         final Set<String> monsters = monsters(data.resolve("stats/npcs"));
         for (Path file : xmlFiles(data.resolve("spawns"))) {
-            if (SKIPPED.contains(data.resolve("spawns").relativize(file).getName(0).toString())) {
+            if (SKIPPED.contains(
+                    data.resolve("spawns").relativize(file).getName(0).toString())) {
                 continue;
             }
             for (Element spawn : elements(parse(file).getDocumentElement(), "spawn")) {
@@ -179,7 +180,9 @@ final class HuntingPlacesGenerator {
     private static List<Path> xmlFiles(Path directory) throws IOException {
         try (Stream<Path> files = Files.walk(directory)) {
             // Sorted: the order of a file system would change the places from machine to machine.
-            return files.filter(file -> file.toString().endsWith(".xml")).sorted().toList();
+            return files.filter(file -> file.toString().endsWith(".xml"))
+                    .sorted()
+                    .toList();
         }
     }
 
