@@ -7,6 +7,7 @@ package app.l2nx.highfive.network.protocol.p267.mapper;
 import static app.l2nx.highfive.network.protocol.ViewMapping.shared;
 
 import app.l2nx.highfive.movement.Destination;
+import app.l2nx.highfive.movement.view.Flown;
 import app.l2nx.highfive.movement.view.MovementStarted;
 import app.l2nx.highfive.movement.view.MovementStopped;
 import app.l2nx.highfive.movement.view.PositionCorrected;
@@ -20,6 +21,7 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ChairSit;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ChangeMoveType;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ChangeWaitType;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExRotation;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.FlyToLocation;
 import app.l2nx.highfive.world.view.PlaceView;
 import app.l2nx.protocol.game.p267.serverpackets.SMoveToLocation;
 import app.l2nx.protocol.game.p267.serverpackets.SMoveToPawn;
@@ -35,6 +37,7 @@ final class MovementMappers implements P267Table {
     public List<ViewMapping<?>> rows() {
         return List.of(
                 shared(MovementStarted.class, MovementMappers::started),
+                shared(Flown.class, FlyToLocation::new),
                 shared(
                         MovementStopped.class,
                         event -> SStopMove.builder()
