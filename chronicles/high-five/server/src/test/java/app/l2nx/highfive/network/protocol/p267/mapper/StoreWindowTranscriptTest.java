@@ -13,6 +13,7 @@ import static org.mockito.Mockito.mockStatic;
 
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.duel.Duels;
+import app.l2nx.highfive.enchant.EnchantWindows;
 import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.item.view.ItemView;
@@ -162,6 +163,29 @@ class StoreWindowTranscriptTest extends TranscriptOfTwoClients {
             assertThat(window.notOnSale()).extracting(ItemView::handle).containsExactly(ARROWS);
             assertThat(window.onSale()).extracting(row -> row.item().handle()).containsExactly(SWORD);
         });
+    }
+
+    // The owner would send the row back, and the server refuse the whole list.
+    @Test
+    void ownerOfASellingStore_shouldNotFindWhatTheyCannotSellNow() {
+        final List<ViewEvent> told = new ArrayList<>();
+        WorldLoopExtension.runInPass(() -> {
+            doAnswer(call -> told.add(call.getArgument(0))).when(seller.player).tell(any(ViewEvent.class));
+            StoreTestObjects.putOnSale(seller.player, held.get(0), 1, 100);
+            StoreTestObjects.putOnSale(seller.player, held.get(1), 4, 2);
+            EnchantWindows.openWithStone(seller.player, held.get(1));
+            StoreWindows.showSellEditor(seller.player, false);
+            EnchantWindows.closeStone(seller.player);
+        });
+
+        assertThat(told)
+                .filteredOn(SellListEditorShown.class::isInstance)
+                .singleElement()
+                .isInstanceOfSatisfying(
+                        SellListEditorShown.class,
+                        window -> assertThat(window.onSale())
+                                .extracting(row -> row.item().handle())
+                                .containsExactly(SWORD));
     }
 
     @Test

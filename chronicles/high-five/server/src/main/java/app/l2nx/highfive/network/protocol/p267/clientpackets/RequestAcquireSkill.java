@@ -38,6 +38,7 @@ import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.managers.ScriptManager;
@@ -197,22 +198,13 @@ public class RequestAcquireSkill extends ClientPacket {
                 final Clan clan = player.getClan();
                 final int repCost = s.getLevelUpSp();
                 if (clan.getReputationScore() >= repCost) {
-                    if (PlayerConfig.LIFE_CRYSTAL_NEEDED) {
-                        for (ItemHolder item : s.getRequiredItems()) {
-                            if (!player.destroyItemByItemId(null, item.getId(), item.getCount(), trainer, false)) {
-                                // Doesn't have required item.
-                                player.tell(
-                                        MessageKey
-                                                .YOU_DO_NOT_HAVE_THE_NECESSARY_MATERIALS_OR_PREREQUISITES_TO_LEARN_THIS_SKILL);
-                                VillageMaster.showPledgeSkillList(player);
-                                return;
-                            }
-
-                            final MessageShownBuilder sm = MessageShown.builder(MessageKey.S2_S1_HAS_DISAPPEARED);
-                            sm.item(item.getId());
-                            sm.number(item.getCount());
-                            player.tell(sm.build());
-                        }
+                    if (PlayerConfig.LIFE_CRYSTAL_NEEDED
+                            && !Items.chargeAll(ItemProcessType.FEE, player, s.getRequiredItems(), trainer)) {
+                        player.tell(
+                                MessageKey
+                                        .YOU_DO_NOT_HAVE_THE_NECESSARY_MATERIALS_OR_PREREQUISITES_TO_LEARN_THIS_SKILL);
+                        VillageMaster.showPledgeSkillList(player);
+                        return;
                     }
 
                     clan.takeReputationScore(repCost);
@@ -264,19 +256,10 @@ public class RequestAcquireSkill extends ClientPacket {
                     return;
                 }
 
-                for (ItemHolder item : s.getRequiredItems()) {
-                    if (!player.destroyItemByItemId(
-                            ItemProcessType.FEE, item.getId(), item.getCount(), trainer, false)) {
-                        player.tell(
-                                MessageKey
-                                        .YOU_DO_NOT_HAVE_THE_NECESSARY_MATERIALS_OR_PREREQUISITES_TO_LEARN_THIS_SKILL);
-                        return;
-                    }
-
-                    final MessageShownBuilder sm = MessageShown.builder(MessageKey.S2_S1_HAS_DISAPPEARED);
-                    sm.item(item.getId());
-                    sm.number(item.getCount());
-                    player.tell(sm.build());
+                if (!Items.chargeAll(ItemProcessType.FEE, player, s.getRequiredItems(), trainer)) {
+                    player.tell(
+                            MessageKey.YOU_DO_NOT_HAVE_THE_NECESSARY_MATERIALS_OR_PREREQUISITES_TO_LEARN_THIS_SKILL);
+                    return;
                 }
 
                 if (repCost > 0) {
@@ -449,33 +432,10 @@ public class RequestAcquireSkill extends ClientPacket {
             }
         }
 
-        // Check for required items.
-        if (!skillLearn.getRequiredItems().isEmpty()) {
-            // Then checks that the player has all the items.
-            long reqItemCount = 0;
-            for (ItemHolder item : skillLearn.getRequiredItems()) {
-                reqItemCount = player.getInventory().getInventoryItemCount(item.getId(), -1);
-                if (reqItemCount < item.getCount()) {
-                    // Player doesn't have required item.
-                    player.tell(
-                            MessageKey.YOU_DO_NOT_HAVE_THE_NECESSARY_MATERIALS_OR_PREREQUISITES_TO_LEARN_THIS_SKILL);
-                    showSkillList(trainer, player);
-                    return false;
-                }
-            }
-
-            // If the player has all required items, they are consumed.
-            for (ItemHolder itemIdCount : skillLearn.getRequiredItems()) {
-                if (!player.destroyItemByItemId(
-                        ItemProcessType.FEE, itemIdCount.getId(), itemIdCount.getCount(), trainer, true)) {
-                    PunishmentManager.handleIllegalPlayerAction(
-                            player,
-                            "Somehow " + player + ", level " + player.getLevel() + " lose required item Id: "
-                                    + itemIdCount.getId() + " to learn skill while learning skill Id: " + id
-                                    + " level " + level + "!",
-                            IllegalActionPunishmentType.NONE);
-                }
-            }
+        if (!Items.chargeAll(ItemProcessType.FEE, player, skillLearn.getRequiredItems(), trainer)) {
+            player.tell(MessageKey.YOU_DO_NOT_HAVE_THE_NECESSARY_MATERIALS_OR_PREREQUISITES_TO_LEARN_THIS_SKILL);
+            showSkillList(trainer, player);
+            return false;
         }
 
         // If the player has SP and all required items then consume SP.

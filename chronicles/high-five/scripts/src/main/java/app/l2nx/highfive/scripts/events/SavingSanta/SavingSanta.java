@@ -35,7 +35,9 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.holders.ItemHolder;
+import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.zone.ZoneId;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.mechanics.script.LongTimeEvent;
 import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.mechanics.skill.Skill;
@@ -77,9 +79,8 @@ public class SavingSanta extends LongTimeEvent {
     // Use Santa's Helpers Auto Buff?
     private static boolean SANTAS_HELPER_AUTOBUFF = false;
 
-    private static final ItemHolder[] TREE_REQUIRED_ITEMS = {
-        new ItemHolder(5556, 4), new ItemHolder(5557, 4), new ItemHolder(5558, 10), new ItemHolder(5559, 1)
-    };
+    private static final List<ItemHolder> TREE_REQUIRED_ITEMS = List.of(
+            new ItemHolder(5556, 4), new ItemHolder(5557, 4), new ItemHolder(5558, 10), new ItemHolder(5559, 1));
 
     // @formatter:off
     private static final int SANTA_TRAINEE_ID = 31863;
@@ -516,15 +517,9 @@ public class SavingSanta extends LongTimeEvent {
                 return htmltext;
             } else if (event.equalsIgnoreCase("buyTree")) {
                 playSound(player, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                for (ItemHolder item : TREE_REQUIRED_ITEMS) {
-                    if (player.getInventory().getInventoryItemCount(item.getId(), -1) < item.getCount()) {
-                        player.tell(MessageKey.INCORRECT_ITEM_COUNT);
-                        return null;
-                    }
-                }
-
-                for (ItemHolder item : TREE_REQUIRED_ITEMS) {
-                    player.destroyItemByItemId(ItemProcessType.FEE, item.getId(), item.getCount(), player, true);
+                if (!Items.chargeAll(ItemProcessType.FEE, player, TREE_REQUIRED_ITEMS, player)) {
+                    player.tell(MessageKey.INCORRECT_ITEM_COUNT);
+                    return null;
                 }
 
                 player.addItem(ItemProcessType.BUY, X_MAS_TREE1, 1, player, true);
@@ -557,12 +552,10 @@ public class SavingSanta extends LongTimeEvent {
                 return htmltext;
             } else if (event.equalsIgnoreCase("buySpecialTree")) {
                 playSound(player, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                if (player.getInventory().getInventoryItemCount(X_MAS_TREE1, -1) < 10) {
-                    player.tell(MessageKey.INCORRECT_ITEM_COUNT);
+                if (!Items.charge(ItemProcessType.FEE, player, X_MAS_TREE1, 10, player)) {
                     return null;
                 }
 
-                player.destroyItemByItemId(ItemProcessType.FEE, X_MAS_TREE1, 10, player, true);
                 player.addItem(ItemProcessType.BUY, X_MAS_TREE2, 1, player, true);
             } else if (event.equalsIgnoreCase("SantaHat")) {
                 htmltext =
@@ -591,12 +584,10 @@ public class SavingSanta extends LongTimeEvent {
                 return htmltext;
             } else if (event.equalsIgnoreCase("buyHat")) {
                 playSound(player, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                if (player.getInventory().getInventoryItemCount(X_MAS_TREE1, -1) < 10) {
-                    player.tell(MessageKey.INCORRECT_ITEM_COUNT);
+                if (!Items.charge(ItemProcessType.FEE, player, X_MAS_TREE1, 10, player)) {
                     return null;
                 }
 
-                player.destroyItemByItemId(ItemProcessType.FEE, X_MAS_TREE1, 10, player, true);
                 player.addItem(ItemProcessType.BUY, SANTAS_HAT_ID, 1, player, true);
             } else if (event.equalsIgnoreCase("SavingSantaHat")) {
                 htmltext =
@@ -625,8 +616,7 @@ public class SavingSanta extends LongTimeEvent {
                 return htmltext;
             } else if (event.equalsIgnoreCase("buySavingHat")) {
                 playSound(player, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                if ((player.getInventory().getAdena() < 50000)
-                        || !player.reduceAdena(ItemProcessType.FEE, 50000, player, true)) {
+                if (!Items.charge(ItemProcessType.FEE, player, Inventory.ADENA_ID, 50000, player)) {
                     return null;
                 }
 
@@ -648,13 +638,13 @@ public class SavingSanta extends LongTimeEvent {
             } else if (event.startsWith("weapon_")) {
                 final int itemId = Integer.parseInt(event.split("weapon_")[1]) - 1;
                 if (player.getInventory().getInventoryItemCount(BR_XMAS_WPN_TICKET_JACKPOT, -1) > 0) {
-                    player.destroyItemByItemId(ItemProcessType.FEE, BR_XMAS_WPN_TICKET_JACKPOT, 1, player, true);
+                    Items.charge(ItemProcessType.FEE, player, BR_XMAS_WPN_TICKET_JACKPOT, 1, player);
                     player.addItem(ItemProcessType.REWARD, WEAPON_REWARDS[itemId], 1, player, true)
                             .setEnchantLevel(10);
                     player.tell(MessageKey.INCORRECT_ITEM_COUNT);
                 } else if ((player.getInventory().getInventoryItemCount(BR_XMAS_WPN_TICKET_NORMAL, -1)
                         > 0) /* || (player.getLevel() < 20) */) {
-                    player.destroyItemByItemId(ItemProcessType.FEE, BR_XMAS_WPN_TICKET_NORMAL, 1, player, true);
+                    Items.charge(ItemProcessType.FEE, player, BR_XMAS_WPN_TICKET_NORMAL, 1, player);
                     player.addItem(ItemProcessType.REWARD, WEAPON_REWARDS[itemId], 1, player, true)
                             .setEnchantLevel(getRandom(4, 16));
                 }

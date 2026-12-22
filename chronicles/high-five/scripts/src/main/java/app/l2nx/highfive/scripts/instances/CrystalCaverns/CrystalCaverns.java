@@ -49,6 +49,7 @@ import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.zone.ZoneType;
 import app.l2nx.highfive.geo.Geo;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.mechanics.script.InstanceScript;
 import app.l2nx.highfive.mechanics.script.QuestState;
@@ -2117,7 +2118,7 @@ public class CrystalCaverns extends InstanceScript {
                         try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
                             party.collectMembers(members);
                             for (Player partyMember : members) {
-                                partyMember.destroyItemByItemId(ItemProcessType.QUEST, RED_CORAL, 1, player, true);
+                                Items.charge(ItemProcessType.QUEST, partyMember, RED_CORAL, 1, player);
                                 teleportPlayer(partyMember, loc, npc.getInstanceId());
                             }
                         }

@@ -14,6 +14,7 @@ import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.zone.ZoneId;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.teleport.model.SavedBookmarks;
@@ -144,7 +145,7 @@ public class Bookmarks implements PlayerLifecycle {
         }
         final Bookmark bookmark = SavedBookmarks.KEY.get(player).getById().get(id);
         if (bookmark != null) {
-            player.destroyItem(ItemProcessType.NONE, scroll, 1, null, true);
+            Items.charge(ItemProcessType.NONE, player, scroll, 1, null);
             player.teleToLocation(new Location(bookmark.x(), bookmark.y(), bookmark.z()), false);
         }
         show(player);
@@ -189,7 +190,7 @@ public class Bookmarks implements PlayerLifecycle {
             tell(player, itemId == TELEPORT_FLAG ? MessageKey.BOOKMARK_FLAG_MISSING : MessageKey.INCORRECT_ITEM_COUNT);
             return false;
         }
-        player.destroyItem(ItemProcessType.NONE, item, 1, null, true);
+        Items.charge(ItemProcessType.NONE, player, item, 1, null);
         return true;
     }
 

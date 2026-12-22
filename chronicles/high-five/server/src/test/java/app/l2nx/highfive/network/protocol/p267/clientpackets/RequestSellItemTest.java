@@ -16,7 +16,6 @@ import app.l2nx.highfive.data.xml.BuyListData;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.entity.item.instance.Item;
-import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
 import app.l2nx.highfive.item.HeldItems;
 import app.l2nx.highfive.mechanics.buylist.BuyListHolder;
@@ -69,7 +68,7 @@ class RequestSellItemTest {
         PlayerConfig.MAX_ADENA = 1_000_000;
         PlayerConfig.MAX_ITEM_IN_PACKET = 10;
         items = new HeldItems();
-        adena = items.template(Inventory.ADENA_ID, "is_stackable", true);
+        adena = items.adena();
         arrows = items.template(ARROW_ID, "is_stackable", true, "price", 100);
         ring = items.template(RING_ID, "price", 1000);
         player = items.player(80, 80, 1000);
@@ -89,7 +88,6 @@ class RequestSellItemTest {
 
     @AfterEach
     void tearDown() {
-        WorldLoopExtension.runInPass(items::forgetTheItems);
         buyLists.close();
         items.close();
         GeneralConfig.ALLOW_REFUND = allowRefund;

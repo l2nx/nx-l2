@@ -36,6 +36,7 @@ import app.l2nx.highfive.entity.groups.CommandChannel;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.instancezone.InstanceWorld;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.mechanics.script.InstanceScript;
 import app.l2nx.highfive.mechanics.skill.Skill;
@@ -769,37 +770,24 @@ public class LastImperialTomb extends InstanceScript {
         return true;
     }
 
+    private static void takeDewdrops(Player player) {
+        final long held = player.getInventory().getInventoryItemCount(DEWDROP_OF_DESTRUCTION_ITEM_ID, -1);
+        Items.charge(ItemProcessType.FEE, player, DEWDROP_OF_DESTRUCTION_ITEM_ID, held, null);
+    }
+
     @Override
     protected void onEnterInstance(Player player, InstanceWorld world, boolean firstEntrance) {
         if (firstEntrance) {
             final Party party = player.getParty();
             if ((party == null) || (party.getCommandChannel() == null)) {
-                if (player.getInventory().getInventoryItemCount(DEWDROP_OF_DESTRUCTION_ITEM_ID, -1) > 0) {
-                    player.destroyItemByItemId(
-                            ItemProcessType.FEE,
-                            DEWDROP_OF_DESTRUCTION_ITEM_ID,
-                            player.getInventory().getInventoryItemCount(DEWDROP_OF_DESTRUCTION_ITEM_ID, -1),
-                            null,
-                            true);
-                }
-
+                takeDewdrops(player);
                 world.addAllowed(player);
                 teleportPlayer(player, ENTER_TELEPORT, world.getInstanceId(), false);
             } else {
                 try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
                     party.getCommandChannel().collectMembers(members);
                     for (Player channelMember : members) {
-                        if (player.getInventory().getInventoryItemCount(DEWDROP_OF_DESTRUCTION_ITEM_ID, -1) > 0) {
-                            channelMember.destroyItemByItemId(
-                                    ItemProcessType.FEE,
-                                    DEWDROP_OF_DESTRUCTION_ITEM_ID,
-                                    channelMember
-                                            .getInventory()
-                                            .getInventoryItemCount(DEWDROP_OF_DESTRUCTION_ITEM_ID, -1),
-                                    null,
-                                    true);
-                        }
-
+                        takeDewdrops(channelMember);
                         world.addAllowed(channelMember);
                         teleportPlayer(channelMember, ENTER_TELEPORT, world.getInstanceId(), false);
                     }

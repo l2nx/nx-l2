@@ -13,6 +13,7 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
@@ -39,10 +40,11 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.clan.ClanAccess;
 import app.l2nx.highfive.entity.clan.ClanMember;
+import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
-import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.itemcontainer.ItemContainer;
 import app.l2nx.highfive.entity.residences.ClanHallAuction.Bidder;
+import app.l2nx.highfive.item.HeldItems;
 import app.l2nx.highfive.mail.WorldMail;
 import app.l2nx.highfive.managers.ClanHallAuctionAggregate;
 import app.l2nx.highfive.managers.ClanHallAuctionManager;
@@ -100,7 +102,9 @@ class ClanHallAuctionTest {
     private final ClanHallAuctionRepository repository = mock(ClanHallAuctionRepository.class);
     private final Player bidder = mock(Player.class);
     private final Clan bidderClan = mock(Clan.class);
-    private final ItemContainer warehouse = mock(ItemContainer.class);
+    private final HeldItems items = new HeldItems();
+    private final EtcItem adena = items.adena();
+    private final ItemContainer warehouse = items.warehouse(bidderClan);
 
     private long maxAdena;
     private ClanHallAuctionManager auctions;
@@ -112,10 +116,7 @@ class ClanHallAuctionTest {
         PlayerConfig.MAX_ADENA = 99_900_000_000L;
         auctions = new ClanHallAuctionManager(repository);
         mayBid(bidder, BIDDER_CLAN, bidderClan);
-        when(warehouse.adenaRoom()).thenReturn(Long.MAX_VALUE);
-        when(warehouse.hasRoomForAdena(anyLong())).thenReturn(true);
-        when(warehouse.destroyItemByItemId(any(), eq(ADENA_ID), anyLong(), any(), any()))
-                .thenReturn(mock(Item.class));
+        WorldLoopExtension.runInPass(() -> items.hold(warehouse, adena, 1_000_000));
         final AuctionableHall hall = mock(AuctionableHall.class);
         when(hall.getId()).thenReturn(HALL);
         auction = new ClanHallAuction(hall, WEEK, STARTING_BID);
@@ -132,6 +133,11 @@ class ClanHallAuctionTest {
     @AfterEach
     void restoreConfig() {
         PlayerConfig.MAX_ADENA = maxAdena;
+        items.close();
+    }
+
+    private static void empty(ItemContainer warehouse) {
+        WorldLoopExtension.runInPass(() -> warehouse.destroyAllItems(ItemProcessType.NONE, null, null));
     }
 
     @Nested
@@ -265,11 +271,12 @@ class ClanHallAuctionTest {
         @Test
         void setBid_shouldHoldTheBidThePaymentPays_inOneMove() {
             final List<Boolean> paidInMove = new ArrayList<>();
-            when(warehouse.destroyItemByItemId(ItemProcessType.BUY, ADENA_ID, BID, bidder, bidder))
-                    .thenAnswer(_ -> {
+            doAnswer(call -> {
                         paidInMove.add(WorldPartition.writeBehind().isMoving());
-                        return mock(Item.class);
-                    });
+                        return call.callRealMethod();
+                    })
+                    .when(warehouse)
+                    .destroyItemByItemId(ItemProcessType.BUY, ADENA_ID, BID, bidder, bidder);
 
             final List<ClanHallBid> actual = WorldLoopExtension.callInPass(() -> {
                 auctions.addAuction(auction);
@@ -363,8 +370,7 @@ class ClanHallAuctionTest {
 
         @Test
         void setBid_shouldRecordNoBid_whenTheWarehouseDoesNotPay() {
-            when(warehouse.destroyItemByItemId(ItemProcessType.BUY, ADENA_ID, BID, bidder, bidder))
-                    .thenReturn(null);
+            empty(warehouse);
 
             final int actual = WorldLoopExtension.callInPass(() -> {
                 auction.setBid(bidder, BID);
@@ -431,7 +437,7 @@ class ClanHallAuctionTest {
         private void cancelTheBidWithRoomFor100(UUID leader, WorldMail mails, Runnable beforeTheCommit) {
             when(ClanTable.getInstance().getClan(BIDDER_CLAN)).thenReturn(bidderClan);
             when(bidderClan.getLeaderId()).thenReturn(LEADER);
-            when(warehouse.adenaRoom()).thenReturn(100L);
+            doReturn(100L).when(warehouse).adenaRoom();
             final IdManager ids = mock(IdManager.class);
             when(ids.findId(LEADER)).thenReturn(Optional.of(leader));
             try (MockedStatic<IdManager> idManager = mockStatic(IdManager.class);
@@ -455,7 +461,7 @@ class ClanHallAuctionTest {
         @Test
         void cancelBid_shouldKeepTheBid_whenTheWarehouseCannotTakeAllOfItBack() {
             when(ClanTable.getInstance().getClan(BIDDER_CLAN)).thenReturn(bidderClan);
-            when(warehouse.hasRoomForAdena(BID * 9 / 10)).thenReturn(false);
+            doReturn(false).when(warehouse).hasRoomForAdena(BID * 9 / 10);
 
             WorldLoopExtension.runInPass(() -> {
                 auction.setBid(bidder, BID);
@@ -506,7 +512,7 @@ class ClanHallAuctionTest {
         private static final long LEASE = 300;
 
         private final Clan sellerClan = mock(Clan.class);
-        private final ItemContainer sellerWarehouse = mock(ItemContainer.class);
+        private final ItemContainer sellerWarehouse = items.warehouse(sellerClan);
         private final Player seller = mock(Player.class);
         private final ClanHallTable halls = mock(ClanHallTable.class);
         private final AuctionableHall hall = mock(AuctionableHall.class);
@@ -521,7 +527,7 @@ class ClanHallAuctionTest {
             bind(ClanTable.class, ClanTable::getInstance, clans);
             bind(ClanHallTable.class, ClanHallTable::getInstance, halls);
             when(sellerClan.getId()).thenReturn(SELLER);
-            when(sellerClan.getWarehouse()).thenReturn(sellerWarehouse);
+            WorldLoopExtension.runInPass(() -> items.hold(sellerWarehouse, adena, 1_000_000));
             when(clans.getClan(SELLER)).thenReturn(sellerClan);
             when(clans.getClan(BIDDER_CLAN)).thenReturn(bidderClan);
             when(bidderClan.getLeader()).thenReturn(mock(ClanMember.class));
@@ -535,17 +541,18 @@ class ClanHallAuctionTest {
             when(halls.getAuctionableHallById(HALL)).thenReturn(hall);
             when(halls.loaded()).thenReturn(true);
             for (ItemContainer container : List.of(sellerWarehouse, warehouse)) {
-                when(container.adenaRoom()).thenReturn(Long.MAX_VALUE);
-                when(container.destroyItemByItemId(any(), eq(ADENA_ID), anyLong(), any(), any()))
-                        .thenAnswer(call -> {
+                doAnswer(call -> {
                             taken.add(call.<Long>getArgument(2));
-                            return mock(Item.class);
-                        });
-                when(container.addItem(any(), eq(ADENA_ID), anyLong(), any(), any()))
-                        .thenAnswer(call -> {
+                            return call.callRealMethod();
+                        })
+                        .when(container)
+                        .destroyItemByItemId(any(), eq(ADENA_ID), anyLong(), any(), any());
+                doAnswer(call -> {
                             given.add(call.<Long>getArgument(2));
-                            return null;
-                        });
+                            return call.callRealMethod();
+                        })
+                        .when(container)
+                        .addItem(any(), eq(ADENA_ID), anyLong(), any(), any());
             }
             sale = new ClanHallAuction(hall, WEEK, STARTING_BID);
         }
@@ -564,11 +571,12 @@ class ClanHallAuctionTest {
         @Test
         void confirmAuction_shouldTakeTheDepositInTheMoveThatPutsTheHallOnSale() {
             final List<Boolean> takenInMove = new ArrayList<>();
-            when(sellerWarehouse.destroyItemByItemId(ItemProcessType.FEE, ADENA_ID, LEASE, null, null))
-                    .thenAnswer(_ -> {
+            doAnswer(call -> {
                         takenInMove.add(WorldPartition.writeBehind().isMoving());
-                        return mock(Item.class);
-                    });
+                        return call.callRealMethod();
+                    })
+                    .when(sellerWarehouse)
+                    .destroyItemByItemId(ItemProcessType.FEE, ADENA_ID, LEASE, null, null);
 
             final ClanHallAuction actual = WorldLoopExtension.callInPass(() -> {
                 sale.confirmAuction(seller);
@@ -581,8 +589,7 @@ class ClanHallAuctionTest {
 
         @Test
         void confirmAuction_shouldRefuseTheSale_whenTheDepositWasNotTaken() {
-            when(sellerWarehouse.destroyItemByItemId(ItemProcessType.FEE, ADENA_ID, LEASE, null, null))
-                    .thenReturn(null);
+            empty(sellerWarehouse);
 
             final ClanHallAuction actual = WorldLoopExtension.callInPass(() -> {
                 sale.confirmAuction(seller);
