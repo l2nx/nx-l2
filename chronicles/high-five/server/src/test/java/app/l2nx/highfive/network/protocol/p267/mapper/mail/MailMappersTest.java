@@ -8,13 +8,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.engine.core.item.Augmentation;
+import app.l2nx.engine.core.item.Elements;
 import app.l2nx.engine.mail.AttachmentState;
 import app.l2nx.engine.mail.MailAction;
 import app.l2nx.engine.mail.MailRefusal;
 import app.l2nx.engine.mail.MailType;
 import app.l2nx.engine.mail.view.AttachmentSnapshot;
-import app.l2nx.engine.mail.view.Augmentation;
-import app.l2nx.engine.mail.view.Elements;
 import app.l2nx.engine.mail.view.MailArrived;
 import app.l2nx.engine.mail.view.MailBox;
 import app.l2nx.engine.mail.view.MailChange;
