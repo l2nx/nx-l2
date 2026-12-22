@@ -1002,7 +1002,7 @@ public class Siege implements Siegable {
             }
             case NotOwner: {
                 players = getPlayersInZone().stream()
-                        .filter(player -> !player.inObserverMode() && !isOfTheOwner(player))
+                        .filter(player -> !isOfTheOwner(player))
                         .toList();
                 break;
             }
@@ -1020,7 +1020,8 @@ public class Siege implements Siegable {
         }
 
         for (Player player : players) {
-            if (player.isGM() || player.isJailed()) {
+            // An observer returns to where it came from when it stops watching.
+            if (player.isGM() || player.isJailed() || player.inObserverMode()) {
                 continue;
             }
 
