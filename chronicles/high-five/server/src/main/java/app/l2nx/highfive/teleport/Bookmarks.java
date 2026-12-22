@@ -38,6 +38,9 @@ public class Bookmarks implements PlayerLifecycle {
      */
     private static final int TELEPORT_FLAG = 20033;
 
+    /** Where the input fields of the client end, for the name and for the tag. */
+    private static final int MAX_TEXT_LENGTH = 50;
+
     private static final List<ZoneId> NO_SAVE_ZONES =
             List.of(ZoneId.SIEGE, ZoneId.CLAN_HALL, ZoneId.JAIL, ZoneId.CASTLE, ZoneId.NO_SUMMON_FRIEND, ZoneId.FORT);
 
@@ -70,7 +73,7 @@ public class Bookmarks implements PlayerLifecycle {
 
     /** Saves the place where the player stands. */
     public static void save(Player player, int icon, String tag, String name) {
-        if (StringUtils.isBlank(name)) {
+        if (!isAllowed(tag, name)) {
             return;
         }
         final MessageKey refusal = refusalToSave(player);
@@ -106,7 +109,7 @@ public class Bookmarks implements PlayerLifecycle {
     }
 
     public static void change(Player player, int id, int icon, String tag, String name) {
-        if (StringUtils.isBlank(name)) {
+        if (!isAllowed(tag, name)) {
             return;
         }
         SavedBookmarks.KEY
@@ -167,6 +170,13 @@ public class Bookmarks implements PlayerLifecycle {
                                 .tag(row.tag())
                                 .name(row.name())
                                 .build()));
+    }
+
+    /** The client sends neither a blank name nor longer texts, so a refusal needs no message. */
+    private static boolean isAllowed(String tag, String name) {
+        return StringUtils.isNotBlank(name)
+                && (name.length() <= MAX_TEXT_LENGTH)
+                && (StringUtils.length(tag) <= MAX_TEXT_LENGTH);
     }
 
     private static boolean payForSaving(Player player) {
