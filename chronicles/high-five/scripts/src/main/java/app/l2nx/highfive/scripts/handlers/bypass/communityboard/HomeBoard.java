@@ -33,7 +33,6 @@ import app.l2nx.highfive.communityboard.BoardFavorites;
 import app.l2nx.highfive.config.custom.CommunityBoardConfig;
 import app.l2nx.highfive.config.custom.PremiumSystemConfig;
 import app.l2nx.highfive.data.sql.ClanTable;
-import app.l2nx.highfive.data.xml.BuyListData;
 import app.l2nx.highfive.data.xml.ExperienceData;
 import app.l2nx.highfive.data.xml.MultisellData;
 import app.l2nx.highfive.data.xml.SkillData;
@@ -50,12 +49,11 @@ import app.l2nx.highfive.managers.PremiumManager;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.TextKey;
 import app.l2nx.highfive.message.view.ServerTextShown;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.BuyList;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExBuySellList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ShowBoard;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.scripts.ScriptText;
+import app.l2nx.highfive.shop.Shops;
 import java.time.Instant;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -165,17 +163,7 @@ public class HomeBoard implements IParseBoardHandler {
         } else if (command.startsWith("_bbssell")) {
             final String page = command.replace("_bbssell;", "");
             returnHtml = HtmCache.getInstance().getHtm(player, "data/html/CommunityBoard/Custom/" + page + ".html");
-            WorldPartition.loop()
-                    .schedule(
-                            () -> {
-                                player.sendPacket(new BuyList(
-                                        BuyListData.getInstance().getBuyList(BoardAccess.SHOP_LIST),
-                                        player.getAdena(),
-                                        0));
-                                player.sendPacket(new ExBuySellList(player, false));
-                            },
-                            100,
-                            TimeUnit.MILLISECONDS);
+            WorldPartition.loop().schedule(() -> Shops.getInstance().openOfBoard(player), 100, TimeUnit.MILLISECONDS);
         } else if (command.startsWith("_bbsteleport")) {
             final String teleBuypass = command.replace("_bbsteleport;", "");
             if ((CommunityBoardConfig.COMMUNITY_AVAILABLE_TELEPORTS.get(teleBuypass) != null)

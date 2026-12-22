@@ -16,6 +16,8 @@ import app.l2nx.highfive.entity.actor.instance.Merchant;
 import app.l2nx.highfive.html.DialogAction.AdminCommand;
 import app.l2nx.highfive.html.DialogAction.OpenBoardPage;
 import app.l2nx.highfive.html.DialogAction.OpenShop;
+import app.l2nx.highfive.shop.ShopTerms;
+import app.l2nx.highfive.shop.Shops;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -28,7 +30,7 @@ class DialogActionHandlersTest {
         assertThat(new AdminCommandLinkHandler().needsNpc()).isFalse();
         assertThat(new OpenBoardPageHandler().needsNpc()).isFalse();
         assertThat(new OpenTalkHandler().needsNpc()).isTrue();
-        assertThat(new OpenShopHandler().needsNpc()).isTrue();
+        assertThat(new OpenShopHandler(mock(Shops.class)).needsNpc()).isTrue();
         assertThat(new OpenMultisellHandler().needsNpc()).isTrue();
         assertThat(new LearnSkillsHandler().needsNpc()).isTrue();
     }
@@ -37,7 +39,7 @@ class DialogActionHandlersTest {
     void openShop_shouldDoNothing_whenTheNpcIsNoMerchant() {
         final Player player = mock(Player.class);
 
-        new OpenShopHandler().follow(player, mock(Npc.class), new OpenShop(1), null);
+        new OpenShopHandler(mock(Shops.class)).follow(player, mock(Npc.class), new OpenShop(1), null);
 
         verifyNoInteractions(player);
     }
@@ -47,9 +49,11 @@ class DialogActionHandlersTest {
         final Player player = mock(Player.class);
         final Merchant merchant = mock(Merchant.class);
 
-        new OpenShopHandler().follow(player, merchant, new OpenShop(7), null);
+        final Shops shops = mock(Shops.class);
 
-        verify(merchant).showBuyWindow(player, 7);
+        new OpenShopHandler(shops).follow(player, merchant, new OpenShop(7), null);
+
+        verify(shops).open(merchant, player, 7, ShopTerms.MERCHANT);
     }
 
     @ParameterizedTest

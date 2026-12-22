@@ -65,6 +65,8 @@ import app.l2nx.highfive.npcservice.NpcService;
 import app.l2nx.highfive.npcservice.NpcServices;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.scripts.ScriptText;
+import app.l2nx.highfive.shop.ShopTerms;
+import app.l2nx.highfive.shop.Shops;
 import app.l2nx.highfive.util.FormatUtil;
 import java.util.Arrays;
 import java.util.Calendar;
@@ -1063,7 +1065,8 @@ public class CastleChamberlain extends Script {
             }
             case "buy": {
                 if (isOwner(player, npc) && player.hasAccess(ClanAccess.CASTLE_FUNCTIONS)) {
-                    ((Merchant) npc).showBuyWindow(player, Integer.parseInt(st.nextToken()));
+                    Shops.getInstance()
+                            .open((Merchant) npc, player, Integer.parseInt(st.nextToken()), ShopTerms.CASTLE);
                 } else {
                     htmltext = "chamberlain-21.html";
                 }

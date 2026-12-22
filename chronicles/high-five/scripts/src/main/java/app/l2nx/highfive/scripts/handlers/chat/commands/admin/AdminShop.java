@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: MIT
+ */
+/*
  * SPDX-License-Identifier: MIT
  *
  * Copyright (c) 2013 L2jMobius
@@ -22,13 +26,9 @@
  */
 package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 
-import app.l2nx.highfive.action.view.ActionCancelled;
-import app.l2nx.highfive.data.xml.BuyListData;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
-import app.l2nx.highfive.mechanics.buylist.BuyListHolder;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.BuyList;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExBuySellList;
+import app.l2nx.highfive.shop.Shops;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -71,14 +71,6 @@ public class AdminShop implements IAdminCommandHandler {
             log.warn("admin buylist failed:{}", command);
         }
 
-        final BuyListHolder buyList = BuyListData.getInstance().getBuyList(val);
-        if (buyList != null) {
-            activeChar.sendPacket(new BuyList(buyList, activeChar.getAdena(), 0));
-            activeChar.sendPacket(new ExBuySellList(activeChar, false));
-        } else {
-            log.warn("no buylist with id:{}", val);
-        }
-
-        activeChar.tell(ActionCancelled.INSTANCE);
+        Shops.getInstance().openForGameMaster(activeChar, val);
     }
 }

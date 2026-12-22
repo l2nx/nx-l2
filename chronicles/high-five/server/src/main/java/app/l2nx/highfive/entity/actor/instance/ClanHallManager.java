@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: MIT
+ */
+/*
  * SPDX-License-Identifier: MIT
  *
  * Copyright (c) 2013 L2jMobius
@@ -46,6 +50,8 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.AgitDecoInfo;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.shop.ShopTerms;
+import app.l2nx.highfive.shop.Shops;
 import java.io.File;
 import java.time.Instant;
 import java.time.format.DateTimeFormatter;
@@ -180,7 +186,7 @@ public class ClanHallManager extends Merchant {
                                             .getFunction(ClanHall.FUNC_ITEM_CREATE)
                                             .getLevel()
                                     * 100000);
-                    showBuyWindow(player, valbuy);
+                    Shops.getInstance().open(this, player, valbuy, ShopTerms.CLAN_HALL);
                 } else if (val.equalsIgnoreCase("support")) {
                     final HtmlDialog html = new HtmlDialog(getObjectId());
                     if (getClanHall().getFunction(ClanHall.FUNC_SUPPORT) == null) {

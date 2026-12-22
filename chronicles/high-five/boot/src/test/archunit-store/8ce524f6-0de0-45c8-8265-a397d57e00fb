@@ -122,8 +122,6 @@ app.l2nx.highfive.entity.actor.instance.Fisherman references app.l2nx.highfive.n
 app.l2nx.highfive.entity.actor.instance.Folk references app.l2nx.highfive.network.protocol.p267.serverpackets.AcquireSkillList
 app.l2nx.highfive.entity.actor.instance.FortManager references app.l2nx.highfive.network.protocol.p267.serverpackets.SortedWareHouseWithdrawalList
 app.l2nx.highfive.entity.actor.instance.KrateisMatchManager references app.l2nx.highfive.network.protocol.p267.serverpackets.ExPVPMatchCCRetire
-app.l2nx.highfive.entity.actor.instance.Merchant references app.l2nx.highfive.network.protocol.p267.serverpackets.BuyList
-app.l2nx.highfive.entity.actor.instance.Merchant references app.l2nx.highfive.network.protocol.p267.serverpackets.ExBuySellList
 app.l2nx.highfive.entity.actor.instance.Pet references app.l2nx.highfive.network.protocol.p267.serverpackets.ExChangeNpcState
 app.l2nx.highfive.entity.actor.instance.Pet references app.l2nx.highfive.network.protocol.p267.serverpackets.PetInventoryUpdate
 app.l2nx.highfive.entity.actor.instance.PetManager references app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillLaunched
@@ -283,8 +281,6 @@ app.l2nx.highfive.scripts.handlers.actions.click.DoorClick references app.l2nx.h
 app.l2nx.highfive.scripts.handlers.actions.click.PetClick references app.l2nx.highfive.network.protocol.p267.serverpackets.PetStatusShow
 app.l2nx.highfive.scripts.handlers.actions.click.SummonClick references app.l2nx.highfive.network.protocol.p267.serverpackets.PetStatusShow
 app.l2nx.highfive.scripts.handlers.bypass.communityboard.DropSearchBoard references app.l2nx.highfive.network.protocol.p267.serverpackets.ShowMiniMap
-app.l2nx.highfive.scripts.handlers.bypass.communityboard.HomeBoard references app.l2nx.highfive.network.protocol.p267.serverpackets.BuyList
-app.l2nx.highfive.scripts.handlers.bypass.communityboard.HomeBoard references app.l2nx.highfive.network.protocol.p267.serverpackets.ExBuySellList
 app.l2nx.highfive.scripts.handlers.bypass.communityboard.HomeBoard references app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse
 app.l2nx.highfive.scripts.handlers.bypass.communityboard.HomeBoard references app.l2nx.highfive.network.protocol.p267.serverpackets.ShowBoard
 app.l2nx.highfive.scripts.handlers.bypass.npc.Augment references app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowVariationCancelWindow
@@ -322,8 +318,6 @@ app.l2nx.highfive.scripts.handlers.chat.commands.admin.AdminPForge references ap
 app.l2nx.highfive.scripts.handlers.chat.commands.admin.AdminPcCafePoints references app.l2nx.highfive.network.protocol.p267.serverpackets.ExPCCafePointInfo
 app.l2nx.highfive.scripts.handlers.chat.commands.admin.AdminPledge references app.l2nx.highfive.network.protocol.p267.serverpackets.GMViewPledgeInfo
 app.l2nx.highfive.scripts.handlers.chat.commands.admin.AdminRegions references app.l2nx.highfive.network.protocol.p267.serverpackets.ExServerPrimitive
-app.l2nx.highfive.scripts.handlers.chat.commands.admin.AdminShop references app.l2nx.highfive.network.protocol.p267.serverpackets.BuyList
-app.l2nx.highfive.scripts.handlers.chat.commands.admin.AdminShop references app.l2nx.highfive.network.protocol.p267.serverpackets.ExBuySellList
 app.l2nx.highfive.scripts.handlers.chat.commands.admin.AdminSkill references app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeSkillList
 app.l2nx.highfive.scripts.handlers.chat.commands.admin.AdminTest references app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse
 app.l2nx.highfive.scripts.handlers.chat.commands.admin.AdminZoneBuild references app.l2nx.highfive.network.protocol.p267.serverpackets.ConfirmDlg

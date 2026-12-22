@@ -1,0 +1,217 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.shop;
+
+import app.l2nx.highfive.action.view.ActionCancelled;
+import app.l2nx.highfive.communityboard.BoardAccess;
+import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.data.xml.BuyListData;
+import app.l2nx.highfive.entity.actor.Npc;
+import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.instance.Merchant;
+import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.item.ItemViews;
+import app.l2nx.highfive.mechanics.buylist.BuyListHolder;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.ServerText;
+import app.l2nx.highfive.npcservice.NpcService;
+import app.l2nx.highfive.npcservice.NpcServices;
+import app.l2nx.highfive.npcservice.RefusalLog;
+import app.l2nx.highfive.shop.model.ShopWindow;
+import app.l2nx.highfive.shop.view.ShopOffersShown;
+import app.l2nx.highfive.shop.view.ShopSellListShown;
+import java.util.Collection;
+import java.util.List;
+import java.util.function.ToLongFunction;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Component;
+
+/** The windows of the shops, and who may deal at them. */
+@Slf4j
+@Component
+public class Shops {
+    // Not volatile: the bean exists before the world loop starts, and the loop's inbox hand-off publishes it.
+    private static Shops instance;
+
+    private final BuyListData lists;
+
+    Shops(BuyListData lists) {
+        this.lists = lists;
+        instance = this;
+    }
+
+    /** For callers that are no beans. */
+    public static Shops getInstance() {
+        return instance;
+    }
+
+    /** The caller has checked the right the page asks for: the lord of a castle, a function of a clan hall. */
+    public void open(Merchant merchant, Player player, int listId, ShopTerms terms) {
+        ShopWindow.KEY.detach(player);
+        final BuyListHolder list = lists.getBuyList(listId);
+        if ((list == null) || !list.isNpcAllowed(merchant.getId())) {
+            log.warn("The NPC {} has no buy list {}", merchant.getId(), listId);
+        } else if (admitsKarma(player)) {
+            player.setInventoryBlockingStatus(true);
+            NpcServices.open(player, NpcService.SHOP, merchant);
+            show(
+                    player,
+                    ShopWindow.builder()
+                            .terms(terms)
+                            .list(list)
+                            .taxPercent(taxPercent(merchant, terms))
+                            .build());
+        }
+        player.tell(ActionCancelled.INSTANCE);
+    }
+
+    public void openOfBoard(Player player) {
+        openWithoutNpc(player, BoardAccess.SHOP_LIST, ShopTerms.BOARD);
+    }
+
+    public void openForGameMaster(Player gameMaster, int listId) {
+        openWithoutNpc(gameMaster, listId, ShopTerms.GAME_MASTER);
+        gameMaster.tell(ActionCancelled.INSTANCE);
+    }
+
+    private void openWithoutNpc(Player player, int listId, ShopTerms terms) {
+        ShopWindow.KEY.detach(player);
+        final BuyListHolder list = lists.getBuyList(listId);
+        if (list == null) {
+            log.warn("There is no buy list {}", listId);
+            return;
+        }
+        show(player, ShopWindow.builder().terms(terms).list(list).build());
+    }
+
+    private void show(Player player, ShopWindow window) {
+        ShopWindow.KEY.attach(player, window);
+        final BuyListHolder list = window.list();
+        player.tell(ShopOffersShown.builder()
+                .listId(list.getListId())
+                .adena(player.getAdena())
+                .usedSlots(player.getInventory().getNonQuestSize())
+                .listed(list.getProducts().size())
+                .offers(list.getProducts().stream()
+                        .filter(product -> (product.getCount() > 0) || !product.hasLimitedStock())
+                        .map(product -> ShopOffersShown.Offer.builder()
+                                .itemTemplateId(product.getItemId())
+                                .count(product.getCount())
+                                .price(ShopPrices.offer(product, window.taxPercent()))
+                                .build())
+                        .toList())
+                .build());
+        showSellList(player, false);
+    }
+
+    /** @param afterDeal whether the player has just bought, sold or taken back */
+    public void showSellList(Player player, boolean afterDeal) {
+        player.tell(ShopSellListShown.builder()
+                .usedSlots(player.getInventory().getNonQuestSize())
+                .items(rows(player.getInventory().getAvailableItems(false, false, false), ShopPrices::resale))
+                .refund(player.hasRefund() ? rows(player.getRefund().getItems(), ShopPrices::refund) : List.of())
+                .afterDeal(afterDeal)
+                .build());
+    }
+
+    private static List<ShopSellListShown.Row> rows(Collection<Item> items, ToLongFunction<Item> price) {
+        return items.stream()
+                .map(item -> new ShopSellListShown.Row(ItemViews.of(item), price.applyAsLong(item)))
+                .toList();
+    }
+
+    /**
+     * Asked anew at each deal. A player who may not deal is told why. One whose window is out of date gets it as it is now.
+     *
+     * @return {@code null} when there is no deal
+     */
+    public ShopWindow windowForDeal(Player player, int listId) {
+        final ShopWindow window = ShopWindow.KEY.get(player);
+        if ((window == null) || (window.list().getListId() != listId)) {
+            RefusalLog.write(player, ShopRefusal.LIST_NOT_SHOWN, "buy list " + listId);
+            refuse(player, ServerText.TALK_TO_THE_NPC_AGAIN);
+            return null;
+        }
+        if (isLost(player, window)) {
+            ShopWindow.KEY.detach(player);
+            refuse(player, ServerText.TALK_TO_THE_NPC_AGAIN);
+            return null;
+        }
+        if (!admitsKarma(player) || !admitsNow(player, window)) {
+            player.tell(ActionCancelled.INSTANCE);
+            return null;
+        }
+        if (!isCurrent(player, window)) {
+            showAnew(player, window);
+            return null;
+        }
+        return window;
+    }
+
+    private static boolean isLost(Player player, ShopWindow window) {
+        final Merchant merchant = merchantOf(player, window);
+        return window.terms().hasNpc()
+                && ((merchant == null)
+                        || (merchant.getInstanceId() != player.getInstanceId())
+                        || !merchant.isInsideRadius3D(player, Npc.INTERACTION_DISTANCE));
+    }
+
+    /** What stands against a deal only for a while: a cast, a seat, an exchange; it is told. */
+    private static boolean admitsNow(Player player, ShopWindow window) {
+        return switch (window.terms()) {
+            case BOARD -> BoardAccess.admitsDeal(player);
+            case GAME_MASTER -> player.isGM();
+            default -> NpcServices.admits(player, NpcService.SHOP);
+        };
+    }
+
+    private static boolean admitsKarma(Player player) {
+        final boolean admits = PlayerConfig.ALT_GAME_KARMA_PLAYER_CAN_SHOP || (player.getKarma() <= 0);
+        if (!admits) {
+            player.tell(ServerText.SHOP_NOT_WITH_KARMA);
+        }
+        return admits;
+    }
+
+    private boolean isCurrent(Player player, ShopWindow window) {
+        return (lists.getBuyList(window.list().getListId()) == window.list())
+                && (window.taxPercent() == taxPercent(merchantOf(player, window), window.terms()));
+    }
+
+    /** For a window that no longer shows what the shop offers. */
+    public void showAnew(Player player, ShopWindow window) {
+        player.tell(ServerText.STORE_HAS_CHANGED);
+        final int listId = window.list().getListId();
+        if (window.terms().hasNpc()) {
+            open(merchantOf(player, window), player, listId, window.terms());
+        } else {
+            openWithoutNpc(player, listId, window.terms());
+            player.tell(ActionCancelled.INSTANCE);
+        }
+    }
+
+    /** @return {@code null} for a shop without an NPC, and when the NPC left the world */
+    public static Merchant merchantOf(Player player, ShopWindow window) {
+        return window.terms().hasNpc() && (NpcServices.npcOf(player, NpcService.SHOP) instanceof Merchant merchant)
+                ? merchant
+                : null;
+    }
+
+    private static int taxPercent(Merchant merchant, ShopTerms terms) {
+        return (merchant == null) || (terms == ShopTerms.MERCENARIES)
+                ? 0
+                : merchant.getMpc().getTotalTax();
+    }
+
+    public static void refuse(Player player, MessageKey reason) {
+        player.tell(reason);
+        player.tell(ActionCancelled.INSTANCE);
+    }
+
+    private static void refuse(Player player, ServerText reason) {
+        player.tell(reason);
+        player.tell(ActionCancelled.INSTANCE);
+    }
+}

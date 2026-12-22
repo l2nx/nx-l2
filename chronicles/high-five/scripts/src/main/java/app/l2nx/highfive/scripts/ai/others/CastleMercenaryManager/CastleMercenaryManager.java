@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -27,6 +31,8 @@ import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.sevensigns.SevenSigns;
 import app.l2nx.highfive.mechanics.siege.Castle;
+import app.l2nx.highfive.shop.ShopTerms;
+import app.l2nx.highfive.shop.Shops;
 import java.util.StringTokenizer;
 
 /**
@@ -76,11 +82,7 @@ public class CastleMercenaryManager extends Script {
             case "buy": {
                 if (SevenSigns.getInstance().isSealValidationPeriod()) {
                     final int listId = Integer.parseInt(npc.getId() + st.nextToken());
-                    ((Merchant) npc)
-                            .showBuyWindow(
-                                    player, listId,
-                                    false); // NOTE: Not affected by Castle Taxes, baseTax is 20% (done in merchant
-                    // buylists)
+                    Shops.getInstance().open((Merchant) npc, player, listId, ShopTerms.MERCENARIES);
                 } else {
                     htmltext = "mercmanager-ssq.html";
                 }

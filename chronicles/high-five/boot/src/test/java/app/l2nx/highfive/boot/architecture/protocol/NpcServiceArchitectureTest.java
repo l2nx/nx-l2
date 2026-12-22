@@ -51,9 +51,7 @@ class NpcServiceArchitectureTest {
             Map.entry("ExShowBaseAttributeCancelWindow", Set.of(NpcService.ATTRIBUTE_RELEASE)),
             Map.entry("PackageToList", Set.of(NpcService.FREIGHT_SEND)),
             Map.entry("ExItemAuctionInfoPacket", Set.of(NpcService.ITEM_AUCTION)),
-            Map.entry("ExGetPremiumItemList", Set.of(NpcService.PREMIUM_ITEMS)),
-            Map.entry("BuyList", Set.of(NpcService.SHOP)),
-            Map.entry("ExBuySellList", Set.of(NpcService.SHOP)));
+            Map.entry("ExGetPremiumItemList", Set.of(NpcService.PREMIUM_ITEMS)));
 
     /** Their answers check the NPC by themselves; the set only gets smaller. */
     private static final Set<String> NOT_YET_SERVICES = Set.of("SortedWareHouseWithdrawalList");

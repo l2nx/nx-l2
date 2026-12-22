@@ -54,8 +54,7 @@ class MerchantTest {
                     call(
                             "getHtmlPath (override)",
                             MerchantTest::merchant,
-                            merchant -> merchant.getHtmlPath(TestNpcs.NPC_ID, 0)),
-                    call("showBuyWindow", MerchantTest::merchant, merchant -> merchant.showBuyWindow(null, 1)));
+                            merchant -> merchant.getHtmlPath(TestNpcs.NPC_ID, 0)));
         }
     }
 

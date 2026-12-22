@@ -135,7 +135,6 @@ public enum ExClientPackets {
     REQUEST_SHOW_STEP_THREE(0x72, null),
     EX_CONNECT_TO_RAID_SERVER(0x73, null),
     EX_RETURN_FROM_RAID_SERVER(0x74, null),
-    REQUEST_REFUND_ITEM(0x75, RequestRefundItem::new),
     REQUEST_BUI_SELL_UI_CLOSE(0x76, RequestBuySellUIClose::new),
     REQUEST_EX_EVENT_MATCH_OBSERVER_END(0x77, null),
     REQUEST_PARTY_LOOT_MODIFICATION(0x78, RequestPartyLootModification::new),

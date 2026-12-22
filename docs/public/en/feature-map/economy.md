@@ -52,7 +52,7 @@ Sub-features: tax rate · shop and multisell tax · treasury · chamberlain cont
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/data/MerchantPriceConfigTable.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/clientpackets/RequestBuyItem.java` (castle and base tax), `nx-l2:chronicles/high-five/datapack/data/MerchantPriceConfig.xml`, `nx-l2:chronicles/high-five/datapack/data/zones/tax.xml`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/data/MerchantPriceConfigTable.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/shop/ShopPrices.java` (castle and base tax), `nx-l2:chronicles/high-five/datapack/data/MerchantPriceConfig.xml`, `nx-l2:chronicles/high-five/datapack/data/zones/tax.xml`
 - `mobius-il:java/org/l2jmobius/gameserver/data/MerchantPriceConfigTable.java`, `mobius-il:dist/game/data/MerchantPriceConfig.xml`
 - `mobius-ess:java/org/l2jmobius/gameserver/entity/zone/type/TaxZone.java`, `mobius-ess:java/org/l2jmobius/gameserver/mechanics/siege/TaxType.java`, `mobius-ess:java/org/l2jmobius/gameserver/mechanics/siege/Castle.java` (`getTaxPercent`)
 
