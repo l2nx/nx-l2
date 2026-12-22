@@ -36,7 +36,7 @@ public record ItemRow(
         Set<ItemElemental> elementals,
         Set<ItemVariable> variables,
         PetEntity pet,
-        GroundItem ground) {
+        GroundPlace ground) {
     public ItemRow {
         elementals = elementals == null ? Set.of() : Set.copyOf(elementals);
         variables = variables == null ? Set.of() : Set.copyOf(variables);
