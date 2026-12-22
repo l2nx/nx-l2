@@ -28,6 +28,7 @@ import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadManager;
+import app.l2nx.highfive.mechanics.variables.PlayerVariables;
 import app.l2nx.highfive.minigame.BlockChecker;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExCubeGameAddPlayer;
@@ -241,7 +242,8 @@ public class HandysBlockCheckerManager {
 
             player.setInsideZone(ZoneId.PVP, false);
 
-            player.teleToLocation(-57478, -60367, -2370);
+            // A player who is leaving the world cannot be teleported: the next login puts the character there.
+            player.getVariables().set(PlayerVariables.RESTORE_LOCATION, "-57478;-60367;-2370");
         }
     }
 
