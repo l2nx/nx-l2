@@ -22,6 +22,7 @@
  */
 package app.l2nx.highfive.scripts.ai.areas.PaganTemple;
 
+import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.data.xml.DoorData;
 import app.l2nx.highfive.entity.Location;
@@ -30,10 +31,9 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Door;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
+import app.l2nx.highfive.message.view.CameraMoved;
 import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PlaySound;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SpecialCamera;
 import app.l2nx.highfive.replication.CrowdEvent;
 import app.l2nx.highfive.replication.Replication;
 import java.util.ArrayList;
@@ -216,7 +216,8 @@ public class AndreasVanHalter extends Script {
                         new PlaySound(0, "BS04_A", 1, boss.getObjectId(), boss.getX(), boss.getY(), boss.getZ()));
 
                 if (camera != null) {
-                    broadcastCinematic(new SpecialCamera(camera, 1500, 88, 89, 0, 5000, 0, 0, 1, 0, 0));
+                    broadcastCinematic(
+                            CameraMoved.of(camera, 1500, 88, 89, 0, 5000).turning(0, 1));
                 }
 
                 startQuestTimer("CINEMATIC_2", 300, boss, null);
@@ -229,7 +230,8 @@ public class AndreasVanHalter extends Script {
                 }
 
                 if (camera != null) {
-                    broadcastCinematic(new SpecialCamera(camera, 1500, 88, 89, 0, 5000, 0, 0, 1, 0, 0));
+                    broadcastCinematic(
+                            CameraMoved.of(camera, 1500, 88, 89, 0, 5000).turning(0, 1));
                 }
 
                 startQuestTimer("CINEMATIC_3", 300, boss, null);
@@ -242,7 +244,8 @@ public class AndreasVanHalter extends Script {
                 ritualVictim = null;
 
                 if (camera != null) {
-                    broadcastCinematic(new SpecialCamera(camera, 450, 88, 3, 5500, 5000, 0, 0, 1, 0, 0));
+                    broadcastCinematic(
+                            CameraMoved.of(camera, 450, 88, 3, 5500, 5000).turning(0, 1));
                 }
 
                 startQuestTimer("CINEMATIC_4", 9400, boss, null);
@@ -250,7 +253,8 @@ public class AndreasVanHalter extends Script {
             }
             case "CINEMATIC_4": {
                 if (camera != null) {
-                    broadcastCinematic(new SpecialCamera(camera, 500, 88, 4, 5000, 5000, 0, 0, 1, 0, 0));
+                    broadcastCinematic(
+                            CameraMoved.of(camera, 500, 88, 4, 5000, 5000).turning(0, 1));
                 }
 
                 startQuestTimer("CINEMATIC_5", 5000, boss, null);
@@ -258,7 +262,8 @@ public class AndreasVanHalter extends Script {
             }
             case "CINEMATIC_5": {
                 if (camera != null) {
-                    broadcastCinematic(new SpecialCamera(camera, 3000, 88, 4, 6000, 5000, 0, 0, 1, 0, 0));
+                    broadcastCinematic(
+                            CameraMoved.of(camera, 3000, 88, 4, 6000, 5000).turning(0, 1));
                 }
 
                 startQuestTimer("CINEMATIC_END", 6000, boss, null);
@@ -325,12 +330,12 @@ public class AndreasVanHalter extends Script {
         ritualVictim = null;
     }
 
-    private <P extends ServerPacket & CrowdEvent> void broadcastCinematic(P packet) {
+    private <E extends ViewEvent & CrowdEvent> void broadcastCinematic(E event) {
         if (boss == null) {
             return;
         }
 
-        boss.broadcastPacket(packet);
+        Replication.emit(boss, event);
     }
 
     private static void openDoor(int doorId) {

@@ -22,8 +22,9 @@ package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
-import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.CameraMoved;
+import java.util.Arrays;
 
 /**
  * Camera commands.
@@ -43,25 +44,13 @@ public class AdminCamera implements IAdminCommandHandler {
         final String[] com = command.split(" ");
         switch (com[0]) {
             case "admin_cam": {
-                if (com.length != 12) {
+                if (com.length != 11) {
                     activeChar.sendSysMessage(
                             "Usage: //cam force angle1 angle2 time range duration relYaw relPitch isWide relAngle");
                     return false;
                 }
 
-                Quest.specialCamera(
-                        activeChar,
-                        target,
-                        Integer.parseInt(com[1]),
-                        Integer.parseInt(com[2]),
-                        Integer.parseInt(com[3]),
-                        Integer.parseInt(com[4]),
-                        Integer.parseInt(com[5]),
-                        Integer.parseInt(com[6]),
-                        Integer.parseInt(com[7]),
-                        Integer.parseInt(com[8]),
-                        Integer.parseInt(com[9]),
-                        Integer.parseInt(com[10]));
+                show(activeChar, target, com, 5, 7);
                 break;
             }
             case "admin_camex": {
@@ -71,18 +60,7 @@ public class AdminCamera implements IAdminCommandHandler {
                     return false;
                 }
 
-                Quest.specialCameraEx(
-                        activeChar,
-                        target,
-                        Integer.parseInt(com[1]),
-                        Integer.parseInt(com[2]),
-                        Integer.parseInt(com[3]),
-                        Integer.parseInt(com[4]),
-                        Integer.parseInt(com[5]),
-                        Integer.parseInt(com[6]),
-                        Integer.parseInt(com[7]),
-                        Integer.parseInt(com[8]),
-                        Integer.parseInt(com[9]));
+                show(activeChar, target, com, 5, 6);
                 break;
             }
             case "admin_cam3": {
@@ -92,25 +70,27 @@ public class AdminCamera implements IAdminCommandHandler {
                     return false;
                 }
 
-                Quest.specialCamera3(
-                        activeChar,
-                        target,
-                        Integer.parseInt(com[1]),
-                        Integer.parseInt(com[2]),
-                        Integer.parseInt(com[3]),
-                        Integer.parseInt(com[4]),
-                        Integer.parseInt(com[5]),
-                        Integer.parseInt(com[6]),
-                        Integer.parseInt(com[7]),
-                        Integer.parseInt(com[8]),
-                        Integer.parseInt(com[9]),
-                        Integer.parseInt(com[10]),
-                        Integer.parseInt(com[11]));
+                show(activeChar, target, com, 6, 7);
                 break;
             }
         }
 
         return true;
+    }
+
+    /**
+     * @param stayAt where the time it stays stands in the command
+     * @param turnAt the same for the turn; the rise, the wide picture and what has no known meaning follow it
+     */
+    private static void show(Player viewer, Creature target, String[] command, int stayAt, int turnAt) {
+        final int[] numbers =
+                Arrays.stream(command).skip(1).mapToInt(Integer::parseInt).toArray();
+        final int turn = turnAt - 1;
+        final CameraMoved shot = CameraMoved.of(
+                        target, numbers[0], numbers[1], numbers[2], numbers[3], numbers[stayAt - 1])
+                .turning(numbers[turn], numbers[turn + 1])
+                .angled(numbers[turn + 3], numbers.length > turn + 4 ? numbers[turn + 4] : 0);
+        viewer.tell(numbers[turn + 2] == 0 ? shot : shot.inWidescreen());
     }
 
     @Override

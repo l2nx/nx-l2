@@ -41,10 +41,10 @@ import app.l2nx.highfive.mechanics.effects.EffectType;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
+import app.l2nx.highfive.message.view.CameraMoved;
 import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PlaySound;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SpecialCamera;
 import app.l2nx.highfive.util.LocationUtil;
 import app.l2nx.highfive.util.StatSet;
 import java.util.ArrayList;
@@ -165,28 +165,28 @@ public class Beleth extends Script {
                 camera4 = addSpawn(29123, new Location(16323, 214917, -9356));
                 zone().broadcastPacket(new PlaySound(
                         1, "BS07_A", 1, camera1.getObjectId(), camera1.getX(), camera1.getY(), camera1.getZ()));
-                zone().broadcastPacket(new SpecialCamera(camera1, 400, 75, -25, 0, 2500, 0, 0, 1, 0, 0));
-                zone().broadcastPacket(new SpecialCamera(camera1, 400, 75, -25, 0, 2500, 0, 0, 1, 0, 0));
+                zone().tell(CameraMoved.of(camera1, 400, 75, -25, 0, 2500).turning(0, 1));
+                zone().tell(CameraMoved.of(camera1, 400, 75, -25, 0, 2500).turning(0, 1));
                 startQuestTimer("SPAWN2", 300, null, null);
                 break;
             }
             case "SPAWN2": {
-                zone().broadcastPacket(new SpecialCamera(camera1, 1800, -45, -45, 5000, 5000, 0, 0, 1, 0, 0));
+                zone().tell(CameraMoved.of(camera1, 1800, -45, -45, 5000, 5000).turning(0, 1));
                 startQuestTimer("SPAWN3", 4900, null, null);
                 break;
             }
             case "SPAWN3": {
-                zone().broadcastPacket(new SpecialCamera(camera1, 2500, -120, -45, 5000, 5000, 0, 0, 1, 0, 0));
+                zone().tell(CameraMoved.of(camera1, 2500, -120, -45, 5000, 5000).turning(0, 1));
                 startQuestTimer("SPAWN4", 4900, null, null);
                 break;
             }
             case "SPAWN4": {
-                zone().broadcastPacket(new SpecialCamera(camera2, 2200, 130, 0, 0, 1500, -20, 15, 1, 0, 0));
+                zone().tell(CameraMoved.of(camera2, 2200, 130, 0, 0, 1500).turning(15, 1));
                 startQuestTimer("SPAWN5", 1400, null, null);
                 break;
             }
             case "SPAWN5": {
-                zone().broadcastPacket(new SpecialCamera(camera2, 2300, 100, 0, 2000, 4500, 0, 10, 1, 0, 0));
+                zone().tell(CameraMoved.of(camera2, 2300, 100, 0, 2000, 4500).turning(10, 1));
                 startQuestTimer("SPAWN6", 2500, null, null);
                 break;
             }
@@ -198,19 +198,19 @@ public class Beleth extends Script {
                 break;
             }
             case "SPAWN7": {
-                zone().broadcastPacket(new SpecialCamera(camera4, 1500, 210, 0, 0, 1500, 0, 0, 1, 0, 0));
-                zone().broadcastPacket(new SpecialCamera(camera4, 900, 255, 0, 5000, 6500, 0, 10, 1, 0, 0));
+                zone().tell(CameraMoved.of(camera4, 1500, 210, 0, 0, 1500).turning(0, 1));
+                zone().tell(CameraMoved.of(camera4, 900, 255, 0, 5000, 6500).turning(10, 1));
                 startQuestTimer("SPAWN8", 6000, null, null);
                 break;
             }
             case "SPAWN8": {
                 whirpool = addSpawn(WHIRPOOL, new Location(16323, 214917, -9356));
-                zone().broadcastPacket(new SpecialCamera(camera4, 900, 255, 0, 0, 1500, 0, 10, 1, 0, 0));
+                zone().tell(CameraMoved.of(camera4, 900, 255, 0, 0, 1500).turning(10, 1));
                 startQuestTimer("SPAWN9", 1000, null, null);
                 break;
             }
             case "SPAWN9": {
-                zone().broadcastPacket(new SpecialCamera(camera4, 1000, 255, 0, 7000, 17000, 0, 25, 1, 0, 0));
+                zone().tell(CameraMoved.of(camera4, 1000, 255, 0, 7000, 17000).turning(25, 1));
                 startQuestTimer("SPAWN10", 3000, null, null);
                 break;
             }
@@ -239,23 +239,23 @@ public class Beleth extends Script {
                 break;
             }
             case "SPAWN12": {
-                zone().broadcastPacket(new SpecialCamera(beleth, 0, 270, -5, 0, 4000, 0, 0, 1, 0, 0));
+                zone().tell(CameraMoved.of(beleth, 0, 270, -5, 0, 4000).turning(0, 1));
                 startQuestTimer("SPAWN13", 3500, null, null);
                 break;
             }
             case "SPAWN13": {
-                zone().broadcastPacket(new SpecialCamera(beleth, 800, 270, 10, 3000, 6000, 0, 0, 1, 0, 0));
+                zone().tell(CameraMoved.of(beleth, 800, 270, 10, 3000, 6000).turning(0, 1));
                 startQuestTimer("SPAWN14", 5000, null, null);
                 break;
             }
             case "SPAWN14": {
-                zone().broadcastPacket(new SpecialCamera(camera3, 100, 270, 15, 0, 5000, 0, 0, 1, 0, 0));
-                zone().broadcastPacket(new SpecialCamera(camera3, 100, 270, 15, 0, 5000, 0, 0, 1, 0, 0));
+                zone().tell(CameraMoved.of(camera3, 100, 270, 15, 0, 5000).turning(0, 1));
+                zone().tell(CameraMoved.of(camera3, 100, 270, 15, 0, 5000).turning(0, 1));
                 startQuestTimer("SPAWN15", 100, null, null);
                 break;
             }
             case "SPAWN15": {
-                zone().broadcastPacket(new SpecialCamera(camera3, 100, 270, 15, 3000, 6000, 0, 5, 1, 0, 0));
+                zone().tell(CameraMoved.of(camera3, 100, 270, 15, 3000, 6000).turning(5, 1));
                 startQuestTimer("SPAWN16", 1400, null, null);
                 break;
             }
@@ -271,12 +271,12 @@ public class Beleth extends Script {
                 break;
             }
             case "SPAWN18": {
-                zone().broadcastPacket(new SpecialCamera(camera3, 700, 270, 20, 1500, 8000, 0, 0, 1, 0, 0));
+                zone().tell(CameraMoved.of(camera3, 700, 270, 20, 1500, 8000).turning(0, 1));
                 startQuestTimer("SPAWN19", 6900, null, null);
                 break;
             }
             case "SPAWN19": {
-                zone().broadcastPacket(new SpecialCamera(camera3, 40, 260, 0, 0, 4000, 0, 0, 1, 0, 0));
+                zone().tell(CameraMoved.of(camera3, 40, 260, 0, 0, 4000).turning(0, 1));
                 for (Npc fakeBeleth : minions) {
                     fakeBeleth.spawnMe();
                     fakeBeleth.disableAllSkills();
@@ -288,12 +288,12 @@ public class Beleth extends Script {
                 break;
             }
             case "SPAWN20": {
-                zone().broadcastPacket(new SpecialCamera(camera3, 40, 280, 0, 0, 4000, 5, 0, 1, 0, 0));
+                zone().tell(CameraMoved.of(camera3, 40, 280, 0, 0, 4000).turning(0, 1));
                 startQuestTimer("SPAWN21", 3000, null, null);
                 break;
             }
             case "SPAWN21": {
-                zone().broadcastPacket(new SpecialCamera(camera3, 5, 250, 5, 0, 13000, 20, 15, 1, 0, 0));
+                zone().tell(CameraMoved.of(camera3, 5, 250, 5, 0, 13000).turning(15, 1));
                 startQuestTimer("SPAWN22", 1000, null, null);
                 break;
             }
@@ -419,26 +419,26 @@ public class Beleth extends Script {
                 camera1 = addSpawn(29122, new Location(16323, 213170, -9357));
                 camera1.broadcastPacket(new PlaySound(
                         1, "BS07_D", 1, camera1.getObjectId(), camera1.getX(), camera1.getY(), camera1.getZ()));
-                zone().broadcastPacket(new SpecialCamera(camera1, 400, 290, 25, 0, 10000, 0, 0, 1, 0, 0));
-                zone().broadcastPacket(new SpecialCamera(camera1, 400, 290, 25, 0, 10000, 0, 0, 1, 0, 0));
-                zone().broadcastPacket(new SpecialCamera(camera1, 400, 110, 25, 4000, 10000, 0, 0, 1, 0, 0));
+                zone().tell(CameraMoved.of(camera1, 400, 290, 25, 0, 10000).turning(0, 1));
+                zone().tell(CameraMoved.of(camera1, 400, 290, 25, 0, 10000).turning(0, 1));
+                zone().tell(CameraMoved.of(camera1, 400, 110, 25, 4000, 10000).turning(0, 1));
                 zone().tell(GestureShown.of(beleth, 5));
                 startQuestTimer("SPAWN27", 4000, null, null);
                 break;
             }
             case "SPAWN27": {
-                zone().broadcastPacket(new SpecialCamera(camera1, 400, 295, 25, 4000, 5000, 0, 0, 1, 0, 0));
+                zone().tell(CameraMoved.of(camera1, 400, 295, 25, 4000, 5000).turning(0, 1));
                 startQuestTimer("SPAWN28", 4500, null, null);
                 break;
             }
             case "SPAWN28": {
-                zone().broadcastPacket(new SpecialCamera(camera1, 400, 295, 10, 4000, 11000, 0, 25, 1, 0, 0));
+                zone().tell(CameraMoved.of(camera1, 400, 295, 10, 4000, 11000).turning(25, 1));
                 startQuestTimer("SPAWN29", 9000, null, null);
                 break;
             }
             case "SPAWN29": {
-                zone().broadcastPacket(new SpecialCamera(camera1, 250, 90, 25, 0, 1000, 0, 0, 1, 0, 0));
-                zone().broadcastPacket(new SpecialCamera(camera1, 250, 90, 25, 0, 10000, 0, 0, 1, 0, 0));
+                zone().tell(CameraMoved.of(camera1, 250, 90, 25, 0, 1000).turning(0, 1));
+                zone().tell(CameraMoved.of(camera1, 250, 90, 25, 0, 10000).turning(0, 1));
                 startQuestTimer("SPAWN30", 2000, null, null);
                 break;
             }
@@ -451,8 +451,8 @@ public class Beleth extends Script {
                 break;
             }
             case "SPAWN31": {
-                zone().broadcastPacket(new SpecialCamera(camera2, 800, 180, 0, 0, 4000, 0, 10, 1, 0, 0));
-                zone().broadcastPacket(new SpecialCamera(camera2, 800, 180, 0, 0, 4000, 0, 10, 1, 0, 0));
+                zone().tell(CameraMoved.of(camera2, 800, 180, 0, 0, 4000).turning(10, 1));
+                zone().tell(CameraMoved.of(camera2, 800, 180, 0, 0, 4000).turning(10, 1));
 
                 final Door door2 = DoorData.getInstance().getDoor(DOOR2);
                 door2.openMe();

@@ -57,14 +57,15 @@ import app.l2nx.highfive.mechanics.skill.enums.FlyType;
 import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
 import app.l2nx.highfive.mechanics.skill.targets.TargetType;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.CameraMoved;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.FlyToLocation;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PlaySound;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SpecialCamera;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ValidateLocation;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.scripts.quests.Q00131_BirdInACage.Q00131_BirdInACage;
 import app.l2nx.highfive.util.LocationUtil;
 import java.util.ArrayList;
@@ -1484,13 +1485,16 @@ public class CrystalCaverns extends InstanceScript {
                 startQuestTimer("baylorCamera0", 11000, npc, null);
                 startQuestTimer("baylorEffect1", 19000, npc, null);
             } else if (event.equalsIgnoreCase("baylorCamera0")) {
-                npc.broadcastPacket(new SpecialCamera(npc, 500, -45, 170, 5000, 9000, 0, 0, 1, 0, 0));
+                Replication.emit(
+                        npc, CameraMoved.of(npc, 500, -45, 170, 5000, 9000).turning(0, 1));
             } else if (event.equalsIgnoreCase("baylorEffect1")) {
-                npc.broadcastPacket(new SpecialCamera(npc, 300, 0, 120, 2000, 5000, 0, 0, 1, 0, 0));
+                Replication.emit(
+                        npc, CameraMoved.of(npc, 300, 0, 120, 2000, 5000).turning(0, 1));
                 npc.broadcastSocialAction(3);
                 startQuestTimer("baylorEffect2", 4000, npc, null);
             } else if (event.equalsIgnoreCase("baylorEffect2")) {
-                npc.broadcastPacket(new SpecialCamera(npc, 747, 0, 160, 2000, 3000, 0, 0, 1, 0, 0));
+                Replication.emit(
+                        npc, CameraMoved.of(npc, 747, 0, 160, 2000, 3000).turning(0, 1));
                 npc.broadcastPacket(new MagicSkillUse(npc, npc, 5402, 1, 2000, 0));
                 startQuestTimer("RaidStart", 2000, npc, null);
             } else if (event.equalsIgnoreCase("BaylorMinions")) {
@@ -1592,9 +1596,10 @@ public class CrystalCaverns extends InstanceScript {
                 world.setBaylor(addSpawn(29099, 153572, 142075, -12738, 10800, false, 0, false, world.getInstanceId()));
                 world.getBaylor().setParalyzed(true);
                 world.setCamera(addSpawn(29120, 153273, 141400, -12738, 10800, false, 0, false, world.getInstanceId()));
-                world.getCamera()
-                        .broadcastPacket(
-                                new SpecialCamera(world.getCamera(), 700, -45, 160, 500, 15200, 0, 0, 1, 0, 0));
+                Replication.emit(
+                        world.getCamera(),
+                        CameraMoved.of(world.getCamera(), 700, -45, 160, 500, 15200)
+                                .turning(0, 1));
                 startQuestTimer("baylorMinions", 2000, world.getBaylor(), null);
             } else if (!event.endsWith("Food")) {
                 return null;

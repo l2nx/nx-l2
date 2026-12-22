@@ -33,15 +33,7 @@ final class MessageMappers implements P267Table {
     @Override
     public List<ViewMapping<?>> rows() {
         return List.of(
-                shared(
-                        CameraMoved.class,
-                        event -> new SpecialCamera(
-                                event.target(),
-                                event.distance(),
-                                event.yaw(),
-                                event.pitch(),
-                                Math.toIntExact(event.travel().toMillis()),
-                                Math.toIntExact(event.stay().toMillis()))),
+                shared(CameraMoved.class, SpecialCamera::new),
                 shared(
                         EarthquakeFelt.class,
                         event -> new Earthquake(
