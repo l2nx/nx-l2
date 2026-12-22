@@ -36,8 +36,6 @@ import app.l2nx.engine.core.persistence.aggregate.InFlightAggregates;
 import app.l2nx.engine.core.persistence.aggregate.TemplatePartWriter;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.communitybbs.Manager.ForumsBBSManager;
-import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.ScratchBuffers.Snapshot;
 import app.l2nx.highfive.entity.World;
@@ -162,11 +160,6 @@ public class ClanTable {
     @StartupPass
     public void load() {
         WorldPartition.assertOwner();
-        // Forums load first: the last forum id used must include the memo.
-        if (GeneralConfig.ENABLE_COMMUNITY_BOARD) {
-            ForumsBBSManager.getInstance().initRoot();
-        }
-
         clanRepository.clearAllianceLeftovers();
         final Map<UUID, ClanNotice> notices =
                 noticeRepository.findAll().stream().collect(Collectors.toMap(ClanNotice::clanId, Function.identity()));
@@ -495,7 +488,6 @@ public class ClanTable {
 
         clans.remove(clanId);
         AirShipManager.getInstance().releaseClan(clanId);
-        ForumsBBSManager.getInstance().releaseClan(clan.getPersistentId());
         // The war rows of the clan go with its row; the clans it fought forget the wars too.
         for (Clan other : clans.values()) {
             other.deleteEnemyClan(clanId);

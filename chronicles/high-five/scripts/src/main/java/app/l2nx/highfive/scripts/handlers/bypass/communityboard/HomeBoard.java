@@ -28,6 +28,7 @@ package app.l2nx.highfive.scripts.handlers.bypass.communityboard;
 
 import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.communityboard.BoardFavorites;
 import app.l2nx.highfive.config.custom.CommunityBoardConfig;
 import app.l2nx.highfive.config.custom.PremiumSystemConfig;
 import app.l2nx.highfive.data.sql.ClanTable;
@@ -42,7 +43,6 @@ import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.handler.CommunityBoardHandler;
 import app.l2nx.highfive.handler.IParseBoardHandler;
-import app.l2nx.highfive.managers.BbsFavoriteManager;
 import app.l2nx.highfive.managers.PcCafePointsManager;
 import app.l2nx.highfive.managers.PremiumManager;
 import app.l2nx.highfive.mechanics.skill.Skill;
@@ -155,10 +155,17 @@ public class HomeBoard implements IParseBoardHandler {
             CommunityBoardHandler.getInstance().addBypass(player, "Home", command);
             returnHtml = HtmCache.getInstance().getHtm(player, "data/html/CommunityBoard/" + customPath + "home.html");
             if (!CommunityBoardConfig.CUSTOM_CB_ENABLED) {
-                returnHtml = returnHtml.replace("%fav_count%", Integer.toString(getFavoriteCount(player)));
-                returnHtml = returnHtml.replace("%region_count%", Integer.toString(getRegionCount(player)));
-                returnHtml = returnHtml.replace(
-                        "%clan_count%", Integer.toString(ClanTable.getInstance().getClanCount()));
+                final String home = returnHtml
+                        .replace("%region_count%", Integer.toString(getRegionCount(player)))
+                        .replace(
+                                "%clan_count%",
+                                Integer.toString(ClanTable.getInstance().getClanCount()));
+                BoardFavorites.getInstance()
+                        .count(
+                                player,
+                                favorites -> CommunityBoardHandler.separateAndSend(
+                                        home.replace("%fav_count%", favorites.toString()), player));
+                return false;
             }
         } else if (command.startsWith("_bbstop;")) {
             final String customPath = CommunityBoardConfig.CUSTOM_CB_ENABLED ? "Custom/" : "";
@@ -390,15 +397,6 @@ public class HomeBoard implements IParseBoardHandler {
         }
 
         return false;
-    }
-
-    /**
-     * Gets the Favorite links for the given player.
-     * @param player the player
-     * @return the favorite links count
-     */
-    private static int getFavoriteCount(Player player) {
-        return BbsFavoriteManager.getInstance().countFavorites(player);
     }
 
     /**

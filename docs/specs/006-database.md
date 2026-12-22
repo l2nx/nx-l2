@@ -114,7 +114,7 @@ later, together with the module that owns them.
     ([persistence §1](003-engine-core/persistence.md#1-persistent-identity));
   - the state of a datapack object (a castle, a raid boss, a territory) is keyed by its datapack `int` id (§4);
   - a row that is not an entity of its own gets a generated identity: `integer` when the client sees the id or a
-    bypass carries it (crests, forums, topics, item auctions, lotteries, announcements, community board favourites),
+    bypass carries it (crests, item auctions, lotteries, announcements, community board memos and favorites),
     `bigint` otherwise. A crest id is never reused: the client caches crest images by id;
   - a row written by a retried write ([persistence §4.7](003-engine-core/persistence.md#47-world-state-off-the-loop))
     gets a UUIDv7 key in memory before the first attempt and is inserted `ON CONFLICT DO NOTHING`, so an attempt after
@@ -171,7 +171,7 @@ later, together with the module that owns them.
   files are removed: `admin_recall_npc`, `admin_delete`, `admin_delete_group`, `admin_deleteNpcByObjectId`,
   `admin_add_guard`, together with the spawn-writing paths of `RaidBossSpawnManager`, `SiegeGuardManager` and
   `SpawnData`. An NPC spawned by a GM lives until restart; a permanent spawn is a datapack change.
-- **Liquibase seeds only state that is not tied to the datapack:** the Seven Signs status row, the root forums and
+- **Liquibase seeds only state that is not tied to the datapack:** the Seven Signs status row and
   the initial Hellbound level and trust (Hellbound starts open, as upstream ships it). The imported welcome row in
   `announcements` is not seeded. The imported herb drop groups were never read and are dropped.
 - The new loaders use the datapack loader in use at the time; [#22](https://github.com/l2nx/nx-l2/issues/22) moves

@@ -772,10 +772,8 @@ script through the quest holders and the dispatch that check, a flood protector 
 through its registry. Their concurrent collections became linked ones where objects are keys or the order is walked
 (§7.2 asks for a deterministic order; an identity hash is not), and hash ones for boxed ids nobody walks. A
 copy-on-write list tolerated changes during its own walk, so a walk whose body removes from the list it walks (a
-despawn, a logout, a lazy child forum load) goes over a snapshot; the others were read one by one and walk the list
-itself. The community board loads its forum tree at the start in rounds, each round loading the forums the previous one
-added: the weakly consistent walk of a concurrent set loaded most of the tree by chance, and a forum left unloaded would
-load on the loop with its database queries on first use. Locks and the re-entry guards they served are gone, since one
+despawn, a logout) goes over a snapshot; the others were read one by one and walk the list
+itself. Locks and the re-entry guards they served are gone, since one
 thread never contended for them: the flag pickup of Capture the Flag, the siege guard aggro check, the character select,
 which keeps its "player already set" check. A loop task handle is a `ScheduledFuture`, the adena formatter is a
 stateless format, and the static bean bridges are plain fields published by the loop's inbox hand-off. Two event

@@ -158,12 +158,8 @@ public class CommunityBoardHandler implements IHandler<IParseBoardHandler, Strin
 
         String cmd = "";
         switch (url) {
-            case "Topic": {
-                cmd = "_bbstop";
-                break;
-            }
-            case "Post": {
-                cmd = "_bbspos"; // TODO: Implement.
+            case "Memo": {
+                cmd = "_bbsmemo";
                 break;
             }
             case "Region": {

@@ -19,7 +19,6 @@ import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
-import app.l2nx.highfive.communitybbs.Manager.ForumsBBSManager;
 import app.l2nx.highfive.data.holders.ClanHallTemplate;
 import app.l2nx.highfive.data.xml.ClanHallData;
 import app.l2nx.highfive.entity.World;
@@ -139,7 +138,6 @@ class ClanTableTest {
         bind(IdManager.class, IdManager::getInstance, new IdManager(registry));
         bind(ItemManager.class, ItemManager::getInstance, mock(ItemManager.class));
         bind(CharSummonTable.class, CharSummonTable::getInstance, mock(CharSummonTable.class));
-        bind(ForumsBBSManager.class, ForumsBBSManager::getInstance, mock(ForumsBBSManager.class));
 
         when(clanRepository.findAll()).thenReturn(List.of(storedClan(CLAN_ID), storedClan(OTHER_CLAN_ID)));
         clan = WorldLoopExtension.callInPass(() -> {

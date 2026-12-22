@@ -15,7 +15,6 @@ app.l2nx.highfive.ai.BoatAI references app.l2nx.highfive.network.protocol.p267.s
 app.l2nx.highfive.ai.CreatureAI references app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed
 app.l2nx.highfive.ai.CreatureAI references app.l2nx.highfive.network.protocol.p267.serverpackets.AutoAttackStop
 app.l2nx.highfive.ai.PlayerAI references app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage
-app.l2nx.highfive.communitybbs.Manager.BaseBBSManager references app.l2nx.highfive.network.protocol.p267.serverpackets.ShowBoard
 app.l2nx.highfive.data.BotReportTable references app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage
 app.l2nx.highfive.data.sql.CharSummonTable references app.l2nx.highfive.network.protocol.p267.serverpackets.PetItemList
 app.l2nx.highfive.data.sql.ClanTable references app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowInfoUpdate

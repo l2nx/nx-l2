@@ -243,7 +243,6 @@ final class StatScenario implements AutoCloseable {
                 .summonSkillSaves(List.of())
                 .instanceTimes(Map.of())
                 .offlineTradeItems(List.of())
-                .bbsFavorites(List.of())
                 .offlinePlaySettings(List.of())
                 .ofSlices(SavedRows.NONE)
                 .worldEntry(StoredCharacter.WorldEntry.builder()

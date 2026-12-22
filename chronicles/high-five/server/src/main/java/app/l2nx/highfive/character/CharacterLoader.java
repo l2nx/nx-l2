@@ -157,7 +157,6 @@ public class CharacterLoader {
                 .shortcuts(Map.of())
                 .itemReuses(List.of())
                 .offlineTradeItems(List.of())
-                .bbsFavorites(List.of())
                 .worldEntry(StoredCharacter.WorldEntry.builder()
                         .questStates(List.of())
                         .questVariables(List.of())

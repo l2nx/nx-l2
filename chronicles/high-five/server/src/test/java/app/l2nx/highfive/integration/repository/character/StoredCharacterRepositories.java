@@ -27,7 +27,6 @@ import app.l2nx.highfive.repository.character.CharacterSubclassRepository;
 import app.l2nx.highfive.repository.character.CharacterTeleportBookmarkRepository;
 import app.l2nx.highfive.repository.character.CharacterTransmogRepository;
 import app.l2nx.highfive.repository.character.CharacterVariableRepository;
-import app.l2nx.highfive.repository.forum.BbsFavoriteRepository;
 import app.l2nx.highfive.repository.item.ItemRepository;
 import app.l2nx.highfive.repository.offline.CharacterOfflinePlayPartyMemberRepository;
 import app.l2nx.highfive.repository.offline.CharacterOfflinePlaySettingRepository;
@@ -77,7 +76,6 @@ public final class StoredCharacterRepositories {
                 data.repository(OfflineTradeRepository.class),
                 data.repository(OfflineTradeItemRepository.class),
                 data.repository(CharacterOfflinePlaySettingRepository.class),
-                data.repository(CharacterOfflinePlayPartyMemberRepository.class),
-                data.repository(BbsFavoriteRepository.class));
+                data.repository(CharacterOfflinePlayPartyMemberRepository.class));
     }
 }

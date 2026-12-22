@@ -46,12 +46,12 @@ Sub-features: forum tree · topics · posts · clan forum · memo.
 | Chronicle | Present | Builds (evidence)                             | Difference                                                      |
 | --------- | ------- | --------------------------------------------- | --------------------------------------------------------------- |
 | Interlude | yes     | mobius-il, acis, l2jfrozen, l2jbrasil, hellas | managers `Forums/Topic/Post/BaseBBSManager`; extra `BB/Mail`    |
-| High Five | yes     | nx-l2, l2j-server, sunrise, eternity          | same managers (`communitybbs/Manager`), `BB/{Forum,Post,Topic}` |
+| High Five | yes     | nx-l2 (memo only), l2j-server, sunrise, eternity | same managers; nx-l2 keeps memos in a table of their own and has no forum tree |
 | Essence   | yes     | mobius-ess                                    | same as HF                                                      |
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/communitybbs/Manager/{BaseBBSManager,ForumsBBSManager,TopicBBSManager,PostBBSManager}.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/communitybbs/BB/{Forum,Post,Topic}.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/communityboard/{Memos,BoardFavorites}.java`
 - Mobius IL / Essence: same under `mobius-il:java/org/l2jmobius/gameserver` / `mobius-ess:java/org/l2jmobius/gameserver`
 
 Packets
