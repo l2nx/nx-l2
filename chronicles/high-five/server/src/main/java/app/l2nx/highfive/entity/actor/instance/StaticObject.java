@@ -31,7 +31,7 @@ import app.l2nx.highfive.entity.actor.templates.CreatureTemplate;
 import app.l2nx.highfive.entity.item.Weapon;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ShowTownMap;
+import app.l2nx.highfive.message.view.TownMapShown;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.replication.view.StaticObjectShown;
@@ -48,7 +48,7 @@ public class StaticObject extends Creature {
     private int meshIndex = 0;
 
     private int type = -1; // 0 map signs, 1 throne, 2 arena signs
-    private ShowTownMap map;
+    private TownMapShown map;
 
     public StaticObject(CreatureTemplate template, int staticId) {
         super(template);
@@ -77,7 +77,7 @@ public class StaticObject extends Creature {
         this.type = type;
     }
 
-    public ShowTownMap getMap() {
+    public TownMapShown getMap() {
         WorldPartition.assertOwner();
         return map;
     }
@@ -113,7 +113,7 @@ public class StaticObject extends Creature {
 
     public void setMap(String texture, int x, int y) {
         WorldPartition.assertOwner();
-        map = new ShowTownMap("town_map." + texture, x, y);
+        map = TownMapShown.builder().texture("town_map." + texture).x(x).y(y).build();
     }
 
     @Override

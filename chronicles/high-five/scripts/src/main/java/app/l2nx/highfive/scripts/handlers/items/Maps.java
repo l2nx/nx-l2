@@ -26,7 +26,7 @@ import app.l2nx.highfive.entity.actor.Playable;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.handler.IItemHandler;
 import app.l2nx.highfive.message.MessageKey;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ShowMiniMap;
+import app.l2nx.highfive.sevensigns.WorldMap;
 
 /**
  * This class provides handling for items that should display a map when double clicked.
@@ -39,7 +39,7 @@ public class Maps implements IItemHandler {
             return false;
         }
 
-        playable.sendPacket(new ShowMiniMap(item.getId()));
+        WorldMap.open(playable.asPlayer(), item.getId());
         return true;
     }
 }

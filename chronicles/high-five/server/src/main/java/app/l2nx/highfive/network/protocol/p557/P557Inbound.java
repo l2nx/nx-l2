@@ -34,6 +34,8 @@ import app.l2nx.highfive.chat.command.SendChat;
 import app.l2nx.highfive.chat.command.StopSnooping;
 import app.l2nx.highfive.combat.command.AttackTarget;
 import app.l2nx.highfive.combat.command.ReturnToRestartPoint;
+import app.l2nx.highfive.cursedweapon.command.ListCursedWeapons;
+import app.l2nx.highfive.cursedweapon.command.LocateCursedWeapons;
 import app.l2nx.highfive.exchange.command.AnswerExchange;
 import app.l2nx.highfive.exchange.command.AskForExchange;
 import app.l2nx.highfive.exchange.command.ConfirmExchange;
@@ -66,6 +68,7 @@ import app.l2nx.highfive.network.protocol.p557.decoder.BlockDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.CharacterDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.ChatDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.CombatDecoders;
+import app.l2nx.highfive.network.protocol.p557.decoder.CursedWeaponDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.ExchangeDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.FriendDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.HtmlDecoders;
@@ -76,6 +79,8 @@ import app.l2nx.highfive.network.protocol.p557.decoder.MovementDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.PartyDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.QuestDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.QuestionDecoders;
+import app.l2nx.highfive.network.protocol.p557.decoder.ResidenceDecoders;
+import app.l2nx.highfive.network.protocol.p557.decoder.SevenSignsDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.ShopDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.ShortcutDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.SkillDecoders;
@@ -92,6 +97,12 @@ import app.l2nx.highfive.party.command.ProposePartyDistribution;
 import app.l2nx.highfive.quest.command.AbandonQuest;
 import app.l2nx.highfive.quest.command.ShowQuestLog;
 import app.l2nx.highfive.question.command.AnswerQuestion;
+import app.l2nx.highfive.residence.command.ShowCastles;
+import app.l2nx.highfive.residence.command.ShowClanHalls;
+import app.l2nx.highfive.residence.command.ShowFortressMap;
+import app.l2nx.highfive.residence.command.ShowFortresses;
+import app.l2nx.highfive.residence.command.ShowSeeds;
+import app.l2nx.highfive.sevensigns.command.OpenMap;
 import app.l2nx.highfive.shop.command.BuyFromShop;
 import app.l2nx.highfive.shop.command.ExchangeByList;
 import app.l2nx.highfive.shop.command.SellToShop;
@@ -142,6 +153,7 @@ import app.l2nx.protocol.game.p557.wire.CExRequestPostItemList;
 import app.l2nx.protocol.game.p557.wire.CExRequestReceivedPostList;
 import app.l2nx.protocol.game.p557.wire.CExRequestSentPost;
 import app.l2nx.protocol.game.p557.wire.CExSaveUiSetting;
+import app.l2nx.protocol.game.p557.wire.CExShowFortressMapInfo;
 import app.l2nx.protocol.game.p557.wire.CFriendAddReply;
 import app.l2nx.protocol.game.p557.wire.CFriendAddRequest;
 import app.l2nx.protocol.game.p557.wire.CFriendRemove;
@@ -192,6 +204,13 @@ final class P557Inbound {
     private static final int LIST_FRIENDS = 0x79;
     private static final int QUEST_LIST = 0x62;
     private static final int MULTI_SELL_CHOOSE = 0xB0;
+    private static final int OPEN_MAP = 0x6C;
+    private static final int CURSED_WEAPON_LIST = 0x2A;
+    private static final int CURSED_WEAPON_LOCATION = 0x2B;
+    private static final int CASTLES = 0x39;
+    private static final int FORTRESSES = 0x3A;
+    private static final int CLAN_HALLS = 0x3B;
+    private static final int SEEDS = 0x60;
     private static final int CLOSE_SELL_STORE = 0x96;
     private static final int CLOSE_BUY_STORE = 0x9C;
 
@@ -250,6 +269,7 @@ final class P557Inbound {
         table.command(CTutorialLinkHtml.OPCODE, FollowTutorialLink.class, HtmlDecoders::tutorialLink);
         table.command(CTutorialPassCmdToServer.OPCODE, FollowTutorialLink.class, HtmlDecoders::tutorialPassCmdToServer);
         mail(table);
+        map(table);
         party(table);
         friends(table);
         skills(table);
@@ -313,6 +333,18 @@ final class P557Inbound {
         table.command(LIST_FRIENDS, ListFriends.class, FriendDecoders::list);
         table.command(SHOW_FRIENDS, ShowFriends.class, FriendDecoders::show);
         table.command(CL2FriendSay.OPCODE, SayToFriend.class, FriendDecoders::say);
+    }
+
+    /** The client asks for them each time the map opens. The longest answer has 3 KB, so none costs more than a packet. */
+    private static void map(OpcodeTable.Builder table) {
+        table.command(OPEN_MAP, OpenMap.class, SevenSignsDecoders::openMap);
+        table.exCommand(CURSED_WEAPON_LIST, ListCursedWeapons.class, CursedWeaponDecoders::list);
+        table.exCommand(CURSED_WEAPON_LOCATION, LocateCursedWeapons.class, CursedWeaponDecoders::locate);
+        table.exCommand(CASTLES, ShowCastles.class, ResidenceDecoders::castles);
+        table.exCommand(FORTRESSES, ShowFortresses.class, ResidenceDecoders::fortresses);
+        table.exCommand(CLAN_HALLS, ShowClanHalls.class, ResidenceDecoders::clanHalls);
+        table.exCommand(CExShowFortressMapInfo.EX_OPCODE, ShowFortressMap.class, ResidenceDecoders::fortressMap);
+        table.exCommand(SEEDS, ShowSeeds.class, ResidenceDecoders::seeds);
     }
 
     private static void party(OpcodeTable.Builder table) {

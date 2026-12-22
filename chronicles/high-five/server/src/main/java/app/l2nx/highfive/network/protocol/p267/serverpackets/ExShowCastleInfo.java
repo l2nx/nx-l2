@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -19,48 +23,24 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.data.sql.ClanTable;
-import app.l2nx.highfive.managers.CastleManager;
-import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.residence.view.CastlesShown;
 import app.l2nx.network.codec.PacketWriter;
-import java.util.Collection;
-import lombok.extern.slf4j.Slf4j;
+import lombok.RequiredArgsConstructor;
 
-/**
- * @author KenM
- */
-@Slf4j
+@RequiredArgsConstructor
 public class ExShowCastleInfo extends ServerPacket {
-    private final Collection<Castle> castles;
-
-    public ExShowCastleInfo() {
-        castles = CastleManager.getInstance().getCastles();
-    }
+    private final CastlesShown shown;
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.EX_SHOW_CASTLE_INFO.writeId(this, buffer);
-        buffer.writeInt(castles.size());
-        for (Castle castle : castles) {
-            buffer.writeInt(castle.getResidenceId());
-            if (castle.getOwnerId() > 0) {
-                if (ClanTable.getInstance().getClan(castle.getOwnerId()) != null) {
-                    buffer.writeString(
-                            ClanTable.getInstance().getClan(castle.getOwnerId()).getName());
-                } else {
-                    log.warn(
-                            "Castle owner with no name! Castle: {} has an OwnerId = {} who does not have a  name!",
-                            castle.getName(),
-                            castle.getOwnerId());
-                    buffer.writeString("");
-                }
-            } else {
-                buffer.writeString("");
-            }
-
-            buffer.writeInt(castle.getTaxPercent());
-            buffer.writeInt((int) (castle.getSiege().getSiegeDate().getTimeInMillis() / 1000));
+        buffer.writeInt(shown.castles().size());
+        for (CastlesShown.Row castle : shown.castles()) {
+            buffer.writeInt(castle.castleId());
+            buffer.writeString(castle.owner());
+            buffer.writeInt(castle.taxPercent());
+            buffer.writeInt((int) castle.nextSiege().getEpochSecond());
         }
     }
 }

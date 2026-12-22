@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: MIT
+ */
+/*
  * SPDX-License-Identifier: MIT
  *
  * Copyright (c) 2013 L2jMobius
@@ -22,21 +26,19 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.mechanics.sevensigns.SevenSigns;
+import app.l2nx.highfive.message.view.MapShown;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.network.codec.PacketWriter;
+import lombok.RequiredArgsConstructor;
 
+@RequiredArgsConstructor
 public class ShowMiniMap extends ServerPacket {
-    private final int mapId;
-
-    public ShowMiniMap(int mapId) {
-        this.mapId = mapId;
-    }
+    private final MapShown shown;
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.SHOW_MINIMAP.writeId(this, buffer);
-        buffer.writeInt(mapId);
-        buffer.writeByte(SevenSigns.getInstance().getCurrentPeriod());
+        buffer.writeInt(shown.map());
+        buffer.writeByte(shown.sevenSignsPeriod());
     }
 }
