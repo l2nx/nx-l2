@@ -156,7 +156,7 @@ class WorldLifecycle implements SmartLifecycle {
     private void shutDownInHook() {
         if (!worldShutDown) {
             leaveAll();
-            WorldPartition.writeBehind().saveAll(() -> {});
+            WorldPartition.writeBehind().startLastSaves();
             shutDownWorld();
         }
     }

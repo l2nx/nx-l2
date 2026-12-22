@@ -481,6 +481,44 @@ class WriteBehindTest {
             assertThat(done).containsExactly("all saved");
         }
 
+        /** The caller unregisters everybody next: written after that, the group would lack the character. */
+        @Test
+        void startLastSaves_shouldNeverStartAGroupThatStillWaits() {
+            registerChanged(FIRST);
+            inFlight.tryBegin(FIRST);
+            writeBehind.link(List.of(FIRST), List.of(unheldRow()));
+            runPass();
+
+            writeBehind.startLastSaves();
+            writeBehind.unregister(FIRST);
+            inFlight.end(FIRST);
+            runWrites();
+
+            assertThat(written).isEmpty();
+        }
+
+        @Test
+        void startLastSaves_shouldStartAGroupLinkedInTheSameTask() {
+            registerChanged(FIRST);
+            writeBehind.link(List.of(FIRST), List.of(unheldRow()));
+
+            writeBehind.startLastSaves();
+            writeBehind.unregister(FIRST);
+            runWrites();
+
+            assertThat(transactions).containsExactly(List.of(FIRST, UNHELD));
+        }
+
+        private UnheldRow unheldRow() {
+            final UnheldRow row = mock(UnheldRow.class);
+            when(row.id()).thenReturn(UNHELD);
+            when(row.freeze(anyBoolean())).thenReturn(() -> {
+                written.add(UNHELD);
+                return () -> {};
+            });
+            return row;
+        }
+
         @Test
         void saveAll_shouldRunAtOnce_whenNothingIsRegistered() {
             final List<String> done = new ArrayList<>();

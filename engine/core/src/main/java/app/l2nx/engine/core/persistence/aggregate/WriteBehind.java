@@ -61,6 +61,7 @@ public final class WriteBehind implements AggregateHolds {
     private final Set<Linked> linking = new LinkedHashSet<>();
     private Move move;
     private boolean lastSaves;
+    private boolean noNewGroups;
 
     public WriteBehind(
             AggregateWriter writer, InFlightAggregates inFlight, Loop loop, Duration interval, MeterRegistry registry) {
@@ -333,6 +334,16 @@ public final class WriteBehind implements AggregateHolds {
         uncommitted.forEach(group -> untilCommitted(group, committed));
     }
 
+    /**
+     * The last saves of a loop that died: what can start starts now, once. A group that still waits for another write
+     * never starts: the caller takes the aggregates apart next, and it would write what is left of a move.
+     */
+    public void startLastSaves() {
+        startLinking();
+        saveAll(() -> {});
+        noNewGroups = true;
+    }
+
     private void commitMoves(Runnable whenAllCommitted) {
         if (groups.isEmpty()) {
             whenAllCommitted.run();
@@ -451,7 +462,7 @@ public final class WriteBehind implements AggregateHolds {
     }
 
     private void tryStart(Linked group) {
-        if (group.writing || group.waiting || !group.requested || linking.contains(group)) {
+        if (noNewGroups || group.writing || group.waiting || !group.requested || linking.contains(group)) {
             return;
         }
         final long now = loop.gameNow();

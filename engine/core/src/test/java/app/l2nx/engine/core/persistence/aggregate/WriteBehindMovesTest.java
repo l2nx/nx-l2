@@ -60,6 +60,9 @@ class WriteBehindMovesTest {
             bank.settle();
 
             assertThat(bank.torn).isEmpty();
+            if (bank.dead) {
+                return;
+            }
             assertThat(bank.stored).isEqualTo(bank.memory);
             assertThat(bank.stopped).isEqualTo(bank.stopping);
             assertThat(bank.leaving).as("still waiting for their last save").isEmpty();
@@ -97,7 +100,8 @@ class WriteBehindMovesTest {
                             Tuple.of(8, pauses),
                             Tuple.of(4, values),
                             Tuple.of(4, levels),
-                            Tuple.of(1, stops))
+                            Tuple.of(1, stops),
+                            Tuple.of(1, Arbitraries.just(new Step("the loop dies", Bank::die))))
                     .list()
                     .ofMaxSize(60);
         }
@@ -146,6 +150,7 @@ class WriteBehindMovesTest {
         private final Map<UUID, AggregatePart<UUID, Integer>> parts = new HashMap<>();
         private boolean stopping;
         private boolean stopped;
+        private boolean dead;
         // What a crash would show; collected, for the writer takes an exception of a commit for a failed save.
         private final List<String> torn = new ArrayList<>();
         private Answer answer;
@@ -241,12 +246,27 @@ class WriteBehindMovesTest {
             writeBehind.end(rows.keySet());
         }
 
+        /** Everybody leaves memory at once, whatever still waits to be saved. */
+        private void die() {
+            if (dead) {
+                return;
+            }
+            stopping = true;
+            stopped = true;
+            dead = true;
+            writeBehind.startLastSaves();
+            IntStream.range(0, CHARACTERS).mapToObj(Bank::id).forEach(writeBehind::unregister);
+        }
+
         private void stop() {
             if (stopping) {
                 return;
             }
             stopping = true;
             writeBehind.saveAll(() -> {
+                if (dead) {
+                    return;
+                }
                 stopped = true;
                 if (!stored.equals(memory)) {
                     torn.add("the server stopped with " + stored + " in the database and " + memory + " in memory");
@@ -272,9 +292,15 @@ class WriteBehindMovesTest {
         }
 
         private void saveLast(UUID id) {
+            if (dead) {
+                return;
+            }
             writeBehind.save(id, CommitMode.SYNCHRONOUS, outcome -> {
                 if (!(outcome instanceof SaveOutcome.Committed)) {
                     loop.schedule(() -> saveLast(id), 1_000, TimeUnit.MILLISECONDS);
+                    return;
+                }
+                if (dead) {
                     return;
                 }
                 writeBehind.unregister(id);
