@@ -14,11 +14,15 @@ import app.l2nx.highfive.replication.view.Despawned;
 import app.l2nx.highfive.replication.view.DoorShown;
 import app.l2nx.highfive.replication.view.EmitterSwitched;
 import app.l2nx.highfive.replication.view.FenceShown;
+import app.l2nx.highfive.replication.view.GroundItemFell;
+import app.l2nx.highfive.replication.view.GroundItemShown;
+import app.l2nx.highfive.replication.view.GroundItemTaken;
 import app.l2nx.highfive.replication.view.HealthShown;
 import app.l2nx.highfive.replication.view.RelationShown;
 import app.l2nx.highfive.replication.view.StaticObjectShown;
 import app.l2nx.highfive.world.combat.Relation;
 import app.l2nx.highfive.world.combat.Relations;
+import app.l2nx.highfive.world.view.PlaceView;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufUtil;
 import io.netty.buffer.UnpooledByteBufAllocator;
@@ -48,6 +52,26 @@ class ReplicationMappersTest {
             .width(100)
             .length(200)
             .build();
+
+    private static final GroundItemShown PILE = GroundItemShown.builder()
+            .handle(0x10000001)
+            .displayId(57)
+            .place(new Place(1, -2, 3))
+            .count(1_000L)
+            .build();
+    private static final String PILE_FIELDS = "01000010" + "39000000" + "01000000" + "feffffff" + "03000000";
+
+    private record Place(int x, int y, int z) implements PlaceView {
+        @Override
+        public int heading() {
+            return 0;
+        }
+
+        @Override
+        public Integer vehicle() {
+            return null;
+        }
+    }
 
     private static List<String> frames(ViewEvent event) {
         return new P267Mappers(List.of(), List.of(new ReplicationMappers()))
@@ -108,6 +132,26 @@ class ReplicationMappersTest {
 
         assertThat(frames(shown))
                 .containsExactly("ce" + "01000000" + "05000000" + bits + "01000000" + "06000000" + "01000000");
+    }
+
+    @Test
+    void groundItem_shouldHaveACount_onlyWhenItMakesAPile() {
+        assertThat(frames(PILE))
+                .containsExactly("05" + PILE_FIELDS + "01000000" + "e803000000000000" + "00000000" + "00000000");
+        assertThat(frames(PILE.toBuilder().count(null).build()))
+                .containsExactly("05" + PILE_FIELDS + "00000000" + "0100000000000000" + "00000000" + "00000000");
+    }
+
+    @Test
+    void groundItemThatFalls_shouldNameFromWhom() {
+        assertThat(frames(new GroundItemFell(7, PILE)))
+                .containsExactly("16" + "07000000" + PILE_FIELDS + "01000000" + "e803000000000000" + "01000000");
+    }
+
+    @Test
+    void groundItemTaken_shouldNameWhoTakesIt() {
+        assertThat(frames(new GroundItemTaken(5, 7, new Place(1, -2, 3))))
+                .containsExactly("17" + "07000000" + "05000000" + "01000000" + "feffffff" + "03000000");
     }
 
     @Test

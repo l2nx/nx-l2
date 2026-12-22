@@ -22,32 +22,22 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.network.GameClient;
-import app.l2nx.highfive.replication.CrowdEvent;
+import app.l2nx.highfive.replication.view.GroundItemTaken;
 import app.l2nx.network.codec.PacketWriter;
+import lombok.RequiredArgsConstructor;
 
-public class GetItem extends ServerPacket implements CrowdEvent {
-    private final Item item;
-    private final int playerId;
-
-    public GetItem(Item item, int playerId) {
-        this.item = item;
-        this.playerId = playerId;
-    }
+@RequiredArgsConstructor
+public class GetItem extends ServerPacket {
+    private final GroundItemTaken taken;
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.GET_ITEM.writeId(this, buffer);
-        buffer.writeInt(playerId);
-        buffer.writeInt(item.getObjectId());
-        buffer.writeInt(item.getX());
-        buffer.writeInt(item.getY());
-        buffer.writeInt(item.getZ());
-    }
-
-    @Override
-    public Kind crowdKind() {
-        return Kind.GESTURE;
+        buffer.writeInt(taken.byHandle());
+        buffer.writeInt(taken.handle());
+        buffer.writeInt(taken.place().x());
+        buffer.writeInt(taken.place().y());
+        buffer.writeInt(taken.place().z());
     }
 }
