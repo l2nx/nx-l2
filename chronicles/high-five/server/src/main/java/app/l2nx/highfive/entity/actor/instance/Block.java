@@ -31,7 +31,6 @@ import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.html.Talks;
 import app.l2nx.highfive.managers.ItemManager;
 import app.l2nx.highfive.managers.games.BlockCheckerManager;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.AbstractNpcInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExCubeGameChangePoints;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExCubeGameExtendedChangePoints;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -59,12 +58,12 @@ public class Block extends Monster {
         if (colorEffect == 0x53) {
             colorEffect = 0x00;
 
-            broadcastPacket(new AbstractNpcInfo.NpcInfo(this, attacker));
+            broadcastInfo();
             increaseTeamPointsAndSend(attacker, team, event);
         } else {
             colorEffect = 0x53;
 
-            broadcastPacket(new AbstractNpcInfo.NpcInfo(this, attacker));
+            broadcastInfo();
             increaseTeamPointsAndSend(attacker, team, event);
         }
 

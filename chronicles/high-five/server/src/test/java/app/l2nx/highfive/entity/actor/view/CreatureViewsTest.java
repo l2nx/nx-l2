@@ -55,20 +55,21 @@ class CreatureViewsTest {
     @Nested
     class Speed {
         private final Creature creature = mock(Creature.class);
-        private final SpeedView speed = new CreatureSpeed(creature);
 
         @Test
         void run_shouldLeaveOutTheMultiplier() {
             when(creature.getRunSpeed()).thenReturn(180.0);
             when(creature.getMovementSpeedMultiplier()).thenReturn(1.5);
 
-            assertThat(speed.run()).isCloseTo(120, within(1e-9));
+            assertThat(new CreatureSpeed(creature).run()).isCloseTo(120, within(1e-9));
         }
 
         @Test
         void flying_shouldStay_whenTheMountGoesIntoWater() {
             when(creature.isFlying()).thenReturn(true);
             when(creature.isInsideZone(ZoneId.WATER)).thenReturn(true);
+
+            final SpeedView speed = new CreatureSpeed(creature);
 
             assertThat(speed.flying()).isTrue();
             assertThat(speed.inWater()).isTrue();

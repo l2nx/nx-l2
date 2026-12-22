@@ -42,7 +42,6 @@ import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.AbstractNpcInfo.TrapInfo;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.taskmanagers.DecayTaskManager;
 import app.l2nx.highfive.world.combat.Disposition;
@@ -299,12 +298,6 @@ public class Trap extends Npc {
         }
     }
 
-    @Override
-    public void sendInfo(Player player) {
-        WorldPartition.assertOwner();
-        player.sendPacket(new TrapInfo(this, player));
-    }
-
     public void setDetected(Creature detector) {
         WorldPartition.assertOwner();
         if (inArena) {
@@ -352,7 +345,7 @@ public class Trap extends Npc {
         }
 
         triggered = true;
-        broadcastPacket(new TrapInfo(this, null));
+        broadcastInfo();
         World.updateVisibility(this);
         setTarget(target);
 

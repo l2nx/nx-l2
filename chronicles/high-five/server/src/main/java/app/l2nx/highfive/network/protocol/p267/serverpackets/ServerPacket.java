@@ -108,8 +108,13 @@ public abstract class ServerPacket implements LegacyPacket {
         }
     }
 
+    /** For a frame that is usually larger than the default buffer. */
+    protected int sizeHint() {
+        return SIZE_HINT;
+    }
+
     private ByteBuf frame(GameClient client, ByteBufAllocator alloc) {
-        return Frames.write(alloc, SIZE_HINT, frame -> write(client, new PacketWriter(frame)));
+        return Frames.write(alloc, sizeHint(), frame -> write(client, new PacketWriter(frame)));
     }
 
     /**
