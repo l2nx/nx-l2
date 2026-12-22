@@ -18,6 +18,8 @@ import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.Weapon;
+import app.l2nx.highfive.entity.item.type.ActionType;
+import app.l2nx.highfive.inventory.view.AutoShotsSwitched;
 import app.l2nx.highfive.item.view.InventoryChanged;
 import app.l2nx.highfive.item.view.InventoryChanged.Change;
 import app.l2nx.highfive.item.view.InventoryChanged.Kind;
@@ -31,7 +33,9 @@ import app.l2nx.protocol.game.p557.serverpackets.SExUserInfoInvenweight;
 import app.l2nx.protocol.game.p557.serverpackets.SInventoryUpdate;
 import app.l2nx.protocol.game.p557.serverpackets.SInventoryUpdate.ChangeType;
 import app.l2nx.protocol.game.p557.serverpackets.SItemlist;
+import app.l2nx.protocol.game.p557.wire.AutoShotKind;
 import app.l2nx.protocol.game.p557.wire.SExAdenaInvenCount;
+import app.l2nx.protocol.game.p557.wire.SExAutoSoulshot;
 import app.l2nx.protocol.game.p557.wire.SExQuestItemList;
 import java.time.Instant;
 import java.util.List;
@@ -42,6 +46,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 @ExtendWith(ClockBridgeExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
@@ -128,6 +134,23 @@ class InventoryMappersTest {
                         update(ChangeType.REMOVED, inTheBag(0)),
                         ADENA,
                         WEIGHT));
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @CsvSource({
+        "SOULSHOT, SOULSHOT",
+        "SPIRITSHOT, SPIRITSHOT",
+        "SUMMON_SOULSHOT, SUMMON_SOULSHOT",
+        "SUMMON_SPIRITSHOT, SUMMON_SPIRITSHOT"
+    })
+    void autoShots_shouldNameTheKindOfTheShot(ActionType action, AutoShotKind expected) {
+        final EtcItem shot = mock(EtcItem.class);
+        when(shot.getDefaultAction()).thenReturn(action);
+        when(items.getTemplate(1835)).thenReturn(shot);
+
+        assertThat(Rows.packet(
+                        new InventoryMappers(items, new P557Items(items)).rows(), new AutoShotsSwitched(1835, true)))
+                .isEqualTo(new SExAutoSoulshot(1835, true, expected));
     }
 
     @Test

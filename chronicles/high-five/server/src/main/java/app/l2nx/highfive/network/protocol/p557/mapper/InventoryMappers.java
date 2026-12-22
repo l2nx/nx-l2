@@ -8,6 +8,7 @@ import static app.l2nx.highfive.network.protocol.ViewMapping.shared;
 
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.item.ItemTemplate;
+import app.l2nx.highfive.inventory.view.AutoShotsSwitched;
 import app.l2nx.highfive.item.view.InventoryChanged;
 import app.l2nx.highfive.item.view.InventoryChanged.Change;
 import app.l2nx.highfive.item.view.InventoryChanged.Kind;
@@ -20,7 +21,9 @@ import app.l2nx.protocol.game.p557.serverpackets.SExUserInfoInvenweight;
 import app.l2nx.protocol.game.p557.serverpackets.SInventoryUpdate;
 import app.l2nx.protocol.game.p557.serverpackets.SInventoryUpdate.ChangeType;
 import app.l2nx.protocol.game.p557.serverpackets.SItemlist;
+import app.l2nx.protocol.game.p557.wire.AutoShotKind;
 import app.l2nx.protocol.game.p557.wire.SExAdenaInvenCount;
+import app.l2nx.protocol.game.p557.wire.SExAutoSoulshot;
 import app.l2nx.protocol.game.p557.wire.SExQuestItemList;
 import java.util.ArrayList;
 import java.util.List;
@@ -36,7 +39,24 @@ final class InventoryMappers implements P557Table {
 
     @Override
     public List<ViewMapping<?>> rows() {
-        return List.of(shared(InventoryChanged.class, this::changed), shared(InventoryShown.class, this::shown));
+        return List.of(
+                shared(InventoryChanged.class, this::changed),
+                shared(InventoryShown.class, this::shown),
+                shared(AutoShotsSwitched.class, this::autoShots));
+    }
+
+    private SExAutoSoulshot autoShots(AutoShotsSwitched event) {
+        return SExAutoSoulshot.builder()
+                .itemId(event.itemTemplateId())
+                .active(event.active())
+                .kind(
+                        switch (templates.getTemplate(event.itemTemplateId()).getDefaultAction()) {
+                            case SPIRITSHOT -> AutoShotKind.SPIRITSHOT;
+                            case SUMMON_SOULSHOT -> AutoShotKind.SUMMON_SOULSHOT;
+                            case SUMMON_SPIRITSHOT -> AutoShotKind.SUMMON_SPIRITSHOT;
+                            default -> AutoShotKind.SOULSHOT;
+                        })
+                .build();
     }
 
     private List<Object> changed(InventoryChanged event) {

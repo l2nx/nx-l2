@@ -21,6 +21,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.session.outbound.ClientPort;
+import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.holders.AccessLevel;
@@ -43,19 +44,14 @@ import app.l2nx.highfive.html.DialogWindows;
 import app.l2nx.highfive.html.DialogWindows.FollowedLink;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.html.view.TutorialClosed;
+import app.l2nx.highfive.inventory.view.AutoShotsSwitched;
 import app.l2nx.highfive.mechanics.script.QuestTimer;
 import app.l2nx.highfive.mechanics.script.timers.TimerExecutor;
 import app.l2nx.highfive.mechanics.script.timers.TimerHolder;
 import app.l2nx.highfive.message.MessageKey;
-import app.l2nx.highfive.network.GameClient;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExAutoSoulShot;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.repository.character.model.CharacterSkillSave;
 import app.l2nx.highfive.repository.character.model.SkillRestoreType;
-import io.netty.buffer.ByteBuf;
-import io.netty.buffer.ByteBufUtil;
-import io.netty.buffer.UnpooledByteBufAllocator;
 import it.unimi.dsi.fastutil.ints.Int2ObjectRBTreeMap;
 import it.unimi.dsi.fastutil.ints.IntLinkedOpenHashSet;
 import java.lang.reflect.Field;
@@ -216,7 +212,7 @@ class PlayerTest {
         @Test
         void removeAutoSoulShot_shouldTellTheClient_onlyOfAShotInUse() {
             install("autoSoulShot", new IntLinkedOpenHashSet());
-            doNothing().when(player).sendPacket(any(ServerPacket.class));
+            doNothing().when(player).tell(any(ViewEvent.class));
 
             final List<Boolean> actual = WorldLoopExtension.callInPass(() -> {
                 player.addAutoSoulShot(1835);
@@ -224,13 +220,13 @@ class PlayerTest {
             });
 
             assertThat(actual).containsExactly(true, false);
-            assertThat(shotPackets()).containsExactly(bytes(new ExAutoSoulShot(1835, 0)));
+            assertThat(told()).containsExactly(new AutoShotsSwitched(1835, false));
         }
 
         @Test
         void showAutoSoulShots_shouldTellTheClientOfEachShotInUse() {
             install("autoSoulShot", new IntLinkedOpenHashSet());
-            doNothing().when(player).sendPacket(any(ServerPacket.class));
+            doNothing().when(player).tell(any(ViewEvent.class));
 
             WorldLoopExtension.runInPass(() -> {
                 player.addAutoSoulShot(1835);
@@ -238,23 +234,13 @@ class PlayerTest {
                 player.showAutoSoulShots();
             });
 
-            assertThat(shotPackets())
-                    .containsExactly(bytes(new ExAutoSoulShot(1835, 1)), bytes(new ExAutoSoulShot(2509, 1)));
+            assertThat(told()).containsExactly(new AutoShotsSwitched(1835, true), new AutoShotsSwitched(2509, true));
         }
 
-        private List<String> shotPackets() {
-            final ArgumentCaptor<ServerPacket> sent = ArgumentCaptor.forClass(ServerPacket.class);
-            verify(player, atLeast(0)).sendPacket(sent.capture());
-            return sent.getAllValues().stream().map(this::bytes).toList();
-        }
-
-        private String bytes(ServerPacket packet) {
-            final ByteBuf frame = packet.serialize(mock(GameClient.class), UnpooledByteBufAllocator.DEFAULT);
-            try {
-                return ByteBufUtil.hexDump(frame);
-            } finally {
-                frame.release();
-            }
+        private List<ViewEvent> told() {
+            final ArgumentCaptor<ViewEvent> events = ArgumentCaptor.forClass(ViewEvent.class);
+            verify(player, atLeast(0)).tell(events.capture());
+            return events.getAllValues();
         }
 
         @Test
