@@ -26,8 +26,6 @@ import java.util.concurrent.TimeUnit;
 /** A client that keeps a private store and trades with those of others; used on the event loop. */
 class StoreClient extends MailClient {
     private static final int LOGOUT = 0x00;
-    private static final int USE_ACTION = 0x56;
-    private static final int SIT_OR_STAND = 0;
     private static final int SELL = 0x31;
     private static final int BUY = 0x9A;
     private static final int BUY_FROM_STORE = 0x83;
@@ -101,15 +99,8 @@ class StoreClient extends MailClient {
         return !seated && System.nanoTime() - waitChangedAt < STANDING_UP_NANOS;
     }
 
-    /** After a store of its own has sold out the character stays seated, and then it cannot go to anybody. */
     boolean isSeated() {
         return seated;
-    }
-
-    /** Seated until the server says otherwise: it ignores this while the character is still sitting down. */
-    void standUp() {
-        write(out ->
-                out.writeByte(USE_ACTION).writeIntLE(SIT_OR_STAND).writeIntLE(0).writeByte(0));
     }
 
     List<Integer> stores() {

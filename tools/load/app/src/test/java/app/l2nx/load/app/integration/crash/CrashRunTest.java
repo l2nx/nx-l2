@@ -142,6 +142,11 @@ class CrashRunTest {
     private static final Duration TRADE_PAUSE = Duration.ofSeconds(2);
 
     private static final Duration DIALOG_PAUSE = Duration.ofMillis(500);
+    /** The server takes 2.5 s to seat an owner. */
+    private static final Duration WHILE_SITTING_DOWN = Duration.ofSeconds(1);
+
+    private static final Duration UNTIL_SEATED = Duration.ofSeconds(4);
+
     private static final Duration DIALOG_TIMEOUT = Duration.ofSeconds(10);
 
     private static final Duration SAVE_WINDOW = Duration.ofSeconds(2);
@@ -444,6 +449,9 @@ class CrashRunTest {
         if (round.lateCommits()) {
             comeBackWhileSavesFail(connection, loop, bots, journal, duties, round);
             LateCommits.start(connection);
+        }
+        if (!round.lateCommits()) {
+            standUpWithoutAStore(loop, bots);
         }
         if (round.refusedValue()) {
             tradeWhatTheDatabaseRefuses(connection, loop, bots, journal, duties, round);
@@ -876,29 +884,87 @@ class CrashRunTest {
         return (int) count(connection, "SELECT enchant_level FROM game.items WHERE item_template_id = " + templateId);
     }
 
+    /**
+     * A store that is closed while its owner still sits down, and one that has sold out. Seated the owner could not use an
+     * item, and the server would not say so.
+     */
+    private void standUpWithoutAStore(EventLoop loop, List<CrashBot> bots) throws Exception {
+        final List<CrashBot> partners = atRestWithAnItem(loop, bots, 2);
+        // Nobody else may buy the piece before the owner sits.
+        final List<CrashBot> all = playing(loop, bots);
+        loop.submit(() -> all.forEach(CrashBot::rest)).sync();
+        awaitIdle(loop, all);
+        final CrashBot owner = partners.getFirst();
+        final CrashBot buyer = partners.getLast();
+        openStore(loop, owner);
+        TimeUnit.MILLISECONDS.sleep(WHILE_SITTING_DOWN.toMillis());
+        loop.submit(owner::endStore).sync();
+        awaitIdle(loop, List.of(owner));
+        putBack(loop, owner, takeIntoHand(loop, owner));
+
+        final Map<Integer, Long> before = counts(owner.bag());
+        final int goods = openStore(loop, owner);
+        TimeUnit.MILLISECONDS.sleep(UNTIL_SEATED.toMillis());
+        await(owner.account() + " has sold out to " + buyer.account(), () -> {
+            if (counts(owner.bag()).getOrDefault(goods, 0L) < before.get(goods)) {
+                return true;
+            }
+            loop.submit(() -> {
+                        if (buyer.isIdle()) {
+                            buyer.buyFrom(owner);
+                        }
+                    })
+                    .sync();
+            TimeUnit.MILLISECONDS.sleep(DIALOG_PAUSE.toMillis());
+            return false;
+        });
+        loop.submit(owner::forgetStore).sync();
+        awaitIdle(loop, partners);
+        putBack(loop, owner, takeIntoHand(loop, owner));
+        loop.submit(() -> all.forEach(CrashBot::wakeUp)).sync();
+    }
+
+    /** @return the template of what it sells */
+    private static int openStore(EventLoop loop, CrashBot owner) throws Exception {
+        final int goods = loop.submit(owner::sellOnePiece).get();
+        await(
+                "the store of " + owner.account() + " is open",
+                () -> loop.submit(owner::isSeated).get());
+        return goods;
+    }
+
+    /** With the first click, for a bot at rest nothing may keep it from that. */
+    private HeldItem takeIntoHand(EventLoop loop, CrashBot bot) throws Exception {
+        final HeldItem weapon = bot.bag().values().stream()
+                .filter(item -> items.wholeTemplates().contains(item.templateId()))
+                .findFirst()
+                .orElseThrow(() -> new AssertionError(bot.account() + " has no weapon"));
+        loop.submit(() -> {
+                    bot.forgetMessages();
+                    bot.use(weapon);
+                })
+                .sync();
+        final Instant deadline = Instant.now().plus(DIALOG_TIMEOUT);
+        while (!bot.bag().get(weapon.objectId()).equipped() && Instant.now().isBefore(deadline)) {
+            TimeUnit.MILLISECONDS.sleep(50);
+        }
+        final String said = loop.submit(bot::stateAndMessages).get();
+        assertThat(bot.bag().get(weapon.objectId()).equipped())
+                .as("%s has %s in its hand, %s", bot.account(), weapon, said)
+                .isTrue();
+        return weapon;
+    }
+
+    private static void putBack(EventLoop loop, CrashBot bot, HeldItem weapon) throws Exception {
+        loop.submit(() -> bot.use(weapon)).sync();
+        await(
+                bot.account() + " has put the weapon back",
+                () -> !bot.bag().get(weapon.objectId()).equipped());
+    }
+
     /** @return the template of a weapon in the bag of the bot, enchanted to what the database refuses */
     private int enchantForRefusal(EventLoop loop, CrashBot bot) throws Exception {
-        HeldItem weapon = null;
-        for (HeldItem candidate : List.copyOf(bot.bag().values())) {
-            if (items.wholeTemplates().contains(candidate.templateId())) {
-                loop.submit(() -> {
-                            bot.forgetMessages();
-                            bot.use(candidate);
-                        })
-                        .sync();
-                TimeUnit.MILLISECONDS.sleep(DIALOG_PAUSE.toMillis());
-                weapon = bot.bag().get(candidate.objectId());
-                if (weapon.equipped()) {
-                    break;
-                }
-            }
-        }
-        assertThat(weapon).as("a weapon of %s", bot.account()).isNotNull();
-        final String said = loop.submit(bot::stateAndMessages).get();
-        assertThat(weapon.equipped())
-                .as("%s has a weapon in its hand, %s", weapon, said)
-                .isTrue();
-        final HeldItem equipped = weapon;
+        final HeldItem equipped = takeIntoHand(loop, bot);
         final GameMaster gameMaster = new GameMaster(loop);
         gameMaster
                 .enter(protocol(servers.loginPort(), servers.serverId()))
@@ -909,10 +975,7 @@ class CrashRunTest {
                 "the weapon of " + bot.account() + " is enchanted",
                 () -> bot.bag().get(equipped.objectId()).enchantLevel() == SeededItems.REFUSED_ENCHANT_LEVEL);
         leave(gameMaster);
-        loop.submit(() -> bot.use(equipped)).sync();
-        await(
-                bot.account() + " has put the weapon back",
-                () -> !bot.bag().get(equipped.objectId()).equipped());
+        putBack(loop, bot, equipped);
         return equipped.templateId();
     }
 
