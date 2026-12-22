@@ -67,6 +67,8 @@ public class CharacterRepository {
         """;
     private static final String SELECT_OTHER_NAMES =
             "SELECT id, name FROM characters WHERE account_id = ? AND id <> ? ORDER BY created_at";
+    // It also waits for the rows an open commit of a killed run holds. No start may rely on that:
+    // EarlierWrites is the guard.
     private static final String RESET_ONLINE_STATUS =
             "UPDATE characters SET online_status = 'OFFLINE' WHERE online_status <> 'OFFLINE'";
     private static final String SELECT_ALL_ACCESS = "SELECT id, name, access_level FROM characters";

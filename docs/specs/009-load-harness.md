@@ -501,6 +501,8 @@ and checks that no crash loses or doubles one ([spec 003, persistence §4.3](003
   Before this kill they stop, and once all is saved every bag must equal its rows.
   A craft, of the crafter for itself or to order, an exchange with an NPC and a lesson are late too. The first of each kind is late at once. After that at most one commit in 12 s is, whatever it stores, and each kind at most once in a minute. The first late lesson is one for a book, and it lasts so long that two more saves fail: a lesson
   for the clan joins them, and the player and the clan have to be tried again together. The learner leaves meanwhile and is back at once with every lesson it was told.
+- **The server is killed while the database works on a commit** (round `open-commit`). A mail with an item stays at its commit for 40 s, the server is killed as soon as it does, and the next one starts at once, while the test touches no row.
+  It has to wait for that commit (`EarlierWrites`): the sender comes back without the item, and the receiver takes it. A mail, because it changes no row of a character. For those a start waits anyway, when it marks everybody as offline.
 - **A seed repeats what the bots try, not how the threads meet** (`-Pcrash.seed`), so a failure may not come back. `-Pcrash.round=late-commits` plays only the round of that name, to work on one step. A failed run
   keeps the commits, the server logs and the journal as the artifact `crash-run`.
 - **It can fail:** without the fix of [#328](https://github.com/l2nx/nx-l2/issues/328) the laws break one commit before the dropped stack

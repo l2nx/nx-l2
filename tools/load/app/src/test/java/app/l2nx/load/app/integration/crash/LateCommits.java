@@ -40,6 +40,9 @@ final class LateCommits {
     static final Duration EXCHANGE_COMMIT =
             PATIENCE.multipliedBy(3).plusSeconds(1 + 2).plusSeconds(2);
 
+    /** Longer than the next server takes to start. */
+    private static final Duration OPEN_COMMIT = Duration.ofSeconds(40);
+
     /**
      * From one late commit to the next, whatever they store, but for the first of each kind. It leaves the server time to
      * save what piled up; without it every retry would fail.
@@ -249,6 +252,40 @@ final class LateCommits {
                         "SELECT EXISTS (SELECT FROM pg_locks WHERE locktype = 'advisory' AND NOT granted)")) {
             row.next();
             return row.getBoolean(1);
+        }
+    }
+
+    /** Every mail that is sent stays at its commit from now on. */
+    static void holdMails(Connection connection) throws SQLException {
+        try (Statement statement = connection.createStatement()) {
+            statement.execute("""
+                CREATE FUNCTION crash_test.hold_commit() RETURNS trigger LANGUAGE plpgsql AS $$
+                BEGIN
+                    PERFORM pg_sleep(%d);
+                    RETURN NULL;
+                END
+                $$;
+                CREATE CONSTRAINT TRIGGER open_mail AFTER INSERT ON game.mails
+                    DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION crash_test.hold_commit()
+                """.formatted(OPEN_COMMIT.toSeconds()));
+        }
+    }
+
+    /** Waits for the mails that are held. */
+    static void holdNoMails(Connection connection) throws SQLException {
+        try (Statement statement = connection.createStatement()) {
+            statement.execute("DROP FUNCTION crash_test.hold_commit() CASCADE");
+        }
+    }
+
+    /** How many commits of a game server, maybe a dead one, the database still works on. */
+    static int heldCommits(Connection connection) throws SQLException {
+        try (Statement statement = connection.createStatement();
+                ResultSet row = statement.executeQuery("""
+                    SELECT count(*) FROM pg_stat_activity WHERE application_name = 'game' AND wait_event = 'PgSleep'
+                    """)) {
+            row.next();
+            return row.getInt(1);
         }
     }
 

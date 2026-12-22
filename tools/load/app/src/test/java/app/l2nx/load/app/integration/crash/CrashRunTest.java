@@ -89,6 +89,10 @@ class CrashRunTest {
     private static final int BOTS = 12;
     private static final int CLANS = 2;
     private static final int ALL_CLAN_PRIVILEGES = (1 << 24) - 2;
+    /** The server is killed while the database works on a commit, and the next one starts at once. */
+    private static final Round OPEN_COMMIT =
+            Round.builder().name("open-commit").goodsOnlySold(true).build();
+
     /** A saved ground comes last: a round that does not save it would leave those items in the database, not the game. */
     private static final List<Round> ROUNDS = List.of(
             Round.builder()
@@ -101,6 +105,7 @@ class CrashRunTest {
                     .lateCommits(true)
                     .goodsOnlySold(true)
                     .build(),
+            OPEN_COMMIT,
             Round.builder()
                     .name("ground-saved")
                     .groundSaved(true)
@@ -330,7 +335,11 @@ class CrashRunTest {
         assertThat(rounds).as("rounds called %s", onlyRound).isNotEmpty();
         for (Round round : rounds) {
             startGame(connection, round);
-            playAndKill(connection, loop, round);
+            if (round == OPEN_COMMIT) {
+                startDuringAnOpenCommit(connection, loop);
+            } else {
+                playAndKill(connection, loop, round);
+            }
         }
         startGame(connection, LAST);
         final List<CrashBot> bots = enter(connection, loop, names);
@@ -589,13 +598,6 @@ class CrashRunTest {
         if (round.goodsOnlySold()) {
             CommitStream.mark(connection, StreamMark.GOODS_ONLY_SOLD);
         }
-        final List<String> options = new ArrayList<>();
-        options.add("--l2nx.persistence.write-behind-interval=" + SAVE_WINDOW.toSeconds() + "s");
-        options.add("--l2nx.mail.send-interval=0s");
-        if (round.lateCommits()) {
-            options.add("--spring.datasource.hikari.data-source-properties.socketTimeout="
-                    + LateCommits.PATIENCE.toSeconds());
-        }
         final int left = (int) count(connection, "SELECT count(*) FROM game.character_offline_trades");
         // They have walked about, and in the round with late answers nobody goes back.
         execute(connection, "UPDATE game.characters SET " + TownClient.PLACE);
@@ -606,14 +608,94 @@ class CrashRunTest {
         execute(
                 connection,
                 "UPDATE game.characters SET %s WHERE name = '%s'".formatted(LearnClient.PLACE, LearnClient.NAME));
-        // The server gives the same object ids again after each start.
-        Files.deleteIfExists(servers.itemLog());
-        servers.startGame(round.name(), "load", options.toArray(String[]::new));
+        launchGame(round, round.name());
         assertThat(restoredTraders(round.name()))
                 .as("traders the server put back in %s", round.name())
                 .isEqualTo(left);
         CommitStream.mark(connection, StreamMark.STARTED);
         assertItemLaws(connection);
+    }
+
+    private void launchGame(Round round, String phase) throws Exception {
+        final List<String> options = new ArrayList<>();
+        options.add("--l2nx.persistence.write-behind-interval=" + SAVE_WINDOW.toSeconds() + "s");
+        options.add("--l2nx.mail.send-interval=0s");
+        if (round.lateCommits()) {
+            options.add("--spring.datasource.hikari.data-source-properties.socketTimeout="
+                    + LateCommits.PATIENCE.toSeconds());
+        }
+        // The server gives the same object ids again after each start.
+        Files.deleteIfExists(servers.itemLog());
+        servers.startGame(phase, "load", options.toArray(String[]::new));
+    }
+
+    /**
+     * A mail with an item is open at its commit when the server is killed. The next server starts at once and must have what
+     * that commits: it would load the item for the sender, and the receiver has it too. A mail, because it changes no row of
+     * a character: a start waits for those anyway, when it marks everybody as offline.
+     */
+    private void startDuringAnOpenCommit(Connection connection, EventLoop loop) throws Exception {
+        final List<CrashBot> bots = enter(
+                connection,
+                loop,
+                names.stream()
+                        .filter(name -> !traders.contains(name)
+                                && names.indexOf(name) >= SeededItems.PET_OWNERS
+                                && !isCrafter(name))
+                        .toList());
+        final Duties duties = new Duties(Set.of());
+        final Journal journal = new Journal(InstantSource.system(), holders(connection), duties::moved);
+        this.journal = journal;
+        journalRound = OPEN_COMMIT.name();
+        loop.submit(() -> bots.forEach(bot -> {
+                    bot.play(bots, journal, duties, OPEN_COMMIT);
+                    bot.rest();
+                }))
+                .sync();
+        awaitIdle(loop, bots);
+        final CrashBot sender = withAnItem(bots);
+        final CrashBot receiver =
+                bots.stream().filter(bot -> bot != sender).findFirst().orElseThrow();
+
+        LateCommits.holdMails(connection);
+        sendMail(loop, sender, receiver, journal, () -> LateCommits.heldCommits(connection) == 1);
+        final int mailed = loop.submit(sender::mailed).get();
+        servers.killGame();
+        assertThat(LateCommits.heldCommits(connection))
+                .as("commits the database works on after the kill")
+                .isEqualTo(1);
+        loop.submit(() -> bots.forEach(CrashBot::stopPlaying)).sync();
+        writeJournal(loop);
+
+        // Nothing touches the rows before the server does: whoever waits for them would hide a start that does not.
+        CommitStream.mark(connection, StreamMark.STARTING);
+        final String next = "after-" + OPEN_COMMIT.name();
+        launchGame(OPEN_COMMIT, next);
+        final CrashBot senderBack = join(loop, sender.account());
+        TimeUnit.MILLISECONDS.sleep(SETTLE.toMillis());
+        assertThat(wholeItems(senderBack))
+                .as("what %s has after it sent item %d", sender.account(), mailed)
+                .doesNotContain(mailed);
+        assertThat(evidence.resolve("game-" + next + ".log"))
+                .content(StandardCharsets.ISO_8859_1)
+                .contains("Waiting for 1 transactions of an earlier run to end");
+        LateCommits.holdNoMails(connection);
+        CommitStream.mark(connection, StreamMark.STARTED);
+        assertBagsStored(connection, List.of(senderBack));
+
+        final CrashBot receiverBack = join(loop, receiver.account());
+        receive(loop, receiverBack, mailed, new Journal(InstantSource.system(), holders(connection)));
+        // Their last saves write what the server has in memory.
+        leave(senderBack);
+        leave(receiverBack);
+        awaitOutOfTheGame(connection, List.of(sender.account(), receiver.account()));
+        assertThat(holders(connection).get(mailed))
+                .as("who has item %d in the database", mailed)
+                .isEqualTo(new Holder(Holder.Place.BAG, receiver.account()));
+        killGame(connection);
+        assertItemLaws(connection);
+        assertNoErrors(OPEN_COMMIT.name());
+        assertNoErrors(next);
     }
 
     private void playAndKill(Connection connection, EventLoop loop, Round round) throws Exception {
