@@ -8,30 +8,26 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.startsWith;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.custom.SellBuffsConfig;
-import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
-import app.l2nx.highfive.entity.item.ItemTemplate;
-import app.l2nx.highfive.entity.item.enums.ItemProcessType;
-import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
+import app.l2nx.highfive.entity.item.EtcItem;
+import app.l2nx.highfive.item.HeldItems;
 import app.l2nx.highfive.managers.SellBuffsManager;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.partition.WorldLoopExtension;
-import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.trade.BuffSales;
 import app.l2nx.highfive.trade.BuffSales.BuffOffer;
 import app.l2nx.highfive.util.LocationUtil;
@@ -52,19 +48,21 @@ import org.mockito.MockedStatic;
 
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
+@ResourceLock("PlayerConfig")
 @ResourceLock("SellBuffsConfig")
 @ResourceLock(WorldLoopExtension.LOCK)
 class SellBuffBypassHandlerTest {
     private static final int SKILL_ID = 1040;
     private static final int SELLER_ID = 77;
     private static final int PAYMENT_ID = 57;
+    private static final int STONE_ID = 20_000_090;
     private static final long PRICE = 500;
 
     private final SellBuffBypassHandler handler = mock(SellBuffBypassHandler.class, CALLS_REAL_METHODS);
-    private final Player seller = mock(Player.class);
-    private final Player buyer = mock(Player.class);
-    private final PlayerInventory sellerInventory = mock(PlayerInventory.class);
-    private final PlayerInventory buyerInventory = mock(PlayerInventory.class);
+    private HeldItems items;
+    private Player seller;
+    private Player buyer;
+    private EtcItem payment;
     private final Skill skill = mock(Skill.class);
     private final SellBuffsManager manager = mock(SellBuffsManager.class);
     private final List<MockedStatic<?>> statics = new ArrayList<>();
@@ -73,17 +71,19 @@ class SellBuffBypassHandlerTest {
     private long maxPrice;
     private int maxBuffs;
     private int paymentId;
+    private final long maxAdena = PlayerConfig.MAX_ADENA;
 
     @BeforeEach
     void sellerOffersABuff() {
+        items = new HeldItems();
+        payment = items.template(PAYMENT_ID, "is_stackable", true);
+        seller = items.player(80, 80, 1000);
+        buyer = items.player(80, 80, 1000);
         when(skill.getId()).thenReturn(SKILL_ID);
         when(seller.getKnownSkill(SKILL_ID)).thenReturn(skill);
-        when(seller.getInventory()).thenReturn(sellerInventory);
-        when(buyer.getInventory()).thenReturn(buyerInventory);
         when(buyer.getSummon()).thenReturn(mock(Summon.class));
-        when(buyerInventory.getInventoryItemCount(PAYMENT_ID, -1)).thenReturn(PRICE);
 
-        final MockedStatic<World> world = track(mockStatic(World.class));
+        final MockedStatic<World> world = track(mockStatic(World.class, CALLS_REAL_METHODS));
         world.when(() -> World.getPlayer(SELLER_ID)).thenReturn(seller);
         final MockedStatic<LocationUtil> locations = track(mockStatic(LocationUtil.class));
         locations
@@ -91,16 +91,13 @@ class SellBuffBypassHandlerTest {
                 .thenReturn(true);
         final MockedStatic<SellBuffsManager> instance = track(mockStatic(SellBuffsManager.class));
         instance.when(SellBuffsManager::getInstance).thenReturn(manager);
-        final ItemData data = mock(ItemData.class);
-        when(data.getTemplate(PAYMENT_ID)).thenReturn(mock(ItemTemplate.class));
-        final MockedStatic<ItemData> items = track(mockStatic(ItemData.class));
-        items.when(ItemData::getInstance).thenReturn(data);
 
         enabled = SellBuffsConfig.SELLBUFF_ENABLED;
         minPrice = SellBuffsConfig.SELLBUFF_MIN_PRICE;
         maxPrice = SellBuffsConfig.SELLBUFF_MAX_PRICE;
         maxBuffs = SellBuffsConfig.SELLBUFF_MAX_BUFFS;
         paymentId = SellBuffsConfig.SELLBUFF_PAYMENT_ID;
+        PlayerConfig.MAX_ADENA = 1_000_000;
         SellBuffsConfig.SELLBUFF_ENABLED = true;
         SellBuffsConfig.SELLBUFF_MIN_PRICE = 100;
         SellBuffsConfig.SELLBUFF_MAX_PRICE = 1_000;
@@ -111,6 +108,8 @@ class SellBuffBypassHandlerTest {
     @AfterEach
     void tearDown() {
         statics.forEach(MockedStatic::close);
+        items.close();
+        PlayerConfig.MAX_ADENA = maxAdena;
         SellBuffsConfig.SELLBUFF_ENABLED = enabled;
         SellBuffsConfig.SELLBUFF_MIN_PRICE = minPrice;
         SellBuffsConfig.SELLBUFF_MAX_PRICE = maxPrice;
@@ -163,61 +162,75 @@ class SellBuffBypassHandlerTest {
                 BuffSales.setOffer(seller, SKILL_ID, PRICE);
                 BuffSales.open(seller);
             });
-            when(sellerInventory.hasRoomForAdena(PRICE)).thenReturn(true);
         }
 
         @ParameterizedTest
         @ValueSource(strings = {"sellbuffbuyskill", "sellbuffbuyskillPet"})
         void buySkill_shouldTakeNothing_whenTheSellerCannotHoldThePrice(String command) {
-            when(sellerInventory.hasRoomForAdena(PRICE)).thenReturn(false);
+            hold(buyer, PRICE);
+            hold(seller, PlayerConfig.MAX_ADENA - PRICE + 1);
 
             say(buyer, command + " " + SELLER_ID + " " + SKILL_ID + " " + PRICE);
 
-            verify(buyerInventory, never()).planTake(anyInt(), anyLong(), anyBoolean(), any());
-            verify(skill, never()).activateSkill(any(Creature.class), any());
+            assertSold(false, PRICE, PlayerConfig.MAX_ADENA - PRICE + 1);
         }
 
         @ParameterizedTest
         @ValueSource(strings = {"sellbuffbuyskill", "sellbuffbuyskillPet"})
-        void buySkill_shouldPayTheSellerNothing_whenThePaymentWasNotTaken(String command) {
-            when(buyerInventory.planTake(eq(PAYMENT_ID), eq(PRICE), eq(true), any()))
-                    .thenReturn(1L);
+        void buySkill_shouldPayTheSellerNothing_whenTheBuyerHasTooLittle(String command) {
+            hold(buyer, PRICE - 1);
 
             say(buyer, command + " " + SELLER_ID + " " + SKILL_ID + " " + PRICE);
 
-            verify(sellerInventory, never()).addItem(any(), anyInt(), anyLong(), any(), any());
-            verify(skill, never()).activateSkill(any(Creature.class), any());
+            assertSold(false, PRICE - 1, 0);
         }
 
         @Test
         void buySkill_shouldTakeNothing_whenThePriceIsNotTheOneTheBuyerHasSeen() {
+            hold(buyer, PRICE);
+
             say(buyer, "sellbuffbuyskill " + SELLER_ID + " " + SKILL_ID + " " + (PRICE - 1));
 
-            verify(buyerInventory, never()).planTake(anyInt(), anyLong(), anyBoolean(), any());
-            verify(skill, never()).activateSkill(any(Creature.class), any());
+            assertSold(false, PRICE, 0);
         }
 
         @ParameterizedTest
         @ValueSource(strings = {"sellbuffbuyskill", "sellbuffbuyskillPet"})
-        void buySkill_shouldTakeThePaymentAndPayTheSeller_inOneMove(String command) {
-            final List<String> actual = new ArrayList<>();
-            when(buyerInventory.planTake(eq(PAYMENT_ID), eq(PRICE), eq(true), any()))
-                    .thenAnswer(_ -> {
-                        actual.add("payment taken, moving "
-                                + WorldPartition.writeBehind().isMoving());
-                        return 0L;
-                    });
-            when(sellerInventory.addItem(eq(ItemProcessType.QUEST), eq(PAYMENT_ID), eq(PRICE), any(), any()))
-                    .thenAnswer(_ -> {
-                        actual.add("seller paid, moving "
-                                + WorldPartition.writeBehind().isMoving());
-                        return null;
-                    });
+        void buySkill_shouldTakeThePaymentAndPayTheSeller(String command) {
+            hold(buyer, 3 * PRICE);
 
             say(buyer, command + " " + SELLER_ID + " " + SKILL_ID + " " + PRICE);
 
-            assertThat(actual).containsExactly("payment taken, moving true", "seller paid, moving true");
-            verify(skill).activateSkill(any(Creature.class), any());
+            assertSold(true, 2 * PRICE, PRICE);
+        }
+
+        @Test
+        void buySkill_shouldUseUpWhatTheSkillNeeds() {
+            final EtcItem stone = items.template(STONE_ID, "is_stackable", true);
+            when(skill.getItemConsumeId()).thenReturn(STONE_ID);
+            when(skill.getItemConsumeCount()).thenReturn(2);
+            hold(buyer, PRICE);
+            WorldLoopExtension.runInPass(() -> items.hold(seller.getInventory(), stone, 5));
+
+            say(buyer, "sellbuffbuyskill " + SELLER_ID + " " + SKILL_ID + " " + PRICE);
+
+            assertSold(true, 0, PRICE);
+            assertThat(held(seller, STONE_ID)).isEqualTo(3);
+        }
+
+        private void hold(Player player, long count) {
+            WorldLoopExtension.runInPass(() -> items.hold(player.getInventory(), payment, count));
+        }
+
+        private void assertSold(boolean sold, long left, long earned) {
+            assertThat(held(buyer, PAYMENT_ID)).isEqualTo(left);
+            assertThat(held(seller, PAYMENT_ID)).isEqualTo(earned);
+            verify(skill, times(sold ? 1 : 0)).activateSkill(any(Creature.class), any());
+        }
+
+        private long held(Player player, int itemId) {
+            return WorldLoopExtension.<Long>callInPass(
+                    () -> player.getInventory().getInventoryItemCount(itemId, -1));
         }
     }
 

@@ -28,6 +28,11 @@ import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
 import app.l2nx.highfive.handler.IVoicedCommandHandler;
+import app.l2nx.highfive.item.ItemTransfers;
+import app.l2nx.highfive.item.ItemTransfers.Refusal;
+import app.l2nx.highfive.item.ItemTransfers.Transfer;
+import app.l2nx.highfive.message.view.MessageShown;
+import java.util.List;
 
 /**
  * This class trades Gold Bars for Adena and vice versa.
@@ -49,13 +54,12 @@ public class Banking implements IVoicedCommandHandler {
             final PlayerInventory inventory = activeChar.getInventory();
             final long currentAdena = inventory.getInventoryItemCount(Inventory.ADENA_ID, 0);
             if (currentAdena >= BankingConfig.BANKING_SYSTEM_ADENA_COUNT) {
-                if (!activeChar.reduceAdena(
-                        ItemProcessType.BUY, BankingConfig.BANKING_SYSTEM_ADENA_COUNT, activeChar, false)) {
+                if (!convert(
+                        activeChar,
+                        Transfer.take(Inventory.ADENA_ID, BankingConfig.BANKING_SYSTEM_ADENA_COUNT, inventory),
+                        Transfer.give(3470, BankingConfig.BANKING_SYSTEM_GOLDBAR_COUNT, inventory))) {
                     return false;
                 }
-
-                inventory.addItem(
-                        ItemProcessType.COMPENSATE, 3470, BankingConfig.BANKING_SYSTEM_GOLDBAR_COUNT, activeChar, null);
 
                 activeChar.sendMessage("Successfully converted " + BankingConfig.BANKING_SYSTEM_GOLDBAR_COUNT + " "
                         + goldBarText + " into " + BankingConfig.BANKING_SYSTEM_ADENA_COUNT + " Adena.");
@@ -69,13 +73,12 @@ public class Banking implements IVoicedCommandHandler {
             final PlayerInventory inventory = activeChar.getInventory();
             final long currentBars = inventory.getInventoryItemCount(3470, 0);
             if (currentBars >= BankingConfig.BANKING_SYSTEM_GOLDBAR_COUNT) {
-                if (!activeChar.destroyItemByItemId(
-                        ItemProcessType.SELL, 3470, BankingConfig.BANKING_SYSTEM_GOLDBAR_COUNT, activeChar, false)) {
+                if (!convert(
+                        activeChar,
+                        Transfer.take(3470, BankingConfig.BANKING_SYSTEM_GOLDBAR_COUNT, inventory),
+                        Transfer.give(Inventory.ADENA_ID, BankingConfig.BANKING_SYSTEM_ADENA_COUNT, inventory))) {
                     return false;
                 }
-
-                inventory.addAdena(
-                        ItemProcessType.COMPENSATE, BankingConfig.BANKING_SYSTEM_ADENA_COUNT, activeChar, null);
 
                 activeChar.sendMessage("Successfully converted " + BankingConfig.BANKING_SYSTEM_ADENA_COUNT
                         + " Adena to " + BankingConfig.BANKING_SYSTEM_GOLDBAR_COUNT + " " + goldBarText + ".");
@@ -88,6 +91,14 @@ public class Banking implements IVoicedCommandHandler {
         }
 
         return true;
+    }
+
+    private static boolean convert(Player player, Transfer price, Transfer goods) {
+        final Refusal refusal = ItemTransfers.transfer(ItemProcessType.COMPENSATE, List.of(price, goods), player, null);
+        if (refusal != null) {
+            player.getPort().emit(MessageShown.of(refusal.message()));
+        }
+        return refusal == null;
     }
 
     @Override

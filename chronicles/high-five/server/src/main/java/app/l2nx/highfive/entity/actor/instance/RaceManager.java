@@ -29,16 +29,24 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.html.HtmlDialog;
-import app.l2nx.highfive.managers.IdManager;
+import app.l2nx.highfive.item.ItemTransfers;
+import app.l2nx.highfive.item.ItemTransfers.Refusal;
+import app.l2nx.highfive.item.ItemTransfers.Transfer;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.games.MonsterRaceManager;
 import app.l2nx.highfive.managers.games.MonsterRaceManager.HistoryInfo;
 import app.l2nx.highfive.managers.games.MonsterRaceManager.RaceState;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.minigame.RaceBets;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 
 @SingleWriter
@@ -291,14 +299,23 @@ public class RaceManager extends Npc {
                 return;
             }
 
-            if (player.destroyItem(ItemProcessType.FEE, ticket, this, true)) {
-                final int lane = ticket.getCustomType1();
-                final int bet = ticket.getCustomType2() * 100;
-                player.addAdena(
-                        ItemProcessType.REWARD,
-                        (int) (bet * ((lane == (info.getFirst() + 1)) ? info.getOddRate() : 0.01)),
-                        this,
-                        true);
+            final int lane = ticket.getCustomType1();
+            final int bet = ticket.getCustomType2() * 100;
+            final long win = (long) (bet * ((lane == (info.getFirst() + 1)) ? info.getOddRate() : 0.01));
+            final List<Transfer> deal = new ArrayList<>(2);
+            deal.add(Transfer.of(ticket, 1, player.getInventory(), null));
+            if (win > 0) {
+                deal.add(Transfer.give(Inventory.ADENA_ID, win, player.getInventory()));
+            }
+
+            final Refusal refusal = ItemTransfers.transfer(ItemProcessType.REWARD, deal, player, this);
+            if (refusal != null) {
+                player.getPort().emit(MessageShown.of(refusal.message()));
+            } else {
+                player.getPort().emit(Items.lost(ticket.getId(), 1));
+                if (win > 0) {
+                    player.getPort().emit(Items.earned(Inventory.ADENA_ID, win));
+                }
             }
 
             openTalk(player, 0);
@@ -336,24 +353,35 @@ public class RaceManager extends Npc {
 
     private boolean buyTicket(Player player) {
         final int priceId = RaceBets.priceOf(player);
-        if (!player.reduceAdena(ItemProcessType.FEE, TICKET_PRICES[priceId - 1], this, true)) {
+        final int price = TICKET_PRICES[priceId - 1];
+        final int lane = RaceBets.laneOf(player);
+        final Refusal refusal = ItemTransfers.transfer(
+                ItemProcessType.QUEST,
+                List.of(
+                        Transfer.take(Inventory.ADENA_ID, price, player.getInventory()),
+                        Transfer.give(4443, 1, player.getInventory(), ticket -> {
+                            ticket.setEnchantLevel(
+                                    MonsterRaceManager.getInstance().getRaceNumber());
+                            ticket.setCustomType1(lane);
+                            ticket.setCustomType2(price / 100);
+                        })),
+                player,
+                this);
+        if (refusal != null) {
+            player.getPort().emit(MessageShown.of(refusal.message(MessageKey.YOU_DO_NOT_HAVE_ENOUGH_ADENA)));
             return false;
         }
 
-        final int ticket = RaceBets.laneOf(player);
         RaceBets.takeBlankTicket(player);
-        final Item item = new Item(IdManager.getInstance().getNextId(), 4443);
-        item.setCount(1);
-        item.setEnchantLevel(MonsterRaceManager.getInstance().getRaceNumber());
-        item.setCustomType1(ticket);
-        item.setCustomType2(TICKET_PRICES[priceId - 1] / 100);
-        player.addItem(ItemProcessType.QUEST, item, player, false);
+        final SystemMessage paid = new SystemMessage(SystemMessageId.S1_ADENA_DISAPPEARED);
+        paid.addLong(price);
+        player.sendPacket(paid);
         final SystemMessage msg = new SystemMessage(SystemMessageId.ACQUIRED_S1_S2);
         msg.addInt(MonsterRaceManager.getInstance().getRaceNumber());
         msg.addItemName(4443);
         player.sendPacket(msg);
 
-        MonsterRaceManager.getInstance().setBetOnLane(ticket, TICKET_PRICES[priceId - 1]);
+        MonsterRaceManager.getInstance().setBetOnLane(lane, price);
         return true;
     }
 }

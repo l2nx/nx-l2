@@ -28,10 +28,17 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.entity.itemcontainer.Inventory;
+import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
 import app.l2nx.highfive.handler.IBypassHandler;
 import app.l2nx.highfive.html.HtmlDialog;
-import app.l2nx.highfive.managers.IdManager;
+import app.l2nx.highfive.item.ItemTransfers;
+import app.l2nx.highfive.item.ItemTransfers.Refusal;
+import app.l2nx.highfive.item.ItemTransfers.Transfer;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.games.LotteryManager;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.minigame.Lottery;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
@@ -40,6 +47,8 @@ import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.util.MathUtil;
 import it.unimi.dsi.fastutil.ints.IntSortedSet;
 import java.text.DateFormat;
+import java.util.ArrayList;
+import java.util.List;
 
 public class Loto implements IBypassHandler {
     private static final String[] COMMANDS = {"Loto"};
@@ -161,33 +170,35 @@ public class Loto implements IBypassHandler {
                 }
             }
 
-            if (player.getAdena() < price) {
-                sm = new SystemMessage(SystemMessageId.YOU_DO_NOT_HAVE_ENOUGH_ADENA);
-                player.sendPacket(sm);
-                return;
-            }
-
             // The price, the prize it raises and the ticket commit together.
             final int ticketEnchant = enchant;
             final int ticketType2 = type2;
-            final boolean bought = WorldPartition.writeBehind().move(() -> {
-                if (!player.reduceAdena(ItemProcessType.FEE, price, npc, true)) {
-                    return false;
+            final PlayerInventory inventory = player.getInventory();
+            final Refusal refusal = WorldPartition.writeBehind().move(() -> {
+                final Refusal refused = ItemTransfers.transfer(
+                        ItemProcessType.QUEST,
+                        List.of(
+                                Transfer.take(Inventory.ADENA_ID, price, inventory),
+                                Transfer.give(4442, 1, inventory, ticket -> {
+                                    ticket.setCustomType1(lotonumber);
+                                    ticket.setEnchantLevel(ticketEnchant);
+                                    ticket.setCustomType2(ticketType2);
+                                })),
+                        player,
+                        npc);
+                if (refused == null) {
+                    LotteryManager.getInstance().increasePrize(price);
                 }
-
-                LotteryManager.getInstance().increasePrize(price);
-                final Item ticket = new Item(IdManager.getInstance().getNextId(), 4442);
-                ticket.setCount(1);
-                ticket.setCustomType1(lotonumber);
-                ticket.setEnchantLevel(ticketEnchant);
-                ticket.setCustomType2(ticketType2);
-                player.getInventory().addItem(ItemProcessType.QUEST, ticket, player, npc);
-                return true;
+                return refused;
             });
-            if (!bought) {
+            if (refusal != null) {
+                player.getPort().emit(MessageShown.of(refusal.message(MessageKey.YOU_DO_NOT_HAVE_ENOUGH_ADENA)));
                 return;
             }
 
+            sm = new SystemMessage(SystemMessageId.S1_ADENA_DISAPPEARED);
+            sm.addLong(price);
+            player.sendPacket(sm);
             sm = new SystemMessage(SystemMessageId.YOU_HAVE_EARNED_S1);
             sm.addItemName(4442);
             player.sendPacket(sm);
@@ -266,16 +277,23 @@ public class Loto implements IBypassHandler {
 
             final long[] check = LotteryManager.getInstance().checkTicket(item);
 
-            sm = new SystemMessage(SystemMessageId.S1_HAS_DISAPPEARED);
-            sm.addItemName(4442);
-            player.sendPacket(sm);
-
             final long adena = check[1];
+            final List<Transfer> deal = new ArrayList<>(2);
+            deal.add(Transfer.of(item, 1, player.getInventory(), null));
             if (adena > 0) {
-                player.addAdena(ItemProcessType.REWARD, adena, npc, true);
+                deal.add(Transfer.give(Inventory.ADENA_ID, adena, player.getInventory()));
             }
 
-            player.destroyItem(ItemProcessType.FEE, item, npc, false);
+            final Refusal refusal = ItemTransfers.transfer(ItemProcessType.REWARD, deal, player, npc);
+            if (refusal != null) {
+                player.getPort().emit(MessageShown.of(refusal.message()));
+                return;
+            }
+
+            player.getPort().emit(Items.lost(4442, 1));
+            if (adena > 0) {
+                player.getPort().emit(Items.earned(Inventory.ADENA_ID, adena));
+            }
             return;
         }
 

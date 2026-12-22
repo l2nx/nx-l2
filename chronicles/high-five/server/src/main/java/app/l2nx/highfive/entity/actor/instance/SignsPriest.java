@@ -29,12 +29,19 @@ import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.html.Talks;
+import app.l2nx.highfive.item.ItemTransfers;
+import app.l2nx.highfive.item.ItemTransfers.Refusal;
+import app.l2nx.highfive.item.ItemTransfers.Transfer;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.mechanics.sevensigns.SevenSigns;
+import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
+import java.util.List;
 import java.util.OptionalLong;
 import java.util.StringTokenizer;
 import lombok.extern.slf4j.Slf4j;
@@ -512,12 +519,25 @@ public class SignsPriest extends Npc {
                         break;
                     }
 
-                    if (!player.reduceAncientAdena(ItemProcessType.SELL, ancientAdenaConvert, this, true)) {
+                    final Refusal refusal = ItemTransfers.transfer(
+                            ItemProcessType.SELL,
+                            List.of(
+                                    Transfer.take(
+                                            Inventory.ANCIENT_ADENA_ID, ancientAdenaConvert, player.getInventory()),
+                                    Transfer.give(Inventory.ADENA_ID, ancientAdenaConvert, player.getInventory())),
+                            player,
+                            this);
+                    if (refusal == Refusal.NOT_HELD) {
                         showChatWindow(player, SevenSigns.SEVEN_SIGNS_HTML_PATH + "blkmrkt_4.htm");
                         break;
                     }
+                    if (refusal != null) {
+                        player.getPort().emit(MessageShown.of(refusal.message()));
+                        break;
+                    }
 
-                    player.addAdena(ItemProcessType.BUY, ancientAdenaConvert, this, true);
+                    player.getPort().emit(Items.lost(Inventory.ANCIENT_ADENA_ID, ancientAdenaConvert));
+                    player.getPort().emit(Items.earned(Inventory.ADENA_ID, ancientAdenaConvert));
                     showChatWindow(player, SevenSigns.SEVEN_SIGNS_HTML_PATH + "blkmrkt_5.htm");
                     break;
                 }

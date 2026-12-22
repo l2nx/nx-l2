@@ -40,6 +40,7 @@ import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.html.HtmlDialog;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillLaunched;
@@ -51,6 +52,8 @@ import lombok.extern.slf4j.Slf4j;
 
 @SingleWriter
 public class PetManager extends Merchant {
+    private static final Items ITEMS = new Items();
+
     public PetManager(NpcTemplate template) {
         super(template);
         setInstanceType(InstanceType.PetManager);
@@ -180,14 +183,9 @@ public class PetManager extends Merchant {
     public void exchange(Player player, int itemIdtake, int itemIdgive) {
         WorldPartition.assertOwner();
         final HtmlDialog html = new HtmlDialog(getObjectId());
-        if (player.destroyItemByItemId(null, itemIdtake, 1, this, true)) {
-            player.addItem(ItemProcessType.NONE, itemIdgive, 1, this, true);
-            html.setFile(player, "data/html/petmanager/" + getId() + ".htm");
-            player.showHtml(html);
-        } else {
-            html.setFile(player, "data/html/petmanager/exchange_no.htm");
-            player.showHtml(html);
-        }
+        final boolean exchanged = ITEMS.exchange(player, Items.item(itemIdtake, 1), Items.item(itemIdgive, 1));
+        html.setFile(player, "data/html/petmanager/" + (exchanged ? getId() : "exchange_no") + ".htm");
+        player.showHtml(html);
     }
 
     public static boolean doEvolve(Player player, Npc npc, int itemIdtake, int itemIdgive, int petminLevel) {

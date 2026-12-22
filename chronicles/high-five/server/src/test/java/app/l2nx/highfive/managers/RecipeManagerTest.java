@@ -14,14 +14,10 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import app.l2nx.engine.core.identity.IdentityRegistry;
-import app.l2nx.engine.core.identity.WireHandleAllocator;
-import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.holders.RecipeHolder;
 import app.l2nx.highfive.data.holders.RecipeStatHolder;
-import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.data.xml.RecipeData;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.EtcItem;
@@ -31,17 +27,15 @@ import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.recipe.RecipeList;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
-import app.l2nx.highfive.mail.WorldMail;
+import app.l2nx.highfive.item.HeldItems;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.recipe.WorkshopOffer;
 import app.l2nx.highfive.recipe.Workshops;
 import app.l2nx.highfive.recipe.model.RecipeBook;
 import app.l2nx.highfive.recipe.model.Workshop;
-import app.l2nx.highfive.repository.item.ItemRepository;
-import app.l2nx.highfive.util.StatSet;
-import java.lang.reflect.Field;
-import java.time.Clock;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
@@ -61,48 +55,42 @@ import org.mockito.MockedStatic;
 @ResourceLock("PlayerConfig")
 @ResourceLock(WorldLoopExtension.LOCK)
 class RecipeManagerTest {
-    private static final int CRAFTER = 268_435_700;
-    private static final int CUSTOMER = 268_435_701;
     private static final int RECIPE_ID = 7;
     private static final int SWORD_ID = 20_000_070;
     private static final int PRODUCT_ID = 20_000_071;
     private static final long PRICE = 100;
 
-    private final IdentityRegistry registry =
-            new IdentityRegistry(new WireHandleAllocator(Clock.systemUTC(), Duration.ofMinutes(5)));
-    private final EtcItem sword = new EtcItem(new StatSet(Map.of("item_id", SWORD_ID, "name", "Sword")));
-    private final EtcItem product = new EtcItem(new StatSet(Map.of("item_id", PRODUCT_ID, "name", "Product")));
-    private final EtcItem adena =
-            new EtcItem(new StatSet(Map.of("item_id", Inventory.ADENA_ID, "name", "Adena", "is_stackable", true)));
-    private final Player crafter = mock(Player.class);
-    private final Player customer = mock(Player.class);
-    private final PlayerInventory crafterInventory = new PlayerInventory(crafter);
-    private final PlayerInventory customerInventory = new PlayerInventory(customer);
+    private static final int RARE_ID = 20_000_072;
+
+    private HeldItems items;
+    private EtcItem sword;
+    private EtcItem adena;
+    private Player crafter;
+    private Player customer;
+    private PlayerInventory crafterInventory;
+    private PlayerInventory customerInventory;
     private final RecipeList recipeList = mock(RecipeList.class);
-    private MockedStatic<ItemData> itemData;
     private MockedStatic<RecipeData> recipeData;
     private boolean craftingEnabled;
     private long maxAdena;
     private boolean altGameCreation;
 
     @BeforeEach
-    void setUp() throws ReflectiveOperationException {
-        new IdManager(registry);
-        new ItemManager(mock(ItemRepository.class), registry, mock(WorldMail.class), mock(BackgroundQueries.class));
-
-        final Field field = Player.class.getDeclaredField("inventory");
-        field.setAccessible(true);
-        field.set(crafter, crafterInventory);
-        field.set(customer, customerInventory);
-        when(crafter.getObjectId()).thenReturn(CRAFTER);
-        when(crafter.getInventory()).thenReturn(crafterInventory);
+    void setUp() {
+        items = new HeldItems();
+        sword = items.template(SWORD_ID);
+        items.template(PRODUCT_ID);
+        items.template(RARE_ID);
+        adena = items.template(Inventory.ADENA_ID, "is_stackable", true);
+        crafter = items.player(10, 10, 1000);
+        customer = items.player(10, 10, 1000);
+        crafterInventory = crafter.getInventory();
+        customerInventory = customer.getInventory();
         WorldLoopExtension.runInPass(() -> {
             RecipeBook.KEY.attach(crafter, new RecipeBook(List.of(RECIPE_ID), Map.of()));
             Workshop.KEY.attach(crafter, new Workshop(null, List.of()));
         });
         when(crafter.getSkillLevel(anyInt())).thenReturn(5);
-        when(customer.getObjectId()).thenReturn(CUSTOMER);
-        when(customer.getInventory()).thenReturn(customerInventory);
         when(customer.getAdena()).thenAnswer(_ -> customerInventory.getAdena());
 
         when(recipeList.getId()).thenReturn(RECIPE_ID);
@@ -115,12 +103,6 @@ class RecipeManagerTest {
         when(recipeList.getStatUse()).thenReturn(new RecipeStatHolder[0]);
         when(recipeList.getAltStatChange()).thenReturn(new RecipeStatHolder[0]);
 
-        final ItemData items = mock(ItemData.class);
-        when(items.getTemplate(SWORD_ID)).thenReturn(sword);
-        when(items.getTemplate(PRODUCT_ID)).thenReturn(product);
-        when(items.getTemplate(Inventory.ADENA_ID)).thenReturn(adena);
-        itemData = mockStatic(ItemData.class);
-        itemData.when(ItemData::getInstance).thenReturn(items);
         final RecipeData recipes = mock(RecipeData.class);
         when(recipes.getValidRecipeList(any(), eq(RECIPE_ID))).thenReturn(recipeList);
         recipeData = mockStatic(RecipeData.class);
@@ -137,7 +119,7 @@ class RecipeManagerTest {
     @AfterEach
     void tearDown() {
         recipeData.close();
-        itemData.close();
+        items.close();
         PlayerConfig.IS_CRAFTING_ENABLED = craftingEnabled;
         PlayerConfig.MAX_ADENA = maxAdena;
         PlayerConfig.ALT_GAME_CREATION = altGameCreation;
@@ -177,8 +159,72 @@ class RecipeManagerTest {
         }
     }
 
+    /** Whether there is room is asked before the lots are drawn, else a full inventory would let a player try again. */
+    @Nested
+    class NoRoom {
+        @Test
+        void requestMakeItem_shouldTakeNothing_whenTheProductHasNoRoom() {
+            needs(1);
+            items.template(PRODUCT_ID, "weight", 1001);
+
+            assertThat(make()).containsExactly(SWORD_ID);
+            verify(crafter.getPort()).emit(MessageShown.of(MessageKey.YOU_HAVE_EXCEEDED_THE_WEIGHT_LIMIT));
+        }
+
+        @Test
+        void requestMakeItem_shouldTakeNothing_whenOnlyTheRareProductHasNoRoom() {
+            needs(1);
+            when(recipeList.getRareItemId()).thenReturn(RARE_ID);
+            when(recipeList.getRareCount()).thenReturn(1);
+            items.template(RARE_ID, "weight", 1001);
+            final boolean masterwork = PlayerConfig.CRAFT_MASTERWORK;
+            PlayerConfig.CRAFT_MASTERWORK = true;
+            try {
+                assertThat(make()).containsExactly(SWORD_ID);
+            } finally {
+                PlayerConfig.CRAFT_MASTERWORK = masterwork;
+            }
+        }
+
+        @Test
+        void requestMakeItem_shouldTakeNothing_whenTheProductHasNoRoomAndTheCraftWouldFail() {
+            needs(1);
+            when(recipeList.getSuccessRate()).thenReturn(0);
+            items.template(PRODUCT_ID, "weight", 1001);
+
+            assertThat(make()).containsExactly(SWORD_ID);
+        }
+
+        private List<Integer> make() {
+            return WorldLoopExtension.callInPass(() -> {
+                held(crafterInventory, sword, 1);
+                RecipeManager.getInstance().requestMakeItem(crafter, RECIPE_ID);
+                return crafterInventory.getItems().stream().map(Item::getId).toList();
+            });
+        }
+    }
+
     @Nested
     class RequestManufactureItem {
+        @Test
+        void requestManufactureItem_shouldMoveThePriceAndTheProduct() {
+            needs(1);
+            offer(PRICE);
+            final long[] actual = WorldLoopExtension.callInPass(() -> {
+                held(customerInventory, sword, 1);
+                held(customerInventory, adena, 3 * PRICE);
+                RecipeManager.getInstance().requestManufactureItem(crafter, RECIPE_ID, customer, PRICE);
+                return new long[] {
+                    customerInventory.getAdena(),
+                    crafterInventory.getAdena(),
+                    customerInventory.getInventoryItemCount(SWORD_ID, -1),
+                    customerInventory.getInventoryItemCount(PRODUCT_ID, -1)
+                };
+            });
+
+            assertThat(actual).containsExactly(2 * PRICE, PRICE, 0, 1);
+        }
+
         @Test
         void requestManufactureItem_shouldCreateNothing_whenTheStoreDoesNotListTheRecipe() {
             needs(1);
@@ -255,10 +301,7 @@ class RecipeManagerTest {
     }
 
     private Item held(PlayerInventory inventory, EtcItem template, long count) {
-        final Item item = new Item(registry.allocateTransient(), template);
-        item.setCount(count);
-        inventory.addItem(ItemProcessType.NONE, item, null, null);
-        return item;
+        return items.hold(inventory, template, count);
     }
 
     private static Item worn(Item item) {

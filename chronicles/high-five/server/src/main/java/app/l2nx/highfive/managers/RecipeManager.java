@@ -34,16 +34,22 @@ import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.data.xml.RecipeData;
 import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
+import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.recipe.RecipeItemInfo;
 import app.l2nx.highfive.entity.item.recipe.RecipeList;
+import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
 import app.l2nx.highfive.exchange.Exchanges;
+import app.l2nx.highfive.item.ItemTransfers;
+import app.l2nx.highfive.item.ItemTransfers.Refusal;
+import app.l2nx.highfive.item.ItemTransfers.Transfer;
 import app.l2nx.highfive.mechanics.skill.CommonSkill;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.stats.Stat;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
@@ -320,38 +326,42 @@ public class RecipeManager {
         }
 
         private void finishCrafting() {
-            if (!PlayerConfig.ALT_GAME_CREATION) {
-                calculateStatUse(false, true);
-            }
-
-            // The materials and the price are checked before either moves, so a refusal of either takes nothing.
             final Reference2LongMap<Item> plan = new Reference2LongLinkedOpenHashMap<>();
             final List<RecipeItemInfo> materials = listItems(plan);
             if (materials == null) {
                 return;
             }
 
-            if (!player.getInventory().hasRoomForAdena(price)) {
-                player.sendPacket(SystemMessageId.YOU_HAVE_EXCEEDED_YOUR_OUT_OF_POCKET_ADENA_LIMIT);
-                target.sendMessage(player.getName() + " cannot hold that much adena.");
-                abort();
+            final PlayerInventory inventory = target.getInventory();
+            final List<Transfer> deal = new ArrayList<>(plan.size() + 2);
+            plan.reference2LongEntrySet()
+                    .forEach(item -> deal.add(Transfer.of(item.getKey(), item.getLongValue(), inventory, null)));
+            if ((target != player) && (price > 0)) {
+                deal.add(Transfer.move(Inventory.ADENA_ID, price, inventory, player.getInventory()));
+            }
+
+            final ItemHolder ordinary = new ItemHolder(recipeList.getItemId(), recipeList.getCount());
+            final ItemHolder rare =
+                    canBeRare() ? new ItemHolder(recipeList.getRareItemId(), recipeList.getRareCount()) : ordinary;
+            Refusal refusal = ItemTransfers.refusalOf(with(deal, ordinary, inventory));
+            if (refusal == null) {
+                refusal = ItemTransfers.refusalOf(with(deal, rare, inventory));
+            }
+            if (refusal != null) {
+                refuse(refusal);
                 return;
             }
 
-            if (!payPrice(plan)) {
-                target.sendPacket(SystemMessageId.YOU_DO_NOT_HAVE_ENOUGH_ADENA);
-                abort();
-                return;
-            }
-
-            if (!takeMaterials(plan, materials)) {
-                abort();
-                return;
+            if (!PlayerConfig.ALT_GAME_CREATION) {
+                calculateStatUse(false, true);
             }
 
             final boolean success = ClockBridge.random().nextInt(100) < recipeList.getSuccessRate();
+            final ItemHolder made = success && isRareDrawn() ? rare : ordinary;
+            ItemTransfers.transfer(ItemProcessType.CRAFT, success ? with(deal, made, inventory) : deal, target, player);
+            tellMaterials(materials);
             if (success) {
-                rewardPlayer();
+                tellCreated(made);
             } else {
                 if (target != player) {
                     SystemMessage msg = new SystemMessage(
@@ -508,30 +518,34 @@ public class RecipeManager {
             return materials;
         }
 
-        // In full or not at all: the transfer caps at the stack, and the customer may have spent adena meanwhile.
-        private boolean payPrice(Reference2LongMap<Item> plan) {
-            if ((target == player) || (price <= 0)) {
-                return true;
-            }
-
-            final Item adena = target.getInventory().getAdenaInstance();
-            return (adena != null)
-                    && ((adena.getCount() - plan.getLong(adena)) >= price)
-                    && (target.transferItem(
-                                    ItemProcessType.TRANSFER, adena.getObjectId(), price, player.getInventory(), player)
-                            != null);
+        private static List<Transfer> with(List<Transfer> deal, ItemHolder product, PlayerInventory inventory) {
+            final List<Transfer> all = new ArrayList<>(deal);
+            all.add(Transfer.give(product.getId(), product.getCount(), inventory));
+            return all;
         }
 
-        private boolean takeMaterials(Reference2LongMap<Item> plan, List<RecipeItemInfo> materials) {
-            final PlayerInventory inv = target.getInventory();
-            for (Reference2LongMap.Entry<Item> taken : plan.reference2LongEntrySet()) {
-                if (inv.destroyItem(ItemProcessType.FEE, taken.getKey(), taken.getLongValue(), target, player)
-                        == null) {
-                    log.error("The inventory of {} refused a planned material take of {}", target, taken.getKey());
-                    return false;
-                }
-            }
+        private boolean canBeRare() {
+            final int rareItemId = recipeList.getRareItemId();
+            return (rareItemId != -1) && ((rareItemId == recipeList.getItemId()) || PlayerConfig.CRAFT_MASTERWORK);
+        }
 
+        private boolean isRareDrawn() {
+            return canBeRare()
+                    && (ClockBridge.random().nextInt(100)
+                            < (recipeList.getRarity() * PlayerConfig.CRAFT_MASTERWORK_CHANCE_RATE));
+        }
+
+        private void refuse(Refusal refusal) {
+            if (refusal == Refusal.ADENA_LIMIT) {
+                player.getPort().emit(MessageShown.of(refusal.message()));
+                target.sendMessage(player.getName() + " cannot hold that much adena.");
+            } else {
+                target.getPort().emit(MessageShown.of(refusal.message(MessageKey.YOU_DO_NOT_HAVE_ENOUGH_ADENA)));
+            }
+            abort();
+        }
+
+        private void tellMaterials(List<RecipeItemInfo> materials) {
             for (RecipeItemInfo tmp : materials) {
                 final SystemMessage sm;
                 if (tmp.getQuantity() > 1) {
@@ -545,8 +559,6 @@ public class RecipeManager {
 
                 target.sendPacket(sm);
             }
-
-            return true;
         }
 
         private void abort() {
@@ -555,22 +567,9 @@ public class RecipeManager {
             activeMakers.remove(player.getObjectId());
         }
 
-        private void rewardPlayer() {
-            final int rareProdId = recipeList.getRareItemId();
-            int itemId = recipeList.getItemId();
-            int itemCount = recipeList.getCount();
-            final ItemTemplate template = ItemData.getInstance().getTemplate(itemId);
-
-            if ((rareProdId != -1) && ((rareProdId == itemId) || PlayerConfig.CRAFT_MASTERWORK)) {
-                if (ClockBridge.random().nextInt(100)
-                        < (recipeList.getRarity() * PlayerConfig.CRAFT_MASTERWORK_CHANCE_RATE)) {
-                    itemId = rareProdId;
-                    itemCount = recipeList.getRareCount();
-                }
-            }
-
-            target.getInventory().addItem(ItemProcessType.CRAFT, itemId, itemCount, target, player);
-
+        private void tellCreated(ItemHolder made) {
+            final int itemId = made.getId();
+            final int itemCount = (int) made.getCount();
             SystemMessage sm = null;
             if (target != player) {
                 if (itemCount == 1) {
@@ -617,7 +616,10 @@ public class RecipeManager {
             if (PlayerConfig.ALT_GAME_CREATION) {
                 final int recipeLevel = recipeList.getLevel();
                 if (exp < 0) {
-                    exp = template.getReferencePrice() * itemCount;
+                    exp = ItemData.getInstance()
+                                    .getTemplate(recipeList.getItemId())
+                                    .getReferencePrice()
+                            * itemCount;
                     exp /= recipeLevel;
                 }
 
@@ -625,7 +627,7 @@ public class RecipeManager {
                     sp = exp / 10;
                 }
 
-                if (itemId == rareProdId) {
+                if (itemId == recipeList.getRareItemId()) {
                     exp *= PlayerConfig.ALT_GAME_CREATION_RARE_XPSP_RATE;
                     sp *= PlayerConfig.ALT_GAME_CREATION_RARE_XPSP_RATE;
                 }

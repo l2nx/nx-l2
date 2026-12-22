@@ -281,7 +281,7 @@ public class MultiSellChoose extends ClientPacket {
 
         if (missing > 0) {
             final SystemMessage sm = new SystemMessage(SystemMessageId.S2_UNIT_S_OF_THE_ITEM_S1_IS_ARE_REQUIRED);
-            sm.addItemName(ingredient.getTemplate());
+            sm.addItemName(id);
             sm.addLong(spent ? all * amount : all);
             player.sendPacket(sm);
         }

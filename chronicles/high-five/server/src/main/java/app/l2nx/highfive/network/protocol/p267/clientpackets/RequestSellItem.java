@@ -143,16 +143,10 @@ public class RequestSellItem extends ClientPacket {
             deal.add(Transfer.give(Inventory.ADENA_ID, totalPrice, inventory));
         }
 
-        final boolean firstAdena = inventory.getAdenaIncludingPending() == 0;
         final Refusal refusal = ItemTransfers.transfer(ItemProcessType.SELL, deal, player, merchant);
         if (refusal != null) {
             refuse(player, refusal);
             return;
-        }
-
-        if (firstAdena) {
-            // The client shows no new stack of adena from an update alone.
-            inventory.show(false);
         }
 
         player.sendPacket(new ExBuySellList(player, true));

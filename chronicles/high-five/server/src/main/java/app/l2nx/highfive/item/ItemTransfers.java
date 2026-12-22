@@ -54,6 +54,10 @@ public final class ItemTransfers {
             return new Transfer(from, to, item, item.getId(), count, null);
         }
 
+        public static Transfer move(int itemTemplateId, long count, ItemContainer from, ItemContainer to) {
+            return new Transfer(from, to, null, itemTemplateId, count, null);
+        }
+
         public static Transfer take(int itemTemplateId, long count, ItemContainer from) {
             return new Transfer(from, null, null, itemTemplateId, count, null);
         }
@@ -96,21 +100,40 @@ public final class ItemTransfers {
      */
     public static Refusal transfer(ItemProcessType process, List<Transfer> deal, Player actor, Object reference) {
         WorldPartition.assertOwner();
+        final Plan plan = plan(deal);
+        if (plan.refusal() == null) {
+            WorldPartition.writeBehind().move(() -> apply(process, plan, actor, reference));
+        }
+        return plan.refusal();
+    }
+
+    /**
+     * For a deal whose outcome is drawn: a refusal after the draw would let a player try until it is a good one.
+     *
+     * @return {@code null} when {@link #transfer} would do it now
+     */
+    public static Refusal refusalOf(List<Transfer> deal) {
+        WorldPartition.assertOwner();
+        return plan(deal).refusal();
+    }
+
+    private record Plan(List<Transfer> steps, Collection<Room> rooms, Refusal refusal) {}
+
+    private static Plan plan(List<Transfer> deal) {
         final Reference2LongMap<Item> leaving = new Reference2LongLinkedOpenHashMap<>();
         final List<Transfer> steps = steps(deal, leaving);
         if (steps == null) {
-            return Refusal.NOT_HELD;
+            return new Plan(List.of(), List.of(), Refusal.NOT_HELD);
         }
 
         final Collection<Room> rooms = rooms(steps, leaving);
         for (Room room : rooms) {
             final Refusal refusal = room.refusal();
             if (refusal != null) {
-                return refusal;
+                return new Plan(steps, rooms, refusal);
             }
         }
-        WorldPartition.writeBehind().move(() -> apply(process, steps, rooms, actor, reference));
-        return null;
+        return new Plan(steps, rooms, null);
     }
 
     /** The deal with an item in every take, {@code null} when something is missing. */
@@ -240,9 +263,8 @@ public final class ItemTransfers {
         }
     }
 
-    private static void apply(
-            ItemProcessType process, List<Transfer> steps, Collection<Room> rooms, Player actor, Object reference) {
-        for (Transfer step : steps) {
+    private static void apply(ItemProcessType process, Plan plan, Player actor, Object reference) {
+        for (Transfer step : plan.steps()) {
             if (step.itemTemplateId() == Inventory.ADENA_ID) {
                 continue;
             }
@@ -255,13 +277,18 @@ public final class ItemTransfers {
         }
 
         // One change for each container, first where it gets less: a stack is cut at the limit, also on the way.
-        for (Room room : rooms) {
+        for (Room room : plan.rooms()) {
             if (room.adena < 0) {
                 done(room.container.destroyItemByItemId(process, Inventory.ADENA_ID, -room.adena, actor, reference));
             }
         }
-        for (Room room : rooms) {
+        for (Room room : plan.rooms()) {
             if (room.adena > 0) {
+                // The client shows no new stack of adena from an update alone.
+                if ((room.container instanceof PlayerInventory inventory)
+                        && (inventory.getAdenaIncludingPending() == 0)) {
+                    inventory.show(false);
+                }
                 room.container.addItem(process, Inventory.ADENA_ID, room.adena, actor, reference);
             }
         }

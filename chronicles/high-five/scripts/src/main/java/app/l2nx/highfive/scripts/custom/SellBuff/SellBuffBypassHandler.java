@@ -31,18 +31,21 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
-import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.handler.BypassHandler;
 import app.l2nx.highfive.handler.IBypassHandler;
+import app.l2nx.highfive.item.ItemTransfers;
+import app.l2nx.highfive.item.ItemTransfers.Refusal;
+import app.l2nx.highfive.item.ItemTransfers.Transfer;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.SellBuffsManager;
-import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.trade.BuffSales;
 import app.l2nx.highfive.trade.BuffSales.BuffOffer;
 import app.l2nx.highfive.util.LocationUtil;
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.List;
 import java.util.StringTokenizer;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.math.NumberUtils;
@@ -341,12 +344,8 @@ public class SellBuffBypassHandler extends Script implements IBypassHandler {
                 player.sendMessage("Your pet must be summoned and alive to receive buffs.");
             } else if (offer.price() != shownPrice) {
                 player.sendMessage(seller.getName() + " has changed the price of " + skill.getName() + "!");
-            } else if (pay(player, seller, offer.price())) {
+            } else if (pay(player, seller, offer.price(), consumesItems ? skill : null)) {
                 seller.reduceCurrentMp(mpConsume);
-                if (consumesItems) {
-                    seller.destroyItemByItemId(ItemProcessType.FEE, itemConsumeId, itemConsumeCount, player, true);
-                }
-
                 skill.activateSkill(seller, Collections.singletonList(target));
             }
         }
@@ -355,27 +354,33 @@ public class SellBuffBypassHandler extends Script implements IBypassHandler {
         return true;
     }
 
-    private static boolean pay(Player buyer, Player seller, long price) {
-        if ((SellBuffsConfig.SELLBUFF_PAYMENT_ID == Inventory.ADENA_ID)
-                && !seller.getInventory().hasRoomForAdena(price)) {
-            buyer.sendMessage(seller.getName() + " cannot hold that much adena.");
+    /** @param consumer the skill whose items the seller uses up, {@code null} when it needs none */
+    private static boolean pay(Player buyer, Player seller, long price, Skill consumer) {
+        final int payment = SellBuffsConfig.SELLBUFF_PAYMENT_ID;
+        final List<Transfer> deal = new ArrayList<>(2);
+        deal.add(Transfer.move(payment, price, buyer.getInventory(), seller.getInventory()));
+        if (consumer != null) {
+            deal.add(Transfer.take(consumer.getItemConsumeId(), consumer.getItemConsumeCount(), seller.getInventory()));
+        }
+
+        final Refusal refusal = ItemTransfers.transfer(ItemProcessType.FEE, deal, buyer, seller);
+        if (refusal == Refusal.NOT_HELD) {
+            final ItemTemplate item = ItemData.getInstance().getTemplate(payment);
+            buyer.sendMessage(item != null ? "Not enough " + item.getName() + "!" : "Not enough items!");
+            return false;
+        }
+        if (refusal != null) {
+            buyer.sendMessage(seller.getName()
+                    + (refusal == Refusal.ADENA_LIMIT ? " cannot hold that much adena." : " cannot carry any more."));
             return false;
         }
 
-        final boolean paid = WorldPartition.writeBehind().move(() -> {
-            if (!Quest.takeItems(buyer, SellBuffsConfig.SELLBUFF_PAYMENT_ID, price)) {
-                return false;
-            }
-
-            Quest.giveItems(seller, SellBuffsConfig.SELLBUFF_PAYMENT_ID, price);
-            return true;
-        });
-        if (!paid) {
-            final ItemTemplate item = ItemData.getInstance().getTemplate(SellBuffsConfig.SELLBUFF_PAYMENT_ID);
-            buyer.sendMessage(item != null ? "Not enough " + item.getName() + "!" : "Not enough items!");
+        buyer.getPort().emit(Items.lost(payment, price));
+        seller.getPort().emit(Items.earned(payment, price));
+        if (consumer != null) {
+            seller.getPort().emit(Items.lost(consumer.getItemConsumeId(), consumer.getItemConsumeCount()));
         }
-
-        return paid;
+        return true;
     }
 
     @Override

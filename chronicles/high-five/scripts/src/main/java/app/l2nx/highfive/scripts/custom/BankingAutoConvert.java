@@ -28,10 +28,14 @@ import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
+import app.l2nx.highfive.item.ItemTransfers;
+import app.l2nx.highfive.item.ItemTransfers.Refusal;
+import app.l2nx.highfive.item.ItemTransfers.Transfer;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.ListenerRegisterType;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.inventory.OnPlayerItemAdd;
 import app.l2nx.highfive.mechanics.script.Script;
+import java.util.List;
 
 /**
  * @author CostyKiller
@@ -62,12 +66,16 @@ public class BankingAutoConvert extends Script {
         }
 
         final PlayerInventory inventory = player.getInventory();
-        if (!inventory.reduceAdena(
-                ItemProcessType.COMPENSATE, BankingConfig.BANKING_SYSTEM_ADENA_COUNT, player, null)) {
+        final Refusal refusal = ItemTransfers.transfer(
+                ItemProcessType.COMPENSATE,
+                List.of(
+                        Transfer.take(Inventory.ADENA_ID, BankingConfig.BANKING_SYSTEM_ADENA_COUNT, inventory),
+                        Transfer.give(3470, BankingConfig.BANKING_SYSTEM_GOLDBAR_COUNT, inventory)),
+                player,
+                null);
+        if (refusal != null) {
             return;
         }
-
-        inventory.addItem(ItemProcessType.COMPENSATE, 3470, BankingConfig.BANKING_SYSTEM_GOLDBAR_COUNT, player, null);
 
         player.sendMessage("Automatically converted " + BankingConfig.BANKING_SYSTEM_ADENA_COUNT + " Adena to "
                 + BankingConfig.BANKING_SYSTEM_GOLDBAR_COUNT + " Gold "

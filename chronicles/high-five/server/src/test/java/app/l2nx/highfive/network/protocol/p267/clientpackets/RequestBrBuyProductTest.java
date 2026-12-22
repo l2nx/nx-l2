@@ -124,7 +124,7 @@ class RequestBrBuyProductTest {
             WorldLoopExtension.passAfter(Duration.ZERO);
 
             assertThat(recorder.events())
-                    .containsExactly("begin", "points " + (POINTS - 300), "items 30", "purchase", "commit");
+                    .containsExactly("begin", "items 30", "points " + (POINTS - 300), "purchase", "commit");
         }
 
         @Test
@@ -143,12 +143,12 @@ class RequestBrBuyProductTest {
             assertThat(recorder.events())
                     .containsExactly(
                             "begin",
-                            "points " + (POINTS - 300),
                             "items 30",
+                            "points " + (POINTS - 300),
                             "purchase",
                             "begin",
-                            "points " + (POINTS - 300),
                             "items 30",
+                            "points " + (POINTS - 300),
                             "purchase",
                             "commit");
             assertThat(unsaved(accountId, characterId))
