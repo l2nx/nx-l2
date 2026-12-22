@@ -9,6 +9,13 @@ on:
 permissions:
   contents: read
 
+# A newer push of a branch replaces its run. Every commit of main and of a merge train keeps its own run and answer.
+concurrency:
+  group: >-
+    ${{ github.workflow }}-${{ (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/gate/train'))
+    && github.run_id || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: ubuntu-latest
