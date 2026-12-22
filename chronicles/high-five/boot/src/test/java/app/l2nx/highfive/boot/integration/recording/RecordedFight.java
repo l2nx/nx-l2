@@ -9,6 +9,7 @@ import app.l2nx.engine.core.loop.Loop;
 import app.l2nx.engine.core.session.SessionState;
 import app.l2nx.engine.core.session.command.Command;
 import app.l2nx.engine.core.session.command.ContextCommandHandler;
+import app.l2nx.engine.core.session.outbound.Broadcast;
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.engine.core.session.outbound.LegacyPacket;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
@@ -36,6 +37,7 @@ import app.l2nx.highfive.taskmanagers.DecayTaskManager;
 import app.l2nx.highfive.taskmanagers.GameTimeTaskManager;
 import app.l2nx.highfive.taskmanagers.PvpFlagTaskManager;
 import app.l2nx.highfive.taskmanagers.RandomAnimationTaskManager;
+import app.l2nx.protocol.codec.Frames;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufUtil;
@@ -187,6 +189,24 @@ public final class RecordedFight {
             public void emit(ViewEvent event) {
                 adapter.serialize(event, Client.this, PooledByteBufAllocator.DEFAULT)
                         .forEach(Client.this::gets);
+            }
+
+            /** Written once for all who see it, as on the server, or a scene would pay for every viewer. */
+            @Override
+            public void emitShared(Broadcast broadcast) {
+                final Object variant = adapter.frameVariant(broadcast.event(), Client.this);
+                if (variant == null) {
+                    emit(broadcast.event());
+                    return;
+                }
+                List<ByteBuf> frames = broadcast.frames(adapter, variant);
+                if (frames == null) {
+                    frames = adapter.serialize(broadcast.event(), Client.this, PooledByteBufAllocator.DEFAULT);
+                    broadcast.keep(adapter, variant, frames);
+                }
+                for (int i = 0; i < frames.size(); i++) {
+                    gets(Frames.share(frames.get(i)));
+                }
             }
 
             @Override
