@@ -170,7 +170,6 @@ app.l2nx.highfive.entity.actor.holders.player.Duel references app.l2nx.highfive.
 app.l2nx.highfive.entity.actor.holders.player.Duel references app.l2nx.highfive.network.protocol.p267.serverpackets.SocialAction
 app.l2nx.highfive.entity.actor.holders.player.Duel references app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage
 app.l2nx.highfive.entity.actor.holders.player.MacroList references app.l2nx.highfive.network.protocol.p267.serverpackets.SendMacroList
-app.l2nx.highfive.entity.actor.holders.player.Radar references app.l2nx.highfive.network.protocol.p267.serverpackets.RadarControl
 app.l2nx.highfive.entity.actor.holders.player.Shortcuts references app.l2nx.highfive.network.protocol.p267.serverpackets.ExAutoSoulShot
 app.l2nx.highfive.entity.actor.holders.player.Shortcuts references app.l2nx.highfive.network.protocol.p267.serverpackets.ShortcutInit
 app.l2nx.highfive.entity.actor.holders.player.Shortcuts references app.l2nx.highfive.network.protocol.p267.serverpackets.ShortcutRegister
@@ -333,7 +332,6 @@ app.l2nx.highfive.entity.zone.type.OlympiadStadiumZone references app.l2nx.highf
 app.l2nx.highfive.entity.zone.type.OlympiadStadiumZone references app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket
 app.l2nx.highfive.entity.zone.type.OlympiadStadiumZone references app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage
 app.l2nx.highfive.handler.AdminCommandHandler references app.l2nx.highfive.network.protocol.p267.serverpackets.ConfirmDlg
-app.l2nx.highfive.handler.AdminCommandHandler references app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage
 app.l2nx.highfive.managers.AirShipManager references app.l2nx.highfive.network.protocol.p267.serverpackets.ExAirShipTeleportList
 app.l2nx.highfive.managers.BoatManager references app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket
 app.l2nx.highfive.managers.CHSiegeManager references app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage
@@ -414,7 +412,6 @@ app.l2nx.highfive.mechanics.options.Options references app.l2nx.highfive.network
 app.l2nx.highfive.mechanics.petition.Petition references app.l2nx.highfive.network.protocol.p267.serverpackets.PetitionVotePacket
 app.l2nx.highfive.mechanics.petition.Petition references app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket
 app.l2nx.highfive.mechanics.petition.Petition references app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage
-app.l2nx.highfive.mechanics.script.InstanceScript references app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage
 app.l2nx.highfive.mechanics.script.Quest references app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed
 app.l2nx.highfive.mechanics.script.Quest references app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowScreenMessage
 app.l2nx.highfive.mechanics.script.Quest references app.l2nx.highfive.network.protocol.p267.serverpackets.InventoryUpdate
@@ -505,11 +502,6 @@ app.l2nx.highfive.scripts.ai.areas.PaganTemple.AndreasVanHalter references app.l
 app.l2nx.highfive.scripts.ai.areas.PaganTemple.AndreasVanHalter references app.l2nx.highfive.network.protocol.p267.serverpackets.SocialAction
 app.l2nx.highfive.scripts.ai.areas.PaganTemple.AndreasVanHalter references app.l2nx.highfive.network.protocol.p267.serverpackets.SpecialCamera
 app.l2nx.highfive.scripts.ai.areas.StakatoNest.StakatoNest references app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse
-app.l2nx.highfive.scripts.ai.bosses.Antharas.Antharas references app.l2nx.highfive.network.protocol.p267.serverpackets.Earthquake
-app.l2nx.highfive.scripts.ai.bosses.Antharas.Antharas references app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowScreenMessage
-app.l2nx.highfive.scripts.ai.bosses.Antharas.Antharas references app.l2nx.highfive.network.protocol.p267.serverpackets.PlaySound
-app.l2nx.highfive.scripts.ai.bosses.Antharas.Antharas references app.l2nx.highfive.network.protocol.p267.serverpackets.SocialAction
-app.l2nx.highfive.scripts.ai.bosses.Antharas.Antharas references app.l2nx.highfive.network.protocol.p267.serverpackets.SpecialCamera
 app.l2nx.highfive.scripts.ai.bosses.Baium.Baium references app.l2nx.highfive.network.protocol.p267.serverpackets.Earthquake
 app.l2nx.highfive.scripts.ai.bosses.Baium.Baium references app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowScreenMessage
 app.l2nx.highfive.scripts.ai.bosses.Baium.Baium references app.l2nx.highfive.network.protocol.p267.serverpackets.PlaySound
@@ -585,7 +577,6 @@ app.l2nx.highfive.scripts.custom.events.Wedding.Wedding references app.l2nx.high
 app.l2nx.highfive.scripts.events.FreyaCelebration.FreyaCelebration references app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage
 app.l2nx.highfive.scripts.events.GiftOfVitality.GiftOfVitality references app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage
 app.l2nx.highfive.scripts.events.LoveYourGatekeeper.LoveYourGatekeeper references app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage
-app.l2nx.highfive.scripts.events.MasterOfEnchanting.MasterOfEnchanting references app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage
 app.l2nx.highfive.scripts.events.SavingSanta.SavingSanta references app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed
 app.l2nx.highfive.scripts.events.SavingSanta.SavingSanta references app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse
 app.l2nx.highfive.scripts.events.SavingSanta.SavingSanta references app.l2nx.highfive.network.protocol.p267.serverpackets.SocialAction
@@ -627,7 +618,6 @@ app.l2nx.highfive.scripts.handlers.bypass.npc.QuestList references app.l2nx.high
 app.l2nx.highfive.scripts.handlers.bypass.npc.ReceivePremium references app.l2nx.highfive.network.protocol.p267.serverpackets.ExGetPremiumItemList
 app.l2nx.highfive.scripts.handlers.bypass.npc.ReleaseAttribute references app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowBaseAttributeCancelWindow
 app.l2nx.highfive.scripts.handlers.bypass.npc.RentPet references app.l2nx.highfive.network.protocol.p267.serverpackets.SetupGauge
-app.l2nx.highfive.scripts.handlers.bypass.npc.ScriptLink references app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed
 app.l2nx.highfive.scripts.handlers.bypass.npc.Wear references app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed
 app.l2nx.highfive.scripts.handlers.bypass.npc.Wear references app.l2nx.highfive.network.protocol.p267.serverpackets.ShopPreviewList
 app.l2nx.highfive.scripts.handlers.chat.commands.admin.AdminBuffs references app.l2nx.highfive.network.protocol.p267.serverpackets.SkillCoolTime
@@ -835,7 +825,6 @@ app.l2nx.highfive.scripts.quests.Q00226_TestOfTheHealer.Q00226_TestOfTheHealer r
 app.l2nx.highfive.scripts.quests.Q00227_TestOfTheReformer.Q00227_TestOfTheReformer references app.l2nx.highfive.network.protocol.p267.serverpackets.SocialAction
 app.l2nx.highfive.scripts.quests.Q00228_TestOfMagus.Q00228_TestOfMagus references app.l2nx.highfive.network.protocol.p267.serverpackets.SocialAction
 app.l2nx.highfive.scripts.quests.Q00229_TestOfWitchcraft.Q00229_TestOfWitchcraft references app.l2nx.highfive.network.protocol.p267.serverpackets.SocialAction
-app.l2nx.highfive.scripts.quests.Q00230_TestOfTheSummoner.Q00230_TestOfTheSummoner references app.l2nx.highfive.network.protocol.p267.serverpackets.SocialAction
 app.l2nx.highfive.scripts.quests.Q00231_TestOfTheMaestro.Q00231_TestOfTheMaestro references app.l2nx.highfive.network.protocol.p267.serverpackets.SocialAction
 app.l2nx.highfive.scripts.quests.Q00232_TestOfTheLord.Q00232_TestOfTheLord references app.l2nx.highfive.network.protocol.p267.serverpackets.SocialAction
 app.l2nx.highfive.scripts.quests.Q00233_TestOfTheWarSpirit.Q00233_TestOfTheWarSpirit references app.l2nx.highfive.network.protocol.p267.serverpackets.SocialAction
