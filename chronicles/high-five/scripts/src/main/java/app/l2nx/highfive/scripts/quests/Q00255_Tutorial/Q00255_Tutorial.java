@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: MIT
+ */
+/*
  * SPDX-License-Identifier: MIT
  *
  * Copyright (c) 2013 L2jMobius
@@ -2893,7 +2897,7 @@ public class Q00255_Tutorial extends Quest {
     @Override
     public void onKill(Npc npc, Player killer, boolean isSummon) {
         final QuestState qs = getQuestState(killer, false);
-        if (npc.getId() == TUTORIAL_GREMLIN) {
+        if ((qs != null) && (npc.getId() == TUTORIAL_GREMLIN)) {
             if ((qs.getMemoStateEx(1) == 1) || (qs.getMemoStateEx(1) == 0)) {
                 playSound(killer, "tutorial_voice_011");
                 showQuestionMark(killer.asPlayer(), 3);

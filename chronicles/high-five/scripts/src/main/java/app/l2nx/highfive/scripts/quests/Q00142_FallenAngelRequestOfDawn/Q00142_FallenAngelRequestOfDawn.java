@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -148,11 +152,11 @@ public class Q00142_FallenAngelRequestOfDawn extends Quest {
     public void onKill(Npc npc, Player player, boolean isSummon) {
         final QuestState qs;
         if (npc.getId() == FALLEN_ANGEL) {
+            angelSpawned = false;
             qs = getQuestState(player, false);
-            if (qs.isCond(5)) {
+            if ((qs != null) && qs.isCond(5)) {
                 giveItems(player, FALLEN_ANGEL_BLOOD, 1);
                 qs.setCond(6, true);
-                angelSpawned = false;
             }
         } else {
             final Player member = getRandomPartyMember(player, 4);
