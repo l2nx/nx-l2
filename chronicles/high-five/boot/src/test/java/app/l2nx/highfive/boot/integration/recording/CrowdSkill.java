@@ -35,7 +35,7 @@ public final class CrowdSkill {
         fight.act(() -> System.out.printf("CROWD the first is seen by %d%n", players.getFirst().viewerCount()));
         System.out.printf("CROWD %d players stand after %d ms%n", crowd, (System.nanoTime() - begin) / 1_000_000);
         final Skill skill = SkillData.getInstance().getSkill(skillId, 1);
-        for (int round = 0; round < 6; round++) {
+        for (int round = 0; round < 14; round++) {
             final long[] at = new long[4];
             final int[] targets = new int[1];
             fight.act(() -> {
