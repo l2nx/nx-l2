@@ -28,19 +28,14 @@ import org.springframework.context.annotation.AnnotationConfigApplicationContext
 class P557AdapterCompletenessTest {
     /** Events that wait for the delivery of their slice; the list only shrinks. */
     private static final Set<String> PENDING = Set.of(
-            "CameraMoved",
-            "EarthquakeFelt",
-            "GestureShown",
             "MailArrived",
             "MailDone",
             "MailRefused",
             "MailSent",
             "MailStateChanged",
             "MailableItems",
-            "RadarChanged",
             "ReceivedMailList",
             "ReceivedMailOpened",
-            "ScreenLineShown",
             "SentMailList",
             "SentMailOpened",
             "BookmarksShown",
@@ -48,16 +43,7 @@ class P557AdapterCompletenessTest {
             "FishHooked",
             "HennasShown",
             "LineCast",
-            "LineReeledIn",
-            "MusicPlayed",
-            "NevitBlessingShown",
-            "NevitHuntShown",
-            "NevitPointsShown",
-            "RecommendationsShown",
-            "SevenSignsSkyShown",
-            "SoundPlayed",
-            "TutorialClosed",
-            "VitalityShown");
+            "LineReeledIn");
 
     @ArchTest
     static void everyViewEvent_shouldHaveAMapperOrBePending(JavaClasses classes) {

@@ -9,6 +9,7 @@ import static org.junit.jupiter.params.provider.Arguments.argumentSet;
 
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.html.view.TutorialClosed;
+import app.l2nx.highfive.network.protocol.Rows;
 import app.l2nx.highfive.network.protocol.p267.wire.SExNpcQuestHtmlMessage;
 import app.l2nx.highfive.network.protocol.p267.wire.SNpcHtmlMessage;
 import app.l2nx.highfive.network.protocol.p267.wire.SSsqInfo;
@@ -76,13 +77,14 @@ class HtmlMappersTest {
 
     @Test
     void map_shouldCloseTheTutorialWindow() {
-        assertThat(new TutorialClosedMapper().map(TutorialClosed.INSTANCE)).isSameAs(STutorialCloseHtml.INSTANCE);
+        assertThat(Rows.packet(new HtmlMappers().rows(), TutorialClosed.INSTANCE))
+                .isSameAs(STutorialCloseHtml.INSTANCE);
     }
 
     @ParameterizedTest(name = "{0}")
     @CsvSource({"NORMAL, 256", "DUSK, 257", "DAWN, 258"})
     void map_shouldColourTheSky(SevenSignsSky sky, int expected) {
-        assertThat(new SevenSignsSkyShownMapper().map(new SevenSignsSkyShown(sky)))
+        assertThat(Rows.packet(new SevenSignsMappers().rows(), new SevenSignsSkyShown(sky)))
                 .isEqualTo(new SSsqInfo(expected));
     }
 }

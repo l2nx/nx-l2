@@ -4,6 +4,7 @@
  */
 package app.l2nx.highfive.network.protocol.p557.mapper;
 
+import app.l2nx.highfive.chat.NpcLine;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -41,5 +42,14 @@ final class P557NpcStrings {
 
     static boolean has(int stringId) {
         return !OTHER_IN_CLIENT.contains(stringId);
+    }
+
+    /** The line with its parameters filled in, for a client that has another text under its id. */
+    static String english(NpcLine.Localized line) {
+        String text = line.string().getText();
+        for (int i = 0; i < line.parameters().size(); i++) {
+            text = text.replace("$s" + (i + 1), line.parameters().get(i));
+        }
+        return text;
     }
 }

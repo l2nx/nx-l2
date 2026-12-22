@@ -1,0 +1,66 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.network.protocol.p557.mapper;
+
+import static app.l2nx.highfive.network.protocol.ViewMapping.shared;
+
+import app.l2nx.highfive.message.view.CameraMoved;
+import app.l2nx.highfive.message.view.EarthquakeFelt;
+import app.l2nx.highfive.message.view.GestureShown;
+import app.l2nx.highfive.message.view.MusicPlayed;
+import app.l2nx.highfive.message.view.RadarChanged;
+import app.l2nx.highfive.message.view.SoundPlayed;
+import app.l2nx.highfive.network.protocol.ViewMapping;
+import app.l2nx.protocol.game.p557.wire.SEarthquake;
+import app.l2nx.protocol.game.p557.wire.SPlaySound;
+import app.l2nx.protocol.game.p557.wire.SRadarControl;
+import app.l2nx.protocol.game.p557.wire.SSocialAction;
+import app.l2nx.protocol.game.p557.wire.SSpecialCamera;
+import java.util.List;
+import org.springframework.stereotype.Component;
+
+@Component
+final class MessageMappers implements P557Table {
+    @Override
+    public List<ViewMapping<?>> rows() {
+        return List.of(
+                shared(
+                        CameraMoved.class,
+                        event -> SSpecialCamera.builder()
+                                .objectId(event.target())
+                                .distance(event.distance())
+                                .yaw(event.yaw())
+                                .pitch(event.pitch())
+                                .travelMillis(Math.toIntExact(event.travel().toMillis()))
+                                .stayMillis(Math.toIntExact(event.stay().toMillis()))
+                                .build()),
+                shared(
+                        EarthquakeFelt.class,
+                        event -> SEarthquake.builder()
+                                .x(event.x())
+                                .y(event.y())
+                                .z(event.z())
+                                .intensity(event.intensity())
+                                .seconds(Math.toIntExact(event.duration().toSeconds()))
+                                .build()),
+                shared(GestureShown.class, event -> new SSocialAction(event.handle(), event.gesture())),
+                shared(MusicPlayed.class, event -> new SPlaySound(SPlaySound.MUSIC, event.file())),
+                shared(RadarChanged.class, MessageMappers::radar),
+                shared(SoundPlayed.class, event -> new SPlaySound(SPlaySound.EFFECT, event.file())));
+    }
+
+    private static SRadarControl radar(RadarChanged event) {
+        final SRadarControl.SRadarControlBuilder radar =
+                SRadarControl.builder().x(event.x()).y(event.y()).z(event.z());
+        return switch (event.change()) {
+            case ARROW_SHOWN ->
+                radar.action(SRadarControl.SHOW).mark(SRadarControl.ARROW).build();
+            case ARROW_REMOVED ->
+                radar.action(SRadarControl.REMOVE).mark(SRadarControl.ARROW).build();
+            case FLAGS_REMOVED ->
+                radar.action(SRadarControl.REMOVE_ALL).mark(SRadarControl.FLAG).build();
+        };
+    }
+}

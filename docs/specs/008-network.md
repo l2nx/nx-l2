@@ -637,6 +637,13 @@ Shortcuts and skills, for both protocols:
 - **The level of an enchanted skill** is one number in High Five, 100 a route, and two in the 557 client: the last level of the skill and the enchant, 1,000 a route.
   `P557SkillLevel` turns one into the other, for messages too.
 
+Scene and vitality, for `p557`: every event of the slices `message`, `vitality` and `sevensigns`, the closed tutorial and the line on the screen.
+
+- **Confirmed by recorded sessions:** gestures, sounds, recommendations, the line on the screen. **By none,** so named in the test until a real client shows them:
+  vitality points, the three packets of Nevit, music, the camera, an earthquake, the radar, the sky of the Seven Signs and the close of the tutorial window.
+- **Recommendations** whose bonus time is over are told as in the recorded sessions, state 0, where High Five has a state of its own, 10.
+- **A line on the screen** follows the rule of an NPC's speech: the id of the client's string, or our English text where this client has another text under the id.
+
 The inventory, for `p557` (the events are those of the slice `item`):
 
 - **`InventoryChanged`** becomes `S_INVENTORY_UPDATE`, **`InventoryShown`** the two parts of `S_ITEMLIST` and the two of `S_EX_QUEST_ITEMLIST`. After either follow

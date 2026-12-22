@@ -4,20 +4,18 @@
  */
 package app.l2nx.highfive.network.protocol.p267.mapper;
 
+import static app.l2nx.highfive.network.protocol.ViewMapping.shared;
+
 import app.l2nx.highfive.html.view.TutorialClosed;
+import app.l2nx.highfive.network.protocol.ViewMapping;
 import app.l2nx.highfive.network.protocol.p267.wire.STutorialCloseHtml;
-import app.l2nx.highfive.network.protocol.p267.wire.WirePacket;
+import java.util.List;
 import org.springframework.stereotype.Component;
 
 @Component
-public final class TutorialClosedMapper implements SharedMapper<TutorialClosed> {
+final class HtmlMappers implements P267Table {
     @Override
-    public Class<TutorialClosed> eventType() {
-        return TutorialClosed.class;
-    }
-
-    @Override
-    public WirePacket map(TutorialClosed event) {
-        return STutorialCloseHtml.INSTANCE;
+    public List<ViewMapping<?>> rows() {
+        return List.of(shared(TutorialClosed.class, _ -> STutorialCloseHtml.INSTANCE));
     }
 }

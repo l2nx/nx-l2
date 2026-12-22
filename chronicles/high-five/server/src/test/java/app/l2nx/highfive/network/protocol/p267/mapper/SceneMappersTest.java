@@ -26,13 +26,8 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class SceneMappersTest {
-    private static final P267Mappers MAPPERS = new P267Mappers(List.of(
-            new CameraMovedMapper(),
-            new EarthquakeFeltMapper(),
-            new GestureShownMapper(),
-            new MusicPlayedMapper(),
-            new ScreenLineShownMapper(),
-            new SoundPlayedMapper()));
+    private static final P267Mappers MAPPERS =
+            new P267Mappers(List.of(), List.of(new ChatMappers(), new MessageMappers()));
 
     @Test
     void camera_shouldHoldThePlaceBeforeTheTimes() {
