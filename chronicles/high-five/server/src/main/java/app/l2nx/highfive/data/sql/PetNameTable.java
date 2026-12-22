@@ -31,8 +31,8 @@ import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.data.xml.PetDataTable;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.pet.PetRepository;
+import app.l2nx.highfive.util.Names;
 import java.util.function.Consumer;
-import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -60,7 +60,7 @@ public class PetNameTable {
 
     public boolean isValidPetName(String name) {
         // Only allow alphanumeric names.
-        if (!StringUtils.isAlphanumeric(name)) {
+        if (!Names.isPlain(name)) {
             return false;
         }
 
