@@ -35,6 +35,13 @@ precedence = "aggregate"
 SPDX-FileCopyrightText = "2026 L2NX contributors"
 SPDX-License-Identifier = "Apache-2.0"
 
+# Read by the test of the database constraints, one constraint a line.
+[[annotations]]
+path = ["**/src/test/resources/held-constraints.txt"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 L2NX contributors"
+SPDX-License-Identifier = "Apache-2.0"
+
 # Written and read by the stats test, one creature a line.
 [[annotations]]
 path = ["**/src/test/resources/stats-golden.txt"]

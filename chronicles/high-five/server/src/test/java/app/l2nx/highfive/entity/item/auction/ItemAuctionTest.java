@@ -46,6 +46,7 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
 @Execution(ExecutionMode.SAME_THREAD)
@@ -199,6 +200,18 @@ class ItemAuctionTest {
 
             assertThat(actual).containsExactly(first.getObjectId(), true);
             verify(second).sendPacket(SystemMessageId.YOUR_BID_MUST_BE_HIGHER_THAN_THE_CURRENT_HIGHEST_BID);
+        }
+
+        @ParameterizedTest
+        @ValueSource(longs = {0, -1})
+        void registerBid_shouldRefuseABid_belowTheMinimum(long bid) {
+            final ItemAuctionBid actual = inWorld(() -> {
+                final ItemAuction auction = startedAuction();
+                auction.registerBid(first, bid);
+                return auction.getBidFor(first.getObjectId());
+            });
+
+            assertThat(actual).isNull();
         }
 
         @Test

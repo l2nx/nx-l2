@@ -50,6 +50,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.MockedStatic;
 
 @Execution(ExecutionMode.SAME_THREAD)
@@ -116,15 +118,32 @@ class CreateCharacterHandlerTest {
     }
 
     private void create() {
+        create("Newcomer", 0, 0, 0);
+    }
+
+    private void create(String name, int face, int hairStyle, int hairColor) {
         final CreateCharacter command = CreateCharacter.builder()
-                .name("Newcomer")
+                .name(name)
                 .classId(PlayerClass.FIGHTER.getId())
+                .face(face)
+                .hairStyle(hairStyle)
+                .hairColor(hairColor)
                 .build();
         WorldLoopExtension.runInPass(() -> handler.handle(client, command));
     }
 
     @Nested
     class Handle {
+        @ParameterizedTest
+        @CsvSource({"'', 0, 0, 0", "Newcomer, -1, 0, 0", "Newcomer, 0, -1, 0", "Newcomer, 0, 0, -1"})
+        void handle_shouldRefuse_whenTheNameIsEmptyOrTheLooksDoNotExist(
+                String name, int face, int hairStyle, int hairColor) {
+            create(name, face, hairStyle, hairColor);
+
+            verify(port).emit(any(CharacterCreateFailed.class));
+            verifyNoInteractions(rows);
+        }
+
         @Test
         void handle_shouldRefuseBeforeAnythingIsStored_whenASliceCannotBuildItsComponent() {
             doThrow(new IllegalStateException("broken slice")).when(slice).loaded(created, SavedRows.NONE);
