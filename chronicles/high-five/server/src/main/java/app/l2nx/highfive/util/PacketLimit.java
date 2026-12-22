@@ -31,6 +31,8 @@ public enum PacketLimit {
     CREST(3, 1, 10),
     /** The client gets everything around it once more; two at once are more than a connection may owe. */
     SURROUNDINGS(1, 1, 3),
+    /** The whole inventory, each time its window opens. */
+    INVENTORY(10, 4, 1),
     /** A query to the database, or a list of everybody. */
     COSTLY_READ(5, 1, 1);
 

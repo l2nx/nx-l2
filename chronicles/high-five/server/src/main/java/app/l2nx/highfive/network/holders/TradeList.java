@@ -33,8 +33,6 @@ import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.InventoryUpdate;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.ArrayList;
@@ -418,7 +416,7 @@ public class TradeList {
      * @param partnerIU
      * @return
      */
-    private boolean TransferItems(Player partner, InventoryUpdate ownerIU, InventoryUpdate partnerIU) {
+    private boolean TransferItems(Player partner) {
         for (TradeItem titem : items) {
             final Item oldItem = owner.getInventory().getItemByObjectId(titem.getObjectId());
             if (oldItem == null) {
@@ -435,23 +433,6 @@ public class TradeList {
                             this.partner);
             if (newItem == null) {
                 return false;
-            }
-
-            // Add changes to inventory update packets.
-            if (ownerIU != null) {
-                if ((oldItem.getCount() > 0) && (oldItem != newItem)) {
-                    ownerIU.addModifiedItem(oldItem);
-                } else {
-                    ownerIU.addRemovedItem(oldItem);
-                }
-            }
-
-            if (partnerIU != null) {
-                if (newItem.getCount() > titem.getCount()) {
-                    partnerIU.addModifiedItem(newItem);
-                } else {
-                    partnerIU.addNewItem(newItem);
-                }
             }
         }
 
@@ -524,27 +505,14 @@ public class TradeList {
             partnerList.getOwner().sendPacket(SystemMessageId.YOUR_INVENTORY_IS_FULL);
             owner.sendPacket(SystemMessageId.YOUR_INVENTORY_IS_FULL);
         } else if (canTakeAdena(owner, partnerList) && canTakeAdena(partnerList.getOwner(), this)) {
-            // Prepare inventory update packet.
-            final InventoryUpdate ownerIU = new InventoryUpdate();
-            final InventoryUpdate partnerIU = new InventoryUpdate();
 
             // Transfer items
-            partnerList.TransferItems(owner, partnerIU, ownerIU);
-            TransferItems(partnerList.getOwner(), ownerIU, partnerIU);
-            owner.sendInventoryUpdate(ownerIU);
-            partner.sendInventoryUpdate(partnerIU);
+            partnerList.TransferItems(owner);
+            TransferItems(partnerList.getOwner());
 
             // The client drops part of the update when the trade window closes, so the full list is sent as well.
-            owner.sendItemList(false);
-            partner.sendItemList(false);
-
-            // Update current load as well.
-            StatusUpdate playerSU = new StatusUpdate(owner);
-            playerSU.addAttribute(StatusUpdate.CUR_LOAD, owner.getCurrentLoad());
-            owner.sendPacket(playerSU);
-            playerSU = new StatusUpdate(partner);
-            playerSU.addAttribute(StatusUpdate.CUR_LOAD, partner.getCurrentLoad());
-            partner.sendPacket(playerSU);
+            owner.getInventory().show(false);
+            partner.getInventory().show(false);
 
             success = true;
         }
@@ -685,9 +653,7 @@ public class TradeList {
             return 1;
         }
 
-        final InventoryUpdate ownerIU = new InventoryUpdate();
-        final InventoryUpdate playerIU = new InventoryUpdate();
-        if (!takeAdena(playerInventory, totalPrice, player, owner, playerIU)) {
+        if (!takeAdena(playerInventory, totalPrice, player, owner)) {
             player.sendPacket(SystemMessageId.YOU_DO_NOT_HAVE_ENOUGH_ADENA);
             return 1;
         }
@@ -722,19 +688,6 @@ public class TradeList {
 
             removeItem(item.getObjectId(), -1, item.getCount());
 
-            // Add changes to inventory update packets.
-            if ((oldItem.getCount() > 0) && (oldItem != newItem)) {
-                ownerIU.addModifiedItem(oldItem);
-            } else {
-                ownerIU.addRemovedItem(oldItem);
-            }
-
-            if (newItem.getCount() > item.getCount()) {
-                playerIU.addModifiedItem(newItem);
-            } else {
-                playerIU.addNewItem(newItem);
-            }
-
             // Send messages about the transaction to both players.
             SystemMessage msg;
             if (newItem.isStackable()) {
@@ -760,9 +713,6 @@ public class TradeList {
             player.sendPacket(msg);
         }
 
-        // Send inventory update packet.
-        owner.sendInventoryUpdate(ownerIU);
-        player.sendInventoryUpdate(playerIU);
         return ok ? 0 : 2;
     }
 
@@ -787,9 +737,6 @@ public class TradeList {
         final PlayerInventory ownerInventory = owner.getInventory();
         final PlayerInventory playerInventory = player.getInventory();
 
-        // Prepare inventory update packet.
-        final InventoryUpdate ownerIU = new InventoryUpdate();
-        final InventoryUpdate playerIU = new InventoryUpdate();
         long totalPrice = 0;
         for (RequestTrade item : items) {
             // Searching item in tradelist using itemId.
@@ -887,19 +834,6 @@ public class TradeList {
             // Increase total price only after successful transaction.
             totalPrice = newTotalPrice;
 
-            // Add changes to inventory update packets.
-            if ((oldItem.getCount() > 0) && (oldItem != newItem)) {
-                playerIU.addModifiedItem(oldItem);
-            } else {
-                playerIU.addRemovedItem(oldItem);
-            }
-
-            if (newItem.getCount() > item.getCount()) {
-                ownerIU.addModifiedItem(newItem);
-            } else {
-                ownerIU.addNewItem(newItem);
-            }
-
             // Send messages about the transaction to both players.
             SystemMessage msg;
             if (newItem.isStackable()) {
@@ -927,37 +861,23 @@ public class TradeList {
 
         if (totalPrice > 0) {
             // Transfer adena
-            if (!takeAdena(ownerInventory, totalPrice, owner, player, ownerIU)) {
+            if (!takeAdena(ownerInventory, totalPrice, owner, player)) {
                 // should not happens, just a precaution
                 return false;
             }
 
             playerInventory.addAdena(ItemProcessType.SELL, totalPrice, player, owner);
-            playerIU.addItem(playerInventory.getAdenaInstanceIncludingPending());
-        }
-
-        if (ok) {
-            // Send inventory update packet.
-            owner.sendInventoryUpdate(ownerIU);
-            player.sendInventoryUpdate(playerIU);
         }
 
         return ok;
     }
 
     // Spending all adena destroys the stack, which the client must then see removed, not left at its old count.
-    private static boolean takeAdena(
-            PlayerInventory inventory, long count, Player actor, Player reference, InventoryUpdate update) {
+    private static boolean takeAdena(PlayerInventory inventory, long count, Player actor, Player reference) {
         final Item adena =
                 inventory.destroyItemByItemId(ItemProcessType.BUY, Inventory.ADENA_ID, count, actor, reference);
         if (adena == null) {
             return false;
-        }
-
-        if (adena.getCount() > 0) {
-            update.addModifiedItem(adena);
-        } else {
-            update.addRemovedItem(adena);
         }
 
         return true;

@@ -40,7 +40,6 @@ import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.instance.ItemHolding;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.ItemManager;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.InventoryUpdate;
 import app.l2nx.highfive.partition.AwaitedStacks;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.item.model.ItemEntity;
@@ -250,14 +249,12 @@ public abstract class ItemContainer {
         if ((olditem != null) && olditem.isStackable()) {
             final long count = newItem.getCount();
             olditem.changeCount(process, count, actor, reference);
-            olditem.setLastChange(Item.MODIFIED);
 
             ItemManager.destroyItem(process, newItem, actor, reference);
             newItem = olditem;
         } else {
             newItem.setOwnerId(process, getOwnerId(), actor, reference);
             newItem.setItemLocation(getBaseLocation());
-            newItem.setLastChange((Item.ADDED));
 
             addItem(newItem);
         }
@@ -279,10 +276,8 @@ public abstract class ItemContainer {
 
         if ((item != null) && item.isStackable()) {
             item.changeCount(process, count, actor, reference);
-            item.setLastChange(Item.MODIFIED);
             item.saveUnheld();
         } else {
-            final InventoryUpdate iu = new InventoryUpdate();
             for (int i = 0; i < count; i++) {
                 final ItemTemplate template = ItemData.getInstance().getTemplate(itemId);
                 if (template == null) {
@@ -293,27 +288,15 @@ public abstract class ItemContainer {
                 item = ItemManager.createItem(process, itemId, template.isStackable() ? count : 1, actor, reference);
                 item.setOwnerId(getOwnerId());
                 item.setItemLocation(getBaseLocation());
-                item.setLastChange(Item.ADDED);
                 item.setEnchantLevel(template.getDefaultEnchantLevel());
 
                 addItem(item);
                 item.saveUnheld();
 
-                if ((count > 1) && (i < (count - 1))) {
-                    iu.addNewItem(item);
-                }
-
                 // A stackable item holds the whole count in one instance.
                 if (template.isStackable() || !GeneralConfig.MULTIPLE_ITEM_DROP) {
                     break;
                 }
-            }
-
-            if ((count > 1)
-                    && (item != null)
-                    && !item.isStackable()
-                    && (item.getItemLocation() == ItemLocation.INVENTORY)) {
-                actor.sendInventoryUpdate(iu);
             }
         }
 
@@ -419,7 +402,6 @@ public abstract class ItemContainer {
         joinMove();
         if (item.getCount() > count) {
             item.changeCount(process, -count, actor, reference);
-            item.setLastChange(Item.MODIFIED);
             item.saveUnheld();
             refreshWeight();
             return item;
@@ -476,7 +458,6 @@ public abstract class ItemContainer {
     public void addCommitted(Item item) {
         WorldPartition.assertOwner();
         World.addObject(item);
-        item.setLastChange(Item.ADDED);
         addItem(item);
         item.giveSkillsToOwner();
         refreshWeight();
@@ -493,7 +474,6 @@ public abstract class ItemContainer {
         }
 
         item.changeCount(ItemProcessType.TRANSFER, delta, null, null);
-        item.setLastChange(Item.MODIFIED);
         refreshWeight();
         return true;
     }
@@ -510,7 +490,6 @@ public abstract class ItemContainer {
 
         removeItem(item);
         item.removeSkillsFromOwner();
-        item.setLastChange(Item.REMOVED);
         item.stopAllTasks();
         World.removeObject(item);
         IdManager.getInstance().releaseId(item.getObjectId());

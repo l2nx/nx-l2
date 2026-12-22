@@ -22,24 +22,17 @@ package app.l2nx.highfive.network.protocol.p267.serverpackets;
 import app.l2nx.highfive.entity.item.holders.ItemInfo;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.network.codec.PacketWriter;
-import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import lombok.Getter;
 
 /**
  * @author UnAfraid
  */
 public abstract class AbstractInventoryUpdate extends AbstractItemPacket {
-    @Getter
     private final Map<Integer, ItemInfo> itemEntries = new HashMap<>();
 
     public AbstractInventoryUpdate() {}
-
-    public AbstractInventoryUpdate(Item item) {
-        addItem(item);
-    }
 
     public AbstractInventoryUpdate(List<ItemInfo> items) {
         for (ItemInfo item : items) {
@@ -47,8 +40,9 @@ public abstract class AbstractInventoryUpdate extends AbstractItemPacket {
         }
     }
 
+    /** What a take has left of the item. */
     public void addItem(Item item) {
-        itemEntries.put(item.getObjectId(), new ItemInfo(item));
+        itemEntries.put(item.getObjectId(), new ItemInfo(item, item.getCount() > 0 ? 2 : 3));
     }
 
     public void addNewItem(Item item) {
@@ -61,20 +55,6 @@ public abstract class AbstractInventoryUpdate extends AbstractItemPacket {
 
     public void addRemovedItem(Item item) {
         itemEntries.put(item.getObjectId(), new ItemInfo(item, 3));
-    }
-
-    public void addItems(Collection<Item> items) {
-        for (Item item : items) {
-            itemEntries.put(item.getObjectId(), new ItemInfo(item));
-        }
-    }
-
-    public void putAll(Map<Integer, ItemInfo> items) {
-        itemEntries.putAll(items);
-    }
-
-    public Collection<ItemInfo> getItems() {
-        return itemEntries.values();
     }
 
     protected void writeItems(PacketWriter buffer) {

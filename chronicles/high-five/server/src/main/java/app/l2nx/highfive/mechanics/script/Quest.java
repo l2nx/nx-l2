@@ -151,9 +151,7 @@ import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.enums.Movie;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowScreenMessage;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.InventoryUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SpecialCamera;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.quest.QuestLog;
 import app.l2nx.highfive.script.OldScriptEvents;
@@ -4058,11 +4056,6 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
                 player.sendPacket(smsg);
             }
         }
-
-        // send packets
-        final StatusUpdate su = new StatusUpdate(player);
-        su.addAttribute(StatusUpdate.CUR_LOAD, player.getCurrentLoad());
-        player.sendPacket(su);
     }
 
     /**
@@ -4157,10 +4150,6 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
             if (item.isEquipped()) {
                 item.updateElementAttrBonus(player);
             }
-
-            final InventoryUpdate iu = new InventoryUpdate();
-            iu.addModifiedItem(item);
-            player.sendInventoryUpdate(iu);
         }
 
         sendItemGetMessage(player, item, finalCount);
@@ -4305,15 +4294,8 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
         for (Reference2LongMap.Entry<Item> taken : plan.reference2LongEntrySet()) {
             final Item item = taken.getKey();
             if (item.isEquipped()) {
-                final InventoryUpdate iu = new InventoryUpdate();
-                for (Item itm : player.getInventory().unEquipItemInSlotAndRecord(item.getLocationSlot())) {
-                    iu.addModifiedItem(itm);
-                }
+                player.getInventory().unEquipItemInSlotAndRecord(item.getLocationSlot());
 
-                // Sent on its own, the removal of the same item would replace the unequip and leave it shown as
-                // equipped.
-                player.flushInventoryUpdate();
-                player.sendPacket(iu);
                 player.broadcastUserInfo();
             }
 

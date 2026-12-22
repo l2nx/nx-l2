@@ -34,7 +34,6 @@ import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExAttributeEnchantResult;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.InventoryUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 
 public class RequestExEnchantItemAttribute extends ClientPacket {
@@ -230,11 +229,6 @@ public class RequestExEnchantItemAttribute extends ClientPacket {
             if (item.isEquipped()) {
                 item.updateElementAttrBonus(player);
             }
-
-            // send packets
-            final InventoryUpdate iu = new InventoryUpdate();
-            iu.addModifiedItem(item);
-            player.sendInventoryUpdate(iu);
         } else {
             player.sendPacket(SystemMessageId.YOU_HAVE_FAILED_TO_ADD_ELEMENTAL_POWER);
         }

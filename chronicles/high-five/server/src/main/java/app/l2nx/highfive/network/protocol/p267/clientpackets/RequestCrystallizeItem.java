@@ -35,7 +35,6 @@ import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.mechanics.skill.CommonSkill;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.InventoryUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 
 /**
@@ -171,12 +170,7 @@ public class RequestCrystallizeItem extends ClientPacket {
         // unequip if needed
         SystemMessage sm;
         if (itemToRemove.isEquipped()) {
-            final InventoryUpdate iu = new InventoryUpdate();
-            for (Item item : player.getInventory().unEquipItemInSlotAndRecord(itemToRemove.getLocationSlot())) {
-                iu.addModifiedItem(item);
-            }
-
-            player.sendPacket(iu); // Sent inventory update for unequip instantly.
+            player.getInventory().unEquipItemInSlotAndRecord(itemToRemove.getLocationSlot());
 
             if (itemToRemove.isEnchanted()) {
                 sm = new SystemMessage(SystemMessageId.THE_EQUIPMENT_S1_S2_HAS_BEEN_REMOVED);
@@ -196,10 +190,6 @@ public class RequestCrystallizeItem extends ClientPacket {
         if (removedItem == null) {
             return;
         }
-
-        final InventoryUpdate iu = new InventoryUpdate();
-        iu.addRemovedItem(removedItem);
-        player.sendPacket(iu); // Sent inventory update for destruction instantly.
 
         // add crystals
         final int crystalId = itemToRemove.getTemplate().getCrystalItemId();

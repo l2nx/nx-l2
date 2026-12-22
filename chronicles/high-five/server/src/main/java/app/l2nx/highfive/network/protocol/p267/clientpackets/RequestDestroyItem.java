@@ -35,8 +35,6 @@ import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.managers.CursedWeaponsManager;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.InventoryUpdate;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 
 /**
@@ -165,12 +163,7 @@ public class RequestDestroyItem extends ClientPacket {
                 player.sendPacket(sm);
             }
 
-            final InventoryUpdate iu = new InventoryUpdate();
-            for (Item itm : player.getInventory().unEquipItemInSlotAndRecord(itemToRemove.getLocationSlot())) {
-                iu.addModifiedItem(itm);
-            }
-
-            player.sendPacket(iu); // Sent inventory update for unequip instantly.
+            player.getInventory().unEquipItemInSlotAndRecord(itemToRemove.getLocationSlot());
         }
 
         final Item removedItem =
@@ -178,19 +171,6 @@ public class RequestDestroyItem extends ClientPacket {
         if (removedItem == null) {
             return;
         }
-
-        final InventoryUpdate iu = new InventoryUpdate();
-        if (removedItem.getCount() == 0) {
-            iu.addRemovedItem(removedItem);
-        } else {
-            iu.addModifiedItem(removedItem);
-        }
-
-        player.sendPacket(iu); // Sent inventory update for destruction instantly.
-
-        final StatusUpdate su = new StatusUpdate(player);
-        su.addAttribute(StatusUpdate.CUR_LOAD, player.getCurrentLoad());
-        player.sendPacket(su);
 
         final SystemMessage sm;
         if (count > 1) {

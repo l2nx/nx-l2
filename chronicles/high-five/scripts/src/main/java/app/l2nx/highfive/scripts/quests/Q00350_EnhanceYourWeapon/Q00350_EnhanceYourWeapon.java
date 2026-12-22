@@ -42,7 +42,6 @@ import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.InventoryUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import java.util.HashMap;
 import java.util.List;
@@ -171,13 +170,9 @@ public class Q00350_EnhanceYourWeapon extends Quest {
     private static void exchangeCrystal(Player player, Attackable mob, int takeId, int giveId, boolean broke) {
         Item item = player.getInventory().destroyItemByItemId(ItemProcessType.FEE, takeId, 1, player, mob);
         if (item != null) {
-            // Prepare inventory update packet.
-            final InventoryUpdate playerIU = new InventoryUpdate();
-            playerIU.addRemovedItem(item);
 
             // Add new crystal to the killer's inventory.
             item = player.getInventory().addItem(ItemProcessType.REWARD, giveId, 1, player, mob);
-            playerIU.addItem(item);
 
             // Send a sound event and text message to the player.
             if (broke) {
@@ -191,9 +186,6 @@ public class Q00350_EnhanceYourWeapon extends Quest {
             final SystemMessage sms = new SystemMessage(SystemMessageId.YOU_HAVE_EARNED_S1);
             sms.addItemName(giveId);
             player.sendPacket(sms);
-
-            // Send inventory update packet.
-            player.sendInventoryUpdate(playerIU);
         }
     }
 

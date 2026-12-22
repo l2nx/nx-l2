@@ -39,7 +39,6 @@ import app.l2nx.highfive.mechanics.skill.CommonSkill;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.EnchantResult;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.InventoryUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import org.slf4j.Logger;
@@ -137,13 +136,6 @@ public class RequestEnchantItem extends ClientPacket {
             return;
         }
 
-        final InventoryUpdate iu = new InventoryUpdate();
-        if (destroyedScrollItem.getCount() > 0) {
-            iu.addModifiedItem(destroyedScrollItem);
-        } else {
-            iu.addRemovedItem(destroyedScrollItem);
-        }
-
         // Attempting to destroy support if exists.
         if (support != null) {
             final Item destroyedSupportItem =
@@ -157,12 +149,6 @@ public class RequestEnchantItem extends ClientPacket {
                 EnchantWindows.closeScroll(player);
                 player.sendPacket(new EnchantResult(2, 0, 0));
                 return;
-            }
-
-            if (destroyedSupportItem.getCount() > 0) {
-                iu.addModifiedItem(destroyedSupportItem);
-            } else {
-                iu.addRemovedItem(destroyedSupportItem);
             }
         }
 
@@ -190,11 +176,10 @@ public class RequestEnchantItem extends ClientPacket {
                 // +20 but they shouldn't have increased.
                 if (scrollTemplate.getChance(player, item) > 0) {
                     item.setEnchantLevel(item.getEnchantLevel() + 1);
-                    iu.addModifiedItem(item);
 
                     if (item.isEquipped()) {
                         // The client keeps the old enchant on an equipped item, so the full list is sent as well.
-                        player.sendItemList(false);
+                        player.getInventory().show(false);
                     }
                 }
 
@@ -486,15 +471,7 @@ public class RequestEnchantItem extends ClientPacket {
                             player.sendPacket(sm);
                         }
 
-                        // Sent on its own, a removal of the same item would replace the unequip and leave it shown
-                        // as equipped.
-                        final InventoryUpdate unequipUpdate = new InventoryUpdate();
-                        for (Item itm : player.getInventory().unEquipItemInSlotAndRecord(item.getLocationSlot())) {
-                            unequipUpdate.addModifiedItem(itm);
-                        }
-
-                        player.flushInventoryUpdate();
-                        player.sendPacket(unequipUpdate);
+                        player.getInventory().unEquipItemInSlotAndRecord(item.getLocationSlot());
                     }
 
                     if (scrollTemplate.isBlessed()) {
@@ -504,7 +481,6 @@ public class RequestEnchantItem extends ClientPacket {
 
                         item.setEnchantLevel(0);
 
-                        iu.addModifiedItem(item);
                         player.sendPacket(new EnchantResult(3, 0, 0));
 
                         if (GeneralConfig.LOG_ITEM_ENCHANTS) {
@@ -750,29 +726,17 @@ public class RequestEnchantItem extends ClientPacket {
                             return;
                         }
 
-                        iu.addRemovedItem(destroyedItem); // Item is gone, always tell the client to remove it.
-
                         final int crystalId = item.getTemplate().getCrystalItemId();
                         if ((crystalId != 0) && item.getTemplate().isCrystallizable()) {
                             int count = item.getCrystalCount()
                                     - ((item.getTemplate().getCrystalCount() + 1) / 2);
                             count = count < 1 ? 1 : count;
-                            final Item crystals = player.getInventory()
-                                    .addItem(ItemProcessType.COMPENSATE, crystalId, count, player, item);
+                            player.getInventory().addItem(ItemProcessType.COMPENSATE, crystalId, count, player, item);
 
                             final SystemMessage sm = new SystemMessage(SystemMessageId.YOU_HAVE_EARNED_S2_S1_S);
                             sm.addItemName(crystalId);
                             sm.addLong(count);
                             player.sendPacket(sm);
-
-                            // Add the crystals gained, not the destroyed item.
-                            // Report as modified if stacked onto an existing crystal stack, otherwise as a new
-                            // item.
-                            if (crystals.getLastChange() == Item.MODIFIED) {
-                                iu.addModifiedItem(crystals);
-                            } else {
-                                iu.addNewItem(crystals);
-                            }
 
                             player.sendPacket(new EnchantResult(1, crystalId, count));
                         } else {
@@ -899,9 +863,8 @@ public class RequestEnchantItem extends ClientPacket {
             }
         }
 
-        // Sent directly, a delayed update can leave the equipped item shown with its old enchant.
-        player.flushInventoryUpdate();
-        player.sendPacket(iu);
+        // Ahead of the window, or the client leaves the equipped item with its old enchant.
+        player.getInventory().tellNow();
         player.broadcastUserInfo();
         EnchantWindows.closeScroll(player);
     }

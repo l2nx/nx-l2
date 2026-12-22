@@ -23,6 +23,7 @@
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.util.PacketLimit;
 
 public class RequestBuySellUIClose extends ClientPacket {
     @Override
@@ -35,6 +36,8 @@ public class RequestBuySellUIClose extends ClientPacket {
             return;
         }
 
-        player.sendItemList(true);
+        if (getClient().getFloodProtectors().admits(PacketLimit.INVENTORY)) {
+            player.getInventory().show(true);
+        }
     }
 }

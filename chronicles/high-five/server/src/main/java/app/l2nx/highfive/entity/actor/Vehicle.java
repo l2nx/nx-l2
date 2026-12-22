@@ -38,7 +38,6 @@ import app.l2nx.highfive.interfaces.ILocational;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.movement.Movement;
 import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.InventoryUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.util.LocationUtil;
@@ -326,10 +325,6 @@ public abstract class Vehicle extends Creature {
                         player.teleToLocation(new Location(oustX, oustY, oustZ), true);
                         return;
                     }
-
-                    final InventoryUpdate iu = new InventoryUpdate();
-                    iu.addModifiedItem(ticket);
-                    player.sendInventoryUpdate(iu);
                 }
 
                 addPassenger(player);

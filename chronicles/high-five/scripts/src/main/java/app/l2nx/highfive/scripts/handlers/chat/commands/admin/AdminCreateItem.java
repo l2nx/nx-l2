@@ -282,7 +282,7 @@ public class AdminCreateItem implements IAdminCommandHandler {
             target.sendMessage("Admin spawned " + num + " " + template.getName() + " in your inventory.");
         }
 
-        target.sendItemList(false);
+        target.getInventory().show(false);
 
         activeChar.sendSysMessage("You have spawned " + num + " " + template.getName() + "(" + id + ") in "
                 + target.getName() + " inventory.");
@@ -311,7 +311,7 @@ public class AdminCreateItem implements IAdminCommandHandler {
             target.sendMessage("Admin spawned " + num + " " + template.getName() + " in your inventory.");
         }
 
-        target.sendItemList(false);
+        target.getInventory().show(false);
 
         activeChar.sendSysMessage("You have spawned " + num + " " + template.getName() + "(" + id + ") in "
                 + target.getName() + " inventory.");

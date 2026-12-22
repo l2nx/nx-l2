@@ -38,7 +38,6 @@ import app.l2nx.highfive.mechanics.buylist.BuyListHolder;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExBuySellList;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate;
 
 /**
  * RequestRefundItem client packet class.
@@ -194,10 +193,6 @@ public class RequestRefundItem extends ClientPacket {
             }
         }
 
-        // Update current load status on player.
-        final StatusUpdate su = new StatusUpdate(player);
-        su.addAttribute(StatusUpdate.CUR_LOAD, player.getCurrentLoad());
-        player.sendPacket(su);
         player.sendPacket(new ExBuySellList(player, true));
     }
 }

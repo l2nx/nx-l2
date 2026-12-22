@@ -590,7 +590,6 @@ public abstract class Inventory extends ItemContainer {
         removeItem(item);
         item.setOwnerId(process, 0, actor, reference);
         item.setItemLocation(ItemLocation.VOID);
-        item.setLastChange(Item.REMOVED);
 
         item.saveUnheld();
         refreshWeight();
@@ -606,7 +605,6 @@ public abstract class Inventory extends ItemContainer {
 
         if (item.getCount() > count) {
             item.changeCount(process, -count, actor, reference);
-            item.setLastChange(Item.MODIFIED);
             item.saveUnheld();
 
             final Item newItem = ItemManager.createItem(process, item.getId(), count, actor, reference);
@@ -769,7 +767,6 @@ public abstract class Inventory extends ItemContainer {
                 paperdoll[slot] = null;
 
                 old.setItemLocation(getBaseLocation());
-                old.setLastChange(Item.MODIFIED);
 
                 int mask = 0;
                 for (int i = 0; i < PAPERDOLL_TOTALSLOTS; i++) {
@@ -793,7 +790,6 @@ public abstract class Inventory extends ItemContainer {
             if (item != null) {
                 paperdoll[slot] = item;
                 item.setItemLocation(getEquipLocation(), slot);
-                item.setLastChange(Item.MODIFIED);
                 wearedMask |= item.getTemplate().getItemMask();
                 try (Snapshot<PaperdollListener> listeners = ScratchBuffers.snapshot(paperdollListeners)) {
                     for (PaperdollListener listener : listeners) {

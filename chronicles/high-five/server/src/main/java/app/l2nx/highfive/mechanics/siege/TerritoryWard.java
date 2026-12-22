@@ -32,7 +32,6 @@ import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.managers.ItemManager;
 import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.InventoryUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 
@@ -154,11 +153,6 @@ public class TerritoryWard {
         final SystemMessage sm = new SystemMessage(SystemMessageId.YOU_HAVE_EQUIPPED_YOUR_S1);
         sm.addItemName(this.item);
         this.player.sendPacket(sm);
-
-        // Refresh inventory
-        final InventoryUpdate iu = new InventoryUpdate();
-        iu.addItem(this.item);
-        this.player.sendInventoryUpdate(iu);
 
         // Refresh player stats
         this.player.broadcastUserInfo();

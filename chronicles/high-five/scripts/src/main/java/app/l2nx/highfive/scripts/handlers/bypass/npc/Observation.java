@@ -148,7 +148,7 @@ public class Observation implements IBypassHandler {
         if (player.reduceAdena(ItemProcessType.FEE, cost, npc, true)) {
             // enter mode
             player.enterObserverMode(pos);
-            player.sendItemList(false);
+            player.getInventory().show(false);
         }
 
         player.sendPacket(ActionFailed.STATIC_PACKET);

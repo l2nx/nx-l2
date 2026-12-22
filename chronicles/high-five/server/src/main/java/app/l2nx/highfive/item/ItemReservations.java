@@ -27,7 +27,6 @@ import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import it.unimi.dsi.fastutil.ints.IntSet;
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -135,7 +134,6 @@ public class ItemReservations {
         }
 
         final ItemContainer inventory = player.getInventory();
-        final List<Item> changed = new ArrayList<>();
         for (Int2LongMap.Entry entry : left.int2LongEntrySet()) {
             final ItemRowState row = rows.get(entry.getIntKey());
             final Item item = inventory.getItemIncludingPending(row.itemHandle());
@@ -144,15 +142,14 @@ public class ItemReservations {
                 continue;
             }
             if (entry.getLongValue() < row.count()) {
-                take(inventory, item, entry.getLongValue(), changed);
+                take(inventory, item, entry.getLongValue());
                 item.setVersion(versions.get(row.itemId()));
             } else {
                 // The row left whole; what the stack took in since the reservation has no row and stays as a new one.
-                replace(inventory, item, item.getCount() - entry.getLongValue(), changed);
+                replace(inventory, item, item.getCount() - entry.getLongValue());
             }
         }
         committedElsewhere(characterId, written, removed);
-        refresh(player, changed, false);
     }
 
     public void applyIncoming(IncomingTargets targets, List<CommittedItemRow> committedRows) {
@@ -182,16 +179,15 @@ public class ItemReservations {
                             .build());
         }
 
-        final List<Item> changed = new ArrayList<>();
         final Map<UUID, ItemEntity> written = new HashMap<>();
         final Set<UUID> removed = new HashSet<>();
         for (CommittedItem row : rows.values()) {
             final OptionalInt handle = registry.findHandle(row.itemId());
             final Held held = handle.isEmpty() ? null : held(player, handle.getAsInt());
             if (held != null) {
-                applyToHeld(player, held, row, captured.get(row.itemId()), changed);
+                applyToHeld(held, row, captured.get(row.itemId()));
             } else if (!row.deleted()) {
-                add(player, row, changed);
+                add(player, row);
             }
             if (row.deleted()) {
                 removed.add(row.itemId());
@@ -200,7 +196,7 @@ public class ItemReservations {
             }
         }
         committedElsewhere(targets.characterId(), written, removed);
-        refresh(player, changed, true);
+        player.getInventory().show(false);
     }
 
     /** The character in the world, or loaded into a session but not yet in it; {@code null} when neither. */
@@ -211,11 +207,11 @@ public class ItemReservations {
                 : WorldPartition.loadedCharacters().find(characterId).orElse(null);
     }
 
-    private void applyToHeld(Player player, Held held, CommittedItem row, ItemRowState captured, List<Item> changed) {
+    private void applyToHeld(Held held, CommittedItem row, ItemRowState captured) {
         final Item item = held.item();
         if (row.deleted()) {
             final long left = captured == null ? 0 : (item.getCount() - captured.count());
-            replace(held.container(), item, left, changed(player, held, changed));
+            replace(held.container(), item, left);
             return;
         }
         final long delta;
@@ -228,12 +224,12 @@ public class ItemReservations {
             delta = row.count() - item.getCount();
         }
         if (delta != 0) {
-            take(held.container(), item, -delta, changed(player, held, changed));
+            take(held.container(), item, -delta);
         }
         item.setVersion(row.version());
     }
 
-    private void add(Player player, CommittedItem row, List<Item> changed) {
+    private void add(Player player, CommittedItem row) {
         final ItemContainer container = switch (row.location()) {
             case INVENTORY, PAPERDOLL -> player.getInventory();
             case WAREHOUSE -> player.getWarehouse();
@@ -248,24 +244,17 @@ public class ItemReservations {
         if (item == null) {
             return;
         }
-        final boolean inventory = container == player.getInventory();
         final Item unsaved = item.isStackable() ? container.getItemByItemIdIncludingPending(item.getId()) : null;
         if ((unsaved != null) && !unsaved.hasRow()) {
             // A mid-flight arrival stays unsaved: the committed row absorbs it, the next save stores the sum.
             item.setCount(item.getCount() + unsaved.getCount());
             container.removeCommitted(unsaved);
-            if (inventory) {
-                changed.add(unsaved);
-            }
         }
         container.addCommitted(item);
-        if (inventory) {
-            changed.add(item);
-        }
     }
 
     /** Takes {@code count} off a stack whose row stays; a negative count adds. */
-    private void take(ItemContainer container, Item item, long count, List<Item> changed) {
+    private void take(ItemContainer container, Item item, long count) {
         if (!container.changeCommitted(item, -count)) {
             // Broken invariant: the row is already written, so only memory drops the stack.
             log.error(
@@ -275,23 +264,13 @@ public class ItemReservations {
                     count);
             container.removeCommitted(item);
         }
-        changed.add(item);
     }
 
-    private static void replace(ItemContainer container, Item item, long left, List<Item> changed) {
+    private static void replace(ItemContainer container, Item item, long left) {
         container.removeCommitted(item);
-        changed.add(item);
         if (left > 0) {
-            final Item rest = container.addItem(ItemProcessType.TRANSFER, item.getId(), left, null, null);
-            if (rest != null) {
-                changed.add(rest);
-            }
+            container.addItem(ItemProcessType.TRANSFER, item.getId(), left, null, null);
         }
-    }
-
-    // Only inventory changes are shown: the warehouse and freight windows list their items when they open.
-    private static List<Item> changed(Player player, Held held, List<Item> changed) {
-        return held.container() == player.getInventory() ? changed : new ArrayList<>();
     }
 
     private static Held held(Player player, int handle) {
@@ -302,13 +281,6 @@ public class ItemReservations {
             }
         }
         return null;
-    }
-
-    // No packets before world entry: entering sends the whole inventory.
-    private static void refresh(Player player, List<Item> changed, boolean fullList) {
-        if (!changed.isEmpty() && (World.getPlayer(player.getObjectId()) == player)) {
-            player.getInventory().sendCommittedChanges(changed, fullList);
-        }
     }
 
     private static UnstoredItem unstoredRow(UUID itemId, UUID ownerId, Item item) {

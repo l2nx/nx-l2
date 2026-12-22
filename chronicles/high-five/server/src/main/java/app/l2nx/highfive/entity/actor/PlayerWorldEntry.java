@@ -367,7 +367,7 @@ public final class PlayerWorldEntry {
 
         player.getMacros().sendUpdate();
 
-        player.sendItemListNow(false);
+        player.getInventory().showFirst();
 
         Bookmarks.show(player);
 

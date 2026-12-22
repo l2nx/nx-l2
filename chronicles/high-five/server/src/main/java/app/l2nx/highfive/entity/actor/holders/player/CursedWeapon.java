@@ -261,7 +261,7 @@ public class CursedWeapon {
                 player.getInventory().unEquipItemInBodySlot(BodyPart.LR_HAND);
 
                 player.getInventory().destroyItemByItemId(ItemProcessType.NONE, itemId, 1, player, null);
-                player.sendItemList(true);
+                player.getInventory().show(true);
                 player.broadcastUserInfo();
             } else {
                 log.info("{} being removed offline.", name);
@@ -273,7 +273,7 @@ public class CursedWeapon {
         // Held by someone with another cursed weapon equipped, or lying on the ground.
         else if ((player != null) && (player.getInventory().getItemByItemId(itemId) != null)) {
             player.getInventory().destroyItemByItemId(ItemProcessType.NONE, itemId, 1, player, null);
-            player.sendItemList(true);
+            player.getInventory().show(true);
             player.broadcastUserInfo();
         } else if (item != null) {
             item.decayMe();
@@ -496,7 +496,7 @@ public class CursedWeapon {
         this.player.setCurrentHpMp(this.player.getMaxHp(), this.player.getMaxMp());
         this.player.setCurrentCp(this.player.getMaxCp());
 
-        this.player.sendItemList(false);
+        this.player.getInventory().show(false);
 
         this.player.broadcastUserInfo();
 

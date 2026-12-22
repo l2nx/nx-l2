@@ -71,9 +71,7 @@ import app.l2nx.highfive.movement.view.MovementStopped;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExChangeNpcState;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.InventoryUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PetInventoryUpdate;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
@@ -543,7 +541,13 @@ public class Pet extends Summon {
             } else {
                 final Item item = inventory.addItem(ItemProcessType.PICKUP, target, getOwner(), this);
 
-                sendPacket(new PetInventoryUpdate(item));
+                final PetInventoryUpdate update = new PetInventoryUpdate();
+                if (item == target) {
+                    update.addNewItem(item);
+                } else {
+                    update.addModifiedItem(item);
+                }
+                sendPacket(update);
             }
         }
 
@@ -611,7 +615,6 @@ public class Pet extends Summon {
             ItemProcessType process, int objectId, long count, Inventory target, Player actor, WorldObject reference) {
         WorldPartition.assertOwner();
         final Item oldItem = inventory.getItemByObjectId(objectId);
-        final Item playerOldItem = target.getItemByItemId(oldItem.getId());
         final Item newItem = inventory.transferItem(process, objectId, count, target, actor, reference);
         if (newItem == null) {
             return null;
@@ -625,22 +628,6 @@ public class Pet extends Summon {
         }
 
         sendPacket(petIU);
-
-        if (!newItem.isStackable()) {
-            final Player owner = getOwner();
-            if (owner != null) {
-                final InventoryUpdate iu = new InventoryUpdate();
-                iu.addNewItem(newItem);
-                owner.sendInventoryUpdate(iu);
-            }
-        } else if ((playerOldItem != null) && newItem.isStackable()) {
-            final Player owner = getOwner();
-            if (owner != null) {
-                final InventoryUpdate iu = new InventoryUpdate();
-                iu.addModifiedItem(newItem);
-                owner.sendInventoryUpdate(iu);
-            }
-        }
 
         return newItem;
     }
@@ -667,13 +654,6 @@ public class Pet extends Summon {
             if (removedItem == null) {
                 log.warn("Couldn't destroy pet control item for {} pet: {} evolve: {}", owner, this, evolve);
             } else {
-                final InventoryUpdate iu = new InventoryUpdate();
-                iu.addRemovedItem(removedItem);
-                owner.sendInventoryUpdate(iu);
-
-                final StatusUpdate su = new StatusUpdate(owner);
-                su.addAttribute(StatusUpdate.CUR_LOAD, owner.getCurrentLoad());
-                owner.sendPacket(su);
 
                 owner.broadcastUserInfo();
 
@@ -1101,13 +1081,6 @@ public class Pet extends Summon {
         if (controlItem != null) {
             if (controlItem.getCustomType2() == (name == null ? 1 : 0)) {
                 controlItem.setCustomType2(name != null ? 1 : 0);
-
-                final Player owner = getOwner();
-                if (owner != null) {
-                    final InventoryUpdate iu = new InventoryUpdate();
-                    iu.addModifiedItem(controlItem);
-                    owner.sendInventoryUpdate(iu);
-                }
             }
         } else {
             log.warn("Pet control item null, for pet: {}", toString());

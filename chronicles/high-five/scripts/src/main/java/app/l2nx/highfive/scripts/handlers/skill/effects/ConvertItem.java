@@ -31,7 +31,6 @@ import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.InventoryUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.util.StatSet;
 import java.util.Collection;
@@ -84,12 +83,6 @@ public class ConvertItem extends AbstractEffect {
         final Elementals elementals = wpn.hasElementals() ? wpn.getElementals()[0] : null;
         final Collection<Item> unequipped = player.getInventory()
                 .unEquipItemInBodySlotAndRecord(wpn.getTemplate().getBodyPart());
-        final InventoryUpdate iu = new InventoryUpdate();
-        for (Item item : unequipped) {
-            iu.addModifiedItem(item);
-        }
-
-        player.sendInventoryUpdate(iu);
 
         if (unequipped.isEmpty()) {
             return;
@@ -147,11 +140,6 @@ public class ConvertItem extends AbstractEffect {
         }
 
         player.sendPacket(msg);
-
-        final InventoryUpdate u = new InventoryUpdate();
-        u.addRemovedItem(destroyItem);
-        u.addItem(newItem);
-        player.sendInventoryUpdate(u);
 
         player.broadcastUserInfo();
     }

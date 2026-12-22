@@ -30,7 +30,6 @@ import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExBaseAttributeCancelResult;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.InventoryUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.npcservice.NpcService;
 import app.l2nx.highfive.npcservice.NpcServices;
@@ -82,9 +81,6 @@ public class RequestExRemoveItemAttribute extends ClientPacket {
             targetItem.clearElementAttr(element);
             player.updateUserInfo();
 
-            final InventoryUpdate iu = new InventoryUpdate();
-            iu.addModifiedItem(targetItem);
-            player.sendInventoryUpdate(iu);
             SystemMessage sm;
             final byte realElement = targetItem.isArmor() ? Elementals.getOppositeElement(element) : element;
             if (targetItem.isEnchanted()) {
