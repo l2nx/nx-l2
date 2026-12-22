@@ -130,9 +130,9 @@ public class BabyPet extends Pet {
     }
 
     @Override
-    public boolean doDie(Creature killer) {
+    protected boolean die(Creature killer) {
         WorldPartition.assertOwner();
-        if (!super.doDie(killer)) {
+        if (!super.die(killer)) {
             return false;
         }
 

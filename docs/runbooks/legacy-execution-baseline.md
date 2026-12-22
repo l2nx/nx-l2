@@ -8,19 +8,20 @@ runs on the world loop and its meters time it.
 
 ## Meters
 
-| Prometheus family                        | Labels                         | What                                                                                                                                  |
-| ---------------------------------------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `l2nx_engine_pass_seconds`               | `loop`                         | run time of a pass, one histogram (`_bucket`) for p95/p99; the startup pass that loads the world is not timed                         |
-| `l2nx_engine_pass_phase_seconds`         | `loop`, `phase`                | run time per phase: `inbox` (client packets, `execute` work), `deadlines` (timers), `systems`, `side_effects`, `replication`, `flush` |
-| `l2nx_engine_pass_items`                 | `loop`, `kind`                 | items handled per pass: `message`, `input`, `timer`                                                                                   |
-| `l2nx_engine_pass_over_budget_total`     | `loop`                         | passes longer than `l2nx.engine.pass-budget` (50 ms)                                                                                  |
-| `l2nx_engine_timers`                     | `loop`                         | timers armed on the loop                                                                                                              |
-| `l2nx_engine_timers_overdue_total`       | `loop`                         | timers fired after their deadline was already older than `pass-min` before the pass                                                   |
-| `l2nx_engine_failures_total`             | `loop`, `phase`                | work that threw, per phase                                                                                                            |
-| `l2nx_engine_ownership_violations_total` | `loop`                         | calls into loop-owned state from another thread; any value above zero is a defect                                                     |
-| `l2nx_legacy_packet_seconds`             | `type`, `outcome`, `exception` | run time per client packet class: `_count`, `_sum`, `_max`                                                                            |
-| `executor_*`                             | `name`                         | pool size, active threads, queued tasks of the background and network pools (spec 002)                                                |
-| `l2nx_session_queue_depth`               |                                | items in a session queue right after each enqueue, one histogram                                                                      |
+| Prometheus family                         | Labels                         | What                                                                                                                                  |
+| ----------------------------------------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `l2nx_engine_pass_seconds`                | `loop`                         | run time of a pass, one histogram (`_bucket`) for p95/p99; the startup pass that loads the world is not timed                         |
+| `l2nx_engine_pass_phase_seconds`          | `loop`, `phase`                | run time per phase: `inbox` (client packets, `execute` work), `deadlines` (timers), `systems`, `side_effects`, `replication`, `flush` |
+| `l2nx_engine_pass_items`                  | `loop`, `kind`                 | items handled per pass: `message`, `input`, `timer`                                                                                   |
+| `l2nx_engine_pass_over_budget_total`      | `loop`                         | passes longer than `l2nx.engine.pass-budget` (50 ms)                                                                                  |
+| `l2nx_engine_timers`                      | `loop`                         | timers armed on the loop                                                                                                              |
+| `l2nx_engine_timers_overdue_total`        | `loop`                         | timers fired after their deadline was already older than `pass-min` before the pass                                                   |
+| `l2nx_engine_failures_total`              | `loop`, `phase`                | work that threw, per phase                                                                                                            |
+| `l2nx_engine_ownership_violations_total`  | `loop`                         | calls into loop-owned state from another thread; any value above zero is a defect                                                     |
+| `l2nx_engine_domain_event_failures_total` | `event`                        | listeners of a domain event that threw, per event                                                                                     |
+| `l2nx_legacy_packet_seconds`              | `type`, `outcome`, `exception` | run time per client packet class: `_count`, `_sum`, `_max`                                                                            |
+| `executor_*`                              | `name`                         | pool size, active threads, queued tasks of the background and network pools (spec 002)                                                |
+| `l2nx_session_queue_depth`                |                                | items in a session queue right after each enqueue, one histogram                                                                      |
 
 `type` is the fully qualified packet class name; `outcome` is `SUCCESS` or `ERROR`, `exception` the simple name of the
 exception class (the binary name for an anonymous class) or `none` (the keys of Spring's `tasks.scheduled.execution`).

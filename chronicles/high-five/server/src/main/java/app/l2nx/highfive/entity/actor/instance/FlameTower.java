@@ -50,10 +50,10 @@ public class FlameTower extends Tower {
     }
 
     @Override
-    public boolean doDie(Creature killer) {
+    protected boolean die(Creature killer) {
         WorldPartition.assertOwner();
         enableZones(false);
-        return super.doDie(killer);
+        return super.die(killer);
     }
 
     @Override

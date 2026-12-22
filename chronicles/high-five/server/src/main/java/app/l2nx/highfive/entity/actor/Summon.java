@@ -358,7 +358,7 @@ public abstract class Summon extends Playable {
     }
 
     @Override
-    public boolean doDie(Creature killer) {
+    protected boolean die(Creature killer) {
         WorldPartition.assertOwner();
         if (isNoblesseBlessedAffected()) {
             stopEffects(EffectType.NOBLESSE_BLESSING);
@@ -367,7 +367,7 @@ public abstract class Summon extends Playable {
             storeEffect(false);
         }
 
-        if (!super.doDie(killer)) {
+        if (!super.die(killer)) {
             return false;
         }
 
@@ -390,9 +390,9 @@ public abstract class Summon extends Playable {
         return true;
     }
 
-    public boolean doDie(Creature killer, boolean decayed) {
+    protected boolean die(Creature killer, boolean decayed) {
         WorldPartition.assertOwner();
-        if (!super.doDie(killer)) {
+        if (!super.die(killer)) {
             return false;
         }
 

@@ -156,12 +156,14 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.StopMove;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.TeleportToLocation;
+import app.l2nx.highfive.partition.DomainEvents;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.replication.StateChange;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
 import app.l2nx.highfive.taskmanagers.CreatureSeeTaskManager;
 import app.l2nx.highfive.util.LocationUtil;
+import app.l2nx.highfive.world.combat.CreatureDied;
 import app.l2nx.highfive.world.combat.Hostility;
 import it.unimi.dsi.fastutil.ints.Int2LongOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMaps;
@@ -2190,7 +2192,20 @@ public abstract class Creature extends WorldObject {
     }
 
     /** @return {@code false} if the creature was already dead. */
-    public boolean doDie(Creature killer) {
+    public final boolean doDie(Creature killer) {
+        WorldPartition.assertOwner();
+        final boolean wasAlive = !dead;
+        final boolean died = die(killer);
+        // Not the answer of die(): a territory ward answers false for a death outside a war.
+        if (wasAlive && dead) {
+            DomainEvents.publish(new CreatureDied(this, killer));
+        }
+
+        return died;
+    }
+
+    /** The steps of a death; a subclass adds its own around those of its parent. */
+    protected boolean die(Creature killer) {
         WorldPartition.assertOwner();
         if (CaptchaConfig.ENABLE_CAPTCHA) {
             CaptchaManager.getInstance().updateCounter(killer, this);

@@ -80,6 +80,7 @@ onto it and the longer it is exercised. The order follows the stages: `clock` (E
 | `identity`    | UUIDv7 generation, wire-handle allocator                                                          |
 | `session`     | session queues and their drain, session states, command dispatch, `ClientPort`                    |
 | `persistence` | write-behind, value transaction runner, outbox                                                    |
+| `event`       | `DomainEvent`, the marker of a fact other slices react to                                         |
 
 Only `session` depends on `libs/network` (its transport, settings and meters); an ArchUnit rule in `engine/core` keeps
 the other packages transport-free.
@@ -245,7 +246,8 @@ app.l2nx.highfive.<slice>
   reaches them.
 - **Domain events come with their first consumer.** A slice gets an `event/` package, and the engine a `DomainEvent` marker, when
   another slice reacts to one of its facts; the event is published synchronously inside the partition through
-  Spring's `ApplicationEventPublisher`. Until then slices call each other's root API. The Mobius `On*` records of
+  Spring's `ApplicationEventPublisher` (`DomainEvents` for code that is no bean). A listener that fails is logged and counted and stops neither the
+  publisher nor the other listeners. Until then slices call each other's root API. The Mobius `On*` records of
   `EventDispatcher` stay scripting hooks (several carry a veto or a filter the caller waits for) and migrate to
   domain events slice by slice in E10.
 - **A command and its one handler sit together** in `command/`; the handler class is package-private, so the named

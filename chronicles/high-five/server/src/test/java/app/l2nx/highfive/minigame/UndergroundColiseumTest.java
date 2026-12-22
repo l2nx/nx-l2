@@ -6,10 +6,16 @@ package app.l2nx.highfive.minigame;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.entity.WorldTestObjects;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.groups.Party;
+import app.l2nx.highfive.mechanics.undergroundColiseum.UCTeam;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.world.combat.CreatureDied;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -77,6 +83,22 @@ class UndergroundColiseumTest {
                 assertThat(UndergroundColiseum.killsOf(player)).isEqualTo(2);
                 assertThat(UndergroundColiseum.deathsOf(player)).isEqualTo(1);
             });
+        }
+    }
+
+    @Nested
+    class On {
+        @Test
+        void on_shouldTellTheTeamOfTheDead_whenAPlayerKillsAMember() {
+            final Player killer = WorldTestObjects.player(2);
+            final UCTeam team = mock(UCTeam.class);
+            final Party party = mock(Party.class);
+            when(party.getUCState()).thenReturn(team);
+            when(player.getParty()).thenReturn(party);
+
+            WorldLoopExtension.runInPass(() -> new UndergroundColiseum().on(new CreatureDied(player, killer)));
+
+            verify(team).onKill(player, killer);
         }
     }
 }
