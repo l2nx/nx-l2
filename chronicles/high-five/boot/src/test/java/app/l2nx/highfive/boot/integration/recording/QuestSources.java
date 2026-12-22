@@ -4,7 +4,9 @@
  */
 package app.l2nx.highfive.boot.integration.recording;
 
+import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
+import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.mechanics.script.Quest;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -13,20 +15,29 @@ import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.SortedSet;
 import java.util.TreeSet;
+import java.util.regex.MatchResult;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import lombok.Builder;
 
-/** What the source of an old quest names. A value the script only computes is not found. */
+/**
+ * What the source of an old quest names. A value the script only computes is not found.
+ *
+ * @param items what it asks a player for, by a number or a constant; many of them are not among its quest items
+ */
 @Builder(toBuilder = true)
 record QuestSources(
         SortedSet<Integer> steps,
         SortedSet<Integer> memoStates,
         SortedSet<Integer> levels,
         SortedSet<PlayerClass> classes,
+        SortedSet<Integer> items,
         SortedSet<String> events) {
     private static final Pattern MOVES_ITEMS =
             Pattern.compile("\\b(?:give|take|reward)(?:All)?(?:Items?|Adena)\\w*\\(");
@@ -44,6 +55,10 @@ record QuestSources(
             Pattern.compile("\\bcase\\s+\"([^\"]+)\""),
             Pattern.compile("\\bevent\\.equals(?:IgnoreCase)?\\(\\s*\"([^\"]+)\""),
             Pattern.compile("\"([^\"]+)\"\\.equals(?:IgnoreCase)?\\(\\s*event\\s*\\)"));
+    private static final Pattern ASKS_FOR_ITEMS = Pattern.compile("\\b(?:hasQuestItems|hasAtLeastOneQuestItem|hasItem"
+            + "|hasAllItems|getQuestItemsCount|takeItems|takeItem|takeAllItems)\\(\\s*[\\w.()]+\\s*,([^;{]*)");
+    private static final Pattern NAME_OR_NUMBER = Pattern.compile("\\b(?:[A-Z][A-Z0-9_]+|\\d{2,5})\\b");
+    private static final Pattern NUMBER = Pattern.compile("\\d+");
     private static final Pattern CLASS = Pattern.compile("\\bPlayerClass\\.([A-Z_]+)\\b");
     private static final Pattern ASKS_FOR_CLASS =
             Pattern.compile("\\bRace\\.|\\bCategoryType\\.|\\bisMageClass\\(|\\bgetPlayerClass\\(");
@@ -60,6 +75,7 @@ record QuestSources(
                 .memoStates(new TreeSet<>())
                 .levels(new TreeSet<>())
                 .classes(new TreeSet<>())
+                .items(new TreeSet<>())
                 .events(new TreeSet<>())
                 .build();
         // The first step is set by QuestState.startQuest, which names no number.
@@ -86,6 +102,12 @@ record QuestSources(
                 .filter(level -> (level > 0) && (level < QuestStart.HIGHEST_LEVEL))
                 .forEach(levels::add);
         EVENTS.forEach(pattern -> matches(pattern, source).forEach(events::add));
+        matches(ASKS_FOR_ITEMS, source)
+                .flatMap(asked -> NAME_OR_NUMBER.matcher(asked).results().map(MatchResult::group))
+                .distinct()
+                .flatMap(name -> numbersOf(name, source))
+                .filter(QuestSources::isItem)
+                .forEach(items::add);
         matches(CLASS, source)
                 .flatMap(name -> Arrays.stream(PlayerClass.values())
                         .filter(playerClass -> playerClass.name().equals(name)))
@@ -93,6 +115,28 @@ record QuestSources(
         if (ASKS_FOR_CLASS.matcher(source).find()) {
             addOneOfEachKind();
         }
+    }
+
+    /** Of a constant that is a number, an {@code ItemHolder} or an array of numbers. */
+    private static Stream<Integer> numbersOf(String nameOrNumber, String source) {
+        if (Character.isDigit(nameOrNumber.charAt(0))) {
+            return Stream.of(Integer.valueOf(nameOrNumber));
+        }
+        final Matcher constant = Pattern.compile("\\b" + nameOrNumber
+                        + "\\s*=\\s*(?:(\\d+)\\s*;|new ItemHolder\\(\\s*(\\d+)|(?:new int\\[]\\s*)?\\{([\\d\\s,]+)})")
+                .matcher(source);
+        return constant.find()
+                ? IntStream.rangeClosed(1, 3)
+                        .mapToObj(constant::group)
+                        .filter(Objects::nonNull)
+                        .flatMap(value -> NUMBER.matcher(value).results().map(MatchResult::group))
+                        .map(Integer::valueOf)
+                : Stream.empty();
+    }
+
+    /** A count that stands beside an item is mostly none. Adena every character has anyway. */
+    private static boolean isItem(int number) {
+        return (number != Inventory.ADENA_ID) && (ItemData.getInstance().getTemplate(number) != null);
     }
 
     private void addOneOfEachKind() {
