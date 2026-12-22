@@ -27,7 +27,6 @@ import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.entity.item.enums.BodyPart;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.InventoryUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import java.util.Collection;
 
@@ -106,10 +105,6 @@ public class RequestUnEquipItem extends ClientPacket {
 
             sm.addItemName(unequippedItem);
             player.sendPacket(sm);
-
-            final InventoryUpdate iu = new InventoryUpdate();
-            iu.addItems(unequipped);
-            player.sendInventoryUpdate(iu);
         }
     }
 }

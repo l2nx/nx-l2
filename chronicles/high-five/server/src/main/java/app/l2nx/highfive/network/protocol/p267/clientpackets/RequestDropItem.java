@@ -37,7 +37,6 @@ import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillUseHolder;
 import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.InventoryUpdate;
 import app.l2nx.highfive.trade.PrivateStores;
 import app.l2nx.highfive.util.GMAudit;
 
@@ -205,15 +204,12 @@ public class RequestDropItem extends ClientPacket {
         }
 
         if (item.isEquipped()) {
-            final InventoryUpdate iu = new InventoryUpdate();
             for (Item itm : player.getInventory().unEquipItemInSlotAndRecord(item.getLocationSlot())) {
                 itm.unChargeAllShots();
-                iu.addModifiedItem(itm);
             }
 
-            player.sendInventoryUpdate(iu);
             player.broadcastUserInfo();
-            player.sendItemList(true);
+            player.getInventory().show(true);
         }
 
         final Item dropedItem = player.dropItem(ItemProcessType.DROP, objectId, count, x, y, z, null, false, false);

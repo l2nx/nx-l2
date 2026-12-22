@@ -39,8 +39,6 @@ import app.l2nx.highfive.html.Talks;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.EnchantResult;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.InventoryUpdate;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate;
 
 /**
  * @version $Revision: 1.2.2.1.2.4 $ $Date: 2005/03/29 23:15:16 $
@@ -167,8 +165,6 @@ public class SendWareHouseWithDrawList extends ClientPacket {
             return;
         }
 
-        // Proceed to the transfer.
-        final InventoryUpdate playerIU = new InventoryUpdate();
         for (ItemHolder i : items) {
             final Item oldItem = warehouse.getItemByObjectId(i.getId());
             if ((oldItem == null) || (oldItem.getCount() < i.getCount())) {
@@ -182,20 +178,6 @@ public class SendWareHouseWithDrawList extends ClientPacket {
                 warn("Error withdrawing a warehouse object for char {} (newitem == null)", player.getName());
                 return;
             }
-
-            if (newItem.getCount() > i.getCount()) {
-                playerIU.addModifiedItem(newItem);
-            } else {
-                playerIU.addNewItem(newItem);
-            }
         }
-
-        // Send updated item list to the player.
-        player.sendInventoryUpdate(playerIU);
-
-        // Update current load status on player.
-        final StatusUpdate su = new StatusUpdate(player);
-        su.addAttribute(StatusUpdate.CUR_LOAD, player.getCurrentLoad());
-        player.sendPacket(su);
     }
 }

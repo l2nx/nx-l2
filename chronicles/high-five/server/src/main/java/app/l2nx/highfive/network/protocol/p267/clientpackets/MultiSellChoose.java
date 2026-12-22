@@ -38,7 +38,6 @@ import app.l2nx.highfive.mechanics.multisell.Ingredient;
 import app.l2nx.highfive.mechanics.multisell.PreparedListContainer;
 import app.l2nx.highfive.mechanics.options.Augmentation;
 import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.shop.MultisellWindows;
@@ -487,11 +486,7 @@ public class MultiSellChoose extends ClientPacket {
                     }
                 }
 
-                player.sendItemList(false);
-
-                final StatusUpdate su = new StatusUpdate(player);
-                su.addAttribute(StatusUpdate.CUR_LOAD, player.getCurrentLoad());
-                player.sendPacket(su);
+                player.getInventory().show(false);
 
                 // finally, give the tax to the castle...
                 if ((npc != null) && (entry.getTaxAmount() > 0)) {

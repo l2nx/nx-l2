@@ -2065,7 +2065,7 @@ public class Clan {
         su.addAttribute(StatusUpdate.SP, (int) player.getSp());
         player.sendPacket(su);
 
-        player.sendItemList(false);
+        player.getInventory().show(false);
         changeLevel(level + 1);
 
         return true;

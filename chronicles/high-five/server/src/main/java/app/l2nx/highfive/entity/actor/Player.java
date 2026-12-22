@@ -279,15 +279,12 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ExBrExtraUserInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExGetOnAirShip;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExOlympiadMode;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPrivateStoreSetWholeMsg;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExQuestItemList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExSetCompassZoneCode;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExStartScenePlayer;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExStorageMaxCount;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExUseSharedGroupItem;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.FriendStatusPacket;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.GetOnVehicle;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.InventoryUpdate;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ItemList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.LeaveWorld;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.NicknameChanged;
@@ -433,9 +430,6 @@ public class Player extends Playable {
 
     private long lastAccess;
 
-    private final InventoryUpdate inventoryUpdate = new InventoryUpdate();
-    private ScheduledFuture<?> inventoryUpdateTask;
-    private ScheduledFuture<?> itemListTask;
     private ScheduledFuture<?> skillListTask;
     private ScheduledFuture<?> updateAndBroadcastStatusTask;
 
@@ -2198,10 +2192,6 @@ public class Player extends Playable {
         refreshExpertisePenalty();
         broadcastUserInfo();
 
-        final InventoryUpdate iu = new InventoryUpdate();
-        iu.addItems(items);
-        sendInventoryUpdate(iu);
-
         if (abortAttack) {
             abortAttack();
         }
@@ -2665,11 +2655,7 @@ public class Player extends Playable {
             inventory.addAdena(process, count, this, reference);
 
             if (count == inventory.getAdenaIncludingPending()) {
-                sendItemList(false);
-            } else {
-                final InventoryUpdate iu = new InventoryUpdate();
-                iu.addModifiedItem(inventory.getAdenaInstanceIncludingPending());
-                sendInventoryUpdate(iu);
+                inventory.show(false);
             }
         }
 
@@ -2695,15 +2681,6 @@ public class Player extends Playable {
                 return false;
             }
 
-            final InventoryUpdate iu = new InventoryUpdate();
-            if (adenaItem.getCount() > 0) {
-                iu.addModifiedItem(adenaItem);
-            } else {
-                iu.addRemovedItem(adenaItem);
-            }
-
-            sendInventoryUpdate(iu);
-
             if (sendMessage) {
                 final SystemMessage sm = new SystemMessage(SystemMessageId.S1_ADENA_DISAPPEARED);
                 sm.addLong(count);
@@ -2728,10 +2705,6 @@ public class Player extends Playable {
         }
 
         inventory.addAncientAdena(process, count, this, reference);
-
-        final InventoryUpdate iu = new InventoryUpdate();
-        iu.addItem(inventory.getAncientAdenaInstanceIncludingPending());
-        sendInventoryUpdate(iu);
     }
 
     public boolean reduceAncientAdena(ItemProcessType process, long count, WorldObject reference, boolean sendMessage) {
@@ -2748,11 +2721,6 @@ public class Player extends Playable {
             if (!inventory.reduceAncientAdena(process, count, this, reference)) {
                 return false;
             }
-
-            final Item ancientAdenaItem = inventory.getAncientAdenaInstance();
-            final InventoryUpdate iu = new InventoryUpdate();
-            iu.addItem(ancientAdenaItem);
-            sendInventoryUpdate(iu);
 
             if (sendMessage) {
                 final SystemMessage sm;
@@ -2795,18 +2763,10 @@ public class Player extends Playable {
 
             final Item newitem = inventory.addItem(process, item, this, reference);
 
-            final InventoryUpdate playerIU = new InventoryUpdate();
-            playerIU.addItem(newitem);
-            sendInventoryUpdate(playerIU);
-
-            final StatusUpdate su = new StatusUpdate(this);
-            su.addAttribute(StatusUpdate.CUR_LOAD, getCurrentLoad());
-            sendPacket(su);
-
             if (!isGM()
                     && !inventory.validateCapacity(0, item.isQuestItem())
                     && newitem.isDropable()
-                    && (!newitem.isStackable() || (newitem.getLastChange() != Item.MODIFIED))) {
+                    && (!newitem.isStackable() || (newitem == item))) {
                 dropItem(ItemProcessType.DROP, newitem, null, true, true);
             } else if (CursedWeaponsManager.getInstance().isCursed(newitem.getId())) {
                 CursedWeaponsManager.getInstance().activate(this, newitem);
@@ -2879,20 +2839,12 @@ public class Player extends Playable {
                 final Item createdItem = inventory.addItem(process, itemId, count, this, reference);
                 if (enchantLevel > -1) {
                     createdItem.setEnchantLevel(enchantLevel);
-
-                    final InventoryUpdate playerIU = new InventoryUpdate();
-                    if (createdItem.isStackable() && (createdItem.getCount() > count)) {
-                        playerIU.addModifiedItem(createdItem);
-                    } else {
-                        playerIU.addNewItem(createdItem);
-                    }
-                    sendInventoryUpdate(playerIU);
                 }
 
                 if (!isGM()
                         && !inventory.validateCapacity(0, item.isQuestItem())
                         && createdItem.isDropable()
-                        && (!createdItem.isStackable() || (createdItem.getLastChange() != Item.MODIFIED))) {
+                        && (!createdItem.isStackable() || (createdItem.getCount() == count))) {
                     dropItem(ItemProcessType.DROP, createdItem, null, true);
                 } else if (CursedWeaponsManager.getInstance().isCursed(createdItem.getId())) {
                     CursedWeaponsManager.getInstance().activate(this, createdItem);
@@ -2934,19 +2886,11 @@ public class Player extends Playable {
             return false;
         }
 
-        final InventoryUpdate playerIU = new InventoryUpdate();
-        playerIU.addItem(destoyedItem);
-        sendInventoryUpdate(playerIU);
-
         if (wasEquipped && (destoyedItem.getCount() == 0)) {
             // The client leaves the item in the paperdoll when the last one is used up, so the full list is sent as
             // well.
-            sendItemList(false);
+            inventory.show(false);
         }
-
-        final StatusUpdate su = new StatusUpdate(this);
-        su.addAttribute(StatusUpdate.CUR_LOAD, getCurrentLoad());
-        sendPacket(su);
 
         if (sendMessage) {
             final SystemMessage sm;
@@ -3011,14 +2955,6 @@ public class Player extends Playable {
             return false;
         }
 
-        final InventoryUpdate playerIU = new InventoryUpdate();
-        playerIU.addItem(item);
-        sendInventoryUpdate(playerIU);
-
-        final StatusUpdate su = new StatusUpdate(this);
-        su.addAttribute(StatusUpdate.CUR_LOAD, getCurrentLoad());
-        sendPacket(su);
-
         if (sendMessage) {
             final SystemMessage sm;
             if (removeCount > 1) {
@@ -3049,34 +2985,7 @@ public class Player extends Playable {
             return null;
         }
 
-        final InventoryUpdate playerIU = new InventoryUpdate();
-        if ((oldItem.getCount() > 0) && (oldItem != newItem)) {
-            playerIU.addModifiedItem(oldItem);
-        } else {
-            playerIU.addRemovedItem(oldItem);
-        }
-
-        sendInventoryUpdate(playerIU);
-
-        StatusUpdate playerSU = new StatusUpdate(this);
-        playerSU.addAttribute(StatusUpdate.CUR_LOAD, getCurrentLoad());
-        sendPacket(playerSU);
-
-        if (target instanceof PlayerInventory) {
-            final Player targetPlayer = ((PlayerInventory) target).getOwner();
-            final InventoryUpdate targetIU = new InventoryUpdate();
-            if (newItem.getCount() > count) {
-                targetIU.addModifiedItem(newItem);
-            } else {
-                targetIU.addNewItem(newItem);
-            }
-
-            targetPlayer.sendInventoryUpdate(targetIU);
-
-            playerSU = new StatusUpdate(targetPlayer);
-            playerSU.addAttribute(StatusUpdate.CUR_LOAD, targetPlayer.getCurrentLoad());
-            targetPlayer.sendPacket(playerSU);
-        } else if (target instanceof PetInventory) {
+        if (target instanceof PetInventory) {
             final PetInventoryUpdate petIU = new PetInventoryUpdate();
             if (newItem.getCount() > count) {
                 petIU.addModifiedItem(newItem);
@@ -3160,14 +3069,6 @@ public class Player extends Playable {
             droppedItem.getDropProtection().protect(this);
         }
 
-        final InventoryUpdate playerIU = new InventoryUpdate();
-        playerIU.addItem(droppedItem);
-        sendInventoryUpdate(playerIU);
-
-        final StatusUpdate su = new StatusUpdate(this);
-        su.addAttribute(StatusUpdate.CUR_LOAD, getCurrentLoad());
-        sendPacket(su);
-
         if (sendMessage) {
             final SystemMessage sm = new SystemMessage(SystemMessageId.YOU_HAVE_DROPPED_S1);
             sm.addItemName(droppedItem);
@@ -3193,7 +3094,6 @@ public class Player extends Playable {
             boolean sendMessage,
             boolean protectItem) {
         WorldPartition.assertOwner();
-        final Item invitem = inventory.getItemByObjectId(objectId);
         final Item item = inventory.dropItem(process, objectId, count, this, reference);
         if (item == null) {
             if (sendMessage) {
@@ -3221,14 +3121,6 @@ public class Player extends Playable {
         if (protectItem) {
             item.getDropProtection().protect(this);
         }
-
-        final InventoryUpdate playerIU = new InventoryUpdate();
-        playerIU.addItem(invitem);
-        sendInventoryUpdate(playerIU);
-
-        final StatusUpdate su = new StatusUpdate(this);
-        su.addAttribute(StatusUpdate.CUR_LOAD, getCurrentLoad());
-        sendPacket(su);
 
         if (sendMessage) {
             final SystemMessage sm = new SystemMessage(SystemMessageId.YOU_HAVE_DROPPED_S1);
@@ -4105,7 +3997,7 @@ public class Player extends Playable {
                             }
 
                             dropItem(ItemProcessType.DEATH, itemDrop, killer, true);
-                            sendItemList(false);
+                            inventory.show(false);
 
                             if (isKarmaDrop) {
                                 log.warn(
@@ -4589,13 +4481,12 @@ public class Player extends Playable {
                 arrowItem = null;
             }
 
-            sendItemList(false);
+            inventory.show(false);
             return;
         }
 
         if (arrows.getCount() > 1) {
             arrows.changeCount(null, -1, this, null);
-            arrows.setLastChange(Item.MODIFIED);
             inventory.refreshWeight();
         } else {
             inventory.destroyItem(ItemProcessType.NONE, arrows, this, null);
@@ -4606,13 +4497,9 @@ public class Player extends Playable {
                 arrowItem = null;
             }
 
-            sendItemList(false);
+            inventory.show(false);
             return;
         }
-
-        final InventoryUpdate iu = new InventoryUpdate();
-        iu.addModifiedItem(arrows);
-        sendInventoryUpdate(iu);
     }
 
     @Override
@@ -4622,7 +4509,7 @@ public class Player extends Playable {
             if (arrowItem != null) {
                 inventory.setPaperdollItem(Inventory.PAPERDOLL_LHAND, arrowItem);
 
-                sendItemList(false);
+                inventory.show(false);
             }
         } else {
             arrowItem = inventory.getPaperdollItem(Inventory.PAPERDOLL_LHAND);
@@ -4638,7 +4525,7 @@ public class Player extends Playable {
             if (boltItem != null) {
                 inventory.setPaperdollItem(Inventory.PAPERDOLL_LHAND, boltItem);
 
-                sendItemList(false);
+                inventory.show(false);
             }
         } else {
             boltItem = inventory.getPaperdollItem(Inventory.PAPERDOLL_LHAND);
@@ -4673,12 +4560,6 @@ public class Player extends Playable {
 
         final Collection<Item> unequipped =
                 inventory.unEquipItemInBodySlotAndRecord(wpn.getTemplate().getBodyPart());
-        final InventoryUpdate iu = new InventoryUpdate();
-        for (Item itm : unequipped) {
-            iu.addModifiedItem(itm);
-        }
-
-        sendInventoryUpdate(iu);
 
         abortAttack();
         broadcastUserInfo();
@@ -4707,12 +4588,6 @@ public class Player extends Playable {
         if (sld != null) {
             final Collection<Item> unequipped =
                     inventory.unEquipItemInBodySlotAndRecord(sld.getTemplate().getBodyPart());
-            final InventoryUpdate iu = new InventoryUpdate();
-            for (Item itm : unequipped) {
-                iu.addModifiedItem(itm);
-            }
-
-            sendInventoryUpdate(iu);
 
             abortAttack();
             broadcastUserInfo();
@@ -8563,10 +8438,6 @@ public class Player extends Playable {
             if ((equippedItem != null) && !equippedItem.getTemplate().checkCondition(this, this, false)) {
                 inventory.unEquipItemInSlot(i);
 
-                final InventoryUpdate iu = new InventoryUpdate();
-                iu.addModifiedItem(equippedItem);
-                sendInventoryUpdate(iu);
-
                 SystemMessage sm = null;
                 if (equippedItem.getTemplate().getBodyPart() == BodyPart.BACK) {
                     sendPacket(
@@ -9460,56 +9331,6 @@ public class Player extends Playable {
     public void enableExpGain() {
         WorldPartition.assertOwner();
         removeListenerIf(EventType.ON_PLAYABLE_EXP_CHANGED, listener -> listener.getOwner() == this);
-    }
-
-    public void sendInventoryUpdate(InventoryUpdate iu) {
-        WorldPartition.assertOwner();
-        if (inventoryUpdateTask != null) {
-            inventoryUpdateTask.cancel(false);
-        }
-
-        inventoryUpdate.putAll(iu.getItemEntries());
-
-        inventoryUpdateTask = WorldPartition.loop()
-                .schedule(
-                        () -> {
-                            sendPacket(inventoryUpdate);
-                        },
-                        100,
-                        TimeUnit.MILLISECONDS);
-    }
-
-    /** Sends the pending inventory update now instead of waiting for the scheduled task. */
-    public void flushInventoryUpdate() {
-        WorldPartition.assertOwner();
-        if (inventoryUpdateTask != null) {
-            inventoryUpdateTask.cancel(false);
-            inventoryUpdateTask = null;
-        }
-
-        sendPacket(inventoryUpdate);
-    }
-
-    public void sendItemList(boolean open) {
-        WorldPartition.assertOwner();
-        if (itemListTask != null) {
-            itemListTask.cancel(false);
-        }
-
-        itemListTask = WorldPartition.loop()
-                .schedule(
-                        () -> {
-                            sendItemListNow(open);
-                        },
-                        250,
-                        TimeUnit.MILLISECONDS);
-    }
-
-    /** The item window shows quest items from a list of their own, which follows the item list. */
-    public void sendItemListNow(boolean open) {
-        WorldPartition.assertOwner();
-        sendPacket(new ItemList(this, open));
-        sendPacket(new ExQuestItemList(this));
     }
 
     public void showHtml(HtmlDialog dialog) {

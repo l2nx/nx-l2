@@ -26,7 +26,6 @@ import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExVariationCancelResult;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.InventoryUpdate;
 import app.l2nx.highfive.npcservice.NpcService;
 import app.l2nx.highfive.npcservice.NpcServices;
 
@@ -138,12 +137,8 @@ public class RequestRefineCancel extends ClientPacket {
             return;
         }
 
-        // unequip item
-        final InventoryUpdate iu = new InventoryUpdate();
         if (targetItem.isEquipped()) {
-            for (Item itm : player.getInventory().unEquipItemInSlotAndRecord(targetItem.getLocationSlot())) {
-                iu.addModifiedItem(itm);
-            }
+            player.getInventory().unEquipItemInSlotAndRecord(targetItem.getLocationSlot());
         }
 
         // remove the augmentation
@@ -151,9 +146,5 @@ public class RequestRefineCancel extends ClientPacket {
 
         // send ExVariationCancelResult
         player.sendPacket(new ExVariationCancelResult(1));
-
-        // send inventory update
-        iu.addModifiedItem(targetItem);
-        player.sendInventoryUpdate(iu);
     }
 }

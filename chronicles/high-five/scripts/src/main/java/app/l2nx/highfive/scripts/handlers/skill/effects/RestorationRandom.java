@@ -34,7 +34,6 @@ import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.InventoryUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.util.StatSet;
 import java.util.ArrayList;
@@ -133,21 +132,9 @@ public class RestorationRandom extends AbstractEffect {
         }
 
         if (!extractedItems.isEmpty()) {
-            final InventoryUpdate playerIU = new InventoryUpdate();
             for (Entry<Item, Long> entry : extractedItems.entrySet()) {
-                if (entry.getKey().getTemplate().isStackable()) {
-                    playerIU.addModifiedItem(entry.getKey());
-                } else {
-                    for (Item itemInstance : player.getInventory()
-                            .getAllItemsByItemId(entry.getKey().getId())) {
-                        playerIU.addModifiedItem(itemInstance);
-                    }
-                }
-
                 sendMessage(player, entry.getKey(), entry.getValue().longValue());
             }
-
-            player.sendInventoryUpdate(playerIU);
         }
     }
 

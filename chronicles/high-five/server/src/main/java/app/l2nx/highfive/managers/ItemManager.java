@@ -201,7 +201,6 @@ public class ItemManager {
         item.setCount(0);
         item.setOwnerId(0);
         item.setItemLocation(ItemLocation.VOID);
-        item.setLastChange(Item.REMOVED);
 
         World.removeObject(item);
         item.saveUnheld();

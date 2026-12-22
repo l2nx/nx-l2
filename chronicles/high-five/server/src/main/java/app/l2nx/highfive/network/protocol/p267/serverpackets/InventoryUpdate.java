@@ -20,7 +20,6 @@
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
 import app.l2nx.highfive.entity.item.holders.ItemInfo;
-import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.network.codec.PacketWriter;
 import java.util.List;
@@ -29,12 +28,6 @@ import java.util.List;
  * @author Advi
  */
 public class InventoryUpdate extends AbstractInventoryUpdate {
-    public InventoryUpdate() {}
-
-    public InventoryUpdate(Item item) {
-        super(item);
-    }
-
     public InventoryUpdate(List<ItemInfo> items) {
         super(items);
     }

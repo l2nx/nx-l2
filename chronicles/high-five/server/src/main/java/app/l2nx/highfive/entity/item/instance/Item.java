@@ -83,9 +83,7 @@ import app.l2nx.highfive.mechanics.variables.ItemVariables;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.DropItem;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.GetItem;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.InventoryUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SpawnItem;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.AwaitedStacks;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -162,16 +160,9 @@ public class Item extends WorldObject {
     // While it lies where a restart brings it back, see #dropMe.
     private boolean keptOnGround;
 
-    public static final int UNCHANGED = 0;
-    public static final int ADDED = 1;
-    public static final int REMOVED = 3;
-    public static final int MODIFIED = 2;
-
     // @formatter:off
     public static final int[] DEFAULT_ENCHANT_OPTIONS = {0, 0, 0};
     // @formatter:on
-
-    private int lastChange = 2;
 
     // Of the stored row, as the last write of this server saw it; 0 while the item has none.
     private long version;
@@ -334,16 +325,6 @@ public class Item extends WorldObject {
     public boolean isPublished() {
         WorldPartition.assertOwner();
         return published;
-    }
-
-    public int getLastChange() {
-        WorldPartition.assertOwner();
-        return lastChange;
-    }
-
-    public void setLastChange(int lastChange) {
-        WorldPartition.assertOwner();
-        this.lastChange = lastChange;
     }
 
     /**
@@ -1043,39 +1024,22 @@ public class Item extends WorldObject {
             player.sendPacket(sm);
 
             if (isEquipped()) {
-                final InventoryUpdate iu = new InventoryUpdate();
                 for (Item item : player.getInventory().unEquipItemInSlotAndRecord(getLocationSlot())) {
                     item.unChargeAllShots();
-                    iu.addModifiedItem(item);
                 }
 
-                player.sendInventoryUpdate(iu);
                 player.broadcastUserInfo();
             }
 
             if (itemLocation != ItemLocation.WAREHOUSE) {
                 player.getInventory().destroyItem(ItemProcessType.DESTROY, this, player, null);
 
-                final InventoryUpdate iu = new InventoryUpdate();
-                iu.addRemovedItem(this);
-                player.sendInventoryUpdate(iu);
-
-                final StatusUpdate su = new StatusUpdate(player);
-                su.addAttribute(StatusUpdate.CUR_LOAD, player.getCurrentLoad());
-                player.sendPacket(su);
             } else {
                 player.getWarehouse().destroyItem(ItemProcessType.DESTROY, this, player, null);
             }
-
         } else {
             if (!consumingMana && isEquipped()) {
                 scheduleConsumeManaTask();
-            }
-
-            if (itemLocation != ItemLocation.WAREHOUSE) {
-                final InventoryUpdate iu = new InventoryUpdate();
-                iu.addModifiedItem(this);
-                player.sendInventoryUpdate(iu);
             }
         }
     }
@@ -1485,26 +1449,16 @@ public class Item extends WorldObject {
         }
 
         if (isEquipped()) {
-            final InventoryUpdate iu = new InventoryUpdate();
             for (Item item : player.getInventory().unEquipItemInSlotAndRecord(getLocationSlot())) {
                 item.unChargeAllShots();
-                iu.addModifiedItem(item);
             }
 
-            player.sendInventoryUpdate(iu);
             player.broadcastUserInfo();
         }
 
         if (itemLocation != ItemLocation.WAREHOUSE) {
             player.getInventory().destroyItem(ItemProcessType.DESTROY, this, player, null);
 
-            final InventoryUpdate iu = new InventoryUpdate();
-            iu.addRemovedItem(this);
-            player.sendInventoryUpdate(iu);
-
-            final StatusUpdate su = new StatusUpdate(player);
-            su.addAttribute(StatusUpdate.CUR_LOAD, player.getCurrentLoad());
-            player.sendPacket(su);
         } else {
             player.getWarehouse().destroyItem(ItemProcessType.DESTROY, this, player, null);
         }

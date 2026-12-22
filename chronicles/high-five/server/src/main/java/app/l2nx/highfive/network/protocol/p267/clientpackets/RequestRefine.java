@@ -26,8 +26,6 @@ import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.mechanics.options.Augmentation;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExVariationResult;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.InventoryUpdate;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate;
 import app.l2nx.highfive.npcservice.NpcService;
 import app.l2nx.highfive.npcservice.NpcServices;
 
@@ -105,12 +103,8 @@ public class RequestRefine extends AbstractRefinePacket {
 
         // unequip item
         if (targetItem.isEquipped()) {
-            final InventoryUpdate iu = new InventoryUpdate();
-            for (Item itm : player.getInventory().unEquipItemInSlotAndRecord(targetItem.getLocationSlot())) {
-                iu.addModifiedItem(itm);
-            }
+            player.getInventory().unEquipItemInSlotAndRecord(targetItem.getLocationSlot());
 
-            player.sendPacket(iu); // Sent inventory update for unequip instantly.
             player.broadcastUserInfo();
         }
 
@@ -136,13 +130,5 @@ public class RequestRefine extends AbstractRefinePacket {
         final int stat12 = 0x0000FFFF & aug.getAugmentationId();
         final int stat34 = aug.getAugmentationId() >> 16;
         player.sendPacket(new ExVariationResult(stat12, stat34, 1));
-
-        final InventoryUpdate iu = new InventoryUpdate();
-        iu.addModifiedItem(targetItem);
-        player.sendPacket(iu); // Sent inventory update for destruction instantly.
-
-        final StatusUpdate su = new StatusUpdate(player);
-        su.addAttribute(StatusUpdate.CUR_LOAD, player.getCurrentLoad());
-        player.sendPacket(su);
     }
 }

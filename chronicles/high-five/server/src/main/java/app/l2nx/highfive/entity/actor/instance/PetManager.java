@@ -42,10 +42,8 @@ import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.InventoryUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillLaunched;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.concurrent.TimeUnit;
@@ -338,14 +336,6 @@ public class PetManager extends Merchant {
         petSummon.spawnMe(player.getX(), player.getY(), player.getZ());
         petSummon.startFeed();
         addedItem.setEnchantLevel(petSummon.getLevel());
-
-        final InventoryUpdate iu = new InventoryUpdate();
-        iu.addRemovedItem(removedItem);
-        player.sendInventoryUpdate(iu);
-
-        final StatusUpdate su = new StatusUpdate(player);
-        su.addAttribute(StatusUpdate.CUR_LOAD, player.getCurrentLoad());
-        player.sendPacket(su);
 
         player.broadcastUserInfo();
 

@@ -37,7 +37,6 @@ import app.l2nx.highfive.mechanics.buylist.BuyListHolder;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExBuySellList;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -160,10 +159,6 @@ public class RequestSellItem extends ClientPacket {
             player.addAdena(ItemProcessType.SELL, totalPrice, merchant, false);
         }
 
-        // Update current load as well.
-        final StatusUpdate su = new StatusUpdate(player);
-        su.addAttribute(StatusUpdate.CUR_LOAD, player.getCurrentLoad());
-        player.sendPacket(su);
         player.sendPacket(new ExBuySellList(player, true));
         player.sendPacket(SystemMessageId.THE_TRANSACTION_IS_COMPLETE);
     }

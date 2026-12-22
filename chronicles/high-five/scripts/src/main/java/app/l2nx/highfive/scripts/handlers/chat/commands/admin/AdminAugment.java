@@ -78,7 +78,7 @@ public class AdminAugment implements IAdminCommandHandler {
         }
 
         item.setAugmentation(newAugmentation);
-        player.sendItemList(false);
+        player.getInventory().show(false);
         return true;
     }
 

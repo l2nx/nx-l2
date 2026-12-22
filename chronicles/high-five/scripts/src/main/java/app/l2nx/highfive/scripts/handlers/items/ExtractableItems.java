@@ -34,7 +34,6 @@ import app.l2nx.highfive.entity.item.holders.ExtractableProduct;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.handler.IItemHandler;
 import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.InventoryUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -199,15 +198,6 @@ public class ExtractableItems implements IItemHandler {
 
         if (extractedItems.isEmpty()) {
             player.sendPacket(SystemMessageId.THERE_WAS_NOTHING_FOUND_INSIDE);
-        }
-
-        if (!enchantedItems.isEmpty()) {
-            final InventoryUpdate playerIU = new InventoryUpdate();
-            for (Item i : enchantedItems) {
-                playerIU.addModifiedItem(i);
-            }
-
-            player.sendInventoryUpdate(playerIU);
         }
 
         for (Entry<Item, Long> entry : extractedItems.entrySet()) {

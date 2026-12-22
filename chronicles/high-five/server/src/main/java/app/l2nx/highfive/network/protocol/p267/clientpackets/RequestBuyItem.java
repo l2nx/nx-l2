@@ -38,7 +38,6 @@ import app.l2nx.highfive.mechanics.buylist.Product;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExBuySellList;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.ArrayList;
 import java.util.List;
@@ -257,9 +256,6 @@ public class RequestBuyItem extends ClientPacket {
             merchant.getCastle().depositTax((long) (subTotal * castleTaxRate));
         }
 
-        final StatusUpdate su = new StatusUpdate(player);
-        su.addAttribute(StatusUpdate.CUR_LOAD, player.getCurrentLoad());
-        player.sendPacket(su);
         player.sendPacket(new ExBuySellList(player, true));
         player.sendPacket(SystemMessageId.THE_TRANSACTION_IS_COMPLETE);
     }

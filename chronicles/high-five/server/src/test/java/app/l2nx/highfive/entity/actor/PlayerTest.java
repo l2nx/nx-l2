@@ -47,7 +47,6 @@ import app.l2nx.highfive.mechanics.script.timers.TimerExecutor;
 import app.l2nx.highfive.mechanics.script.timers.TimerHolder;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.holders.TradeList;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.repository.character.model.CharacterSkillSave;
 import app.l2nx.highfive.repository.character.model.SkillRestoreType;
@@ -524,22 +523,6 @@ class PlayerTest {
 
             assertThat(actual).isNull();
             verify(port).emit(TutorialClosed.INSTANCE);
-        }
-    }
-
-    @Nested
-    class SendItemListNow {
-        @Test
-        void sendItemListNow_shouldSendTheQuestItemsAfterTheItemList() {
-            install("inventory", mock(PlayerInventory.class));
-            final List<String> sent = new ArrayList<>();
-            doAnswer(call -> sent.add(call.getArgument(0).getClass().getSimpleName()))
-                    .when(player)
-                    .sendPacket(any(ServerPacket.class));
-
-            WorldLoopExtension.runInPass(() -> player.sendItemListNow(true));
-
-            assertThat(sent).containsExactly("ItemList", "ExQuestItemList");
         }
     }
 

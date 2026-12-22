@@ -41,7 +41,6 @@ import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExOlympiadMode;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.InventoryUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SkillCoolTime;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
@@ -421,7 +420,6 @@ public abstract class AbstractOlympiadGame {
         try {
             SystemMessage sm;
             Item item;
-            final InventoryUpdate iu = new InventoryUpdate();
             for (int[] it : reward) {
                 if ((it == null) || (it.length != 2)) {
                     continue;
@@ -432,14 +430,11 @@ public abstract class AbstractOlympiadGame {
                     continue;
                 }
 
-                iu.addModifiedItem(item);
                 sm = new SystemMessage(SystemMessageId.YOU_HAVE_EARNED_S2_S1_S);
                 sm.addItemName(it[0]);
                 sm.addInt(it[1]);
                 player.sendPacket(sm);
             }
-
-            player.sendInventoryUpdate(iu);
         } catch (Exception e) {
             log.warn(e.getMessage(), e);
         }
