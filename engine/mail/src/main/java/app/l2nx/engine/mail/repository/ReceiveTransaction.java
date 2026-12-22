@@ -18,6 +18,7 @@ import app.l2nx.engine.mail.MailItemStore;
 import app.l2nx.engine.mail.MailRefusal;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import lombok.Builder;
 
@@ -52,6 +53,11 @@ public record ReceiveTransaction(
     @Override
     public UUID subjectId(Received result) {
         return mailId;
+    }
+
+    @Override
+    public Set<UUID> holders() {
+        return charge ? Set.of(receiver.characterId(), senderId) : Set.of(receiver.characterId());
     }
 
     @Override

@@ -103,7 +103,10 @@ class WorldFreightTest {
                 registry,
                 new ItemReservations(registry),
                 mock(ItemRows.class),
-                new ValueTransactionSubmitter(new Captured(), mock(TaskScheduler.class)),
+                new ValueTransactionSubmitter(
+                        new Captured(),
+                        mock(TaskScheduler.class),
+                        WorldLoopExtension.callInPass(WorldPartition::writeBehind)),
                 mock(BackgroundQueries.class));
     }
 

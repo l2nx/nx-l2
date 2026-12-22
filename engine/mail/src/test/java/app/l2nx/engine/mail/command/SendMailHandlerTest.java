@@ -37,6 +37,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.UnaryOperator;
 import java.util.stream.IntStream;
@@ -63,7 +64,7 @@ class SendMailHandlerTest {
                 settings,
                 participants,
                 items,
-                new ValueTransactionSubmitter(transactions, scheduler),
+                new ValueTransactionSubmitter(transactions, scheduler, participants),
                 new MailWriter(settings, null, null, null),
                 new BackgroundQueries(Runnable::run, scheduler),
                 new ReplayedRows(
@@ -500,10 +501,10 @@ class SendMailHandlerTest {
         void handle_shouldRefuseBusyAndKeepTheInterval_whenTheSenderIsInAnotherTransaction() {
             give(FakeItems.ADENA, 10_000);
             final SendMailHandler handler = handler(MailSettings.defaults());
-            participants.beginTransaction(sender.characterId());
+            participants.occupy(sender.characterId());
 
             handler.handle(sender, mail(List.of(), null));
-            participants.endTransaction(sender.characterId());
+            participants.end(Set.of(sender.characterId()));
             transactions.answer(committedTo(receiver));
             handler.handle(sender, mail(List.of(), null));
 

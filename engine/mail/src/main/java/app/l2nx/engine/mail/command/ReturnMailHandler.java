@@ -118,6 +118,11 @@ class ReturnMailHandler implements ContextCommandHandler<MailActor, ReturnMail> 
             public void failed() {
                 refused(MailRefusal.FAILED, null);
             }
+
+            @Override
+            public void busy() {
+                failed();
+            }
         });
     }
 

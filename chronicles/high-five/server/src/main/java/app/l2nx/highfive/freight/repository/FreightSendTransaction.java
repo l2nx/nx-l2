@@ -19,6 +19,7 @@ import app.l2nx.engine.core.persistence.value.item.ReservedItem;
 import app.l2nx.highfive.item.ItemRows;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import lombok.Builder;
 
@@ -58,6 +59,11 @@ public record FreightSendTransaction(
     @Override
     public ValueTransactionType type() {
         return ValueTransactionType.FREIGHT_SEND;
+    }
+
+    @Override
+    public Set<UUID> holders() {
+        return Set.of(senderId, receiverId);
     }
 
     @Override

@@ -111,12 +111,23 @@ one save point.
 - **An online character's items are owned by the partition;** the database lags them until the next save. The
   transaction writes their absolute state taken from memory under an owner condition and the ledger records the
   delta.
+- **Memory is saved before a transaction writes from it** ([#434](https://github.com/l2nx/nx-l2/issues/434)). A stack in memory may hold a change whose other end is not
+  saved yet: a part dropped, given to the pet or put into the private warehouse, or taken from there. A move inside one character is no linked
+  move (§4.3), so nothing else keeps its ends together, and a transaction that committed the stack alone would lose or double the
+  part in a crash before the next save. So every transaction names its `holders()`, the aggregates it writes from memory, and
+  `ValueTransactionSubmitter`, the only way to start one, holds them first (`AggregateHolds`): it marks all or none in flight, commits what
+  they have not saved in one transaction, and starts the value transaction after that commit. The caller captures its rows in the same
+  loop task as the save, so both see the same memory. The reserved stacks can only grow until the outcome, and what they
+  took in is applied on top and goes with the next save. Nothing unsaved means no extra commit; for a character at play it is one diff and one synchronous commit per transaction. A holder in another write, or a save that failed, answers
+  `busy` with nothing held. An ArchUnit rule (`ValueTransactionArchitectureTest`) refuses a transaction started elsewhere and an
+  in-flight mark that game code takes itself, except for rows no memory holds. Rejected: writing the difference to the stored count, which cannot pay from what the database does not
+  know yet, such as adena just taken from the warehouse.
 - **An offline character's items are owned by the database:** the transaction changes them by delta under
   `CHECK (count >= 0)`, merging into an existing stack or inserting a row.
 - **In-flight registry** (`InFlightAggregates`): an aggregate has at most one write in flight, a value transaction or
   a write-behind save (§4.3); a second value transaction is refused before it begins
   ([spec 010 D20](../010-mail/spec.md#1-decisions)). While a transaction is in flight for a character, the partition
-  does not save its reserved items and holds its world entry and logout until the outcome. The outcome
+  does not save the character and holds its world entry and logout until the outcome. The outcome
   handler ends the mark in `finally`, and the registry accessors check the loop owner. A save of the pre-commit memory would otherwise undo
   a committed move, and a login would load rows the commit is about to change.
 - **Loading:** from the selection until `loadEnded` (the player built from its rows and handed to its session, or the
@@ -294,8 +305,8 @@ flowchart TB
 - **Pet data belongs to its control item:** the `pets` row and the pet's skill saves are children of the control
   item (§4.2), held by the character that owns the item now, loaded with it and moved with the item. Pet items are stored
   under the master's id and are the master's items. Nothing about a pet is read on the loop when it is summoned.
-- **Items reserved by a value transaction** (`pending`, §3) are left out of `rows()` until the outcome: the
-  transaction owns them meanwhile, and a save of the reserved state would undo a committed move.
+- **Items reserved by a value transaction** (`pending`, §3) are in `rows()` like any other: the save before their transaction (§3.1)
+  needs them, and no other save of the character runs until the outcome.
 - **Game-time state is stored without game-time instants,** since game time restarts with the process:
   - effects store their remaining duration and tick phase and stand still while the player is offline
     ([effects.md §9](effects.md#9-persistence));

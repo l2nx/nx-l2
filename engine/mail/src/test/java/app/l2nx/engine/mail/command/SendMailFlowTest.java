@@ -156,7 +156,9 @@ class SendMailFlowTest {
             MailHandlers.send(
                             world,
                             new ValueTransactionSubmitter(
-                                    new LosingTransactions(world.transactions, loss), world.scheduler))
+                                    new LosingTransactions(world.transactions, loss),
+                                    world.scheduler,
+                                    world.participants))
                     .handle(sender, mail("Receiver", List.of(), null));
 
             assertThat(FakeParticipants.port(sender).events())
@@ -195,7 +197,9 @@ class SendMailFlowTest {
             MailHandlers.send(
                             world,
                             new ValueTransactionSubmitter(
-                                    new LosingTransactions(world.transactions, loss), world.scheduler))
+                                    new LosingTransactions(world.transactions, loss),
+                                    world.scheduler,
+                                    world.participants))
                     .handle(sender, mail("Receiver", List.of(new ItemCount(arrows.handle(), 20)), null));
 
             assertThat(world.items.appliedOutgoingRows())

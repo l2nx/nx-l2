@@ -270,7 +270,9 @@ class ReceiveAttachmentsFlowTest {
             MailHandlers.receive(
                             world,
                             new ValueTransactionSubmitter(
-                                    new LosingTransactions(world.transactions, loss), world.scheduler))
+                                    new LosingTransactions(world.transactions, loss),
+                                    world.scheduler,
+                                    world.participants))
                     .handle(receiver, new ReceiveAttachments(mailId));
 
             final UUID receiverId = receiver.characterId();
@@ -306,7 +308,9 @@ class ReceiveAttachmentsFlowTest {
             MailHandlers.receive(
                             world,
                             new ValueTransactionSubmitter(
-                                    new LosingTransactions(world.transactions, loss), world.scheduler))
+                                    new LosingTransactions(world.transactions, loss),
+                                    world.scheduler,
+                                    world.participants))
                     .handle(receiver, new ReceiveAttachments(mailId));
 
             assertThat(FakeParticipants.port(receiver).events())
@@ -324,7 +328,7 @@ class ReceiveAttachmentsFlowTest {
         @Test
         void handle_shouldRefuseBusy_whenTheReceiverIsInAnotherTransaction() {
             final UUID mailId = attachedMail(world.character("Sender"), null);
-            world.participants.beginTransaction(receiver.characterId());
+            world.participants.occupy(receiver.characterId());
 
             receive(mailId);
 
@@ -342,7 +346,7 @@ class ReceiveAttachmentsFlowTest {
             final UUID sender = world.character("Sender");
             world.give(receiver, FakeItems.ADENA, 5_000);
             final UUID mailId = attachedMail(sender, 700L);
-            world.participants.beginTransaction(sender);
+            world.participants.occupy(sender);
 
             receive(mailId);
 

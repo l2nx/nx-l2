@@ -130,6 +130,11 @@ public class WorldMail {
             public void failed() {
                 retry.again(() -> submit(purge, retry), null);
             }
+
+            @Override
+            public void busy() {
+                failed();
+            }
         });
     }
 

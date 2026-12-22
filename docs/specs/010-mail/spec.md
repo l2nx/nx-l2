@@ -54,7 +54,7 @@ reservation are released (D21). Expiry and the birthday gift are background jobs
 | D9  | `custom_mails` and its polling manager are removed; scripts and the platform send through `MailService`                                                                                                                                                                                                                | an outside writer sends a command ([persistence.md §6](../003-engine-core/persistence.md#6-schema-rules))                                                                                                                |
 | D10 | The SPI has two sides: the world loop (live objects) and the transaction (SQL over the chronicle's tables: items, characters, block list); the module never writes a chronicle table itself                                                                                                                            | the chronicle owns those tables                                                                                                                                                                                          |
 | D11 | An online side is written with absolute values from memory under an owner condition; an offline side by delta under `CHECK (count >= 0)`                                                                                                                                                                               | the database lags an online character's memory until the next save                                                                                                                                                       |
-| D12 | While a value transaction is in flight for a character, its reserved items are not saved, and its world entry and logout wait; a pending item does not exist for gameplay: item container lookups, counts and mutations skip it, and only the mail SPI, the stackable merge, weight and the inventory list see it      | a save of the pre-commit memory would undo a committed move ([persistence.md §3.1](../003-engine-core/persistence.md#31-online-and-offline-sides))                                                                       |
+| D12 | While a value transaction is in flight for a character, the character is not saved, and its world entry and logout wait; a pending item does not exist for gameplay: item container lookups, counts and mutations skip it, and only the mail SPI, the stackable merge, weight and the inventory list see it      | a save of the pre-commit memory would undo a committed move ([persistence.md §3.1](../003-engine-core/persistence.md#31-online-and-offline-sides))                                                                       |
 | D13 | The mail id on the wire is a session-local number (a table of at most two boxes of `mailbox-limit` entries), not a wire handle                                                                                                                                                                                         | mail takes nothing from the global allocator and nothing outlives the session                                                                                                                                            |
 | D14 | Snapshots go to the client with synthetic handles `slot + 1`, below the live handle range `0x10000000`                                                                                                                                                                                                                 | the client never sends attachment ids back and cannot confuse them with inventory items                                                                                                                                  |
 | D15 | Receive on a settled mail answers system message 3382, cancel answers 3030                                                                                                                                                                                                                                             | protocol 267 has no "already received" flag; the client shows the buttons whenever items are listed                                                                                                                      |
@@ -406,9 +406,6 @@ public interface MailParticipants {
     Optional<MailActor> online(UUID characterId);
     boolean loading(UUID characterId);                      // rows being read for a selection: write nothing by delta
     boolean refusesMailFrom(String receiverName, UUID senderId);   // an online receiver's block list or refusal mode
-    // false: the character is already in flight (D20), nothing begun; world entry, logout and save wait until the end
-    boolean beginTransaction(UUID characterId);
-    void endTransaction(UUID characterId);
 }
 
 record MailActor(int characterHandle, UUID characterId, String name, ClientPort port) {}
@@ -419,9 +416,10 @@ record ParticipantState(boolean peaceZone, boolean inCombat, boolean dead, boole
 `busy` covers trading, store mode and enchanting; `mailBlocked` and `transactionsBlocked` are the chronicle's jail
 rules (no mail at all; no attachments or cash on delivery). `online` also finds a character loaded into a session but
 not yet in the world.
-`beginTransaction` and `endTransaction` cover offline participants too, so a login racing a commit waits. A handler
-begins every participant before it submits and ends exactly those it began, in `finally` (D21). The registries behind
-them (in-flight characters, pending items, awaited stacks) are owned by the world loop: their accessors check the
+Each mail transaction names its participants as `holders()`, offline ones included, so a login racing a commit waits. The
+submitter saves and holds them before the transaction starts
+([persistence.md §3.1](../003-engine-core/persistence.md#31-online-and-offline-sides)) or answers `busy`, and the handler ends the hold in `finally` (D21). The registries behind
+it (in-flight characters, pending items, awaited stacks) are owned by the world loop: their accessors check the
 owner like every single-writer state ([execution.md §7.2](../003-engine-core/execution.md#72-locks-removed-from-game-state-e6)), so a call from another thread
 fails instead of corrupting the marks that guard value. A character leaves memory only after its logout save
 committed (D28), so mail never writes by delta a character whose memory is still to be saved; a selection of that
@@ -551,7 +549,7 @@ created during the transaction is not saved and merges into the committed row, s
 
 `MailExpiry` runs on the background executor every `expiry-poll`: each poll reads one batch of due mails ordered by
 `(expires_at, id)` after a cursor carried between polls, starting over when a batch comes back short, and runs one
-expiry transaction per mail of it. A mail it could not expire (refused, failed, or held by an owner in flight or
+expiry transaction per mail of it, started 50 ms apart: each saves its online owner first, and gifts of one event expire for everybody at once. A mail it could not expire (refused, failed, or held by an owner in flight or
 loading) is deferred in the job's memory with the module's backoff and skipped until its pause is over, and the cursor
 moves past it, so neither a mail that keeps failing nor a full batch of them stops the others; a restart forgets the deferrals and tries each due mail once more. A failure is logged
 once per attempt with its stack trace, a refusal at debug. Attachments still `ATTACHED` move to the warehouse of the sender (the receiver for system mail),

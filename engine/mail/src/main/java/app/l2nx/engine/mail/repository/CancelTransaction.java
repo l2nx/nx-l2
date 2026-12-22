@@ -14,6 +14,7 @@ import app.l2nx.engine.core.persistence.value.item.IncomingTargets;
 import app.l2nx.engine.core.persistence.value.item.ItemTransfer;
 import app.l2nx.engine.mail.MailRefusal;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import lombok.Builder;
 
@@ -33,6 +34,11 @@ public record CancelTransaction(MailWriter writer, UUID idempotencyKey, UUID mai
     @Override
     public UUID subjectId(List<CommittedItemRow> result) {
         return mailId;
+    }
+
+    @Override
+    public Set<UUID> holders() {
+        return Set.of(sender.characterId());
     }
 
     @Override

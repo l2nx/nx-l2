@@ -8,6 +8,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import app.l2nx.engine.core.clock.GameClock;
 import app.l2nx.engine.core.clock.ManualGameClock;
+import app.l2nx.engine.core.persistence.aggregate.AggregateHolds;
 import app.l2nx.engine.core.persistence.value.PersistenceAutoConfiguration;
 import app.l2nx.engine.core.persistence.value.ValueTransactions;
 import app.l2nx.engine.core.session.command.CommandHandler;
@@ -40,7 +41,8 @@ class MailAutoConfigurationTest {
                     SyncTaskExecutor::new)
             .withBean(TaskScheduler.class, ThreadPoolTaskScheduler::new)
             .withBean(JdbcClient.class, () -> JdbcClient.create(new SimpleDriverDataSource()))
-            .withBean(ValueTransactions.class, FakeTransactions::new);
+            .withBean(ValueTransactions.class, FakeTransactions::new)
+            .withBean(AggregateHolds.class, FakeParticipants::new);
 
     @Nested
     class Conditions {

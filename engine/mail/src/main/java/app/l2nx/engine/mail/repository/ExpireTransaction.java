@@ -16,6 +16,7 @@ import app.l2nx.engine.mail.AttachmentState;
 import app.l2nx.engine.mail.MailRefusal;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 import lombok.Builder;
 
@@ -47,6 +48,11 @@ public record ExpireTransaction(
     @Override
     public UUID subjectId(Expired result) {
         return mailId;
+    }
+
+    @Override
+    public Set<UUID> holders() {
+        return ownerId == null ? Set.of() : Set.of(ownerId);
     }
 
     @Override

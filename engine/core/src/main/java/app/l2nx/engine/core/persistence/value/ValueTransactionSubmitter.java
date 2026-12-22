@@ -5,6 +5,7 @@
 package app.l2nx.engine.core.persistence.value;
 
 import app.l2nx.engine.core.persistence.ScheduledRetry;
+import app.l2nx.engine.core.persistence.aggregate.AggregateHolds;
 import java.util.concurrent.Executor;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -19,9 +20,26 @@ import org.springframework.scheduling.TaskScheduler;
 public class ValueTransactionSubmitter {
     private final ValueTransactions transactions;
     private final TaskScheduler scheduler;
+    private final AggregateHolds holds;
 
-    /** Every outcome, the lookups' included, is handled on {@code loop}. */
+    /**
+     * Every outcome, the lookups' included, is handled on {@code loop}. A transaction with holders is submitted on the
+     * loop that owns them, in the task that built it, and its handler calls {@link #end} once memory follows any
+     * outcome but {@link ValueOutcomeHandler#busy}.
+     */
     public <R> void submit(ValueTransaction<R> transaction, Executor loop, ValueOutcomeHandler<R> handler) {
+        if (transaction.holders().isEmpty()) {
+            start(transaction, loop, handler);
+            return;
+        }
+        holds.hold(transaction.holders(), () -> start(transaction, loop, handler), handler::busy);
+    }
+
+    public void end(ValueTransaction<?> transaction) {
+        holds.end(transaction.holders());
+    }
+
+    private <R> void start(ValueTransaction<R> transaction, Executor loop, ValueOutcomeHandler<R> handler) {
         transactions.submit(transaction, loop, outcome -> {
             switch (outcome) {
                 case ValueOutcome.Committed<R> committed -> handler.committed(committed.result());

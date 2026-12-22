@@ -96,7 +96,7 @@ public final class MailWorld implements AutoCloseable {
                 clock.wallClock(),
                 new SimpleMeterRegistry());
         this.queries = new BackgroundQueries(queryExecutor, scheduler);
-        this.submitter = new ValueTransactionSubmitter(transactions, scheduler);
+        this.submitter = new ValueTransactionSubmitter(transactions, scheduler, participants);
         this.writer = new MailWriter(settings, mails, attachments, store);
         this.replayedRows = new ReplayedRows(queries, store, participants);
     }

@@ -18,6 +18,7 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -38,7 +39,7 @@ import org.springframework.util.backoff.BackOffExecution;
  * commits.
  */
 @Slf4j
-public final class WriteBehind {
+public final class WriteBehind implements AggregateHolds {
     public static final String DIFF = "l2nx.persistence.diff";
     public static final String UNSAVED_AGE = "l2nx.persistence.unsaved.age";
     private static final long BUSY_RETRY_MILLIS = 1_000;
@@ -230,6 +231,64 @@ public final class WriteBehind {
     /** Whether the aggregate waits in a group not yet writing: a value transaction now would commit part of a move. */
     public boolean isLinked(UUID aggregateId) {
         return linked.containsKey(aggregateId);
+    }
+
+    // A linked aggregate is refused: the value transaction would commit its end of a move without the other one.
+    @Override
+    public void hold(Set<UUID> aggregateIds, Runnable held, Runnable refused) {
+        if (aggregateIds.stream().anyMatch(id -> isLinked(id) || inFlight.isInFlight(id))) {
+            refused.run();
+            return;
+        }
+        aggregateIds.forEach(inFlight::tryBegin);
+        final List<LinkedMember> members;
+        try {
+            members = aggregateIds.stream()
+                    .map(registered::get)
+                    .filter(Objects::nonNull)
+                    .map(this::take)
+                    .toList();
+        } catch (RuntimeException | StackOverflowError | LinkageError e) {
+            log.error("Rows of {} not taken before a value transaction", aggregateIds, e);
+            end(aggregateIds);
+            refused.run();
+            return;
+        }
+        if (members.stream().allMatch(LinkedMember::isEmpty)) {
+            held.run();
+            return;
+        }
+        markDirty(members);
+        writer.writeLinked(members.stream().map(LinkedMember::toWrite).toList(), Map.of(), loop::execute, written -> {
+            if (tookCommit(members, written)) {
+                held.run();
+                return;
+            }
+            aggregateIds.forEach(this::reconcileNext);
+            end(aggregateIds);
+            refused.run();
+        });
+    }
+
+    // Memory that did not take the commit is reconciled; an exception would leave the aggregates in flight for ever.
+    private boolean tookCommit(List<LinkedMember> members, AggregateWriter.Written written) {
+        if (!(written.outcome() instanceof SaveOutcome.Committed)) {
+            return false;
+        }
+        try {
+            for (int i = 0; i < members.size(); i++) {
+                committedLinked(members.get(i), written.changes().get(i));
+            }
+            return true;
+        } catch (RuntimeException | StackOverflowError | LinkageError e) {
+            log.error("A committed save before a value transaction did not reach memory", e);
+            return false;
+        }
+    }
+
+    @Override
+    public void end(Set<UUID> aggregateIds) {
+        aggregateIds.forEach(inFlight::end);
     }
 
     /** A linked aggregate joins its group: its outcome is the group's. */
@@ -456,17 +515,20 @@ public final class WriteBehind {
                             .build());
             return;
         }
-        for (LinkedMember member : members) {
-            final Registration registration = registered.get(member.aggregate().id());
-            if (!member.isEmpty()) {
-                dirty.putIfAbsent(registration, loop.gameNow());
-            }
-        }
+        markDirty(members);
         writer.writeLinked(
                 members.stream().map(LinkedMember::toWrite).toList(),
                 unheld,
                 loop::execute,
                 written -> finishLinked(group, members, written));
+    }
+
+    private void markDirty(List<LinkedMember> members) {
+        for (LinkedMember member : members) {
+            if (!member.isEmpty()) {
+                dirty.putIfAbsent(registered.get(member.aggregate().id()), loop.gameNow());
+            }
+        }
     }
 
     private LinkedMember take(Registration registration) {
@@ -531,12 +593,7 @@ public final class WriteBehind {
     }
 
     private void failedLinked(Linked group) {
-        for (UUID member : group.members) {
-            final Registration registration = registered.get(member);
-            if (registration != null) {
-                registration.reconcile = true;
-            }
-        }
+        group.members.forEach(this::reconcileNext);
         group.reconcile = true;
         group.writing = false;
         group.requested = true;
@@ -559,6 +616,13 @@ public final class WriteBehind {
             }
         }
         request(survivor);
+    }
+
+    private void reconcileNext(UUID aggregateId) {
+        final Registration registration = registered.get(aggregateId);
+        if (registration != null) {
+            registration.reconcile = true;
+        }
     }
 
     // The caller holds the in-flight mark; every path ends it once the outcome is handled.

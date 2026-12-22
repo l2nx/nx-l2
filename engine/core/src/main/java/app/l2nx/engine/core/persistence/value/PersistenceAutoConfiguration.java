@@ -6,6 +6,7 @@ package app.l2nx.engine.core.persistence.value;
 
 import app.l2nx.engine.core.clock.GameClock;
 import app.l2nx.engine.core.persistence.EarlierWrites;
+import app.l2nx.engine.core.persistence.aggregate.AggregateHolds;
 import app.l2nx.engine.core.persistence.aggregate.AggregateWriter;
 import app.l2nx.engine.core.persistence.aggregate.PersistenceProperties;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
@@ -66,10 +67,10 @@ public class PersistenceAutoConfiguration {
     // Declared after valueTransactions: a bean condition sees only the definitions registered before it.
     @Bean
     @ConditionalOnMissingBean
-    @ConditionalOnBean({ValueTransactions.class, TaskScheduler.class})
+    @ConditionalOnBean({ValueTransactions.class, TaskScheduler.class, AggregateHolds.class})
     public ValueTransactionSubmitter valueTransactionSubmitter(
-            ValueTransactions transactions, TaskScheduler scheduler) {
-        return new ValueTransactionSubmitter(transactions, scheduler);
+            ValueTransactions transactions, TaskScheduler scheduler, AggregateHolds holds) {
+        return new ValueTransactionSubmitter(transactions, scheduler, holds);
     }
 
     @Bean

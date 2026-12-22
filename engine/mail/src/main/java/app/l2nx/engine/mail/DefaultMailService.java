@@ -65,6 +65,11 @@ class DefaultMailService implements MailService {
             public void failed() {
                 outcome.accept(SystemMailOutcome.FAILED);
             }
+
+            @Override
+            public void busy() {
+                failed();
+            }
         });
     }
 
@@ -107,6 +112,11 @@ class DefaultMailService implements MailService {
             @Override
             public void failed() {
                 refused(MailRefusal.FAILED, null);
+            }
+
+            @Override
+            public void busy() {
+                failed();
             }
         });
     }

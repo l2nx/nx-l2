@@ -87,10 +87,8 @@ public class WorldItemAuctions {
         // A winner still saving after logout owns its warehouse in memory: no delta write, no reservation.
         final boolean outsideWorld = (World.getPlayer(attempt.winnerHandle()) == null)
                 && WorldPartition.loadedCharacters().find(winnerId).isPresent();
-        if (outsideWorld
-                || WorldPartition.writeBehind().isLinked(winnerId)
-                || !WorldPartition.inFlightAggregates().tryBegin(winnerId)) {
-            retry(attempt, new IllegalStateException("Winner " + winnerId + " is in another write"));
+        if (outsideWorld) {
+            retry(attempt, new IllegalStateException("Winner " + winnerId + " is leaving the world"));
             return;
         }
         final Item item = attempt.newItem().get();
@@ -101,54 +99,57 @@ public class WorldItemAuctions {
         final IncomingTargets targets = winner == null ? null : reserveWarehouse(winner, winnerId, item);
         if ((winner != null) && (targets == null)) {
             World.removeObject(item);
-            WorldPartition.inFlightAggregates().end(winnerId);
             retry(attempt, new IllegalStateException("A warehouse stack of " + winnerId + " is pending"));
             return;
         }
 
-        submitter.submit(
-                ItemAuctionFinishTransaction.builder()
-                        .rows(rows)
-                        .auctions(auctions)
-                        .idempotencyKey(EntityIds.next())
-                        .auctionId(attempt.auctionId())
-                        .winnerId(winnerId)
-                        .item(row)
-                        .warehouseStacks(targets == null ? null : targets.stacks())
-                        .build(),
-                WorldPartition::offer,
-                new ValueOutcomeHandler<>() {
-                    @Override
-                    public void committed(List<CommittedItemRow> result) {
-                        delivered(attempt, item, targets, result);
-                    }
+        final ItemAuctionFinishTransaction finish = ItemAuctionFinishTransaction.builder()
+                .rows(rows)
+                .auctions(auctions)
+                .idempotencyKey(EntityIds.next())
+                .auctionId(attempt.auctionId())
+                .winnerId(winnerId)
+                .item(row)
+                .warehouseStacks(targets == null ? null : targets.stacks())
+                .build();
+        submitter.submit(finish, WorldPartition::offer, new ValueOutcomeHandler<>() {
+            @Override
+            public void committed(List<CommittedItemRow> result) {
+                delivered(attempt, finish, item, targets, result);
+            }
 
-                    @Override
-                    public void replayed(UUID subjectId, List<ItemMovement> movements) {
-                        final List<UUID> itemIds = IncomingTargets.changedItems(movements, winnerId);
-                        queries.runUntilAnswered(
-                                () -> rows.rows(itemIds),
-                                WorldPartition::offer,
-                                read -> delivered(attempt, item, targets, read));
-                    }
+            @Override
+            public void replayed(UUID subjectId, List<ItemMovement> movements) {
+                final List<UUID> itemIds = IncomingTargets.changedItems(movements, winnerId);
+                queries.runUntilAnswered(
+                        () -> rows.rows(itemIds),
+                        WorldPartition::offer,
+                        read -> delivered(attempt, finish, item, targets, read));
+            }
 
-                    @Override
-                    public void refused(Enum<?> reason, String param) {
-                        notDelivered(item, targets, winnerId);
-                        if (reason == ItemAuctionFinishTransaction.Refusal.ALREADY_FINISHED) {
-                            // An earlier attempt committed and its answer was lost: the item is in the warehouse.
-                            attempt.onFinished().run();
-                        } else {
-                            log.error("Item auction {} not finished: {}", attempt.auctionId(), reason);
-                        }
-                    }
+            @Override
+            public void refused(Enum<?> reason, String param) {
+                notDelivered(finish, item, targets);
+                if (reason == ItemAuctionFinishTransaction.Refusal.ALREADY_FINISHED) {
+                    // An earlier attempt committed and its answer was lost: the item is in the warehouse.
+                    attempt.onFinished().run();
+                } else {
+                    log.error("Item auction {} not finished: {}", attempt.auctionId(), reason);
+                }
+            }
 
-                    @Override
-                    public void failed() {
-                        notDelivered(item, targets, winnerId);
-                        retry(attempt, new IllegalStateException("The finish did not commit"));
-                    }
-                });
+            @Override
+            public void failed() {
+                notDelivered(finish, item, targets);
+                retry(attempt, new IllegalStateException("The finish did not commit"));
+            }
+
+            @Override
+            public void busy() {
+                release(item, targets);
+                retry(attempt, new IllegalStateException("Winner " + winnerId + " is in another write"));
+            }
+        });
     }
 
     private IncomingTargets reserveWarehouse(Player winner, UUID winnerId, Item item) {
@@ -165,26 +166,35 @@ public class WorldItemAuctions {
         return reservations.reserveIncoming(winner.getObjectId(), winnerId, stacks, null, newStacks);
     }
 
-    private void delivered(Attempt attempt, Item item, IncomingTargets targets, List<CommittedItemRow> committed) {
+    private void delivered(
+            Attempt attempt,
+            ItemAuctionFinishTransaction finish,
+            Item item,
+            IncomingTargets targets,
+            List<CommittedItemRow> committed) {
         World.removeObject(item);
         try {
             if (targets != null) {
                 reservations.applyIncoming(targets, committed);
             }
         } finally {
-            WorldPartition.inFlightAggregates().end(attempt.winnerId());
+            submitter.end(finish);
             attempt.onFinished().run();
         }
     }
 
-    private void notDelivered(Item item, IncomingTargets targets, UUID winnerId) {
-        World.removeObject(item);
+    private void notDelivered(ItemAuctionFinishTransaction finish, Item item, IncomingTargets targets) {
         try {
-            if (targets != null) {
-                reservations.release(targets);
-            }
+            release(item, targets);
         } finally {
-            WorldPartition.inFlightAggregates().end(winnerId);
+            submitter.end(finish);
+        }
+    }
+
+    private void release(Item item, IncomingTargets targets) {
+        World.removeObject(item);
+        if (targets != null) {
+            reservations.release(targets);
         }
     }
 

@@ -9,6 +9,7 @@ import static org.mockito.Mockito.mock;
 
 import app.l2nx.engine.core.clock.GameClock;
 import app.l2nx.engine.core.clock.SystemGameClock;
+import app.l2nx.engine.core.persistence.aggregate.AggregateHolds;
 import app.l2nx.engine.core.persistence.aggregate.AggregateWriter;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import java.time.Clock;
@@ -68,6 +69,7 @@ class PersistenceAutoConfigurationTest {
             runner.withBean(JdbcTemplate.class, () -> mock(JdbcTemplate.class))
                     .withBean(PlatformTransactionManager.class, () -> mock(PlatformTransactionManager.class))
                     .withBean(TaskScheduler.class, () -> mock(TaskScheduler.class))
+                    .withBean(AggregateHolds.class, () -> mock(AggregateHolds.class))
                     .run(context -> {
                         assertThat(context).hasSingleBean(ValueTransactionSubmitter.class);
                         assertThat(context).hasSingleBean(BackgroundQueries.class);
@@ -77,6 +79,7 @@ class PersistenceAutoConfigurationTest {
         @Test
         void context_shouldStartWithoutTheSubmitter_whenNoDatabaseIsConfigured() {
             runner.withBean(TaskScheduler.class, () -> mock(TaskScheduler.class))
+                    .withBean(AggregateHolds.class, () -> mock(AggregateHolds.class))
                     .run(context ->
                             assertThat(context).hasNotFailed().doesNotHaveBean(ValueTransactionSubmitter.class));
         }

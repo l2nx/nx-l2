@@ -176,23 +176,16 @@ class SendMailHandler implements ContextCommandHandler<MailActor, SendMail> {
     }
 
     private void submit(MailActor actor, SendTransaction send) {
-        final Reservation reservation = send.reservation();
-        if (!participants.beginTransaction(actor.characterId())) {
-            items.release(reservation);
-            refundSendToken(actor.characterId());
-            refuse(actor, MailRefusal.BUSY);
-            return;
-        }
         submitter.submit(send, participants.loop(), new ValueOutcomeHandler<>() {
             @Override
             public void committed(SendTransaction.Sent result) {
-                sent(actor, reservation, result.senderRows());
+                sent(actor, send, result.senderRows());
                 notifyReceiver(result.receiverId());
             }
 
             @Override
             public void replayed(UUID subjectId, List<ItemMovement> movements) {
-                replayedRows.read(movements, reservation, rows -> sent(actor, reservation, rows));
+                replayedRows.read(movements, send.reservation(), rows -> sent(actor, send, rows));
                 queries.run(
                         () -> mails.find(subjectId).map(MailRow::receiverId),
                         participants.loop(),
@@ -210,7 +203,7 @@ class SendMailHandler implements ContextCommandHandler<MailActor, SendMail> {
                                     .param(param)
                                     .build());
                 } finally {
-                    end(actor, reservation);
+                    end(send);
                 }
             }
 
@@ -218,22 +211,29 @@ class SendMailHandler implements ContextCommandHandler<MailActor, SendMail> {
             public void failed() {
                 refused(MailRefusal.FAILED, null);
             }
+
+            @Override
+            public void busy() {
+                items.release(send.reservation());
+                refundSendToken(actor.characterId());
+                refuse(actor, MailRefusal.BUSY);
+            }
         });
     }
 
-    private void sent(MailActor actor, Reservation reservation, List<CommittedItemRow> senderRows) {
+    private void sent(MailActor actor, SendTransaction send, List<CommittedItemRow> senderRows) {
         try {
-            items.applyOutgoing(reservation, senderRows);
+            items.applyOutgoing(send.reservation(), senderRows);
             actor.port().emit(MailSent.INSTANCE);
             actor.port().emit(MailDone.of(MailNotice.SENT));
         } finally {
-            end(actor, reservation);
+            end(send);
         }
     }
 
-    private void end(MailActor actor, Reservation reservation) {
-        items.release(reservation);
-        participants.endTransaction(actor.characterId());
+    private void end(SendTransaction send) {
+        items.release(send.reservation());
+        submitter.end(send);
     }
 
     private void notifyReceiver(UUID receiverId) {

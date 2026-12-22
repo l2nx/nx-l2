@@ -23,6 +23,7 @@ import app.l2nx.engine.mail.Reservation;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import lombok.Builder;
 
@@ -58,6 +59,11 @@ public record SendTransaction(
     @Override
     public UUID subjectId(Sent result) {
         return result.mailId();
+    }
+
+    @Override
+    public Set<UUID> holders() {
+        return Set.of(senderId);
     }
 
     @Override

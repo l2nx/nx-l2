@@ -4,6 +4,7 @@
  */
 package app.l2nx.engine.mail.fixture;
 
+import app.l2nx.engine.core.persistence.aggregate.AggregateHolds;
 import app.l2nx.engine.core.session.Session;
 import app.l2nx.engine.core.session.command.ContextResolver;
 import app.l2nx.engine.core.session.outbound.RecordingPort;
@@ -21,7 +22,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executor;
 
 /** Characters in a world whose loop runs work at once on the caller. */
-public final class FakeParticipants implements MailParticipants {
+public final class FakeParticipants implements MailParticipants, AggregateHolds {
     public static final ParticipantState IN_TOWN =
             ParticipantState.builder().peaceZone(true).tradeAllowed(true).build();
 
@@ -133,15 +134,26 @@ public final class FakeParticipants implements MailParticipants {
         return refusals.contains(List.of(receiverName, senderId));
     }
 
-    @Override
-    public boolean beginTransaction(UUID characterId) {
-        return inFlight.add(characterId);
+    /** Another write of the character runs until {@link #end}. */
+    public void occupy(UUID characterId) {
+        inFlight.add(characterId);
     }
 
     @Override
-    public void endTransaction(UUID characterId) {
-        if (!inFlight.remove(characterId)) {
-            throw new IllegalStateException("No transaction in flight for " + characterId);
+    public void hold(Set<UUID> characterIds, Runnable held, Runnable refused) {
+        if (characterIds.stream().anyMatch(inFlight::contains)) {
+            refused.run();
+            return;
         }
+        inFlight.addAll(characterIds);
+        held.run();
+    }
+
+    @Override
+    public void end(Set<UUID> characterIds) {
+        if (!inFlight.containsAll(characterIds)) {
+            throw new IllegalStateException("No transaction in flight for one of " + characterIds);
+        }
+        inFlight.removeAll(characterIds);
     }
 }
