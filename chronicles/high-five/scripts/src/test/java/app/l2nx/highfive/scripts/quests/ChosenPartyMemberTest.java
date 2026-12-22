@@ -26,6 +26,8 @@ import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.scripts.quests.Q00132_MatrasCuriosity.Q00132_MatrasCuriosity;
+import app.l2nx.highfive.scripts.quests.Q00279_TargetOfOpportunity.Q00279_TargetOfOpportunity;
+import app.l2nx.highfive.scripts.quests.Q00416_PathOfTheOrcShaman.Q00416_PathOfTheOrcShaman;
 import app.l2nx.highfive.scripts.quests.Q10276_MutatedKaneusGludio.Q10276_MutatedKaneusGludio;
 import app.l2nx.highfive.scripts.quests.Q10290_LandDragonConqueror.Q10290_LandDragonConqueror;
 import app.l2nx.highfive.scripts.quests.Q10291_FireDragonDestroyer.Q10291_FireDragonDestroyer;
@@ -50,6 +52,11 @@ import org.mockito.MockedStatic;
 class ChosenPartyMemberTest {
     private static final int DEMON_PRINCE = 25540;
     private static final int BLUEPRINT_PRINCE = 9801;
+    private static final int COSMIC_SCOUT = 22373;
+    private static final int SEAL_COMPONENT = 15517;
+    private static final int POISON_SPIDER = 20038;
+    private static final int SPIRIT_NET = 1627;
+    private static final int DURKA_PARASITE = 1629;
     private static final int TOMLAN_KAMOS = 18554;
     private static final int TISSUE_TK = 13830;
     private static final int ANTHARAS = 29068;
@@ -111,6 +118,29 @@ class ChosenPartyMemberTest {
 
         statics.verify(() -> Quest.giveItems(any(Player.class), anyInt(), anyLong()), never());
         verify(progress, never()).set(anyString(), anyString());
+    }
+
+    @Test
+    void onKill_shouldGiveTheSealComponentToTheMember_whoseHuntIsOn() {
+        when(progress.get("progress")).thenReturn("1");
+
+        kill(mock(Q00279_TargetOfOpportunity.class, CALLS_REAL_METHODS), COSMIC_SCOUT);
+
+        assertGivenToTheMember(SEAL_COMPONENT);
+    }
+
+    @Test
+    void onKill_shouldTakeTheParasitesOfTheMember_whenTheSpiritComes() {
+        when(progress.isStarted()).thenReturn(true);
+        when(progress.isCond(9)).thenReturn(true);
+        when(progress.getCond()).thenReturn(9);
+        statics.when(() -> Quest.hasQuestItems(member, SPIRIT_NET)).thenReturn(true);
+        statics.when(() -> Quest.getQuestItemsCount(member, DURKA_PARASITE)).thenReturn(8L);
+
+        kill(mock(Q00416_PathOfTheOrcShaman.class, CALLS_REAL_METHODS), POISON_SPIDER);
+
+        statics.verify(() -> Quest.takeItems(member, DURKA_PARASITE, -1));
+        statics.verify(() -> Quest.takeItems(eq(killer), anyInt(), anyLong()), never());
     }
 
     @Test
