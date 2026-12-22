@@ -10,6 +10,8 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.identity.IdentityRegistry;
@@ -30,6 +32,7 @@ import app.l2nx.highfive.entity.item.recipe.RecipeList;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
 import app.l2nx.highfive.mail.WorldMail;
+import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.recipe.WorkshopOffer;
 import app.l2nx.highfive.recipe.Workshops;
@@ -79,6 +82,7 @@ class RecipeManagerTest {
     private MockedStatic<ItemData> itemData;
     private MockedStatic<RecipeData> recipeData;
     private boolean craftingEnabled;
+    private long maxAdena;
     private boolean altGameCreation;
 
     @BeforeEach
@@ -124,6 +128,8 @@ class RecipeManagerTest {
 
         craftingEnabled = PlayerConfig.IS_CRAFTING_ENABLED;
         altGameCreation = PlayerConfig.ALT_GAME_CREATION;
+        maxAdena = PlayerConfig.MAX_ADENA;
+        PlayerConfig.MAX_ADENA = 1_000_000;
         PlayerConfig.IS_CRAFTING_ENABLED = true;
         PlayerConfig.ALT_GAME_CREATION = false;
     }
@@ -133,6 +139,7 @@ class RecipeManagerTest {
         recipeData.close();
         itemData.close();
         PlayerConfig.IS_CRAFTING_ENABLED = craftingEnabled;
+        PlayerConfig.MAX_ADENA = maxAdena;
         PlayerConfig.ALT_GAME_CREATION = altGameCreation;
     }
 
@@ -197,6 +204,24 @@ class RecipeManagerTest {
             });
 
             assertThat(actual).containsExactly(20 * PRICE, 1);
+        }
+
+        @Test
+        void requestManufactureItem_shouldTakeNothing_whenTheCrafterCannotHoldThePrice() {
+            needs(1);
+            final ManufactureItem offer = mock(ManufactureItem.class);
+            when(offer.getCost()).thenReturn(PRICE);
+            when(crafter.getManufactureItem(RECIPE_ID)).thenReturn(offer);
+            final long[] actual = WorldLoopExtension.callInPass(() -> {
+                held(customerInventory, sword, 1);
+                held(customerInventory, adena, 2 * PRICE);
+                held(crafterInventory, adena, PlayerConfig.MAX_ADENA - PRICE + 1);
+                RecipeManager.getInstance().requestManufactureItem(crafter, RECIPE_ID, customer, PRICE);
+                return new long[] {customerInventory.getAdena(), customerInventory.getInventoryItemCount(SWORD_ID, -1)};
+            });
+
+            assertThat(actual).containsExactly(2 * PRICE, 1);
+            verify(customer, never()).sendPacket(SystemMessageId.YOU_DO_NOT_HAVE_ENOUGH_ADENA);
         }
 
         @Test

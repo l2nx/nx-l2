@@ -26,6 +26,7 @@ package app.l2nx.highfive.entity.itemcontainer;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.engine.core.persistence.value.PendingItems;
 import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.ScratchBuffers.Snapshot;
@@ -351,6 +352,9 @@ public abstract class ItemContainer {
         Item targetitem = sourceitem.isStackable() ? target.findByItemId(sourceitem.getId(), null, true) : null;
 
         final long count = Math.min(countValue, sourceitem.getCount());
+        if ((sourceitem.getId() == Inventory.ADENA_ID) && !target.hasRoomForAdena(count)) {
+            return null;
+        }
 
         ItemHolding.link(holder(), target.holder());
 
@@ -448,6 +452,19 @@ public abstract class ItemContainer {
         WorldPartition.assertOwner();
         final Item adena = findByItemId(Inventory.ADENA_ID, null, false);
         return adena == null ? 0 : adena.getCount();
+    }
+
+    /** A stack of adena ends at the limit, and what is added above it is lost: whoever pays asks first. */
+    public boolean hasRoomForAdena(long count) {
+        WorldPartition.assertOwner();
+        return (count <= 0) || (count <= adenaRoom());
+    }
+
+    /** @return how much adena still fits, never negative */
+    public long adenaRoom() {
+        WorldPartition.assertOwner();
+        final Item held = findByItemId(Inventory.ADENA_ID, null, true);
+        return Math.max(0, PlayerConfig.MAX_ADENA - (held == null ? 0 : held.getCount()));
     }
 
     /** Adds an item built from a row a committed value transaction stored; nothing is written. */

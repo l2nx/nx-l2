@@ -143,6 +143,11 @@ public class SendWareHouseDepositList extends ClientPacket {
                 continue;
             }
 
+            if ((item.getId() == ADENA_ID) && !warehouse.hasRoomForAdena(itemHolder.getCount())) {
+                player.sendMessage("The warehouse cannot hold that much adena.");
+                return;
+            }
+
             deposits.add(itemHolder);
             if (item.getId() == ADENA_ID) {
                 currentAdena -= itemHolder.getCount();

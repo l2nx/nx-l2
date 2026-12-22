@@ -18,6 +18,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Pet;
 import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
+import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.instance.ItemHolding;
 import app.l2nx.highfive.mail.WorldMail;
@@ -37,6 +38,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
@@ -97,6 +100,38 @@ class PetInventoryTest {
             assertThat(actual).isTrue();
             verify(master).keepPetItems(List.of(food));
             verifyNoInteractions(items);
+        }
+    }
+
+    @Nested
+    class TransferItemsToOwner {
+        /** The pet is deleted after this with all it still holds. */
+        @ParameterizedTest(name = "the master has room for {0} of 500: gets {1}")
+        @CsvSource({"1000, 500", "100, 100", "0, 0"})
+        void transferItemsToOwner_shouldGiveTheMasterAllTheAdenaThatFits(long room, long given) {
+            final PlayerInventory purse = mock(PlayerInventory.class);
+            when(master.getInventory()).thenReturn(purse);
+            when(purse.adenaRoom()).thenReturn(room);
+            final Item adena = WorldLoopExtension.callInPass(() -> {
+                final Item stack = new Item(
+                        registry.handleOf(EntityIds.next()),
+                        new EtcItem(new StatSet(
+                                Map.of("item_id", Inventory.ADENA_ID, "name", "Adena", "is_stackable", true))));
+                stack.setOwnerId(MASTER_ID);
+                stack.setItemLocation(ItemLocation.PET);
+                stack.setVersion(1);
+                stack.setCount(500);
+                return stack;
+            });
+            when(master.takePetItems()).thenReturn(List.of(adena));
+
+            WorldLoopExtension.runInPass(() -> {
+                final PetInventory inventory = new PetInventory(pet);
+                inventory.restore();
+                inventory.transferItemsToOwner();
+            });
+
+            verify(pet).transferItem(ItemProcessType.TRANSFER, adena.getObjectId(), given, purse, master, pet);
         }
     }
 
