@@ -47,7 +47,7 @@ class QuestMappersTest {
                         "two quests",
                         new QuestLogShown(List.of(
                                 new QuestLogShown.Entry(1, 2, 0), new QuestLogShown.Entry(255, 4, STEPS_1_AND_4))),
-                        "860200" + "0100000002000000" + "ff00000004000000" + "00".repeat(128)),
+                        "860200" + "0100000002000000" + "ff00000009000080" + "00".repeat(128)),
                 argumentSet("mark", new QuestMarked(255, 4), "fe2100" + "ff000000"),
                 argumentSet(
                         "kills",
