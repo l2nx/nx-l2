@@ -32,6 +32,7 @@ import app.l2nx.highfive.entity.PlayerLifecycle;
 import app.l2nx.highfive.entity.PlayerLifecycles;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.managers.ItemsOnGroundManager;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Clock;
 import java.time.Duration;
@@ -75,6 +76,7 @@ class WorldLifecycleTest {
     private final WorldLoader loader = mock(WorldLoader.class);
     private final WorldShutdown shutdown = mock(WorldShutdown.class);
     private final OnlinePlayersGauge onlinePlayers = new OnlinePlayersGauge(registry);
+    private final ItemsOnGroundManager groundItems = mock(ItemsOnGroundManager.class);
     private final WorldSystem system = mock(WorldSystem.class);
     // Writes run at once on the calling thread and reach no database: an aggregate gets a writer of its own.
     private final WorldSystem writeBehind = loop -> WorldPartition.install(new WriteBehind(
@@ -85,7 +87,7 @@ class WorldLifecycleTest {
             WorldLoopExtension.NO_WINDOW,
             registry));
     private final WorldLifecycle lifecycle =
-            new WorldLifecycle(runtime, loader, shutdown, onlinePlayers, List.of(system, writeBehind));
+            new WorldLifecycle(runtime, loader, shutdown, onlinePlayers, groundItems, List.of(system, writeBehind));
 
     private Loop previous;
 
@@ -210,8 +212,8 @@ class WorldLifecycleTest {
             final CountDownLatch release = new CountDownLatch(1);
             final CountDownLatch hung = new CountDownLatch(1);
             try {
-                final WorldLifecycle world =
-                        new WorldLifecycle(impatient, loader, shutdown, onlinePlayers, List.of(system, writeBehind));
+                final WorldLifecycle world = new WorldLifecycle(
+                        impatient, loader, shutdown, onlinePlayers, groundItems, List.of(system, writeBehind));
                 world.start();
                 WorldPartition.offer(() -> {
                     hung.countDown();
@@ -246,8 +248,8 @@ class WorldLifecycleTest {
                     .when(shutdown)
                     .run();
             try {
-                final WorldLifecycle world =
-                        new WorldLifecycle(impatient, loader, shutdown, onlinePlayers, List.of(system, writeBehind));
+                final WorldLifecycle world = new WorldLifecycle(
+                        impatient, loader, shutdown, onlinePlayers, groundItems, List.of(system, writeBehind));
                 world.start();
 
                 world.stop();
@@ -418,13 +420,14 @@ class WorldLifecycleTest {
 
         @ParameterizedTest
         @ValueSource(booleans = {false, true})
-        void stop_shouldLetTheSlicesLeave_beforeTheSaves(boolean loopStopsFirst) throws Exception {
+        void stop_shouldSaveTheGroundAndLetTheSlicesLeave_beforeTheSaves(boolean loopStopsFirst) throws Exception {
             final PlayerLifecycle slice = mock(PlayerLifecycle.class);
             final WorldLifecycle withSlice = new WorldLifecycle(
                     runtime,
                     loader,
                     shutdown,
                     onlinePlayers,
+                    groundItems,
                     List.of(new PlayerLifecycles(List.of(slice)), writeBehind));
             final Player player = mock(Player.class);
             when(player.getObjectId()).thenReturn(PLAYER_ID);
@@ -432,6 +435,9 @@ class WorldLifecycleTest {
             when(player.controller()).thenReturn(player);
             final RowWriter writer = new RowWriter(0);
             final List<String> steps = new ArrayList<>();
+            doAnswer(invocation -> steps.add("ground after " + writer.written.size() + " rows"))
+                    .when(groundItems)
+                    .saveAll();
             doAnswer(invocation -> steps.add("left after " + writer.written.size() + " rows"))
                     .when(slice)
                     .leaving(player);
@@ -456,7 +462,7 @@ class WorldLifecycleTest {
                 }
                 withSlice.stop();
 
-                assertThat(steps).containsExactly("left after 0 rows", "shut down after 1 rows");
+                assertThat(steps).containsExactly("ground after 0 rows", "left after 0 rows", "shut down after 1 rows");
             } finally {
                 new PlayerLifecycles(List.of()).install(null);
             }

@@ -30,7 +30,6 @@ import static app.l2nx.highfive.repository.LegacyValues.textOrNull;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.NpcConfig;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.RatesConfig;
@@ -63,7 +62,6 @@ import app.l2nx.highfive.handler.ItemHandler;
 import app.l2nx.highfive.managers.CursedWeaponsManager;
 import app.l2nx.highfive.managers.FortSiegeManager;
 import app.l2nx.highfive.managers.ItemManager;
-import app.l2nx.highfive.managers.ItemsOnGroundManager;
 import app.l2nx.highfive.mechanics.skill.EffectScope;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.StoredEffect;
@@ -415,6 +413,10 @@ public class Pet extends Summon {
     @Override
     public void doPickupItem(WorldObject object) {
         WorldPartition.assertOwner();
+        if (WorldPartition.writeBehind().isLastSaves()) {
+            return;
+        }
+
         if ((object instanceof Item item) && ItemHolding.hasHolderOrRow(item)) {
             WorldPartition.writeBehind().move(() -> {
                 ItemHolding.link(item.getHolder(), null);
@@ -501,10 +503,6 @@ public class Pet extends Summon {
         }
 
         target.pickupMe(this);
-
-        if (GeneralConfig.SAVE_DROPPED_ITEM) {
-            ItemsOnGroundManager.getInstance().removeObject(target);
-        }
 
         if (target.getTemplate().hasExImmediateEffect()) {
             final IItemHandler handler = ItemHandler.getInstance().getHandler(target.getEtcItem());

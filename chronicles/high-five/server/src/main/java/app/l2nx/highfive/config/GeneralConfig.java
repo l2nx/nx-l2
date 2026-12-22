@@ -76,8 +76,6 @@ public class GeneralConfig {
     public static boolean DESTROY_EQUIPABLE_PLAYER_ITEM;
     public static boolean DESTROY_ALL_ITEMS;
     public static boolean SAVE_DROPPED_ITEM;
-    public static boolean EMPTY_DROPPED_ITEM_TABLE_AFTER_LOAD;
-    public static boolean CLEAR_DROPPED_ITEM_TABLE;
     public static boolean AUTODELETE_INVALID_QUEST_DATA;
     public static boolean MULTIPLE_ITEM_DROP;
     public static boolean HTM_CACHE;
@@ -239,8 +237,6 @@ public class GeneralConfig {
         DESTROY_EQUIPABLE_PLAYER_ITEM = config.getBoolean("DestroyEquipableItem", false);
         DESTROY_ALL_ITEMS = config.getBoolean("DestroyAllItems", false);
         SAVE_DROPPED_ITEM = config.getBoolean("SaveDroppedItem", false);
-        EMPTY_DROPPED_ITEM_TABLE_AFTER_LOAD = config.getBoolean("EmptyDroppedItemTableAfterLoad", false);
-        CLEAR_DROPPED_ITEM_TABLE = config.getBoolean("ClearDroppedItemTable", false);
         AUTODELETE_INVALID_QUEST_DATA = config.getBoolean("AutoDeleteInvalidQuestData", false);
         MULTIPLE_ITEM_DROP = config.getBoolean("MultipleItemDrop", true);
         HTM_CACHE = config.getBoolean("HtmCache", true);

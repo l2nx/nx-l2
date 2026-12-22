@@ -5,24 +5,18 @@
 package app.l2nx.highfive.repository.item.model;
 
 import java.time.Instant;
-import java.util.UUID;
 import lombok.Builder;
-import org.springframework.data.annotation.Id;
 import org.springframework.data.relational.core.mapping.Column;
 import org.springframework.data.relational.core.mapping.Table;
 
 /**
- * An item lying on the ground, kept over a restart.
+ * Where an item lies that the ground gets back after a restart.
  *
  * @param droppedAt {@code null} for an item exempt from auto-destroy
  */
 @Table("ground_items")
 @Builder(toBuilder = true)
 public record GroundItem(
-        @Id UUID id,
-        int itemTemplateId,
-        long count,
-        int enchantLevel,
         int x,
         int y,
         int z,

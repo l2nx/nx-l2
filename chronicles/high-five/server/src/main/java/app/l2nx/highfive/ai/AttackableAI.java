@@ -29,7 +29,6 @@ package app.l2nx.highfive.ai;
 import app.l2nx.highfive.ai.system.AttackableThinkSystem;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.clock.GameTime;
-import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.NpcConfig;
 import app.l2nx.highfive.config.custom.FactionSystemConfig;
 import app.l2nx.highfive.config.custom.FakePlayersConfig;
@@ -62,7 +61,6 @@ import app.l2nx.highfive.entity.zone.type.NpcSpawnTerritory;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.interfaces.ILocational;
 import app.l2nx.highfive.managers.DimensionalRiftManager;
-import app.l2nx.highfive.managers.ItemsOnGroundManager;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.effects.EffectType;
 import app.l2nx.highfive.mechanics.events.EventDispatcher;
@@ -179,9 +177,6 @@ public class AttackableAI extends CreatureAI {
                     } else {
                         npc.removeLastFakePlayerDrop();
                         droppedItem.pickupMe(npc);
-                        if (GeneralConfig.SAVE_DROPPED_ITEM) {
-                            ItemsOnGroundManager.getInstance().removeObject(droppedItem);
-                        }
 
                         if (droppedItem.getTemplate().hasExImmediateEffect()) {
                             for (SkillHolder skillHolder :

@@ -526,7 +526,8 @@ public class ItemManager {
                     return () -> item.setVersion(0);
                 };
             }
-            final ItemEntity row = item.toEntity(itemId, References.required(registry, item.getOwnerId()));
+            final ItemEntity row = item.toEntity(
+                    itemId, item.isKeptOnGround() ? null : References.required(registry, item.getOwnerId()));
             return () -> {
                 final ItemEntity written = itemRepository.save(
                         reconcile

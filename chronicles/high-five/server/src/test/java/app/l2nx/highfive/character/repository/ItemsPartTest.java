@@ -27,6 +27,7 @@ import app.l2nx.highfive.managers.ItemManager;
 import app.l2nx.highfive.mechanics.variables.ItemVariables;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.repository.item.model.GroundItem;
 import app.l2nx.highfive.repository.item.model.ItemAugmentation;
 import app.l2nx.highfive.repository.item.model.ItemElemental;
 import app.l2nx.highfive.repository.item.model.ItemEntity;
@@ -204,6 +205,8 @@ class ItemsPartTest {
                 return Set.of();
             } else if ((type == ItemAugmentation.class) || (type == PetEntity.class)) {
                 return null;
+            } else if (type == GroundItem.class) {
+                return GroundItem.builder().x(1).y(2).z(3).build();
             }
             throw new IllegalArgumentException("Teach this test another value of " + type);
         }

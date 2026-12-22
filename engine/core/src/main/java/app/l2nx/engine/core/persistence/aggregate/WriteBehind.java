@@ -59,6 +59,7 @@ public final class WriteBehind {
     // The groups this pass linked: they start once the pass has run its work, so each holds its whole move.
     private final Set<Linked> linking = new LinkedHashSet<>();
     private Move move;
+    private boolean lastSaves;
 
     public WriteBehind(
             AggregateWriter writer, InFlightAggregates inFlight, Loop loop, Duration interval, MeterRegistry registry) {
@@ -238,23 +239,46 @@ public final class WriteBehind {
         save(aggregate, mode, onOutcome);
     }
 
-    /** A failed save is retried on a loop timer without a limit: lost progress is worse than a long stop. */
+    /**
+     * The last saves of a stopping server. A failed one is retried on a loop timer without a limit: lost progress is
+     * worse than a long stop. Moves that timers make meanwhile are waited for too: the caller takes the aggregates apart
+     * next, and a move written after that would lose one of its ends.
+     */
     public void saveAll(Runnable whenAllCommitted) {
+        lastSaves = true;
         final List<Aggregate> aggregates = aggregates();
-        final List<Linked> uncommitted = List.copyOf(groups);
-        if (aggregates.isEmpty() && uncommitted.isEmpty()) {
+        final Runnable committed = onLastOf(aggregates.size() + groups.size(), () -> commitMoves(whenAllCommitted));
+        if (aggregates.isEmpty() && groups.isEmpty()) {
             whenAllCommitted.run();
             return;
         }
-        final int[] left = {aggregates.size() + uncommitted.size()};
-        final Runnable committed = () -> {
-            left[0]--;
-            if (left[0] == 0) {
-                whenAllCommitted.run();
-            }
-        };
+        final List<Linked> uncommitted = List.copyOf(groups);
         aggregates.forEach(aggregate -> saveUntilCommitted(aggregate, ScheduledRetry.pauses(), committed));
         uncommitted.forEach(group -> untilCommitted(group, committed));
+    }
+
+    private void commitMoves(Runnable whenAllCommitted) {
+        if (groups.isEmpty()) {
+            whenAllCommitted.run();
+            return;
+        }
+        final Runnable committed = onLastOf(groups.size(), () -> commitMoves(whenAllCommitted));
+        List.copyOf(groups).forEach(group -> untilCommitted(group, committed));
+    }
+
+    private static Runnable onLastOf(int count, Runnable work) {
+        final int[] left = {count};
+        return () -> {
+            left[0]--;
+            if (left[0] == 0) {
+                work.run();
+            }
+        };
+    }
+
+    /** Work that would go on making moves stops here, or {@link #saveAll} might never end. */
+    public boolean isLastSaves() {
+        return lastSaves;
     }
 
     public Duration unsavedAge() {

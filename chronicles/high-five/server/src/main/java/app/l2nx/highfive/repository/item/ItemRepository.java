@@ -8,6 +8,7 @@ import app.l2nx.database.JdbcTimes;
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.persistence.aggregate.PartWriter;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
+import app.l2nx.highfive.repository.item.model.GroundItem;
 import app.l2nx.highfive.repository.item.model.ItemAugmentation;
 import app.l2nx.highfive.repository.item.model.ItemColumns;
 import app.l2nx.highfive.repository.item.model.ItemElemental;
@@ -18,6 +19,7 @@ import app.l2nx.highfive.repository.pet.PetRepository;
 import app.l2nx.highfive.repository.pet.model.PetEntity;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -81,14 +83,14 @@ public class ItemRepository implements PartWriter<ItemEntity> {
     private static final String UNEQUIP_ALL =
             "UPDATE items SET location = 'INVENTORY', version = version + 1 WHERE owner_id = ? AND location ="
                     + " 'PAPERDOLL'";
-    private static final String DELETE_VOID = """
+    private static final String DELETE_VOID = "DELETE FROM items WHERE location = 'VOID'";
+    private static final String DELETE_VOID_WITHOUT_PLACE = """
         DELETE FROM items i
-        WHERE i.location = 'VOID' AND NOT EXISTS (SELECT 1 FROM ground_items g WHERE g.id = i.id)\
+        WHERE i.location = 'VOID' AND NOT EXISTS (SELECT 1 FROM ground_items g WHERE g.item_id = i.id)\
         """;
-    private static final String DELETE_FROM_GROUND_HELD_ELSEWHERE = """
-        DELETE FROM ground_items g USING items i WHERE i.id = g.id AND i.location <> 'VOID'\
-        """;
-    private static final String SELECT_SAVED_ON_GROUND = "SELECT i.id FROM items i JOIN ground_items g ON g.id = i.id";
+    private static final String SELECT_ON_GROUND = "SELECT item_id FROM ground_items";
+    private static final String SELECT_PLACES =
+            "SELECT item_id, x, y, z, dropped_at, protected FROM ground_items WHERE item_id IN (:items)";
     // PostgreSQL takes at most 65,535 parameters in a statement.
     private static final int IDS_PER_QUERY = 10_000;
     private static final String DELETE_BY_OWNER = "DELETE FROM items WHERE owner_id = ? RETURNING id";
@@ -310,29 +312,22 @@ public class ItemRepository implements PartWriter<ItemEntity> {
                 .update();
     }
 
-    /**
-     * Ground rows of items that are held or stored: a crash came between the save of whoever picked one up and the save
-     * of the ground.
-     */
-    public int deleteFromGroundHeldElsewhere() {
-        return jdbcClient.sql(DELETE_FROM_GROUND_HELD_ELSEWHERE).update();
-    }
-
-    /** Rows of dropped items the ground does not get back at start. */
     public void deleteVoid() {
         jdbcClient.sql(DELETE_VOID).update();
     }
 
-    /** The rows of the items saved on the ground. */
-    public Map<UUID, ItemEntity> findSavedOnGround() {
+    public void deleteVoidWithoutPlace() {
+        jdbcClient.sql(DELETE_VOID_WITHOUT_PLACE).update();
+    }
+
+    public List<ItemEntity> findOnGround() {
         final List<UUID> ids =
-                jdbcClient.sql(SELECT_SAVED_ON_GROUND).query(UUID.class).list();
-        final Map<UUID, ItemEntity> rows = new HashMap<>();
+                jdbcClient.sql(SELECT_ON_GROUND).query(UUID.class).list();
+        final List<ItemEntity> onGround = new ArrayList<>(ids.size());
         for (int from = 0; from < ids.size(); from += IDS_PER_QUERY) {
-            final List<UUID> part = ids.subList(from, Math.min(from + IDS_PER_QUERY, ids.size()));
-            find(BY_IDS, Map.of("ids", part)).forEach(item -> rows.put(item.id(), item));
+            onGround.addAll(find(BY_IDS, Map.of("ids", ids.subList(from, Math.min(from + IDS_PER_QUERY, ids.size())))));
         }
-        return rows;
+        return onGround;
     }
 
     private List<Integer> deletedHandles(int handle, String sql) {
@@ -374,14 +369,37 @@ public class ItemRepository implements PartWriter<ItemEntity> {
                         .content(rs.getString("content"))
                         .build());
         final Map<UUID, PetEntity> petsByItem = pets.findByItems(itemIds);
+        final Map<UUID, GroundItem> places = places(items);
         return items.stream()
                 .map(item -> item.toBuilder()
                         .augmentation(augmentations.get(item.id()))
                         .elementals(elementals.getOrDefault(item.id(), Set.of()))
                         .variables(variables.getOrDefault(item.id(), Set.of()))
                         .pet(petsByItem.get(item.id()))
+                        .ground(places.get(item.id()))
                         .build())
                 .toList();
+    }
+
+    // Next to no owner's items lie on the ground, so most loads need no query here.
+    private Map<UUID, GroundItem> places(List<ItemEntity> items) {
+        final List<UUID> dropped = items.stream()
+                .filter(item -> item.location() == ItemLocation.VOID)
+                .map(ItemEntity::id)
+                .toList();
+        final Map<UUID, GroundItem> places = new HashMap<>();
+        if (!dropped.isEmpty()) {
+            jdbcClient.sql(SELECT_PLACES).param("items", dropped).query((RowCallbackHandler) rs -> places.put(
+                    rs.getObject("item_id", UUID.class),
+                    GroundItem.builder()
+                            .x(rs.getInt("x"))
+                            .y(rs.getInt("y"))
+                            .z(rs.getInt("z"))
+                            .droppedAt(JdbcTimes.instant(rs, "dropped_at"))
+                            .protectedItem(rs.getBoolean("protected"))
+                            .build()));
+        }
+        return places;
     }
 
     private List<ItemEntity> items(String condition, Map<String, ?> params) {

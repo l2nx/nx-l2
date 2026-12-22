@@ -13,6 +13,7 @@ import app.l2nx.engine.core.persistence.SpringDataJdbc;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.integration.repository.RepositoryTest;
 import app.l2nx.highfive.repository.item.ItemRepository;
+import app.l2nx.highfive.repository.item.model.GroundItem;
 import app.l2nx.highfive.repository.item.model.ItemAugmentation;
 import app.l2nx.highfive.repository.item.model.ItemElemental;
 import app.l2nx.highfive.repository.item.model.ItemEntity;
@@ -247,17 +248,24 @@ class ItemRepositoryTest extends RepositoryTest {
         }
 
         @Test
-        void deleteVoid_shouldKeepTheRowsTheGroundGetsBack() {
+        void deleteVoidWithoutPlace_shouldKeepTheRowsTheGroundGetsBack() {
             final UUID saved = insertItem(null, SWORD, ItemLocation.VOID, null, null);
             final UUID lost = insertItem(null, SWORD, ItemLocation.VOID, null, null);
             JDBC.sql("""
-                INSERT INTO ground_items (id, item_template_id, count, enchant_level, x, y, z, protected)
-                VALUES (?, ?, 1, 0, 0, 0, 0, false)\
-                """).params(saved, SWORD).update();
+                INSERT INTO ground_items (item_id, x, y, z, dropped_at, protected) VALUES (?, 1, 2, 3, NULL, true)\
+                """).param(saved).update();
 
-            repository.deleteVoid();
+            repository.deleteVoidWithoutPlace();
 
-            assertThat(repository.findSavedOnGround()).containsKey(saved).doesNotContainKey(lost);
+            assertThat(repository.findOnGround())
+                    .filteredOn(item -> item.id().equals(saved))
+                    .extracting(ItemEntity::ground)
+                    .containsExactly(GroundItem.builder()
+                            .x(1)
+                            .y(2)
+                            .z(3)
+                            .protectedItem(true)
+                            .build());
             assertThat(count("SELECT count(*) FROM items WHERE id = ?", lost)).isZero();
         }
     }

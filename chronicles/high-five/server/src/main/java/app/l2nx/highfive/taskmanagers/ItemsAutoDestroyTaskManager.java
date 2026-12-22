@@ -28,7 +28,6 @@ import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.entity.item.instance.Item;
-import app.l2nx.highfive.managers.ItemsOnGroundManager;
 import app.l2nx.highfive.partition.WorldPartition;
 import it.unimi.dsi.fastutil.objects.ObjectLinkedOpenHashSet;
 import java.util.concurrent.TimeUnit;
@@ -78,9 +77,6 @@ public class ItemsAutoDestroyTaskManager implements Runnable {
         if ((currentTime - itemInstance.getDropTime()) > autoDestroyTime) {
             items.remove(itemInstance);
             itemInstance.decayMe();
-            if (GeneralConfig.SAVE_DROPPED_ITEM) {
-                ItemsOnGroundManager.getInstance().removeObject(itemInstance);
-            }
         }
     }
 
