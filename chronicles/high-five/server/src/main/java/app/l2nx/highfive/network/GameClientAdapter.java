@@ -104,6 +104,11 @@ public final class GameClientAdapter implements ClientPort {
         connection.outbound().sendAndClose(frame, handoff());
     }
 
+    @Override
+    public long unsentBytes() {
+        return connection.outbound().pendingBytes();
+    }
+
     GameConnection connection() {
         return connection;
     }

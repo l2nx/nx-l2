@@ -17,6 +17,7 @@ import org.springframework.stereotype.Component;
 class ReplicationWorldSystem implements WorldSystem {
     private final ReplicationProperties properties;
     private final CrowdProperties crowd;
+    private final ViewProperties view;
     private final ReplicationMetrics metrics;
     private final Clock clock;
     private final StateSender sender;
@@ -25,11 +26,13 @@ class ReplicationWorldSystem implements WorldSystem {
     ReplicationWorldSystem(
             ReplicationProperties properties,
             CrowdProperties crowd,
+            ViewProperties view,
             MeterRegistry registry,
             StateSender sender,
             AppearanceSender appearances) {
         this.properties = properties;
         this.crowd = crowd;
+        this.view = view;
         metrics = new ReplicationMetrics(registry);
         clock = registry.config().clock();
         this.sender = sender;
@@ -41,6 +44,8 @@ class ReplicationWorldSystem implements WorldSystem {
         final StateReplication replication = new StateReplication(properties, metrics, clock::monotonicTime, sender);
         replication.install(loop);
         new CrowdReplication(crowd, clock::monotonicTime, appearances).install(loop);
-        Replication.bind(replication);
+        final ViewFilling filling = new ViewFilling(view, properties.passBudget(), clock::monotonicTime);
+        filling.install(loop);
+        Replication.bind(replication, filling);
     }
 }

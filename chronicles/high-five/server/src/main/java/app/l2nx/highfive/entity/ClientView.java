@@ -6,13 +6,18 @@ package app.l2nx.highfive.entity;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.ai.CreatureAI;
+import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Playable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.network.GameClientGroup;
 import app.l2nx.highfive.network.GameClientGroup.Lane;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.world.combat.Relations;
 import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ReferenceLinkedOpenHashSet;
+import java.time.Duration;
+import java.util.ArrayList;
 import java.util.BitSet;
 import java.util.List;
 
@@ -22,6 +27,14 @@ import java.util.List;
  */
 @SingleWriter
 public final class ClientView {
+    /** Characters new to a client in one {@link #INTERVAL}; more of them come in turns, the nearest first. */
+    public static final int MOST_AT_ONCE = 100;
+
+    public static final Duration INTERVAL = Duration.ofMillis(50);
+
+    /** Found in one search for several turns. */
+    private static final int NEAREST = 400;
+
     // Small and given out again, so that a set of viewers can be a row of bits.
     private static final BitSet TAKEN_NUMBERS = new BitSet();
     private static final int NO_NUMBER = -1;
@@ -35,6 +48,11 @@ public final class ClientView {
     private Lane lane;
     // Only while the client has something in view.
     private int number = NO_NUMBER;
+    private long countedUntil = Long.MIN_VALUE;
+    private int countedCharacters;
+    private boolean waiting;
+    // Of the last search, the nearest last.
+    private final List<Playable> next = new ArrayList<>();
 
     public ClientView(Player viewer) {
         this.viewer = viewer;
@@ -75,7 +93,66 @@ public final class ClientView {
             TAKEN_NUMBERS.set(number);
         }
         object.addViewer(viewer, lane);
+        if (object instanceof Playable) {
+            countedCharacters++;
+        }
         return true;
+    }
+
+    boolean hasRoomFor(int characters) {
+        final long now = WorldPartition.loop().gameNow();
+        if (now >= countedUntil) {
+            countedUntil = now + INTERVAL.toMillis();
+            countedCharacters = 0;
+        }
+        return !waiting && countedCharacters + characters <= MOST_AT_ONCE;
+    }
+
+    void waitForTurn() {
+        if (!waiting) {
+            waiting = true;
+            Replication.fillView(viewer);
+        }
+    }
+
+    public boolean isWaiting() {
+        WorldPartition.assertOwner();
+        return waiting;
+    }
+
+    /** Its own and its party are not kept waiting. */
+    boolean isClose(Playable shown) {
+        final Player other = shown.controller();
+        return other == viewer || (other != null && viewer.getParty() != null && viewer.getParty() == other.getParty());
+    }
+
+    /** Who acts on the viewer is seen, whoever stands nearer. */
+    public void showOutOfTurn(Creature shown) {
+        WorldPartition.assertOwner();
+        if (waiting && mayShow(shown) && World.areNeighbours(viewer, shown)) {
+            show(shown);
+        }
+    }
+
+    /**
+     * Into the view without the send, as {@link #take}. The search asks the world again until it finds nobody, so whoever came or left
+     * meanwhile is in the view or not as if all had been shown at once.
+     */
+    public List<Playable> takeNearest(int most) {
+        WorldPartition.assertOwner();
+        final List<Playable> taken = new ArrayList<>(most);
+        while (waiting && taken.size() < most) {
+            if (next.isEmpty()) {
+                World.findUnseen(viewer, NEAREST, next);
+                waiting = !next.isEmpty();
+            } else {
+                final Playable nearest = next.removeLast();
+                if (mayShow(nearest) && World.areNeighbours(viewer, nearest) && take(nearest)) {
+                    taken.add(nearest);
+                }
+            }
+        }
+        return taken;
     }
 
     /** @return whether the client has not been told this yet; one that is not in view is always told */
@@ -116,7 +193,9 @@ public final class ClientView {
         }
     }
 
-    static void send(WorldObject object, List<Player> viewers) {
+    /** What the client is owed after {@link #take}. */
+    public static void send(WorldObject object, List<Player> viewers) {
+        WorldPartition.assertOwner();
         if (viewers.size() == 1) {
             object.sendInfo(viewers.getFirst());
         } else {
@@ -169,6 +248,7 @@ public final class ClientView {
 
     public void clear() {
         WorldPartition.assertOwner();
+        next.clear();
         try (ScratchBuffers.Snapshot<WorldObject> shown = ScratchBuffers.snapshot(objects)) {
             for (int i = 0; i < shown.size(); i++) {
                 hide(shown.get(i));
