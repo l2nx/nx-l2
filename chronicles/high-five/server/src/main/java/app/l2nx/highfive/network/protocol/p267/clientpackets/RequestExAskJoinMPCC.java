@@ -19,6 +19,7 @@
  */
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
+import app.l2nx.highfive.clan.SocialClasses;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.RequestKind;
@@ -126,7 +127,7 @@ public class RequestExAskJoinMPCC extends ClientPacket {
             // 8871 Strategy Guide.
             // TODO: Should destroyed after successful invite?
             hasRight = true;
-        } else if ((requestor.getPledgeClass() >= 5) && (requestor.getKnownSkill(391) != null)) {
+        } else if ((SocialClasses.of(requestor) >= 5) && (requestor.getKnownSkill(391) != null)) {
             // At least Baron or higher and the skill Clan Imperium.
             hasRight = true;
         }

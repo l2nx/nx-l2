@@ -25,7 +25,7 @@ package app.l2nx.highfive.entity.clan;
 /** The rights of a rank in its clan. The client knows them as a mask with one bit for each {@link ClanAccess}. */
 public record ClanPrivileges(int mask) {
     public static final ClanPrivileges NONE = new ClanPrivileges(0);
-    /** Of the leader, who needs no rank for them. */
+    /** The leader has them whatever their rank. */
     public static final ClanPrivileges ALL = new ClanPrivileges((1 << ClanAccess.values().length) - 1);
 
     public boolean has(ClanAccess access) {

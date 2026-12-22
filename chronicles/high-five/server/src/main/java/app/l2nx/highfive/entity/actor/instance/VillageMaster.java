@@ -972,7 +972,6 @@ public class VillageMaster extends Folk {
             final ClanMember leaderSubPledge = clan.getClanMember(leaderName);
             final Player leaderPlayer = leaderSubPledge.getPlayer();
             if (leaderPlayer != null) {
-                leaderPlayer.setPledgeClass(ClanMember.calculatePledgeClass(leaderPlayer));
                 leaderPlayer.updateUserInfo();
             }
         }
@@ -1044,7 +1043,6 @@ public class VillageMaster extends Folk {
 
         final Player leaderPlayer = member.getPlayer();
         if (leaderPlayer != null) {
-            leaderPlayer.setPledgeClass(ClanMember.calculatePledgeClass(leaderPlayer));
             leaderPlayer.updateUserInfo();
         }
 
