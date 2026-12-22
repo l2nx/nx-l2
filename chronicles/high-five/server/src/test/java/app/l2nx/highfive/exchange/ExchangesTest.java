@@ -24,6 +24,7 @@ import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.holders.AccessLevel;
 import app.l2nx.highfive.data.xml.EnchantItemOptionsData;
 import app.l2nx.highfive.data.xml.ItemData;
+import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.appearance.PlayerAppearance;
@@ -223,6 +224,41 @@ class ExchangesTest {
                     .containsExactly(
                             about(MessageKey.YOU_BEGIN_TRADING_WITH_C1, seller),
                             new ExchangeOpened(seller.player.getObjectId(), List.of()));
+        }
+    }
+
+    @Nested
+    class Busy {
+        private static boolean isBusy(Trader trader) {
+            return WorldLoopExtension.callInPass(() -> Exchanges.isBusy(trader.player));
+        }
+
+        @Test
+        void isBusy_shouldHoldForAnOpenExchangeAndForAQuestion() {
+            assertThat(isBusy(seller)).isTrue();
+
+            WorldLoopExtension.runInPass(() -> Exchanges.cancel(seller.player));
+            assertThat(isBusy(seller)).isFalse();
+
+            when(seller.player.isProcessingRequest()).thenReturn(true);
+            assertThat(isBusy(seller)).isTrue();
+        }
+    }
+
+    @Nested
+    class Refuse {
+        @Test
+        void refuse_shouldHoldUntilItIsTakenBack() {
+            final List<Boolean> refusing = WorldLoopExtension.callInPass(() -> {
+                final List<Boolean> states = new ArrayList<>();
+                for (boolean refuses : new boolean[] {true, true, false, false}) {
+                    Exchanges.refuse(seller.player, refuses);
+                    states.add(Exchanges.isRefusing(seller.player));
+                }
+                return states;
+            });
+
+            assertThat(refusing).containsExactly(true, true, false, false);
         }
     }
 
@@ -502,6 +538,13 @@ class ExchangesTest {
         @Test
         void leaving_shouldEndItAtOnce() {
             WorldLoopExtension.runInPass(() -> new Exchanges().leaving(seller.player));
+
+            assertCancelledBySeller();
+        }
+
+        @Test
+        void duel_shouldEndItAtOnce() {
+            WorldLoopExtension.runInPass(() -> Duels.begin(seller.player, 1));
 
             assertCancelledBySeller();
         }
