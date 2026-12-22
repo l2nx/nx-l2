@@ -581,7 +581,7 @@ public abstract class ItemContainer {
     public void restore(List<ItemEntity> stored) {
         WorldPartition.assertOwner();
         for (ItemEntity row : stored) {
-            restoreItem(Item.restoreStored(getOwnerId(), IdManager.getInstance().handleOf(row.id()), row));
+            restoreItem(Item.restoreStored(getOwnerId(), row));
         }
 
         refreshWeight();

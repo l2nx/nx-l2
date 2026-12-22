@@ -83,6 +83,7 @@ class ItemTest {
 
     @BeforeEach
     void createManager() {
+        new IdManager(registry);
         new ItemManager(
                 items,
                 registry,
@@ -261,6 +262,38 @@ class ItemTest {
     }
 
     @Nested
+    class RestoreStored {
+        /** Whoever loads a row while another object of it is still in the world, by a login or a received mail. */
+        @Test
+        void restoreStored_shouldKeepItsId_whenAnotherObjectOfTheRowGoesAfterIt() {
+            final ItemEntity stored = ItemEntity.builder()
+                    .id(EntityIds.next())
+                    .itemTemplateId(ITEM_ID)
+                    .count(1)
+                    .location(ItemLocation.INVENTORY)
+                    .version(1)
+                    .build();
+
+            withTemplate(() -> {
+                final Item first = Item.restoreStored(OWNER_ID, stored);
+                World.addObject(first);
+                final Item second = Item.restoreStored(OWNER_ID, stored);
+                World.addObject(second);
+                assertThat(registry.idOf(first.getObjectId())).isEqualTo(stored.id());
+
+                World.removeObject(first);
+                registry.release(first.getObjectId());
+
+                assertThat(World.findObject(second.getObjectId())).isSameAs(second);
+                assertThat(registry.idOf(second.getObjectId())).isEqualTo(stored.id());
+                assertThat(registry.handleOf(stored.id())).isEqualTo(second.getObjectId());
+                World.removeObject(second);
+                return null;
+            });
+        }
+    }
+
+    @Nested
     class SaveUnheld {
         private final int owner = registry.handleOf(EntityIds.next());
 
@@ -307,7 +340,7 @@ class ItemTest {
 
             final Item item = withTemplate(() -> {
                 final ItemEntity stored = entity(3);
-                final Item loaded = Item.restoreStored(owner, registry.handleOf(stored.id()), stored);
+                final Item loaded = Item.restoreStored(owner, stored);
                 loaded.setCount(5);
                 loaded.saveUnheld();
                 return loaded;
@@ -325,7 +358,7 @@ class ItemTest {
         void saveUnheld_shouldDeleteWithTheReadVersion_whenTheItemIsUsedUp() {
             withTemplate(() -> {
                 final ItemEntity stored = entity(3);
-                final Item item = Item.restoreStored(owner, registry.handleOf(stored.id()), stored);
+                final Item item = Item.restoreStored(owner, stored);
                 item.setCount(0);
                 item.saveUnheld();
                 return null;
@@ -479,15 +512,6 @@ class ItemTest {
                     .build();
         }
 
-        private <T> T withTemplate(Supplier<T> call) {
-            final ItemData data = mock(ItemData.class);
-            when(data.getTemplate(ITEM_ID)).thenReturn(template);
-            try (MockedStatic<ItemData> itemData = mockStatic(ItemData.class)) {
-                itemData.when(ItemData::getInstance).thenReturn(data);
-                return WorldLoopExtension.callInPass(call);
-            }
-        }
-
         @Test
         void saveUnheld_shouldWriteNothing_whenTheItemIsPending() {
             final Item item = item();
@@ -584,6 +608,15 @@ class ItemTest {
                 item.setSpawned(true);
                 return item;
             });
+        }
+    }
+
+    private <T> T withTemplate(Supplier<T> call) {
+        final ItemData data = mock(ItemData.class);
+        when(data.getTemplate(ITEM_ID)).thenReturn(template);
+        try (MockedStatic<ItemData> itemData = mockStatic(ItemData.class)) {
+            itemData.when(ItemData::getInstance).thenReturn(data);
+            return WorldLoopExtension.callInPass(call);
         }
     }
 

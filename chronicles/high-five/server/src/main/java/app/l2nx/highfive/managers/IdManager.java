@@ -6,6 +6,7 @@ package app.l2nx.highfive.managers;
 
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.Optional;
 import java.util.OptionalInt;
@@ -53,6 +54,16 @@ public class IdManager {
     public int handleOf(UUID id) {
         WorldPartition.assertOwner();
         return registry.handleOf(id);
+    }
+
+    /**
+     * The handle for an object built from the stored row of the entity. Another object of it may still be in the world and
+     * release its handle later, so then this one gets a handle of its own.
+     */
+    public int handleOfNewObject(UUID id) {
+        WorldPartition.assertOwner();
+        final int handle = registry.handleOf(id);
+        return World.findObject(handle) == null ? handle : registry.renewHandle(id);
     }
 
     public OptionalInt findHandle(UUID id) {

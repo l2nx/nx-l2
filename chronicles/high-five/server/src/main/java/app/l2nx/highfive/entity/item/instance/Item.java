@@ -1201,8 +1201,9 @@ public class Item extends WorldObject {
     }
 
     /** Variables load with the item. Returns {@code null} when the template is unknown. */
-    public static Item restoreStored(int ownerId, int objectId, ItemEntity stored) {
+    public static Item restoreStored(int ownerId, ItemEntity stored) {
         WorldPartition.assertOwner();
+        final int objectId = IdManager.getInstance().handleOfNewObject(stored.id());
         final Item inst = restoreCommitted(
                 ownerId,
                 ItemRow.of(objectId, stored),

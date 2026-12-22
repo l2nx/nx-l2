@@ -252,7 +252,7 @@ class SendMailWriteBehindTest extends RepositoryTest {
                 itemRows.findOwned(characterId, Set.of(ItemLocation.INVENTORY, ItemLocation.PAPERDOLL));
         WorldLoopExtension.runInPass(() -> {
             for (ItemEntity row : stored) {
-                final Item item = Item.restoreStored(handle, registry.handleOf(row.id()), row);
+                final Item item = Item.restoreStored(handle, row);
                 item.setHolder(holding);
                 inventory.addCommitted(item);
             }

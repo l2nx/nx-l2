@@ -43,7 +43,6 @@ import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.type.EtcItemType;
 import app.l2nx.highfive.entity.item.type.WeaponType;
-import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.ItemManager;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
@@ -1107,7 +1106,7 @@ public abstract class Inventory extends ItemContainer {
     public void restore(List<ItemEntity> stored) {
         WorldPartition.assertOwner();
         for (ItemEntity row : stored) {
-            restoreItem(Item.restoreStored(getOwnerId(), IdManager.getInstance().handleOf(row.id()), row));
+            restoreItem(Item.restoreStored(getOwnerId(), row));
         }
 
         refreshWeight();

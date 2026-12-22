@@ -83,7 +83,7 @@ public class ItemsOnGroundManager {
         itemRepository.deleteVoidWithoutPlace();
         int count = 0;
         for (ItemEntity row : itemRepository.findOnGround()) {
-            final Item item = Item.restoreStored(0, IdManager.getInstance().handleOf(row.id()), row);
+            final Item item = Item.restoreStored(0, row);
             if (item == null) {
                 continue;
             }

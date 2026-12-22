@@ -32,6 +32,17 @@ public final class IdentityRegistry {
     }
 
     /**
+     * Gives the entity a new handle, for a second object of it while the first one still has the old handle. The old
+     * handle keeps resolving to the UUID until it is released.
+     */
+    public int renewHandle(UUID id) {
+        final int handle = allocator.allocate();
+        ids.put(handle, id);
+        handles.put(id, handle);
+        return handle;
+    }
+
+    /**
      * @return the UUID of a stored entity; a new entity, not yet saved, gets its UUID here
      */
     public UUID idOf(int handle) {
@@ -68,7 +79,8 @@ public final class IdentityRegistry {
     public void release(int handle) {
         final UUID id = ids.remove(handle);
         if (id != null) {
-            handles.remove(id);
+            // Unless the entity has a newer handle.
+            handles.remove(id, handle);
         }
         allocator.release(handle);
     }

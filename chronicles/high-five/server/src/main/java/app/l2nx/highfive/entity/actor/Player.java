@@ -5513,8 +5513,7 @@ public class Player extends Playable {
         player.getMacros().restore(stored.macros());
         player.loadPremiumItemList(stored.premiumItems());
         for (ItemEntity row : stored.petItems()) {
-            final Item item = Item.restoreStored(
-                    player.getObjectId(), IdManager.getInstance().handleOf(row.id()), row);
+            final Item item = Item.restoreStored(player.getObjectId(), row);
             if (item != null) {
                 item.setHolder(player.itemHolding);
                 player.keptPetItems.add(item);

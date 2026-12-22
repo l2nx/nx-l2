@@ -55,6 +55,10 @@ Persistent identity therefore never goes on the wire.
 - **Range** `0x10000000–0x7FFFFFFF` (about 1.88 billion), as the client expects.
 - **Reuse after quarantine.** A released handle returns to the pool only after `handle-quarantine` (configurable,
   default 5 minutes), so a client still holding an old NPC's id cannot address a new object with it.
+- **One object, one handle.** While two objects of one row exist, as after a value transaction whose outcome one side
+  learns late, each has its own handle, given where an item is built from its row (`Item.restoreStored`). Both resolve
+  to the UUID, the UUID resolves to the newer one, and each object releases only its own
+  (`IdentityRegistry.renewHandle`).
 - **What changes for stored references:** everything the server stores by object id (shortcuts, pet ↔ control item,
   item links in mail and auctions) stores the persistent UUID and resolves the handle on load.
 - **To verify on the client before E2 ships:** whether the client keeps anything keyed by an item's object id across

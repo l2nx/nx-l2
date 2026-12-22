@@ -68,6 +68,41 @@ class IdentityRegistryTest {
         }
     }
 
+    /** Two objects of one entity for a while: the newer handle outlives the release of the older one. */
+    @Nested
+    class RenewHandle {
+        private final UUID id = EntityIds.next();
+        private final int first = registry.handleOf(id);
+        private final int second = registry.renewHandle(id);
+
+        @Test
+        void renewHandle_shouldResolveBothHandlesToTheId() {
+            assertThat(second).isNotEqualTo(first);
+            assertThat(registry.idOf(first)).isEqualTo(id);
+            assertThat(registry.idOf(second)).isEqualTo(id);
+            assertThat(registry.handleOf(id)).isEqualTo(second);
+        }
+
+        @Test
+        void release_shouldKeepTheNewHandle_whenTheOldOneIsReleased() {
+            registry.release(first);
+
+            assertThat(registry.findId(first)).isEmpty();
+            assertThat(registry.idOf(second)).isEqualTo(id);
+            assertThat(registry.handleOf(id)).isEqualTo(second);
+        }
+
+        @Test
+        void release_shouldForgetTheId_whenBothHandlesAreReleased() {
+            registry.release(second);
+            registry.release(first);
+
+            assertThat(registry.findHandle(id)).isEmpty();
+            assertThat(registry.findId(first)).isEmpty();
+            assertThat(registry.findId(second)).isEmpty();
+        }
+    }
+
     @Nested
     class Release {
         @Test

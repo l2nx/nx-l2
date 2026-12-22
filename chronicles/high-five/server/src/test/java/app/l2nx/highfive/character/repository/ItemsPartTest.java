@@ -149,8 +149,7 @@ class ItemsPartTest {
                 when(data.getTemplate(ITEM_ID)).thenReturn(template);
                 try (MockedStatic<ItemData> itemData = mockStatic(ItemData.class)) {
                     itemData.when(ItemData::getInstance).thenReturn(data);
-                    return Item.restoreStored(characterHandle, registry.handleOf(stored.id()), stored)
-                            .toEntity(stored.id(), characterId, saved);
+                    return Item.restoreStored(characterHandle, stored).toEntity(stored.id(), characterId, saved);
                 }
             });
         }

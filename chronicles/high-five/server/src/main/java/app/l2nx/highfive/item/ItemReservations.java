@@ -244,7 +244,7 @@ public class ItemReservations {
             log.error("Committed row {} lands where {} holds nothing in memory", row, player);
             return;
         }
-        final Item item = Item.restoreStored(player.getObjectId(), registry.handleOf(row.itemId()), row.entity());
+        final Item item = Item.restoreStored(player.getObjectId(), row.entity());
         if (item == null) {
             return;
         }
