@@ -23,6 +23,7 @@ import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.replication.view.NpcShown;
+import app.l2nx.highfive.replication.view.PlayerShown;
 import app.l2nx.highfive.vitality.Vitality;
 import app.l2nx.highfive.vitality.model.Recommendation;
 import app.l2nx.network.codec.PacketWriter;
@@ -60,8 +61,10 @@ class InfoHeadsTest {
             final Player player = player();
             when(player.isAlikeDead()).thenReturn(true);
 
-            final CharInfoHead actual =
-                    head(new CharInfo(player, false), GameServerOpcode.CHAR_INFO, CharInfoHead::read);
+            final CharInfoHead actual = head(
+                    new CharInfo(WorldLoopExtension.callInPass(() -> PlayerShown.of(player))),
+                    GameServerOpcode.CHAR_INFO,
+                    CharInfoHead::read);
 
             assertThat(actual)
                     .isEqualTo(CharInfoHead.builder()

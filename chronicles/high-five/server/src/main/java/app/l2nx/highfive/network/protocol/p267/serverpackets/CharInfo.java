@@ -22,27 +22,24 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.clan.ClanMemberships;
-import app.l2nx.highfive.clan.SocialClasses;
-import app.l2nx.highfive.config.GeneralConfig;
+import static app.l2nx.highfive.repository.LegacyValues.zeroIfNull;
+
 import app.l2nx.highfive.entity.Location;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.appearance.PlayerAppearance;
-import app.l2nx.highfive.entity.actor.instance.Decoy;
-import app.l2nx.highfive.entity.clan.Clan;
+import app.l2nx.highfive.entity.actor.enums.player.Sex;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
-import app.l2nx.highfive.entity.zone.ZoneId;
-import app.l2nx.highfive.fishing.Angling;
-import app.l2nx.highfive.managers.CursedWeaponsManager;
 import app.l2nx.highfive.mechanics.skill.AbnormalVisualEffect;
-import app.l2nx.highfive.movement.SitAnimation;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.protocol.p267.P267Looks;
-import app.l2nx.highfive.party.PartyMatchingRooms;
-import app.l2nx.highfive.trade.PrivateStores;
-import app.l2nx.highfive.vitality.Recommendations;
+import app.l2nx.highfive.replication.view.PlayerShown;
+import app.l2nx.highfive.world.view.ClanView;
+import app.l2nx.highfive.world.view.EquipmentView;
+import app.l2nx.highfive.world.view.LooksView;
+import app.l2nx.highfive.world.view.SpeedView;
+import app.l2nx.highfive.world.view.StandingView;
 import app.l2nx.network.codec.PacketWriter;
+import lombok.RequiredArgsConstructor;
 
+@RequiredArgsConstructor
 public class CharInfo extends ServerPacket {
     private static final int[] PAPERDOLL_ORDER = {
         Inventory.PAPERDOLL_UNDER,
@@ -68,176 +65,130 @@ public class CharInfo extends ServerPacket {
         Inventory.PAPERDOLL_BELT
     };
 
-    private final Player player;
-    private final Clan clan;
-    private int objId;
-    private int x;
-    private int y;
-    private int z;
-    private int heading;
-    private final int mAtkSpd;
-    private final int pAtkSpd;
-    private final int runSpd;
-    private final int walkSpd;
-    private final int swimRunSpd;
-    private final int swimWalkSpd;
-    private final int flyRunSpd;
-    private final int flyWalkSpd;
-    private final double moveMultiplier;
-    private int vehicleId = 0;
-    private final boolean gmSeeInvis;
+    /** 424 bytes, a name and a title. */
+    private static final int SIZE_HINT = 512;
 
-    public CharInfo(Player player, boolean gmSeeInvis) {
-        this.player = player;
-        objId = player.getObjectId();
-        clan = player.getClan();
-        if ((this.player.getVehicle() != null) && (this.player.getInVehiclePosition() != null)) {
-            x = this.player.getInVehiclePosition().getX();
-            y = this.player.getInVehiclePosition().getY();
-            z = this.player.getInVehiclePosition().getZ();
-            vehicleId = this.player.getVehicle().getObjectId();
-        } else {
-            x = this.player.getX();
-            y = this.player.getY();
-            z = this.player.getZ();
-        }
+    private static final int NPC_ID_OFFSET = 1_000_000;
+    private static final int SWIMMING = 1;
+    private static final int FLYING = 2;
 
-        heading = this.player.getHeading();
-        mAtkSpd = this.player.getMAtkSpd();
-        pAtkSpd = (int) this.player.getPAtkSpd();
-        moveMultiplier = player.getMovementSpeedMultiplier();
-        runSpd = (int) Math.round(player.getRunSpeed() / moveMultiplier);
-        walkSpd = (int) Math.round(player.getWalkSpeed() / moveMultiplier);
-        swimRunSpd = (int) Math.round(player.getSwimRunSpeed() / moveMultiplier);
-        swimWalkSpd = (int) Math.round(player.getSwimWalkSpeed() / moveMultiplier);
-        flyRunSpd = player.isFlying() ? runSpd : 0;
-        flyWalkSpd = player.isFlying() ? walkSpd : 0;
-        this.gmSeeInvis = gmSeeInvis;
-    }
+    private final PlayerShown player;
 
-    public CharInfo(Decoy decoy, boolean gmSeeInvis) {
-        this(decoy.controller(), gmSeeInvis);
-        objId = decoy.getObjectId();
-        x = decoy.getX();
-        y = decoy.getY();
-        z = decoy.getZ();
-        heading = decoy.getHeading();
+    @Override
+    protected int sizeHint() {
+        return SIZE_HINT;
     }
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
+        final LooksView looks = player.looks();
+        final StandingView standing = player.standing();
+        final ClanView clan = player.clan();
+        final SpeedView speed = player.speed();
+        final boolean female = player.identity().sex() == Sex.FEMALE;
         ServerPackets.CHAR_INFO.writeId(this, buffer);
-        buffer.writeInt(x);
-        buffer.writeInt(y);
-        buffer.writeInt(z);
-        buffer.writeInt(vehicleId);
-        buffer.writeInt(objId);
-        final PlayerAppearance appearance = player.getAppearance();
-        buffer.writeString(appearance.getVisibleName());
-        buffer.writeInt(player.getRace().ordinal());
-        buffer.writeInt(appearance.isFemale());
-        buffer.writeInt(player.getBaseClass());
-
-        for (int slot : getPaperdollOrder()) {
-            buffer.writeInt(player.getInventory().getPaperdollItemDisplayId(slot));
+        buffer.writeInt(player.place().x());
+        buffer.writeInt(player.place().y());
+        buffer.writeInt(player.place().z());
+        buffer.writeInt(zeroIfNull(player.place().vehicle()));
+        buffer.writeInt(player.handle());
+        buffer.writeString(looks.name());
+        buffer.writeInt(player.identity().race().ordinal());
+        buffer.writeInt(female);
+        buffer.writeInt(player.identity().baseClass().getId());
+        writeEquipment(player.equipment(), buffer);
+        buffer.writeInt(standing.pvpFlag());
+        buffer.writeInt(standing.karma());
+        writeSpeed(speed, buffer);
+        buffer.writeDouble(looks.collisionRadius());
+        buffer.writeDouble(looks.collisionHeight());
+        buffer.writeInt(P267Looks.hairStyle(looks.hairStyle(), female));
+        buffer.writeInt(looks.hairColor());
+        buffer.writeInt(P267Looks.face(looks.face()));
+        buffer.writeString(player.invisible() ? "Invisible" : looks.title());
+        final boolean clanShown = standing.cursedWeaponLevel() == null;
+        buffer.writeInt(clanShown ? zeroIfNull(clan.clanId()) : 0);
+        buffer.writeInt(clanShown ? zeroIfNull(clan.crestId()) : 0);
+        buffer.writeInt(clanShown ? zeroIfNull(clan.allianceId()) : 0);
+        buffer.writeInt(clanShown ? zeroIfNull(clan.allianceCrestId()) : 0);
+        buffer.writeByte(!player.activity().seated());
+        buffer.writeByte(speed.running());
+        buffer.writeByte(player.activity().inCombat());
+        buffer.writeByte(player.health().looksDead());
+        buffer.writeByte(0); // not to be seen: such a player is in the view of game masters only
+        buffer.writeByte(looks.mountType().ordinal());
+        buffer.writeByte(player.activity().privateStore().getId());
+        final int[] cubics = looks.cubicIds();
+        buffer.writeShort(cubics.length);
+        for (int cubic : cubics) {
+            buffer.writeShort(cubic);
         }
-
-        for (int slot : getPaperdollOrder()) {
-            buffer.writeInt(player.getInventory().getPaperdollAugmentationId(slot));
-        }
-
-        buffer.writeInt(player.getInventory().getTalismanSlots());
-        buffer.writeInt(player.getInventory().canEquipCloak());
-        buffer.writeInt(player.getPvpFlag());
-        buffer.writeInt(player.getKarma());
-        buffer.writeInt(mAtkSpd);
-        buffer.writeInt(pAtkSpd);
-        buffer.writeInt(0);
-        buffer.writeInt(runSpd);
-        buffer.writeInt(walkSpd);
-        buffer.writeInt(swimRunSpd);
-        buffer.writeInt(swimWalkSpd);
-        buffer.writeInt(flyRunSpd);
-        buffer.writeInt(flyWalkSpd);
-        buffer.writeInt(flyRunSpd);
-        buffer.writeInt(flyWalkSpd);
-        buffer.writeDouble(moveMultiplier);
-        buffer.writeDouble(player.getAttackSpeedMultiplier());
-        buffer.writeDouble(player.getCollisionRadius());
-        buffer.writeDouble(player.getCollisionHeight());
-        buffer.writeInt(P267Looks.hairStyle(appearance.getHairStyle(), appearance.isFemale()));
-        buffer.writeInt(appearance.getHairColor());
-        buffer.writeInt(P267Looks.face(appearance.getFace()));
-        buffer.writeString(gmSeeInvis ? "Invisible" : appearance.getVisibleTitle());
-        if (!player.isCursedWeaponEquipped()) {
-            buffer.writeInt(player.getClanId());
-            buffer.writeInt(player.getClanCrestId());
-            buffer.writeInt(player.getAllyId());
-            buffer.writeInt(player.getAllyCrestId());
-        } else {
-            buffer.writeInt(0);
-            buffer.writeInt(0);
-            buffer.writeInt(0);
-            buffer.writeInt(0);
-        }
-
-        buffer.writeByte(!SitAnimation.looksSeated(player));
-        buffer.writeByte(player.isRunning());
-        buffer.writeByte(player.isInCombat());
-        buffer.writeByte(!player.isInOlympiadMode() && player.isAlikeDead());
-        buffer.writeByte(!gmSeeInvis && player.isInvisible());
-        buffer.writeByte(player.getMountType().ordinal()); // 1-on Strider, 2-on Wyvern, 3-on Great Wolf, 0-no mount
-        buffer.writeByte(PrivateStores.kindOf(player).getId());
-
-        final int[] cubicIds = player.getCubicIds();
-        buffer.writeShort(cubicIds.length);
-        for (int cubicId : cubicIds) {
-            buffer.writeShort(cubicId);
-        }
-
-        buffer.writeByte(PartyMatchingRooms.isInRoom(player));
+        buffer.writeByte(player.activity().seeksParty());
         buffer.writeInt(
-                gmSeeInvis
-                        ? (player.getAbnormalVisualEffects() | AbnormalVisualEffect.STEALTH.getMask())
-                        : player.getAbnormalVisualEffects());
-        buffer.writeByte(player.isInsideZone(ZoneId.WATER) ? 1 : player.isFlyingMounted() ? 2 : 0);
-        buffer.writeShort(Recommendations.receivedBy(player)); // Blue value for name (0 = white, 255 = pure blue)
-        buffer.writeInt(player.getMountNpcId() + 1000000);
-        buffer.writeInt(player.getPlayerClass().getId());
+                player.invisible()
+                        ? looks.visualEffects() | AbnormalVisualEffect.STEALTH.getMask()
+                        : looks.visualEffects());
+        // Of a wyvern the client knows by the mount that it flies.
+        final boolean fliesByItself = speed.flying() && looks.transformationId() != null;
+        buffer.writeByte(speed.inWater() ? SWIMMING : fliesByItself ? FLYING : 0);
+        buffer.writeShort(standing.recommendations());
+        buffer.writeInt(zeroIfNull(looks.mountNpcId()) + NPC_ID_OFFSET);
+        buffer.writeInt(player.identity().playerClass().getId());
         buffer.writeInt(0);
-        buffer.writeByte(player.isMounted() ? 0 : player.getEnchantEffect());
-        buffer.writeByte(player.getTeam().getId());
-        buffer.writeInt(player.getClanCrestLargeId());
-        buffer.writeByte(player.isNoble());
-        buffer.writeByte(player.isHero() || (player.isGM() && GeneralConfig.GM_HERO_AURA));
+        buffer.writeByte(player.equipment().enchantEffect());
+        buffer.writeByte(looks.team().getId());
+        buffer.writeInt(zeroIfNull(clan.largeCrestId()));
+        buffer.writeByte(standing.noblesse());
+        buffer.writeByte(standing.hero());
+        writeBait(player.activity().bait(), buffer);
+        buffer.writeInt(looks.nameColor());
+        buffer.writeInt(player.place().heading());
+        buffer.writeInt(clan.pledgeClass());
+        buffer.writeInt(clan.pledgeType());
+        buffer.writeInt(looks.titleColor());
+        buffer.writeInt(zeroIfNull(standing.cursedWeaponLevel()));
+        buffer.writeInt(clan.reputation());
+        buffer.writeInt(zeroIfNull(looks.transformationId()));
+        buffer.writeInt(zeroIfNull(looks.agathionId()));
+        buffer.writeInt(1);
+        buffer.writeInt(looks.specialVisualEffects());
+    }
 
-        final Location bait = Angling.baitOf(player);
-        buffer.writeByte(bait != null); // 1: Fishing Mode (Cannot be undone by setting back to 0)
+    private static void writeEquipment(EquipmentView equipment, PacketWriter buffer) {
+        for (int slot : PAPERDOLL_ORDER) {
+            buffer.writeInt(equipment.itemId(slot));
+        }
+        for (int slot : PAPERDOLL_ORDER) {
+            buffer.writeInt(zeroIfNull(equipment.augmentation(slot)));
+        }
+        buffer.writeInt(equipment.talismanSlots());
+        buffer.writeInt(equipment.cloakSlot());
+    }
+
+    private static void writeSpeed(SpeedView speed, PacketWriter buffer) {
+        final int run = (int) Math.round(speed.run());
+        final int walk = (int) Math.round(speed.walk());
+        final int flyRun = speed.flying() ? run : 0;
+        final int flyWalk = speed.flying() ? walk : 0;
+        buffer.writeInt(speed.castSpeed());
+        buffer.writeInt(speed.attackSpeed());
+        buffer.writeInt(0);
+        buffer.writeInt(run);
+        buffer.writeInt(walk);
+        buffer.writeInt((int) Math.round(speed.swimRun()));
+        buffer.writeInt((int) Math.round(speed.swimWalk()));
+        buffer.writeInt(flyRun);
+        buffer.writeInt(flyWalk);
+        buffer.writeInt(flyRun);
+        buffer.writeInt(flyWalk);
+        buffer.writeDouble(speed.movementMultiplier());
+        buffer.writeDouble(speed.attackMultiplier());
+    }
+
+    private static void writeBait(Location bait, PacketWriter buffer) {
+        buffer.writeByte(bait != null);
         buffer.writeInt(bait == null ? 0 : bait.getX());
         buffer.writeInt(bait == null ? 0 : bait.getY());
         buffer.writeInt(bait == null ? 0 : bait.getZ());
-
-        buffer.writeInt(appearance.getNameColor());
-        buffer.writeInt(heading);
-        buffer.writeInt(SocialClasses.of(player));
-        buffer.writeInt(ClanMemberships.subunitOf(player));
-        buffer.writeInt(appearance.getTitleColor());
-        buffer.writeInt(
-                player.isCursedWeaponEquipped()
-                        ? CursedWeaponsManager.getInstance().getLevel(player.getCursedWeaponEquippedId())
-                        : 0);
-        buffer.writeInt(clan != null ? clan.getReputationScore() : 0);
-
-        buffer.writeInt(player.getTransformationDisplayId());
-        buffer.writeInt(player.getAgathionId());
-
-        buffer.writeInt(1);
-
-        buffer.writeInt(player.getAbnormalVisualEffectSpecial());
-    }
-
-    @Override
-    public int[] getPaperdollOrder() {
-        return PAPERDOLL_ORDER;
     }
 }
