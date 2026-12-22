@@ -26,6 +26,7 @@ import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PrivateStoreMsgBuy;
+import app.l2nx.highfive.trade.StoreLists;
 
 /**
  * @version $Revision: 1.2.4.2 $ $Date: 2005/03/27 15:29:30 $
@@ -43,7 +44,7 @@ public class SetPrivateStoreMsgBuy extends ClientPacket {
     @Override
     protected void runImpl() {
         final Player player = getPlayer();
-        if ((player == null) || (player.getBuyList() == null)) {
+        if (player == null) {
             return;
         }
 
@@ -53,7 +54,7 @@ public class SetPrivateStoreMsgBuy extends ClientPacket {
             return;
         }
 
-        player.getBuyList().setTitle(storeMsg);
+        StoreLists.buyListOf(player).setTitle(storeMsg);
         player.sendPacket(new PrivateStoreMsgBuy(player));
     }
 }

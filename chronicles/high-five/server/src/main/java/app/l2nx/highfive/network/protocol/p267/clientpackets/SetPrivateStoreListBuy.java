@@ -31,11 +31,11 @@ import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.message.MessageKey;
-import app.l2nx.highfive.network.holders.TradeList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PrivateStoreManageListBuy;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PrivateStoreMsgBuy;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
 import app.l2nx.highfive.trade.PrivateStores;
+import app.l2nx.highfive.trade.StoreLists;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import it.unimi.dsi.fastutil.ints.IntSet;
 
@@ -119,8 +119,7 @@ public class SetPrivateStoreListBuy extends ClientPacket {
             return;
         }
 
-        final TradeList tradeList = player.getBuyList();
-        tradeList.clear();
+        StoreLists.buyListOf(player).clear();
 
         if (items.length > player.getPrivateBuyStoreLimit()) {
             player.sendPacket(new PrivateStoreManageListBuy(player));
@@ -130,7 +129,7 @@ public class SetPrivateStoreListBuy extends ClientPacket {
 
         long totalCost = 0;
         for (Item i : items) {
-            if (!i.addToTradeList(tradeList)) {
+            if ((PlayerConfig.MAX_ADENA / i.count) < i.price) {
                 PunishmentManager.handleIllegalPlayerAction(
                         player,
                         "Warning!! Character " + player.getName() + " of account " + player.getAccountName()
@@ -138,6 +137,11 @@ public class SetPrivateStoreListBuy extends ClientPacket {
                                 + " adena in Private Store - Buy.",
                         GeneralConfig.DEFAULT_PUNISH);
                 return;
+            }
+
+            // What nobody may sell is left out.
+            if (!StoreLists.ask(player, i.itemId, i.count, i.price)) {
+                continue;
             }
 
             totalCost += i.getCost();
@@ -175,15 +179,6 @@ public class SetPrivateStoreListBuy extends ClientPacket {
             itemId = id;
             count = num;
             price = pri;
-        }
-
-        public boolean addToTradeList(TradeList list) {
-            if ((PlayerConfig.MAX_ADENA / count) < price) {
-                return false;
-            }
-
-            list.addItemByItemId(itemId, count, price);
-            return true;
         }
 
         public long getCost() {

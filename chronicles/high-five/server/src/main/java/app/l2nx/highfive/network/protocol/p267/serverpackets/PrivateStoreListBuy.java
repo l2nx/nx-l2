@@ -36,8 +36,7 @@ public class PrivateStoreListBuy extends AbstractItemPacket {
     public PrivateStoreListBuy(Player player, Player storePlayer) {
         objId = storePlayer.getObjectId();
         playerAdena = player.getAdena();
-        storePlayer.getSellList().updateItems(); // Update SellList for case inventory content has changed.
-        items = storePlayer.getBuyList().getAvailableItems(player.getInventory());
+        items = StoreItems.askedFrom(player, storePlayer);
     }
 
     @Override

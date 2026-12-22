@@ -11,8 +11,6 @@ import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.identity.IdentityRegistry;
@@ -32,13 +30,13 @@ import app.l2nx.highfive.managers.CursedWeaponsManager;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.ItemManager;
 import app.l2nx.highfive.network.GameClient;
-import app.l2nx.highfive.network.holders.TradeList;
 import app.l2nx.highfive.network.protocol.p267.clientpackets.ClientPacket;
 import app.l2nx.highfive.network.protocol.p267.clientpackets.RequestDestroyItem;
 import app.l2nx.highfive.network.protocol.p267.clientpackets.SetPrivateStoreListSell;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.repository.item.ItemRepository;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
+import app.l2nx.highfive.trade.StoreLists;
 import app.l2nx.highfive.util.FloodProtectors;
 import app.l2nx.highfive.util.StatSet;
 import io.netty.buffer.ByteBuf;
@@ -158,7 +156,6 @@ class EnchantWindowItemPathsTest {
     @Nested
     @ResourceLock("PlayerConfig")
     class PrivateStore {
-        private final TradeList listed = mock(TradeList.class);
         private final int maxItemsInPacket = PlayerConfig.MAX_ITEM_IN_PACKET;
 
         @BeforeEach
@@ -167,7 +164,6 @@ class EnchantWindowItemPathsTest {
             when(access.allowTransaction()).thenReturn(true);
             when(player.getAccessLevel()).thenReturn(access);
             when(player.getPrivateSellStoreLimit()).thenReturn(5);
-            when(player.getSellList()).thenReturn(listed);
             PlayerConfig.MAX_ITEM_IN_PACKET = 10;
         }
 
@@ -182,13 +178,13 @@ class EnchantWindowItemPathsTest {
                 final Item stack = held(10);
                 EnchantWindows.openWithStone(player, stack);
                 list(stack);
-                // The refusal shows the list again.
-                verify(listed).updateItems();
-                verify(listed, never()).addItem(anyInt(), anyLong(), anyLong());
+                assertThat(StoreLists.sellListOf(player).getRows()).isEmpty();
 
                 EnchantWindows.closeStone(player);
                 list(stack);
-                verify(listed).addItem(stack.getObjectId(), 1, 0);
+                assertThat(StoreLists.sellListOf(player).getRows())
+                        .singleElement()
+                        .satisfies(row -> assertThat(row.itemHandle()).isEqualTo(stack.getObjectId()));
             });
         }
 

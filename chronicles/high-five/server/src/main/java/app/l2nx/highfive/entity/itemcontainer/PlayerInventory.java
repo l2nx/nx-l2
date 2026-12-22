@@ -49,8 +49,6 @@ import app.l2nx.highfive.mechanics.events.holders.actor.player.inventory.OnPlaye
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.message.MessageKey;
-import app.l2nx.highfive.network.holders.TradeItem;
-import app.l2nx.highfive.network.holders.TradeList;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.replication.StateChange;
@@ -269,50 +267,6 @@ public class PlayerInventory extends Inventory {
         }
 
         return ObjectLists.unmodifiable(result);
-    }
-
-    /**
-     * @return the items available for a transaction adjusted by the trade list, read-only, in inventory order
-     */
-    public List<TradeItem> getAvailableItems(TradeList tradeList) {
-        WorldPartition.assertOwner();
-        final ObjectArrayList<TradeItem> result = new ObjectArrayList<>();
-        for (Item item : freeItems(item -> item.isAvailable(owner, false, false))) {
-            final TradeItem adjItem = tradeList.adjustAvailableItem(item);
-            if (adjItem != null) {
-                result.add(adjItem);
-            }
-        }
-
-        return ObjectLists.unmodifiable(result);
-    }
-
-    public void adjustAvailableItem(TradeItem item) {
-        WorldPartition.assertOwner();
-        final int itemId = item.getItem().getId();
-        boolean notAllEquipped = false;
-        for (Item adjItem : freeItems(adjItem -> adjItem.getId() == itemId)) {
-            if (!adjItem.isEquipable()) {
-                notAllEquipped = true;
-                break;
-            }
-
-            notAllEquipped |= !adjItem.isEquipped();
-        }
-
-        if (notAllEquipped) {
-            final Item adjItem = getItemByItemId(itemId);
-            item.setObjectId(adjItem.getObjectId());
-            item.setEnchant(adjItem.getEnchantLevel());
-
-            if (adjItem.getCount() < item.getCount()) {
-                item.setCount(adjItem.getCount());
-            }
-
-            return;
-        }
-
-        item.setCount(0);
     }
 
     public void addAdena(ItemProcessType process, long count, Player actor, Object reference) {

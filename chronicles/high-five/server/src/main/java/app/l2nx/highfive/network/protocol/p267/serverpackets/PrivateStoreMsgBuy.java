@@ -25,6 +25,7 @@ package app.l2nx.highfive.network.protocol.p267.serverpackets;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.replication.CrowdEvent;
+import app.l2nx.highfive.trade.StoreLists;
 import app.l2nx.network.codec.PacketWriter;
 
 public class PrivateStoreMsgBuy extends ServerPacket implements CrowdEvent {
@@ -33,9 +34,7 @@ public class PrivateStoreMsgBuy extends ServerPacket implements CrowdEvent {
 
     public PrivateStoreMsgBuy(Player player) {
         objectId = player.getObjectId();
-        if (player.getBuyList() != null) {
-            message = player.getBuyList().getTitle();
-        }
+        message = StoreLists.buyListOf(player).getTitle();
     }
 
     public PrivateStoreMsgBuy(int objectId, String message) {

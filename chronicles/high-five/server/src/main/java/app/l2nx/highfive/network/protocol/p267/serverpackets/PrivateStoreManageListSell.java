@@ -25,6 +25,7 @@ package app.l2nx.highfive.network.protocol.p267.serverpackets;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.holders.TradeItem;
+import app.l2nx.highfive.trade.StoreLists;
 import app.l2nx.network.codec.PacketWriter;
 import java.util.Collection;
 
@@ -38,10 +39,10 @@ public class PrivateStoreManageListSell extends AbstractItemPacket {
     public PrivateStoreManageListSell(Player player, boolean isPackageSale) {
         objId = player.getObjectId();
         playerAdena = player.getAdena();
-        player.getSellList().updateItems();
+        StoreLists.trimToInventory(player);
         packageSale = isPackageSale;
-        itemList = player.getInventory().getAvailableItems(player.getSellList());
-        sellList = player.getSellList().getItems();
+        itemList = StoreItems.notYetOnSale(player);
+        sellList = StoreItems.onSaleAgain(player);
     }
 
     @Override

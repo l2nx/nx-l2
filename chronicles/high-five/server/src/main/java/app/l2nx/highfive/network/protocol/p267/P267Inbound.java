@@ -61,11 +61,14 @@ import app.l2nx.highfive.network.protocol.p267.decoder.LoginDecoders;
 import app.l2nx.highfive.network.protocol.p267.decoder.MailDecoders;
 import app.l2nx.highfive.network.protocol.p267.decoder.MovementDecoders;
 import app.l2nx.highfive.network.protocol.p267.decoder.ShortcutDecoders;
+import app.l2nx.highfive.network.protocol.p267.decoder.StoreDecoders;
 import app.l2nx.highfive.network.protocol.p267.decoder.WarehouseDecoders;
 import app.l2nx.highfive.network.protocol.p267.wire.CSnoopQuit;
 import app.l2nx.highfive.session.GameContext;
 import app.l2nx.highfive.shortcut.command.PlaceShortcut;
 import app.l2nx.highfive.shortcut.command.RemoveShortcut;
+import app.l2nx.highfive.trade.command.BuyFromStore;
+import app.l2nx.highfive.trade.command.SellToStore;
 import app.l2nx.highfive.warehouse.command.DepositItems;
 import app.l2nx.highfive.warehouse.command.WithdrawItems;
 import app.l2nx.protocol.codec.Bodies;
@@ -100,6 +103,8 @@ public final class P267Inbound {
     private static final int ANSWER_TRADE_REQUEST = 0x55;
     private static final int SEND_WARE_HOUSE_DEPOSIT_LIST = 0x3B;
     private static final int SEND_WARE_HOUSE_WITH_DRAW_LIST = 0x3C;
+    private static final int REQUEST_PRIVATE_STORE_BUY = 0x83;
+    private static final int REQUEST_PRIVATE_STORE_SELL = 0x9F;
     private static final int BOOKMARK = 0x51;
     private static final int BOOKMARK_PACKETS = 6;
     private static final InboundDecoder PING_ANSWER = (frame, connection) -> OpcodeTable.CONSUMED;
@@ -110,14 +115,12 @@ public final class P267Inbound {
     private static final List<ClientPackets> COSTLY_PACKETS = List.of(
             ClientPackets.REQUEST_PRIVATE_STORE_MANAGE_SELL,
             ClientPackets.SET_PRIVATE_STORE_LIST_SELL,
-            ClientPackets.REQUEST_PRIVATE_STORE_BUY,
             ClientPackets.REQUEST_PRIVATE_STORE_QUIT_SELL,
             ClientPackets.SET_PRIVATE_STORE_MSG_SELL,
             ClientPackets.REQUEST_PRIVATE_STORE_MANAGE_BUY,
             ClientPackets.SET_PRIVATE_STORE_LIST_BUY,
             ClientPackets.REQUEST_PRIVATE_STORE_QUIT_BUY,
             ClientPackets.SET_PRIVATE_STORE_MSG_BUY,
-            ClientPackets.REQUEST_PRIVATE_STORE_SELL,
             ClientPackets.MULTI_SELL_CHOOSE);
 
     private P267Inbound() {}
@@ -158,8 +161,15 @@ public final class P267Inbound {
         table.extraCost(GameClientOpcode.SAY2.opcode(), COSTLY);
         table.extraCost(REQUEST_BYPASS, COSTLY);
         table.extraCost(GameClientOpcode.MOVE_TO_LOCATION.opcode(), MOVE);
-        for (int exchange : new int[] {TRADE_REQUEST, ADD_TRADE_ITEM, TRADE_DONE, ANSWER_TRADE_REQUEST}) {
-            table.extraCost(exchange, COSTLY);
+        for (int deal : new int[] {
+            TRADE_REQUEST,
+            ADD_TRADE_ITEM,
+            TRADE_DONE,
+            ANSWER_TRADE_REQUEST,
+            REQUEST_PRIVATE_STORE_BUY,
+            REQUEST_PRIVATE_STORE_SELL
+        }) {
+            table.extraCost(deal, COSTLY);
         }
         for (ClientPackets packet : COSTLY_PACKETS) {
             table.extraCost(packet.getPacketId(), COSTLY);
@@ -200,6 +210,8 @@ public final class P267Inbound {
         table.command(REQUEST_TUTORIAL_PASS_CMD_TO_SERVER, FollowTutorialLink.class, HtmlDecoders::tutorialBypass);
         table.command(SEND_WARE_HOUSE_DEPOSIT_LIST, DepositItems.class, WarehouseDecoders::deposit);
         table.command(SEND_WARE_HOUSE_WITH_DRAW_LIST, WithdrawItems.class, WarehouseDecoders::withdraw);
+        table.command(REQUEST_PRIVATE_STORE_BUY, BuyFromStore.class, StoreDecoders::buy);
+        table.command(REQUEST_PRIVATE_STORE_SELL, SellToStore.class, StoreDecoders::sell);
         table.command(TRADE_REQUEST, AskForExchange.class, ExchangeDecoders::request);
         table.command(ANSWER_TRADE_REQUEST, AnswerExchange.class, ExchangeDecoders::answer);
         table.command(ADD_TRADE_ITEM, OfferItem.class, ExchangeDecoders::addItem);

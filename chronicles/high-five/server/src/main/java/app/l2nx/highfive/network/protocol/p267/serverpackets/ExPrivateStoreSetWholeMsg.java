@@ -22,6 +22,7 @@ package app.l2nx.highfive.network.protocol.p267.serverpackets;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.replication.CrowdEvent;
+import app.l2nx.highfive.trade.StoreLists;
 import app.l2nx.network.codec.PacketWriter;
 
 /**
@@ -42,7 +43,7 @@ public class ExPrivateStoreSetWholeMsg extends ServerPacket implements CrowdEven
     }
 
     public ExPrivateStoreSetWholeMsg(Player player) {
-        this(player, player.getSellList().getTitle());
+        this(player, StoreLists.sellListOf(player).getTitle());
     }
 
     @Override

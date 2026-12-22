@@ -54,6 +54,7 @@ import app.l2nx.highfive.repository.offline.model.OfflineTradeItem;
 import app.l2nx.highfive.trade.BuffSales;
 import app.l2nx.highfive.trade.PrivateStoreClosed;
 import app.l2nx.highfive.trade.PrivateStores;
+import app.l2nx.highfive.trade.StoreLists;
 import java.util.Calendar;
 import java.util.List;
 import lombok.extern.slf4j.Slf4j;
@@ -123,11 +124,10 @@ public class OfflineTraderTable {
                     switch (type) {
                         case BUY: {
                             for (OfflineTradeItem item : items) {
-                                player.getBuyList()
-                                        .addItemByItemId(item.id().targetId(), item.itemCount(), item.price());
+                                StoreLists.ask(player, item.id().targetId(), item.itemCount(), item.price());
                             }
 
-                            player.getBuyList().setTitle(trade.title());
+                            StoreLists.buyListOf(player).setTitle(trade.title());
                             break;
                         }
                         case SELL:
@@ -138,17 +138,17 @@ public class OfflineTraderTable {
                                 }
                             } else {
                                 for (OfflineTradeItem item : items) {
-                                    player.getSellList()
-                                            .addItem(
-                                                    IdManager.getInstance()
-                                                            .handleOf(item.id().itemId()),
-                                                    item.itemCount(),
-                                                    item.price());
+                                    StoreLists.offer(
+                                            player,
+                                            IdManager.getInstance()
+                                                    .handleOf(item.id().itemId()),
+                                            item.itemCount(),
+                                            item.price());
                                 }
                             }
 
-                            player.getSellList().setTitle(trade.title());
-                            player.getSellList().setPackaged(type == PrivateStoreType.PACKAGE_SELL);
+                            StoreLists.sellListOf(player).setTitle(trade.title());
+                            StoreLists.sellListOf(player).setSoldAsAWhole(type == PrivateStoreType.PACKAGE_SELL);
                             break;
                         }
                         case MANUFACTURE: {

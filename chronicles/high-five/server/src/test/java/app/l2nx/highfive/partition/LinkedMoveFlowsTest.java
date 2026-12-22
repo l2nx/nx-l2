@@ -50,10 +50,10 @@ import app.l2nx.highfive.mail.WorldMail;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.ItemAuctionManager;
 import app.l2nx.highfive.managers.ItemManager;
-import app.l2nx.highfive.network.holders.RequestTrade;
-import app.l2nx.highfive.network.holders.TradeList;
 import app.l2nx.highfive.repository.auction.ItemAuctionRepository;
 import app.l2nx.highfive.repository.item.ItemRepository;
+import app.l2nx.highfive.trade.StoreDeals;
+import app.l2nx.highfive.trade.StoreRow;
 import app.l2nx.highfive.util.StatSet;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.lang.reflect.Field;
@@ -214,6 +214,12 @@ class LinkedMoveFlowsTest {
         assertThat(actual.subList(1, 3)).as("the retry").containsExactlyInAnyOrderElementsOf(holders);
     }
 
+    private static void settleStoreDeal(Item item, Player from, Player to) {
+        final StoreRow row = new StoreRow(item.getObjectId(), item.getId(), 1, PRICE);
+        assertThat(StoreDeals.settle(List.of(new StoreDeals.Line(row, item, 1)), from, to, to))
+                .isNull();
+    }
+
     private static void mayExchange(Player player) {
         final AccessLevel level = mock(AccessLevel.class);
         when(level.allowTransaction()).thenReturn(true);
@@ -256,9 +262,7 @@ class LinkedMoveFlowsTest {
                 held(buyerInventory, adena, PRICE);
                 register(buyer, FIRST);
                 register(seller, SECOND);
-                final TradeList store = new TradeList(seller);
-                store.addItem(offered.getObjectId(), 1, PRICE);
-                store.privateStoreBuy(buyer, Set.of(new RequestTrade(offered.getObjectId(), SWORD_ID, 1, PRICE)));
+                settleStoreDeal(offered, seller, buyer);
                 yield List.of(FIRST, SECOND);
             }
             case PRIVATE_STORE_SELL -> {
@@ -266,10 +270,7 @@ class LinkedMoveFlowsTest {
                 held(sellerInventory, adena, PRICE);
                 register(buyer, FIRST);
                 register(seller, SECOND);
-                final TradeList store = new TradeList(seller);
-                store.addItemByItemId(SWORD_ID, 1, PRICE);
-                store.privateStoreSell(
-                        buyer, new RequestTrade[] {new RequestTrade(offered.getObjectId(), SWORD_ID, 1, PRICE)});
+                settleStoreDeal(offered, buyer, seller);
                 yield List.of(FIRST, SECOND);
             }
             case CLAN_WAREHOUSE_DEPOSIT -> {

@@ -9,7 +9,6 @@ import app.l2nx.engine.core.persistence.value.item.CommittedItemRow;
 import app.l2nx.engine.core.persistence.value.item.IncomingTargets;
 import app.l2nx.engine.core.persistence.value.item.ItemRowState;
 import app.l2nx.engine.core.persistence.value.item.ReservedItem;
-import app.l2nx.highfive.character.CharacterAggregate;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
@@ -291,11 +290,10 @@ public class ItemReservations {
                 .build();
     }
 
-    // The character's next save neither writes these rows again nor touches a row the transaction took.
     private static void committedElsewhere(UUID characterId, Map<UUID, ItemEntity> written, Set<UUID> removed) {
         WorldPartition.writeBehind()
                 .find(characterId)
-                .ifPresent(aggregate -> ((CharacterAggregate) aggregate).items().committedElsewhere(written, removed));
+                .ifPresent(aggregate -> ((ItemRowsOwner) aggregate).itemsCommittedElsewhere(written, removed));
     }
 
     private record Held(ItemContainer container, Item item) {}

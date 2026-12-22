@@ -39,7 +39,7 @@ public class PrivateStoreManageListBuy extends AbstractItemPacket {
         objId = player.getObjectId();
         playerAdena = player.getAdena();
         itemList = player.getInventory().getUniqueItems(false, true, true, false);
-        buyList = player.getBuyList().getItems();
+        buyList = StoreItems.askedFor(player);
     }
 
     @Override

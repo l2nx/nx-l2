@@ -34,7 +34,6 @@ import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadManager;
 import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.GameClient;
-import app.l2nx.highfive.network.holders.TradeList;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.repository.character.model.CharacterEntity;
 import app.l2nx.highfive.repository.offline.OfflineTradeRepository;
@@ -125,7 +124,6 @@ class OfflineTraderTableTest {
                             .startedAt(Instant.ofEpochMilli(STARTED_AT))
                             .storeType(PrivateStoreType.SELL_BUFFS)
                             .build()));
-            when(trader.getSellList()).thenReturn(mock(TradeList.class));
 
             final List<BuffOffer> actual = WorldLoopExtension.callInPass(() -> {
                 PlayTimes.startWith(trader, 0);
@@ -177,9 +175,6 @@ class OfflineTraderTableTest {
         @Test
         void enteredOfflineMode_shouldKeepTheStoreInMemory_withoutAWrite() {
             OfflineTradeConfig.OFFLINE_TRADE_ENABLE = true;
-            final TradeList sellList = mock(TradeList.class);
-            when(trader.getSellList()).thenReturn(sellList);
-            when(sellList.getTitle()).thenReturn("Swords");
             when(trader.getOfflineStartTime()).thenReturn(STARTED_AT);
             final GameClient client = mock(GameClient.class);
             doAnswer(invocation -> when(client.isDetached()).thenReturn(invocation.getArgument(0)))
@@ -203,7 +198,6 @@ class OfflineTraderTableTest {
         @Test
         void enteredOfflineMode_shouldLeaveNothingInTheViewOfTheTrader() {
             OfflineTradeConfig.OFFLINE_TRADE_ENABLE = true;
-            when(trader.getSellList()).thenReturn(mock(TradeList.class));
             when(trader.getClient()).thenReturn(mock(GameClient.class));
             when(trader.isSpawned()).thenReturn(true);
             final WorldObject neighbour = mock(WorldObject.class);

@@ -23,6 +23,7 @@ import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPrivateStoreSetWholeMsg;
+import app.l2nx.highfive.trade.StoreLists;
 
 /**
  * @author KenM
@@ -40,7 +41,7 @@ public class SetPrivateStoreWholeMsg extends ClientPacket {
     @Override
     protected void runImpl() {
         final Player player = getPlayer();
-        if ((player == null) || (player.getSellList() == null)) {
+        if (player == null) {
             return;
         }
 
@@ -50,7 +51,7 @@ public class SetPrivateStoreWholeMsg extends ClientPacket {
             return;
         }
 
-        player.getSellList().setTitle(msg);
+        StoreLists.sellListOf(player).setTitle(msg);
         player.sendPacket(new ExPrivateStoreSetWholeMsg(player));
     }
 }

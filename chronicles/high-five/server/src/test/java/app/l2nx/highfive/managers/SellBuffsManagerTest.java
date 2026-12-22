@@ -25,7 +25,6 @@ import app.l2nx.highfive.mechanics.olympiad.OlympiadManager;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
-import app.l2nx.highfive.network.holders.TradeList;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
 import app.l2nx.highfive.trade.BuffSales;
@@ -55,7 +54,6 @@ class SellBuffsManagerTest {
 
     @BeforeEach
     void showPagesThatHoldOnlyTheList() {
-        when(seller.getSellList()).thenReturn(mock(TradeList.class));
         final HtmCache pages = mock(HtmCache.class);
         when(pages.getHtm(any(), any())).thenReturn("%list%");
         final MockedStatic<HtmCache> cache = mockStatic(HtmCache.class);

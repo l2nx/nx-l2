@@ -128,6 +128,8 @@ import app.l2nx.highfive.repository.social.model.RelationType;
 import app.l2nx.highfive.teleport.Bookmarks;
 import app.l2nx.highfive.trade.BuffSales;
 import app.l2nx.highfive.trade.PrivateStores;
+import app.l2nx.highfive.trade.StoreLists;
+import app.l2nx.highfive.trade.StoreTestObjects;
 import app.l2nx.highfive.util.StatSet;
 import app.l2nx.highfive.vitality.Vitality;
 import java.time.Clock;
@@ -808,7 +810,6 @@ class PlayerLoadTest {
             OfflineTradeConfig.OFFLINE_CRAFT_ENABLE = craftEnabled;
         }
 
-        // Priced 0: a sell list checks the price against the adena limit, which no test config sets.
         @Test
         void offlineTradeRows_shouldCarryTheSellStore_withTheItemsHeldOnly() {
             OfflineTradeConfig.OFFLINE_TRADE_ENABLE = true;
@@ -818,10 +819,9 @@ class PlayerLoadTest {
                 final Item notHeld = new Item(registry.allocateTransient(), Inventory.ADENA_ID);
                 World.addObject(notHeld);
                 try {
-                    player.getSellList()
-                            .addItem(player.getInventory().getAdenaInstance().getObjectId(), 1, 0);
-                    player.getSellList().addItem(notHeld.getObjectId(), 1, 0);
-                    player.getSellList().setTitle("Adena");
+                    StoreTestObjects.putOnSale(player, player.getInventory().getAdenaInstance(), 1, 0);
+                    StoreTestObjects.putOnSale(player, notHeld, 1, 0);
+                    StoreLists.sellListOf(player).setTitle("Adena");
                     PrivateStores.open(player, PrivateStoreType.SELL);
                     player.setOfflineStartTime(STARTED_AT);
                     return List.of(player.offlineTradeRow(), player.offlineTradeItemRows());
@@ -882,8 +882,8 @@ class PlayerLoadTest {
 
             final Optional<OfflineTrade> actual = withSlices(List.of(workshops), () -> {
                 final Player player = Player.load(stored(null));
-                player.getSellList().setTitle("");
-                player.getBuyList().setTitle("");
+                StoreLists.sellListOf(player).setTitle("");
+                StoreLists.buyListOf(player).setTitle("");
                 Workshops.setTitle(player, "");
                 PrivateStores.open(player, type);
                 player.setOfflineStartTime(STARTED_AT);

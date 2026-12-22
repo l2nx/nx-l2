@@ -28,15 +28,15 @@ import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.enchant.EnchantWindows;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
-import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.message.MessageKey;
-import app.l2nx.highfive.network.holders.TradeList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPrivateStoreSetWholeMsg;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PrivateStoreManageListSell;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PrivateStoreMsgSell;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
 import app.l2nx.highfive.trade.PrivateStores;
+import app.l2nx.highfive.trade.StoreList;
+import app.l2nx.highfive.trade.StoreLists;
 
 /**
  * @version $Revision: 1.2.2.1.2.5 $ $Date: 2005/03/27 15:29:30 $
@@ -123,7 +123,7 @@ public class SetPrivateStoreListSell extends ClientPacket {
         }
 
         for (Item i : items) {
-            // The store could not hand it over and would close to every buyer.
+            // The store could not hand it over.
             if (EnchantWindows.holds(player, i.itemId)) {
                 player.sendPacket(new PrivateStoreManageListSell(player, packageSale));
                 player.tell(ActionCancelled.INSTANCE);
@@ -131,20 +131,20 @@ public class SetPrivateStoreListSell extends ClientPacket {
             }
         }
 
-        final TradeList tradeList = player.getSellList();
-        tradeList.clear();
-        tradeList.setPackaged(packageSale);
+        final StoreList list = StoreLists.sellListOf(player);
+        list.clear();
+        list.setSoldAsAWhole(packageSale);
 
         long totalCost = player.getAdena();
         for (Item i : items) {
-            // The list is shown as it is, so it holds only what the player has.
-            if (!player.validateItemManipulation(i.itemId, ItemProcessType.TRANSFER)) {
-                continue;
-            }
-
-            if (!i.addToTradeList(tradeList)) {
+            if ((PlayerConfig.MAX_ADENA / i.count) < i.price) {
                 player.tell(MessageKey.YOU_HAVE_EXCEEDED_YOUR_OUT_OF_POCKET_ADENA_LIMIT);
                 return;
+            }
+
+            // The list is shown as it is, so it holds only what the player has.
+            if (!StoreLists.offer(player, i.itemId, i.count, i.price)) {
+                continue;
             }
 
             totalCost += i.getPrice();
@@ -154,7 +154,7 @@ public class SetPrivateStoreListSell extends ClientPacket {
             }
         }
 
-        if (tradeList.getItemCount() == 0) {
+        if (list.isEmpty()) {
             player.sendPacket(new PrivateStoreManageListSell(player, packageSale));
             player.tell(ActionCancelled.INSTANCE);
             return;
@@ -180,15 +180,6 @@ public class SetPrivateStoreListSell extends ClientPacket {
             itemId = id;
             count = num;
             price = pri;
-        }
-
-        public boolean addToTradeList(TradeList list) {
-            if ((PlayerConfig.MAX_ADENA / count) < price) {
-                return false;
-            }
-
-            list.addItem(itemId, count, price);
-            return true;
         }
 
         public long getPrice() {

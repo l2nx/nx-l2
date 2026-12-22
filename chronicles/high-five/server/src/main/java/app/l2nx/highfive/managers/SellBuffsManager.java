@@ -39,6 +39,7 @@ import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
 import app.l2nx.highfive.trade.BuffSales;
 import app.l2nx.highfive.trade.BuffSales.BuffOffer;
 import app.l2nx.highfive.trade.PrivateStores;
+import app.l2nx.highfive.trade.StoreLists;
 import app.l2nx.highfive.util.FormatUtil;
 import app.l2nx.highfive.util.HtmlUtil;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
@@ -121,8 +122,8 @@ public class SellBuffsManager implements IXmlReader {
         player.sitDown();
         PrivateStores.open(player, PrivateStoreType.PACKAGE_SELL);
         BuffSales.open(player);
-        player.getSellList().setTitle(title);
-        player.getSellList().setPackaged(true);
+        StoreLists.sellListOf(player).setTitle(title);
+        StoreLists.sellListOf(player).setSoldAsAWhole(true);
         player.broadcastUserInfo();
         player.broadcastPacket(new ExPrivateStoreSetWholeMsg(player));
         sendSellMenu(player);

@@ -104,42 +104,6 @@ public class TradeItem {
         enchantOptions = Item.DEFAULT_ENCHANT_OPTIONS;
     }
 
-    public TradeItem(TradeItem item, long count, long price) {
-        objectId = item.getObjectId();
-        this.item = item.getItem();
-        locationSlot = item.getLocationSlot();
-        enchant = item.getEnchant();
-        customType1 = item.getCustomType1();
-        customType2 = item.getCustomType2();
-        this.count = count;
-        storeCount = count;
-        this.price = price;
-        attackElementType = item.getAttackElementType();
-        attackElementPower = item.getAttackElementPower();
-        for (byte i = 0; i < 6; i++) {
-            elemDefAttr[i] = item.getElementDefAttr(i);
-        }
-
-        enchantOptions = item.getEnchantOptions();
-    }
-
-    /** @return whether the item is still what this entry shows; its count is not compared */
-    public boolean shows(Item current) {
-        if ((enchant != current.getEnchantLevel())
-                || (attackElementType != current.getAttackElementType())
-                || (attackElementPower != current.getAttackElementPower())) {
-            return false;
-        }
-
-        for (byte i = 0; i < elemDefAttr.length; i++) {
-            if (elemDefAttr[i] != current.getElementDefAttr(i)) {
-                return false;
-            }
-        }
-
-        return true;
-    }
-
     public int getElementDefAttr(byte i) {
         return elemDefAttr[i];
     }

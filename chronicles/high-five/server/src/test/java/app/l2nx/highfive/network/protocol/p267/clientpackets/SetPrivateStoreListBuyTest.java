@@ -16,7 +16,6 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
 import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.network.GameClient;
-import app.l2nx.highfive.network.holders.TradeList;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
 import app.l2nx.highfive.trade.PrivateStores;
@@ -64,7 +63,6 @@ class SetPrivateStoreListBuyTest {
         when(accessLevel.allowTransaction()).thenReturn(true);
         when(player.getAccessLevel()).thenReturn(accessLevel);
         when(player.getPrivateBuyStoreLimit()).thenReturn(10);
-        when(player.getBuyList()).thenReturn(new TradeList(player));
         when(client.getPlayer()).thenReturn(player);
         when(client.getFloodProtectors()).thenReturn(mock(FloodProtectors.class, _ -> true));
 

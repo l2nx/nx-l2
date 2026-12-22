@@ -193,14 +193,12 @@ class P267InboundRoutesTest {
             final Stream<Arguments> costly = Stream.of(
                             "REQUEST_PRIVATE_STORE_MANAGE_SELL",
                             "SET_PRIVATE_STORE_LIST_SELL",
-                            "REQUEST_PRIVATE_STORE_BUY",
                             "REQUEST_PRIVATE_STORE_QUIT_SELL",
                             "SET_PRIVATE_STORE_MSG_SELL",
                             "REQUEST_PRIVATE_STORE_MANAGE_BUY",
                             "SET_PRIVATE_STORE_LIST_BUY",
                             "REQUEST_PRIVATE_STORE_QUIT_BUY",
                             "SET_PRIVATE_STORE_MSG_BUY",
-                            "REQUEST_PRIVATE_STORE_SELL",
                             "MULTI_SELL_CHOOSE")
                     .map(name -> Arguments.of(
                             name, new int[] {ClientPackets.valueOf(name).getPacketId()}, 3));
@@ -209,6 +207,8 @@ class P267InboundRoutesTest {
                     Stream.of(
                             Arguments.of("SAY2", new int[] {0x49}, 3),
                             Arguments.of("BYPASS", new int[] {0x23}, 3),
+                            Arguments.of("REQUEST_PRIVATE_STORE_BUY", new int[] {0x83}, 3),
+                            Arguments.of("REQUEST_PRIVATE_STORE_SELL", new int[] {0x9F}, 3),
                             Arguments.of("TRADE_REQUEST", new int[] {0x1A}, 3),
                             Arguments.of("ADD_TRADE_ITEM", new int[] {0x1B}, 3),
                             Arguments.of("TRADE_DONE", new int[] {0x1C}, 3),

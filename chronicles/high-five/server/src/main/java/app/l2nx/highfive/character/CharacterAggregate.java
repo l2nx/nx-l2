@@ -8,8 +8,11 @@ import app.l2nx.engine.core.persistence.aggregate.Aggregate;
 import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
 import app.l2nx.highfive.character.repository.ItemsPart;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.item.ItemRowsOwner;
 import app.l2nx.highfive.repository.item.model.ItemEntity;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import lombok.Builder;
 
@@ -18,7 +21,8 @@ import lombok.Builder;
  *     leaves the aggregate of a newer one alone
  */
 @Builder(toBuilder = true)
-public record CharacterAggregate(UUID id, Player player, List<AggregatePart<?, ?>> parts) implements Aggregate {
+public record CharacterAggregate(UUID id, Player player, List<AggregatePart<?, ?>> parts)
+        implements Aggregate, ItemRowsOwner {
     public static final String TYPE = "character";
 
     public CharacterAggregate {
@@ -28,6 +32,11 @@ public record CharacterAggregate(UUID id, Player player, List<AggregatePart<?, ?
     @Override
     public String type() {
         return TYPE;
+    }
+
+    @Override
+    public void itemsCommittedElsewhere(Map<UUID, ItemEntity> written, Set<UUID> removed) {
+        items().committedElsewhere(written, removed);
     }
 
     /** The items part, which a value transaction tells the rows it committed. */

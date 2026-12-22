@@ -270,8 +270,7 @@ import app.l2nx.highfive.movement.view.PositionCorrected;
 import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.holders.RequestPartner;
-import app.l2nx.highfive.network.holders.TradeItem;
-import app.l2nx.highfive.network.holders.TradeList;
+import app.l2nx.highfive.network.protocol.p267.PrivateStoreWindows;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ChangeWaitType;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.CharInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ConfirmDlg;
@@ -295,8 +294,6 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.PartySmallWindowUpd
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PetInventoryUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowMemberListDelete;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowMemberListUpdate;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.PrivateStoreListBuy;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.PrivateStoreListSell;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PrivateStoreMsgBuy;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PrivateStoreMsgSell;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.RecipeShopMsg;
@@ -356,6 +353,8 @@ import app.l2nx.highfive.teleport.Bookmarks;
 import app.l2nx.highfive.trade.BuffSales;
 import app.l2nx.highfive.trade.BuffSales.BuffOffer;
 import app.l2nx.highfive.trade.PrivateStores;
+import app.l2nx.highfive.trade.StoreLists;
+import app.l2nx.highfive.trade.StoreRow;
 import app.l2nx.highfive.util.LocationUtil;
 import app.l2nx.highfive.vitality.Nevit;
 import app.l2nx.highfive.vitality.Vitality;
@@ -544,9 +543,6 @@ public class Player extends Playable {
     private final List<Item> keptPetItems = new ArrayList<>();
 
     private PlayerRefund refund;
-
-    private TradeList sellList;
-    private TradeList buyList;
 
     /** Bitmask used to keep track of one-time/newbie quest rewards */
     private int newbie;
@@ -3321,8 +3317,7 @@ public class Player extends Playable {
             tell(ActionCancelled.INSTANCE);
 
             switch (PrivateStores.kindOf(temp)) {
-                case SELL, PACKAGE_SELL -> sendPacket(new PrivateStoreListSell(this, temp));
-                case BUY -> sendPacket(new PrivateStoreListBuy(this, temp));
+                case SELL, PACKAGE_SELL, BUY -> PrivateStoreWindows.showList(this, temp);
                 case MANUFACTURE -> sendPacket(new RecipeShopSellList(this, temp));
                 default -> {}
             }
@@ -4286,24 +4281,6 @@ public class Player extends Playable {
     public void onTransactionResponse() {
         WorldPartition.assertOwner();
         requestExpireTime = 0;
-    }
-
-    public TradeList getSellList() {
-        WorldPartition.assertOwner();
-        if (sellList == null) {
-            sellList = new TradeList(this);
-        }
-
-        return sellList;
-    }
-
-    public TradeList getBuyList() {
-        WorldPartition.assertOwner();
-        if (buyList == null) {
-            buyList = new TradeList(this);
-        }
-
-        return buyList;
     }
 
     public void setClan(Clan clan) {
@@ -5552,9 +5529,9 @@ public class Player extends Playable {
             return Optional.empty();
         }
         final String title = switch (PrivateStores.kindOf(this)) {
-            case BUY -> getBuyList().getTitle();
+            case BUY -> StoreLists.buyListOf(this).getTitle();
             case MANUFACTURE -> Workshops.titleOf(this);
-            default -> getSellList().getTitle();
+            default -> StoreLists.sellListOf(this).getTitle();
         };
         return Optional.of(OfflineTrade.builder()
                 .characterId(characterId)
@@ -5573,8 +5550,8 @@ public class Player extends Playable {
         }
         switch (PrivateStores.kindOf(this)) {
             case BUY -> {
-                for (TradeItem item : getBuyList().getItems()) {
-                    rows.add(offlineTradeItem(null, item.getItem().getId(), item.getCount(), item.getPrice(), rows));
+                for (StoreRow row : StoreLists.buyListOf(this).getRows()) {
+                    rows.add(offlineTradeItem(null, row.itemTemplateId(), row.count(), row.price(), rows));
                 }
             }
             case MANUFACTURE -> {
@@ -5588,10 +5565,10 @@ public class Player extends Playable {
                         rows.add(offlineTradeItem(null, buff.skillId(), 0, buff.price(), rows));
                     }
                 } else {
-                    for (TradeItem item : getSellList().getItems()) {
-                        findHeldItemId(item.getObjectId())
-                                .ifPresent(itemId -> rows.add(
-                                        offlineTradeItem(itemId, null, item.getCount(), item.getPrice(), rows)));
+                    for (StoreRow row : StoreLists.sellListOf(this).getRows()) {
+                        findHeldItemId(row.itemHandle())
+                                .ifPresent(itemId ->
+                                        rows.add(offlineTradeItem(itemId, null, row.count(), row.price(), rows)));
                     }
                 }
             }
