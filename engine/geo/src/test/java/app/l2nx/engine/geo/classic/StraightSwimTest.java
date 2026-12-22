@@ -1,0 +1,114 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.engine.geo.classic;
+
+import static app.l2nx.engine.geo.classic.fixture.TestTile.world;
+import static org.assertj.core.api.Assertions.assertThat;
+
+import app.l2nx.engine.geo.GeoPoint;
+import app.l2nx.engine.geo.classic.fixture.InstanceObstacles;
+import app.l2nx.engine.geo.classic.fixture.TestTile;
+import app.l2nx.engine.geo.classic.fixture.TestTile.Layer;
+import app.l2nx.engine.geo.classic.geodata.Direction;
+import app.l2nx.engine.geo.classic.geodata.Geodata;
+import java.io.IOException;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.function.UnaryOperator;
+import java.util.stream.Stream;
+import org.junit.jupiter.api.Named;
+import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+
+/** The swimmer goes from cell 5 to cell 15 of a sea 800 deep; each case builds something into cell 10 and beyond. */
+class StraightSwimTest {
+    private static final ClassicGeoSettings SETTINGS = ClassicGeoSettings.builder()
+            .pathfinding(false)
+            .pathBufferSizes(List.of(100, 128))
+            .build();
+    private static final Layer BED = new Layer(-800, Direction.ALL);
+    private static final int EAST_ONLY_CLOSED = Direction.ALL & ~Direction.EAST;
+    private static final int WEST_ONLY_CLOSED = Direction.ALL & ~Direction.WEST;
+
+    @TempDir
+    private Path directory;
+
+    static Stream<Arguments> ways() {
+        return Stream.of(
+                way("open sea", tile -> tile, -8, -8, 15, -8),
+                way("a dive ends on the bottom", tile -> tile, -8, -2_000, 15, -800),
+                way("a beach", tile -> beyond(tile, new Layer(-40, Direction.ALL)), -8, -8, 15, -8),
+                way("a step up to the shore", tile -> beyond(tile, new Layer(24, Direction.ALL)), -8, -8, 15, 24),
+                way("a quay too high", tile -> beyond(tile, new Layer(96, Direction.ALL)), -8, -8, 9, -8),
+                way(
+                        "a house on the shore, closed to the sea",
+                        tile -> beyond(tile, new Layer(-16, WEST_ONLY_CLOSED)),
+                        -8,
+                        -8,
+                        9,
+                        -8),
+                way("a pier well above", tile -> beyond(tile, BED, new Layer(96, Direction.ALL)), -8, -8, 15, -8),
+                way("a pier just above", tile -> beyond(tile, BED, new Layer(16, Direction.ALL)), -8, -8, 15, -8),
+                way(
+                        "up into a pier",
+                        tile -> tile.cells(0, 0, 20, 10, BED, new Layer(16, Direction.ALL)),
+                        -8,
+                        400,
+                        15,
+                        15),
+                way("a pillar of a pier", tile -> tile.cell(10, 5, new Layer(96, Direction.ALL)), -8, -8, 9, -8),
+                way("a cliff under water", tile -> beyond(tile, new Layer(-400, WEST_ONLY_CLOSED)), -8, -8, 15, -8),
+                way(
+                        "rock with a floor far above",
+                        tile -> beyond(tile, new Layer(2_400, Direction.ALL), new Layer(4_000, Direction.ALL)),
+                        -8,
+                        -8,
+                        9,
+                        -8),
+                way(
+                        "along the bottom to a closed side",
+                        tile -> tile.cell(9, 5, new Layer(-800, EAST_ONLY_CLOSED)),
+                        -790,
+                        -790,
+                        9,
+                        -790),
+                way(
+                        "over that closed side",
+                        tile -> tile.cell(9, 5, new Layer(-800, EAST_ONLY_CLOSED)),
+                        -8,
+                        -8,
+                        15,
+                        -8),
+                way("the wall of a flooded room", StraightSwimTest::room, -400, -400, 9, -400),
+                way("through the ceiling of a room", StraightSwimTest::room, -400, 400, 9, -9));
+    }
+
+    private static Arguments way(String name, UnaryOperator<TestTile> scene, int fromZ, int toZ, int cell, int z) {
+        return Arguments.of(Named.of(name, scene), fromZ, toZ, cell, z);
+    }
+
+    private static TestTile beyond(TestTile tile, Layer... layers) {
+        return tile.cells(10, 0, 20, 10, layers);
+    }
+
+    private static TestTile room(TestTile tile) {
+        final Layer roof = new Layer(-8, Direction.ALL);
+        return tile.cells(0, 0, 20, 10, BED, roof).cells(9, 0, 9, 10, new Layer(-800, EAST_ONLY_CLOSED), roof);
+    }
+
+    @ParameterizedTest(name = "{0}: from {1} to {2}")
+    @MethodSource("ways")
+    void swim_shouldEndWhereSomethingBarsTheWay(UnaryOperator<TestTile> scene, int fromZ, int toZ, int cell, int z)
+            throws IOException {
+        scene.apply(new TestTile().cells(0, 0, 20, 10, BED)).write(directory);
+        final ClassicGeoEngine engine = new ClassicGeoEngine(Geodata.load(directory), InstanceObstacles.NONE, SETTINGS);
+
+        final GeoPoint actual = engine.swim(world(5), world(5), fromZ, world(15), world(5), toZ, 0);
+
+        assertThat(actual).isEqualTo(new GeoPoint(world(cell), world(5), z));
+    }
+}
