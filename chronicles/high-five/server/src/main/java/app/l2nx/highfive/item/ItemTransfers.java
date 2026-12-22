@@ -227,9 +227,7 @@ public final class ItemTransfers {
      */
     public static Item takeOut(ItemProcessType process, Player player, Item item, long count, Object reference) {
         WorldPartition.assertOwner();
-        return item == null
-                ? null
-                : player.getInventory().dropItem(process, item.getObjectId(), count, player, reference);
+        return player.getInventory().dropItem(process, item.getObjectId(), count, player, reference);
     }
 
     // The client shows no new stack of adena from an update alone.

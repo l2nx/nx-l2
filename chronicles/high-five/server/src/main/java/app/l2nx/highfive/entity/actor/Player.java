@@ -2835,7 +2835,7 @@ public class Player extends Playable {
                 final boolean insidePvpZone = isInsideZone(ZoneId.PVP);
                 final boolean insideSiegeZone = isInsideZone(ZoneId.SIEGE);
                 if ((pk == null) || !pk.isCursedWeaponEquipped()) {
-                    DeathDrops.fall(this, killer);
+                    DeathDrops.takeFrom(this, killer);
                     if (!insidePvpZone && !insideSiegeZone) {
                         if ((pk != null)
                                 && (pk.getClan() != null)

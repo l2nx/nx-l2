@@ -18,7 +18,6 @@ import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.engine.core.session.Session;
 import app.l2nx.engine.core.session.SessionState;
 import app.l2nx.engine.core.session.outbound.ClientPort;
-import app.l2nx.engine.mail.MailItems;
 import app.l2nx.highfive.character.CharacterLoader;
 import app.l2nx.highfive.character.repository.CharacterParts;
 import app.l2nx.highfive.character.repository.OfflinePlaySettingWriter;
@@ -48,7 +47,6 @@ import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.integration.repository.RepositoryTest;
 import app.l2nx.highfive.integration.repository.character.StoredCharacterRepositories;
 import app.l2nx.highfive.mail.WorldMail;
-import app.l2nx.highfive.mail.WorldMailItemsAccess;
 import app.l2nx.highfive.managers.AccountVariablesManager;
 import app.l2nx.highfive.managers.AntiFeedManager;
 import app.l2nx.highfive.managers.CharacterRelationsManager;
@@ -71,7 +69,6 @@ import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.olympiad.Hero;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadManager;
 import app.l2nx.highfive.mechanics.sevensigns.SevenSigns;
-import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.JdbcOnLoopProbe;
@@ -148,13 +145,13 @@ import org.springframework.transaction.support.TransactionTemplate;
 @ResourceLock("ground_items")
 abstract class CharacterLoopFixture extends RepositoryTest {
     @RegisterExtension
-    static final WorldLoopExtension WORLD = WorldLoopExtension.perTest();
+    private static final WorldLoopExtension WORLD = WorldLoopExtension.perTest();
 
     static final int POTION_ID = 20_000_070;
     static final int STONE_ID = 20_000_071;
     static final int ARROW_ID = 20_000_072;
-    static final byte MAX_LEVEL = 86;
-    static final List<Class<?>> OTHER_MANAGERS = List.of(
+    private static final byte MAX_LEVEL = 86;
+    private static final List<Class<?>> OTHER_MANAGERS = List.of(
             TerritoryWarManager.class,
             Hero.class,
             CursedWeaponsManager.class,
@@ -177,11 +174,11 @@ abstract class CharacterLoopFixture extends RepositoryTest {
             ItemsAutoDestroyTaskManager.class);
 
     final JdbcOnLoopProbe probe = new JdbcOnLoopProbe();
-    final DataSource dataSource = probe.wrap(DATA_SOURCE);
-    final JdbcClient jdbc = JdbcClient.create(dataSource);
-    final JdbcTemplate jdbcTemplate = new JdbcTemplate(dataSource);
+    private final DataSource dataSource = probe.wrap(DATA_SOURCE);
+    private final JdbcClient jdbc = JdbcClient.create(dataSource);
+    private final JdbcTemplate jdbcTemplate = new JdbcTemplate(dataSource);
     final SpringDataJdbc data = SpringDataJdbc.over(dataSource);
-    final DataSourceTransactionManager transactions = new DataSourceTransactionManager(dataSource) {
+    private final DataSourceTransactionManager transactions = new DataSourceTransactionManager(dataSource) {
         @Override
         protected void doCommit(DefaultTransactionStatus status) {
             if (unanswered == 0) {
@@ -200,9 +197,8 @@ abstract class CharacterLoopFixture extends RepositoryTest {
     final CharacterRepository characterRows = new CharacterRepository(jdbc, registry, data.template());
     final ItemRepository itemRows =
             new ItemRepository(jdbc, registry, data.template(), new PetRepository(jdbc, registry));
-    final MailItems mailItems = WorldMailItemsAccess.create(registry);
     final SkillData skills = mock(SkillData.class);
-    final Map<Integer, EtcItem> templates = Map.of(
+    private final Map<Integer, EtcItem> templates = Map.of(
             Inventory.ADENA_ID,
             template(Inventory.ADENA_ID, true),
             POTION_ID,
@@ -212,17 +208,17 @@ abstract class CharacterLoopFixture extends RepositoryTest {
             ARROW_ID,
             template(ARROW_ID, true));
     final CharacterQuestRepository questRows = data.repository(CharacterQuestRepository.class);
-    final QuestTable quests = new QuestTable(questRows);
+    private final QuestTable quests = new QuestTable(questRows);
     final CharacterInstanceTimeRepository reentryRows = data.repository(CharacterInstanceTimeRepository.class);
-    final ReentryTable reentries = new ReentryTable(reentryRows);
-    final MacroTable macros = new MacroTable(data.repository(CharacterMacroRepository.class));
+    private final ReentryTable reentries = new ReentryTable(reentryRows);
+    private final MacroTable macros = new MacroTable(data.repository(CharacterMacroRepository.class));
     final List<MockedStatic<?>> bound = new ArrayList<>();
-    final List<Player> loggedIn = new ArrayList<>();
-    CharacterLoader loader;
-    int inventoryMaximum;
-    byte baseSubclassLevel;
-    byte maxSubclassLevel;
-    long maxAdena;
+    private final List<Player> loggedIn = new ArrayList<>();
+    private CharacterLoader loader;
+    private int inventoryMaximum;
+    private byte baseSubclassLevel;
+    private byte maxSubclassLevel;
+    private long maxAdena;
 
     @BeforeEach
     void setUp() {
@@ -340,7 +336,7 @@ abstract class CharacterLoopFixture extends RepositoryTest {
         return client;
     }
 
-    void bindStaticData() {
+    private void bindStaticData() {
         final PlayerTemplate template = mock(PlayerTemplate.class);
         when(template.getPlayerClass()).thenReturn(PlayerClass.FIGHTER);
         when(template.getRace()).thenReturn(Race.HUMAN);
@@ -374,15 +370,7 @@ abstract class CharacterLoopFixture extends RepositoryTest {
         return mocked;
     }
 
-    Skill skill(int id, int level) {
-        final Skill skill = mock(Skill.class);
-        when(skill.getId()).thenReturn(id);
-        when(skill.getLevel()).thenReturn(level);
-        when(skills.getSkill(id, level)).thenReturn(skill);
-        return skill;
-    }
-
-    CharacterParts parts() {
+    private CharacterParts parts() {
         return new CharacterParts(
                 data.template(),
                 characterRows,

@@ -15,6 +15,7 @@ import app.l2nx.engine.core.persistence.aggregate.CommitMode;
 import app.l2nx.engine.core.persistence.value.item.HolderType;
 import app.l2nx.engine.core.persistence.value.item.IncomingTargets;
 import app.l2nx.engine.mail.ItemCount;
+import app.l2nx.engine.mail.MailItems;
 import app.l2nx.engine.mail.Reservation;
 import app.l2nx.engine.mail.ReserveResult;
 import app.l2nx.engine.mail.view.AttachmentSnapshot;
@@ -31,6 +32,7 @@ import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.item.repository.CommittedItem;
 import app.l2nx.highfive.loot.GroundItems;
+import app.l2nx.highfive.mail.WorldMailItemsAccess;
 import app.l2nx.highfive.managers.CharacterRelationsManager;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.managers.ScriptManager;
@@ -69,6 +71,8 @@ import org.mockito.ArgumentCaptor;
 /** A character played from login to logout: no path runs a statement on the world loop. */
 class CharacterLoopJdbcTest extends CharacterLoopFixture {
     private static final String QUEST = "Q00999_Progress";
+
+    private final MailItems mailItems = WorldMailItemsAccess.create(registry);
 
     static Stream<Named<BiConsumer<CharacterLoopJdbcTest, Player>>> flows() {
         return Stream.of(
@@ -174,12 +178,15 @@ class CharacterLoopJdbcTest extends CharacterLoopFixture {
     private void dropItem(Player player) {
         WorldLoopExtension.runInPass(() -> {
             final Item stone = player.getInventory().getItemByItemId(STONE_ID);
-            GroundItems.put(ItemProcessType.DROP, player, stone, 1, 0, 0, 0);
+            GroundItems.put(player, stone, 1, 0, 0, 0);
         });
     }
 
     private void learnSkill(Player player) {
-        final Skill skill = skill(1177, 1);
+        final Skill skill = mock(Skill.class);
+        when(skill.getId()).thenReturn(1177);
+        when(skill.getLevel()).thenReturn(1);
+        when(skills.getSkill(1177, 1)).thenReturn(skill);
         WorldLoopExtension.runInPass(() -> player.addSkill(skill, true));
     }
 

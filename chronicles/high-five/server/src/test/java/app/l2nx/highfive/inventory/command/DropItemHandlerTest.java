@@ -92,7 +92,7 @@ class DropItemHandlerTest {
     void handle_shouldDropTheItemWhereThePlayerPutsIt() {
         drop(4);
 
-        ground.verify(() -> GroundItems.put(ItemProcessType.DROP, player, arrows, 4, 1, 2, 3));
+        ground.verify(() -> GroundItems.put(player, arrows, 4, 1, 2, 3));
     }
 
     @Test

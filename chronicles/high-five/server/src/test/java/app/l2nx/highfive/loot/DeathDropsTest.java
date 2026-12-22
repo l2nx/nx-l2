@@ -5,19 +5,24 @@
 package app.l2nx.highfive.loot;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.config.PvpConfig;
 import app.l2nx.highfive.config.RatesConfig;
-import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.instance.Trap;
 import app.l2nx.highfive.entity.clan.Clan;
+import app.l2nx.highfive.entity.item.Armor;
+import app.l2nx.highfive.entity.item.EtcItem;
+import app.l2nx.highfive.entity.item.Weapon;
+import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.util.StatSet;
+import java.util.Map;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
@@ -30,6 +35,7 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 
 /** Every chance is 100 %, so that what falls is decided by the rules alone. */
@@ -48,6 +54,7 @@ class DeathDropsTest {
     private final PlayerInventory bag = dead.getInventory();
     private final Player killer = scene.member;
     private final Npc monster = mock(Npc.class);
+    private final Trap trap = mock(Trap.class);
 
     private final int[] rates = {
         RatesConfig.PLAYER_RATE_DROP,
@@ -56,15 +63,17 @@ class DeathDropsTest {
         RatesConfig.KARMA_RATE_DROP,
         RatesConfig.KARMA_RATE_DROP_ITEM,
         RatesConfig.KARMA_DROP_LIMIT,
-        PvpConfig.KARMA_PK_LIMIT
+        PvpConfig.KARMA_PK_LIMIT,
+        RatesConfig.PLAYER_RATE_DROP_EQUIP,
+        RatesConfig.PLAYER_RATE_DROP_EQUIP_WEAPON
     };
-    private final int[] kept = PvpConfig.KARMA_LIST_NONDROPPABLE_ITEMS;
-    private final int[] keptOfPets = PvpConfig.KARMA_LIST_NONDROPPABLE_PET_ITEMS;
+    private final int[] nonDroppable = PvpConfig.KARMA_LIST_NONDROPPABLE_ITEMS;
+    private final int[] nonDroppableOfPets = PvpConfig.KARMA_LIST_NONDROPPABLE_PET_ITEMS;
     private final boolean gameMastersLose = PvpConfig.KARMA_DROP_GM;
 
     @BeforeEach
     void setUp() {
-        rates(new int[] {100, 100, 1, 100, 100, 2, 5});
+        rates(new int[] {100, 100, 1, 100, 100, 2, 5, 100, 100});
         PvpConfig.KARMA_LIST_NONDROPPABLE_ITEMS = new int[] {scene.stone.getId()};
         PvpConfig.KARMA_LIST_NONDROPPABLE_PET_ITEMS = new int[0];
         PvpConfig.KARMA_DROP_GM = false;
@@ -75,8 +84,8 @@ class DeathDropsTest {
     void tearDown() {
         scene.close();
         rates(rates);
-        PvpConfig.KARMA_LIST_NONDROPPABLE_ITEMS = kept;
-        PvpConfig.KARMA_LIST_NONDROPPABLE_PET_ITEMS = keptOfPets;
+        PvpConfig.KARMA_LIST_NONDROPPABLE_ITEMS = nonDroppable;
+        PvpConfig.KARMA_LIST_NONDROPPABLE_PET_ITEMS = nonDroppableOfPets;
         PvpConfig.KARMA_DROP_GM = gameMastersLose;
     }
 
@@ -88,37 +97,86 @@ class DeathDropsTest {
         RatesConfig.KARMA_RATE_DROP_ITEM = rates[4];
         RatesConfig.KARMA_DROP_LIMIT = rates[5];
         PvpConfig.KARMA_PK_LIMIT = rates[6];
+        RatesConfig.PLAYER_RATE_DROP_EQUIP = rates[7];
+        RatesConfig.PLAYER_RATE_DROP_EQUIP_WEAPON = rates[8];
     }
 
     @Nested
-    class Fall {
+    class TakeFrom {
         @ParameterizedTest(name = "{0}: {3}")
         @MethodSource("app.l2nx.highfive.loot.DeathDropsTest#deaths")
-        void fall_shouldCostAsManyItemsAsTheRulesSay(
+        void takeFrom_shouldCostAsManyItemsAsTheRulesSay(
                 String name, Consumer<DeathDropsTest> death, boolean byAPlayer, int lost) {
             death.accept(DeathDropsTest.this);
 
-            final long left = WorldLoopExtension.callInPass(() -> {
+            final int left = WorldLoopExtension.callInPass(() -> {
                 for (int i = 0; i < 3; i++) {
                     scene.held.hold(bag, scene.ring, 1);
                 }
-                DeathDrops.fall(dead, byAPlayer ? killer : monster);
-                return (long) bag.getItems().size();
+                DeathDrops.takeFrom(dead, byAPlayer ? killer : monster);
+                return bag.getItems().size();
             });
 
-            assertThat(3 - left).isEqualTo(lost);
+            assertThat(left).isEqualTo(3 - lost);
             assertThat(scene.told.stream().filter("YOU_HAVE_DROPPED_S1"::equals))
                     .hasSize(lost);
         }
 
+        /** A trap is an NPC with a player behind it. */
+        @ParameterizedTest
+        @CsvSource({"true, 1", "false, 0"})
+        void takeFrom_shouldSpareAnInnocent_whenATrapOfAnEnemyClanKilled(boolean atWar, int left) {
+            final Clan clan = mock(Clan.class);
+            when(clan.isAtWarWith(CLAN_ID)).thenReturn(atWar);
+            when(killer.getClan()).thenReturn(clan);
+            when(dead.getClan()).thenReturn(mock(Clan.class));
+            when(dead.getClanId()).thenReturn(CLAN_ID);
+            when(trap.controller()).thenReturn(killer);
+
+            WorldLoopExtension.runInPass(() -> {
+                scene.held.hold(bag, scene.ring, 1);
+                DeathDrops.takeFrom(dead, trap);
+                assertThat(bag.getItems()).hasSize(left);
+            });
+        }
+
+        /** Only one of the three chances is above 0. */
+        @ParameterizedTest
+        @CsvSource({"100, 0, 0, Helmet", "0, 100, 0, Sword", "0, 0, 100, Ring"})
+        void takeFrom_shouldAskTheChanceOfWhereAnItemIs(int worn, int weapon, int carried, String lost) {
+            RatesConfig.PLAYER_RATE_DROP_EQUIP = worn;
+            RatesConfig.PLAYER_RATE_DROP_EQUIP_WEAPON = weapon;
+            RatesConfig.PLAYER_RATE_DROP_ITEM = carried;
+            RatesConfig.PLAYER_DROP_LIMIT = 3;
+            final Armor helmet = scene.held.known(
+                    new Armor(new StatSet(Map.of("item_id", 20_000_081, "name", "Helmet", "bodypart", "head"))));
+            final Weapon sword = scene.held.known(
+                    new Weapon(new StatSet(Map.of("item_id", 20_000_082, "name", "Sword", "bodypart", "rhand"))));
+            final EtcItem ring =
+                    scene.held.known(new EtcItem(new StatSet(Map.of("item_id", 20_000_083, "name", "Ring"))));
+
+            WorldLoopExtension.runInPass(() -> {
+                bag.setPaperdollItem(Inventory.PAPERDOLL_HEAD, scene.held.hold(bag, helmet, 1));
+                bag.setPaperdollItem(Inventory.PAPERDOLL_RHAND, scene.held.hold(bag, sword, 1));
+                scene.held.hold(bag, ring, 1);
+
+                DeathDrops.takeFrom(dead, monster);
+
+                assertThat(bag.getItems())
+                        .extracting(item -> item.getTemplate().getName())
+                        .hasSize(2)
+                        .doesNotContain(lost);
+            });
+        }
+
         @Test
-        void fall_shouldLeaveWhatMayNotBeLost() {
+        void takeFrom_shouldLeaveWhatMayNotBeLost() {
             final String left = WorldLoopExtension.callInPass(() -> {
                 scene.held.hold(bag, scene.adena, 100);
                 scene.held.hold(bag, scene.bound, 1);
                 scene.held.hold(bag, scene.stone, 1);
 
-                DeathDrops.fall(dead, monster);
+                DeathDrops.takeFrom(dead, monster);
 
                 return scene.outcome(scene.adena.getId(), bag) + " of "
                         + bag.getItems().size();
@@ -128,10 +186,10 @@ class DeathDropsTest {
         }
 
         @Test
-        void fall_shouldCostNothing_whenNobodyKilled() {
+        void takeFrom_shouldCostNothing_whenNobodyKilled() {
             WorldLoopExtension.runInPass(() -> {
                 scene.held.hold(bag, scene.ring, 1);
-                DeathDrops.fall(dead, (Creature) null);
+                DeathDrops.takeFrom(dead, null);
                 assertThat(bag.getItems()).hasSize(1);
             });
         }
@@ -171,19 +229,7 @@ class DeathDropsTest {
                             when(t.dead.isInsideZone(ZoneId.PVP)).thenReturn(true);
                         },
                         false,
-                        2),
-                death(
-                        "a pet of an enemy clan, an innocent",
-                        t -> {
-                            final Clan clan = mock(Clan.class);
-                            when(clan.isAtWarWith(anyInt())).thenReturn(true);
-                            when(t.killer.getClan()).thenReturn(clan);
-                            when(t.dead.getClan()).thenReturn(mock(Clan.class));
-                            when(t.dead.getClanId()).thenReturn(CLAN_ID);
-                            when(t.monster.controller()).thenReturn(t.killer);
-                        },
-                        false,
-                        0));
+                        2));
     }
 
     private void murderer() {

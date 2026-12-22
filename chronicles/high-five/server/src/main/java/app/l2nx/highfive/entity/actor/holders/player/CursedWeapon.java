@@ -345,7 +345,9 @@ public class CursedWeapon {
             World.broadcastToAllOnlinePlayers(eq);
         } else {
             item = this.player.getInventory().getItemByItemId(itemId);
-            GroundItems.putAtTheFeet(ItemProcessType.DEATH, this.player, item, killer);
+            if (item != null) {
+                GroundItems.putAtTheFeet(this.player, item, killer);
+            }
             this.player.setKarma(playerKarma);
             this.player.setPkKills(playerPkKills);
             this.player.setCursedWeaponEquippedId(0);

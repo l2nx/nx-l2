@@ -70,8 +70,7 @@ class DropItemHandler implements ContextCommandHandler<Player, DropItem> {
         if (item.isEquipped()) {
             takeOff(player, item);
         }
-        final Item dropped = GroundItems.put(
-                ItemProcessType.DROP, player, item, command.count(), command.x(), command.y(), command.z());
+        final Item dropped = GroundItems.put(player, item, command.count(), command.x(), command.y(), command.z());
         if (dropped == null) {
             player.tell(ActionCancelled.INSTANCE);
             return;

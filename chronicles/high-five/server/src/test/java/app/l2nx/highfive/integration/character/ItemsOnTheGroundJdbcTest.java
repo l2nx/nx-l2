@@ -72,7 +72,7 @@ class ItemsOnTheGroundJdbcTest extends CharacterLoopFixture {
     }
 
     @Test
-    void dropItem_shouldComeBackWhereItLay_whenTheServerDiesAfterTheSaveOfTheDropper() {
+    void put_shouldComeBackWhereItLay_whenTheServerDiesAfterTheSaveOfTheDropper() {
         final Player dropper = login(storedCharacter());
         final UUID stone = drop(dropper, STONE_ID, 1);
         save(dropper);
@@ -84,7 +84,7 @@ class ItemsOnTheGroundJdbcTest extends CharacterLoopFixture {
     }
 
     @Test
-    void dropItem_shouldLeaveTheItemWithTheDropper_whenTheServerDiesBeforeTheSave() {
+    void put_shouldLeaveTheItemWithTheDropper_whenTheServerDiesBeforeTheSave() {
         final Player dropper = login(storedCharacter());
         final UUID stone = drop(dropper, STONE_ID, 1);
 
@@ -95,7 +95,7 @@ class ItemsOnTheGroundJdbcTest extends CharacterLoopFixture {
     }
 
     @Test
-    void dropItem_shouldDivideTheStack_whenPartOfItIsDropped() {
+    void put_shouldDivideTheStack_whenPartOfItIsDropped() {
         final Player dropper = login(storedCharacter());
         final UUID arrows = drop(dropper, ARROW_ID, 4);
 
@@ -110,7 +110,7 @@ class ItemsOnTheGroundJdbcTest extends CharacterLoopFixture {
     }
 
     @Test
-    void dropItem_shouldStayOnTheGround_whenTheDropperLeavesTheGame() {
+    void put_shouldStayOnTheGround_whenTheDropperLeavesTheGame() {
         final Player dropper = login(storedCharacter());
         final UUID stone = drop(dropper, STONE_ID, 1);
 
@@ -273,7 +273,7 @@ class ItemsOnTheGroundJdbcTest extends CharacterLoopFixture {
     }
 
     @Test
-    void dropItem_shouldNotComeBack_whenTheItemIsACursedWeapon() {
+    void put_shouldNotComeBack_whenTheItemIsACursedWeapon() {
         final Player dropper = login(storedCharacter());
         when(CursedWeaponsManager.getInstance().isCursed(STONE_ID)).thenReturn(true);
         final UUID weapon = drop(dropper, STONE_ID, 1);
@@ -389,6 +389,15 @@ class ItemsOnTheGroundJdbcTest extends CharacterLoopFixture {
                 doAnswer(call -> ItemTransfers.put(ItemProcessType.PICKUP, bag, call.getArgument(0), player, null))
                         .when(pet)
                         .putIntoItsBag(any());
+                // As the real one: what it carries goes with its master, who comes back with it.
+                doAnswer(_ -> {
+                            bag.deleteMe();
+                            World.removePet(player.getObjectId());
+                            return null;
+                        })
+                        .when(pet)
+                        .unSummon(player);
+                World.addPet(player.getObjectId(), pet);
                 player.setPet(pet);
                 pets.put(player, pet);
             });
@@ -404,7 +413,7 @@ class ItemsOnTheGroundJdbcTest extends CharacterLoopFixture {
                 final Item item = bag.get(random.nextInt(bag.size()));
                 final long count = random.nextLong(1, item.getCount() + 1);
                 moves.add("put %d of %d".formatted(count, item.getId()));
-                GroundItems.put(ItemProcessType.DROP, player, item, count, 10, 20, 30);
+                GroundItems.put(player, item, count, 10, 20, 30);
             });
         }
 
@@ -459,14 +468,8 @@ class ItemsOnTheGroundJdbcTest extends CharacterLoopFixture {
     }
 
     private UUID drop(Player dropper, int itemTemplateId, long count) {
-        final Item dropped = WorldLoopExtension.callInPass(() -> GroundItems.put(
-                ItemProcessType.DROP,
-                dropper,
-                dropper.getInventory().getItemByItemId(itemTemplateId),
-                count,
-                10,
-                20,
-                30));
+        final Item dropped = WorldLoopExtension.callInPass(() ->
+                GroundItems.put(dropper, dropper.getInventory().getItemByItemId(itemTemplateId), count, 10, 20, 30));
         return idOf(dropped);
     }
 

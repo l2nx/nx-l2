@@ -13,7 +13,6 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.ItemTemplate;
-import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
@@ -28,11 +27,11 @@ public final class DeathDrops {
 
     private DeathDrops() {}
 
-    /** Percentages: that anything falls at all, then of each item. */
-    private record Chances(int anything, int worn, int wornWeapon, int carried, int mostItems) {}
+    /** Percentages that anything falls at all, then of each item; at most {@code limit} items. */
+    private record Chances(int anything, int worn, int wornWeapon, int carried, int limit) {}
 
     /** Before the death takes the karma down and the equipment off. */
-    public static void fall(Player dead, Creature killer) {
+    public static void takeFrom(Player dead, Creature killer) {
         if ((killer == null) || dead.isOnEvent() || (dead.isGM() && !PvpConfig.KARMA_DROP_GM)) {
             return;
         }
@@ -57,7 +56,7 @@ public final class DeathDrops {
                 if (item.isEquipped()) {
                     bag.unEquipItemInSlot(item.getLocationSlot());
                 }
-                GroundItems.putAtTheFeet(ItemProcessType.DEATH, dead, item, killer);
+                GroundItems.putAtTheFeet(dead, item, killer);
                 bag.show(false);
                 log.info(
                         "{} with karma {} lost {} of the item {} by dying",
@@ -65,7 +64,7 @@ public final class DeathDrops {
                         dead.getKarma(),
                         item.getCount(),
                         item.getId());
-                if (++fallen >= chances.mostItems()) {
+                if (++fallen >= chances.limit()) {
                     return;
                 }
             }

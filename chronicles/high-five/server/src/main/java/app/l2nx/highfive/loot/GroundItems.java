@@ -47,20 +47,20 @@ public final class GroundItems {
     private GroundItems() {}
 
     /** @return what lies there now, {@code null} when the item is not in the bag of the owner */
-    public static Item put(ItemProcessType process, Player owner, Item item, long count, int x, int y, int z) {
-        final Item put = ItemTransfers.takeOut(process, owner, item, count, null);
-        if (put != null) {
-            lay(put, owner, x, y, z);
+    public static Item put(Player owner, Item item, long count, int x, int y, int z) {
+        final Item laid = ItemTransfers.takeOut(ItemProcessType.DROP, owner, item, count, null);
+        if (laid != null) {
+            lay(laid, owner, x, y, z);
         }
-        return put;
+        return laid;
     }
 
-    /** What a player loses falls down beside them, for anybody to take. */
-    public static void putAtTheFeet(ItemProcessType process, Player owner, Item item, Creature cause) {
-        final Item put = ItemTransfers.takeOut(process, owner, item, item == null ? 0 : item.getCount(), cause);
-        if (put != null) {
-            layAtTheFeet(put, owner);
-            tellDropped(owner, put.getId());
+    /** What a death takes falls down beside the player, for anybody to take. */
+    public static void putAtTheFeet(Player owner, Item item, Creature killer) {
+        final Item laid = ItemTransfers.takeOut(ItemProcessType.DEATH, owner, item, item.getCount(), killer);
+        if (laid != null) {
+            layAtTheFeet(laid, owner);
+            tellDropped(owner, laid.getId());
         }
     }
 
