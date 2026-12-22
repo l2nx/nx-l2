@@ -21,6 +21,8 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import lombok.Builder;
 import lombok.extern.slf4j.Slf4j;
+import org.postgresql.util.PSQLException;
+import org.postgresql.util.ServerErrorMessage;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -35,7 +37,11 @@ import org.springframework.transaction.support.TransactionTemplate;
 public final class AggregateWriter {
     public static final String SAVE = "l2nx.persistence.save";
     public static final String ROWS = "l2nx.persistence.rows";
+    public static final String REFUSED = "l2nx.persistence.refused";
     static final String AGGREGATE_TAG = "aggregate";
+    static final String TABLE_TAG = "table";
+    static final String CONSTRAINT_TAG = "constraint";
+    private static final String NO_NAME = "none";
     private static final String LINKED_TYPE = "linked";
     // Bounds the wait on a still-running earlier transaction, which would otherwise pin a second connection.
     private static final String SETTINGS = "SET LOCAL lock_timeout = '5s'";
@@ -50,6 +56,7 @@ public final class AggregateWriter {
     private final MeterRegistry registry;
     private final MeterProvider<Timer> saves;
     private final MeterProvider<Counter> rows;
+    private final MeterProvider<Counter> refused;
 
     public AggregateWriter(
             JdbcTemplate jdbc, PlatformTransactionManager transactions, Executor executor, MeterRegistry registry) {
@@ -64,6 +71,9 @@ public final class AggregateWriter {
         this.rows = Counter.builder(ROWS)
                 .description("Rows written by committed write-behind saves")
                 .withRegistry(registry);
+        this.refused = Counter.builder(REFUSED)
+                .description("Repeated write-behind saves the database refused for a value in them")
+                .withRegistry(registry);
     }
 
     /**
@@ -76,7 +86,7 @@ public final class AggregateWriter {
             CommitMode mode,
             Executor resultLoop,
             BiConsumer<SaveOutcome, List<RowChanges<?, ?>>> onOutcome) {
-        submit(Member.diffed(aggregate, changes), mode, resultLoop, onOutcome);
+        submit(Member.diffed(aggregate, changes), false, mode, resultLoop, onOutcome);
     }
 
     /**
@@ -89,20 +99,27 @@ public final class AggregateWriter {
             CommitMode mode,
             Executor resultLoop,
             BiConsumer<SaveOutcome, List<RowChanges<?, ?>>> onOutcome) {
-        submit(Member.reconciled(aggregate, current), mode, resultLoop, onOutcome);
+        submit(Member.reconciled(aggregate, current), true, mode, resultLoop, onOutcome);
     }
 
     /**
      * Writes the aggregates and unheld rows a move linked in one transaction with synchronous commit: a crash never
      * keeps one end of the move without the other. The outcome is empty when the save failed.
+     *
+     * @param repeated whether these rows failed together before
      */
     void writeLinked(
-            List<Member> members, Map<UUID, UnheldRow.Write> unheld, Executor resultLoop, Consumer<Written> onOutcome) {
+            List<Member> members,
+            Map<UUID, UnheldRow.Write> unheld,
+            boolean repeated,
+            Executor resultLoop,
+            Consumer<Written> onOutcome) {
         submit(
                 Save.builder()
                         .type(LINKED_TYPE)
                         .members(members)
                         .unheld(unheld)
+                        .repeated(repeated)
                         .mode(CommitMode.SYNCHRONOUS)
                         .build(),
                 resultLoop,
@@ -111,6 +128,7 @@ public final class AggregateWriter {
 
     private void submit(
             Member member,
+            boolean repeated,
             CommitMode mode,
             Executor resultLoop,
             BiConsumer<SaveOutcome, List<RowChanges<?, ?>>> onOutcome) {
@@ -118,6 +136,7 @@ public final class AggregateWriter {
                 .type(member.type())
                 .members(List.of(member))
                 .unheld(Map.of())
+                .repeated(repeated)
                 .mode(mode)
                 .build();
         submit(
@@ -165,13 +184,44 @@ public final class AggregateWriter {
             log.warn("Save of {} lost a row to another save and was rolled back", save.describe(), e);
             return Written.failed(e);
         } catch (RuntimeException | Error e) {
-            log.error("Save of {} failed and was rolled back", save.describe(), e);
+            final ServerErrorMessage refusal = save.repeated() ? refusalOf(e) : null;
+            if (refusal == null) {
+                log.error("Save of {} failed and was rolled back", save.describe(), e);
+            } else {
+                final String table = orNone(refusal.getTable());
+                final String constraint = orNone(refusal.getConstraint());
+                refused.withTags(TABLE_TAG, table, CONSTRAINT_TAG, constraint).increment();
+                log.error(
+                        "Save of {} is refused again and no retry will help: constraint {} of table {}",
+                        save.describe(),
+                        constraint,
+                        table,
+                        e);
+            }
             return Written.failed(e);
         }
         for (int i = 0; i < save.members().size(); i++) {
             count(save.members().get(i).type(), written.changes().get(i));
         }
         return written;
+    }
+
+    /** What the database says when it takes the connection but not the data: SQLState class 22 or 23, else {@code null}. */
+    private static ServerErrorMessage refusalOf(Throwable failure) {
+        for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
+            if (cause instanceof PSQLException refusal) {
+                final String state = refusal.getSQLState();
+                return (state != null) && (state.startsWith("22") || state.startsWith("23"))
+                        ? refusal.getServerErrorMessage()
+                        : null;
+            }
+        }
+        return null;
+    }
+
+    // A value of a wrong form belongs to no constraint, and a tag must have a value.
+    private static String orNone(String name) {
+        return name == null ? NO_NAME : name;
     }
 
     private static List<RowChanges<?, ?>> write(Member member) {
@@ -270,7 +320,8 @@ public final class AggregateWriter {
 
     /** @param type the {@code aggregate} tag of the save meter: the member's type, or {@code linked} */
     @Builder(toBuilder = true)
-    private record Save(String type, List<Member> members, Map<UUID, UnheldRow.Write> unheld, CommitMode mode) {
+    private record Save(
+            String type, List<Member> members, Map<UUID, UnheldRow.Write> unheld, boolean repeated, CommitMode mode) {
         // Sorted, so two saves that share several keys cannot deadlock.
         private Long[] lockKeys() {
             return Stream.concat(members.stream().map(Member::id), unheld.keySet().stream())

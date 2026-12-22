@@ -37,6 +37,9 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.postgresql.util.PSQLException;
+import org.postgresql.util.ServerErrorMessage;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -661,6 +664,10 @@ class WriteBehindTest {
 
     @Nested
     class Link {
+        // As the driver reads it: the fields of the answer, each named by its first letter.
+        private static final ServerErrorMessage REFUSAL =
+                new ServerErrorMessage("SERROR\0C23514\0Mrefused\0titems\0nitems_count_check\0");
+
         private final List<Boolean> reconciled = new ArrayList<>();
         private final List<String> hooks = new ArrayList<>();
 
@@ -874,6 +881,35 @@ class WriteBehindTest {
             failing = false;
             tickAt(6_000);
             assertThat(transactions).containsExactly(List.of(), List.of(), List.of(FIRST, SECOND));
+        }
+
+        @Test
+        void link_shouldCountARefusedRow_onlyFromItsSecondSaveOn() {
+            writeBehind.link(List.of(), List.of(new UnheldRow() {
+                @Override
+                public UUID id() {
+                    return UNHELD;
+                }
+
+                @Override
+                public Write freeze(boolean reconcile) {
+                    return () -> {
+                        throw new DataIntegrityViolationException("refused", new PSQLException(REFUSAL));
+                    };
+                }
+            }));
+            runPass();
+            runWrites();
+            assertThat(registry.find(AggregateWriter.REFUSED).counter()).isNull();
+
+            tickAt(60_000);
+            runWrites();
+
+            assertThat(registry.get(AggregateWriter.REFUSED)
+                            .tags("table", "items", "constraint", "items_count_check")
+                            .counter()
+                            .count())
+                    .isOne();
         }
 
         @Test

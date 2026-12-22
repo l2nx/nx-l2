@@ -19,6 +19,7 @@ dependencies {
     implementation(libs.bucket4j.core)
     implementation(libs.fastutil)
     implementation(libs.jctools.core)
+    implementation(libs.postgresql)
 
     testImplementation(libs.spring.boot.starter.test)
     testImplementation(libs.archunit.junit5)
@@ -26,7 +27,6 @@ dependencies {
     testImplementation(testFixtures(project(":libs:database")))
     testImplementation(testFixtures(project(":libs:network")))
     testImplementation(libs.liquibase.core)
-    testRuntimeOnly(libs.postgresql)
 
     testFixturesImplementation(platform(libs.spring.boot.dependencies))
 
