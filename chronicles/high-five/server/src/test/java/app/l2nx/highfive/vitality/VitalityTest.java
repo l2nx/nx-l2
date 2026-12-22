@@ -18,7 +18,6 @@ import app.l2nx.highfive.config.RatesConfig;
 import app.l2nx.highfive.entity.SavedRows;
 import app.l2nx.highfive.entity.WorldTestObjects;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.holders.player.Nevit;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.message.MessageKey;
