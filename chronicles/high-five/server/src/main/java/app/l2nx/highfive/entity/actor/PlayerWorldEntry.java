@@ -701,9 +701,10 @@ public final class PlayerWorldEntry {
                 || (item.isArmor() && !accessory && (item.getEnchantLevel() > limits.getMaxArmorEnchant()));
     }
 
-    private static void notifyClanMembers(Player player) {
+    static void notifyClanMembers(Player player) {
         final Clan clan = player.getClan();
-        if (clan != null) {
+        // Dismissed while entering: the player is told as soon as they are in the world.
+        if ((clan != null) && clan.isMember(player.getObjectId())) {
             clan.getClanMember(player.getObjectId()).setPlayer(player);
 
             final SystemMessage msg = new SystemMessage(SystemMessageId.CLAN_MEMBER_S1_HAS_LOGGED_INTO_GAME);
