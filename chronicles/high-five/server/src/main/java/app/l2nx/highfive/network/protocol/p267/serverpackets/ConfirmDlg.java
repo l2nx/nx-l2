@@ -19,42 +19,21 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.network.GameClient;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.mapper.P267Messages;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage.SMParam;
 import app.l2nx.network.codec.PacketWriter;
-import lombok.Getter;
+import lombok.RequiredArgsConstructor;
 
 /**
  * @author kombat
  */
+@RequiredArgsConstructor
 public class ConfirmDlg extends ServerPacket {
-    private int time;
-    private int requesterId;
-
-    @Getter
     private final SystemMessage systemMessage;
+    /** In milliseconds, zero for a window that stays. */
+    private final int time;
 
-    public ConfirmDlg(MessageKey question) {
-        systemMessage = new SystemMessage(P267Messages.id(question));
-    }
-
-    public ConfirmDlg(String text) {
-        systemMessage = new SystemMessage(SystemMessageId.S1_3);
-        systemMessage.addString(text);
-    }
-
-    public ConfirmDlg addTime(int time) {
-        this.time = time;
-        return this;
-    }
-
-    public ConfirmDlg addRequesterId(int id) {
-        requesterId = id;
-        return this;
-    }
+    private final int requesterId;
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {

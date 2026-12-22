@@ -22,12 +22,13 @@
  */
 package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 
+import app.l2nx.highfive.data.xml.AdminData;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.enums.player.PlayerAction;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.managers.ZoneBuildManager;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ConfirmDlg;
+import app.l2nx.highfive.question.Question;
+import app.l2nx.highfive.question.Questions;
 import java.util.StringTokenizer;
 import org.apache.commons.lang3.StringUtils;
 
@@ -76,8 +77,20 @@ public class AdminZoneBuild implements IAdminCommandHandler {
                 }
             }
         } else if (command.equals("admin_zone_build_save")) {
-            activeChar.addAction(PlayerAction.ADMIN_SAVE_ZONE);
-            activeChar.sendPacket(new ConfirmDlg("Do you wish to save the zone?"));
+            Questions.ask(
+                    activeChar,
+                    Question.inWords("Do you wish to save the zone?")
+                            .asker(AdminZoneBuild.class)
+                            .answered(yes -> {
+                                // The right may be gone since.
+                                if (yes
+                                        && activeChar.isGM()
+                                        && AdminData.getInstance()
+                                                .hasAccess("admin_zone_build_save", activeChar.getAccessLevel())) {
+                                    ZoneBuildManager.getInstance().buildZone(activeChar);
+                                }
+                            })
+                            .build());
             return true;
         }
 

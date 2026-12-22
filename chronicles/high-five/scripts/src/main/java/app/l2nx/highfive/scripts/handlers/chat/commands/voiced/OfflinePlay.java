@@ -28,16 +28,17 @@ import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.view.ScreenTextShown;
 import app.l2nx.highfive.config.custom.OfflinePlayConfig;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.enums.player.PlayerAction;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.handler.IVoicedCommandHandler;
 import app.l2nx.highfive.mechanics.events.Containers;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerLogin;
 import app.l2nx.highfive.mechanics.events.listeners.ConsumerEventListener;
+import app.l2nx.highfive.mechanics.olympiad.OlympiadManager;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.ServerText;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ConfirmDlg;
+import app.l2nx.highfive.question.Question;
+import app.l2nx.highfive.question.Questions;
 import java.time.Duration;
 import java.util.function.Consumer;
 
@@ -63,39 +64,65 @@ public class OfflinePlay implements IVoicedCommandHandler {
     @Override
     public boolean onCommand(String command, Player player, String target) {
         if (command.equals("offlineplay") && OfflinePlayConfig.ENABLE_OFFLINE_PLAY_COMMAND) {
-            if (OfflinePlayConfig.OFFLINE_PLAY_PREMIUM && !player.hasPremiumStatus()) {
-                player.tell(ScreenTextShown.of(ServerText.PREMIUM_ONLY_COMMAND, Duration.ofSeconds(5)));
-                player.tell(ServerText.PREMIUM_ONLY_COMMAND);
-                player.tell(ActionCancelled.INSTANCE);
+            if (!mayLeave(player)) {
                 return false;
             }
 
-            if (!player.isAutoPlaying()) {
-                player.tell(ScreenTextShown.of(ServerText.AUTO_PLAY_NEEDED_TO_EXIT, Duration.ofSeconds(5)));
-                player.tell(ServerText.AUTO_PLAY_NEEDED_TO_EXIT);
-                player.tell(ActionCancelled.INSTANCE);
-                return false;
-            }
-
-            if (player.isInVehicle() || player.isInsideZone(ZoneId.PEACE)) {
-                player.tell(ScreenTextShown.of(ServerText.CANNOT_LOG_OUT_HERE, Duration.ofSeconds(5)));
-                player.tell(MessageKey.YOU_MAY_NOT_LOG_OUT_FROM_THIS_LOCATION);
-                player.tell(ActionCancelled.INSTANCE);
-                return false;
-            }
-
-            if (player.isRegisteredOnEvent()) {
-                player.tell(ScreenTextShown.of(ServerText.CANNOT_USE_COMMAND_IN_EVENT, Duration.ofSeconds(5)));
-                player.tell(ServerText.CANNOT_USE_COMMAND_IN_EVENT);
-                player.tell(ActionCancelled.INSTANCE);
-                return false;
-            }
-
-            player.addAction(PlayerAction.OFFLINE_PLAY);
-            player.sendPacket(new ConfirmDlg("Do you wish to exit and continue auto play?"));
+            Questions.ask(
+                    player,
+                    Question.inWords("Do you wish to exit and continue auto play?")
+                            .asker(OfflinePlay.class)
+                            .answered(yes -> {
+                                if (yes) {
+                                    leave(player);
+                                }
+                            })
+                            .build());
         }
 
         return true;
+    }
+
+    private static boolean mayLeave(Player player) {
+        if (OfflinePlayConfig.OFFLINE_PLAY_PREMIUM && !player.hasPremiumStatus()) {
+            player.tell(ScreenTextShown.of(ServerText.PREMIUM_ONLY_COMMAND, Duration.ofSeconds(5)));
+            player.tell(ServerText.PREMIUM_ONLY_COMMAND);
+            player.tell(ActionCancelled.INSTANCE);
+            return false;
+        }
+
+        if (!player.isAutoPlaying()) {
+            player.tell(ScreenTextShown.of(ServerText.AUTO_PLAY_NEEDED_TO_EXIT, Duration.ofSeconds(5)));
+            player.tell(ServerText.AUTO_PLAY_NEEDED_TO_EXIT);
+            player.tell(ActionCancelled.INSTANCE);
+            return false;
+        }
+
+        if (player.isInVehicle() || player.isInsideZone(ZoneId.PEACE)) {
+            player.tell(ScreenTextShown.of(ServerText.CANNOT_LOG_OUT_HERE, Duration.ofSeconds(5)));
+            player.tell(MessageKey.YOU_MAY_NOT_LOG_OUT_FROM_THIS_LOCATION);
+            player.tell(ActionCancelled.INSTANCE);
+            return false;
+        }
+
+        if (player.isRegisteredOnEvent()) {
+            player.tell(ScreenTextShown.of(ServerText.CANNOT_USE_COMMAND_IN_EVENT, Duration.ofSeconds(5)));
+            player.tell(ServerText.CANNOT_USE_COMMAND_IN_EVENT);
+            player.tell(ActionCancelled.INSTANCE);
+            return false;
+        }
+        return true;
+    }
+
+    private static void leave(Player player) {
+        if (!OfflinePlayConfig.ENABLE_OFFLINE_PLAY_COMMAND || !mayLeave(player)) {
+            return;
+        }
+
+        if (OlympiadManager.getInstance().isRegistered(player)) {
+            OlympiadManager.getInstance().unRegisterNoble(player);
+        }
+        player.startOfflinePlay();
     }
 
     @Override

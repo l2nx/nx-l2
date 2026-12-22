@@ -24,6 +24,7 @@ package app.l2nx.highfive.entity.actor;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.character.view.StatusIconsShown;
+import app.l2nx.highfive.combat.Resurrections;
 import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
 import app.l2nx.highfive.entity.actor.stat.PlayableStat;
 import app.l2nx.highfive.entity.actor.status.PlayableStatus;
@@ -144,7 +145,7 @@ public abstract class Playable extends Creature {
         final Player player = controller();
         if (isPlayer() && player.hasCharmOfCourage()) {
             if (player.isInSiege()) {
-                player.reviveRequest(player, false, 0);
+                Resurrections.offer(player, player, false, 0);
             }
 
             player.setCharmOfCourage(false);

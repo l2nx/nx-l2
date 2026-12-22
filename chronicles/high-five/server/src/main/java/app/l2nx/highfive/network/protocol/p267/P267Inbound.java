@@ -75,6 +75,7 @@ import app.l2nx.highfive.network.protocol.p267.decoder.MailDecoders;
 import app.l2nx.highfive.network.protocol.p267.decoder.MovementDecoders;
 import app.l2nx.highfive.network.protocol.p267.decoder.PartyDecoders;
 import app.l2nx.highfive.network.protocol.p267.decoder.QuestDecoders;
+import app.l2nx.highfive.network.protocol.p267.decoder.QuestionDecoders;
 import app.l2nx.highfive.network.protocol.p267.decoder.ShopDecoders;
 import app.l2nx.highfive.network.protocol.p267.decoder.ShortcutDecoders;
 import app.l2nx.highfive.network.protocol.p267.decoder.SkillDecoders;
@@ -90,6 +91,7 @@ import app.l2nx.highfive.party.command.LeaveParty;
 import app.l2nx.highfive.party.command.ProposePartyDistribution;
 import app.l2nx.highfive.quest.command.AbandonQuest;
 import app.l2nx.highfive.quest.command.ShowQuestLog;
+import app.l2nx.highfive.question.command.AnswerQuestion;
 import app.l2nx.highfive.session.GameContext;
 import app.l2nx.highfive.shop.command.BuyFromShop;
 import app.l2nx.highfive.shop.command.ExchangeByList;
@@ -153,6 +155,8 @@ public final class P267Inbound {
     private static final int REQUEST_RESTART_POINT = 0x7D;
     /** The same request as {@link GameClientOpcode#ATTACK_REQUEST}, from another place of the client. */
     private static final int ATTACK = 0x01;
+
+    private static final int DLG_ANSWER = 0xC6;
 
     private static final int REQUEST_TUTORIAL_LINK_HTML = 0x85;
     private static final int REQUEST_TUTORIAL_PASS_CMD_TO_SERVER = 0x86;
@@ -282,6 +286,7 @@ public final class P267Inbound {
         table.exCommand(ANSWER_COUPLE_ACTION, AnswerCoupleGesture.class, ActionDecoders::answerCouple);
         table.command(REQUEST_RESTART_POINT, ReturnToRestartPoint.class, CombatDecoders::restartPoint);
         table.command(ATTACK, AttackTarget.class, CombatDecoders::attack);
+        table.command(DLG_ANSWER, AnswerQuestion.class, QuestionDecoders::answer);
         table.command(GameClientOpcode.ATTACK_REQUEST.opcode(), AttackTarget.class, CombatDecoders::attack);
         table.command(REQUEST_QUEST_LIST, ShowQuestLog.class, QuestDecoders::questList);
         table.command(REQUEST_SKILL_COOL_TIME, ShowCooldowns.class, (frame, connection) -> ShowCooldowns.INSTANCE);

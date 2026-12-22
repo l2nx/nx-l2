@@ -4,16 +4,17 @@
  */
 package app.l2nx.highfive.entity.actor;
 
-import app.l2nx.highfive.admin.AdminConfirmations;
 import app.l2nx.highfive.chat.ChatService;
 import app.l2nx.highfive.data.GmListTable;
 import app.l2nx.highfive.data.xml.AdminData;
 import app.l2nx.highfive.data.xml.SkillTreeData;
 import app.l2nx.highfive.exchange.Exchanges;
+import app.l2nx.highfive.handler.AdminCommandHandler;
 import app.l2nx.highfive.managers.PetitionManager;
 import app.l2nx.highfive.mechanics.skill.AbnormalType;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
+import app.l2nx.highfive.question.Questions;
 import java.util.List;
 import java.util.function.Consumer;
 
@@ -60,7 +61,7 @@ enum GameMasterStates {
                 state.end.accept(player);
             }
         }
-        AdminConfirmations.forget(player);
+        Questions.withdraw(player, AdminCommandHandler.class);
 
         if (player.isGM()) {
             GmListTable.getInstance().addNewGm(player);

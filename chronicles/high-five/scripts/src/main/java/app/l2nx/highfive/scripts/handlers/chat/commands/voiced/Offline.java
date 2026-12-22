@@ -23,12 +23,16 @@
 package app.l2nx.highfive.scripts.handlers.chat.commands.voiced;
 
 import app.l2nx.highfive.action.view.ActionCancelled;
+import app.l2nx.highfive.character.view.WorldLeft;
 import app.l2nx.highfive.config.custom.OfflineTradeConfig;
+import app.l2nx.highfive.data.sql.OfflineTraderTable;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.enums.player.PlayerAction;
 import app.l2nx.highfive.handler.IVoicedCommandHandler;
+import app.l2nx.highfive.mechanics.olympiad.OlympiadManager;
 import app.l2nx.highfive.message.MessageKey;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ConfirmDlg;
+import app.l2nx.highfive.network.Disconnection;
+import app.l2nx.highfive.question.Question;
+import app.l2nx.highfive.question.Questions;
 import app.l2nx.highfive.trade.PrivateStores;
 
 /**
@@ -39,25 +43,57 @@ public class Offline implements IVoicedCommandHandler {
 
     @Override
     public boolean onCommand(String command, Player player, String target) {
-        if (command.equals("offline")
-                && OfflineTradeConfig.ENABLE_OFFLINE_COMMAND
-                && (OfflineTradeConfig.OFFLINE_TRADE_ENABLE || OfflineTradeConfig.OFFLINE_CRAFT_ENABLE)) {
-            if (!PrivateStores.isOpen(player)) {
-                player.tell(MessageKey.PRIVATE_STORE_ALREADY_CLOSED);
-                player.tell(ActionCancelled.INSTANCE);
+        if (command.equals("offline") && isAllowedAtAll()) {
+            if (!mayLeave(player)) {
                 return false;
             }
 
-            if (player.isInInstance() || player.isInVehicle() || !player.canLogout()) {
-                player.tell(ActionCancelled.INSTANCE);
-                return false;
-            }
-
-            player.addAction(PlayerAction.OFFLINE_TRADE);
-            player.sendPacket(new ConfirmDlg("Do you wish to exit and continue trading?"));
+            Questions.ask(
+                    player,
+                    Question.inWords("Do you wish to exit and continue trading?")
+                            .asker(Offline.class)
+                            .answered(yes -> {
+                                if (yes) {
+                                    leave(player);
+                                }
+                            })
+                            .build());
         }
 
         return true;
+    }
+
+    private static boolean mayLeave(Player player) {
+        if (!PrivateStores.isOpen(player)) {
+            player.tell(MessageKey.PRIVATE_STORE_ALREADY_CLOSED);
+            player.tell(ActionCancelled.INSTANCE);
+            return false;
+        }
+
+        if (player.isInInstance() || player.isInVehicle() || !player.canLogout()) {
+            player.tell(ActionCancelled.INSTANCE);
+            return false;
+        }
+        return true;
+    }
+
+    private static boolean isAllowedAtAll() {
+        return OfflineTradeConfig.ENABLE_OFFLINE_COMMAND
+                && (OfflineTradeConfig.OFFLINE_TRADE_ENABLE || OfflineTradeConfig.OFFLINE_CRAFT_ENABLE);
+    }
+
+    private static void leave(Player player) {
+        if (!isAllowedAtAll() || !mayLeave(player)) {
+            return;
+        }
+
+        player.removeFromBossZone();
+        if (OlympiadManager.getInstance().isRegistered(player)) {
+            OlympiadManager.getInstance().unRegisterNoble(player);
+        }
+        if (!OfflineTraderTable.getInstance().enteredOfflineMode(player)) {
+            Disconnection.of(player.getClient(), player).storeAndCloseWith(WorldLeft.INSTANCE);
+        }
     }
 
     @Override

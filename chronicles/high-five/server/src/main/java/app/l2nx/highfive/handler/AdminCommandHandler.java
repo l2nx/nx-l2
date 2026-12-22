@@ -23,16 +23,15 @@
 package app.l2nx.highfive.handler;
 
 import app.l2nx.engine.core.loop.SingleWriter;
-import app.l2nx.highfive.admin.AdminConfirmations;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.data.xml.AdminData;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.managers.ScriptManager;
-import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.ServerText;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ConfirmDlg;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.question.Question;
+import app.l2nx.highfive.question.Questions;
 import app.l2nx.highfive.util.GMAudit;
 import java.util.HashMap;
 import java.util.Map;
@@ -101,10 +100,16 @@ public class AdminCommandHandler implements IHandler<IAdminCommandHandler, Strin
         }
 
         if (useConfirm && AdminData.getInstance().requireConfirm(command)) {
-            AdminConfirmations.ask(player, fullCommand);
-            final ConfirmDlg dlg = new ConfirmDlg(MessageKey.S1_3);
-            dlg.getSystemMessage().addString("Are you sure you want execute command '" + commandNoPrefix + "' ?");
-            player.sendPacket(dlg);
+            Questions.ask(
+                    player,
+                    Question.inWords("Are you sure you want execute command '" + commandNoPrefix + "' ?")
+                            .asker(AdminCommandHandler.class)
+                            .answered(yes -> {
+                                if (yes) {
+                                    onCommand(player, fullCommand, false);
+                                }
+                            })
+                            .build());
         } else {
             WorldPartition.loop().execute(() -> {
                 // The right, or the player, may be gone since the command was queued.

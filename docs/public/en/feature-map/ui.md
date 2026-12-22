@@ -200,7 +200,7 @@ Entry points
 - `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/chat/commands/voiced/Online.java`, `nx-l2:chronicles/high-five/datapack/config/Custom/{OnlineInfo.ini,ScreenWelcomeMessage.ini,ServerTime.ini}`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/tasks/player/WarnUserTakeBreakTask.java`
 - `mobius-il:dist/game/config/Custom/ServerTime.ini`, `mobius-il:java/org/l2jmobius/gameserver/entity/actor/tasks/player/WarnUserTakeBreakTask.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/entity/actor/tasks/player/WarnUserTakeBreakTask.java`
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/clientpackets/DlgAnswer.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/serverpackets/ConfirmDlg.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/question/Questions.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/question/command/AnswerQuestionHandler.java`
 - `mobius-il:java/org/l2jmobius/gameserver/network/clientpackets/DlgAnswer.java`, `mobius-il:java/org/l2jmobius/gameserver/network/serverpackets/ConfirmDlg.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/network/clientpackets/DlgAnswer.java`, `mobius-ess:java/org/l2jmobius/gameserver/network/serverpackets/ConfirmDlg.java`
 

@@ -26,7 +26,6 @@ import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
-import app.l2nx.highfive.entity.actor.holders.creature.DoorRequestHolder;
 import app.l2nx.highfive.entity.actor.instance.Door;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.residences.ClanHall;
@@ -34,7 +33,8 @@ import app.l2nx.highfive.handler.IActionClickHandler;
 import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.mechanics.siege.clanhalls.SiegableHall;
 import app.l2nx.highfive.message.MessageKey;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ConfirmDlg;
+import app.l2nx.highfive.question.Question;
+import app.l2nx.highfive.question.Questions;
 import app.l2nx.highfive.world.combat.Hostility;
 
 public class DoorClick implements IActionClickHandler {
@@ -56,17 +56,38 @@ public class DoorClick implements IActionClickHandler {
                 if (!isNear(player, door)) {
                     player.getAI().setIntentionInteract(target);
                 } else {
-                    player.addScript(
-                            new DoorRequestHolder(door, () -> mayOperate(player, door) && isNear(player, door)));
-                    player.sendPacket(new ConfirmDlg(
-                            door.isOpen()
-                                    ? MessageKey.WOULD_YOU_LIKE_TO_CLOSE_THE_GATE
-                                    : MessageKey.WOULD_YOU_LIKE_TO_OPEN_THE_GATE));
+                    ask(player, door);
                 }
             }
         }
 
         return true;
+    }
+
+    private static void ask(Player player, Door door) {
+        final boolean closes = door.isOpen();
+        Questions.ask(
+                player,
+                Question.builder()
+                        .asker(DoorClick.class)
+                        .text(
+                                closes
+                                        ? MessageKey.WOULD_YOU_LIKE_TO_CLOSE_THE_GATE
+                                        : MessageKey.WOULD_YOU_LIKE_TO_OPEN_THE_GATE)
+                        .answered(yes -> {
+                            if (!yes
+                                    || (door != player.getTarget())
+                                    || !mayOperate(player, door)
+                                    || !isNear(player, door)) {
+                                return;
+                            }
+                            if (closes) {
+                                door.closeMe();
+                            } else {
+                                door.openMe();
+                            }
+                        })
+                        .build());
     }
 
     private static boolean isNear(Player player, Door door) {

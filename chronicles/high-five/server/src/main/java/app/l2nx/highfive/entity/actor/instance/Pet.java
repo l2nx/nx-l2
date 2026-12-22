@@ -30,6 +30,7 @@ import static app.l2nx.highfive.repository.LegacyValues.textOrNull;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.combat.Resurrections;
 import app.l2nx.highfive.config.NpcConfig;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.RatesConfig;
@@ -425,7 +426,7 @@ public class Pet extends Summon {
     @Override
     public void doRevive() {
         WorldPartition.assertOwner();
-        getOwner().removeReviving();
+        Resurrections.withdraw(getOwner());
 
         super.doRevive();
 

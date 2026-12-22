@@ -38,6 +38,10 @@ public final class MessageShownMapper implements SharedMapper<MessageShown> {
 
     @Override
     public GameServerPacket map(MessageShown event) {
+        return message(event).toWire();
+    }
+
+    SystemMessage message(MessageShown event) {
         final SystemMessage message = new SystemMessage(P267Messages.id(event.key()));
         for (int i = 0; i < event.params().size(); i++) {
             final MessageParam param = event.params().get(i);
@@ -47,7 +51,7 @@ public final class MessageShownMapper implements SharedMapper<MessageShown> {
                 add(message, param);
             }
         }
-        return message.toWire();
+        return message;
     }
 
     public GameServerPacket map(SystemMessageId id, List<MessageParam> params) {

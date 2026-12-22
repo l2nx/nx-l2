@@ -21,8 +21,6 @@ public class Couples implements PlayerLifecycle {
 
     /** How long the client shows the question. */
     public static final int PROPOSAL_MILLIS = 15_000;
-    /** An answer on its way when the question closes still counts. */
-    private static final int LATE_ANSWER_MILLIS = 5_000;
 
     public static boolean isInCouple(Player player) {
         return BOND.get(player) != null;
@@ -69,7 +67,7 @@ public class Couples implements PlayerLifecycle {
         final Proposal proposal = PROPOSAL.get(player);
         PROPOSAL.detach(player);
         final Player suitor = World.getPlayer(proposal.suitor());
-        if ((suitor == null) || (ClockBridge.gameMillis() > (proposal.until() + LATE_ANSWER_MILLIS))) {
+        if (suitor == null) {
             return;
         }
         if (accepted) {
