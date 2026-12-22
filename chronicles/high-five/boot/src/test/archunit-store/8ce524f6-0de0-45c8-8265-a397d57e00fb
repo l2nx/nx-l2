@@ -54,7 +54,6 @@ app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.proto
 app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.protocol.p267.serverpackets.ExSetCompassZoneCode
 app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.protocol.p267.serverpackets.ExStartScenePlayer
 app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.protocol.p267.serverpackets.ExStorageMaxCount
-app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.protocol.p267.serverpackets.ExUseSharedGroupItem
 app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.protocol.p267.serverpackets.FriendStatusPacket
 app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.protocol.p267.serverpackets.GetOnVehicle
 app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.protocol.p267.serverpackets.LeaveWorld

@@ -196,6 +196,7 @@ import app.l2nx.highfive.html.DialogWindows;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.interfaces.ILocational;
 import app.l2nx.highfive.inventory.view.AutoShotsSwitched;
+import app.l2nx.highfive.inventory.view.GroupReuseShown;
 import app.l2nx.highfive.managers.AntiFeedManager;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.managers.CursedWeaponsManager;
@@ -278,7 +279,6 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPrivateStoreSetWh
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExSetCompassZoneCode;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExStartScenePlayer;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExStorageMaxCount;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExUseSharedGroupItem;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.FriendStatusPacket;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.GetOnVehicle;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.LeaveWorld;
@@ -365,6 +365,7 @@ import it.unimi.dsi.fastutil.ints.IntLinkedOpenHashSet;
 import it.unimi.dsi.fastutil.ints.IntSets;
 import it.unimi.dsi.fastutil.objects.ObjectLinkedOpenHashSet;
 import it.unimi.dsi.fastutil.objects.ObjectSets;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -5685,7 +5686,12 @@ public class Player extends Playable {
                     if (isInInventory && item.isEtcItem()) {
                         final int group = item.getSharedReuseGroup();
                         if (group > 0) {
-                            sendPacket(new ExUseSharedGroupItem(itemId, group, (int) remainingTime, (int) reuseDelay));
+                            tell(GroupReuseShown.builder()
+                                    .itemTemplateId(itemId)
+                                    .reuseGroup(group)
+                                    .left(Duration.ofMillis(remainingTime))
+                                    .total(Duration.ofMillis(reuseDelay))
+                                    .build());
                         }
                     }
                 }

@@ -40,6 +40,7 @@ import app.l2nx.highfive.inventory.command.DropItem;
 import app.l2nx.highfive.inventory.command.ShowInventory;
 import app.l2nx.highfive.inventory.command.SwitchAutoShots;
 import app.l2nx.highfive.inventory.command.TakeOffItem;
+import app.l2nx.highfive.inventory.command.UseItem;
 import app.l2nx.highfive.login.command.Authenticate;
 import app.l2nx.highfive.manor.command.ListManorCastles;
 import app.l2nx.highfive.movement.command.CompleteTeleport;
@@ -215,6 +216,7 @@ final class P557Inbound {
         table.command(CItemList.OPCODE, ShowInventory.class, InventoryDecoders::list);
         table.command(CUnequipItem.OPCODE, TakeOffItem.class, InventoryDecoders::unequip);
         table.command(CDropItem.OPCODE, DropItem.class, InventoryDecoders::drop);
+        table.command(GameClientOpcode.USE_ITEM.opcode(), UseItem.class, InventoryDecoders::use);
         table.command(CDestroyItem.OPCODE, DestroyItem.class, InventoryDecoders::destroy);
         table.exCommand(CExAutoSoulshot.EX_OPCODE, SwitchAutoShots.class, InventoryDecoders::autoSoulshot);
     }

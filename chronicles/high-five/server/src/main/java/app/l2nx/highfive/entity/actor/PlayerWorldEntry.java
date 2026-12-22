@@ -59,7 +59,6 @@ import app.l2nx.highfive.entity.actor.enums.creature.Race;
 import app.l2nx.highfive.entity.actor.enums.player.IllegalActionPunishmentType;
 import app.l2nx.highfive.entity.actor.enums.player.TeleportWhereType;
 import app.l2nx.highfive.entity.clan.Clan;
-import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.enums.BodyPart;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
@@ -538,7 +537,7 @@ public final class PlayerWorldEntry {
         if (PlayerConfig.OVER_ENCHANT_PROTECTION && !player.isGM()) {
             boolean punish = false;
             try (Snapshot<Item> overEnchanted = ScratchBuffers.empty()) {
-                player.getInventory().collectItems(overEnchanted, PlayerWorldEntry::isOverEnchanted);
+                player.getInventory().collectItems(overEnchanted, EnchantItemGroupsData.getInstance()::isOverEnchanted);
                 for (Item item : overEnchanted) {
                     log.info("Over-enchanted (+{}) {} has been removed from {}", item.getEnchantLevel(), item, player);
                     player.getInventory().destroyItem(ItemProcessType.DESTROY, item, player, null);
@@ -690,18 +689,6 @@ public final class PlayerWorldEntry {
                 && PremiumSystemConfig.PC_CAFE_RETAIL_LIKE) {
             PcCafePointsManager.getInstance().run(player);
         }
-    }
-
-    private static boolean isOverEnchanted(Item item) {
-        if (!item.isEquipable()) {
-            return false;
-        }
-
-        final EnchantItemGroupsData limits = EnchantItemGroupsData.getInstance();
-        final boolean accessory = item.getTemplate().getType2() == ItemTemplate.TYPE2_ACCESSORY;
-        return (item.isWeapon() && (item.getEnchantLevel() > limits.getMaxWeaponEnchant()))
-                || (accessory && (item.getEnchantLevel() > limits.getMaxAccessoryEnchant()))
-                || (item.isArmor() && !accessory && (item.getEnchantLevel() > limits.getMaxArmorEnchant()));
     }
 
     static void notifyClanMembers(Player player) {

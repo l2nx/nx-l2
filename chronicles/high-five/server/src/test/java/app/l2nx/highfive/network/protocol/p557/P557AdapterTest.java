@@ -47,6 +47,7 @@ import app.l2nx.highfive.inventory.command.DropItem;
 import app.l2nx.highfive.inventory.command.ShowInventory;
 import app.l2nx.highfive.inventory.command.SwitchAutoShots;
 import app.l2nx.highfive.inventory.command.TakeOffItem;
+import app.l2nx.highfive.inventory.command.UseItem;
 import app.l2nx.highfive.login.command.Authenticate;
 import app.l2nx.highfive.manor.command.ListManorCastles;
 import app.l2nx.highfive.movement.MoveInput;
@@ -87,6 +88,7 @@ import app.l2nx.protocol.game.p557.clientpackets.CLogin;
 import app.l2nx.protocol.game.p557.clientpackets.CLogout;
 import app.l2nx.protocol.game.p557.clientpackets.CPassCmdToServer;
 import app.l2nx.protocol.game.p557.clientpackets.CTargetUnselected;
+import app.l2nx.protocol.game.p557.clientpackets.CUseItem;
 import app.l2nx.protocol.game.p557.clientpackets.CValidatePosition;
 import app.l2nx.protocol.game.p557.wire.CCanNotMoveAnymore;
 import app.l2nx.protocol.game.p557.wire.CCharacterCreate;
@@ -241,6 +243,7 @@ class P557AdapterTest {
                 command(new TakeOffItem(BodyPart.R_HAND), new CUnequipItem(0x80)::write),
                 command(new TakeOffItem(BodyPart.NONE), new CUnequipItem(5)::write),
                 command(new DropItem(7, 2, 10, 20, -30), new CDropItem(7, 2, 10, 20, -30)::write),
+                command(new UseItem(7, true), new CUseItem(7, true)::encode),
                 command(new DestroyItem(7, 2), new CDestroyItem(7, 2)::write),
                 command(new SwitchAutoShots(1463, true), new CExAutoSoulshot(1463, true, 0)::write),
                 command(new AskForExchange(7), new CTradeRequest(7)::write),
