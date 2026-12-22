@@ -344,11 +344,13 @@ class CharacterLoaderTest {
                     .friends(List.of(deleted, kept))
                     .blocked(List.of(kept, deleted))
                     .contacts(Map.of(deleted, "Deleted", kept, "Kept"))
+                    .otherCharacters(Map.of(deleted, "Deleted", kept, "Kept"))
                     .build();
             final StoredCharacter existing = stored.toBuilder()
                     .friends(List.of(kept))
                     .blocked(List.of(kept))
                     .contacts(Map.of(kept, "Kept"))
+                    .otherCharacters(Map.of(kept, "Kept"))
                     .build();
             when(parts.aggregate(existing, player)).thenReturn(aggregate);
             try (MockedStatic<Player> players = mockStatic(Player.class)) {

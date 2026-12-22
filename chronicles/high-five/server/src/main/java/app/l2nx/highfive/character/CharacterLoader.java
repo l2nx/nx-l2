@@ -170,17 +170,18 @@ public class CharacterLoader {
 
     // A read that began before a deletion committed still names the deleted character; the table no longer does.
     private StoredCharacter withExistingRelations(StoredCharacter stored) {
-        final Map<UUID, String> contacts = new LinkedHashMap<>();
-        stored.contacts().forEach((contactId, name) -> {
-            if (exists(contactId)) {
-                contacts.put(contactId, name);
-            }
-        });
         return stored.toBuilder()
                 .friends(stored.friends().stream().filter(this::exists).toList())
                 .blocked(stored.blocked().stream().filter(this::exists).toList())
-                .contacts(contacts)
+                .contacts(existing(stored.contacts()))
+                .otherCharacters(existing(stored.otherCharacters()))
                 .build();
+    }
+
+    private Map<UUID, String> existing(Map<UUID, String> names) {
+        final Map<UUID, String> existing = new LinkedHashMap<>(names);
+        existing.keySet().removeIf(characterId -> !exists(characterId));
+        return existing;
     }
 
     private boolean exists(UUID characterId) {
