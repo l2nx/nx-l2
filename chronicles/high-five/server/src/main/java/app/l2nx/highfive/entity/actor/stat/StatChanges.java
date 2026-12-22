@@ -13,43 +13,56 @@ import java.util.Set;
 
 /**
  * Settles stat changes once, at the end of the pass: a buff recast or an item swap removes modifiers before it adds the
- * new ones, and current HP, MP and CP must not be cut to the maximum in between.
+ * new ones, and current HP, MP and CP must not be cut to the maximum in between. A speed that is the same after it is no
+ * change, or every renewed buff would send the looks to all who see the creature.
  */
 public final class StatChanges {
     private StatChanges() {}
 
     public static void put(Creature creature, Object source, List<Modifier> modifiers) {
-        changed(creature, creature.getStats().put(source, modifiers));
+        final ShownSpeeds before = speedsBefore(creature);
+        changed(creature, creature.getStats().put(source, modifiers), before);
     }
 
     public static void remove(Creature creature, Object source) {
-        changed(creature, creature.getStats().remove(source));
+        final ShownSpeeds before = speedsBefore(creature);
+        changed(creature, creature.getStats().remove(source), before);
     }
 
     public static void hpChanged(Creature creature) {
-        changed(creature, creature.getStats().recheck());
+        // Not asked for the speeds before: this runs on every hit, and a threshold is crossed for a change.
+        changed(creature, creature.getStats().recheck(), null);
     }
 
     /** The level, the class or the transformation changed. */
     public static void maximumsChanged(Creature creature) {
-        changed(creature, List.of(Stat.MAX_HP, Stat.MAX_MP, Stat.MAX_CP));
+        changed(creature, List.of(Stat.MAX_HP, Stat.MAX_MP, Stat.MAX_CP), null);
     }
 
-    private static void changed(Creature creature, List<Stat> stats) {
+    /** @return {@code null} when a change of this pass is waiting already, or nobody sees the creature yet */
+    private static ShownSpeeds speedsBefore(Creature creature) {
+        return creature.isSpawned() && !creature.getStats().isMarked() ? ShownSpeeds.of(creature) : null;
+    }
+
+    /** @param before {@code null} when not known: then a speed among the stats counts as changed */
+    private static void changed(Creature creature, List<Stat> stats, ShownSpeeds before) {
         // An npc gets its passive skills before it spawns, tens of thousands of them at the start.
         if (stats.isEmpty() || (!creature.isPlayable() && !creature.isSpawned())) {
             return;
         }
 
         if (creature.getStats().mark(stats)) {
-            WorldPartition.loop().defer(() -> settle(creature));
+            WorldPartition.loop().defer(() -> settle(creature, before));
         }
     }
 
-    private static void settle(Creature creature) {
+    private static void settle(Creature creature, ShownSpeeds before) {
         final Set<Stat> stats = creature.getStats().takeMarked();
         creature.getStatus().followMaximum();
         if (creature.isSpawned()) {
+            if (before != null) {
+                before.dropUnchanged(creature, stats);
+            }
             creature.broadcastModifiedStats(stats);
         }
     }
