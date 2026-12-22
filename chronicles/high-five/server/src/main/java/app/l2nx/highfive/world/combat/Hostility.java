@@ -40,6 +40,7 @@ import app.l2nx.highfive.managers.SiegeManager;
 import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.mechanics.siege.Siege;
 import app.l2nx.highfive.mechanics.siege.clanhalls.SiegableHall;
+import app.l2nx.highfive.minigame.BlockChecker;
 import app.l2nx.highfive.partition.WorldPartition;
 
 /**
@@ -283,7 +284,7 @@ public final class Hostility {
                         && tower.getCastle().getSiege().checkIsAttacker(player.getClan());
             case TerritoryWard ward -> attacksWard(attacker, ward);
             case Trap trap -> !trap.canBeSeen(attacker);
-            case Block _ -> !(attacker instanceof Player player) || (player.getBlockCheckerArena() > -1);
+            case Block _ -> !(attacker instanceof Player player) || BlockChecker.isPlaying(player);
             case FestivalMonster _ -> !(attacker instanceof FestivalMonster);
             case TamedBeast beast -> !beast.isFreyaBeast();
             case Monster monster -> attacksMonster(attacker, monster);

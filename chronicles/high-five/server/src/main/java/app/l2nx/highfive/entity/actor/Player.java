@@ -279,6 +279,7 @@ import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.mechanics.undergroundColiseum.UCTeam;
 import app.l2nx.highfive.mechanics.variables.AccountVariables;
 import app.l2nx.highfive.mechanics.variables.PlayerVariables;
+import app.l2nx.highfive.minigame.BlockChecker;
 import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.SystemMessageId;
@@ -813,8 +814,6 @@ public class Player extends Playable {
     private boolean onSoloEvent = false;
 
     private boolean onEvent = false;
-
-    private byte blockCheckerArena = -1;
 
     private KrateiArena krateiArena = null;
 
@@ -1803,11 +1802,6 @@ public class Player extends Playable {
         this.onEvent = onEvent;
     }
 
-    public void setBlockCheckerArena(byte blockCheckerArena) {
-        WorldPartition.assertOwner();
-        this.blockCheckerArena = blockCheckerArena;
-    }
-
     public KrateiArena getKrateiArena() {
         WorldPartition.assertOwner();
         return krateiArena;
@@ -2270,10 +2264,10 @@ public class Player extends Playable {
             }
         }
 
-        if (blockCheckerArena != -1) {
+        if (BlockChecker.isPlaying(this)) {
             result |= RelationChanged.RELATION_INSIEGE;
             final ArenaParticipantsHolder holder =
-                    HandysBlockCheckerManager.getInstance().getHolder(getBlockCheckerArena());
+                    HandysBlockCheckerManager.getInstance().getHolder(BlockChecker.arenaOf(this));
             if (holder.getPlayerTeam(this) == 0) {
                 result |= RelationChanged.RELATION_ENEMY;
             } else {
@@ -9260,7 +9254,7 @@ public class Player extends Playable {
         }
 
         try {
-            if (GeneralConfig.ENABLE_BLOCK_CHECKER_EVENT && (blockCheckerArena != -1)) {
+            if (GeneralConfig.ENABLE_BLOCK_CHECKER_EVENT && BlockChecker.isPlaying(this)) {
                 HandysBlockCheckerManager.getInstance().onDisconnect(this);
             }
         } catch (Exception e) {
@@ -11129,11 +11123,6 @@ public class Player extends Playable {
     public boolean isRegisteredOnEvent() {
         WorldPartition.assertOwner();
         return registeredOnEvent || onEvent;
-    }
-
-    public int getBlockCheckerArena() {
-        WorldPartition.assertOwner();
-        return blockCheckerArena;
     }
 
     public int getUCKills() {

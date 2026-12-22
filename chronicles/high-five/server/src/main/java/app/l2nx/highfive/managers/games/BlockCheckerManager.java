@@ -36,6 +36,7 @@ import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.managers.HandysBlockCheckerManager;
 import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.minigame.BlockChecker;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExBasicActionList;
@@ -91,8 +92,6 @@ public class BlockCheckerManager {
     private static final int Z_COORD = -2405;
 
     protected Set<Item> drops = new ObjectLinkedOpenHashSet<>();
-
-    private static final byte DEFAULT_ARENA = -1;
 
     protected boolean started = false;
 
@@ -266,7 +265,7 @@ public class BlockCheckerManager {
                     transformationBlue.applyEffects(player, player);
                 }
 
-                player.setBlockCheckerArena((byte) arena);
+                BlockChecker.enter(player, arena);
                 player.setInsideZone(ZoneId.PVP, true);
 
                 player.sendPacket(initialPoints);
@@ -518,7 +517,7 @@ public class BlockCheckerManager {
 
                 player.setTeam(Team.NONE);
 
-                player.setBlockCheckerArena(DEFAULT_ARENA);
+                BlockChecker.leave(player);
 
                 player.untransform();
 

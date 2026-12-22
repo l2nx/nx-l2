@@ -32,6 +32,7 @@ import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.handler.IItemHandler;
 import app.l2nx.highfive.managers.HandysBlockCheckerManager;
 import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.minigame.BlockChecker;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import lombok.extern.slf4j.Slf4j;
@@ -69,8 +70,7 @@ public class EventItem implements IItemHandler {
     }
 
     private boolean useBlockCheckerItem(Player caster, Item item) {
-        final int blockCheckerArena = caster.getBlockCheckerArena();
-        if (blockCheckerArena == -1) {
+        if (!BlockChecker.isPlaying(caster)) {
             final SystemMessage msg = new SystemMessage(SystemMessageId.S1_CANNOT_BE_USED_DUE_TO_UNSUITABLE_TERMS);
             msg.addItemName(item);
             caster.sendPacket(msg);
@@ -88,7 +88,7 @@ public class EventItem implements IItemHandler {
 
         final Block block = (Block) caster.getTarget();
         final ArenaParticipantsHolder holder =
-                HandysBlockCheckerManager.getInstance().getHolder(blockCheckerArena);
+                HandysBlockCheckerManager.getInstance().getHolder(BlockChecker.arenaOf(caster));
         if (holder != null) {
             final int team = holder.getPlayerTeam(caster);
             World.forEachVisibleObjectInRange(block, Player.class, sk.getEffectRange(), pc -> {

@@ -52,6 +52,7 @@ import app.l2nx.highfive.mechanics.olympiad.OlympiadManager;
 import app.l2nx.highfive.mechanics.script.Event;
 import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
+import app.l2nx.highfive.minigame.BlockChecker;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPVPMatchCCRecord;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowScreenMessage;
 import app.l2nx.highfive.util.MapUtil;
@@ -553,7 +554,7 @@ public class Deathmatch extends Event {
             return false;
         }
 
-        if (player.isRegisteredOnEvent() || (player.getBlockCheckerArena() > -1)) {
+        if (player.isRegisteredOnEvent() || BlockChecker.isPlaying(player)) {
             player.sendMessage("You are already registered on an event.");
             return false;
         }

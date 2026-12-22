@@ -30,6 +30,7 @@ import app.l2nx.highfive.managers.HandysBlockCheckerManager;
 import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.minigame.BlockChecker;
 import app.l2nx.highfive.util.StatSet;
 
 /**
@@ -54,10 +55,9 @@ public class FlipBlock extends AbstractEffect {
             return;
         }
 
-        final int arena = player.getBlockCheckerArena();
-        if (arena != -1) {
+        if (BlockChecker.isPlaying(player)) {
             final ArenaParticipantsHolder holder =
-                    HandysBlockCheckerManager.getInstance().getHolder(arena);
+                    HandysBlockCheckerManager.getInstance().getHolder(BlockChecker.arenaOf(player));
             if (holder == null) {
                 return;
             }
