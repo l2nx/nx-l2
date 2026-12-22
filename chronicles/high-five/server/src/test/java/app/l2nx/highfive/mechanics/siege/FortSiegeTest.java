@@ -461,6 +461,17 @@ class FortSiegeTest {
             verify(zone).setSiegeInstance(null);
         }
 
+        /** The clan is registered here too, but fights in the siege of a castle at that moment. */
+        @Test
+        void startSiege_shouldLeaveAnAttackerWhereItIs_whenItFightsInAnotherSiege() {
+            when(zone.isCharacterInZone(any())).thenReturn(false);
+
+            WorldLoopExtension.runInPass(siege::startSiege);
+
+            verify(attacker, never()).teleToLocation(any(TeleportWhereType.class));
+            verify(zone).setActive(true);
+        }
+
         @Test
         void siege_shouldEndAfterItHasBegun_whenItIsStoppedBeforeTheAttackersAreOut() {
             try (BusyMassWork others = new BusyMassWork()) {
