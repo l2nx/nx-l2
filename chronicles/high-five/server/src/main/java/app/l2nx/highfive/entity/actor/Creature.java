@@ -149,9 +149,6 @@ import app.l2nx.highfive.movement.view.Turned;
 import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.FlyToLocation;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillCanceled;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillLaunched;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate;
 import app.l2nx.highfive.partition.DomainEvents;
@@ -160,6 +157,10 @@ import app.l2nx.highfive.replication.CrowdEvent;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.replication.StateChange;
 import app.l2nx.highfive.skill.Cooldowns;
+import app.l2nx.highfive.skill.view.CastCancelled;
+import app.l2nx.highfive.skill.view.CastLaunched;
+import app.l2nx.highfive.skill.view.CastStarted;
+import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
 import app.l2nx.highfive.taskmanagers.CreatureSeeTaskManager;
 import app.l2nx.highfive.util.LocationUtil;
 import app.l2nx.highfive.world.combat.CreatureDied;
@@ -751,17 +752,6 @@ public abstract class Creature extends WorldObject {
         packet.sendToPorts(send -> Replication.toViewers(this, packet.crowdKind(), send));
     }
 
-    public <P extends ServerPacket & CrowdEvent> void broadcastSkillPacket(P packet, WorldObject target) {
-        WorldPartition.assertOwner();
-        broadcastSkillPacket(packet, target == null ? List.of() : List.of(target));
-    }
-
-    public <P extends ServerPacket & CrowdEvent> void broadcastSkillPacket(P packet, Collection<WorldObject> targets) {
-        WorldPartition.assertOwner();
-        broadcastPacket(packet);
-        Replication.toFarTargets(this, targets, target -> target.sendPacket(packet));
-    }
-
     public void broadcastMoveToLocation() {
         WorldPartition.assertOwner();
         broadcastMoveToLocation(false);
@@ -1293,12 +1283,12 @@ public abstract class Creature extends WorldObject {
             if (skill.hasNegativeEffect()) {
                 targets.forEach(attacked -> Replication.attacked(this, attacked));
             }
-            broadcastSkillPacket(
-                    new MagicSkillUse(
-                            this, target, skill.getDisplayId(), skill.getDisplayLevel(), skillTime, reuseDelay),
+            Replication.emit(
+                    this,
+                    CastStarted.of(this, target, skill, skillTime, reuseDelay, GroundPoint.of(this, skill)),
                     targets);
-            broadcastSkillPacket(
-                    new MagicSkillLaunched(this, skill.getDisplayId(), skill.getDisplayLevel(), targets), targets);
+            Replication.emit(
+                    this, CastLaunched.of(this, skill.getDisplayId(), skill.getDisplayLevel(), targets), targets);
         }
 
         if (isPlayer() && !skill.isAbnormalInstant()) {
@@ -2260,9 +2250,9 @@ public abstract class Creature extends WorldObject {
             }
         }
 
-        // The packet names no skill: the client would end the animation of the main cast that goes on.
+        // The event names no skill: the client would end the animation of the main cast that goes on.
         if (!isCastingNow()) {
-            broadcastPacket(new MagicSkillCanceled(getObjectId()));
+            Replication.emit(this, new CastCancelled(getObjectId()));
         }
         tell(ActionCancelled.INSTANCE);
     }
@@ -4156,10 +4146,11 @@ public abstract class Creature extends WorldObject {
                 if (skill.hasNegativeEffect()) {
                     targets.forEach(attacked -> Replication.attacked(this, attacked));
                 }
-                broadcastSkillPacket(
-                        new MagicSkillUse(this, skillTarget, skill.getDisplayId(), skill.getLevel(), 0, 0), targets);
-                broadcastSkillPacket(
-                        new MagicSkillLaunched(this, skill.getDisplayId(), skill.getLevel(), targets), targets);
+                Replication.emit(
+                        this,
+                        SkillAnimationPlayed.of(this, skillTarget, skill.getDisplayId(), skill.getLevel(), 0),
+                        targets);
+                Replication.emit(this, CastLaunched.of(this, skill.getDisplayId(), skill.getLevel(), targets), targets);
 
                 skill.activateSkill(this, targets);
             }

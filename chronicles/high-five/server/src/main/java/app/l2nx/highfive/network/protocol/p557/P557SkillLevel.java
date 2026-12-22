@@ -23,6 +23,11 @@ public record P557SkillLevel(int level, int subLevel) {
         return new P557SkillLevel(skills.getMaxLevel(skillId), ((level / ROUTE) * CLIENT_ROUTE) + (level % ROUTE));
     }
 
+    /** Both in one number, where the client reads one. */
+    public int packed() {
+        return level | (subLevel << 16);
+    }
+
     /** As High Five counts it. */
     public static int read(int level, int subLevel) {
         return (subLevel == 0) ? level : ((subLevel / CLIENT_ROUTE) * ROUTE) + (subLevel % CLIENT_ROUTE);

@@ -640,6 +640,9 @@ Shortcuts and skills, for both protocols:
 - **A shortcut has a position,** counted over all pages. The game keeps 11 pages of 12; what the client places beyond them is not kept, as before.
 - **Macros** are saved and deleted by `SaveMacro` and `DeleteMacro` from either protocol. The 557 client is told `MacroDeleted` before the new list; that it keeps a macro missing in the list otherwise is
   how the reference server treats it, not seen with a real client.
+- **Casts:** `CastStarted` and `SkillAnimationPlayed` are both `S_MAGIC_SKILL_USE`, `CastLaunched` is `S_MAGIC_SKILL_LAUNCHED`, `CastCancelled` is `S_MAGIC_SKILL_CANCELED`. The point on the ground goes with the cast of a
+  ground skill only; High Five used to repeat the last one with every later cast. The recorded sessions have eight pictures and no cast: the time, the cooldown, the point and the level of an enchanted skill (packed with its
+  enchant in the launch, the last plain level in the start, as the reference server has it) are from no recording.
 - **Cooldowns:** the recorded sessions have only empty lists; the layout of a row is from no recording.
 - **The level of an enchanted skill** is one number in High Five, 100 a route, and two in the 557 client: the last level of the skill and the enchant, 1,000 a route.
   `P557SkillLevel` turns one into the other, for messages too.
