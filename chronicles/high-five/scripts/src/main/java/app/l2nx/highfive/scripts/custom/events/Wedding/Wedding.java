@@ -34,8 +34,9 @@ import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.skill.CommonSkill;
 import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
+import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.scripts.ScriptText;
+import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
 import java.util.List;
 
 /**
@@ -106,8 +107,8 @@ public class Wedding extends Script {
                     partner.tell(ScriptText.MARRIED);
 
                     // Wedding march
-                    player.broadcastPacket(new MagicSkillUse(player, player, 2230, 1, 1, 0));
-                    partner.broadcastPacket(new MagicSkillUse(partner, partner, 2230, 1, 1, 0));
+                    Replication.emit(player, SkillAnimationPlayed.of(player, player, 2230, 1, 1));
+                    Replication.emit(partner, SkillAnimationPlayed.of(partner, partner, 2230, 1, 1));
 
                     // Fireworks
                     final Skill skill = CommonSkill.LARGE_FIREWORK.getSkill();

@@ -34,7 +34,8 @@ import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
+import app.l2nx.highfive.replication.Replication;
+import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
 import java.util.Set;
 
 /**
@@ -64,7 +65,7 @@ public class PetFood implements IItemHandler {
             if (activeChar.isPet()) {
                 final Pet pet = activeChar.asPet();
                 if (pet.useUp(ItemProcessType.NONE, item, 1)) {
-                    pet.broadcastSkillPacket(new MagicSkillUse(pet, pet, skillId, skillLevel, 0, 0), pet);
+                    Replication.emit(pet, SkillAnimationPlayed.of(pet, skillId, skillLevel));
                     pet.setCurrentFed(pet.getCurrentFed() + (skill.getFeed() * RatesConfig.PET_FOOD_RATE));
                     pet.broadcastStatusUpdate();
                     if (pet.isHungry()) {
@@ -81,8 +82,7 @@ public class PetFood implements IItemHandler {
                             .getFood();
                     if (foodIds.contains(item.getId())
                             && ItemTransfers.take(ItemProcessType.NONE, player, item, 1, null)) {
-                        player.broadcastSkillPacket(
-                                new MagicSkillUse(player, player, skillId, skillLevel, 0, 0), player);
+                        Replication.emit(player, SkillAnimationPlayed.of(player, skillId, skillLevel));
                         player.setCurrentFeed(player.getCurrentFeed() + skill.getFeed());
                         return true;
                     }

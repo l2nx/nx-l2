@@ -285,7 +285,6 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ExStorageMaxCount;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.FriendStatusPacket;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.GetOnVehicle;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.LeaveWorld;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.NicknameChanged;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ObservationMode;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ObservationReturn;
@@ -331,6 +330,7 @@ import app.l2nx.highfive.request.PlayerRequests;
 import app.l2nx.highfive.shortcut.ShortcutType;
 import app.l2nx.highfive.shortcut.Shortcuts;
 import app.l2nx.highfive.shortcut.view.ShortcutsShown;
+import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
 import app.l2nx.highfive.skill.view.SkillsShown;
 import app.l2nx.highfive.skill.view.SkillsShown.ShownSkill;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
@@ -2113,7 +2113,7 @@ public class Player extends Playable {
             }
 
             setTarget(this);
-            broadcastSkillPacket(new MagicSkillUse(this, 5103, 1, 0, 0), this);
+            Replication.emit(this, SkillAnimationPlayed.of(this, 5103, 1));
             setClassTemplate(id);
             if (getPlayerClass().level() == 3) {
                 tell(MessageKey.CONGRATULATIONS_YOU_VE_COMPLETED_YOUR_THIRD_CLASS_TRANSFER_QUEST);

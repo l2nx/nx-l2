@@ -114,13 +114,13 @@ import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExChangeNpcState;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.FakePlayerInfo;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.RecipeShopMsg;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.replication.StateChange;
 import app.l2nx.highfive.replication.view.NpcShown;
 import app.l2nx.highfive.script.Lives;
+import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
 import app.l2nx.highfive.taskmanagers.DecayTaskManager;
 import app.l2nx.highfive.taskmanagers.ItemsAutoDestroyTaskManager;
 import app.l2nx.highfive.trade.PrivateStores;
@@ -1418,12 +1418,12 @@ public class Npc extends Creature {
         WorldPartition.assertOwner();
         if (fakePlayer && FakePlayersConfig.FAKE_PLAYER_USE_SHOTS) {
             if (physical) {
-                broadcastPacket(new MagicSkillUse(this, this, 2154, 1, 0, 0));
+                Replication.emit(this, SkillAnimationPlayed.of(this, 2154, 1));
                 setChargedShot(ShotType.SOULSHOTS, true);
             }
 
             if (magic) {
-                broadcastPacket(new MagicSkillUse(this, this, 2159, 1, 0, 0));
+                Replication.emit(this, SkillAnimationPlayed.of(this, 2159, 1));
                 setChargedShot(ShotType.SPIRITSHOTS, true);
             }
         } else if ((soulshotamount > 0) || (spiritshotamount > 0)) {
@@ -1433,7 +1433,7 @@ public class Npc extends Creature {
                 }
 
                 soulshotamount--;
-                broadcastPacket(new MagicSkillUse(this, this, 2154, 1, 0, 0));
+                Replication.emit(this, SkillAnimationPlayed.of(this, 2154, 1));
                 setChargedShot(ShotType.SOULSHOTS, true);
             }
 
@@ -1443,7 +1443,7 @@ public class Npc extends Creature {
                 }
 
                 spiritshotamount--;
-                broadcastPacket(new MagicSkillUse(this, this, 2159, 1, 0, 0));
+                Replication.emit(this, SkillAnimationPlayed.of(this, 2159, 1));
                 setChargedShot(ShotType.SPIRITSHOTS, true);
             }
         }

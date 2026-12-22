@@ -49,7 +49,7 @@ No class over 600 lines.
 | `CastLaunched` | caster, skill, level, targets | viewers, targets | CAST |
 | `CastCancelled` | caster | viewers | END |
 | `SkillAnimationPlayed` | creature, target, both places, skill, level, time | viewers | ANIMATION, new, far viewers as CAST |
-| `GaugeShown` | creature, cast or reload, whole and remaining time | the player | - |
+| `GaugeShown` | player, cast, reload, breath or mount, whole and remaining time | the player | - |
 | `CooldownsShown` | skill, level, whole and remaining time | the player | - |
 | `AbnormalsShown` | skill, level, abnormal type, remaining time | the player | - |
 

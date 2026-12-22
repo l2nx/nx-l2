@@ -74,9 +74,10 @@ import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.minigame.BlockChecker;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPVPMatchCCRecord;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExSendUIEvent;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.scripts.ScriptText;
+import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
 import app.l2nx.highfive.util.MapUtil;
 import app.l2nx.highfive.util.StatSet;
 import java.time.Duration;
@@ -558,13 +559,14 @@ public class CtF extends Event {
                             "Team " + (teamWinner == BLUE_TEAM ? "Blue" : "Red") + " won the event by forfeit!", 7);
                     for (Player participant : teamWinner) {
                         if ((participant != null) && (participant.getInstanceId() == PVP_WORLD.getInstanceId())) {
-                            participant.broadcastPacket(new MagicSkillUse(
+                            Replication.emit(
                                     participant,
-                                    participant,
-                                    skill.getId(),
-                                    skill.getLevel(),
-                                    skill.getHitTime(),
-                                    skill.getReuseDelay()));
+                                    SkillAnimationPlayed.of(
+                                            participant,
+                                            participant,
+                                            skill.getId(),
+                                            skill.getLevel(),
+                                            skill.getHitTime()));
                             participant.broadcastSocialAction(3);
                             giveItems(participant, REWARD);
                         }
@@ -576,13 +578,14 @@ public class CtF extends Event {
                     broadcastScreenMessageWithEffect("Team Blue won the event!", 7);
                     for (Player participant : BLUE_TEAM) {
                         if ((participant != null) && (participant.getInstanceId() == PVP_WORLD.getInstanceId())) {
-                            participant.broadcastPacket(new MagicSkillUse(
+                            Replication.emit(
                                     participant,
-                                    participant,
-                                    skill.getId(),
-                                    skill.getLevel(),
-                                    skill.getHitTime(),
-                                    skill.getReuseDelay()));
+                                    SkillAnimationPlayed.of(
+                                            participant,
+                                            participant,
+                                            skill.getId(),
+                                            skill.getLevel(),
+                                            skill.getHitTime()));
                             participant.broadcastSocialAction(3);
                             giveItems(participant, REWARD);
                         }
@@ -594,13 +597,14 @@ public class CtF extends Event {
                     broadcastScreenMessageWithEffect("Team Red won the event!", 7);
                     for (Player participant : RED_TEAM) {
                         if ((participant != null) && (participant.getInstanceId() == PVP_WORLD.getInstanceId())) {
-                            participant.broadcastPacket(new MagicSkillUse(
+                            Replication.emit(
                                     participant,
-                                    participant,
-                                    skill.getId(),
-                                    skill.getLevel(),
-                                    skill.getHitTime(),
-                                    skill.getReuseDelay()));
+                                    SkillAnimationPlayed.of(
+                                            participant,
+                                            participant,
+                                            skill.getId(),
+                                            skill.getLevel(),
+                                            skill.getHitTime()));
                             participant.broadcastSocialAction(3);
                             giveItems(participant, REWARD);
                         }
@@ -792,7 +796,7 @@ public class CtF extends Event {
                                     .build());
                         } else {
                             // Player has returned with enemy flag.
-                            player.broadcastPacket(new MagicSkillUse(player, npc, 1034, 1, 1, 1));
+                            Replication.emit(player, SkillAnimationPlayed.of(player, npc, 1034, 1, 1));
                             removeFlagCarrier(player);
                             enemyTeamFlag(player);
                             PVP_WORLD.tell(ScreenTextShown.builder(ScriptText.FLAG_CAPTURED, Duration.ofSeconds(5))

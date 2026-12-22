@@ -48,9 +48,9 @@ import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.TextKey;
 import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.message.view.ServerTextShown;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
+import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
 import it.unimi.dsi.fastutil.ints.Int2IntLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2IntMap;
 import it.unimi.dsi.fastutil.ints.Int2IntMaps;
@@ -927,13 +927,14 @@ public final class RebirthManager {
             Replication.emit(player, GestureShown.of(player, RebirthConfig.REBIRTH_FINISH_SOCIAL_ID));
         }
         if (RebirthConfig.REBIRTH_FINISH_EFFECT_SKILL_ID > 0) {
-            player.broadcastPacket(new MagicSkillUse(
+            Replication.emit(
                     player,
-                    player,
-                    RebirthConfig.REBIRTH_FINISH_EFFECT_SKILL_ID,
-                    RebirthConfig.REBIRTH_FINISH_EFFECT_SKILL_LVL,
-                    1,
-                    0));
+                    SkillAnimationPlayed.of(
+                            player,
+                            player,
+                            RebirthConfig.REBIRTH_FINISH_EFFECT_SKILL_ID,
+                            RebirthConfig.REBIRTH_FINISH_EFFECT_SKILL_LVL,
+                            1));
         }
 
         final String screenMessage = RebirthConfig.REBIRTH_SCREEN_MESSAGE
@@ -970,13 +971,14 @@ public final class RebirthManager {
             Replication.emit(player, GestureShown.of(player, RebirthConfig.REBIRTH_SELECT_SOCIAL_ID));
         }
         if (RebirthConfig.REBIRTH_SELECT_EFFECT_SKILL_ID > 0) {
-            player.broadcastPacket(new MagicSkillUse(
+            Replication.emit(
                     player,
-                    player,
-                    RebirthConfig.REBIRTH_SELECT_EFFECT_SKILL_ID,
-                    RebirthConfig.REBIRTH_SELECT_EFFECT_SKILL_LVL,
-                    1,
-                    0));
+                    SkillAnimationPlayed.of(
+                            player,
+                            player,
+                            RebirthConfig.REBIRTH_SELECT_EFFECT_SKILL_ID,
+                            RebirthConfig.REBIRTH_SELECT_EFFECT_SKILL_LVL,
+                            1));
         }
     }
 

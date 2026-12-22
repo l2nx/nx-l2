@@ -35,8 +35,9 @@ import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
+import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.script.OldScriptEvents;
+import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -886,8 +887,8 @@ public abstract class AbstractSagaQuest extends Quest {
     }
 
     private void cast(Npc npc, Creature target, int skillId, int level) {
-        target.broadcastSkillPacket(new MagicSkillUse(target, target, skillId, level, 6000, 1), target);
-        target.broadcastSkillPacket(new MagicSkillUse(npc, npc, skillId, level, 6000, 1), npc);
+        Replication.emit(target, SkillAnimationPlayed.of(target, target, skillId, level, 6000));
+        Replication.emit(target, SkillAnimationPlayed.of(npc, npc, skillId, level, 6000));
     }
 
     private void addSpawn(QuestState st, Npc mob) {
