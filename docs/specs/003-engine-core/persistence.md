@@ -157,6 +157,8 @@ one save point.
   itself at the start (offline traders and offline play) ([#437](https://github.com/l2nx/nx-l2/issues/437)). It stays there until its last save has committed. A selection waits for that, and the
   outcome of a value transaction finds the player there once it has left the world. `CharacterLoader` registers all three, and an ArchUnit
   rule (`LoadedCharacterArchitectureTest`) lets nobody else create a `Player`.
+- **A change of two characters that moves no value,** such as the end of a friendship, takes the same hold without a value transaction: hold both, write the rows of both in one statement until it commits, let the memory of whoever is loaded
+  follow, end the hold. Two characters in the world can be linked instead (§4.2). A row of a held character never goes into a linked save: the group would wait for the hold that only its own commit ends.
 - **Pending marks** are checked in the mutating operations of the item containers, so every path that uses, drops,
   sells, destroys, equips or moves an item is covered, scripts included.
 - **Awaited stacks:** a stackable template the target has no stack of at reservation is reserved too; a stack of it
@@ -712,7 +714,7 @@ rolled-back operation. Mechanism: [spec 013 §6](../013-l2nx-adapter.md#6-events
   - **loop writers that pick the database for an absent character** (clan member removal and dissolution, pledge
     type, power grade, leader change, apprentice and sponsor resets, academy master assignment, castle circlet
     removal, olympiad passes, hero items, cursed weapon removal,
-    `destroyItemsOfTemplate`, admin teleport, repair, clan penalties, access level, friend deletion): wait
+    `destroyItemsOfTemplate`, admin teleport, repair, clan penalties, access level): wait
     until the character is settled, then decide online or offline again, so a character in the world takes the
     in-memory path (`OfflineRows.whenSettled`); the offline path writes off the loop under the character's in-flight
     mark (`PlayerPersistenceManager.applyToCharacter`, §4.7), so a selection waits for the write and a writer meeting

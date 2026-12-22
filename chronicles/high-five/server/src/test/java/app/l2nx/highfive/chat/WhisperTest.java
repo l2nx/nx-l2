@@ -11,7 +11,9 @@ import static org.mockito.Mockito.when;
 import app.l2nx.highfive.chat.view.ChatMessage;
 import app.l2nx.highfive.data.GmListTable;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.friend.FriendLists;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
@@ -28,7 +30,7 @@ class WhisperTest {
     @Test
     void whisper_shouldTellWhatTheSpeakerIsToTheReceiver() {
         when(speaker.getLevel()).thenReturn(40);
-        when(receiver.isFriend(1)).thenReturn(true);
+        WorldLoopExtension.runInPass(() -> FriendLists.restore(receiver, List.of(1)));
         when(speaker.getClanId()).thenReturn(7);
         when(receiver.getClanId()).thenReturn(7);
 

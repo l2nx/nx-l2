@@ -15,7 +15,6 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.managers.CharacterRelationsManager;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.ServerTextShown;
@@ -41,15 +40,11 @@ import org.mockito.MockedStatic;
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
 class BlockListTest {
-    private final CharacterRelationsManager relations = mock(CharacterRelationsManager.class);
     private final CharInfoTable names = mock(CharInfoTable.class);
-    private MockedStatic<CharacterRelationsManager> relationsInstance;
     private MockedStatic<CharInfoTable> namesInstance;
 
     @BeforeEach
     void bindManagers() {
-        relationsInstance = mockStatic(CharacterRelationsManager.class);
-        relationsInstance.when(CharacterRelationsManager::getInstance).thenReturn(relations);
         namesInstance = mockStatic(CharInfoTable.class);
         namesInstance.when(CharInfoTable::getInstance).thenReturn(names);
         when(names.getNameById(anyInt())).thenAnswer(invocation -> "Player" + invocation.getArgument(0));
@@ -58,7 +53,6 @@ class BlockListTest {
     @AfterEach
     void unbindManagers() {
         namesInstance.close();
-        relationsInstance.close();
     }
 
     @Nested

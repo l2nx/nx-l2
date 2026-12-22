@@ -8,6 +8,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
@@ -43,13 +44,13 @@ import app.l2nx.highfive.entity.groups.matching.PartyMatchRoomList;
 import app.l2nx.highfive.entity.groups.matching.PartyMatchWaitingList;
 import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
+import app.l2nx.highfive.friend.Friendships;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.integration.repository.RepositoryTest;
 import app.l2nx.highfive.integration.repository.character.StoredCharacterRepositories;
 import app.l2nx.highfive.mail.WorldMail;
 import app.l2nx.highfive.managers.AccountVariablesManager;
 import app.l2nx.highfive.managers.AntiFeedManager;
-import app.l2nx.highfive.managers.CharacterRelationsManager;
 import app.l2nx.highfive.managers.CursedWeaponsManager;
 import app.l2nx.highfive.managers.FortManager;
 import app.l2nx.highfive.managers.FortSiegeManager;
@@ -118,6 +119,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Consumer;
 import javax.sql.DataSource;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -224,6 +226,12 @@ abstract class CharacterLoopFixture extends RepositoryTest {
     void setUp() {
         final IdManager ids = new IdManager(registry);
         final WorldMail worldMail = mock(WorldMail.class);
+        doAnswer(call -> {
+                    call.<Consumer<Boolean>>getArgument(1).accept(true);
+                    return null;
+                })
+                .when(worldMail)
+                .onCharacterDeleted(any(), any());
         final CharInfoTable characterInfo = new CharInfoTable(characterRows);
         new ItemManager(itemRows, registry, worldMail, queries);
         final PlayerPersistenceManager persistence = new PlayerPersistenceManager(
@@ -237,7 +245,7 @@ abstract class CharacterLoopFixture extends RepositoryTest {
                 queries,
                 characterInfo,
                 List.of());
-        new CharacterRelationsManager(data.repository(CharacterRelationRepository.class), characterRows, queries);
+        new Friendships(data.repository(CharacterRelationRepository.class), characterRows, queries);
         new RebirthManager();
         new PremiumManager(
                 data.repository(AccountPremiumRepository.class),

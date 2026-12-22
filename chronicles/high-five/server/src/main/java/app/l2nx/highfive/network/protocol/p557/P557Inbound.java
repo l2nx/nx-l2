@@ -37,6 +37,12 @@ import app.l2nx.highfive.exchange.command.AnswerExchange;
 import app.l2nx.highfive.exchange.command.AskForExchange;
 import app.l2nx.highfive.exchange.command.ConfirmExchange;
 import app.l2nx.highfive.exchange.command.OfferItem;
+import app.l2nx.highfive.friend.command.AnswerFriendInvitation;
+import app.l2nx.highfive.friend.command.EndFriendship;
+import app.l2nx.highfive.friend.command.InviteFriend;
+import app.l2nx.highfive.friend.command.ListFriends;
+import app.l2nx.highfive.friend.command.SayToFriend;
+import app.l2nx.highfive.friend.command.ShowFriends;
 import app.l2nx.highfive.html.command.FollowLink;
 import app.l2nx.highfive.html.command.FollowTutorialLink;
 import app.l2nx.highfive.inventory.command.DestroyItem;
@@ -59,6 +65,7 @@ import app.l2nx.highfive.network.protocol.p557.decoder.CharacterDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.ChatDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.CombatDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.ExchangeDecoders;
+import app.l2nx.highfive.network.protocol.p557.decoder.FriendDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.HtmlDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.InventoryDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.LoginDecoders;
@@ -132,8 +139,12 @@ import app.l2nx.protocol.game.p557.wire.CExRequestPostItemList;
 import app.l2nx.protocol.game.p557.wire.CExRequestReceivedPostList;
 import app.l2nx.protocol.game.p557.wire.CExRequestSentPost;
 import app.l2nx.protocol.game.p557.wire.CExSaveUiSetting;
+import app.l2nx.protocol.game.p557.wire.CFriendAddReply;
+import app.l2nx.protocol.game.p557.wire.CFriendAddRequest;
+import app.l2nx.protocol.game.p557.wire.CFriendRemove;
 import app.l2nx.protocol.game.p557.wire.CItemList;
 import app.l2nx.protocol.game.p557.wire.CJoinParty;
+import app.l2nx.protocol.game.p557.wire.CL2FriendSay;
 import app.l2nx.protocol.game.p557.wire.CLinkHtml;
 import app.l2nx.protocol.game.p557.wire.CMagicSkillUse;
 import app.l2nx.protocol.game.p557.wire.CMakeMacro;
@@ -174,6 +185,8 @@ final class P557Inbound {
     private static final int ICON_ACTION = 0x56;
     private static final int ANSWER_COUPLE_ACTION = 0x07A;
     private static final int LEAVE_PARTY = 0x44;
+    private static final int SHOW_FRIENDS = 0x6A;
+    private static final int LIST_FRIENDS = 0x79;
     private static final int QUEST_LIST = 0x62;
     private static final int MULTI_SELL_CHOOSE = 0xB0;
     private static final int CLOSE_SELL_STORE = 0x96;
@@ -235,6 +248,7 @@ final class P557Inbound {
         table.command(CTutorialPassCmdToServer.OPCODE, FollowTutorialLink.class, HtmlDecoders::tutorialPassCmdToServer);
         mail(table);
         party(table);
+        friends(table);
         skills(table);
         deals(table);
         inventory(table);
@@ -286,6 +300,15 @@ final class P557Inbound {
         table.exCommand(CExRequestSentPost.EX_OPCODE, OpenSentMail.class, MailDecoders::requestSentPost);
         table.exCommand(
                 GameClientExOpcode.EX_CANCEL_SEND_POST.opcode(), CancelMail.class, MailDecoders::cancelSendPost);
+    }
+
+    private static void friends(OpcodeTable.Builder table) {
+        table.command(CFriendAddRequest.OPCODE, InviteFriend.class, FriendDecoders::invite);
+        table.command(CFriendAddReply.OPCODE, AnswerFriendInvitation.class, FriendDecoders::answer);
+        table.command(CFriendRemove.OPCODE, EndFriendship.class, FriendDecoders::end);
+        table.command(LIST_FRIENDS, ListFriends.class, FriendDecoders::list);
+        table.command(SHOW_FRIENDS, ShowFriends.class, FriendDecoders::show);
+        table.command(CL2FriendSay.OPCODE, SayToFriend.class, FriendDecoders::say);
     }
 
     private static void party(OpcodeTable.Builder table) {

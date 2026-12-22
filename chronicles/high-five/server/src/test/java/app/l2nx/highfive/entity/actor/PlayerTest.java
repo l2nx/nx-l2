@@ -58,7 +58,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
@@ -109,9 +108,6 @@ class PlayerTest {
                     Named.of("sendPacket", p -> p.tell(MessageKey.INCORRECT_ITEM_COUNT)),
                     Named.of("getPort", Player::getPort),
                     Named.of("addExpAndSp (former synchronized)", p -> p.addExpAndSp(1, 1)),
-                    Named.of("getFriendList", Player::getFriendList),
-                    Named.of("isFriend", p -> p.isFriend(1)),
-                    Named.of("addFriend", p -> p.addFriend(1)),
                     Named.of("getSubClasses", Player::getSubClasses),
                     Named.of("getSubClass", p -> p.getSubClass(1)),
                     Named.of("hasAutoSoulShot", p -> p.hasAutoSoulShot(1835)),
@@ -124,40 +120,6 @@ class PlayerTest {
             final boolean actual = WorldLoopExtension.callInPass(player::isPlayer);
 
             assertThat(actual).isTrue();
-        }
-    }
-
-    @Nested
-    class FriendList {
-        @Test
-        void getFriendList_shouldBeAReadOnlySnapshotInAddingOrder() {
-            install("friendList", new IntLinkedOpenHashSet());
-
-            final Set<Integer> actual = WorldLoopExtension.callInPass(() -> {
-                player.addFriend(30);
-                player.addFriend(10);
-                player.addFriend(20);
-                final Set<Integer> snapshot = player.getFriendList();
-                player.removeFriend(10);
-                return snapshot;
-            });
-
-            assertThat(actual).containsExactly(30, 10, 20);
-            assertThatThrownBy(() -> actual.add(40)).isInstanceOf(UnsupportedOperationException.class);
-        }
-
-        @Test
-        void isFriend_shouldAnswerFromTheLiveList() {
-            install("friendList", new IntLinkedOpenHashSet());
-
-            final List<Boolean> actual = WorldLoopExtension.callInPass(() -> {
-                player.addFriend(7);
-                final boolean added = player.isFriend(7);
-                player.removeFriend(7);
-                return List.of(added, player.isFriend(7));
-            });
-
-            assertThat(actual).containsExactly(true, false);
         }
     }
 

@@ -20,8 +20,8 @@
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.friend.Friendships;
 import app.l2nx.highfive.mail.WorldMail;
-import app.l2nx.highfive.managers.CharacterRelationsManager;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.FriendListExtended;
 import app.l2nx.highfive.util.PacketLimit;
 
@@ -47,8 +47,6 @@ public class RequestExFriendListExtended extends ClientPacket {
             return;
         }
 
-        CharacterRelationsManager.getInstance()
-                .findSummaries(
-                        player.getFriendList(), stored -> player.sendPacket(new FriendListExtended(player, stored)));
+        Friendships.getInstance().read(player, friends -> player.sendPacket(new FriendListExtended(friends)));
     }
 }

@@ -8,8 +8,11 @@ import app.l2nx.engine.core.persistence.aggregate.Aggregate;
 import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
 import app.l2nx.highfive.character.repository.ItemsPart;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.friend.FriendRowsOwner;
 import app.l2nx.highfive.item.ItemRowsOwner;
 import app.l2nx.highfive.repository.item.model.ItemEntity;
+import app.l2nx.highfive.repository.social.model.CharacterRelation;
+import app.l2nx.highfive.repository.social.model.RelationType;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -22,8 +25,9 @@ import lombok.Builder;
  */
 @Builder(toBuilder = true)
 public record CharacterAggregate(UUID id, Player player, List<AggregatePart<?, ?>> parts)
-        implements Aggregate, ItemRowsOwner {
+        implements Aggregate, ItemRowsOwner, FriendRowsOwner {
     public static final String TYPE = "character";
+    public static final String RELATIONS = "character_relations";
 
     public CharacterAggregate {
         parts = List.copyOf(parts);
@@ -39,12 +43,33 @@ public record CharacterAggregate(UUID id, Player player, List<AggregatePart<?, ?
         items().committedElsewhere(written, removed);
     }
 
+    @Override
+    public void friendRowDeleted(UUID friendId) {
+        relations()
+                .committedElsewhere(
+                        Map.of(),
+                        List.of(CharacterRelation.Key.builder()
+                                .characterId(id)
+                                .targetCharacterId(friendId)
+                                .relation(RelationType.FRIEND)
+                                .build()));
+    }
+
     /** The items part, which a value transaction tells the rows it committed. */
-    // The parts list is untyped; the table has one part, of its row type.
     @SuppressWarnings("unchecked")
     public AggregatePart<UUID, ItemEntity> items() {
-        return (AggregatePart<UUID, ItemEntity>) parts.stream()
-                .filter(part -> part.table().equals(ItemsPart.TABLE))
+        return (AggregatePart<UUID, ItemEntity>) part(ItemsPart.TABLE);
+    }
+
+    @SuppressWarnings("unchecked")
+    private AggregatePart<CharacterRelation.Key, CharacterRelation> relations() {
+        return (AggregatePart<CharacterRelation.Key, CharacterRelation>) part(RELATIONS);
+    }
+
+    // The parts list is untyped; a table has one part, of its row type.
+    private AggregatePart<?, ?> part(String table) {
+        return parts.stream()
+                .filter(part -> part.table().equals(table))
                 .findFirst()
                 .orElseThrow();
     }

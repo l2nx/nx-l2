@@ -6,15 +6,17 @@ package app.l2nx.highfive.friend;
 
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.holders.player.BlockList;
-import app.l2nx.highfive.managers.CharacterRelationsManager;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 
 /** Who may become friends. Asked for the invitation and again for the answer. */
 public final class FriendRules {
+    /** The most names the list of the client holds. */
+    private static final int MOST_FRIENDS = 128;
+
     private FriendRules() {}
 
-    /** @return for the player, {@code null} when nothing on their side stands against it */
+    /** @return what the player is told when the two may not become friends, {@code null} when they may */
     public static MessageShown refusal(Player player, Player friend) {
         if (player.isInOlympiadMode() || friend.isInOlympiadMode()) {
             return MessageShown.of(
@@ -25,12 +27,17 @@ public final class FriendRules {
                     .text(friend.getName())
                     .build();
         }
-        if (player.isFriend(friend.getObjectId())) {
+        if (FriendLists.isFriend(player, friend.getObjectId())) {
             return MessageShown.of(MessageKey.THIS_PLAYER_IS_ALREADY_REGISTERED_ON_YOUR_FRIENDS_LIST);
         }
-        return CharacterRelationsManager.getInstance()
-                .findFriendLimitRefusal(player, friend)
-                .map(MessageShown::of)
-                .orElse(null);
+        // Their own full list is told first.
+        if (FriendLists.count(player) >= MOST_FRIENDS) {
+            return MessageShown.of(MessageKey.YOU_CAN_ONLY_ENTER_UP_128_NAMES_IN_YOUR_FRIENDS_LIST);
+        }
+        return FriendLists.count(friend) >= MOST_FRIENDS
+                ? MessageShown.of(
+                        MessageKey
+                                .THE_FRIEND_S_LIST_OF_THE_PERSON_YOU_ARE_TRYING_TO_ADD_IS_FULL_SO_REGISTRATION_IS_NOT_POSSIBLE)
+                : null;
     }
 }

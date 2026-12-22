@@ -174,6 +174,7 @@ import app.l2nx.highfive.entity.zone.ZoneType;
 import app.l2nx.highfive.entity.zone.type.BossZone;
 import app.l2nx.highfive.entity.zone.type.WaterZone;
 import app.l2nx.highfive.fishing.Angling;
+import app.l2nx.highfive.friend.FriendLists;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.geo.PathSearchLimit;
 import app.l2nx.highfive.handler.CommunityBoardHandler;
@@ -265,7 +266,6 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ExGetOnAirShip;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExOlympiadMode;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExSetCompassZoneCode;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExStartScenePlayer;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.FriendStatusPacket;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.GetOnVehicle;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.LeaveWorld;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.NicknameChanged;
@@ -342,7 +342,6 @@ import it.unimi.dsi.fastutil.ints.Int2ObjectSortedMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectSortedMaps;
 import it.unimi.dsi.fastutil.ints.IntArrays;
 import it.unimi.dsi.fastutil.ints.IntLinkedOpenHashSet;
-import it.unimi.dsi.fastutil.ints.IntSets;
 import it.unimi.dsi.fastutil.objects.ObjectLinkedOpenHashSet;
 import it.unimi.dsi.fastutil.objects.ObjectSets;
 import java.time.Duration;
@@ -356,7 +355,6 @@ import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.Set;
 import java.util.TreeMap;
 import java.util.UUID;
 import java.util.concurrent.ScheduledFuture;
@@ -3897,7 +3895,7 @@ public class Player extends Playable {
 
         player.refreshOverloaded();
         player.refreshExpertisePenalty();
-        player.restoreFriendList(handles(stored.friends()));
+        FriendLists.restore(player, handles(stored.friends()));
         player.setOnline(true);
     }
 
@@ -3951,7 +3949,7 @@ public class Player extends Playable {
     public List<CharacterRelation> relationRows() {
         WorldPartition.assertOwner();
         final List<CharacterRelation> rows = new ArrayList<>();
-        friendList.forEach((int handle) -> rows.add(relation(handle, RelationType.FRIEND)));
+        FriendLists.forEach(this, handle -> rows.add(relation(handle, RelationType.FRIEND)));
         blockList.handles().forEach((int handle) -> rows.add(relation(handle, RelationType.BLOCK)));
         return rows;
     }
@@ -3971,7 +3969,7 @@ public class Player extends Playable {
      */
     public void forgetCharacter(int handle, UUID deletedId) {
         WorldPartition.assertOwner();
-        friendList.remove(handle);
+        FriendLists.remove(this, handle);
         blockList.forget(handle);
         contactList.forget(deletedId);
         accountChars.remove(handle);
@@ -6078,7 +6076,6 @@ public class Player extends Playable {
 
         revalidateZone(true);
 
-        notifyFriends();
         if (!isGM() && PlayerConfig.DECREASE_SKILL_LEVEL) {
             checkPlayerSkills();
         }
@@ -6557,7 +6554,6 @@ public class Player extends Playable {
             }
         });
         PlayerLifecycles.guarded("chat", this, () -> ChatService.getInstance().forget(this));
-        PlayerLifecycles.guarded("friends", this, this::notifyFriends);
         PlayerLifecycles.guarded("effect timers", this, getEffectList()::stopTimers);
     }
 
@@ -7245,55 +7241,6 @@ public class Player extends Playable {
         }
 
         return -1;
-    }
-
-    /** Friend object ids, in the order they were added. */
-    private final IntLinkedOpenHashSet friendList = new IntLinkedOpenHashSet();
-
-    public Set<Integer> getFriendList() {
-        WorldPartition.assertOwner();
-        return IntSets.unmodifiable(new IntLinkedOpenHashSet(friendList));
-    }
-
-    public boolean isFriend(int objectId) {
-        WorldPartition.assertOwner();
-        return friendList.contains(objectId);
-    }
-
-    public int getFriendCount() {
-        WorldPartition.assertOwner();
-        return friendList.size();
-    }
-
-    public void addFriend(int objectId) {
-        WorldPartition.assertOwner();
-        friendList.add(objectId);
-    }
-
-    public void removeFriend(int objectId) {
-        WorldPartition.assertOwner();
-        friendList.remove(objectId);
-    }
-
-    private void restoreFriendList(Collection<Integer> friendHandles) {
-        friendList.clear();
-        for (int friendId : friendHandles) {
-            if (friendId != getObjectId()) {
-                friendList.add(friendId);
-            }
-        }
-    }
-
-    private void notifyFriends() {
-        final FriendStatusPacket pkt = new FriendStatusPacket(getObjectId());
-        try (IntSnapshot friends = ScratchBuffers.intSnapshot(friendList)) {
-            for (int i = 0; i < friends.size(); i++) {
-                final Player friend = World.getPlayer(friends.getInt(i));
-                if (friend != null) {
-                    friend.sendPacket(pkt);
-                }
-            }
-        }
     }
 
     public boolean isSilenceMode(int playerObjId) {

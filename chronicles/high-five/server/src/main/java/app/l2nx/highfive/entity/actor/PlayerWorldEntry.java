@@ -68,6 +68,8 @@ import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.residences.AuctionableHall;
 import app.l2nx.highfive.entity.zone.ZoneId;
+import app.l2nx.highfive.friend.FriendLists;
+import app.l2nx.highfive.friend.Friendships;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.html.LanguageWindow;
 import app.l2nx.highfive.inventory.view.StorageLimitsShown;
@@ -111,7 +113,6 @@ import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.holders.ClientHardwareInfoHolder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExNotifyPremiumItem;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowContactList;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.FriendList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.LeaveWorld;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowMemberListAll;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowMemberListUpdate;
@@ -434,10 +435,10 @@ public final class PlayerWorldEntry {
         player.getPort().emit(StatusIconsShown.of(player));
 
         player.tell(StorageLimitsShown.of(player));
-        player.sendPacket(new FriendList(player));
+        Friendships.getInstance().show(player);
         MessageShownBuilder sm = MessageShown.builder(MessageKey.YOUR_FRIEND_S1_JUST_LOGGED_IN);
         sm.text(player.getName());
-        for (int id : player.getFriendList()) {
+        for (int id : FriendLists.of(player)) {
             final WorldObject obj = World.findObject(id);
             if (obj != null) {
                 obj.tell(sm.build());

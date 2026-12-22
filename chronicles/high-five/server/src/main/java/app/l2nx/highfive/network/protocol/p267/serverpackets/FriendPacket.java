@@ -19,40 +19,23 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.data.sql.CharInfoTable;
-import app.l2nx.highfive.entity.World;
+import app.l2nx.highfive.friend.view.FriendView;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.network.codec.PacketWriter;
+import lombok.RequiredArgsConstructor;
 
-/**
- * Support for "Chat with Friends" dialog. <br />
- * Add new friend or delete.
- * @author JIV
- */
+@RequiredArgsConstructor
 public class FriendPacket extends ServerPacket {
-    private final boolean action;
-    private final boolean online;
-    private final int objid;
-    private final String name;
-
-    /**
-     * @param action - true for adding, false for remove
-     * @param objId
-     */
-    public FriendPacket(boolean action, int objId) {
-        this.action = action;
-        objid = objId;
-        name = CharInfoTable.getInstance().getNameById(objId);
-        online = World.getPlayer(objId) != null;
-    }
+    private final FriendView friend;
+    private final boolean added;
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.L2_FRIEND.writeId(this, buffer);
-        buffer.writeInt(action ? 1 : 3); // 1-add 3-remove
-        buffer.writeInt(objid);
-        buffer.writeString(name);
-        buffer.writeInt(online);
-        buffer.writeInt(online ? objid : 0);
+        buffer.writeInt(added ? 1 : 3);
+        buffer.writeInt(friend.handle());
+        buffer.writeString(friend.name());
+        buffer.writeInt(friend.online());
+        buffer.writeInt(friend.online() ? friend.handle() : 0);
     }
 }
