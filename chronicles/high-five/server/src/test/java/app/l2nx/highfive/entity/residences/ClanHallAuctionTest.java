@@ -17,12 +17,17 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.clock.ManualGameClock;
 import app.l2nx.engine.core.loop.Loop;
 import app.l2nx.engine.core.loop.timer.TimeBase;
+import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.engine.core.session.outbound.RecordingPort;
+import app.l2nx.engine.mail.NewItem;
+import app.l2nx.engine.mail.SystemMail;
+import app.l2nx.engine.mail.SystemMailOutcome;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.config.PlayerConfig;
@@ -39,7 +44,10 @@ import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.itemcontainer.ItemContainer;
 import app.l2nx.highfive.entity.residences.ClanHallAuction.Bidder;
+import app.l2nx.highfive.mail.WorldMail;
+import app.l2nx.highfive.managers.ClanHallAuctionAggregate;
 import app.l2nx.highfive.managers.ClanHallAuctionManager;
+import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.MessageParam;
 import app.l2nx.highfive.message.view.MessageShown;
@@ -49,13 +57,12 @@ import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.auction.ClanHallAuctionRepository;
 import app.l2nx.highfive.repository.auction.model.ClanHallAuctionRow;
 import app.l2nx.highfive.repository.auction.model.ClanHallBid;
-import ch.qos.logback.classic.Logger;
-import ch.qos.logback.classic.spi.ILoggingEvent;
-import ch.qos.logback.core.read.ListAppender;
 import java.lang.invoke.MethodHandles;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
@@ -72,8 +79,8 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
-import org.slf4j.LoggerFactory;
 
 @ExtendWith(ClockBridgeExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
@@ -86,6 +93,7 @@ class ClanHallAuctionTest {
     private static final int BIDDER_CLAN = 7;
     private static final long STARTING_BID = 100;
     private static final long BID = 500;
+    private static final int LEADER = 268_439_301;
     private static final Duration WEEK = Duration.ofDays(7);
 
     // A sale schedules its end: a loop per test keeps the timers of one test out of the next.
@@ -110,6 +118,8 @@ class ClanHallAuctionTest {
         auctions = new ClanHallAuctionManager(repository);
         mayBid(bidder, BIDDER_CLAN, bidderClan);
         when(warehouse.getAdena()).thenReturn(1_000L);
+        when(warehouse.adenaRoom()).thenReturn(Long.MAX_VALUE);
+        when(warehouse.hasRoomForAdena(anyLong())).thenReturn(true);
         when(warehouse.destroyItemByItemId(any(), eq(ADENA_ID), anyLong(), any(), any()))
                 .thenReturn(mock(Item.class));
         final AuctionableHall hall = mock(AuctionableHall.class);
@@ -389,30 +399,91 @@ class ClanHallAuctionTest {
         }
 
         @Test
-        void cancelBid_shouldLogWhatIsLost_whenTheWarehouseCannotHoldTheRefund() {
+        void cancelBid_shouldMailTheRestToTheLeader_whenTheWarehouseCannotHoldTheRefund() {
+            final UUID leader = UUID.randomUUID();
             when(ClanTable.getInstance().getClan(BIDDER_CLAN)).thenReturn(bidderClan);
-            when(bidderClan.getName()).thenReturn("Rich");
-            when(warehouse.getAdena()).thenReturn(PlayerConfig.MAX_ADENA - 100);
-            final ListAppender<ILoggingEvent> appender = new ListAppender<>();
-            final Logger logger = (Logger) LoggerFactory.getLogger(ClanHallAuction.class);
-            appender.start();
-            logger.addAppender(appender);
+            when(bidderClan.getLeaderId()).thenReturn(LEADER);
+            when(warehouse.adenaRoom()).thenReturn(100L);
+            final IdManager ids = mock(IdManager.class);
+            when(ids.findId(LEADER)).thenReturn(Optional.of(leader));
+            final WorldMail mails = mock(WorldMail.class);
 
-            try {
+            try (MockedStatic<IdManager> idManager = mockStatic(IdManager.class);
+                    MockedStatic<WorldMail> mail = mockStatic(WorldMail.class)) {
+                idManager.when(IdManager::getInstance).thenReturn(ids);
+                mail.when(WorldMail::getInstance).thenReturn(mails);
                 WorldLoopExtension.runInPass(() -> {
+                    WorldPartition.writeBehind()
+                            .register(new ClanHallAuctionAggregate(
+                                    AggregateIds.named(ClanHallAuctionAggregate.TYPE, HALL), List.of()));
                     auction.setBid(bidder, BID);
                     auction.cancelBid(BIDDER_CLAN);
+                    // A crash now would bring the bid back: no mail may be on its way.
+                    verifyNoInteractions(mails);
                 });
-            } finally {
-                logger.detachAppender(appender);
+                WorldLoopExtension.passAfter(Duration.ofSeconds(1));
+                WorldLoopExtension.runInPass(() -> {});
             }
 
             verify(warehouse).addItem(ItemProcessType.REFUND, ADENA_ID, 100, null, null);
-            assertThat(appender.list)
-                    .extracting(ILoggingEvent::getFormattedMessage)
-                    .singleElement()
-                    .asString()
-                    .contains("Rich", "350 adena");
+            final ArgumentCaptor<SystemMail> actual = ArgumentCaptor.forClass(SystemMail.class);
+            verify(mails).sendSystem(actual.capture(), any());
+            assertThat(actual.getValue().receiverId()).isEqualTo(leader);
+            assertThat(actual.getValue().items())
+                    .containsExactly(NewItem.builder()
+                            .itemTemplateId(ADENA_ID)
+                            .count(350)
+                            .build());
+        }
+
+        @Test
+        void cancelBid_shouldSendTheSameMailAgain_whenItFailed() {
+            when(ClanTable.getInstance().getClan(BIDDER_CLAN)).thenReturn(bidderClan);
+            when(warehouse.adenaRoom()).thenReturn(100L);
+            final IdManager ids = mock(IdManager.class);
+            when(ids.findId(anyInt())).thenReturn(Optional.of(UUID.randomUUID()));
+            final List<SystemMail> sent = new ArrayList<>();
+            final WorldMail mails = mock(WorldMail.class);
+            doAnswer(call -> {
+                        sent.add(call.getArgument(0));
+                        call.<Consumer<SystemMailOutcome>>getArgument(1)
+                                .accept(sent.size() == 1 ? SystemMailOutcome.FAILED : SystemMailOutcome.SENT);
+                        return null;
+                    })
+                    .when(mails)
+                    .sendSystem(any(), any());
+
+            try (MockedStatic<IdManager> idManager = mockStatic(IdManager.class);
+                    MockedStatic<WorldMail> mail = mockStatic(WorldMail.class)) {
+                idManager.when(IdManager::getInstance).thenReturn(ids);
+                mail.when(WorldMail::getInstance).thenReturn(mails);
+                WorldLoopExtension.runInPass(() -> {
+                    WorldPartition.writeBehind()
+                            .register(new ClanHallAuctionAggregate(
+                                    AggregateIds.named(ClanHallAuctionAggregate.TYPE, HALL), List.of()));
+                    auction.setBid(bidder, BID);
+                    auction.cancelBid(BIDDER_CLAN);
+                });
+                WorldLoopExtension.passAfter(Duration.ofSeconds(1));
+                WorldLoopExtension.passAfter(Duration.ofSeconds(60));
+                WorldLoopExtension.passAfter(Duration.ofSeconds(60));
+            }
+
+            assertThat(sent).hasSize(2);
+            assertThat(sent.getLast()).isEqualTo(sent.getFirst());
+        }
+
+        @Test
+        void cancelBid_shouldKeepTheBid_whenTheWarehouseCannotTakeAllOfItBack() {
+            when(ClanTable.getInstance().getClan(BIDDER_CLAN)).thenReturn(bidderClan);
+            when(warehouse.hasRoomForAdena(BID * 9 / 10)).thenReturn(false);
+
+            WorldLoopExtension.runInPass(() -> {
+                auction.setBid(bidder, BID);
+                auction.cancelBid(bidder);
+            });
+
+            verify(warehouse, never()).addItem(any(), anyInt(), anyLong(), any(), any());
         }
 
         @Test

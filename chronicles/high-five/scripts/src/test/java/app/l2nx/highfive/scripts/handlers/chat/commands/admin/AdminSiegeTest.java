@@ -81,6 +81,7 @@ class AdminSiegeTest {
         when(halls.getAuctionableHallById(HALL)).thenReturn(hall);
         when(halls.loaded()).thenReturn(true);
         when(bidder.getWarehouse()).thenReturn(bidderWarehouse);
+        when(bidderWarehouse.adenaRoom()).thenReturn(Long.MAX_VALUE);
         when(bidder.getLeader()).thenReturn(mock(ClanMember.class));
         when(clans.getClan(BIDDER)).thenReturn(bidder);
         final Player target = mock(Player.class);

@@ -32,7 +32,12 @@ import static app.l2nx.highfive.repository.LegacyValues.instantOrNull;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
+import app.l2nx.engine.core.persistence.aggregate.CommitMode;
+import app.l2nx.engine.core.persistence.aggregate.SaveOutcome;
 import app.l2nx.engine.core.session.outbound.Audience;
+import app.l2nx.engine.mail.MailType;
+import app.l2nx.engine.mail.NewItem;
+import app.l2nx.engine.mail.SystemMail;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.holders.ClanHallTemplate;
@@ -46,8 +51,10 @@ import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.clan.ClanAccess;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.itemcontainer.ItemContainer;
+import app.l2nx.highfive.mail.WorldMail;
 import app.l2nx.highfive.managers.ClanHallAuctionAggregate;
 import app.l2nx.highfive.managers.ClanHallAuctionManager;
+import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.MessageParam;
 import app.l2nx.highfive.message.view.MessageShown;
@@ -55,6 +62,7 @@ import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.auction.model.ClanHallAuctionRow;
 import app.l2nx.highfive.repository.auction.model.ClanHallBid;
+import com.github.f4b6a3.uuid.UuidCreator;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectLists;
@@ -83,6 +91,8 @@ public class ClanHallAuction {
     private static final String NPC_SELLER_CLAN_NAME = "NPC Clan";
 
     private final int id;
+
+    private static final int MAIL_RETRY_SECONDS = 60;
 
     private final UUID persistentId;
 
@@ -155,13 +165,13 @@ public class ClanHallAuction {
          */
         public String getName() {
             WorldPartition.assertOwner();
-            final Clan clan = ClanTable.getInstance().getClan(clanId);
+            final Clan clan = clanOf(clanId);
             return clan == null ? null : clan.getLeaderName();
         }
 
         public String getClanName() {
             WorldPartition.assertOwner();
-            final Clan clan = ClanTable.getInstance().getClan(clanId);
+            final Clan clan = clanOf(clanId);
             return clan == null ? null : clan.getName();
         }
     }
@@ -374,13 +384,13 @@ public class ClanHallAuction {
 
     public String getSellerName() {
         WorldPartition.assertOwner();
-        final Clan seller = ClanTable.getInstance().getClan(sellerClanId);
+        final Clan seller = clanOf(sellerClanId);
         return seller == null ? NPC_SELLER_NAME : seller.getLeaderName();
     }
 
     public String getSellerClanName() {
         WorldPartition.assertOwner();
-        final Clan seller = ClanTable.getInstance().getClan(sellerClanId);
+        final Clan seller = clanOf(sellerClanId);
         return seller == null ? NPC_SELLER_CLAN_NAME : seller.getName();
     }
 
@@ -431,13 +441,14 @@ public class ClanHallAuction {
         clan.setAuctionBiddedAt(id);
     }
 
+    /** @return {@code null} when the clan is gone */
+    private static Clan clanOf(int clanId) {
+        return ClanTable.getInstance().getClan(clanId);
+    }
+
     /** {@code penalty} withholds 10%. */
     private void returnItem(Clan clan, long quantity, boolean penalty) {
-        long amount = quantity;
-        if (penalty) {
-            amount *= 0.9;
-        }
-
+        long amount = penalty ? withoutPenalty(quantity) : quantity;
         if (clan == null) {
             log.warn("Clan doesn't exist!");
             return;
@@ -449,16 +460,86 @@ public class ClanHallAuction {
             return;
         }
 
-        final long room = PlayerConfig.MAX_ADENA - cwh.getAdena();
-        if (amount > room) {
+        final long rest = amount - Math.min(amount, cwh.adenaRoom());
+        if (rest > 0) {
+            // The trace of the rest, should the server stop between this refund and its mail.
             log.info(
-                    "The warehouse of clan {} is full: {} adena returned by a clan hall auction are lost",
+                    "Sale of clan hall {}: clan {} gets {} adena back into its warehouse and {} by mail to its leader",
+                    id,
                     clan.getName(),
-                    amount - room);
-            amount = room;
+                    amount - rest,
+                    rest);
+            mailToTheLeader(clan, rest, refundKey(clan, quantity, penalty));
+            amount -= rest;
+        }
+
+        if (amount <= 0) {
+            return;
         }
 
         cwh.addItem(ItemProcessType.REFUND, ADENA_ID, amount, null, null);
+    }
+
+    private static long withoutPenalty(long bid) {
+        return (long) (bid * 0.9);
+    }
+
+    // One key for one refund: a mail that is sent again after a failure comes once.
+    private UUID refundKey(Clan clan, long quantity, boolean penalty) {
+        return UuidCreator.getNameBasedSha1(
+                persistentId, "refund " + endDate + " " + clan.getPersistentId() + " " + quantity + " " + penalty);
+    }
+
+    private void mailToTheLeader(Clan clan, long adena, UUID key) {
+        IdManager.getInstance()
+                .findId(clan.getLeaderId())
+                .ifPresentOrElse(
+                        leader -> sendOnceCommitted(
+                                clan,
+                                adena,
+                                SystemMail.builder()
+                                        .receiverId(leader)
+                                        .type(MailType.SYSTEM)
+                                        .subject("Clan hall auction")
+                                        .body("The clan warehouse is full. This is the rest of the returned bid.")
+                                        .items(List.of(NewItem.builder()
+                                                .itemTemplateId(ADENA_ID)
+                                                .count(adena)
+                                                .build()))
+                                        .idempotencyKey(key)
+                                        .build()),
+                        () -> logLost(clan, adena, "no leader"));
+    }
+
+    // Not before the refund is stored: a crash would bring the bid back next to its mail.
+    private void sendOnceCommitted(Clan clan, long adena, SystemMail mail) {
+        WorldPartition.loop()
+                .execute(() -> WorldPartition.writeBehind().save(persistentId, CommitMode.SYNCHRONOUS, outcome -> {
+                    switch (outcome) {
+                        case SaveOutcome.Committed _ -> send(clan, adena, mail);
+                        case SaveOutcome.Failed _ ->
+                            WorldPartition.loop()
+                                    .schedule(
+                                            () -> sendOnceCommitted(clan, adena, mail),
+                                            MAIL_RETRY_SECONDS,
+                                            TimeUnit.SECONDS);
+                    }
+                }));
+    }
+
+    private static void send(Clan clan, long adena, SystemMail mail) {
+        WorldMail.getInstance().sendSystem(mail, outcome -> {
+            switch (outcome.result()) {
+                case SENT -> {}
+                case REFUSED -> logLost(clan, adena, outcome);
+                case FAILED ->
+                    WorldPartition.loop().schedule(() -> send(clan, adena, mail), MAIL_RETRY_SECONDS, TimeUnit.SECONDS);
+            }
+        });
+    }
+
+    private static void logLost(Clan clan, long adena, Object reason) {
+        log.error("{} adena of a bid returned to clan {} are lost: {}", adena, clan.getName(), reason);
     }
 
     private void recordBid(Player bidder, long bid) {
@@ -468,7 +549,7 @@ public class ClanHallAuction {
 
         final Bidder existing = bidders.get(clanId);
         if (existing == null) {
-            final Clan outbid = ClanTable.getInstance().getClan(highestBidderId);
+            final Clan outbid = clanOf(highestBidderId);
             final Player outbidLeader =
                     outbid == null ? null : outbid.getLeader().getPlayer();
             if (outbidLeader != null) {
@@ -491,7 +572,7 @@ public class ClanHallAuction {
     private void removeBids() {
         try (Snapshot<Bidder> walk = ScratchBuffers.snapshot(bidders.values())) {
             for (Bidder b : walk) {
-                final Clan clan = ClanTable.getInstance().getClan(b.clanId);
+                final Clan clan = clanOf(b.clanId);
                 if (clan == null) {
                     continue;
                 }
@@ -508,7 +589,7 @@ public class ClanHallAuction {
     private void refundCancelledBids() {
         try (Snapshot<Bidder> walk = ScratchBuffers.snapshot(bidders.values())) {
             for (Bidder b : walk) {
-                final Clan clan = ClanTable.getInstance().getClan(b.clanId);
+                final Clan clan = clanOf(b.clanId);
                 if (clan == null) {
                     continue;
                 }
@@ -542,8 +623,7 @@ public class ClanHallAuction {
     private void end() {
         if (ClanHallTable.getInstance().loaded()) {
             // A clan owns one auctionable hall: a bidder that got one meanwhile loses, and the next bid wins.
-            while ((highestBidderId != 0)
-                    && ownsAuctionableHall(ClanTable.getInstance().getClan(highestBidderId))) {
+            while ((highestBidderId != 0) && ownsAuctionableHall(clanOf(highestBidderId))) {
                 cancelBid(highestBidderId);
             }
 
@@ -560,7 +640,7 @@ public class ClanHallAuction {
             }
 
             if (sellerClanId > 0) {
-                final Clan seller = ClanTable.getInstance().getClan(sellerClanId);
+                final Clan seller = clanOf(sellerClanId);
                 returnItem(seller, highestBidderMaxBid, true);
                 returnItem(
                         seller,
@@ -573,7 +653,7 @@ public class ClanHallAuction {
             }
 
             deleteAuctionFromDB();
-            final Clan clan = ClanTable.getInstance().getClan(highestBidderId);
+            final Clan clan = clanOf(highestBidderId);
             bidders.remove(highestBidderId);
             clan.setAuctionBiddedAt(0);
             removeBids();
@@ -593,6 +673,12 @@ public class ClanHallAuction {
             return;
         }
 
+        final Bidder own = bidders.get(player.getClanId());
+        if ((own != null) && !player.getClan().getWarehouse().hasRoomForAdena(withoutPenalty(own.getBid()))) {
+            player.sendMessage("The clan warehouse cannot hold that much adena.");
+            return;
+        }
+
         cancelBid(player.getClanId());
         player.sendPacket(SystemMessageId.YOU_HAVE_CANCELED_YOUR_BID);
     }
@@ -609,7 +695,7 @@ public class ClanHallAuction {
             bidders.remove(bidder);
             WorldPartition.writeBehind().join(persistentId);
 
-            final Clan clan = ClanTable.getInstance().getClan(bidder);
+            final Clan clan = clanOf(bidder);
             returnItem(clan, cancelledBid.bid, true);
             if (clan != null) {
                 clan.setAuctionBiddedAt(0);
