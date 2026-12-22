@@ -8,8 +8,7 @@
 
 ## 2. Sending
 
-- [ ] 2.0 First of all a benchmark of one choice with the views of 2,500 real clients: too much of the loop (17 to 52 ms a second `[C]`) means a bit for each viewer at the shown player instead of 400
-  questions to 400 views, and the rest is built on that.
+- [x] 2.0 A benchmark of one choice with the views of 2,500 real clients (`CrowdChoiceBenchmark`): a bit for each viewer at the shown player, five times cheaper than 400 questions to 400 views.
 - [ ] 2.1 `Viewers` keeps the groups of those who see a player whole, for a player with more viewers than `near-viewers`; they are chosen again in the replication phase and within its budget.
 - [ ] 2.2 A broadcast about a player or its summon goes by the row of its kind, with a test per row. Also what passes by the typed methods today: `CharInfo`, `ExBrExtraUserInfo` and the
   speeds (a row for `StateChange`), a changed shape and an opened or closed shop as a change of its own that goes to all, `SummonInfo`, soulshots and dice

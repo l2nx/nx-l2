@@ -83,7 +83,10 @@ Rules for the code of the sending, from the review of the first part `[C]`:
 - **The choices are spread over the 2 s and served after both queues of the state.** A crowd that forms at once makes 2,500 of them due together, 35 to 103 ms, and nobody's HP may wait for that.
 - **One set is reused for all choices;** a new one each time would be 50 MB of garbage a second.
 - **`WholeViewers` lives as long as its player is in a crowd.** Kept longer, it would hold victims who have logged out. So an attack from before the crowd is not remembered.
-- **To measure first:** whether 400 questions to the views of 400 clients for each choice are too many (17 to 52 ms a second); the way out is a bit for each viewer at the shown player.
+- **Whether a viewer has the player in view is a bit at the shown player,** not a question to the view of the viewer. `CrowdChoiceBenchmark`, 2,500 players who see each other `[M]`: the 400
+  nearest cost 39.5 µs with 400 questions to 400 views and 7.2 µs with bits. A whole choice with the views is 43 µs, at 1,250 choices a second 54 ms, 5% of the loop; with the bits about
+  11 µs and 14 ms `[C]`. The bits use the player numbers of decision 12, 3 MB more, and are kept only for players in a crowd.
+- **Filling the grid** with 10,000 players costs 0.27 ms `[M]`, twice a second.
 
 ## Risks
 
