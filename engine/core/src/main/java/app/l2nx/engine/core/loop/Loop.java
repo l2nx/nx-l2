@@ -18,6 +18,8 @@ import app.l2nx.engine.core.session.outbound.NetworkHandoff;
 import app.l2nx.logging.RateLimitedLog;
 import io.micrometer.core.instrument.MeterRegistry;
 import java.lang.invoke.VarHandle;
+import java.lang.management.ManagementFactory;
+import java.lang.management.ThreadMXBean;
 import java.time.Duration;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -59,6 +61,7 @@ public class Loop {
     // By name: a bridge of game code keeps the name of the check it passes on, and is not the site of a violation.
     private static final Set<String> OWNER_CHECKS = Set.of("checkOwner", "assertOwner");
     private static final StackWalker CALLERS = StackWalker.getInstance();
+    private static final ThreadMXBean THREADS = ManagementFactory.getThreadMXBean();
 
     static final long IDLE = 0;
 
@@ -113,6 +116,8 @@ public class Loop {
 
     @Getter
     private long passWallTime;
+
+    private long passCpuStart;
 
     // Far enough in the past that pass-min never holds back the first pass.
     private long lastPassStart = Long.MIN_VALUE / 2;
@@ -504,6 +509,7 @@ public class Loop {
         slowest = null;
         slowestNanos = 0;
         Arrays.fill(phaseNanos, 0);
+        passCpuStart = THREADS.getCurrentThreadCpuTime();
         final long start = metrics.monotonicTime();
         long mark = start;
         runInbox(now, start, simulate);
@@ -808,12 +814,13 @@ public class Loop {
         if (durationNanos > passBudgetNanos) {
             metrics.overBudget();
             log.warn(
-                    "Loop {} pass {} took {} ms, over the {} ms budget: {}; slowest task {} ms: {}",
+                    "Loop {} pass {} took {} ms, over the {} ms budget: {}; on the CPU {} ms; slowest task {} ms: {}",
                     name,
                     pass,
                     LoopMetrics.millis(durationNanos),
                     settings.passBudget().toMillis(),
                     breakdown(phaseNanos),
+                    LoopMetrics.millis(THREADS.getCurrentThreadCpuTime() - passCpuStart),
                     LoopMetrics.millis(slowestNanos),
                     taskName(slowest));
         }

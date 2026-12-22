@@ -17,9 +17,13 @@ import ch.qos.logback.classic.spi.ILoggingEvent;
 import io.micrometer.core.instrument.MockClock;
 import io.micrometer.core.instrument.simple.SimpleConfig;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import java.lang.management.ManagementFactory;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import org.assertj.core.api.InstanceOfAssertFactories;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -159,6 +163,29 @@ class LoopDeadlinesTest {
                     .extracting(ILoggingEvent::getFormattedMessage)
                     .anySatisfy(message ->
                             assertThat(message).endsWith("slowest task 50.00 ms: " + HeavyTask.class.getName()));
+        }
+
+        // The clock of the pass stands still but for the task, the one of the CPU goes on.
+        @Test
+        void overBudgetPass_shouldSayHowMuchOfItRanOnTheCpu() {
+            final long before = ManagementFactory.getThreadMXBean().getCurrentThreadCpuTime();
+            budgeted.execute(new HeavyTask(monotonic, Duration.ofHours(1), "waits"));
+
+            budgeted.runPass(T0);
+
+            final double limitMillis =
+                    (ManagementFactory.getThreadMXBean().getCurrentThreadCpuTime() - before) / 1_000_000.0;
+            assertThat(logs.events())
+                    .extracting(ILoggingEvent::getFormattedMessage)
+                    .filteredOn(message -> message.contains("over the"))
+                    .singleElement(InstanceOfAssertFactories.STRING)
+                    .satisfies(message -> {
+                        final Matcher onTheCpu =
+                                Pattern.compile("; on the CPU ([\\d.]+) ms;").matcher(message);
+                        assertThat(onTheCpu.find()).as(message).isTrue();
+                        // Two digits after the point are printed.
+                        assertThat(Double.parseDouble(onTheCpu.group(1))).isBetween(0.0, limitMillis + 0.01);
+                    });
         }
     }
 
