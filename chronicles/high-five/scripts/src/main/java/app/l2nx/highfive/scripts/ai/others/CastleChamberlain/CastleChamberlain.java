@@ -1054,7 +1054,7 @@ public class CastleChamberlain extends Script {
                 break;
             }
             case "products": {
-                if (isOwner(player, npc) && player.hasAccess(ClanAccess.CASTLE_FUNCTIONS)) {
+                if (ShopTerms.CASTLE.admit(player, npc)) {
                     final HtmlDialog html = getHtmlPacket(player, npc, "chamberlain-22.html");
                     html.replace("%npcId%", Integer.toString(npc.getId()));
                     player.showHtml(html);
@@ -1064,10 +1064,8 @@ public class CastleChamberlain extends Script {
                 break;
             }
             case "buy": {
-                if (isOwner(player, npc) && player.hasAccess(ClanAccess.CASTLE_FUNCTIONS)) {
-                    Shops.getInstance()
-                            .open((Merchant) npc, player, Integer.parseInt(st.nextToken()), ShopTerms.CASTLE);
-                } else {
+                if (!Shops.getInstance()
+                        .open((Merchant) npc, player, Integer.parseInt(st.nextToken()), ShopTerms.CASTLE)) {
                     htmltext = "chamberlain-21.html";
                 }
                 break;

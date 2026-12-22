@@ -10,10 +10,12 @@ import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.xml.BuyListData;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.instance.ClanHallManager;
 import app.l2nx.highfive.entity.actor.instance.Merchant;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.item.ItemViews;
 import app.l2nx.highfive.mechanics.buylist.BuyListHolder;
+import app.l2nx.highfive.mechanics.sevensigns.SevenSigns;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.npcservice.NpcService;
@@ -32,6 +34,9 @@ import org.springframework.stereotype.Component;
 @Slf4j
 @Component
 public class Shops {
+    /** The number of a list of a clan hall starts with the level of the function that offers it. */
+    private static final int LISTS_PER_HALL_LEVEL = 100_000;
+
     // Not volatile: the bean exists before the world loop starts, and the loop's inbox hand-off publishes it.
     private static Shops instance;
 
@@ -47,13 +52,14 @@ public class Shops {
         return instance;
     }
 
-    /** The caller has checked the right the page asks for: the lord of a castle, a function of a clan hall. */
-    public void open(Merchant merchant, Player player, int listId, ShopTerms terms) {
+    /** @return {@code false} when the terms do not admit the player: the page of the NPC says why */
+    public boolean open(Merchant merchant, Player player, int listId, ShopTerms terms) {
         ShopWindow.KEY.detach(player);
+        final boolean admitted = terms.admit(player, merchant) && sellsNow(merchant, listId, terms);
         final BuyListHolder list = lists.getBuyList(listId);
         if ((list == null) || !list.isNpcAllowed(merchant.getId())) {
             log.warn("The NPC {} has no buy list {}", merchant.getId(), listId);
-        } else if (admitsKarma(player)) {
+        } else if (admitted && admitsKarma(player)) {
             player.setInventoryBlockingStatus(true);
             NpcServices.open(player, NpcService.SHOP, merchant);
             show(
@@ -65,6 +71,7 @@ public class Shops {
                             .build());
         }
         player.tell(ActionCancelled.INSTANCE);
+        return admitted;
     }
 
     public void openOfBoard(Player player) {
@@ -150,19 +157,24 @@ public class Shops {
         return window;
     }
 
+    /** The player has left the merchant or lost the right to buy there. */
     private static boolean isLost(Player player, ShopWindow window) {
         final Merchant merchant = merchantOf(player, window);
+        if (!window.terms().admit(player, merchant)) {
+            return true;
+        }
         return window.terms().hasNpc()
                 && ((merchant == null)
                         || (merchant.getInstanceId() != player.getInstanceId())
-                        || !merchant.isInsideRadius3D(player, Npc.INTERACTION_DISTANCE));
+                        || !merchant.isInsideRadius3D(player, Npc.INTERACTION_DISTANCE)
+                        || !sellsNow(merchant, window.list().getListId(), window.terms()));
     }
 
     /** What stands against a deal only for a while: a cast, a seat, an exchange; it is told. */
     private static boolean admitsNow(Player player, ShopWindow window) {
         return switch (window.terms()) {
             case BOARD -> BoardAccess.admitsDeal(player);
-            case GAME_MASTER -> player.isGM();
+            case GAME_MASTER -> true;
             default -> NpcServices.admits(player, NpcService.SHOP);
         };
     }
@@ -173,6 +185,18 @@ public class Shops {
             player.tell(ServerText.SHOP_NOT_WITH_KARMA);
         }
         return admits;
+    }
+
+    private static boolean sellsNow(Merchant merchant, int listId, ShopTerms terms) {
+        return switch (terms) {
+            case MERCENARIES ->
+                SevenSigns.getInstance().isSealValidationPeriod()
+                        && !merchant.getCastle().getSiege().isInProgress();
+            case CLAN_HALL ->
+                (merchant instanceof ClanHallManager manager)
+                        && (manager.levelOfItemCreation() == (listId / LISTS_PER_HALL_LEVEL));
+            default -> true;
+        };
     }
 
     private boolean isCurrent(Player player, ShopWindow window) {

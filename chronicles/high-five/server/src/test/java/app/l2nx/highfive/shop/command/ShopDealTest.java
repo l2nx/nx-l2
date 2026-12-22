@@ -5,6 +5,7 @@
 package app.l2nx.highfive.shop.command;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.clearInvocations;
@@ -29,7 +30,9 @@ import app.l2nx.highfive.data.xml.BuyListData;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.instance.ClanHallManager;
 import app.l2nx.highfive.entity.actor.instance.Merchant;
+import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.entity.item.holders.Elementals;
 import app.l2nx.highfive.entity.item.instance.Item;
@@ -37,7 +40,9 @@ import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
 import app.l2nx.highfive.item.HeldItems;
 import app.l2nx.highfive.mechanics.buylist.BuyListHolder;
 import app.l2nx.highfive.mechanics.buylist.Product;
+import app.l2nx.highfive.mechanics.sevensigns.SevenSigns;
 import app.l2nx.highfive.mechanics.siege.Castle;
+import app.l2nx.highfive.mechanics.siege.Siege;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.network.GameClient;
@@ -74,11 +79,14 @@ class ShopDealTest {
     private static final int LIST_ID = 1;
     private static final int ANOTHER_LIST_ID = 2;
     private static final int FOREIGN_LIST_ID = 3;
+    /** Of the first level of a clan hall. */
+    private static final int HALL_LIST_ID = 135_445;
 
     private static final int ARROW_ID = 20_000_050;
     private static final int RING_ID = 20_000_051;
     private static final int MERCHANT = 268_439_081;
     private static final int MERCHANT_NPC_ID = 30_055;
+    private static final int CLAN_ID = 268_439_090;
 
     private final HeldItems items = new HeldItems();
     private final EtcItem adena = items.adena();
@@ -91,6 +99,8 @@ class ShopDealTest {
     private final Castle castle = mock(Castle.class);
     private final BuyListData lists = mock(BuyListData.class);
     private final Shops shops = ShopTestObjects.shops(lists);
+    private final SevenSigns sevenSigns = mock(SevenSigns.class);
+    private final Siege siege = mock(Siege.class);
     private final Product limited = mock(Product.class);
 
     private final boolean karmaCanShop = PlayerConfig.ALT_GAME_KARMA_PLAYER_CAN_SHOP;
@@ -99,6 +109,7 @@ class ShopDealTest {
     private final boolean board = CommunityBoardConfig.CUSTOM_CB_ENABLED;
     private final long maxAdena = PlayerConfig.MAX_ADENA;
     private final boolean zeroPrice = MerchantZeroSellPriceConfig.MERCHANT_ZERO_SELL_PRICE;
+    private MockedStatic<SevenSigns> seals;
     private MockedStatic<World> world;
 
     @BeforeEach
@@ -119,6 +130,12 @@ class ShopDealTest {
         when(taxes.getCastleTaxRate()).thenReturn(0.1);
         when(merchant.getMpc()).thenReturn(taxes);
         when(merchant.getCastle()).thenReturn(castle);
+        when(castle.getSiege()).thenReturn(siege);
+        when(castle.getOwnerId()).thenReturn(CLAN_ID);
+        when(player.getClan()).thenReturn(mock(Clan.class));
+        when(player.getClanId()).thenReturn(CLAN_ID);
+        when(player.hasAccess(any())).thenReturn(true);
+        when(sevenSigns.isSealValidationPeriod()).thenReturn(true);
         when(merchant.getObjectId()).thenReturn(MERCHANT);
         when(merchant.getId()).thenReturn(MERCHANT_NPC_ID);
         when(merchant.canInteract(player)).thenReturn(true);
@@ -129,6 +146,8 @@ class ShopDealTest {
         when(limited.getPrice()).thenReturn(100L);
         when(limited.hasLimitedStock()).thenReturn(true);
         when(limited.getCount()).thenReturn(5L);
+        seals = mockStatic(SevenSigns.class);
+        seals.when(SevenSigns::getInstance).thenReturn(sevenSigns);
         world = mockStatic(World.class, CALLS_REAL_METHODS);
         world.when(() -> World.findObject(MERCHANT)).thenReturn(merchant);
         WorldLoopExtension.runInPass(() -> {
@@ -144,6 +163,7 @@ class ShopDealTest {
     @AfterEach
     void tearDown() {
         world.close();
+        seals.close();
         items.close();
         PlayerConfig.ALT_GAME_KARMA_PLAYER_CAN_SHOP = karmaCanShop;
         PlayerConfig.MAX_ADENA = maxAdena;
@@ -247,6 +267,87 @@ class ShopDealTest {
                 assertThat(count(ARROW_ID)).isEqualTo(allowed ? 1 : 10);
 
                 verify(player, allowed ? never() : times(3)).tell(ServerText.SHOP_NOT_WITH_KARMA);
+            });
+        }
+
+        /** What a lord has open when the castle is taken, the rank is lost, the siege begins or the seal period ends. */
+        @ParameterizedTest(name = "{0}: {1}")
+        @CsvSource({
+            "CASTLE, castle",
+            "CASTLE, rank",
+            "CASTLE, clan",
+            "MERCENARIES, castle",
+            "MERCENARIES, rank",
+            "MERCENARIES, siege",
+            "MERCENARIES, period"
+        })
+        void theRightToACastlesShop_shouldBeAskedAtEachDeal(ShopTerms terms, String lost) {
+            WorldLoopExtension.runInPass(() -> {
+                items.hold(inventory, adena, 1000);
+                assertThat(shops.open(merchant, player, LIST_ID, terms)).isTrue();
+                buyFrom(LIST_ID, arrows(1));
+                assertThat(count(ARROW_ID)).as("with the right").isEqualTo(1);
+
+                switch (lost) {
+                    case "castle" -> when(castle.getOwnerId()).thenReturn(CLAN_ID + 1);
+                    case "rank" -> when(player.hasAccess(any())).thenReturn(false);
+                    case "clan" -> {
+                        when(player.getClan()).thenReturn(null);
+                        when(player.getClanId()).thenReturn(0);
+                    }
+                    case "siege" -> when(siege.isInProgress()).thenReturn(true);
+                    default -> when(sevenSigns.isSealValidationPeriod()).thenReturn(false);
+                }
+                buyFrom(LIST_ID, arrows(1));
+
+                assertThat(count(ARROW_ID)).isEqualTo(1);
+                verify(player).tell(ServerText.TALK_TO_THE_NPC_AGAIN);
+                assertThat(shops.open(merchant, player, LIST_ID, terms)).isFalse();
+                buyFrom(LIST_ID, arrows(1));
+                assertThat(count(ARROW_ID)).isEqualTo(1);
+            });
+        }
+
+        /** Nobody owns the castle, and a player without a clan has the clan id 0 too. */
+        @Test
+        void aCastleWithoutAnOwner_shouldSellToNobody() {
+            when(castle.getOwnerId()).thenReturn(0);
+            when(player.getClan()).thenReturn(null);
+            when(player.getClanId()).thenReturn(0);
+
+            WorldLoopExtension.runInPass(() -> {
+                assertThat(shops.open(merchant, player, LIST_ID, ShopTerms.CASTLE))
+                        .isFalse();
+                assertThat(shops.open(merchant, player, LIST_ID, ShopTerms.MERCENARIES))
+                        .isFalse();
+            });
+        }
+
+        @ParameterizedTest(name = "owner {0}, level of the function {1}")
+        @CsvSource({"true, 1, 2", "true, 2, 1", "true, 0, 1", "false, 1, 1"})
+        void aClanHall_shouldSellToItsOwner_asLongAsItsFunctionRuns(boolean owner, int level, int bought) {
+            final ClanHallManager manager = mock(ClanHallManager.class);
+            when(manager.getObjectId()).thenReturn(MERCHANT);
+            when(manager.getId()).thenReturn(MERCHANT_NPC_ID);
+            when(manager.getMpc()).thenReturn(taxes);
+            when(manager.getCastle()).thenReturn(castle);
+            when(manager.canInteract(player)).thenReturn(true);
+            when(manager.isInsideRadius3D(player, Npc.INTERACTION_DISTANCE)).thenReturn(true);
+            when(manager.isOwner(player)).thenReturn(true);
+            when(manager.levelOfItemCreation()).thenReturn(1);
+            world.when(() -> World.findObject(MERCHANT)).thenReturn(manager);
+
+            WorldLoopExtension.runInPass(() -> {
+                items.hold(inventory, adena, 1000);
+                offers(HALL_LIST_ID, 100);
+                shops.open(manager, player, HALL_LIST_ID, ShopTerms.CLAN_HALL);
+                buyFrom(HALL_LIST_ID, arrows(1));
+
+                when(manager.isOwner(player)).thenReturn(owner);
+                when(manager.levelOfItemCreation()).thenReturn(level);
+                buyFrom(HALL_LIST_ID, arrows(1));
+
+                assertThat(count(ARROW_ID)).isEqualTo(bought);
             });
         }
 

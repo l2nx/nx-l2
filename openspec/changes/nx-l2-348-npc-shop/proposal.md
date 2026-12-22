@@ -7,7 +7,8 @@ open a shop. A player who sent what the server did not expect was kicked, even w
 
 - Slice `shop` holds the rules. `Shops` opens the window of a merchant, of the community board and of a game master, remembers what was shown, and admits each deal only against it.
 - Three commands (`BuyFromShop`, `SellToShop`, `TakeRefund`) and two view events (`ShopOffersShown`, `ShopSellListShown`), read and written by both protocols.
-- **Players:** a deal is refused with a reason and never punished; a price changed by a new tax or a reload brings the window anew; the mercenary managers of the castles charge the price they show.
+- **Players:** a deal is refused with a reason and never punished; a price changed by a new tax or a reload brings the window anew; the mercenary managers of the castles charge the price they show; who loses
+  a castle, a rank or the function of a clan hall can no longer buy from a window that is still open.
 - For High Five every byte of the two windows stays.
 
 Out of scope:

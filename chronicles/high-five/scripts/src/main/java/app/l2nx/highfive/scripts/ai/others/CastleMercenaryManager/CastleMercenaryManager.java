@@ -26,7 +26,6 @@ package app.l2nx.highfive.scripts.ai.others.CastleMercenaryManager;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Merchant;
-import app.l2nx.highfive.entity.clan.ClanAccess;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.sevensigns.SevenSigns;
@@ -82,7 +81,9 @@ public class CastleMercenaryManager extends Script {
             case "buy": {
                 if (SevenSigns.getInstance().isSealValidationPeriod()) {
                     final int listId = Integer.parseInt(npc.getId() + st.nextToken());
-                    Shops.getInstance().open((Merchant) npc, player, listId, ShopTerms.MERCENARIES);
+                    if (!Shops.getInstance().open((Merchant) npc, player, listId, ShopTerms.MERCENARIES)) {
+                        htmltext = onFirstTalk(npc, player);
+                    }
                 } else {
                     htmltext = "mercmanager-ssq.html";
                 }
@@ -104,9 +105,7 @@ public class CastleMercenaryManager extends Script {
     @Override
     public String onFirstTalk(Npc npc, Player player) {
         final String htmltext;
-        if (player.isGM()
-                || ((player.getClanId() == npc.getCastle().getOwnerId())
-                        && player.hasAccess(ClanAccess.CASTLE_MERCENARIES))) {
+        if (ShopTerms.MERCENARIES.admit(player, npc)) {
             if (npc.getCastle().getSiege().isInProgress()) {
                 htmltext = "mercmanager-siege.html";
             } else {
