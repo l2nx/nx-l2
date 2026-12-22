@@ -131,6 +131,9 @@ class CrashRunTest {
     /** The server refuses to call a pet again sooner. */
     private static final Duration PET_PAUSE = Duration.ofSeconds(2);
 
+    /** Longer than a trade takes. */
+    private static final Duration TRADE_PAUSE = Duration.ofSeconds(4);
+
     private static final Duration DIALOG_PAUSE = Duration.ofMillis(500);
     private static final Duration DIALOG_TIMEOUT = Duration.ofSeconds(10);
 
@@ -391,6 +394,8 @@ class CrashRunTest {
                     + LateCommits.PATIENCE.toSeconds());
         }
         final int left = (int) count(connection, "SELECT count(*) FROM game.character_offline_trades");
+        // They have walked about, and in the round with late answers nobody goes back.
+        execute(connection, "UPDATE game.characters SET " + TownClient.PLACE);
         servers.startGame(round.name(), "load", options.toArray(String[]::new));
         assertThat(restoredTraders(round.name()))
                 .as("traders the server put back in %s", round.name())
@@ -637,7 +642,8 @@ class CrashRunTest {
         // seen.
         final CrashBot partner = byLockKey(connection, all).getFirst();
         final CrashBot leaving = all.stream()
-                .filter(bot -> bot != partner && names.indexOf(bot.account()) >= SeededItems.PET_OWNERS)
+                .filter(bot ->
+                        bot != partner && names.indexOf(bot.account()) >= SeededItems.PET_OWNERS && anItem(bot) != 0)
                 .findFirst()
                 .orElseThrow();
         final List<CrashBot> others =
@@ -648,6 +654,7 @@ class CrashRunTest {
         final UUID characterId = characterId(connection, leaving.account());
         final long failedBefore = failedSaves(round.name(), characterId);
         LateCommits.delayExchangeOf(connection, leaving.account());
+        loop.submit(() -> leaving.offerNext(anItem(leaving))).sync();
         requestTrade(loop, leaving, partner);
         final long notYetLate =
                 awaitLate("a late exchange of " + leaving.account(), () -> LateCommits.isExchangeLate(connection));
@@ -691,13 +698,21 @@ class CrashRunTest {
                 .sync();
     }
 
-    /** Bots at rest go through with every trade. */
+    /** Bots at rest go through with every trade; one that has not begun after a while is asked for again. */
     private static void exchange(EventLoop loop, CrashBot asking, CrashBot asked) throws Exception {
         requestTrade(loop, asking, asked);
-        await(
-                asking.account() + " and " + asked.account() + " have exchanged",
-                () -> loop.submit(() -> asking.hasExchanged() && asked.hasExchanged())
-                        .get());
+        final AtomicLong askedAt = new AtomicLong(System.nanoTime());
+        await(asking.account() + " and " + asked.account() + " have exchanged", () -> {
+            if (loop.submit(() -> asking.hasExchanged() && asked.hasExchanged()).get()) {
+                return true;
+            }
+            if (System.nanoTime() - askedAt.get() > TRADE_PAUSE.toNanos()
+                    && loop.submit(() -> asking.isIdle() && asked.isIdle()).get()) {
+                requestTrade(loop, asking, asked);
+                askedAt.set(System.nanoTime());
+            }
+            return false;
+        });
     }
 
     private static void awaitIdle(EventLoop loop, List<CrashBot> bots) throws Exception {
@@ -1277,6 +1292,15 @@ class CrashRunTest {
                             || loop.submit(receiver::isRefusedAsBusy).get());
             return has(receiver, mailed);
         });
+    }
+
+    /** @return the template of an item that does not stack, 0 when the bot has none */
+    private int anItem(CrashBot bot) {
+        return bot.bag().values().stream()
+                .mapToInt(HeldItem::templateId)
+                .filter(items.wholeTemplates()::contains)
+                .findFirst()
+                .orElse(0);
     }
 
     private static boolean has(CrashBot bot, int templateId) {

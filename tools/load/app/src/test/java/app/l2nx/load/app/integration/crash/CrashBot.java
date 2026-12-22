@@ -16,6 +16,7 @@ import app.l2nx.load.app.integration.crash.model.SaleKind;
 import app.l2nx.load.app.integration.crash.model.StoreLine;
 import app.l2nx.load.app.integration.crash.model.StoreList;
 import app.l2nx.load.app.integration.crash.model.Workshop;
+import app.l2nx.load.bot.intent.MoveTo;
 import app.l2nx.load.bot.model.LoadBotState;
 import app.l2nx.protocol.game.p267.clientpackets.CExSendPost;
 import io.netty.buffer.ByteBuf;
@@ -70,6 +71,9 @@ final class CrashBot extends StoreClient {
     private static final int PET_ITEM_LIST = 0xB3;
     private static final int PET_INVENTORY_UPDATE = 0xB4;
     private static final int PET_DELETE = 0xB7;
+
+    /** A partner's first turn has come by then: once one of the two has confirmed, the other cannot offer any more. */
+    private static final int TURNS_TO_OFFER = 3;
 
     private static final int MIN_PAUSE_MS = 100;
     private static final int MAX_PAUSE_MS = 300;
@@ -137,6 +141,9 @@ final class CrashBot extends StoreClient {
     private int storeTurns;
 
     private boolean resting;
+    /** Template of what the next trade has to offer first, 0 for nothing. */
+    private int nextOffer;
+
     /** Whose request to trade a bot at rest accepts, by object id. */
     private int awaitedPartner;
 
@@ -279,8 +286,15 @@ final class CrashBot extends StoreClient {
         leavesOnceItGot = true;
     }
 
+    /** Called on the event loop. */
+    void offerNext(int templateId) {
+        nextOffer = templateId;
+    }
+
     /** Called on the event loop of a bot that rests. */
     void requestTradeWith(CrashBot partner) {
+        // Too far away the server refuses a trade, and bots walk to merchants and dropped items.
+        send(new MoveTo(partner.position()));
         partner.awaitedPartner = objectId();
         write(out -> out.writeByte(TRADE_REQUEST).writeIntLE(partner.objectId()));
     }
@@ -591,7 +605,7 @@ final class CrashBot extends StoreClient {
             offer();
         } else if (!resting && random.nextInt(20) == 0) {
             write(out -> out.writeByte(TRADE_CONFIRM).writeIntLE(0));
-        } else if (!trade.confirmed) {
+        } else if (!trade.confirmed && (!resting || trade.turns > TURNS_TO_OFFER)) {
             trade.confirmed = true;
             trade.offered.forEach(templateId -> journal.requested(templateId, trade.partner.self));
             write(out -> out.writeByte(TRADE_CONFIRM).writeIntLE(1));
@@ -599,6 +613,12 @@ final class CrashBot extends StoreClient {
     }
 
     private void offer() {
+        final HeldItem wanted = nextOffer == 0 ? null : oneOf(bag(), Set.of(nextOffer));
+        nextOffer = 0;
+        if (wanted != null) {
+            trade.offered.add(wanted.templateId());
+            addToTrade(wanted, 1);
+        }
         for (int left = random.nextInt(1, 4); left > 0; left--) {
             final HeldItem item = whole(bag());
             if (item != null) {
