@@ -306,15 +306,7 @@ public abstract class ClanHallSiegeEngine extends Script implements Siegable {
         WorldPartition.assertOwner();
         if ((attackers.isEmpty()) && (hall.getId() != 21)) // Fortress of resistance don't have attacker list.
         {
-            onSiegeEnds();
-            attackers.clear();
-            hall.updateNextSiege();
-            scheduleNextSiege();
-            hall.updateSiegeStatus(SiegeStatus.WAITING_BATTLE);
-            final MessageShownBuilder sm =
-                    MessageShown.builder(MessageKey.THE_SIEGE_OF_S1_HAS_BEEN_CANCELED_DUE_TO_LACK_OF_INTEREST);
-            sm.text(hall.getName());
-            World.broadcastToAllOnlinePlayers(sm.build());
+            cancelSiege();
             return;
         }
 
@@ -342,6 +334,19 @@ public abstract class ClanHallSiegeEngine extends Script implements Siegable {
         hall.updateSiegeStatus(SiegeStatus.RUNNING);
         onSiegeStarts();
         siegeTask = WorldPartition.loop().schedule(new SiegeEnds(), hall.getSiegeLength(), TimeUnit.MILLISECONDS);
+    }
+
+    /** For lack of attackers: the registration for the next siege opens. */
+    protected void cancelSiege() {
+        onSiegeEnds();
+        clearAttackers();
+        hall.updateNextSiege();
+        scheduleNextSiege();
+        hall.updateSiegeStatus(SiegeStatus.REGISTERING);
+        final MessageShownBuilder sm =
+                MessageShown.builder(MessageKey.THE_SIEGE_OF_S1_HAS_BEEN_CANCELED_DUE_TO_LACK_OF_INTEREST);
+        sm.text(hall.getName());
+        World.broadcastToAllOnlinePlayers(sm.build());
     }
 
     @Override

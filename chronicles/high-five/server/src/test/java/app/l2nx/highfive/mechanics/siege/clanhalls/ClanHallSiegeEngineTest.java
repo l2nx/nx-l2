@@ -7,6 +7,7 @@ package app.l2nx.highfive.mechanics.siege.clanhalls;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.clock.ClockBridge;
@@ -24,6 +25,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
@@ -83,6 +85,16 @@ class ClanHallSiegeEngineTest {
             WorldLoopExtension.passAfter(Duration.ofSeconds(2));
 
             assertThat(List.of(beforeTheHour, engine.prepared)).containsExactly(0, 1);
+        }
+
+        @Test
+        void startSiege_shouldOpenTheRegistration_whenNobodyAttacks() {
+            when(hall.getSiegeDate()).thenReturn(Calendar.getInstance());
+            final Engine engine = WorldLoopExtension.callInPass(Engine::new);
+
+            WorldLoopExtension.runInPass(engine::startSiege);
+
+            verify(hall).updateSiegeStatus(SiegeStatus.REGISTERING);
         }
 
         static Stream<Named<Consumer<Engine>>> reschedules() {

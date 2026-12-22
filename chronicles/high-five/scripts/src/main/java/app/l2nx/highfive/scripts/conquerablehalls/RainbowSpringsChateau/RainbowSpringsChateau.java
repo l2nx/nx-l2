@@ -677,13 +677,8 @@ public class RainbowSpringsChateau extends ClanHallSiegeEngine {
     public void startSiege() {
         WorldPartition.assertOwner();
         if ((acceptedClans == null) || acceptedClans.isEmpty() || (acceptedClans.size() < 2)) {
-            onSiegeEnds();
+            cancelSiege();
             acceptedClans.clear();
-            hall.updateNextSiege();
-            final MessageShownBuilder sm =
-                    MessageShown.builder(MessageKey.THE_SIEGE_OF_S1_HAS_BEEN_CANCELED_DUE_TO_LACK_OF_INTEREST);
-            sm.text(ClanHallTable.getInstance().getClanHallById(hall.getId()).getName());
-            World.broadcastToAllOnlinePlayers(sm.build());
             return;
         }
 
