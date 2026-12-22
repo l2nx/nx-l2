@@ -22,6 +22,7 @@
  */
 package app.l2nx.highfive.scripts.instances.PailakaInjuredDragon;
 
+import app.l2nx.highfive.combat.view.AttackStanceChanged;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Creature;
@@ -35,7 +36,6 @@ import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.message.view.CameraMoved;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.AutoAttackStart;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.scripts.quests.Q00144_PailakaInjuredDragon.Q00144_PailakaInjuredDragon;
 import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
@@ -773,7 +773,7 @@ public class PailakaInjuredDragon extends InstanceScript {
     //  AbstractAI.clientStartAutoAttack refuses to send it while the core AI is disabled, hence the direct broadcast.
     private void keepUpright(Npc latana) {
         AttackStanceTaskManager.getInstance().addAttackStanceTask(latana);
-        latana.broadcastPacket(new AutoAttackStart(latana.getObjectId()));
+        Replication.emit(latana, AttackStanceChanged.begun(latana));
     }
 
     private void startStanceLoop(Npc latana, Player player) {

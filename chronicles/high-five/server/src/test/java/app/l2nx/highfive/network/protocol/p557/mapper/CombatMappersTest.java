@@ -11,6 +11,7 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.combat.RestartPoint;
+import app.l2nx.highfive.combat.view.AttackStanceChanged;
 import app.l2nx.highfive.combat.view.AttackStarted;
 import app.l2nx.highfive.combat.view.AttackStarted.Blow;
 import app.l2nx.highfive.combat.view.DeathShown;
@@ -21,6 +22,8 @@ import app.l2nx.highfive.world.view.PlaceView;
 import app.l2nx.protocol.game.p557.serverpackets.SAttack;
 import app.l2nx.protocol.game.p557.serverpackets.SDie;
 import app.l2nx.protocol.game.p557.serverpackets.SRevive;
+import app.l2nx.protocol.game.p557.wire.SAutoAttackStart;
+import app.l2nx.protocol.game.p557.wire.SAutoAttackStop;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.stream.Stream;
@@ -65,6 +68,8 @@ class CombatMappersTest {
                         "every restart point",
                         new DeathShown(7, EnumSet.allOf(RestartPoint.class), false),
                         SDie.builder().objectId(7).restartPoints(63).build()),
+                argumentSet("the weapon is raised", new AttackStanceChanged(7, true), new SAutoAttackStart(7)),
+                argumentSet("the weapon is lowered", new AttackStanceChanged(7, false), new SAutoAttackStop(7)),
                 argumentSet("revival", new Revived(7), new SRevive(7)));
     }
 

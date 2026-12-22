@@ -7,10 +7,13 @@ package app.l2nx.highfive.network.protocol.p267.mapper;
 import static app.l2nx.highfive.network.protocol.ViewMapping.shared;
 
 import app.l2nx.highfive.combat.RestartPoint;
+import app.l2nx.highfive.combat.view.AttackStanceChanged;
 import app.l2nx.highfive.combat.view.AttackStarted;
 import app.l2nx.highfive.combat.view.DeathShown;
 import app.l2nx.highfive.combat.view.Revived;
 import app.l2nx.highfive.network.protocol.ViewMapping;
+import app.l2nx.highfive.network.protocol.p267.wire.SAutoAttackStart;
+import app.l2nx.highfive.network.protocol.p267.wire.SAutoAttackStop;
 import app.l2nx.protocol.game.p267.serverpackets.SAttack;
 import app.l2nx.protocol.game.p267.serverpackets.SDie;
 import app.l2nx.protocol.game.p267.serverpackets.SRevive;
@@ -28,6 +31,11 @@ final class CombatMappers implements P267Table {
     public List<ViewMapping<?>> rows() {
         return List.of(
                 shared(AttackStarted.class, CombatMappers::attack),
+                shared(
+                        AttackStanceChanged.class,
+                        event -> event.fighting()
+                                ? new SAutoAttackStart(event.handle())
+                                : new SAutoAttackStop(event.handle())),
                 shared(
                         DeathShown.class,
                         event -> SDie.builder()
