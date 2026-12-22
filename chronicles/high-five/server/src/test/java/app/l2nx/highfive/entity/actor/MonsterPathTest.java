@@ -501,6 +501,27 @@ class MonsterPathTest {
         });
     }
 
+    /** The tick after it walked the same time once more, so forty reports a second doubled the speed of a player. */
+    @Test
+    void setSyncedXYZ_shouldSpendTheTimeUntilNow() {
+        path(new GeoPath(List.of(NEAREST, new GeoPoint(TARGET_X, TARGET_Y, 0)), true));
+        final TestAttackable walker = WorldLoopExtension.callInPass(() -> {
+            final TestAttackable monster = monster();
+            monster.moveToLocation(TARGET_X, TARGET_Y, 0, 0);
+            monster.updatePosition();
+            return monster;
+        });
+        WorldLoopExtension.passAfter(Duration.ofMillis(500));
+
+        WorldLoopExtension.runInPass(() -> {
+            walker.setSyncedXYZ(20, 15, 0);
+            walker.updatePosition();
+
+            assertThat(walker.getX()).isEqualTo(20);
+            assertThat(walker.getY()).isEqualTo(15);
+        });
+    }
+
     @Test
     void moveToNextRoutePoint_shouldLeadHomeThroughADoorThatHasClosed() {
         path(new GeoPath(List.of(NEAREST, new GeoPoint(TARGET_X, TARGET_Y, 0)), true));

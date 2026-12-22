@@ -102,6 +102,10 @@ class ReportedPlacesTest {
         z = toZ;
     }
 
+    private void setOff() {
+        WorldLoopExtension.runInPass(() -> ReportedPlaces.setOff(player));
+    }
+
     private boolean reports(int atX, int atY, int atZ) {
         return WorldLoopExtension.callInPass(() -> places.follow(player, atX, atY, atZ));
     }
@@ -305,8 +309,19 @@ class ReportedPlacesTest {
             when(player.isMoving()).thenReturn(false);
             WorldLoopExtension.passAfter(Duration.ofMinutes(1));
 
-            assertThat(reports(START + 150, 0, 0)).isFalse();
-            assertThat(reports(START + 90, 0, 0)).isTrue();
+            assertThat(reports(START + 250, 0, 0)).isFalse();
+            assertThat(reports(START + 190, 0, 0)).isTrue();
+        }
+
+        /** One click with the mouse made a walker of who had stood, before its claim was judged. */
+        @Test
+        void follow_shouldNotCreditTheTimeStood_onceThePlayerWalks() {
+            when(player.isMoving()).thenReturn(false);
+            WorldLoopExtension.passAfter(Duration.ofMinutes(1));
+            setOff();
+            when(player.isMoving()).thenReturn(true);
+
+            assertThat(reports(START + 250, 0, 0)).isFalse();
         }
 
         @Test
@@ -550,6 +565,63 @@ class ReportedPlacesTest {
 
             assertThat(y).isZero();
             assertThat(x).isLessThanOrEqualTo(START + (200 * 10));
+        }
+
+        /** The line from the last report to the server's place cuts the corner of the wall it walked around. */
+        @Test
+        void fallBack_shouldNotCutACorner() {
+            serverLeads(1);
+            serverMovesTo(x + 100, 0, 0);
+            setOff();
+            serverMovesTo(x, 100, 0);
+            final int corner = x;
+
+            WorldLoopExtension.runInPass(() -> places.fallBack(player, corner - 50, 50));
+
+            assertThat(x).isEqualTo(corner);
+            assertThat(y).isEqualTo(100);
+        }
+
+        /** As far as a client can be behind, and not back out of a fight. */
+        @Test
+        void fallBack_shouldLeadBackOneSecondAtMost() {
+            serverLeads(1);
+            WorldLoopExtension.passAfter(Duration.ofMillis(1_500));
+            serverMovesTo(x + 300, 0, 0);
+            final int led = x;
+
+            WorldLoopExtension.runInPass(() -> places.fallBack(player, led - 250, 0));
+            assertThat(x).isEqualTo(led);
+
+            WorldLoopExtension.runInPass(() -> places.fallBack(player, led - 190, 0));
+            assertThat(x).isEqualTo(led - 190);
+        }
+
+        @Test
+        void fallBack_shouldNotUndoAThrow() {
+            serverLeads(1);
+            serverMovesTo(x + 100, 0, 0);
+            setOff();
+            serverMovesTo(x + 10, 0, 0);
+            final int led = x;
+
+            WorldLoopExtension.runInPass(() -> places.fallBack(player, led - 80, 0));
+
+            assertThat(x).isEqualTo(led);
+        }
+
+        @Test
+        void fallBack_shouldLeaveASwimmerAtItsDepth() {
+            when(geo.height(anyInt(), anyInt(), anyInt())).thenReturn(-900);
+            when(player.isInsideZone(ZoneId.WATER)).thenReturn(true);
+            serverLeads(1);
+            walkOn();
+            final int led = x;
+
+            WorldLoopExtension.runInPass(() -> places.fallBack(player, led - 50, 0));
+
+            assertThat(x).isEqualTo(led - 50);
+            assertThat(z).isZero();
         }
 
         @Test

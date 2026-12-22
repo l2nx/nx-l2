@@ -108,8 +108,6 @@ class MoveToHandler implements ContextCommandHandler<Player, MoveTo> {
             player.setCursorKeyMovement(true);
         }
 
-        player.setLastServerPosition(player.getX(), player.getY(), player.getZ());
-
         final int teleMode = player.getTeleMode();
         if (teleMode > 0) {
             if (teleMode == TELE_MODE_ZONE_BUILD) {

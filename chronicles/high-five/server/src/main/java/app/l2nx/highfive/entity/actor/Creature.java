@@ -132,6 +132,7 @@ import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.mechanics.stats.Stats;
 import app.l2nx.highfive.minigame.BlockChecker;
 import app.l2nx.highfive.movement.Movement;
+import app.l2nx.highfive.movement.ReportedPlaces;
 import app.l2nx.highfive.movement.Route;
 import app.l2nx.highfive.movement.Routes;
 import app.l2nx.highfive.movement.view.MovementStarted;
@@ -3473,6 +3474,9 @@ public abstract class Creature extends WorldObject {
 
         move.moveStartTime = ClockBridge.gameMillis();
 
+        if (this instanceof Player player) {
+            ReportedPlaces.setOff(player);
+        }
         this.move = move;
         Routes.start(this, new GeoPoint(xValue, yValue, zValue), offsetValue, route);
 
@@ -3529,6 +3533,9 @@ public abstract class Creature extends WorldObject {
         newMove.heading = 0;
         newMove.moveStartTime = ClockBridge.gameMillis();
 
+        if (this instanceof Player player) {
+            ReportedPlaces.setOff(player);
+        }
         this.move = newMove;
 
         Movement.register(this);
