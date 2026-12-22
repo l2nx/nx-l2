@@ -20,19 +20,24 @@ final class ChatMappers implements P557Table {
         return List.of(shared(ScreenLineShown.class, ChatMappers::screenLine));
     }
 
-    // TODO: the position, the fading and the effect (#384).
     private static SExShowScreenMessage screenLine(ScreenLineShown event) {
-        final int millis = Math.toIntExact(event.duration().toMillis());
+        final SExShowScreenMessage.SExShowScreenMessageBuilder packet = SExShowScreenMessage.builder()
+                .position(event.position().ordinal() + 1)
+                .effect(event.effect())
+                .millis(Math.toIntExact(event.duration().toMillis()))
+                .fade(event.fade());
         return switch (event.line()) {
-            case NpcLine.Text(String text) -> ownText(millis, text);
+            case NpcLine.Text(String text) -> ownText(packet, text);
             case NpcLine.Localized line
             when P557NpcStrings.has(line.string().getId()) ->
-                new SExShowScreenMessage(millis, line.string().getId(), line.parameters());
-            case NpcLine.Localized line -> ownText(millis, P557NpcStrings.english(line));
+                packet.stringId(line.string().getId()).texts(line.parameters()).build();
+            case NpcLine.Localized line -> ownText(packet, P557NpcStrings.english(line));
         };
     }
 
-    private static SExShowScreenMessage ownText(int millis, String text) {
-        return new SExShowScreenMessage(millis, SExShowScreenMessage.NO_STRING, List.of(text));
+    private static SExShowScreenMessage ownText(SExShowScreenMessage.SExShowScreenMessageBuilder packet, String text) {
+        return packet.stringId(SExShowScreenMessage.NO_STRING)
+                .texts(List.of(text))
+                .build();
     }
 }
