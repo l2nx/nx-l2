@@ -470,7 +470,8 @@ and checks that no crash loses or doubles one ([spec 003, persistence §4.3](003
 - **One round with answers that do not come** ([#350](https://github.com/l2nx/nx-l2/issues/350)): every 12 s the commit of a dropped part of a stack takes 6 s, and so does one of a value transaction, while the
   server waits 3 s for an answer (`socketTimeout`). It takes the save for failed and goes on, and the database commits it later; the outcome of a mail is unknown
   until its key is looked up. A mail to a mailbox that a late one still locks fails and is refused.
-  In the same round one sale of a restored trader commits late, and its owner logs in at that moment: the load has to wait for the last save. A deferred
+  In the same round one sale of a restored trader commits late, and its owner logs in at that moment: the load has to wait for the last save. No owner who comes back in this round may wait longer than
+  32 s, four tries of a save. A deferred
   constraint trigger in the test database holds the commit (`LateCommits`). Rejected: a proxy that cuts the connection, which loses the answer
   but cannot make the commit last, and lasting is what brings used-up items back. The bots of this round stand still, drop a part of
   a stack and take it back: their character is as it was, so the save tried again has nothing to write and only the fix makes it wait.

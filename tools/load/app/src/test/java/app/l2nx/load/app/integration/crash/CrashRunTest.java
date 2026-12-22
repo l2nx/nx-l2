@@ -106,6 +106,12 @@ class CrashRunTest {
     private static final int TRADERS = 3;
 
     private static final Duration ENTRY_TIMEOUT = Duration.ofSeconds(60);
+    /**
+     * For an owner who comes back while saves fail: a login waits for the last save of its character, and that is tried
+     * again within five seconds. Four tries, each as long as the server waits for the database.
+     */
+    private static final Duration LOGIN_LIMIT =
+            LateCommits.PATIENCE.plus(Duration.ofSeconds(5)).multipliedBy(4);
     /** Until the server has sent a character all of its items. */
     private static final Duration SETTLE = Duration.ofSeconds(3);
 
@@ -571,7 +577,13 @@ class CrashRunTest {
     private CrashBot comeBack(
             EventLoop loop, List<CrashBot> bots, String owner, Journal journal, Duties duties, Round round)
             throws Exception {
+        final long startedAt = System.nanoTime();
         final CrashBot bot = join(loop, owner);
+        final Duration login = Duration.ofNanos(System.nanoTime() - startedAt);
+        log.info("{} is back after {}", owner, login);
+        if (round.lateCommits()) {
+            assertThat(login).as("the login of %s", owner).isLessThan(LOGIN_LIMIT);
+        }
         bots.add(bot);
         final List<CrashBot> present = playing(loop, bots);
         loop.submit(() -> {
