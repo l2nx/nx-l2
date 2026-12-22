@@ -16,6 +16,7 @@ import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.highfive.character.CharacterAggregate;
 import app.l2nx.highfive.character.CharacterLoader;
+import app.l2nx.highfive.character.PlayTimes;
 import app.l2nx.highfive.character.StoredCharacter;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.entity.WorldTestObjects;
@@ -74,6 +75,7 @@ class FailedRestoreTest {
                             .player(player)
                             .parts(List.of())
                             .build());
+            PlayTimes.startWith(player, 0);
             WorldPartition.loadedCharacters().loaded(characterId, player);
             WorldPartition.loadedCharacters().entered(characterId, player);
             return player;
