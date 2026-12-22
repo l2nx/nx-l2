@@ -38,6 +38,7 @@ import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.entity.zone.ZoneType;
 import app.l2nx.highfive.entity.zone.type.FishingZone;
 import app.l2nx.highfive.entity.zone.type.WaterZone;
+import app.l2nx.highfive.fishing.Angling;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.conditions.Condition;
@@ -82,13 +83,8 @@ public class Fishing extends AbstractEffect {
             return;
         }
 
-        if (player.isFishing()) {
-            if (player.getFishCombat() != null) {
-                player.getFishCombat().doDie(false);
-            } else {
-                player.endFishing(false);
-            }
-
+        if (Angling.isFishing(player)) {
+            Angling.giveUp(player);
             player.sendPacket(SystemMessageId.YOUR_ATTEMPT_AT_FISHING_HAS_BEEN_CANCELLED);
             return;
         }
@@ -186,8 +182,7 @@ public class Fishing extends AbstractEffect {
             return;
         }
 
-        player.setLure(equipedLeftHand);
-        player.startFishing(baitX, baitY, baitZ, fishingZone.isHotSprings());
+        Angling.cast(player, equipedLeftHand, new Location(baitX, baitY, baitZ), fishingZone.isHotSprings());
     }
 
     /**

@@ -70,6 +70,29 @@ public final class P267Messages {
                 MessageKey.NEVIT_BLESSING_ENDED,
                 SystemMessageId
                         .NEVIT_S_ADVENT_BLESSING_HAS_ENDED_CONTINUE_YOUR_JOURNEY_AND_YOU_WILL_SURELY_MEET_HIS_FAVOR_AGAIN_SOMETIME_SOON);
+        table.put(MessageKey.FISHING_LINE_CAST, SystemMessageId.YOU_CAST_YOUR_LINE_AND_START_TO_FISH);
+        table.put(MessageKey.FISHING_BAIT_LOST, SystemMessageId.THE_BAIT_HAS_BEEN_LOST_BECAUSE_THE_FISH_GOT_AWAY);
+        table.put(MessageKey.FISHING_LINE_REELED_IN, SystemMessageId.YOU_REEL_YOUR_LINE_IN_AND_STOP_FISHING);
+        table.put(MessageKey.FISH_BITES, SystemMessageId.YOU_VE_GOT_A_BITE);
+        table.put(MessageKey.FISH_STOLE_THE_BAIT, SystemMessageId.YOUR_BAIT_WAS_STOLEN_BY_THAT_FISH);
+        table.put(
+                MessageKey.FISH_SPAT_OUT_THE_HOOK,
+                SystemMessageId.THAT_FISH_IS_MORE_DETERMINED_THAN_YOU_ARE_IT_SPIT_THE_HOOK);
+        table.put(MessageKey.FISH_RESISTS, SystemMessageId.THE_FISH_HAS_RESISTED_YOUR_ATTEMPT_TO_BRING_IT_IN);
+        table.put(MessageKey.FISH_CAUGHT, SystemMessageId.YOU_CAUGHT_SOMETHING);
+        table.put(
+                MessageKey.FISHED_UP_A_MONSTER,
+                SystemMessageId.YOU_CAUGHT_SOMETHING_SMELLY_AND_SCARY_MAYBE_YOU_SHOULD_THROW_IT_BACK);
+        table.put(MessageKey.PUMPING_HURTS_FISH, SystemMessageId.YOUR_PUMPING_IS_SUCCESSFUL_CAUSING_S1_DAMAGE);
+        table.put(
+                MessageKey.PUMPING_HEALS_FISH,
+                SystemMessageId.YOU_FAILED_TO_DO_ANYTHING_WITH_THE_FISH_AND_IT_REGAINS_S1_HP);
+        table.put(MessageKey.PUMPING_PENALTY, SystemMessageId.YOUR_PUMPING_WAS_SUCCESSFUL_MASTERY_PENALTY_S1);
+        table.put(MessageKey.REELING_HURTS_FISH, SystemMessageId.YOU_REEL_THAT_FISH_IN_CLOSER_AND_CAUSE_S1_DAMAGE);
+        table.put(
+                MessageKey.REELING_HEALS_FISH,
+                SystemMessageId.YOU_FAILED_TO_REEL_THAT_FISH_IN_FURTHER_AND_IT_REGAINS_S1_HP);
+        table.put(MessageKey.REELING_PENALTY, SystemMessageId.YOUR_REELING_WAS_SUCCESSFUL_MASTERY_PENALTY_S1);
         for (MessageKey key : MessageKey.values()) {
             if (table.get(key) == null) {
                 throw new IllegalStateException("No High Five message for " + key);

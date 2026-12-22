@@ -24,10 +24,12 @@ package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.data.xml.ExperienceData;
+import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.appearance.PlayerAppearance;
 import app.l2nx.highfive.entity.item.holders.Elementals;
 import app.l2nx.highfive.entity.zone.ZoneId;
+import app.l2nx.highfive.fishing.Angling;
 import app.l2nx.highfive.managers.CursedWeaponsManager;
 import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.mechanics.skill.AbnormalVisualEffect;
@@ -207,10 +209,11 @@ public class UserInfo extends ServerPacket {
         buffer.writeByte(player.isNoble()); // 1: symbol on char menu ctrl+I
         buffer.writeByte(player.isHero() || (player.isGM() && GeneralConfig.GM_HERO_AURA));
 
-        buffer.writeByte(player.isFishing());
-        buffer.writeInt(player.getFishX());
-        buffer.writeInt(player.getFishY());
-        buffer.writeInt(player.getFishZ());
+        final Location bait = Angling.baitOf(player);
+        buffer.writeByte(bait != null);
+        buffer.writeInt(bait == null ? 0 : bait.getX());
+        buffer.writeInt(bait == null ? 0 : bait.getY());
+        buffer.writeInt(bait == null ? 0 : bait.getZ());
 
         buffer.writeInt(appearance.getNameColor());
 

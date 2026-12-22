@@ -19,7 +19,6 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.network.codec.PacketWriter;
 
@@ -27,37 +26,44 @@ import app.l2nx.network.codec.PacketWriter;
  * @author -Wooden-
  */
 public class ExFishingHpRegen extends ServerPacket {
-    private final Creature creature;
+    private final int objectId;
     private final int time;
     private final int fishHP;
-    private final int hpMode;
+    private final boolean struggling;
     private final int anim;
     private final int goodUse;
     private final int penalty;
-    private final int hpBarColor;
+    private final boolean deceptive;
 
     public ExFishingHpRegen(
-            Creature creature, int time, int fishHP, int hpMode, int goodUse, int anim, int penalty, int hpBarColor) {
-        this.creature = creature;
+            int objectId,
+            int time,
+            int fishHP,
+            boolean struggling,
+            int goodUse,
+            int anim,
+            int penalty,
+            boolean deceptive) {
+        this.objectId = objectId;
         this.time = time;
         this.fishHP = fishHP;
-        this.hpMode = hpMode;
+        this.struggling = struggling;
         this.goodUse = goodUse;
         this.anim = anim;
         this.penalty = penalty;
-        this.hpBarColor = hpBarColor;
+        this.deceptive = deceptive;
     }
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.EX_FISHING_HP_REGEN.writeId(this, buffer);
-        buffer.writeInt(creature.getObjectId());
+        buffer.writeInt(objectId);
         buffer.writeInt(time);
         buffer.writeInt(fishHP);
-        buffer.writeByte(hpMode); // 0 = HP stop, 1 = HP raise
+        buffer.writeByte(struggling); // 0 = HP stop, 1 = HP raise
         buffer.writeByte(goodUse); // 0 = none, 1 = success, 2 = failed
         buffer.writeByte(anim); // Anim: 0 = none, 1 = reeling, 2 = pumping
         buffer.writeInt(penalty); // Penalty
-        buffer.writeByte(hpBarColor); // 0 = normal hp bar, 1 = purple hp bar
+        buffer.writeByte(deceptive); // 0 = normal hp bar, 1 = purple hp bar
     }
 }

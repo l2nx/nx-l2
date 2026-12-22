@@ -25,10 +25,11 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.Weapon;
 import app.l2nx.highfive.entity.item.enums.ShotType;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.fishing.Angling;
+import app.l2nx.highfive.fishing.FishFights;
 import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.effects.EffectType;
-import app.l2nx.highfive.mechanics.fishing.Fishing;
 import app.l2nx.highfive.mechanics.fishing.FishingRod;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.stats.Stat;
@@ -70,8 +71,7 @@ public class Pumping extends AbstractEffect {
         }
 
         final Player player = effector.asPlayer();
-        final Fishing fish = player.getFishCombat();
-        if (fish == null) {
+        if (!Angling.hasHookedFish(player)) {
             // Pumping skill is available only while fishing
             player.sendPacket(SystemMessageId.YOU_MAY_ONLY_USE_THE_PUMPING_SKILL_WHILE_YOU_ARE_FISHING);
             player.sendPacket(ActionFailed.STATIC_PACKET);
@@ -111,6 +111,6 @@ public class Pumping extends AbstractEffect {
             weaponInst.setChargedShot(ShotType.FISH_SOULSHOTS, false);
         }
 
-        fish.usePumping(dmg, pen);
+        FishFights.pump(player, dmg, pen);
     }
 }

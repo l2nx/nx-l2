@@ -19,8 +19,6 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.entity.actor.Creature;
-import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.network.codec.PacketWriter;
 
@@ -29,17 +27,17 @@ import app.l2nx.network.codec.PacketWriter;
  */
 public class ExFishingEnd extends ServerPacket {
     private final boolean win;
-    private final Creature creature;
+    private final int objectId;
 
-    public ExFishingEnd(boolean win, Player character) {
+    public ExFishingEnd(int objectId, boolean win) {
         this.win = win;
-        creature = character;
+        this.objectId = objectId;
     }
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.EX_FISHING_END.writeId(this, buffer);
-        buffer.writeInt(creature.getObjectId());
+        buffer.writeInt(objectId);
         buffer.writeByte(win);
     }
 }

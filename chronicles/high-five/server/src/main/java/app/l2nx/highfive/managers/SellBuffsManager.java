@@ -30,6 +30,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.zone.ZoneId;
+import app.l2nx.highfive.fishing.Angling;
 import app.l2nx.highfive.handler.CommunityBoardHandler;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadManager;
 import app.l2nx.highfive.mechanics.skill.Skill;
@@ -452,7 +453,7 @@ public class SellBuffsManager implements IXmlReader {
         } else if (Duels.isInDuel(player)) {
             player.sendMessage("You can't sell buffs in Duel state!");
             return false;
-        } else if (player.isFishing()) {
+        } else if (Angling.isFishing(player)) {
             player.sendMessage("You can't sell buffs while fishing.");
             return false;
         } else if (player.isMounted() || player.isFlyingMounted() || player.isFlying()) {

@@ -23,12 +23,14 @@
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
 import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.appearance.PlayerAppearance;
 import app.l2nx.highfive.entity.actor.instance.Decoy;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.zone.ZoneId;
+import app.l2nx.highfive.fishing.Angling;
 import app.l2nx.highfive.managers.CursedWeaponsManager;
 import app.l2nx.highfive.mechanics.skill.AbnormalVisualEffect;
 import app.l2nx.highfive.network.GameClient;
@@ -205,10 +207,11 @@ public class CharInfo extends ServerPacket {
         buffer.writeByte(player.isNoble());
         buffer.writeByte(player.isHero() || (player.isGM() && GeneralConfig.GM_HERO_AURA));
 
-        buffer.writeByte(player.isFishing()); // 1: Fishing Mode (Cannot be undone by setting back to 0)
-        buffer.writeInt(player.getFishX());
-        buffer.writeInt(player.getFishY());
-        buffer.writeInt(player.getFishZ());
+        final Location bait = Angling.baitOf(player);
+        buffer.writeByte(bait != null); // 1: Fishing Mode (Cannot be undone by setting back to 0)
+        buffer.writeInt(bait == null ? 0 : bait.getX());
+        buffer.writeInt(bait == null ? 0 : bait.getY());
+        buffer.writeInt(bait == null ? 0 : bait.getZ());
 
         buffer.writeInt(appearance.getNameColor());
         buffer.writeInt(heading);
