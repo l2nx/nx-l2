@@ -7,7 +7,7 @@ store is not an exchange.
 
 ### Requirement: Who may exchange
 
-The server SHALL open an exchange only between two living characters in the same instance, at most 150 units apart, of whom neither is teleporting, has a private store or workshop open, has another exchange open
+The server SHALL open an exchange only between two living characters with a connected client in the same instance, at most 150 units apart, of whom neither is teleporting, has a private store or workshop open, has another exchange open
 or takes part in the Olympiad. Access level, bot penalty, and by the settings karma and jail, forbid it too. The conditions hold for the request and again for the answer. A character that
 refuses exchanges or has blocked the asking one is not asked.
 
@@ -36,11 +36,11 @@ Once one of the two has confirmed, the server SHALL refuse every further item of
 
 ### Requirement: What ends an exchange at once
 
-The server SHALL end an open exchange for both at once, move nothing and tell both, when one of them cancels, leaves the world, loses the connection, opens a warehouse or begins a duel.
+The server SHALL end an open exchange for both at once, move nothing and tell both, when one of them cancels, leaves the world, opens a warehouse or begins a duel.
 
-#### Scenario: The connection is lost
+#### Scenario: Leaving the game
 
-- **WHEN** one side has confirmed, and the client of the other loses its connection
+- **WHEN** one side has confirmed, and the other leaves the game
 - **THEN** the window of the first closes, and both keep their items
 
 ### Requirement: An exchange ends when its conditions no longer hold
@@ -54,7 +54,7 @@ The server SHALL end an open exchange for both within a second, move nothing and
 
 #### Scenario: Death, teleport or a store
 
-- **WHEN** one of the two dies, teleports or opens a private store
+- **WHEN** one of the two dies, teleports, loses the connection or opens a private store
 - **THEN** both windows close within a second, and both keep their items
 
 #### Scenario: A confirmation at the last moment
@@ -64,8 +64,8 @@ The server SHALL end an open exchange for both within a second, move nothing and
 
 ### Requirement: An exchange ends when an offered item is gone
 
-The server SHALL end an open exchange for both within a second, move nothing and tell both, when an offered item is no longer there in the offered amount or may no longer be given away. It
-SHALL accept no confirmation in between.
+The server SHALL end an open exchange for both within a second, move nothing and tell both, when an offered item is no longer there in the offered amount or may no longer be given away, or no
+longer looks as it was shown. It SHALL accept no confirmation in between.
 
 #### Scenario: Used up
 
