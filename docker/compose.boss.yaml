@@ -1,0 +1,12 @@
+# SPDX-FileCopyrightText: 2026 L2NX contributors
+# SPDX-License-Identifier: Apache-2.0
+
+# The epic boss of the load scenario load-boss (spec 009 §5.2), for that scenario only.
+#   docker compose -f compose.yaml -f docker/compose.boss.yaml --profile load up -d --wait login-server game-server
+
+services:
+  game-server:
+    volumes:
+      - ./docker/load/boss-spawn.xml:/opt/game-server/data/spawns/Others/load-boss.xml:ro
+      # Another template for a run where the breath kills hundreds at once: magical="3315".
+      - ${L2NX_LOAD_BOSS_NPC:-./docker/load/boss-npc.xml}:/opt/game-server/data/stats/npcs/99000-99099.xml:ro

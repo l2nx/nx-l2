@@ -146,14 +146,15 @@ gate settings, so one scenario runs at any size and against any baseline. Ids ca
 - **Rate:** a load bot acts on a schedule (interval plus jitter from its random generator) and does not wait for the
   answer to its previous action: a fixed population, an open arrival rate inside it.
 
-| Id                 | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `load-login-storm` | N logins over T seconds (the ramp, its measured phase) through login and game; time of every lifecycle step up to its final state, `IN_GAME` by default; `GAME_CONNECT` measures the login server alone                                                                                                                                                                                                                                                                                 |
-| `load-roam`        | walking routes around points, chat at a set rate                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| `load-pve`         | fighting monsters in a hunting spot, target = nearest alive; without one in sight a load bot wanders to a point drawn around its own position inside the spot, and turns the other way after a move the server refused (a wall in the way gets only `ActionFailed`); a dead load bot restarts at its restart point and walks back                                                                                                                                                       |
-| `load-crowd-pvp`   | the E6 gate: N characters placed in a circle in the arena zone `colosseum_battle1` (no karma), two teams by index parity, read from the character name; each attacks the nearest enemy and casts a skill every K seconds; a dead load bot gets up in place with a Feather of Blessing, since a wall divides the arena from the restart points of the colosseum, which also keeps the crowd dense. N comes from `l2nx.load.bots` (default 100); the gate size is recorded in the runbook |
-| `load-battle`      | the siege target: the crowd of `load-crowd-pvp` that also walks, changes gear, drinks potions and buffs itself (§5.1)                                                                                                                                                                                                                                                                                                                                                                   |
-| `load-battle-heavy`| the same crowd at higher rates, with area skills, slows and load bots that leave and come back; its capacity is recorded, not a target (§5.1)                                                                                                                                                                                                                                                                                                                                           |
+| Id                  | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `load-login-storm`  | N logins over T seconds (the ramp, its measured phase) through login and game; time of every lifecycle step up to its final state, `IN_GAME` by default; `GAME_CONNECT` measures the login server alone                                                                                                                                                                                                                                                                                 |
+| `load-roam`         | walking routes around points, chat at a set rate                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `load-pve`          | fighting monsters in a hunting spot, target = nearest alive; without one in sight a load bot wanders to a point drawn around its own position inside the spot, and turns the other way after a move the server refused (a wall in the way gets only `ActionFailed`); a dead load bot restarts at its restart point and walks back                                                                                                                                                       |
+| `load-crowd-pvp`    | the E6 gate: N characters placed in a circle in the arena zone `colosseum_battle1` (no karma), two teams by index parity, read from the character name; each attacks the nearest enemy and casts a skill every K seconds; a dead load bot gets up in place with a Feather of Blessing, since a wall divides the arena from the restart points of the colosseum, which also keeps the crowd dense. N comes from `l2nx.load.bots` (default 100); the gate size is recorded in the runbook |
+| `load-battle`       | the siege target: the crowd of `load-crowd-pvp` that also walks, changes gear, drinks potions and buffs itself (§5.1)                                                                                                                                                                                                                                                                                                                                                                   |
+| `load-battle-heavy` | the same crowd at higher rates, with area skills, slows and load bots that leave and come back; its capacity is recorded, not a target (§5.1)                                                                                                                                                                                                                                                                                                                                           |
+| `load-boss`         | the crowd of `load-battle` around one epic boss: a single target for everybody (§5.2)                                                                                                                                                                                                                                                                                                                                                                                                   |
 
 `Attack` is sent only when a load bot has no live target: the server repeats the attack by itself, so a second click
 would be acknowledged by a hit already on its way and record a false latency. `UseSkill` is the steady combat intent.
@@ -167,7 +168,7 @@ walk up to the target.
 
 In `load-crowd-pvp` everybody stands and fights, so most of what a siege sends is missing from it: movement, a changed
 look, a changed speed, used items, skills that hit an area, players who leave and come back. Place, teams and kits are those
-of `load-crowd-pvp`; the difference is what a load bot does and how often. The target of 2,000 players in one spot
+of `load-crowd-pvp`; the difference is what a load bot does and how often. The target of 2,500 players in one spot
 counts as reached on `load-battle`; on `load-battle-heavy` the capacity is only recorded, as the reserve above the target.
 
 **The rates are an assumption, not measured:** no public source gives them. A capture of a real siege replaces this table.
@@ -191,7 +192,7 @@ counts as reached on `load-battle`; on `load-battle-heavy` the capacity is only 
   pending attack, since the server drops them too. Only the count of sent intents above the answered ones shows them.
 - **The rates are constants of the scenario,** not settings, so two reports of one id always compare.
 - **Load bots do not act in step:** each draws the first moment of every periodic action from its own random generator,
-  or 2,000 load bots would change boots in one pass.
+  or 2,500 load bots would change boots in one pass.
 - **Area and slow are the Sorcerer's** (Aura Flash, Slow): the Gladiator's area skills need charges or a polearm. A Sorcerer
   uses them twice as often, so the rates hold for the crowd as a whole.
 - **Leaving and coming back:** a wall divides the arena from its restart points, so a load bot cannot walk back from there. At its
@@ -204,7 +205,25 @@ counts as reached on `load-battle`; on `load-battle-heavy` the capacity is only 
 - **Kit:** plus boots, haste and mana potions and the Spirit Ore of Aura Flash; War Cry or Seed of Fire is the self-buff. A new kit needs a new snapshot (§6), so reports of
   `load-crowd-pvp` before and after it do not compare.
 
-### 5.2 `load-roam` and `load-pve` play in the fields
+### 5.2 `load-boss`: everybody hits one target
+
+An epic boss gathers as many players as a siege (the target is 2,500 in one place), but in another shape: one creature is the target of all, has
+all of them on its hate list and sends its HP to all of them, and the fighters stand around it instead of in pairs.
+
+- **Place, kits and rates** are those of `load-battle`, without its enemies: a load bot fights monsters only, both teams together.
+- **The boss has the HP and the P. Def. of Antharas (29068):** 39.7 million and 3,974. By estimate 2,500 load bots of level 75 with starting weapons
+  need more than ten minutes for it, longer than a run; whether it died shows in the log of the server.
+- **Its area skills are the dearest moment,** not its hits: one cast works through the whole crowd in one pass, with damage, an effect and a
+  broadcast for each. It has two, Curse of Antharas on everybody and Breath Attack on everybody in front, cast by the plain AI about every 20 s. No stun
+  or fear: a crowd that stands still is no load. What to read: pass p99, the longest pass, and what the log of passes over the budget names.
+- **Mass death is a run of its own:** with the magic attack of Antharas, 3,315 instead of 100, the breath kills hundreds in one pass, as happens on a raid. The
+  template of that run is given by `L2NX_LOAD_BOSS_NPC`.
+- **Also to read:** the hate list with 2,500 attackers and the HP sent to all who have the boss selected.
+- **Template and spawn are files of their own** that `docker/compose.boss.yaml` mounts into the game server, so neither the datapack nor the server
+  knows about them. Rejected: the script of the lair, which needs its door, waiting time and players let in; a load bot with admin rights that
+  orders the casts, since a load run grants none; a boss that refills its HP, a mode of the server no player ever meets.
+
+### 5.3 `load-roam` and `load-pve` play in the fields
 
 Both put every load bot into one circle (28 monsters for all of them in `load-pve`), so they measure one more crowd.
 They move to the **field placement**: slot 1 of each account stands at a hunting place of the open world.
@@ -245,7 +264,7 @@ the last command, proves the others ran. The harness writes no server table and 
 hashing, and the game code itself stores the result.
 
 Each account holds two characters, so one template serves every scenario: slot 0 stands in the circle of
-`load-crowd-pvp` and both `load-battle` scenarios, slot 1 at a hunting place of `load-pve` and `load-roam` (§5.2). The kit is level 75, a Gladiator with Fatal Strike or a
+`load-crowd-pvp` and both `load-battle` scenarios, slot 1 at a hunting place of `load-pve` and `load-roam` (§5.3). The kit is level 75, a Gladiator with Fatal Strike or a
 Sorcerer with Prominence, alternating by pairs of indexes so that both teams get both. A run
 whose load bots lack an account fails on `LoginFail` instead of creating it unmeasured. The template also holds the game
 server's registration on the login server, so `l2nx.load.c621.server-id` names the server registered while seeding
