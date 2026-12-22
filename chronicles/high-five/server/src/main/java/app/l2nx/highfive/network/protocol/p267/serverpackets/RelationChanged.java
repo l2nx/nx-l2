@@ -25,10 +25,15 @@ import app.l2nx.highfive.world.combat.Relation;
 import app.l2nx.highfive.world.combat.Relations;
 import app.l2nx.network.codec.PacketWriter;
 import java.util.Arrays;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
 public class RelationChanged extends ServerPacket {
+    /** The length of the frame, the opcode and the number of entries. */
+    private static final int HEAD = 7;
+
+    private static final int ENTRY = 20;
     private static final int HAS_PARTY = 0x00020;
     /** By the place in the party: the leader, then the members. */
     private static final int[] PARTY_PLACES = {0x10, 0x8, 0x7, 0x6, 0x5, 0x4, 0x3, 0x2, 0x1};
@@ -38,17 +43,24 @@ public class RelationChanged extends ServerPacket {
     private static final int[] BITS =
             Arrays.stream(RELATIONS).mapToInt(RelationChanged::bitOf).toArray();
 
-    private final RelationShown shown;
+    private final List<RelationShown> relations;
+
+    @Override
+    protected int sizeHint() {
+        return HEAD + ENTRY * relations.size();
+    }
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.RELATION_CHANGED.writeId(this, buffer);
-        buffer.writeInt(1);
-        buffer.writeInt(shown.handle());
-        buffer.writeInt(bits(shown.relations()));
-        buffer.writeInt(shown.attackable());
-        buffer.writeInt(shown.karma());
-        buffer.writeInt(shown.pvpFlag());
+        buffer.writeInt(relations.size());
+        for (RelationShown shown : relations) {
+            buffer.writeInt(shown.handle());
+            buffer.writeInt(bits(shown.relations()));
+            buffer.writeInt(shown.attackable());
+            buffer.writeInt(shown.karma());
+            buffer.writeInt(shown.pvpFlag());
+        }
     }
 
     private static int bits(Relations relations) {

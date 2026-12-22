@@ -152,6 +152,52 @@ class StateReplicationTest {
     }
 
     @Nested
+    class Relations {
+        @Test
+        void markChanged_shouldTellTwentyPlayersInAnInterval_howeverManyPassesItHas() {
+            mark(50, () -> {});
+            final int first = sent.size();
+            WorldLoopExtension.passAfter(STEP);
+            final int beforeTheInterval = sent.size();
+            WorldLoopExtension.passAfter(WorldLoopExtension.REPLICATION_INTERVAL);
+            final int second = sent.size();
+            WorldLoopExtension.passAfter(WorldLoopExtension.REPLICATION_INTERVAL);
+
+            assertThat(List.of(first, beforeTheInterval, second, sent.size())).containsExactly(20, 20, 40, 50);
+        }
+
+        @Test
+        void markChanged_shouldRestForTheInterval_alsoWhenTheBudgetIsSpentFirst() {
+            mark(50, () -> takes(Duration.ofMillis(5)));
+            final int first = sent.size();
+            WorldLoopExtension.passAfter(STEP);
+
+            assertThat(first).isEqualTo(2);
+            assertThat(sent).hasSize(2);
+        }
+
+        private void mark(int players, Runnable onSend) {
+            WorldLoopExtension.runInPass(() -> {
+                for (int i = 0; i < players; i++) {
+                    Replication.markChanged(creature("p" + i, onSend), StateChange.RELATIONS);
+                }
+            });
+        }
+
+        @Test
+        void markChanged_shouldNotHoldTheHpOfAnybody() {
+            final Creature creature = creature("a", () -> {});
+
+            WorldLoopExtension.runInPass(() -> {
+                Replication.markChanged(creature, StateChange.RELATIONS);
+                hit(creature);
+            });
+
+            assertThat(sent).containsExactly("a[STATUS]99", "a[RELATIONS]99");
+        }
+    }
+
+    @Nested
     class Appearance {
         @Test
         void markChanged_shouldSendTheAppearanceLessOften() {

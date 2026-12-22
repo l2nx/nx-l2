@@ -75,7 +75,6 @@ import app.l2nx.highfive.entity.actor.transform.Transform;
 import app.l2nx.highfive.entity.actor.transform.TransformTemplate;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.groups.Party;
-import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.Weapon;
 import app.l2nx.highfive.entity.item.enums.ItemSkillType;
@@ -664,25 +663,14 @@ public abstract class Creature extends WorldObject {
     @Override
     public boolean isInsideZone(ZoneId zone) {
         WorldPartition.assertOwner();
-        final Instance instance = InstanceManager.getInstance().getInstance(getInstanceId());
-        switch (zone) {
-            case PVP: {
-                if ((instance != null) && instance.isPvP()) {
-                    return true;
-                }
-
-                return (zones[ZoneId.PVP.ordinal()] > 0)
-                        && (zones[ZoneId.PEACE.ordinal()] == 0)
-                        && (zones[ZoneId.NO_PVP.ordinal()] == 0);
-            }
-            case PEACE: {
-                if ((instance != null) && instance.isPvP()) {
-                    return false;
-                }
-            }
-        }
-
-        return zones[zone.ordinal()] > 0;
+        final boolean inside = zones[zone.ordinal()] > 0;
+        return switch (zone) {
+            case PVP ->
+                (inside && zones[ZoneId.PEACE.ordinal()] == 0 && zones[ZoneId.NO_PVP.ordinal()] == 0)
+                        || InstanceManager.isPvP(getInstanceId());
+            case PEACE -> inside && !InstanceManager.isPvP(getInstanceId());
+            default -> inside;
+        };
     }
 
     public void setInsideZone(ZoneId zone, boolean state) {

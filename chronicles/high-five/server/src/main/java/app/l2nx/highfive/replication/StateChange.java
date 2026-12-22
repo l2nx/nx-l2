@@ -17,7 +17,9 @@ public enum StateChange {
     /** Effect icons, for the player and its party. */
     EFFECTS(Receivers.FEW),
     /** Effect icons, for the party alone; {@link #EFFECTS} covers it. */
-    PARTY_EFFECTS(Receivers.FEW);
+    PARTY_EFFECTS(Receivers.FEW),
+    /** What the players in its view are to the player: who may be attacked, who is an ally. */
+    RELATIONS(Receivers.RELATIONS);
 
     private final Receivers receivers;
 

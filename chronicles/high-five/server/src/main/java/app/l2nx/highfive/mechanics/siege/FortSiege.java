@@ -55,6 +55,7 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.replication.RelationUpdates;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Collection;
@@ -377,6 +378,7 @@ public class FortSiege implements Siegable {
 
     public void updatePlayerSiegeStateFlags(boolean clear) {
         WorldPartition.assertOwner();
+        final List<Player> changed = new ArrayList<>();
         Clan clan;
         try (ScratchBuffers.Snapshot<SiegeClan> registered = ScratchBuffers.snapshot(attackerClans)) {
             for (SiegeClan siegeclan : registered) {
@@ -398,12 +400,14 @@ public class FortSiege implements Siegable {
                         }
                     }
 
-                    member.broadcastUserInfo();
+                    member.updateUserInfo();
+                    changed.add(member);
                 }
             }
         }
 
         if (fort.getOwnerClan() == null) {
+            RelationUpdates.changed(changed);
             return;
         }
 
@@ -429,8 +433,10 @@ public class FortSiege implements Siegable {
                 }
             }
 
-            member.broadcastUserInfo();
+            member.updateUserInfo();
+            changed.add(member);
         }
+        RelationUpdates.changed(changed);
     }
 
     /**

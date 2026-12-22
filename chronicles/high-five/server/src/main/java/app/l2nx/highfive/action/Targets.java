@@ -11,6 +11,7 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.ControllableAirShip;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.replication.RelationUpdates;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.world.combat.Hostility;
 
@@ -20,6 +21,11 @@ public final class Targets {
 
     public static void show(Player player, Creature target) {
         WorldPartition.assertOwner();
+        // The answer may still wait for its turn since a siege began.
+        final Player judged = target.controller();
+        if (judged != null && player.clientView().contains(judged)) {
+            RelationUpdates.tellIfChanged(judged, player);
+        }
         player.getPort()
                 .emit(OwnTargetSelected.builder()
                         .handle(clickedHandleOf(target))

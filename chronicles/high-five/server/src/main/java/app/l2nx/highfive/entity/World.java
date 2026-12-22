@@ -54,6 +54,7 @@ import it.unimi.dsi.fastutil.objects.ObjectLists;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.BitSet;
 import java.util.Collection;
 import java.util.List;
 import java.util.function.Consumer;
@@ -276,6 +277,21 @@ public class World {
         }
 
         return null;
+    }
+
+    /** Everybody who has at least one of them in view. */
+    public static List<Player> viewersOf(Collection<? extends WorldObject> shown) {
+        WorldPartition.checkOwner();
+        final BitSet numbers = new BitSet();
+        shown.forEach(object -> object.collectViewers(numbers));
+        final List<Player> viewers = new ArrayList<>();
+        for (Player player : getPlayers()) {
+            final int number = player.clientView().number();
+            if (number >= 0 && numbers.get(number)) {
+                viewers.add(player);
+            }
+        }
+        return viewers;
     }
 
     public static void addVisibleObject(WorldObject object, WorldRegion newRegion) {
