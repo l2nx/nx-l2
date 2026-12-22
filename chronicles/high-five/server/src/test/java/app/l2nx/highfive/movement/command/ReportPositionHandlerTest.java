@@ -10,6 +10,7 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.intThat;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -24,13 +25,16 @@ import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.stat.PlayerStat;
 import app.l2nx.highfive.entity.zone.ZoneId;
+import app.l2nx.highfive.entity.zone.type.WaterZone;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.interfaces.ILocational;
+import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.movement.ReportedPlaces;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.replication.ChangedState;
 import app.l2nx.highfive.replication.ReplicationLane;
 import app.l2nx.highfive.session.GameContexts;
+import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -42,6 +46,7 @@ import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.MockedStatic;
 
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
@@ -159,9 +164,14 @@ class ReportPositionHandlerTest {
         void handle_shouldLetTheClientChooseTheHeightInWater_butNotInACastle(boolean castle) {
             when(player.isInsideZone(ZoneId.WATER)).thenReturn(true);
             when(player.isInsideZone(ZoneId.CASTLE)).thenReturn(castle);
+            final ZoneManager zones = mock(ZoneManager.class);
+            when(zones.getZones(player)).thenReturn(List.of(mock(WaterZone.class)));
 
-            WorldLoopExtension.runInPass(
-                    () -> handle(ReportPosition.builder().x(REAL_X).z(150).build()));
+            try (MockedStatic<ZoneManager> bound = mockStatic(ZoneManager.class)) {
+                bound.when(ZoneManager::getInstance).thenReturn(zones);
+                WorldLoopExtension.runInPass(
+                        () -> handle(ReportPosition.builder().x(REAL_X).z(150).build()));
+            }
 
             verify(places, times(castle ? 0 : 1)).followHeight(player, 150);
         }

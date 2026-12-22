@@ -8,6 +8,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
@@ -427,8 +428,9 @@ class ReportedPlacesTest {
         @Test
         void follow_shouldLeaveASwimmer_whereTheSwimEndsEarlier() {
             when(player.isInsideZone(ZoneId.WATER)).thenReturn(true);
-            when(geo.swim(anyInt(), anyInt(), anyInt(), eq(START + 100), anyInt(), anyInt(), anyInt()))
-                    .thenReturn(new GeoPoint(START, 0, 0));
+            doReturn(new GeoPoint(START, 0, 0))
+                    .when(geo)
+                    .swim(anyInt(), anyInt(), anyInt(), eq(START + 100), anyInt(), anyInt(), anyInt());
 
             assertThat(reports(START + 100, 0, 0)).isFalse();
 
