@@ -23,6 +23,21 @@ The server SHALL refuse a purchase, a sale and a refund for a list that is not t
 - **WHEN** a player buys while casting, and again when the cast is over
 - **THEN** the first purchase is refused with a reason, the second one counts
 
+### Requirement: The right to a shop is asked at each deal
+
+The server SHALL sell from the lists of a castle and of a clan hall only to a player who has the right at the moment of the deal: the clan owns the castle or the hall, the player has the rank, the function of
+the hall runs, and for mercenaries the seal period is on and no siege is in progress.
+
+#### Scenario: The castle is taken
+
+- **WHEN** a lord has the shop of the chamberlain open, another clan takes the castle, and the former lord buys
+- **THEN** nothing moves, and the player is told to talk to the NPC again
+
+#### Scenario: The function of a clan hall runs out
+
+- **WHEN** a player has the list of the item creation open and the function ends
+- **THEN** nothing moves
+
 ### Requirement: The player pays the price the window shows
 
 The server SHALL take exactly the price shown, all taxes included. When the tax or the list has changed since, nothing moves and the player gets the window with the new prices.

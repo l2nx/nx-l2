@@ -1796,6 +1796,19 @@ public class ClanHallManager extends Merchant {
         player.showHtml(html);
     }
 
+    public boolean isOwner(Player player) {
+        WorldPartition.assertOwner();
+        return validateCondition(player) == COND_OWNER;
+    }
+
+    /** @return 0 when the hall has no such function, or not any more */
+    public int levelOfItemCreation() {
+        WorldPartition.assertOwner();
+        final ClanHall hall = getClanHall();
+        final ClanHall.ClanHallFunction function = hall == null ? null : hall.getFunction(ClanHall.FUNC_ITEM_CREATE);
+        return function == null ? 0 : function.getLevel();
+    }
+
     protected int validateCondition(Player player) {
         if (getClanHall() == null) {
             return COND_ALL_FALSE;
