@@ -11,6 +11,7 @@ import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.ShortcutType;
 import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
@@ -58,6 +59,7 @@ class ShortcutsTest {
     void bindIds() {
         idsInstance = mockStatic(IdManager.class);
         idsInstance.when(IdManager::getInstance).thenReturn(ids);
+        when(owner.getPort()).thenReturn(mock(ClientPort.class));
         when(ids.findHandle(HELD_ITEM_ID)).thenReturn(OptionalInt.of(HELD_ITEM_HANDLE));
         when(ids.findHandle(GONE_ITEM_ID)).thenReturn(OptionalInt.of(GONE_ITEM_HANDLE));
     }

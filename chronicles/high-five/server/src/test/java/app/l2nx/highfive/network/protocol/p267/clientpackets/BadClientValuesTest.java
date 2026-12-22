@@ -76,21 +76,6 @@ class BadClientValuesTest {
         });
     }
 
-    @ParameterizedTest
-    @ValueSource(ints = {-1, -12, 132, Integer.MIN_VALUE, Integer.MAX_VALUE})
-    void shortcut_shouldBeRefused_outsideThePages(int slot) {
-        send(
-                new RequestShortcutReg(),
-                Unpooled.buffer()
-                        .writeIntLE(ShortcutType.ACTION.ordinal())
-                        .writeIntLE(slot)
-                        .writeIntLE(7)
-                        .writeIntLE(0)
-                        .writeIntLE(1));
-
-        verify(player, never()).registerShortcut(any());
-    }
-
     @Test
     void shortcut_shouldStoreALevel_onlyOfASkillThatHasOne() {
         final Shortcuts shortcuts = new Shortcuts(player);

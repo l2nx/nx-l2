@@ -307,9 +307,7 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.RelationChanged;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.Ride;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SetupGauge;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ShortcutInit;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SkillCoolTime;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SkillList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SocialAction;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
@@ -349,6 +347,9 @@ import app.l2nx.highfive.repository.pet.model.CharacterSummonSkillSave;
 import app.l2nx.highfive.repository.social.model.CharacterContact;
 import app.l2nx.highfive.repository.social.model.CharacterRelation;
 import app.l2nx.highfive.repository.social.model.RelationType;
+import app.l2nx.highfive.shortcut.view.ShortcutsShown;
+import app.l2nx.highfive.skill.view.SkillsShown;
+import app.l2nx.highfive.skill.view.SkillsShown.ShownSkill;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
 import app.l2nx.highfive.taskmanagers.AutoPlayTaskManager;
 import app.l2nx.highfive.taskmanagers.AutoPotionTaskManager;
@@ -2460,7 +2461,7 @@ public class Player extends Playable {
         storeSkills(skillsForStore);
 
         if (PlayerConfig.AUTO_LEARN_SKILLS && (skillCounter > 0)) {
-            sendPacket(new ShortcutInit(this));
+            getPort().emit(ShortcutsShown.of(this));
             sendMessage("You have learned " + skillCounter + " new skills.");
         }
 
@@ -7172,7 +7173,7 @@ public class Player extends Playable {
                     .schedule(
                             () -> {
                                 boolean isDisabled = false;
-                                final SkillList skillList = new SkillList();
+                                final List<ShownSkill> shown = new ArrayList<>();
                                 for (Skill skill : getAllSkills()) {
                                     if ((skill == null)
                                             || ((transformation != null) && !skill.isPassive())
@@ -7194,12 +7195,13 @@ public class Player extends Playable {
                                         }
                                     }
 
-                                    skillList.addSkill(
-                                            skill.getDisplayId(),
-                                            skill.getDisplayLevel(),
-                                            skill.isPassive(),
-                                            isDisabled,
-                                            isEnchantable);
+                                    shown.add(ShownSkill.builder()
+                                            .id(skill.getDisplayId())
+                                            .level(skill.getDisplayLevel())
+                                            .passive(skill.isPassive())
+                                            .disabled(isDisabled)
+                                            .enchantable(isEnchantable)
+                                            .build());
                                 }
 
                                 if (transformation != null) {
@@ -7238,16 +7240,14 @@ public class Player extends Playable {
                                         final Skill sk = SkillData.getInstance()
                                                 .getSkill(transformSkill.getKey(), transformSkill.getValue());
                                         addTransformSkill(sk);
-                                        skillList.addSkill(
-                                                transformSkill.getKey(),
-                                                transformSkill.getValue(),
-                                                false,
-                                                false,
-                                                false);
+                                        shown.add(ShownSkill.builder()
+                                                .id(transformSkill.getKey())
+                                                .level(transformSkill.getValue())
+                                                .build());
                                     }
                                 }
 
-                                sendPacket(skillList);
+                                getPort().emit(new SkillsShown(shown));
                                 skillListTask = null;
                             },
                             300,
@@ -7489,7 +7489,7 @@ public class Player extends Playable {
             setExpBeforeDeath(0);
 
             shortcuts.switchClass(leftClassIndex, classIndex);
-            sendPacket(new ShortcutInit(this));
+            getPort().emit(ShortcutsShown.of(this));
             broadcastPacket(new SocialAction(getObjectId(), SocialAction.LEVEL_UP));
             sendPacket(new SkillCoolTime(this));
             sendPacket(new ExStorageMaxCount(this));

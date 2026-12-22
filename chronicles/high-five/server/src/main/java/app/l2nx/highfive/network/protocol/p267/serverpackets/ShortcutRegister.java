@@ -22,49 +22,46 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.entity.actor.holders.player.Shortcut;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.shortcut.ShownShortcut;
+import app.l2nx.highfive.shortcut.view.ShortcutShown;
 import app.l2nx.network.codec.PacketWriter;
 
 public class ShortcutRegister extends ServerPacket {
-    private final Shortcut shortcut;
+    private final ShownShortcut shortcut;
 
-    /**
-     * Register new skill shortcut
-     * @param shortcut
-     */
-    public ShortcutRegister(Shortcut shortcut) {
-        this.shortcut = shortcut;
+    public ShortcutRegister(ShortcutShown event) {
+        shortcut = event.shortcut();
     }
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.SHORT_CUT_REGISTER.writeId(this, buffer);
-        buffer.writeInt(shortcut.getType().ordinal());
-        buffer.writeInt(shortcut.getSlot() + (shortcut.getPage() * 12)); // C4 Client
-        switch (shortcut.getType()) {
+        buffer.writeInt(shortcut.type().ordinal());
+        buffer.writeInt(shortcut.position()); // C4 Client
+        switch (shortcut.type()) {
             case ITEM: {
-                buffer.writeInt(shortcut.getId());
-                buffer.writeInt(shortcut.getCharacterType());
-                buffer.writeInt(shortcut.getSharedReuseGroup());
+                buffer.writeInt(shortcut.id());
+                buffer.writeInt(shortcut.ofSummon() ? ShownShortcut.OF_SUMMON : ShownShortcut.OF_PLAYER);
+                buffer.writeInt(shortcut.reuseGroup() == null ? -1 : shortcut.reuseGroup());
                 buffer.writeInt(0); // unknown
                 buffer.writeInt(0); // unknown
                 buffer.writeInt(0); // item augment id
                 break;
             }
             case SKILL: {
-                buffer.writeInt(shortcut.getId());
-                buffer.writeInt(shortcut.getLevel());
+                buffer.writeInt(shortcut.id());
+                buffer.writeInt(shortcut.level());
                 buffer.writeByte(0); // C5
-                buffer.writeInt(shortcut.getCharacterType());
+                buffer.writeInt(shortcut.ofSummon() ? ShownShortcut.OF_SUMMON : ShownShortcut.OF_PLAYER);
                 break;
             }
             case ACTION:
             case MACRO:
             case RECIPE:
             case BOOKMARK: {
-                buffer.writeInt(shortcut.getId());
-                buffer.writeInt(shortcut.getCharacterType());
+                buffer.writeInt(shortcut.id());
+                buffer.writeInt(shortcut.ofSummon() ? ShownShortcut.OF_SUMMON : ShownShortcut.OF_PLAYER);
             }
         }
     }

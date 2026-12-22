@@ -34,14 +34,18 @@ import app.l2nx.highfive.network.protocol.p557.decoder.ChatDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.HtmlDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.LoginDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.MovementDecoders;
+import app.l2nx.highfive.network.protocol.p557.decoder.ShortcutDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.WorldDecoders;
 import app.l2nx.highfive.shortcut.command.LoadKeyMapping;
+import app.l2nx.highfive.shortcut.command.PlaceShortcut;
+import app.l2nx.highfive.shortcut.command.RemoveShortcut;
 import app.l2nx.highfive.shortcut.command.SaveKeyMapping;
 import app.l2nx.protocol.game.p557.clientpackets.GameClientExOpcode;
 import app.l2nx.protocol.game.p557.clientpackets.GameClientOpcode;
 import app.l2nx.protocol.game.p557.wire.CCanNotMoveAnymore;
 import app.l2nx.protocol.game.p557.wire.CCharacterCreate;
 import app.l2nx.protocol.game.p557.wire.CCharacterDelete;
+import app.l2nx.protocol.game.p557.wire.CDelShortcut;
 import app.l2nx.protocol.game.p557.wire.CExCharacterBack;
 import app.l2nx.protocol.game.p557.wire.CExCheckCharName;
 import app.l2nx.protocol.game.p557.wire.CExSaveUiSetting;
@@ -51,6 +55,7 @@ import app.l2nx.protocol.game.p557.wire.CNewCharacter;
 import app.l2nx.protocol.game.p557.wire.CRestart;
 import app.l2nx.protocol.game.p557.wire.CRestoreCharacter;
 import app.l2nx.protocol.game.p557.wire.CSay2;
+import app.l2nx.protocol.game.p557.wire.CShortcutReg;
 import app.l2nx.protocol.game.p557.wire.CSnoopQuit;
 
 /**
@@ -96,6 +101,8 @@ final class P557Inbound {
         table.command(GameClientOpcode.LOGOUT.opcode(), Logout.class, CharacterDecoders::logout);
         table.command(GameClientOpcode.ACTION.opcode(), ClickObject.class, ActionDecoders::action);
         table.command(GameClientOpcode.TARGET_UNSELECTED.opcode(), ClearTarget.class, ActionDecoders::targetUnselected);
+        table.command(CShortcutReg.OPCODE, PlaceShortcut.class, ShortcutDecoders::register);
+        table.command(CDelShortcut.OPCODE, RemoveShortcut.class, ShortcutDecoders::remove);
         table.command(CLinkHtml.OPCODE, FollowLink.class, HtmlDecoders::linkHtml);
         table.command(GameClientOpcode.PASS_CMD_TO_SERVER.opcode(), FollowLink.class, HtmlDecoders::passCmdToServer);
         // As for the High Five client; a key mapping is up to 8 KiB either way.
