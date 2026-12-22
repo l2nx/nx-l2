@@ -25,7 +25,9 @@ import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.clan.ClanMemberships;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
+import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.sql.CharSummonTable;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.data.xml.SkillData;
@@ -248,6 +250,53 @@ class ClanTest {
             assertThatThrownBy(subPledge::getSkills)
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining("touched from thread");
+        }
+    }
+
+    @Nested
+    class Restore {
+        // Thirty days in milliseconds are more than an int holds.
+        @ParameterizedTest(name = "ends in {0} days")
+        @CsvSource({"1, true", "-1, false"})
+        void clan_shouldKeepAPenaltyThatRuns_howeverLongPenaltiesAre(int days, boolean kept) {
+            final int configured = PlayerConfig.ALT_CLAN_JOIN_DAYS;
+            PlayerConfig.ALT_CLAN_JOIN_DAYS = 30;
+            try {
+                final StoredClan stored = stored(10, 10).build();
+                final Instant end = WorldLoopExtension.callInPass(
+                        () -> Instant.ofEpochMilli(ClockBridge.wallMillis()).plus(Duration.ofDays(days)));
+
+                final Clan restored = restoredClan(stored.toBuilder()
+                        .row(stored.row().toBuilder()
+                                .characterPenaltyEndsAt(end)
+                                .build())
+                        .build());
+
+                assertThat(WorldLoopExtension.callInPass(restored::getCharPenaltyExpiryTime))
+                        .isEqualTo(kept ? end.toEpochMilli() : 0);
+            } finally {
+                PlayerConfig.ALT_CLAN_JOIN_DAYS = configured;
+            }
+        }
+
+        @Test
+        void members_shouldForgetALinkOnlyOneOfThemHas() {
+            final StoredClan stored = stored(10, 10)
+                    .members(List.of(
+                            memberRow(10),
+                            memberRow(20).toBuilder().apprenticeId(30).build(),
+                            memberRow(30).toBuilder().sponsorId(20).build(),
+                            memberRow(40).toBuilder().apprenticeId(50).build(),
+                            memberRow(50)))
+                    .build();
+
+            final Clan restored = restoredClan(stored);
+
+            WorldLoopExtension.runInPass(() -> {
+                assertThat(restored.getClanMember(20).getApprentice()).isEqualTo(30);
+                assertThat(restored.getClanMember(30).getSponsor()).isEqualTo(20);
+                assertThat(restored.getClanMember(40).getApprentice()).isZero();
+            });
         }
     }
 

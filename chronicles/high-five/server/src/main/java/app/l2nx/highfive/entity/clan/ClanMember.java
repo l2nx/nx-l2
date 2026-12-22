@@ -232,12 +232,14 @@ public class ClanMember {
         return null;
     }
 
-    /** The row of an absent apprentice or sponsor is cleared apart from the one who left. */
-    void forgetStrangers() {
-        if (!clan.isMember(apprentice)) {
+    /** The two ends of a link are stored apart, so a crash may leave one of them. */
+    void forgetOneSidedLinks() {
+        final ClanMember itsApprentice = clan.getClanMember(apprentice);
+        if ((itsApprentice == null) || (itsApprentice.sponsor != objectId)) {
             apprentice = 0;
         }
-        if (!clan.isMember(sponsor)) {
+        final ClanMember itsSponsor = clan.getClanMember(sponsor);
+        if ((itsSponsor == null) || (itsSponsor.apprentice != objectId)) {
             sponsor = 0;
         }
     }

@@ -44,6 +44,7 @@ import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.MockedStatic;
 import org.springframework.aop.framework.ProxyFactory;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
@@ -233,6 +234,19 @@ class ClanDeparturesJdbcTest extends CharacterLoopFixture {
         assertThat(isToLeadTheClan()).isFalse();
         assertThat(hasAPenalty()).isTrue();
         assertThat(hasTheClanAPenalty()).isFalse();
+    }
+
+    @ParameterizedTest(name = "noble: {0}")
+    @ValueSource(booleans = {false, true})
+    void leavingMember_shouldKeepTheTitle_onlyAsANoble(boolean noble) {
+        JDBC.sql("UPDATE characters SET title = 'Baron', noble = ? WHERE id = ?")
+                .params(noble, memberId)
+                .update();
+        final Player member = enter(memberId);
+
+        WorldLoopExtension.runInPass(() -> departures.leave(member));
+
+        assertThat(WorldLoopExtension.callInPass(member::getTitle)).isEqualTo(noble ? "Baron" : null);
     }
 
     /** The clan is busy with another write, and before that ends something changes. */
