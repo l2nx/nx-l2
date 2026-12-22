@@ -9,7 +9,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
@@ -24,7 +23,6 @@ import app.l2nx.highfive.entity.itemcontainer.Inventory.PaperdollListener;
 import app.l2nx.highfive.mail.WorldMail;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.ItemManager;
-import app.l2nx.highfive.mechanics.stats.Stats;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.repository.item.ItemRepository;
 import app.l2nx.highfive.util.StatSet;
@@ -355,7 +353,6 @@ class InventoryTest {
 
         private Doll(Creature owner) {
             this.owner = owner;
-            when(owner.getStats()).thenReturn(new Stats());
         }
 
         void put(Item item) {

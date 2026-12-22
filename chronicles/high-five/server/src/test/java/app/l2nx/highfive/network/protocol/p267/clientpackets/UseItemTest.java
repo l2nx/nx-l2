@@ -22,7 +22,6 @@ import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
 import app.l2nx.highfive.handler.IItemHandler;
 import app.l2nx.highfive.handler.ItemHandler;
 import app.l2nx.highfive.managers.IdManager;
-import app.l2nx.highfive.mechanics.stats.Stats;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -75,7 +74,6 @@ class UseItemTest {
         new IdManager(registry);
         when(player.getInventory()).thenReturn(inventory);
         when(player.isGM()).thenReturn(true);
-        when(player.getStats()).thenReturn(new Stats());
         final FloodProtectors floodProtectors = mock(FloodProtectors.class);
         when(floodProtectors.canUseItem()).thenReturn(true);
         when(client.getFloodProtectors()).thenReturn(floodProtectors);

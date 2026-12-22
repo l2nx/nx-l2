@@ -32,7 +32,6 @@ import app.l2nx.highfive.mechanics.skill.AbnormalType;
 import app.l2nx.highfive.mechanics.skill.BuffInfo;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
-import app.l2nx.highfive.mechanics.stats.Stats;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.util.StatSet;
 import java.time.Clock;
@@ -223,7 +222,6 @@ class EffectListTest {
         void isAffected_shouldLastAsLongAsTheEffect_andRefreshTheIconOncePerChange() {
             final Player player = WorldTestObjects.player(1);
             when(player.isPlayable()).thenReturn(false);
-            when(player.getStats()).thenReturn(new Stats());
             final AbstractEffect block = mock(AbstractEffect.class);
             when(block.getEffectFlags()).thenReturn(EffectFlag.CHAT_BLOCKED.getMask());
 
