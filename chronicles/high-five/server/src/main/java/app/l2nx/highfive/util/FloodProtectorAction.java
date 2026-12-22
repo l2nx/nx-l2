@@ -116,7 +116,7 @@ public class FloodProtectorAction {
                         try {
                             switch (punishmentType) {
                                 case PUNISHMENT_KICK: {
-                                    Disconnection.of(client).storeAndDeleteWith(LeaveWorld.STATIC_PACKET);
+                                    Disconnection.of(client).dropWith(LeaveWorld.STATIC_PACKET);
 
                                     if (log.isWarnEnabled()) {
                                         logPunishment("kicked for flooding");

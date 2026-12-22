@@ -17,7 +17,9 @@ import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
 import app.l2nx.engine.core.persistence.aggregate.AggregateWriter;
 import app.l2nx.engine.core.persistence.aggregate.PartWriter;
 import app.l2nx.highfive.character.CharacterAggregate;
+import app.l2nx.highfive.character.view.WorldLeft;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
+import app.l2nx.highfive.entity.ClientView;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerClose;
@@ -48,6 +50,8 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.MockedStatic;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -497,6 +501,27 @@ class DisconnectionTest {
             WorldLoopExtension.runInPass(() -> {});
 
             assertThat(written).isEmpty();
+        }
+    }
+
+    @Nested
+    class Drop {
+        /** In a fight the character stays for 15 seconds, however its connection ended. */
+        @ParameterizedTest(name = "may leave: {0}")
+        @ValueSource(booleans = {true, false})
+        void dropWith_shouldLeaveAFighterInTheWorld_untilTheTimeOfALostConnection(boolean mayLeave) {
+            when(player.canLogout()).thenReturn(mayLeave);
+            when(player.clientView()).thenReturn(mock(ClientView.class));
+            when(player.isOnline()).thenReturn(true);
+            registerChanged();
+
+            WorldLoopExtension.runInPass(() -> Disconnection.of(player).dropWith(WorldLeft.INSTANCE));
+            WorldLoopExtension.runInPass(() -> {});
+            final int atOnce = written.size();
+            WorldLoopExtension.passAfter(Duration.ofSeconds(15));
+            WorldLoopExtension.runInPass(() -> {});
+
+            assertThat(List.of(atOnce, written.size())).containsExactly(mayLeave ? 1 : 0, 1);
         }
     }
 

@@ -250,6 +250,14 @@ public class Disconnection {
         }
     }
 
+    /** @see #dropWith(ViewEvent) */
+    public void dropWith(ServerPacket packet) {
+        onDisconnection();
+        if (client != null) {
+            client.close(packet);
+        }
+    }
+
     public void onDisconnection() {
         if (player == null) {
             return;

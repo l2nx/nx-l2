@@ -287,7 +287,7 @@ public class CaptchaManager {
             }
             case 1: {
                 if (player.isOnline()) {
-                    Disconnection.of(player).storeAndDeleteWith(LeaveWorld.STATIC_PACKET);
+                    Disconnection.of(player).dropWith(LeaveWorld.STATIC_PACKET);
                     GmListTable.getInstance()
                             .getAllGms(true)
                             .forEach(gm -> ChatService.notice(

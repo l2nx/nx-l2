@@ -129,14 +129,14 @@ class SendChatHandler implements ContextCommandHandler<Player, SendChat> {
         if (chatType == null) {
             log.warn("Disconnecting {}: chat on a channel the client does not have", player.getName());
             player.getPort().emit(ActionCancelled.INSTANCE);
-            Disconnection.of(player).storeAndCloseWith(WorldLeft.INSTANCE);
+            Disconnection.of(player).dropWith(WorldLeft.INSTANCE);
             return;
         }
 
         if (text.isEmpty()) {
             log.warn("{}: sending empty text. Possible packet hack!", player.getName());
             player.getPort().emit(ActionCancelled.INSTANCE);
-            Disconnection.of(player).storeAndCloseWith(WorldLeft.INSTANCE);
+            Disconnection.of(player).dropWith(WorldLeft.INSTANCE);
             return;
         }
 
