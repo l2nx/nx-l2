@@ -80,7 +80,7 @@ public class PlayerInventory extends Inventory {
 
     private final InventoryChanges changes = new InventoryChanges();
 
-    // Since the entry into the world, which shows everything.
+    // Since the entry into the world.
     private boolean watched;
 
     // The next time the client is told, it gets everything, and with "opens" its window opens.
@@ -595,12 +595,21 @@ public class PlayerInventory extends Inventory {
         }
     }
 
-    /** The client gets all items in the replication phase. */
+    /** The entry into the world: from here on the client is told of every change. */
+    public void showFirst() {
+        WorldPartition.assertOwner();
+        watched = true;
+        show(false);
+    }
+
+    /** The client gets all items in the replication phase; before the entry into the world, which shows them, nothing. */
     public void show(boolean opensWindow) {
         WorldPartition.assertOwner();
+        if (!watched) {
+            return;
+        }
         shows = true;
         opens |= opensWindow;
-        watched = true;
         mark();
     }
 

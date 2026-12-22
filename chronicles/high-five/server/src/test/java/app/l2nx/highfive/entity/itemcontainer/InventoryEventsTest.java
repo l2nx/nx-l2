@@ -35,6 +35,7 @@ import app.l2nx.highfive.mail.WorldMail;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.ItemManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.replication.ChangedState;
 import app.l2nx.highfive.repository.item.ItemRepository;
 import app.l2nx.highfive.util.StatSet;
 import java.time.Clock;
@@ -98,13 +99,14 @@ class InventoryEventsTest {
             when(player.getObjectId()).thenReturn(handle);
             when(player.getItemHolding()).thenReturn(new ItemHolding(() -> characterId, inventory::willDiffer));
             when(player.getPort()).thenReturn(port);
+            when(player.changedState(any())).thenReturn(new ChangedState());
             doAnswer(call -> {
                         show(call.getArgument(0));
                         return null;
                     })
                     .when(port)
                     .emit(any());
-            WorldLoopExtension.runInPass(() -> inventory.show(false));
+            WorldLoopExtension.runInPass(inventory::showFirst);
         }
 
         private void show(ViewEvent event) {
