@@ -33,6 +33,7 @@ import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
+import app.l2nx.highfive.entity.clan.ClanAccess;
 import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.entity.item.Weapon;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
@@ -48,6 +49,7 @@ import app.l2nx.highfive.mechanics.multisell.Ingredient;
 import app.l2nx.highfive.mechanics.multisell.ListContainer;
 import app.l2nx.highfive.mechanics.options.Augmentation;
 import app.l2nx.highfive.mechanics.siege.Castle;
+import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.network.GameClient;
@@ -58,6 +60,7 @@ import app.l2nx.highfive.shop.MultisellGood;
 import app.l2nx.highfive.shop.MultisellOffer;
 import app.l2nx.highfive.shop.Multisells;
 import app.l2nx.highfive.shop.Points;
+import app.l2nx.highfive.shop.ShopTerms;
 import app.l2nx.highfive.shop.ShopTestObjects;
 import app.l2nx.highfive.shop.view.MultisellShown;
 import app.l2nx.highfive.util.FloodProtectors;
@@ -99,6 +102,7 @@ class MultisellDealTest {
     private static final int BLADE_ID = 20_000_063;
     private static final int NPC_HANDLE = 268_435_603;
     private static final int NPC_ID = 30_001;
+    private static final int CLAN_ID = 268_439_090;
 
     private final HeldItems items = new HeldItems();
     private final Player player = items.player(80, 80, 100_000);
@@ -282,6 +286,60 @@ class MultisellDealTest {
                 assertThat(count(TOKEN_ID)).isEqualTo(4);
 
                 when(player.isGM()).thenReturn(false);
+                choose();
+                assertThat(count(TOKEN_ID)).isEqualTo(4);
+            });
+        }
+
+        /** What a member of the clan has open when the castle or fortress is taken, or they lose their rank or their clan. */
+        @ParameterizedTest(name = "{0}: {1}")
+        @CsvSource({
+            "CASTLE_BLACKSMITH, castle",
+            "CASTLE_BLACKSMITH, rank",
+            "CASTLE_BLACKSMITH, clan",
+            "CASTLE_BLACKSMITH, npc",
+            "COURT_MAGICIAN, castle",
+            "COURT_MAGICIAN, clan",
+            "COURT_MAGICIAN, npc",
+            "SUPPORT_UNIT_CAPTAIN, castle",
+            "SUPPORT_UNIT_CAPTAIN, clan",
+            "SUPPORT_UNIT_CAPTAIN, npc"
+        })
+        void theRightToTheListOfAResidence_shouldBeAskedAtEachDeal(ShopTerms terms, String lost) {
+            when(castle.getOwnerId()).thenReturn(CLAN_ID);
+            when(player.getClan()).thenReturn(mock(Clan.class));
+            when(player.getClanId()).thenReturn(CLAN_ID);
+            when(player.hasAccess(ClanAccess.CASTLE_MANOR)).thenReturn(true);
+            final Clan owners = mock(Clan.class);
+            when(owners.getId()).thenAnswer(_ -> castle.getOwnerId());
+            final Fort fort = mock(Fort.class);
+            when(fort.getOwnerClan()).thenAnswer(_ -> castle.getOwnerId() == 0 ? null : owners);
+            when(npc.getFort()).thenReturn(fort);
+
+            WorldLoopExtension.runInPass(() -> {
+                offers(List.of(price(TOKEN_ID, 1)), List.of());
+                assertThat(multisells.open(npc, player, LIST_ID, false, terms)).isTrue();
+                choose();
+                assertThat(count(TOKEN_ID)).as("with the right").isEqualTo(4);
+
+                switch (lost) {
+                    case "castle" -> when(castle.getOwnerId()).thenReturn(CLAN_ID + 1);
+                    case "rank" -> when(player.hasAccess(any())).thenReturn(false);
+                    case "clan" -> {
+                        when(player.getClan()).thenReturn(null);
+                        when(player.getClanId()).thenReturn(0);
+                        when(castle.getOwnerId()).thenReturn(0);
+                    }
+                    default -> world.when(() -> World.findObject(NPC_HANDLE)).thenReturn(null);
+                }
+                choose();
+
+                assertThat(count(TOKEN_ID)).isEqualTo(4);
+                verify(player).tell(ServerText.TALK_TO_THE_NPC_AGAIN);
+                if (!lost.equals("npc")) {
+                    assertThat(multisells.open(npc, player, LIST_ID, false, terms))
+                            .isFalse();
+                }
                 choose();
                 assertThat(count(TOKEN_ID)).isEqualTo(4);
             });

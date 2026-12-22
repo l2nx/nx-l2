@@ -62,3 +62,12 @@ The server SHALL refuse more than one of a line whose product does not stack, an
 
 - **WHEN** a client asks for 10,000 of a line that gives a sword
 - **THEN** nothing moves, and the player is told that it is too many
+
+### Requirement: The lists of a castle and a fortress are for the clan that owns it
+
+The server SHALL ask at each deal whether the player belongs to the clan that owns the castle or the fortress, and at the blacksmith of a castle whether they have the rank or are a game master.
+
+#### Scenario: The castle is taken
+
+- **WHEN** a member of the clan has the list of the blacksmith open, another clan takes the castle, and the member exchanges
+- **THEN** nothing moves, and the player is told to talk to the NPC again

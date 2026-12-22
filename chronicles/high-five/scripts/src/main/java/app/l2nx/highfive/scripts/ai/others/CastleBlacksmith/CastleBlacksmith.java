@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -21,8 +25,9 @@ package app.l2nx.highfive.scripts.ai.others.CastleBlacksmith;
 
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.clan.ClanAccess;
 import app.l2nx.highfive.mechanics.script.Script;
+import app.l2nx.highfive.shop.Multisells;
+import app.l2nx.highfive.shop.ShopTerms;
 
 /**
  * Castle Blacksmith AI.
@@ -42,26 +47,30 @@ public class CastleBlacksmith extends Script {
         35553, // Blacksmith (Schuttgart)
     };
 
+    private static final String MULTISELL = "multisell ";
+
     private CastleBlacksmith() {
         addStartNpc(NPCS);
         addTalkId(NPCS);
         addFirstTalkId(NPCS);
     }
 
-    private boolean hasRights(Player player, Npc npc) {
-        return player.isGM()
-                || npc.isMyLord(player)
-                || ((player.getClanId() == npc.getCastle().getOwnerId()) && player.hasAccess(ClanAccess.CASTLE_MANOR));
-    }
-
     @Override
     public String onEvent(String event, Npc npc, Player player) {
-        return (event.equalsIgnoreCase(npc.getId() + "-02.html") && hasRights(player, npc)) ? event : null;
+        if (event.startsWith(MULTISELL)) {
+            final int list = Integer.parseInt(event.substring(MULTISELL.length()));
+            return Multisells.getInstance().open(npc, player, list, false, ShopTerms.CASTLE_BLACKSMITH)
+                    ? null
+                    : "no.html";
+        }
+        return event.equalsIgnoreCase(npc.getId() + "-02.html") && ShopTerms.CASTLE_BLACKSMITH.admit(player, npc)
+                ? event
+                : null;
     }
 
     @Override
     public String onFirstTalk(Npc npc, Player player) {
-        return hasRights(player, npc) ? npc.getId() + "-01.html" : "no.html";
+        return ShopTerms.CASTLE_BLACKSMITH.admit(player, npc) ? npc.getId() + "-01.html" : "no.html";
     }
 
     public static void main(String[] args) {
