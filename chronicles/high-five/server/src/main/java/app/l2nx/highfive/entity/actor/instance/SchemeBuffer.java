@@ -45,7 +45,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.StringTokenizer;
-import org.apache.commons.lang3.StringUtils;
 
 /**
  * @author Mobius, BazookaRpm
@@ -253,7 +252,8 @@ public class SchemeBuffer extends Npc {
                     .replace("+", "")
                     .replace("!", "")
                     .replace("?", "");
-            if (!StringUtils.isAlphanumeric(normalized)) {
+            // Only letters whose equality the key of the table and the database see alike.
+            if (!normalized.matches("[0-9A-Za-zА-Яа-яЁё]+")) {
                 player.sendMessage("Please use plain alphanumeric characters.");
                 return;
             }

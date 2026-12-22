@@ -82,6 +82,7 @@ import app.l2nx.highfive.repository.clan.model.ClanWar;
 import app.l2nx.highfive.repository.clan.model.RankPrivilege;
 import app.l2nx.highfive.repository.clan.model.SubPledgeRow;
 import app.l2nx.highfive.repository.residence.CastleStateRepository;
+import app.l2nx.highfive.util.Names;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import java.util.ArrayList;
@@ -99,7 +100,6 @@ import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.lang3.StringUtils;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.data.jdbc.core.JdbcAggregateOperations;
 import org.springframework.stereotype.Component;
@@ -335,7 +335,7 @@ public class ClanTable {
             return;
         }
 
-        if (!StringUtils.isAlphanumeric(clanName) || (2 > clanName.length())) {
+        if (!Names.isPlain(clanName) || (2 > clanName.length())) {
             player.sendPacket(SystemMessageId.CLAN_NAME_IS_INVALID);
             created.accept(false);
             return;

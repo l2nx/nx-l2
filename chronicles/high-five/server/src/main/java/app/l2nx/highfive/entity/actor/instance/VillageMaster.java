@@ -61,6 +61,7 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.npcservice.NpcService;
 import app.l2nx.highfive.npcservice.NpcServices;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.util.Names;
 import java.util.Collection;
 import java.util.EnumMap;
 import java.util.EnumSet;
@@ -68,7 +69,6 @@ import java.util.Iterator;
 import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.lang3.StringUtils;
 
 /**
  * @version $Revision: 1.4.2.3.2.8 $ $Date: 2005/03/29 23:15:15 $
@@ -904,7 +904,7 @@ public class VillageMaster extends Folk {
             return;
         }
 
-        if (!StringUtils.isAlphanumeric(clanName) || !isValidName(clanName) || (2 > clanName.length())) {
+        if (!Names.isPlain(clanName) || !isValidName(clanName) || (2 > clanName.length())) {
             player.sendPacket(SystemMessageId.CLAN_NAME_IS_INVALID);
             return;
         }
@@ -990,7 +990,7 @@ public class VillageMaster extends Folk {
             return;
         }
 
-        if (!StringUtils.isAlphanumeric(pledgeName) || !isValidName(pledgeName) || (2 > pledgeName.length())) {
+        if (!Names.isPlain(pledgeName) || !isValidName(pledgeName) || (2 > pledgeName.length())) {
             player.sendPacket(SystemMessageId.CLAN_NAME_IS_INVALID);
             return;
         }

@@ -7,7 +7,7 @@ package app.l2nx.highfive.character;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.data.xml.FakePlayerData;
-import org.apache.commons.lang3.StringUtils;
+import app.l2nx.highfive.util.Names;
 
 /** The rules a new character's name has to meet, apart from being free. */
 public final class CharacterNames {
@@ -24,7 +24,7 @@ public final class CharacterNames {
             }
         }
         if ((FakePlayerData.getInstance().getProperName(name) != null)
-                || !StringUtils.isAlphanumeric(name)
+                || !Names.isPlain(name)
                 || !ServerConfig.CHARNAME_TEMPLATE_PATTERN.matcher(name).matches()) {
             return CreateFailure.INCORRECT_NAME;
         }

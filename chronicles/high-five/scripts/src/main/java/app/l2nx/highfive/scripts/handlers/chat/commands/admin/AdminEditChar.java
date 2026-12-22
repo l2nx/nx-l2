@@ -61,6 +61,7 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.PartySmallWindowDel
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.OfflineRows;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.util.Names;
 import app.l2nx.highfive.vitality.Recommendations;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -384,6 +385,12 @@ public class AdminEditChar implements IAdminCommandHandler {
 
                 if (val.isEmpty() || (val.length() > CharacterService.MAX_NAME_LENGTH)) {
                     activeChar.sendSysMessage("A name has 1 to " + CharacterService.MAX_NAME_LENGTH + " characters.");
+                    return false;
+                }
+
+                // A name the database takes for an empty one stops every save of the character.
+                if (!Names.isPlain(val)) {
+                    activeChar.sendSysMessage("A name holds letters and digits only.");
                     return false;
                 }
 
