@@ -6,8 +6,8 @@ package app.l2nx.highfive.login.command;
 
 import app.l2nx.engine.core.session.command.CommandDispatcher;
 import app.l2nx.engine.core.session.command.ServiceCommandHandler;
-import app.l2nx.highfive.login.LoginService;
 import app.l2nx.highfive.login.system.OnlineAccounts;
+import app.l2nx.highfive.message.ServerText;
 import java.util.List;
 import java.util.UUID;
 import lombok.AccessLevel;
@@ -42,7 +42,7 @@ class LinkLostHandler implements ServiceCommandHandler<LinkLost> {
         for (UUID requestId : accounts.pendingPasswordChanges()) {
             dispatcher.submit(PasswordChangeResult.builder()
                     .requestId(requestId)
-                    .message(LoginService.PASSWORD_CHANGE_FAILED)
+                    .answer(ServerText.PASSWORD_NOT_CHANGED)
                     .build());
         }
     }

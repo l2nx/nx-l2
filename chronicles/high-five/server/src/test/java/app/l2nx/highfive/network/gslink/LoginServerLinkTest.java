@@ -32,6 +32,7 @@ import app.l2nx.highfive.login.command.LinkLost;
 import app.l2nx.highfive.login.command.PasswordChangeResult;
 import app.l2nx.highfive.login.command.RegistrationResult;
 import app.l2nx.highfive.login.command.ReportCharacters;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.session.SessionKey;
 import app.l2nx.network.config.NetworkProperties;
@@ -294,7 +295,7 @@ class LoginServerLinkTest {
                     .send(LoginServerMessage.newBuilder()
                             .setPasswordChangeResult(GsLinkProto.PasswordChangeResult.newBuilder()
                                     .setCharacterName("Hero")
-                                    .setMessage("You have successfully changed your password!")
+                                    .setOutcome(GsLinkProto.PasswordChangeOutcome.PASSWORD_CHANGE_OUTCOME_CHANGED)
                                     .setRequestId(SECOND.toString()))
                             .build());
             connection
@@ -326,7 +327,7 @@ class LoginServerLinkTest {
                             new ReportCharacters(SECOND),
                             PasswordChangeResult.builder()
                                     .requestId(SECOND)
-                                    .message("You have successfully changed your password!")
+                                    .answer(ServerText.PASSWORD_CHANGED)
                                     .build(),
                             new CommandApplied(PERMANENT_BAN.commandId()));
         }
@@ -433,7 +434,7 @@ class LoginServerLinkTest {
                     LoginServerMessage.newBuilder()
                             .setPasswordChangeResult(GsLinkProto.PasswordChangeResult.newBuilder()
                                     .setCharacterName("Hero")
-                                    .setMessage("You have successfully changed your password!")
+                                    .setOutcome(GsLinkProto.PasswordChangeOutcome.PASSWORD_CHANGE_OUTCOME_CHANGED)
                                     .setRequestId(requestId))
                             .build();
                 case KICK_ACCOUNT ->

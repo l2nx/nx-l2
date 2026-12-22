@@ -45,6 +45,7 @@ import app.l2nx.highfive.login.command.LinkLost;
 import app.l2nx.highfive.login.command.PasswordChangeResult;
 import app.l2nx.highfive.login.command.RegistrationResult;
 import app.l2nx.highfive.login.command.ReportCharacters;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.session.SessionKey;
 import app.l2nx.logging.RateLimitedLog;
@@ -531,7 +532,15 @@ public class LoginServerLink implements LoginPort, DisposableBean {
                     commands.getObject()
                             .submit(PasswordChangeResult.builder()
                                     .requestId(UUID.fromString(result.getRequestId()))
-                                    .message(result.getMessage())
+                                    .answer(
+                                            switch (result.getOutcome()) {
+                                                case PASSWORD_CHANGE_OUTCOME_CHANGED -> ServerText.PASSWORD_CHANGED;
+                                                case PASSWORD_CHANGE_OUTCOME_INVALID -> ServerText.PASSWORD_INVALID;
+                                                case PASSWORD_CHANGE_OUTCOME_WRONG_CURRENT_PASSWORD ->
+                                                    ServerText.WRONG_CURRENT_PASSWORD;
+                                                case PASSWORD_CHANGE_OUTCOME_FAILED, UNRECOGNIZED ->
+                                                    ServerText.PASSWORD_NOT_CHANGED;
+                                            })
                                     .build());
                 }
                 case COMMAND_APPLIED ->

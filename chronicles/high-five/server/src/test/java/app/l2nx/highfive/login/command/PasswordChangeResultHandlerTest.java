@@ -5,7 +5,7 @@
 package app.l2nx.highfive.login.command;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -14,6 +14,8 @@ import static org.mockito.Mockito.when;
 import app.l2nx.engine.core.session.Session;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.login.system.OnlineAccounts;
+import app.l2nx.highfive.message.ServerText;
+import app.l2nx.highfive.message.TextKey;
 import app.l2nx.highfive.network.GameClient;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;
@@ -39,7 +41,7 @@ class PasswordChangeResultHandlerTest {
 
             handler.handle(session, result(requestId));
 
-            verify(player).sendMessage("Password changed.");
+            verify(player).tell(ServerText.PASSWORD_CHANGED);
             assertThat(accounts.pendingPasswordChanges()).isEmpty();
         }
 
@@ -58,14 +60,14 @@ class PasswordChangeResultHandlerTest {
 
             handler.handle(session, result(UUID.randomUUID()));
 
-            verify(player, never()).sendMessage(anyString());
+            verify(player, never()).tell(any(TextKey.class));
         }
     }
 
     private static PasswordChangeResult result(UUID requestId) {
         return PasswordChangeResult.builder()
                 .requestId(requestId)
-                .message("Password changed.")
+                .answer(ServerText.PASSWORD_CHANGED)
                 .build();
     }
 }

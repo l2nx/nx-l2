@@ -47,8 +47,6 @@ import org.springframework.stereotype.Component;
 @Slf4j
 @Component
 public class LoginService {
-    public static final String PASSWORD_CHANGE_FAILED = "A problem occurred while changing password!";
-
     private static volatile LoginService instance;
 
     private final LoginPort port;
