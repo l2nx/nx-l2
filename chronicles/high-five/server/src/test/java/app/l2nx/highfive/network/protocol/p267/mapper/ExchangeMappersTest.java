@@ -24,6 +24,7 @@ import app.l2nx.highfive.entity.item.holders.ItemInfo;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.exchange.view.ExchangeAsked;
 import app.l2nx.highfive.exchange.view.ExchangeClosed;
+import app.l2nx.highfive.exchange.view.ExchangeConfirmed;
 import app.l2nx.highfive.exchange.view.ExchangeOpened;
 import app.l2nx.highfive.exchange.view.ItemOffered;
 import app.l2nx.highfive.exchange.view.PartnerConfirmed;
@@ -170,8 +171,11 @@ class ExchangeMappersTest {
         WorldLoopExtension.runInPass(() -> {
             final List<Item> bag = List.of(sword(), arrows(10));
 
+            final ExchangeOpened.Partner partner =
+                    ExchangeOpened.Partner.builder().handle(PARTNER).build();
+
             assertThat(bytes(new ExchangeOpened(
-                            PARTNER, bag.stream().map(ItemViews::of).toList())))
+                            partner, bag.stream().map(ItemViews::of).toList())))
                     .containsExactly(old(new TradeStart(
                             PARTNER, bag.stream().map(ItemInfo::new).toList())));
         });
@@ -179,7 +183,8 @@ class ExchangeMappersTest {
 
     @Test
     void window_shouldWriteTheBytesOfTheOldPackets() {
-        assertThat(bytes(new ExchangeAsked(PARTNER))).containsExactly(old(new SendTradeRequest(PARTNER)));
+        assertThat(bytes(new ExchangeAsked(PARTNER, 85))).containsExactly(old(new SendTradeRequest(PARTNER)));
+        assertThat(bytes(new ExchangeConfirmed())).isEmpty();
         assertThat(bytes(new PartnerConfirmed())).containsExactly(old(TradeOtherDone.STATIC_PACKET));
         assertThat(bytes(new ExchangeClosed(true))).containsExactly(old(new TradeDone(1)));
         assertThat(bytes(new ExchangeClosed(false))).containsExactly(old(new TradeDone(0)));

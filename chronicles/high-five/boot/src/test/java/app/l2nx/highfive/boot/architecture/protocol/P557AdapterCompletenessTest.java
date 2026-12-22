@@ -27,17 +27,7 @@ import org.springframework.context.annotation.AnnotationConfigApplicationContext
         importOptions = ImportOption.DoNotIncludeTests.class)
 class P557AdapterCompletenessTest {
     /** Events that wait for the delivery of their slice; the list only shrinks. */
-    private static final Set<String> PENDING = Set.of(
-            "DepositShown",
-            "ExchangeAsked",
-            "ExchangeClosed",
-            "ExchangeOpened",
-            "ItemOffered",
-            "MacroShown",
-            "PartnerConfirmed",
-            "PartnerOfferedItem",
-            "ScrollEnchantCancelled",
-            "WithdrawalShown");
+    private static final Set<String> PENDING = Set.of("MacroShown");
 
     @ArchTest
     static void everyViewEvent_shouldHaveAMapperOrBePending(JavaClasses classes) {

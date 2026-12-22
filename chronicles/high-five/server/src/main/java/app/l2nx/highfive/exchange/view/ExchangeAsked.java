@@ -5,6 +5,11 @@
 package app.l2nx.highfive.exchange.view;
 
 import app.l2nx.engine.core.session.outbound.ViewEvent;
+import lombok.Builder;
 
-/** @param handle of the character that asks */
-public record ExchangeAsked(int handle) implements ViewEvent {}
+/**
+ * @param handle of the character that asks
+ * @param level of the same character
+ */
+@Builder(toBuilder = true)
+public record ExchangeAsked(int handle, int level) implements ViewEvent {}

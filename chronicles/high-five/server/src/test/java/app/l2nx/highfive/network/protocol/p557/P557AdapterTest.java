@@ -34,6 +34,11 @@ import app.l2nx.highfive.character.command.SelectCharacter;
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.command.SendChat;
 import app.l2nx.highfive.chat.command.StopSnooping;
+import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.exchange.command.AnswerExchange;
+import app.l2nx.highfive.exchange.command.AskForExchange;
+import app.l2nx.highfive.exchange.command.ConfirmExchange;
+import app.l2nx.highfive.exchange.command.OfferItem;
 import app.l2nx.highfive.html.command.FollowLink;
 import app.l2nx.highfive.html.command.FollowTutorialLink;
 import app.l2nx.highfive.login.command.Authenticate;
@@ -52,6 +57,9 @@ import app.l2nx.highfive.shortcut.command.LoadKeyMapping;
 import app.l2nx.highfive.shortcut.command.PlaceShortcut;
 import app.l2nx.highfive.shortcut.command.RemoveShortcut;
 import app.l2nx.highfive.shortcut.command.SaveKeyMapping;
+import app.l2nx.highfive.warehouse.ItemAmount;
+import app.l2nx.highfive.warehouse.command.DepositItems;
+import app.l2nx.highfive.warehouse.command.WithdrawItems;
 import app.l2nx.network.config.NetworkProperties;
 import app.l2nx.network.metrics.NetworkMetrics;
 import app.l2nx.protocol.codec.crypt.GameFrameCipher;
@@ -92,8 +100,15 @@ import app.l2nx.protocol.game.p557.wire.CRestoreCharacter;
 import app.l2nx.protocol.game.p557.wire.CSay2;
 import app.l2nx.protocol.game.p557.wire.CShortcutReg;
 import app.l2nx.protocol.game.p557.wire.CSnoopQuit;
+import app.l2nx.protocol.game.p557.wire.CTradeAdd;
+import app.l2nx.protocol.game.p557.wire.CTradeDone;
+import app.l2nx.protocol.game.p557.wire.CTradeRequest;
+import app.l2nx.protocol.game.p557.wire.CTradeStart;
 import app.l2nx.protocol.game.p557.wire.CTutorialLinkHtml;
 import app.l2nx.protocol.game.p557.wire.CTutorialPassCmdToServer;
+import app.l2nx.protocol.game.p557.wire.CWarehouseDepositList;
+import app.l2nx.protocol.game.p557.wire.CWarehouseWithdrawList;
+import app.l2nx.protocol.game.p557.wire.WarehouseItem;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufUtil;
@@ -109,11 +124,16 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.parallel.Execution;
+import org.junit.jupiter.api.parallel.ExecutionMode;
+import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
+@Execution(ExecutionMode.SAME_THREAD)
+@ResourceLock("PlayerConfig")
 class P557AdapterTest {
     /** The mail of number 1 in {@link #connection}, whose box does not matter to a decoder. */
     private static final UUID MAIL = UUID.fromString("018f0000-0000-7000-8000-000000000001");
@@ -125,13 +145,17 @@ class P557AdapterTest {
     private final GameConnection connection = new GameConnection(
             channel, GameFrameCipher.server(), null, new NetworkMetrics(meters), NetworkProperties.defaults());
 
+    private final int maxItems = PlayerConfig.MAX_ITEM_IN_PACKET;
+
     @BeforeEach
-    void showAMail() {
+    void setUp() {
+        PlayerConfig.MAX_ITEM_IN_PACKET = 10;
         MailNumbers.of(connection).show(MailBox.RECEIVED, List.of(MAIL));
     }
 
     @AfterEach
     void tearDown() {
+        PlayerConfig.MAX_ITEM_IN_PACKET = maxItems;
         channel.finishAndReleaseAll();
     }
 
@@ -202,6 +226,16 @@ class P557AdapterTest {
                 command(
                         new FollowTutorialLink("link close"),
                         CTutorialLinkHtml.builder().window(1).link("close").build()::write),
+                command(new AskForExchange(7), new CTradeRequest(7)::write),
+                command(new AnswerExchange(true), new CTradeStart(true)::write),
+                command(new OfferItem(7, 2), new CTradeAdd(1, 7, 2)::write),
+                command(new ConfirmExchange(false), new CTradeDone(false)::write),
+                command(
+                        new DepositItems(List.of(new ItemAmount(7, 2))),
+                        new CWarehouseDepositList(List.of(new WarehouseItem(7, 2)))::write),
+                command(
+                        new WithdrawItems(List.of(new ItemAmount(7, 2))),
+                        new CWarehouseWithdrawList(List.of(new WarehouseItem(7, 2)))::write),
                 command(new ListMailableItems(), CExRequestPostItemList.INSTANCE::write),
                 command(new ListReceivedMail(), CExRequestReceivedPostList.INSTANCE::write),
                 command(new ListSentMail(), CExRequestSentPostList.INSTANCE::encode),
