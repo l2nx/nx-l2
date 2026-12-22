@@ -71,7 +71,7 @@ final class CrashBot extends StoreClient {
 
     private static final int INVITE = 0x42;
     private static final int SERVER_TEXT = 1983;
-    /** The server lets a player ask three times at once and then once in 3 s, and lets nobody ask again for 10 s who was declined. */
+    /** Who was declined may not ask that player again for 10 s. */
     private static final long REQUESTS_FORGOTTEN_NANOS = TimeUnit.SECONDS.toNanos(10);
 
     private static final int ANSWER_INVITATION = 0x43;
@@ -406,6 +406,7 @@ final class CrashBot extends StoreClient {
     /** Called on the event loop of a bot that rests. */
     void invite(CrashBot other) {
         other.invited = false;
+        requestAt = System.nanoTime();
         write(out -> {
             out.writeByte(INVITE);
             Wire.writeString(out, other.account());
@@ -426,6 +427,7 @@ final class CrashBot extends StoreClient {
     /** Called on the event loop. */
     void answerInvitation(boolean accepts) {
         invited = false;
+        requestAt = System.nanoTime();
         write(out -> out.writeByte(ANSWER_INVITATION).writeIntLE(accepts ? 1 : 0));
     }
 

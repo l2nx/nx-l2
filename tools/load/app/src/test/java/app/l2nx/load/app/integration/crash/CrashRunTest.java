@@ -10,6 +10,8 @@ import app.l2nx.database.PostgresDatabase;
 import app.l2nx.load.app.integration.client.GameClient;
 import app.l2nx.load.app.integration.client.GroundItem;
 import app.l2nx.load.app.integration.client.HeldItem;
+import app.l2nx.load.app.integration.crash.LearnClient.Lesson;
+import app.l2nx.load.app.integration.crash.LearnClient.PaidSkill;
 import app.l2nx.load.app.integration.crash.TownClient.Window;
 import app.l2nx.load.app.integration.crash.model.Duty;
 import app.l2nx.load.app.integration.crash.model.Holder;
@@ -17,6 +19,7 @@ import app.l2nx.load.app.integration.crash.model.Holder.Place;
 import app.l2nx.load.app.integration.crash.model.Letter;
 import app.l2nx.load.app.integration.crash.model.Round;
 import app.l2nx.load.app.integration.crash.model.SaleKind;
+import app.l2nx.load.app.integration.crash.model.SkillLevel;
 import app.l2nx.load.app.integration.crash.model.StreamMark;
 import app.l2nx.load.app.integration.crash.model.UnaskedLoss;
 import app.l2nx.load.app.integration.server.LocalServers;
@@ -115,6 +118,15 @@ class CrashRunTest {
     private static final int CRAFTER_LEVEL = 40;
     private static final long CRAFTER_EXP = 15_422_929;
     private static final int FEWEST_REWARDS = 3;
+    private static final int FEWEST_CLASS_LESSONS = 10;
+    private static final int FEWEST_CLAN_LESSONS = 3;
+
+    private static final String SKILLS = """
+        SELECT skill_id, skill_level FROM game.character_skills
+        JOIN game.characters ON id = character_id WHERE name = '%s'""";
+    private static final String CLAN_SKILLS = """
+        SELECT skill_id, skill_level FROM game.clan_skills JOIN game.clans clan ON clan.id = clan_id
+        JOIN game.characters leader ON leader.id = leader_character_id WHERE leader.name = '%s'""";
     /** Odd, so one of two gets one more. */
     private static final long ADENA_TO_SHARE = 1_001;
 
@@ -210,6 +222,8 @@ class CrashRunTest {
             IntStream.range(0, BOTS).mapToObj(index -> "crash" + index).toList();
     private Path evidence;
     private SeededItems items;
+    private SkillPrices classPrices;
+    private SkillPrices clanPrices;
     private LocalServers servers;
     private CommitStream commits;
     /** Of the round that is played, or was the last one. */
@@ -227,7 +241,10 @@ class CrashRunTest {
         evidence =
                 Files.createTempDirectory(Files.createDirectories(Path.of("build", "crash-run")), "seed-" + seed + "-");
         commits = new CommitStream(evidence.resolve("commits.txt"));
-        items = SeededItems.read(Path.of(System.getProperty("l2nx.load.test.game-distribution")), BOTS);
+        final Path gameDistribution = Path.of(System.getProperty("l2nx.load.test.game-distribution"));
+        items = SeededItems.read(gameDistribution, BOTS);
+        classPrices = SkillPrices.ofTheClass(gameDistribution);
+        clanPrices = SkillPrices.ofTheClan(gameDistribution);
         database.start();
         servers = new LocalServers(database, database.getDatabaseName(), evidence);
         servers.enableItemLog();
@@ -319,6 +336,15 @@ class CrashRunTest {
                 connection, bots, Window.CLAN_WITHDRAW, "CLANWH", bot -> clanOf(names.indexOf(bot.account())));
         sendAMailNobodyTakes(connection, loop, bots);
         assertMailShown(connection, bots);
+        final LearnClient learner = enterLearner(connection, loop);
+        learnTwice(connection, loop, learner, false);
+        await("refusals of what it has", () -> isRefusedWhatItHas(loop, learner));
+        final List<SkillLevel> learned = levels(storedSkills(connection, SKILLS));
+        if (classPrices.points(learned) > 0) {
+            // Else only the round without lessons was played.
+            assertThat(classPrices.items(learned)).as("books paid for skills").isNotEmpty();
+        }
+        leave(learner);
         awaitInTheGame(connection, names);
         bots.forEach(CrashBot::assertNotBroken);
         for (CrashBot bot : bots) {
@@ -379,6 +405,18 @@ class CrashRunTest {
                 0);
         quester.enter(protocol).get(ENTRY_TIMEOUT.toSeconds(), TimeUnit.SECONDS);
         leave(quester);
+        final GameClient learner = new GameClient(
+                loop,
+                LearnClient.NAME,
+                LearnClient.NAME,
+                CreateCharacter.builder()
+                        .name(LearnClient.NAME)
+                        .race(0)
+                        .classId(0)
+                        .build(),
+                0);
+        learner.enter(protocol).get(ENTRY_TIMEOUT.toSeconds(), TimeUnit.SECONDS);
+        leave(learner);
         killGame(connection);
 
         commits.open(connection);
@@ -398,6 +436,10 @@ class CrashRunTest {
                         .formatted(QuestClient.NAME));
         storeClans(connection);
         CommitStream.mark(connection, StreamMark.SEEDED);
+        connection.commit();
+        // Apart from the rest: the item laws do not look at templates that come later.
+        storeLearner(connection);
+        CommitStream.mark(connection, StreamMark.LEARNER_STORED);
         connection.commit();
         connection.setAutoCommit(true);
     }
@@ -424,6 +466,34 @@ class CrashRunTest {
             statement.setInt(4, SeededItems.ARROWS.id());
             assertThat(statement.executeUpdate()).isEqualTo(1);
         }
+    }
+
+    /** Of the second class change, with what every skill of its class and of its clan costs, and none of them learned. */
+    private void storeLearner(Connection connection) throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement("""
+            WITH learner AS (
+                UPDATE game.characters SET class_id = 2, base_class_id = 2, character_level = 76, exp = 931275828, sp = ?
+                WHERE name = ?
+                RETURNING id),
+            clan AS (
+                INSERT INTO game.clans (id, name, clan_level, reputation_score, leader_character_id)
+                SELECT uuidv7(), 'crashlearnclan', 11, ?, id FROM learner
+                RETURNING id)
+            INSERT INTO game.clan_rank_privileges (clan_id, power_grade, privilege_mask)
+            SELECT id, grade, ? FROM clan, generate_series(1, 9) AS grade
+            """)) {
+            statement.setLong(1, classPrices.points());
+            statement.setString(2, LearnClient.NAME);
+            statement.setLong(3, clanPrices.points());
+            statement.setInt(4, ALL_CLAN_PRIVILEGES);
+            statement.executeUpdate();
+        }
+        execute(connection, """
+                UPDATE game.characters SET clan_id = clan.id, power_grade = 1
+                FROM game.clans clan WHERE clan.leader_character_id = characters.id AND characters.name = '%s'""".formatted(LearnClient.NAME));
+        final Map<Integer, Long> pieces = new HashMap<>(classPrices.items());
+        clanPrices.items().forEach((template, count) -> pieces.merge(template, count, Long::sum));
+        SeededItems.store(connection, LearnClient.NAME, pieces);
     }
 
     private void storeClans(Connection connection) throws SQLException {
@@ -521,6 +591,9 @@ class CrashRunTest {
                 connection,
                 "UPDATE game.characters SET %s WHERE name = '%s'".formatted(QuestClient.PLACE, QuestClient.NAME));
         SeededItems.fillBag(connection, QuestClient.NAME, QuestClient.SLOTS);
+        execute(
+                connection,
+                "UPDATE game.characters SET %s WHERE name = '%s'".formatted(LearnClient.PLACE, LearnClient.NAME));
         // The server gives the same object ids again after each start.
         Files.deleteIfExists(servers.itemLog());
         servers.startGame(round.name(), "load", options.toArray(String[]::new));
@@ -541,6 +614,11 @@ class CrashRunTest {
         quester.enter(protocol(servers.loginPort(), servers.serverId()))
                 .get(ENTRY_TIMEOUT.toSeconds(), TimeUnit.SECONDS);
         loop.submit(quester::play).sync();
+        // In the round with late answers a lesson would be late as well.
+        final LearnClient learner = round.lateCommits() ? null : enterLearner(connection, loop);
+        if (learner != null) {
+            learnTwice(connection, loop, learner, true);
+        }
         if (round.petsDie()) {
             // Before the duties begin: what happens here must happen once more in play.
             leaveDeadPets(connection, loop, bots);
@@ -624,6 +702,16 @@ class CrashRunTest {
                 }
                 return loop.submit(quester::rewards).get() >= FEWEST_REWARDS;
             });
+            if (learner != null) {
+                await("lessons of " + LearnClient.NAME, () -> {
+                    if (!isRefusedWhatItHas(loop, learner)) {
+                        return false;
+                    }
+                    final List<Lesson> lessons = loop.submit(learner::lessons).get();
+                    final long ofClan = lessons.stream().filter(Lesson::ofClan).count();
+                    return ofClan >= FEWEST_CLAN_LESSONS && lessons.size() - ofClan >= FEWEST_CLASS_LESSONS;
+                });
+            }
         } catch (AssertionError e) {
             // What the server does wrong may be why it does not happen, and the laws name it.
             try {
@@ -655,6 +743,7 @@ class CrashRunTest {
 
         bots.forEach(CrashBot::assertNotBroken);
         final Instant killedAt = Instant.now();
+        final long killedAtNanos = System.nanoTime();
         killGame(connection);
         final Map<Integer, Holder> stored = holders(connection);
         // On the event loop, which may still hand the bots what the server sent before its end.
@@ -684,6 +773,9 @@ class CrashRunTest {
         log.info("Round {}: {}, sold in stores {}, traders {}", round.name(), moves, sold, traders);
         writeJournal(loop);
         assertItemLaws(connection);
+        if (learner != null) {
+            assertLessonsStored(connection, loop.submit(learner::lessons).get(), killedAtNanos);
+        }
         assertThat(contradictions).as("moves that are not explained").isEmpty();
         if (round.lateCommits()) {
             assertOnlyLostCommits(round.name());
@@ -692,6 +784,91 @@ class CrashRunTest {
         } else {
             assertNoErrors(round.name());
         }
+    }
+
+    /** What is stored is what the client is told it has: nothing that was paid for is gone after the restart. */
+    private LearnClient enterLearner(Connection connection, EventLoop loop) throws Exception {
+        final LearnClient learner = new LearnClient(loop, random.split(), classPrices);
+        learner.enter(protocol(servers.loginPort(), servers.serverId()))
+                .get(ENTRY_TIMEOUT.toSeconds(), TimeUnit.SECONDS);
+        // Read anew each time: a skill that comes with the level is told at once and saved later.
+        await(
+                "all stored skills are told",
+                () -> {
+                    final Map<Integer, Integer> skills = storedSkills(connection, SKILLS);
+                    final Map<Integer, Integer> clanSkills = storedSkills(connection, CLAN_SKILLS);
+                    final Map<Integer, Integer> told =
+                            loop.submit(learner::skills).get();
+                    final Map<Integer, Integer> toldOfClan =
+                            loop.submit(learner::clanSkills).get();
+                    skills.entrySet().removeAll(told.entrySet());
+                    clanSkills.entrySet().removeAll(toldOfClan.entrySet());
+                    return skills.isEmpty() && clanSkills.isEmpty()
+                            ? ""
+                            : "missing %s of %s, of the clan %s of %s".formatted(skills, told, clanSkills, toldOfClan);
+                },
+                String::isEmpty);
+        log.info(
+                "{} has {} skills and its clan {}",
+                LearnClient.NAME,
+                storedSkills(connection, SKILLS).size(),
+                storedSkills(connection, CLAN_SKILLS).size());
+        return learner;
+    }
+
+    /** Asks for a skill of each kind it has paid for, as far as there is one. */
+    private void learnTwice(Connection connection, EventLoop loop, LearnClient learner, boolean learns)
+            throws Exception {
+        final List<PaidSkill> paid = new ArrayList<>();
+        levels(storedSkills(connection, SKILLS)).stream()
+                .filter(skill -> classPrices.points(List.of(skill)) > 0)
+                .findFirst()
+                .ifPresent(skill -> paid.add(new PaidSkill(skill, false)));
+        levels(storedSkills(connection, CLAN_SKILLS)).stream()
+                .findFirst()
+                .ifPresent(skill -> paid.add(new PaidSkill(skill, true)));
+        log.info("{} asks once more for {}", LearnClient.NAME, paid);
+        loop.submit(() -> learner.play(paid, learns)).sync();
+    }
+
+    private static boolean isRefusedWhatItHas(EventLoop loop, LearnClient learner) throws Exception {
+        if (learner.stopped().isDone()) {
+            learner.stopped().get();
+            throw new AssertionError(LearnClient.NAME + " was thrown out");
+        }
+        return loop.submit(learner::isRefusedWhatItHas).get();
+    }
+
+    private static List<SkillLevel> levels(Map<Integer, Integer> skills) {
+        return skills.entrySet().stream()
+                .map(skill -> new SkillLevel(skill.getKey(), skill.getValue()))
+                .toList();
+    }
+
+    private static Map<Integer, Integer> storedSkills(Connection connection, String query) throws SQLException {
+        final Map<Integer, Integer> levels = new HashMap<>();
+        try (Statement statement = connection.createStatement();
+                ResultSet row = statement.executeQuery(query.formatted(LearnClient.NAME))) {
+            while (row.next()) {
+                levels.put(row.getInt(1), row.getInt(2));
+            }
+        }
+        return levels;
+    }
+
+    /** The laws see a skill and its price that are lost together no more than one that never was. */
+    private void assertLessonsStored(Connection connection, List<Lesson> lessons, long killedAtNanos)
+            throws SQLException {
+        final long ofClan = lessons.stream().filter(Lesson::ofClan).count();
+        log.info("{} learned {} skills and {} for its clan", LearnClient.NAME, lessons.size() - ofClan, ofClan);
+        final Map<Integer, Integer> skills = storedSkills(connection, SKILLS);
+        final Map<Integer, Integer> clanSkills = storedSkills(connection, CLAN_SKILLS);
+        assertThat(lessons)
+                .filteredOn(lesson -> killedAtNanos - lesson.toldAt() > LOSS_ALLOWANCE.toNanos())
+                .as("lessons told longer than %s before the kill", LOSS_ALLOWANCE)
+                .allMatch(lesson -> (lesson.ofClan() ? clanSkills : skills)
+                                .getOrDefault(lesson.skill().skillId(), 0)
+                        >= lesson.skill().level());
     }
 
     /** Some bots open a store and log out with it, and their characters go on selling. */
@@ -1992,9 +2169,17 @@ class CrashRunTest {
     private ItemLaws assertItemLaws(Connection connection) throws SQLException, IOException {
         commits.drain(connection);
         final ItemLaws laws = items.laws();
-        commits.forEach(laws::accept);
+        final LearningLaws learning = new LearningLaws(LearnClient.NAME, classPrices, clanPrices);
+        commits.forEach(commit -> {
+            laws.accept(commit);
+            learning.accept(commit);
+        });
         log.info("{} commits checked, {} items removed by starts", laws.checked(), laws.removedByStarts());
         assertThat(laws.violation()).as("the item laws").isEmpty();
+        assertThat(learning.hasBegun())
+                .as("the laws of learning know the beginning")
+                .isTrue();
+        assertThat(learning.violation()).as("the laws of learning").isEmpty();
         return laws;
     }
 

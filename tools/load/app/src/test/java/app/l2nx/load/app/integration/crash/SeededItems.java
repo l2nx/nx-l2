@@ -136,6 +136,14 @@ final class SeededItems {
         insert(connection, character, TEETH.templateId(), 100 * TEETH.pieces(), 0, 0);
     }
 
+    /** @param pieces by template */
+    static void store(Connection connection, String character, Map<Integer, Long> pieces) throws SQLException {
+        int slot = 0;
+        for (Map.Entry<Integer, Long> piece : pieces.entrySet()) {
+            insert(connection, character, piece.getKey(), piece.getValue(), 0, slot++);
+        }
+    }
+
     /** The server must be down. What was left on the ground goes too: nobody else sees it there. */
     static void fillBag(Connection connection, String character, int slots) throws SQLException {
         try (PreparedStatement statement = connection.prepareStatement("""
