@@ -9,6 +9,7 @@ import app.l2nx.highfive.entity.PlayerLifecycle;
 import app.l2nx.highfive.entity.SavedRows;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.shortcut.repository.MacroTable;
+import app.l2nx.highfive.shortcut.view.MacroDeleted;
 import app.l2nx.highfive.shortcut.view.MacroShown;
 import java.util.Collection;
 import java.util.Collections;
@@ -72,6 +73,7 @@ public class Macros implements PlayerLifecycle {
     /** With the shortcuts that lead to it. */
     public static void delete(Player player, int id) {
         change(player, byId -> byId.remove(id));
+        player.getPort().emit(new MacroDeleted(id));
         Shortcuts.forget(player, ShortcutType.MACRO, id);
         show(player);
     }

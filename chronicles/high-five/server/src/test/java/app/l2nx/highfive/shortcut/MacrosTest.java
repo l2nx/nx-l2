@@ -18,6 +18,7 @@ import app.l2nx.highfive.repository.character.model.CharacterShortcut;
 import app.l2nx.highfive.shortcut.repository.CharacterMacro;
 import app.l2nx.highfive.shortcut.repository.CharacterMacroRepository;
 import app.l2nx.highfive.shortcut.repository.MacroTable;
+import app.l2nx.highfive.shortcut.view.MacroDeleted;
 import app.l2nx.highfive.shortcut.view.MacroShown;
 import java.util.ArrayList;
 import java.util.List;
@@ -121,6 +122,7 @@ class MacrosTest {
             });
 
             assertThat(rowsNow()).isEmpty();
+            assertThat(shown).contains(new MacroDeleted(1000));
             assertThat(shown).last().isEqualTo(new MacroShown(2, 0, null));
         }
 

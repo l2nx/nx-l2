@@ -59,11 +59,15 @@ import app.l2nx.highfive.network.GameConnection;
 import app.l2nx.highfive.network.protocol.OpcodeTable;
 import app.l2nx.highfive.network.protocol.mail.MailNumbers;
 import app.l2nx.highfive.network.protocol.p557.mapper.P557Mappers;
+import app.l2nx.highfive.shortcut.Macro;
+import app.l2nx.highfive.shortcut.MacroType;
 import app.l2nx.highfive.shortcut.ShortcutType;
+import app.l2nx.highfive.shortcut.command.DeleteMacro;
 import app.l2nx.highfive.shortcut.command.LoadKeyMapping;
 import app.l2nx.highfive.shortcut.command.PlaceShortcut;
 import app.l2nx.highfive.shortcut.command.RemoveShortcut;
 import app.l2nx.highfive.shortcut.command.SaveKeyMapping;
+import app.l2nx.highfive.shortcut.command.SaveMacro;
 import app.l2nx.highfive.warehouse.ItemAmount;
 import app.l2nx.highfive.warehouse.command.DepositItems;
 import app.l2nx.highfive.warehouse.command.WithdrawItems;
@@ -94,6 +98,7 @@ import app.l2nx.protocol.game.p557.wire.CCanNotMoveAnymore;
 import app.l2nx.protocol.game.p557.wire.CCharacterCreate;
 import app.l2nx.protocol.game.p557.wire.CCharacterDelete;
 import app.l2nx.protocol.game.p557.wire.CDelShortcut;
+import app.l2nx.protocol.game.p557.wire.CDeleteMacro;
 import app.l2nx.protocol.game.p557.wire.CDestroyItem;
 import app.l2nx.protocol.game.p557.wire.CDropItem;
 import app.l2nx.protocol.game.p557.wire.CExAutoSoulshot;
@@ -105,6 +110,7 @@ import app.l2nx.protocol.game.p557.wire.CExRequestSentPost;
 import app.l2nx.protocol.game.p557.wire.CExSaveUiSetting;
 import app.l2nx.protocol.game.p557.wire.CItemList;
 import app.l2nx.protocol.game.p557.wire.CLinkHtml;
+import app.l2nx.protocol.game.p557.wire.CMakeMacro;
 import app.l2nx.protocol.game.p557.wire.CMoveToLocation;
 import app.l2nx.protocol.game.p557.wire.CNewCharacter;
 import app.l2nx.protocol.game.p557.wire.CRestart;
@@ -232,6 +238,17 @@ class P557AdapterTest {
                                 .characterType(1)
                                 .build()::write),
                 command(new RemoveShortcut(13), new CDelShortcut(13)::write),
+                command(
+                        new SaveMacro(new Macro(
+                                0, 5, "A", "B", "C", List.of(new Macro.Step(MacroType.TEXT, 7, 2, "/target")))),
+                        new CMakeMacro(new app.l2nx.protocol.game.p557.wire.Macro(
+                                0,
+                                "A",
+                                "B",
+                                "C",
+                                5,
+                                List.of(new app.l2nx.protocol.game.p557.wire.Macro.Step(3, 7, 2, "/target"))))::write),
+                command(new DeleteMacro(1_000), new CDeleteMacro(1_000)::write),
                 command(new ClearTarget(true), new CTargetUnselected(false)::encode),
                 command(new ClearTarget(false), new CTargetUnselected(true)::encode),
                 command(new FollowLink("npc_1_Chat 1"), new CPassCmdToServer("npc_1_Chat 1")::encode),

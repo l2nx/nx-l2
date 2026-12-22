@@ -86,6 +86,29 @@ class ShortcutPacketsTest {
                 .isEqualTo(new CDelShortcut(13));
     }
 
+    @Test
+    void macros_shouldBeTheSameInBothDirections() {
+        final Macro macro = Macro.builder()
+                .id(1_000)
+                .name("A")
+                .description("B")
+                .acronym("C")
+                .icon(5)
+                .steps(List.of(new Macro.Step(3, 7, 2, "D")))
+                .build();
+        final String expected = "e8030000" + "41000000" + "42000000" + "43000000" + "05000000" + "01" + "01" + "03"
+                + "07000000" + "02" + "44000000";
+
+        assertThat(hex(new CMakeMacro(macro))).isEqualTo("cd" + expected);
+        assertThat(CMakeMacro.decode(written(new CMakeMacro(macro)).skipBytes(1)))
+                .isEqualTo(new CMakeMacro(macro));
+        assertThat(hex(new SMacroList.Entry(2, macro))).isEqualTo("e8" + "01" + "00000000" + "02" + "01" + expected);
+        assertThat(hex(new SMacroList.Entry(0, null))).isEqualTo("e8" + "01" + "00000000" + "00" + "00");
+        assertThat(hex(new SMacroList.Deleted(1_000))).isEqualTo("e8" + "00" + "e8030000" + "00" + "01");
+        assertThat(CDeleteMacro.decode(written(new CDeleteMacro(1_000)).skipBytes(1)))
+                .isEqualTo(new CDeleteMacro(1_000));
+    }
+
     private static String hex(WirePacket packet) {
         return ByteBufUtil.hexDump(written(packet));
     }
