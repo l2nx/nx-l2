@@ -11,6 +11,7 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.MessageParam;
 import app.l2nx.highfive.message.view.CameraMoved;
 import app.l2nx.highfive.message.view.EarthquakeFelt;
+import app.l2nx.highfive.message.view.GaugeShown;
 import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MusicPlayed;
@@ -24,6 +25,7 @@ import app.l2nx.highfive.network.protocol.ViewMapping;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.Earthquake;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PlaySound;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.RadarControl;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.SetupGauge;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SocialAction;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SpecialCamera;
 import app.l2nx.highfive.network.protocol.text.ServerTexts;
@@ -52,6 +54,7 @@ final class MessageMappers implements P267Table {
     public List<ViewMapping<?>> rows() {
         return List.of(
                 perViewer(ServerTextShown.class, this::text).sharedByLanguage(),
+                shared(GaugeShown.class, SetupGauge::new),
                 shared(CameraMoved.class, SpecialCamera::new),
                 shared(
                         EarthquakeFelt.class,

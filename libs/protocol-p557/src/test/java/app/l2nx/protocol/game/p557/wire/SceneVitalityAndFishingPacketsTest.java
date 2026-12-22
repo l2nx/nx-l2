@@ -45,6 +45,8 @@ class SceneVitalityAndFishingPacketsTest {
 
     static Stream<Arguments> notConfirmedByAClient() {
         return Stream.of(
+                argumentSet(
+                        "gauge", new SSetupGauge(7, 1, 2, 3), "6b" + "07000000" + "01000000" + "02000000" + "03000000"),
                 argumentSet("vitality", new SExVitalityPointInfo(300), "fea100" + "2c010000" + ZERO.repeat(3)),
                 argumentSet("Nevit points", new SExNavitAdventPointInfo(300), "fee600" + "2c010000"),
                 argumentSet("Nevit blessing", new SExNavitAdventEffect(180), "fee700" + "b4000000"),

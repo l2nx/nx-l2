@@ -130,8 +130,10 @@ import app.l2nx.highfive.mechanics.stats.BaseStat;
 import app.l2nx.highfive.mechanics.stats.Formulas;
 import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.mechanics.stats.Stats;
+import app.l2nx.highfive.message.Gauge;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.ServerText;
+import app.l2nx.highfive.message.view.GaugeShown;
 import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
@@ -156,7 +158,6 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillLaunched;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.Revive;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SetupGauge;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate;
 import app.l2nx.highfive.partition.DomainEvents;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -1391,8 +1392,8 @@ public abstract class Creature extends WorldObject {
             }
         }
 
-        if (isPlayer()) {
-            sendPacket(new SetupGauge(getObjectId(), SetupGauge.RED, sAtk + reuse));
+        if (this instanceof Player player) {
+            tell(GaugeShown.full(player, Gauge.RELOAD, sAtk + reuse));
         }
 
         WorldPartition.loop()
@@ -1433,10 +1434,10 @@ public abstract class Creature extends WorldObject {
             damage1 = (int) Formulas.calcPhysDam(this, target, null, shld1, crit1, attack.hasSoulshot());
         }
 
-        if (isPlayer()) {
+        if (this instanceof Player player) {
             tell(MessageKey.YOUR_CROSSBOW_IS_PREPARING_TO_FIRE);
 
-            sendPacket(new SetupGauge(getObjectId(), SetupGauge.RED, sAtk + reuse));
+            tell(GaugeShown.full(player, Gauge.RELOAD, sAtk + reuse));
         }
 
         WorldPartition.loop()
@@ -1897,8 +1898,8 @@ public abstract class Creature extends WorldObject {
         final MagicUseTask mut = new MagicUseTask(this, targets, skill, skillTime, simultaneously);
 
         if (skillTime > 0) {
-            if (isPlayer() && !simultaneously) {
-                sendPacket(new SetupGauge(getObjectId(), SetupGauge.BLUE, skillTime));
+            if ((this instanceof Player player) && !simultaneously) {
+                tell(GaugeShown.full(player, Gauge.CAST, skillTime));
             }
 
             if (skill.isChanneling() && (skill.getChannelingSkillId() > 0)) {

@@ -74,7 +74,6 @@ class NpcServiceArchitectureTest {
             "MagicSkillUse",
             "RecipeShopMsg",
             "ServerPacket",
-            "SetupGauge",
             "SocialAction",
             "StatusUpdate",
             "StopMove",
