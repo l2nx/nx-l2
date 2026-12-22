@@ -16,9 +16,8 @@ public final class PartyInvitations {
         PartyInvitation.KEY.attach(inviter, new PartyInvitation(distribution));
     }
 
-    /** @return {@code null} when the player offered nothing yet */
+    /** The player has invited somebody. */
     public static PartyDistributionType offeredBy(Player inviter) {
-        final PartyInvitation invitation = PartyInvitation.KEY.get(inviter);
-        return invitation == null ? null : invitation.distribution();
+        return PartyInvitation.KEY.get(inviter).distribution();
     }
 }
