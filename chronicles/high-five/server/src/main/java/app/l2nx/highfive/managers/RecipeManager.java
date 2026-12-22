@@ -50,8 +50,10 @@ import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.mechanics.skill.CommonSkill;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.stats.Stat;
+import app.l2nx.highfive.message.Gauge;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.ServerText;
+import app.l2nx.highfive.message.view.GaugeShown;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.message.view.ServerTextShown;
@@ -59,7 +61,6 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.RecipeBookItemList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.RecipeItemMakeInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.RecipeShopItemInfo;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SetupGauge;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.recipe.RecipeBooks;
@@ -318,10 +319,10 @@ public class RecipeManager {
                             * GameTime.MILLIS_IN_TICK);
 
                     player.broadcastSkillPacket(new MagicSkillUse(player, skillId, skillLevel, delay, 0), player);
-                    player.sendPacket(new SetupGauge(player.getObjectId(), 0, delay));
+                    player.tell(GaugeShown.full(player, Gauge.CAST, delay));
                     WorldPartition.loop().schedule(this, 100 + delay, TimeUnit.MILLISECONDS);
                 } else {
-                    player.sendPacket(new SetupGauge(player.getObjectId(), 0, delay));
+                    player.tell(GaugeShown.full(player, Gauge.CAST, delay));
                     // TODO: cancel the craft when an abort arrives during this delay (#82).
                     WorldPartition.loop().schedule(this::finishCrafting, delay, TimeUnit.MILLISECONDS);
                 }
@@ -456,7 +457,7 @@ public class RecipeManager {
                     // Crafting must not kill the crafter, hence the strict comparison.
                     if (player.getCurrentHp() <= modifiedValue) {
                         if (PlayerConfig.ALT_GAME_CREATION && isWait) {
-                            player.sendPacket(new SetupGauge(player.getObjectId(), 0, delay));
+                            player.tell(GaugeShown.full(player, Gauge.CAST, delay));
                             WorldPartition.loop().schedule(this, 100 + delay, TimeUnit.MILLISECONDS);
                         } else {
                             target.tell(MessageKey.NOT_ENOUGH_HP);
@@ -470,7 +471,7 @@ public class RecipeManager {
                 } else if (statUse.getType() == StatType.MP) {
                     if (player.getCurrentMp() < modifiedValue) {
                         if (PlayerConfig.ALT_GAME_CREATION && isWait) {
-                            player.sendPacket(new SetupGauge(player.getObjectId(), 0, delay));
+                            player.tell(GaugeShown.full(player, Gauge.CAST, delay));
                             WorldPartition.loop().schedule(this, 100 + delay, TimeUnit.MILLISECONDS);
                         } else {
                             target.tell(MessageKey.NOT_ENOUGH_MP);
