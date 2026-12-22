@@ -293,6 +293,11 @@ Threat model as in §3.3: any clan member, everything typed or sent.
   exception, its row keeps the karma of its holder), and an item mall purchase takes the points, gives the items and
   records the purchase together, retried together until it commits. What refers to an item over a restart stores its
   UUID, never the wire handle: the certification books.
+- **The siege of a fort survives a stop before its hour, not one in its middle**
+  ([#527](https://github.com/l2nx/nx-l2/issues/527)). Clans whose hour passed while the server was down get a new one
+  an hour after the start, or after the territory war it would run into. A siege already begun ends with the stop and
+  its fee is not returned: begun again from the start it would give the winner a second siege and the losers a second
+  attempt.
 - **From the framework:** PostgreSQL refuses a starting price or a bid that is not positive and a second bid of a clan
   (`CHECK`, `UNIQUE`), only at the save; see §3.3.
 

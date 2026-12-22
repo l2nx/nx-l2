@@ -478,6 +478,10 @@ The process never restarts itself. It exits with a code, and the supervisor deci
 | 3         | JVM out of memory ([memory](#memory))        | restarts         |
 | 143       | stopped by SIGTERM                           | does not restart |
 
+Do not stop the server in the middle of a fort siege: that siege ends with the stop, and the fee the first clan paid for
+it is not returned. A siege whose hour passes while the server is down is not lost: it begins an hour after the start,
+or after a territory war it would run into.
+
 After a crash the next start first waits until PostgreSQL has ended the transactions the crashed process left open, as a
 commit still running could change data the server has already loaded. An abandoned one ends after 60 s at most. The log
 shows a `WARN` with the pid of each, and the management port does not answer yet.
