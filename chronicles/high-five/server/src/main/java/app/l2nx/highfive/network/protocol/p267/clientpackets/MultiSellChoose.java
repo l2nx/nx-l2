@@ -126,6 +126,10 @@ public class MultiSellChoose extends ClientPacket {
             return;
         }
 
+        if (player.isAlikeDead()) {
+            return;
+        }
+
         if ((amount < 1) || (amount > GeneralConfig.MULTISELL_AMOUNT_LIMIT)) {
             MultisellWindows.close(player);
             return;
@@ -167,8 +171,8 @@ public class MultiSellChoose extends ClientPacket {
                 }
 
                 final PlayerInventory inv = player.getInventory();
-                int slots = 0;
-                int weight = 0;
+                long slots = 0;
+                long weight = 0;
                 for (Ingredient e : entry.getProducts()) {
                     if (e.getItemId() < 0) {
                         continue;

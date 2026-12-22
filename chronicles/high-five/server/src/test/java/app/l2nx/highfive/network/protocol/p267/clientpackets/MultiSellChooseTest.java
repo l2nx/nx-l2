@@ -7,12 +7,15 @@ package app.l2nx.highfive.network.protocol.p267.clientpackets;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.identity.EntityIds;
@@ -227,6 +230,37 @@ class MultiSellChooseTest {
             assertThat(actual).isEmpty();
             assertThat(WorldLoopExtension.<PreparedListContainer>callInPass(() -> MultisellWindows.listOf(player)))
                     .isNull();
+        }
+    }
+
+    @Nested
+    class Refusal {
+        @Test
+        void run_shouldExchangeNothingAndKeepTheWindow_whenThePlayerIsDead() {
+            final List<Ingredient> ingredients = List.of(ingredient(TOKEN_ID, 5));
+            when(entry.getIngredients()).thenReturn(ingredients);
+            when(player.isAlikeDead()).thenReturn(true);
+
+            WorldLoopExtension.runInPass(MultiSellChooseTest.this::choose);
+
+            verify(player, never()).destroyItem(any(), anyInt(), anyLong(), any(), anyBoolean());
+            assertThat(WorldLoopExtension.<PreparedListContainer>callInPass(() -> MultisellWindows.listOf(player)))
+                    .isSameAs(list);
+        }
+
+        @Test
+        void run_shouldAskForTheWholeWeight_whenItIsMoreThanAnIntHolds() {
+            final Ingredient heavy = ingredient(TOKEN_ID, 1_000_000);
+            when(heavy.isStackable()).thenReturn(true);
+            when(heavy.getWeight()).thenReturn(5_000);
+            when(entry.getIngredients()).thenReturn(List.of());
+            when(entry.getProducts()).thenReturn(List.of(heavy));
+            final PlayerInventory inventory = player.getInventory();
+            when(inventory.validateWeight(5_000_000_000L)).thenReturn(false);
+
+            WorldLoopExtension.runInPass(MultiSellChooseTest.this::choose);
+
+            verify(inventory, never()).addItem(any(), anyInt(), anyLong(), any(), any());
         }
     }
 
