@@ -71,6 +71,7 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeSkillListAdd;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.partition.OfflineRows;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.character.model.CharacterClanMember;
 import app.l2nx.highfive.repository.clan.ClanSkillRepository;
@@ -177,7 +178,9 @@ public class Clan {
 
     private final Int2ObjectLinkedOpenHashMap<Skill> skills = new Int2ObjectLinkedOpenHashMap<>();
 
-    private final Int2ObjectLinkedOpenHashMap<RankPrivs> privs = new Int2ObjectLinkedOpenHashMap<>();
+    /** A rank without rights is not there. */
+    private final Int2ObjectLinkedOpenHashMap<ClanPrivileges> privilegesByRank = new Int2ObjectLinkedOpenHashMap<>();
+
     private final Int2ObjectLinkedOpenHashMap<SubPledge> subPledges = new Int2ObjectLinkedOpenHashMap<>();
     private final Int2ObjectLinkedOpenHashMap<Skill> subPledgeSkills = new Int2ObjectLinkedOpenHashMap<>();
 
@@ -190,8 +193,8 @@ public class Clan {
     private boolean noticeEnabled = false;
 
     private static final int MAX_NOTICE_LENGTH = 8192;
-    private static final int MIN_POWER_GRADE = 1;
-    private static final int MAX_POWER_GRADE = 9;
+    public static final int MIN_POWER_GRADE = 1;
+    public static final int MAX_POWER_GRADE = 9;
 
     private int newLeaderId;
 
@@ -201,7 +204,6 @@ public class Clan {
     public Clan(int clanId, StoredClan stored) {
         id = clanId;
         persistentId = stored.row().id();
-        initializePrivs();
         restore(stored);
         warehouse.restore();
     }
@@ -210,7 +212,6 @@ public class Clan {
         id = clanId;
         this.persistentId = persistentId;
         name = clanName;
-        initializePrivs();
     }
 
     public String getName() {
@@ -429,10 +430,8 @@ public class Clan {
 
     public void setNewLeader(ClanMember member) {
         WorldPartition.assertOwner();
-        final Player newLeader = member.getPlayer();
         final ClanMember exMember = leader;
         final Player exLeader = exMember.getPlayer();
-
         if (exLeader != null) {
             if (exLeader.isFlying()) {
                 exLeader.dismount();
@@ -441,35 +440,12 @@ public class Clan {
             if (getLevel() >= SiegeManager.getInstance().getSiegeClanMinLevel()) {
                 SiegeManager.getInstance().removeSiegeSkills(exLeader);
             }
-
-            exLeader.getClanPrivileges().disableAll();
-            exLeader.broadcastUserInfo();
-        } else {
-            ClanTable.getInstance().changeMemberPrivileges(getLeaderId(), 0, this::lostLeadership);
         }
 
         setLeader(member);
         newLeaderId = 0;
-
-        if (exLeader != null) {
-            exLeader.setPledgeClass(ClanMember.calculatePledgeClass(exLeader));
-            exLeader.broadcastUserInfo();
-            exLeader.checkItemRestriction();
-        }
-
-        if (newLeader != null) {
-            newLeader.setPledgeClass(ClanMember.calculatePledgeClass(newLeader));
-            newLeader.getClanPrivileges().enableAll();
-
-            if (getLevel() >= SiegeManager.getInstance().getSiegeClanMinLevel()) {
-                SiegeManager.getInstance().addSiegeSkills(newLeader);
-            }
-
-            newLeader.broadcastUserInfo();
-        } else {
-            ClanTable.getInstance()
-                    .changeMemberPrivileges(getLeaderId(), ClanPrivileges.getCompleteMask(), this::tookLeadership);
-        }
+        OfflineRows.whenInWorld(exMember.getObjectId(), this::lostLeadership);
+        OfflineRows.whenInWorld(member.getObjectId(), this::tookLeadership);
 
         broadcastClanStatus();
         broadcastToOnlineMembers(new SystemMessage(SystemMessageId.CLAN_LORD_PRIVILEGES_HAVE_BEEN_TRANSFERRED_TO_C1)
@@ -479,7 +455,6 @@ public class Clan {
     }
 
     private void lostLeadership(Player exLeader) {
-        exLeader.getClanPrivileges().disableAll();
         exLeader.setPledgeClass(ClanMember.calculatePledgeClass(exLeader));
         exLeader.broadcastUserInfo();
         exLeader.checkItemRestriction();
@@ -487,7 +462,6 @@ public class Clan {
 
     private void tookLeadership(Player newLeader) {
         newLeader.setPledgeClass(ClanMember.calculatePledgeClass(newLeader));
-        newLeader.getClanPrivileges().enableAll();
         if (getLevel() >= SiegeManager.getInstance().getSiegeClanMinLevel()) {
             SiegeManager.getInstance().addSiegeSkills(newLeader);
         }
@@ -835,14 +809,10 @@ public class Clan {
     public List<RankPrivilege> privilegeRows() {
         WorldPartition.assertOwner();
         final List<RankPrivilege> rows = new ArrayList<>();
-        privs.forEach((rank, rankPrivs) -> {
-            if (rankPrivs.privs.getMask() != 0) {
-                rows.add(RankPrivilege.builder()
-                        .id(new RankPrivilege.Key(persistentId, rank))
-                        .privilegeMask(rankPrivs.privs.getMask())
-                        .build());
-            }
-        });
+        privilegesByRank.forEach((rank, privileges) -> rows.add(RankPrivilege.builder()
+                .id(new RankPrivilege.Key(persistentId, rank))
+                .privilegeMask(privileges.mask())
+                .build()));
         return rows;
     }
 
@@ -1391,47 +1361,6 @@ public class Clan {
         }
     }
 
-    @SingleWriter
-    public static class RankPrivs {
-        private final int rank;
-
-        private final int party; // TODO: implement when the meaning of the party field is known
-
-        private final ClanPrivileges privs;
-
-        public RankPrivs(int rank, int party, int privs) {
-            this.rank = rank;
-            this.party = party;
-            this.privs = new ClanPrivileges(privs);
-        }
-
-        public RankPrivs(int rank, int party, ClanPrivileges rankPrivs) {
-            this.rank = rank;
-            this.party = party;
-            privs = rankPrivs;
-        }
-
-        public int getRank() {
-            WorldPartition.assertOwner();
-            return rank;
-        }
-
-        public int getParty() {
-            WorldPartition.assertOwner();
-            return party;
-        }
-
-        public ClanPrivileges getPrivs() {
-            WorldPartition.assertOwner();
-            return privs;
-        }
-
-        public void setPrivs(int privs) {
-            WorldPartition.assertOwner();
-            this.privs.setMask(privs);
-        }
-    }
-
     private void restoreSubPledges(List<SubPledgeRow> stored) {
         for (SubPledgeRow row : stored) {
             subPledges.put(
@@ -1541,20 +1470,21 @@ public class Clan {
 
     private void restoreRankPrivs(List<RankPrivilege> stored) {
         for (RankPrivilege row : stored) {
-            privs.get(row.id().powerGrade()).setPrivs(row.privilegeMask());
+            putRankPrivs(row.id().powerGrade(), row.privilegeMask());
         }
     }
 
-    private void initializePrivs() {
-        for (int i = MIN_POWER_GRADE; i <= MAX_POWER_GRADE; i++) {
-            privs.put(i, new RankPrivs(i, 0, new ClanPrivileges()));
+    private void putRankPrivs(int rank, int mask) {
+        if (mask == 0) {
+            privilegesByRank.remove(rank);
+        } else {
+            privilegesByRank.put(rank, new ClanPrivileges(mask));
         }
     }
 
     public ClanPrivileges getRankPrivs(int rank) {
         WorldPartition.assertOwner();
-        final RankPrivs rankPrivs = privs.get(rank);
-        return rankPrivs != null ? rankPrivs.privs : new ClanPrivileges();
+        return privilegesByRank.getOrDefault(rank, ClanPrivileges.NONE);
     }
 
     /** A member stored with any other grade can no longer be saved. */
@@ -1566,33 +1496,24 @@ public class Clan {
     /**
      * @param rank the power grade from the client; any value outside 1 to 9 is ignored
      */
-    public void setRankPrivs(int rank, int privs) {
+    public void setRankPrivs(int rank, int mask) {
         WorldPartition.assertOwner();
         if (!isPowerGrade(rank)) {
             return;
         }
 
-        this.privs.get(rank).setPrivs(privs);
+        putRankPrivs(rank, mask);
 
         try (Snapshot<Player> online = ScratchBuffers.empty()) {
             collectOnlineMembers(online, 0);
             for (Player member : online) {
                 if (ClanMemberships.rankOf(member) == rank) {
-                    member.getClanPrivileges().setMask(privs);
                     member.updateUserInfo();
                 }
             }
         }
 
         broadcastClanStatus();
-    }
-
-    /**
-     * Adds the nine power grades to the target, in grade order. A caller passes a {@link ScratchBuffers} lease.
-     */
-    public void collectRankPrivs(List<? super RankPrivs> target) {
-        WorldPartition.assertOwner();
-        target.addAll(privs.values());
     }
 
     public int getLeaderSubPledge(int leaderId) {

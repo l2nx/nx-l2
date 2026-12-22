@@ -60,7 +60,6 @@ import app.l2nx.highfive.entity.actor.stat.StatChanges;
 import app.l2nx.highfive.entity.actor.templates.PlayerTemplate;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.clan.ClanMember;
-import app.l2nx.highfive.entity.clan.ClanPrivileges;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.groups.PartyDistributionType;
 import app.l2nx.highfive.entity.item.EtcItem;
@@ -830,7 +829,7 @@ class PlayerLoadTest {
     class ClanMembership {
         // The row may be older: a change of an offline member reaches it later than the clan.
         @Test
-        void load_shouldTakeRankSubunitAndPrivilegesFromTheClan_notFromTheRow() {
+        void load_shouldTakeTheRankAndTheSubunitFromTheClan_notFromTheRow() {
             final UUID storedClanId = EntityIds.next();
             final int clanId = registry.handleOf(storedClanId);
             final StoredCharacter loaded = stored(null);
@@ -849,7 +848,6 @@ class PlayerLoadTest {
             when(clan.getId()).thenReturn(clanId);
             when(clan.isMember(objectId)).thenReturn(true);
             when(clan.getClanMember(objectId)).thenReturn(member);
-            when(clan.getRankPrivs(3)).thenReturn(new ClanPrivileges(0b101));
             final ClanTable clans = mock(ClanTable.class);
             when(clans.getClan(clanId)).thenReturn(clan);
 
@@ -860,8 +858,7 @@ class PlayerLoadTest {
                 }
             });
 
-            assertThat(List.of(actual.powerGrade(), actual.pledgeType(), actual.clanPrivileges()))
-                    .containsExactly(3, Clan.SUBUNIT_ROYAL1, 0b101);
+            assertThat(List.of(actual.powerGrade(), actual.pledgeType())).containsExactly(3, Clan.SUBUNIT_ROYAL1);
         }
     }
 

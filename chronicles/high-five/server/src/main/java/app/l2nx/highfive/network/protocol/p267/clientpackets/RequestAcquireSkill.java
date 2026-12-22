@@ -34,7 +34,6 @@ import app.l2nx.highfive.entity.actor.instance.Fisherman;
 import app.l2nx.highfive.entity.actor.instance.Folk;
 import app.l2nx.highfive.entity.actor.instance.VillageMaster;
 import app.l2nx.highfive.entity.clan.Clan;
-import app.l2nx.highfive.entity.clan.ClanAccess;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.entity.item.instance.Item;
@@ -236,7 +235,7 @@ public class RequestAcquireSkill extends ClientPacket {
                 break;
             }
             case SUBPLEDGE: {
-                if (!player.isClanLeader() || !player.hasAccess(ClanAccess.MEMBER_FAME)) {
+                if (!player.isClanLeader()) {
                     return;
                 }
 

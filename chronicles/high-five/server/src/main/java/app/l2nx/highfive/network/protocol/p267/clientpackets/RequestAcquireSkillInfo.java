@@ -23,7 +23,6 @@ import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.data.xml.SkillTreeData;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.clan.ClanAccess;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.enums.AcquireSkillType;
 import app.l2nx.highfive.mechanics.skill.holders.SkillLearn;
@@ -104,7 +103,7 @@ public class RequestAcquireSkillInfo extends ClientPacket {
                 break;
             }
             case SUBPLEDGE: {
-                if (!player.isClanLeader() || !player.hasAccess(ClanAccess.MEMBER_FAME)) {
+                if (!player.isClanLeader()) {
                     return;
                 }
 

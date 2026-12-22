@@ -79,10 +79,8 @@ public class RequestPledgeSetMemberPowerGrade extends ClientPacket {
 
         member.setPowerGrade(powerGrade);
 
-        // An online member keeps the privileges of the old rank until refreshed.
         final Player memberPlayer = member.getPlayer();
         if (memberPlayer != null) {
-            memberPlayer.setClanPrivileges(clan.getRankPrivs(powerGrade).clone());
             memberPlayer.updateUserInfo();
         }
 

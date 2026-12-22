@@ -116,7 +116,7 @@ class ClanRightsTest {
         when(clan.getCrestLargeId()).thenReturn(1);
         when(clan.getAllyCrestId()).thenReturn(1);
         when(clan.getClanMember(anyString())).thenReturn(clanMember);
-        when(clan.getRankPrivs(anyInt())).thenReturn(mock(ClanPrivileges.class));
+        when(clan.getRankPrivs(anyInt())).thenReturn(ClanPrivileges.NONE);
         when(clan.checkClanJoinCondition(any(), any(), anyInt())).thenCallRealMethod();
         when(clan.checkAllyJoinCondition(any(), any())).thenCallRealMethod();
         when(clanMember.getName()).thenReturn("Bob");
