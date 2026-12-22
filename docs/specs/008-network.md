@@ -207,9 +207,10 @@ included, since selecting, creating and entering load and create world objects
 - **An event for many is serialized once per protocol.** `Audience.emit` is the one way to emit to more than one client: the first
   viewer of a protocol has the event mapped and serialized, the others queue a share of the same frames. Every connection copies the
   frame anyway ([#341](https://github.com/l2nx/nx-l2/issues/341)), so a private one would only add its serialization.
-  - **A mapper whose bytes are the same for all is a `SharedMapper`:** its `map(event)` does not see the viewer; a
-    `ServerPacket` it returns must not depend on its receiver either. A plain `OutboundMapper` is called for each viewer
-    (mail numbers) unless its `sharesFrames` says that the server is configured without the difference (messages by language).
+  - **The first word of a mapping's row says who shares** (§8 Adapters): `shared` for bytes that are the same for all, its
+    function does not see the viewer, and a `ServerPacket` it returns must not depend on its receiver either; `perViewer` for
+    a mapping called for each one (mail numbers), with `sharedWhen` where only the configuration of the server makes the
+    difference (messages by language).
   - **An event gives 0 to n frames,** sent in order: own state takes up to five packets in 557, and each frame is encrypted on
     its own, so they cannot be one buffer.
 - **A legacy broadcast serializes once:** a packet sent to an audience serializes for its first recipient, every
@@ -384,8 +385,17 @@ and is rejected the same way when it is missing; the legacy list shrinks as pack
 
 - **An adapter** (`network/protocol/<id>/`) is thin: an inbound decoder is the record's `decode` plus mapping the
   record to a command, an outbound mapper maps a view event to a record and writes it. Layouts are never written in
-  the adapter. What its client cannot express is decided in its mapper. Mappers are beans that take their static data
-  through the constructor; the adapter's registry is built from them and refuses two mappers of one event type.
+  the adapter. What its client cannot express is decided in its mapper.
+- **Outbound, each slice has one table per protocol,** a bean `<Slice>Mappers` with a row per view event, also when the slice has
+  only one: where to look never depends on the size. A row is a `ViewMapping`, `shared(event, packet)` or
+  `perViewer(event, packet)`, the same type in every adapter; the adapter's registry is built from the rows and the start
+  fails when two rows map one event.
+  - **What a row needs more than an expression for** is a private method of the table. A mapper is a class of its own when it
+    keeps data, needs a bean or is a subject by itself (the list of characters, the look of a character, items); its row
+    names it. A table of over 300 lines gives its largest mapper away.
+  - **Rejected: a class per event.** Two of three were twenty lines around one constructor call, and nothing showed
+    which of them serialize for each viewer. **Rejected: one table per protocol:** every slice would edit it.
+  - TODO: the older mappers, beans of the type `OutboundMapper`, move into the tables slice by slice; the interface goes with the last.
 - **A `p267` mapper may return an existing legacy packet class** instead of a wire record: `p267` only has to keep the
   features of ported slices until `p557` replaces it, and is not redesigned for that. `P267Mappers` writes all three
   forms; the contract of any other adapter takes records only.
@@ -431,11 +441,10 @@ what the newer client can show and High Five does not have stays empty.
   ones hold High Five content.
 - **The client draws High Five content only with a data patch** (names, NPC models, items). The patch is a product of
   its own and never part of this repository.
-- **Each adapter has its own `OutboundMapper` interface,** so Spring's
-  collection injection hands each adapter its own mappers. Rejected: one shared generic interface, which lives only as
-  long as two adapters do. A mapper returns an `Object`, a record of the library or of `libs/protocol-p557`: the packet
-  interface of the library is sealed, so the two share no type until the release. A 557 mapper may return a `List` of them.
-- **Mappers of one event have the same simple name in both adapters;** beans are named by the full class name
+- **Each adapter has its own table interface** (`P267Table`, `P557Table`), so Spring's
+  collection injection hands each adapter its own tables. A mapping returns an `Object`, a record of the library or of `libs/protocol-p557`: the packet
+  interface of the library is sealed, so the two share no type until the release. A 557 mapping may return a `List` of them.
+- **The tables of one slice have the same simple name in both adapters;** beans are named by the full class name
   ([wiring-layout §1](003-engine-core/wiring-layout.md#1-beans-and-plain-objects)), so they do not clash.
 - **Refusal of an unknown version** is the refusal of the target protocol, sent by the handshake.
 - **Missing or incomplete records** are kept in the module `libs/protocol-p557`, in the form of the library and without

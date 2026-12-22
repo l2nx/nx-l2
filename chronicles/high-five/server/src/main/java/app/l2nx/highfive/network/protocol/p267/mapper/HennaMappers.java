@@ -4,20 +4,18 @@
  */
 package app.l2nx.highfive.network.protocol.p267.mapper;
 
+import static app.l2nx.highfive.network.protocol.ViewMapping.shared;
+
 import app.l2nx.highfive.henna.view.HennasShown;
-import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.network.protocol.ViewMapping;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.HennaInfo;
+import java.util.List;
 import org.springframework.stereotype.Component;
 
 @Component
-public final class HennasShownMapper implements OutboundMapper<HennasShown> {
+final class HennaMappers implements P267Table {
     @Override
-    public Class<HennasShown> eventType() {
-        return HennasShown.class;
-    }
-
-    @Override
-    public HennaInfo map(HennasShown event, GameClient viewer) {
-        return new HennaInfo(event);
+    public List<ViewMapping<?>> rows() {
+        return List.of(shared(HennasShown.class, HennaInfo::new));
     }
 }

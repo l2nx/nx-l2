@@ -50,10 +50,9 @@ public final class P557Mappers {
         return byType.keySet();
     }
 
-    /** An event without a mapping counts as shared: it is counted as unsupported once, not once per viewer. */
     public boolean sharesFrames(ViewEvent event) {
         final ViewMapping<?> mapping = byType.get(event.getClass());
-        return (mapping == null) || mapping.isShared();
+        return (mapping != null) && mapping.isShared();
     }
 
     public List<ByteBuf> serialize(ViewEvent event, GameClient viewer, ByteBufAllocator alloc) {
