@@ -38,11 +38,13 @@ public record SNpcInfo(
         double attackSpeedMultiplier,
         int rightHandItemId,
         int leftHandItemId,
+        int chestItemId,
         boolean dead,
         boolean running,
         int waterOrFlight,
         int team,
         int weaponEnchant,
+        int petForm,
         int displayEffect,
         long hp,
         int mp,
@@ -60,7 +62,7 @@ public record SNpcInfo(
     private static final int NPC_ID_OFFSET = 1_000_000;
     private static final int MASK_BITS = 40;
     private static final int MASK_BYTES = MASK_BITS / 8;
-    private static final int SUMMON_ANIMATION = 2;
+    static final int SUMMON_ANIMATION = 2;
     private static final int IN_FLIGHT = 2;
 
     private static final int IN_COMBAT = 1;
@@ -94,10 +96,15 @@ public record SNpcInfo(
 
     @Override
     public void write(ByteBuf out) {
-        final long mask = mask();
         out.writeByte(0x0C);
+        writeWithArrival(out, summoned ? SUMMON_ANIMATION : 0);
+    }
+
+    /** All behind the opcode; a summon has the same in a packet of its own. */
+    void writeWithArrival(ByteBuf out, int arrival) {
+        final long mask = mask();
         out.writeIntLE(objectId);
-        out.writeByte(summoned ? SUMMON_ANIMATION : 0);
+        out.writeByte(arrival);
         out.writeShortLE(MASK_BITS);
         for (int i = MASK_BYTES - 1; i >= 0; i--) {
             out.writeByte((int) (mask >>> (8 * i)));
@@ -132,7 +139,7 @@ public record SNpcInfo(
         out.writeFloatLE((float) attackSpeedMultiplier);
         if (hasHands()) {
             out.writeIntLE(rightHandItemId);
-            out.writeZero(4); // chest
+            out.writeIntLE(chestItemId);
             out.writeIntLE(leftHandItemId);
         }
         out.writeByte(dead ? 0 : 1);
@@ -145,7 +152,7 @@ public record SNpcInfo(
         }
         writeUnlessZero(out, weaponEnchant);
         writeUnlessZero(out, waterOrFlight == IN_FLIGHT ? 1 : 0);
-        out.writeZero(4); // evolution of a pet
+        out.writeIntLE(petForm);
         writeUnlessZero(out, displayEffect);
         out.writeLongLE(hp);
         out.writeIntLE(mp);
@@ -188,7 +195,7 @@ public record SNpcInfo(
     }
 
     private boolean hasHands() {
-        return (rightHandItemId != 0) || (leftHandItemId != 0);
+        return (rightHandItemId != 0) || (leftHandItemId != 0) || (chestItemId != 0);
     }
 
     private static long bitsIf(boolean present, long bits) {

@@ -17,7 +17,10 @@ import app.l2nx.highfive.replication.view.GroundItemShown;
 import app.l2nx.highfive.replication.view.GroundItemTaken;
 import app.l2nx.highfive.replication.view.HealthShown;
 import app.l2nx.highfive.replication.view.NpcShown;
+import app.l2nx.highfive.replication.view.OwnSummonLeft;
+import app.l2nx.highfive.replication.view.OwnSummonShown;
 import app.l2nx.highfive.replication.view.StaticObjectShown;
+import app.l2nx.highfive.replication.view.SummonShown;
 import app.l2nx.highfive.world.view.ClanCrests;
 import app.l2nx.highfive.world.view.NpcLooksView;
 import app.l2nx.highfive.world.view.SpeedView;
@@ -30,6 +33,7 @@ import app.l2nx.protocol.game.p557.wire.SEventTrigger;
 import app.l2nx.protocol.game.p557.wire.SExColosseumFenceInfo;
 import app.l2nx.protocol.game.p557.wire.SGetItem;
 import app.l2nx.protocol.game.p557.wire.SNpcInfo;
+import app.l2nx.protocol.game.p557.wire.SPetDelete;
 import app.l2nx.protocol.game.p557.wire.SServerObjectInfo;
 import app.l2nx.protocol.game.p557.wire.SSpawnItem;
 import app.l2nx.protocol.game.p557.wire.SStaticObjectInfo;
@@ -58,6 +62,9 @@ final class ReplicationMappers implements P557Table {
                                 .targetable(true)
                                 .meshIndex(event.meshIndex())
                                 .build()),
+                shared(SummonShown.class, SummonPackets::foreign),
+                shared(OwnSummonShown.class, SummonPackets::own),
+                shared(OwnSummonLeft.class, event -> new SPetDelete(event.pet(), event.handle())),
                 shared(GroundItemShown.class, ReplicationMappers::lyingItem),
                 shared(GroundItemFell.class, ReplicationMappers::fallingItem),
                 shared(
