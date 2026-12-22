@@ -357,6 +357,7 @@ public abstract class WorldObject extends ListenersContainer implements IPositio
 
     // TODO: goes with the new script API; the server itself asks controller() or matches the type.
     public final Player asPlayer() {
+        WorldPartition.assertOwner();
         return controller();
     }
 
