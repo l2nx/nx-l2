@@ -23,8 +23,7 @@ class ValueTransactionArchitectureTest {
             .that()
             .doNotBelongToAnyOf(ValueTransactionSubmitter.class)
             .should()
-            .callMethodWhere(
-                    target(owner(assignableTo(ValueTransactions.class))).and(target(name("submit"))))
+            .accessTargetWhere(isMethod(ValueTransactions.class, "submit"))
             .because("only the submitter first saves and holds the characters whose rows a transaction writes");
 
     // The listed classes write rows that no memory holds, or hold them until their own row is stored.
