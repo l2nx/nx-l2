@@ -13,6 +13,7 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.withSettings;
 
 import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.identity.IdentityRegistry;
@@ -73,7 +74,7 @@ class InventoryEventsTest {
             new StatSet(Map.of("item_id", 20_000_080, "name", "Potion", "is_stackable", true, "weight", 5)));
     private final EtcItem ring = new EtcItem(new StatSet(Map.of("item_id", 20_000_081, "name", "Ring", "weight", 7)));
 
-    private final EnchantItemOptionsData options = mock(EnchantItemOptionsData.class);
+    private final EnchantItemOptionsData options = stub(EnchantItemOptionsData.class);
     private MockedStatic<EnchantItemOptionsData> enchantOptions;
     private MockedStatic<ItemData> itemData;
 
@@ -81,12 +82,12 @@ class InventoryEventsTest {
     void managers() {
         new IdManager(registry);
         new ItemManager(mock(ItemRepository.class), registry, mock(WorldMail.class), mock(BackgroundQueries.class));
-        enchantOptions = mockStatic(EnchantItemOptionsData.class);
+        enchantOptions = mockStatic(EnchantItemOptionsData.class, withSettings().stubOnly());
         enchantOptions.when(EnchantItemOptionsData::getInstance).thenReturn(options);
-        final ItemData data = mock(ItemData.class);
+        final ItemData data = stub(ItemData.class);
         when(data.getTemplate(potion.getId())).thenReturn(potion);
         when(data.getTemplate(ring.getId())).thenReturn(ring);
-        itemData = mockStatic(ItemData.class);
+        itemData = mockStatic(ItemData.class, withSettings().stubOnly());
         itemData.when(ItemData::getInstance).thenReturn(data);
     }
 
@@ -98,8 +99,8 @@ class InventoryEventsTest {
 
     /** A player, its inventory and what its client shows. */
     private final class Side {
-        private final ClientPort port = mock(ClientPort.class);
-        private final Player player = mock(Player.class);
+        private final ClientPort port = stub(ClientPort.class);
+        private final Player player = stub(Player.class);
         private final PlayerInventory inventory = new PlayerInventory(player);
         private final Map<Integer, ItemView> shown = new HashMap<>();
         // A full list nobody asked for hides a change that could not be told.
@@ -243,6 +244,7 @@ class InventoryEventsTest {
         final Side side = new Side();
         WorldLoopExtension.runInPass(() -> {
             side.inventory.tellClient();
+            side.asked = false;
             final Item arrow = item(ring);
             side.inventory.addItem(ItemProcessType.NONE, arrow, null, null);
             side.inventory.setPaperdollItem(Inventory.PAPERDOLL_DECO1, arrow);
@@ -279,7 +281,7 @@ class InventoryEventsTest {
         final Side side = new Side();
         WorldLoopExtension.runInPass(() -> {
             side.inventory.addItem(ItemProcessType.NONE, item(ring), null, null);
-            final ClientPort broken = mock(ClientPort.class);
+            final ClientPort broken = stub(ClientPort.class);
             doThrow(new IllegalStateException("broken")).when(broken).emit(any());
             when(side.player.getPort()).thenReturn(broken);
             assertThatThrownBy(side.inventory::tellClient).hasMessage("broken");
@@ -290,6 +292,11 @@ class InventoryEventsTest {
 
             side.assertShown("after the failure");
         });
+    }
+
+    // Millions of calls: a mock that remembers them fills the heap.
+    private static <T> T stub(Class<T> type) {
+        return mock(type, withSettings().stubOnly());
     }
 
     private Item item(EtcItem template) {
