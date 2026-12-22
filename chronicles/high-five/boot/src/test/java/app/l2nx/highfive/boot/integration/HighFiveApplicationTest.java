@@ -905,10 +905,10 @@ class HighFiveApplicationTest extends BootSmokeTest {
         @Test
         void crowd() {
             for (int crowd : List.of(2_500)) {
-                for (int skill : List.of(4_106)) {
+                for (int eventLoops : List.of(8, 64)) {
                     StatCalculation.onLoop(() -> {
                         RecordedFight.stage(
-                                context, StatScenario::player, 1, fight -> CrowdSkill.measure(fight, crowd, skill, loop -> crowdRules().install(loop)));
+                                context, StatScenario::player, 1, fight -> CrowdSkill.measure(fight, crowd, 4_106, eventLoops, loop -> crowdRules().install(loop)));
                         return null;
                     });
                 }

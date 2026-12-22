@@ -57,6 +57,7 @@ val questRecordFixtures = configurations.create("questRecordFixtures") {
 dependencies {
     testCompileOnly(testFixtures(project(":chronicles:high-five:server")))
     questRecordFixtures(testFixtures(project(":chronicles:high-five:server")))
+    questRecordFixtures(testFixtures(project(":libs:network")))
 }
 
 val fightSpeedTag = "fight-speed"
@@ -69,7 +70,7 @@ tasks.register<Test>("measureFights") {
     group = "verification"
     description = "Prints what a blow and a cast cost on the booted server. Compare two versions in turns on one machine."
     testClassesDirs = sourceSets.test.get().output.classesDirs
-    classpath = sourceSets.test.get().runtimeClasspath
+    classpath = sourceSets.test.get().runtimeClasspath + questRecordFixtures
     useJUnitPlatform { includeTags(fightSpeedTag) }
     // The assertions of tests check the owner of the loop on every call, which costs more than what is measured.
     enableAssertions = false

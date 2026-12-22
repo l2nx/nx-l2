@@ -24,6 +24,8 @@ import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.GroundItem;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.network.GameClientAdapter;
+import app.l2nx.highfive.network.GameConnection;
 import app.l2nx.highfive.network.protocol.p267.P267Adapter;
 import app.l2nx.highfive.network.protocol.p267.P267StatePackets;
 import app.l2nx.highfive.network.protocol.p267.clientpackets.ClientPacket;
@@ -94,6 +96,10 @@ public final class RecordedFight {
     private boolean recording;
 
     /** Inside a task of the server's loop, which waits until the scene is over. Returns the transcript. */
+    public P267Adapter adapter() {
+        return adapter;
+    }
+
     public static List<String> stage(
             ApplicationContext server, Characters characters, long seed, Consumer<RecordedFight> scene) {
         // Made by a scene, they would set their timers on its loop, which ends with it.
@@ -260,9 +266,28 @@ public final class RecordedFight {
         }
     }
 
+    /** A player whose client is told everything through a connection, as on a server; nothing it gets is recorded. */
+    public Player player(String name, PlayerClass playerClass, int x, GameConnection connection) {
+        final ClientPort port = new GameClientAdapter(connection);
+        return player(name, playerClass, x, new GameClient(connection) {
+            @Override
+            public ClientPort port() {
+                return port;
+            }
+
+            @Override
+            public SessionState getConnectionState() {
+                return SessionState.AUTHED;
+            }
+        });
+    }
+
     public Player player(String name, PlayerClass playerClass, int x) {
+        return player(name, playerClass, x, new Client(name));
+    }
+
+    private Player player(String name, PlayerClass playerClass, int x, GameClient client) {
         final Player player = characters.load(name, playerClass, LEVEL);
-        final Client client = new Client(name);
         client.connection().bind(null, client);
         client.setAccountName(name);
         client.setPlayer(player);
