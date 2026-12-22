@@ -354,13 +354,16 @@ public class SellBuffBypassHandler extends Script implements IBypassHandler {
         return true;
     }
 
-    /** @param consumer the skill whose items the seller uses up, {@code null} when it needs none */
-    private static boolean pay(Player buyer, Player seller, long price, Skill consumer) {
+    /** @param consumingSkill the skill whose items the seller uses up, {@code null} when it needs none */
+    private static boolean pay(Player buyer, Player seller, long price, Skill consumingSkill) {
         final int payment = SellBuffsConfig.SELLBUFF_PAYMENT_ID;
         final List<Transfer> deal = new ArrayList<>(2);
-        deal.add(Transfer.move(payment, price, buyer.getInventory(), seller.getInventory()));
-        if (consumer != null) {
-            deal.add(Transfer.take(consumer.getItemConsumeId(), consumer.getItemConsumeCount(), seller.getInventory()));
+        if (price > 0) {
+            deal.add(Transfer.move(payment, price, buyer.getInventory(), seller.getInventory()));
+        }
+        if (consumingSkill != null) {
+            deal.add(Transfer.take(
+                    consumingSkill.getItemConsumeId(), consumingSkill.getItemConsumeCount(), seller.getInventory()));
         }
 
         final Refusal refusal = ItemTransfers.transfer(ItemProcessType.FEE, deal, buyer, seller);
@@ -375,11 +378,8 @@ public class SellBuffBypassHandler extends Script implements IBypassHandler {
             return false;
         }
 
-        buyer.getPort().emit(Items.lost(payment, price));
-        seller.getPort().emit(Items.earned(payment, price));
-        if (consumer != null) {
-            seller.getPort().emit(Items.lost(consumer.getItemConsumeId(), consumer.getItemConsumeCount()));
-        }
+        Items.tell(buyer, deal);
+        Items.tell(seller, deal);
         return true;
     }
 

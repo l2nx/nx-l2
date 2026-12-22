@@ -150,7 +150,9 @@ public class RequestProcureCropList extends ClientPacket {
 
         final Refusal refusal = ItemTransfers.transfer(ItemProcessType.SELL, deal, player, manager);
         if (refusal != null) {
-            player.getPort().emit(MessageShown.of(refusal.message(MessageKey.YOU_DO_NOT_HAVE_ENOUGH_ADENA)));
+            player.getPort()
+                    .emit(MessageShown.of(refusal.message(
+                            fees > 0 ? MessageKey.YOU_DO_NOT_HAVE_ENOUGH_ADENA : MessageKey.INCORRECT_ITEM_COUNT)));
             return;
         }
 
@@ -158,15 +160,7 @@ public class RequestProcureCropList extends ClientPacket {
         for (int manorId : buyingManors) {
             manor.joinMove(manorId);
         }
-        if (fees > 0) {
-            final SystemMessage sm = new SystemMessage(SystemMessageId.S1_ADENA_DISAPPEARED);
-            sm.addLong(fees);
-            player.sendPacket(sm);
-        }
-        for (CropHolder crop : items) {
-            player.getPort().emit(Items.lost(crop.getId(), crop.getCount()));
-            player.getPort().emit(Items.earned(crop.getRewardId(), crop.getRewardCount()));
-        }
+        Items.tell(player, deal);
     }
 
     private static boolean isSellable(Player player, CropHolder crop) {

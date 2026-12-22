@@ -45,6 +45,7 @@ import app.l2nx.highfive.exchange.Exchanges;
 import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.item.ItemTransfers.Refusal;
 import app.l2nx.highfive.item.ItemTransfers.Transfer;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.mechanics.skill.CommonSkill;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.stats.Stat;
@@ -246,7 +247,8 @@ public class RecipeManager {
                 }
             }
 
-            items = listItems(new Reference2LongLinkedOpenHashMap<>());
+            final Reference2LongMap<Item> plan = new Reference2LongLinkedOpenHashMap<>();
+            items = listItems(plan);
             if (items == null) {
                 abort();
                 return;
@@ -254,6 +256,12 @@ public class RecipeManager {
 
             for (RecipeItemInfo i : items) {
                 totalItems += i.getQuantity();
+            }
+
+            final Refusal refusal = refusalOf(dealOf(plan));
+            if (refusal != null) {
+                refuse(refusal);
+                return;
             }
 
             if (!calculateStatUse(false, false)) {
@@ -332,21 +340,8 @@ public class RecipeManager {
                 return;
             }
 
-            final PlayerInventory inventory = target.getInventory();
-            final List<Transfer> deal = new ArrayList<>(plan.size() + 2);
-            plan.reference2LongEntrySet()
-                    .forEach(item -> deal.add(Transfer.of(item.getKey(), item.getLongValue(), inventory, null)));
-            if ((target != player) && (price > 0)) {
-                deal.add(Transfer.move(Inventory.ADENA_ID, price, inventory, player.getInventory()));
-            }
-
-            final ItemHolder ordinary = new ItemHolder(recipeList.getItemId(), recipeList.getCount());
-            final ItemHolder rare =
-                    canBeRare() ? new ItemHolder(recipeList.getRareItemId(), recipeList.getRareCount()) : ordinary;
-            Refusal refusal = ItemTransfers.refusalOf(with(deal, ordinary, inventory));
-            if (refusal == null) {
-                refusal = ItemTransfers.refusalOf(with(deal, rare, inventory));
-            }
+            final List<Transfer> deal = dealOf(plan);
+            final Refusal refusal = refusalOf(deal);
             if (refusal != null) {
                 refuse(refusal);
                 return;
@@ -357,11 +352,17 @@ public class RecipeManager {
             }
 
             final boolean success = ClockBridge.random().nextInt(100) < recipeList.getSuccessRate();
-            final ItemHolder made = success && isRareDrawn() ? rare : ordinary;
-            ItemTransfers.transfer(ItemProcessType.CRAFT, success ? with(deal, made, inventory) : deal, target, player);
-            tellMaterials(materials);
+            final ItemHolder product = isRareDrawn() ? rareProduct() : ordinaryProduct();
+            if (ItemTransfers.transfer(ItemProcessType.CRAFT, success ? with(deal, product) : deal, target, player)
+                    != null) {
+                throw new IllegalStateException("The craft of " + recipeList.getId() + " was refused after the draw");
+            }
+
+            for (RecipeItemInfo material : materials) {
+                target.getPort().emit(Items.lost(material.getItemId(), material.getQuantity()));
+            }
             if (success) {
-                tellCreated(made);
+                tellCreated(product);
             } else {
                 if (target != player) {
                     SystemMessage msg = new SystemMessage(
@@ -518,10 +519,36 @@ public class RecipeManager {
             return materials;
         }
 
-        private static List<Transfer> with(List<Transfer> deal, ItemHolder product, PlayerInventory inventory) {
+        /** The materials and the price, without a product. */
+        private List<Transfer> dealOf(Reference2LongMap<Item> plan) {
+            final PlayerInventory inventory = target.getInventory();
+            final List<Transfer> deal = new ArrayList<>(plan.size() + 2);
+            plan.reference2LongEntrySet()
+                    .forEach(item -> deal.add(Transfer.of(item.getKey(), item.getLongValue(), inventory, null)));
+            if ((target != player) && (price > 0)) {
+                deal.add(Transfer.move(Inventory.ADENA_ID, price, inventory, player.getInventory()));
+            }
+            return deal;
+        }
+
+        private List<Transfer> with(List<Transfer> deal, ItemHolder product) {
             final List<Transfer> all = new ArrayList<>(deal);
-            all.add(Transfer.give(product.getId(), product.getCount(), inventory));
+            all.add(Transfer.give(product.getId(), product.getCount(), target.getInventory()));
             return all;
+        }
+
+        /** Of the craft with either product, so that a refusal tells nothing of the draw. */
+        private Refusal refusalOf(List<Transfer> deal) {
+            final Refusal refusal = ItemTransfers.refusalOf(with(deal, ordinaryProduct()));
+            return (refusal == null) && canBeRare() ? ItemTransfers.refusalOf(with(deal, rareProduct())) : refusal;
+        }
+
+        private ItemHolder ordinaryProduct() {
+            return new ItemHolder(recipeList.getItemId(), recipeList.getCount());
+        }
+
+        private ItemHolder rareProduct() {
+            return new ItemHolder(recipeList.getRareItemId(), recipeList.getRareCount());
         }
 
         private boolean canBeRare() {
@@ -545,31 +572,15 @@ public class RecipeManager {
             abort();
         }
 
-        private void tellMaterials(List<RecipeItemInfo> materials) {
-            for (RecipeItemInfo tmp : materials) {
-                final SystemMessage sm;
-                if (tmp.getQuantity() > 1) {
-                    sm = new SystemMessage(SystemMessageId.S2_S1_HAS_DISAPPEARED);
-                    sm.addItemName(tmp.getItemId());
-                    sm.addLong(tmp.getQuantity());
-                } else {
-                    sm = new SystemMessage(SystemMessageId.S1_HAS_DISAPPEARED);
-                    sm.addItemName(tmp.getItemId());
-                }
-
-                target.sendPacket(sm);
-            }
-        }
-
         private void abort() {
             updateMakeInfo(false);
             player.setCrafting(false);
             activeMakers.remove(player.getObjectId());
         }
 
-        private void tellCreated(ItemHolder made) {
-            final int itemId = made.getId();
-            final int itemCount = (int) made.getCount();
+        private void tellCreated(ItemHolder product) {
+            final int itemId = product.getId();
+            final int itemCount = (int) product.getCount();
             SystemMessage sm = null;
             if (target != player) {
                 if (itemCount == 1) {
@@ -602,16 +613,7 @@ public class RecipeManager {
                 }
             }
 
-            if (itemCount > 1) {
-                sm = new SystemMessage(SystemMessageId.YOU_HAVE_EARNED_S2_S1_S);
-                sm.addItemName(itemId);
-                sm.addLong(itemCount);
-            } else {
-                sm = new SystemMessage(SystemMessageId.YOU_HAVE_EARNED_S1);
-                sm.addItemName(itemId);
-            }
-
-            target.sendPacket(sm);
+            target.getPort().emit(Items.earned(itemId, itemCount));
 
             if (PlayerConfig.ALT_GAME_CREATION) {
                 final int recipeLevel = recipeList.getLevel();

@@ -38,10 +38,10 @@ public final class ItemTransfers {
      * @param from {@code null} for items that come into being
      * @param to {@code null} for items that are used up
      * @param item {@code null} for any of the template, the worn ones last
-     * @param made gets every item of the template that comes into being and does not stack
+     * @param onMade gets every item of the template that comes into being and does not stack
      */
     public record Transfer(
-            ItemContainer from, ItemContainer to, Item item, int itemTemplateId, long count, Consumer<Item> made) {
+            ItemContainer from, ItemContainer to, Item item, int itemTemplateId, long count, Consumer<Item> onMade) {
         public Transfer {
             if ((count <= 0) || (from == to)) {
                 throw new IllegalArgumentException(
@@ -66,8 +66,8 @@ public final class ItemTransfers {
             return give(itemTemplateId, count, to, null);
         }
 
-        public static Transfer give(int itemTemplateId, long count, ItemContainer to, Consumer<Item> made) {
-            return new Transfer(null, to, null, itemTemplateId, count, made);
+        public static Transfer give(int itemTemplateId, long count, ItemContainer to, Consumer<Item> onMade) {
+            return new Transfer(null, to, null, itemTemplateId, count, onMade);
         }
     }
 
@@ -303,8 +303,8 @@ public final class ItemTransfers {
         // One by one: without MultipleItemDrop the container makes a single one of any count.
         for (long i = 0; i < step.count(); i++) {
             final Item item = step.to().addItem(process, step.itemTemplateId(), 1, actor, reference);
-            if (step.made() != null) {
-                step.made().accept(item);
+            if (step.onMade() != null) {
+                step.onMade().accept(item);
             }
         }
     }

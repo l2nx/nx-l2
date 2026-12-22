@@ -312,10 +312,7 @@ public class RaceManager extends Npc {
             if (refusal != null) {
                 player.getPort().emit(MessageShown.of(refusal.message()));
             } else {
-                player.getPort().emit(Items.lost(ticket.getId(), 1));
-                if (win > 0) {
-                    player.getPort().emit(Items.earned(Inventory.ADENA_ID, win));
-                }
+                Items.tell(player, deal);
             }
 
             openTalk(player, 0);
@@ -373,9 +370,7 @@ public class RaceManager extends Npc {
         }
 
         RaceBets.takeBlankTicket(player);
-        final SystemMessage paid = new SystemMessage(SystemMessageId.S1_ADENA_DISAPPEARED);
-        paid.addLong(price);
-        player.sendPacket(paid);
+        player.getPort().emit(Items.lost(Inventory.ADENA_ID, price));
         final SystemMessage msg = new SystemMessage(SystemMessageId.ACQUIRED_S1_S2);
         msg.addInt(MonsterRaceManager.getInstance().getRaceNumber());
         msg.addItemName(4443);

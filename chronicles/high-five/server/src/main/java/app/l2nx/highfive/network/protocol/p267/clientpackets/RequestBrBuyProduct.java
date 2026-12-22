@@ -76,10 +76,7 @@ public class RequestBrBuyProduct extends ClientPacket {
         }
 
         final long totalPoints = (long) product.getPrice() * count;
-        final long gamePointSize = GeneralConfig.PRIME_SHOP_ITEM_ID == -1
-                ? player.getGamePoints()
-                : player.getInventory().getInventoryItemCount(GeneralConfig.PRIME_SHOP_ITEM_ID, -1);
-        if (totalPoints > gamePointSize) {
+        if ((GeneralConfig.PRIME_SHOP_ITEM_ID == -1) && (totalPoints > player.getGamePoints())) {
             player.sendPacket(new ExBrBuyProduct(ExBrBuyProduct.RESULT_NOT_ENOUGH_POINTS));
             return;
         }

@@ -40,9 +40,7 @@ import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.manor.SeedProduction;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
-import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -122,14 +120,14 @@ public class RequestBuySeed extends ClientPacket {
 
         final PlayerInventory inventory = player.getInventory();
         final List<Transfer> deal = new ArrayList<>(items.size() + 1);
-        final Map<SeedProduction, Long> sown = new LinkedHashMap<>();
+        final Map<SeedProduction, Long> fromStock = new LinkedHashMap<>();
         long totalPrice = 0;
         for (ItemHolder ih : items) {
             final SeedProduction sp = manor.getSeedProduct(manorId, ih.getId(), false);
             if ((sp == null)
                     || (sp.getPrice() <= 0)
                     || (sp.getAmount() < ih.getCount())
-                    || (sown.merge(sp, ih.getCount(), Long::sum) > sp.getAmount())
+                    || (fromStock.merge(sp, ih.getCount(), Long::sum) > sp.getAmount())
                     || ((PlayerConfig.MAX_ADENA / ih.getCount()) < sp.getPrice())) {
                 player.sendPacket(ActionFailed.STATIC_PACKET);
                 return;
@@ -156,14 +154,9 @@ public class RequestBuySeed extends ClientPacket {
             return;
         }
 
-        sown.forEach(SeedProduction::decreaseAmount);
+        fromStock.forEach(SeedProduction::decreaseAmount);
         castle.deposit(totalPrice);
         manor.joinMove(manorId);
-        for (ItemHolder seed : items) {
-            player.getPort().emit(Items.earned(seed.getId(), seed.getCount()));
-        }
-        final SystemMessage sm = new SystemMessage(SystemMessageId.S1_ADENA_DISAPPEARED);
-        sm.addLong(totalPrice);
-        player.sendPacket(sm);
+        Items.tell(player, deal);
     }
 }

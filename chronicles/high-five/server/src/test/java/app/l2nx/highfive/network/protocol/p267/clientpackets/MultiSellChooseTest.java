@@ -28,6 +28,7 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.item.EtcItem;
+import app.l2nx.highfive.entity.item.holders.Elementals;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.instance.ItemHolding;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
@@ -36,6 +37,7 @@ import app.l2nx.highfive.item.HeldItems;
 import app.l2nx.highfive.mechanics.multisell.Entry;
 import app.l2nx.highfive.mechanics.multisell.Ingredient;
 import app.l2nx.highfive.mechanics.multisell.PreparedListContainer;
+import app.l2nx.highfive.mechanics.options.Augmentation;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
@@ -70,6 +72,7 @@ import org.springframework.transaction.TransactionStatus;
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock("CommunityBoardConfig")
 @ResourceLock("GeneralConfig")
+@ResourceLock("PlayerConfig")
 @ResourceLock(WorldLoopExtension.LOCK)
 class MultiSellChooseTest {
     private static final int LIST_ID = 1;
@@ -344,6 +347,47 @@ class MultiSellChooseTest {
                 assertThat(inventory.getItemByItemId(TOKEN_ID + 10).getEnchantLevel())
                         .isEqualTo(4);
             });
+        }
+
+        @Test
+        void run_shouldPassOnTheAugmentationAndTheAttributes_whenTheListKeepsTheEnchant() {
+            when(list.getMaintainEnchantment()).thenReturn(true);
+            items.template(TOKEN_ID + 10);
+            sells(ingredient(TOKEN_ID + 10, 1));
+
+            WorldLoopExtension.runInPass(() -> {
+                enchanted(0).setAugmentation(new Augmentation(77));
+                enchanted(0).setElementAttr(Elementals.FIRE, 60);
+                choose();
+
+                final Item made = inventory.getItemByItemId(TOKEN_ID + 10);
+                assertThat(made.getAugmentation().getAugmentationId()).isEqualTo(77);
+                assertThat(made.getElementals()[0].getValue()).isEqualTo(60);
+            });
+        }
+
+        @Test
+        void run_shouldOnlyAskForAnIngredientThatIsKept() {
+            final boolean recipes = PlayerConfig.ALT_BLACKSMITH_USE_RECIPES;
+            PlayerConfig.ALT_BLACKSMITH_USE_RECIPES = false;
+            final Ingredient tool = ingredient(SWORD_ID, 1);
+            when(tool.getMaintainIngredient()).thenReturn(true);
+            when(entry.getIngredients()).thenReturn(List.of(tool));
+            sells(ingredient(TOKEN_ID, 1));
+            try {
+                WorldLoopExtension.runInPass(MultiSellChooseTest.this::choose);
+                assertThat(held(TOKEN_ID)).as("without the tool").isEqualTo(5);
+
+                WorldLoopExtension.runInPass(() -> {
+                    enchanted(0);
+                    choose();
+                });
+            } finally {
+                PlayerConfig.ALT_BLACKSMITH_USE_RECIPES = recipes;
+            }
+
+            assertThat(held(TOKEN_ID)).isEqualTo(6);
+            assertThat(held(SWORD_ID)).isEqualTo(1);
         }
 
         private Item enchanted(int level) {

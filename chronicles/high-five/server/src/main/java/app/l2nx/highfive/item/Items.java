@@ -139,7 +139,6 @@ public class Items {
         return item;
     }
 
-    /** What a player reads who gets items. */
     public static MessageShown earned(int itemId, long count) {
         final MessageParam number = new MessageParam.Numeric(count);
         if (itemId == Inventory.ADENA_ID) {
@@ -320,18 +319,30 @@ public class Items {
             return false;
         }
 
-        player.getPort().emit(lost(cost.getId(), cost.getCount()));
-        for (Transfer given : deal.subList(1, deal.size())) {
-            player.getPort().emit(earned(given.itemTemplateId(), given.count()));
-        }
+        tell(player, deal);
         return true;
     }
 
-    /** What a player reads who pays with items. */
+    /** What the player reads after a deal: what they lost and what they got. */
+    public static void tell(Player player, List<Transfer> deal) {
+        for (Transfer transfer : deal) {
+            if (transfer.from() == player.getInventory()) {
+                player.getPort().emit(lost(transfer.itemTemplateId(), transfer.count()));
+            }
+            if (transfer.to() == player.getInventory()) {
+                player.getPort().emit(earned(transfer.itemTemplateId(), transfer.count()));
+            }
+        }
+    }
+
     public static MessageShown lost(int itemId, long count) {
+        final MessageParam number = new MessageParam.Numeric(count);
+        if (itemId == Inventory.ADENA_ID) {
+            return MessageShown.of(MessageKey.S1_ADENA_DISAPPEARED, number);
+        }
         final MessageParam item = new MessageParam.ItemTemplate(itemId);
         return count > 1
-                ? MessageShown.of(MessageKey.S2_S1_HAS_DISAPPEARED, item, new MessageParam.Numeric(count))
+                ? MessageShown.of(MessageKey.S2_S1_HAS_DISAPPEARED, item, number)
                 : MessageShown.of(MessageKey.S1_HAS_DISAPPEARED, item);
     }
 }

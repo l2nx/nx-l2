@@ -73,7 +73,6 @@ public class SignsPriest extends Npc {
             int cabal = SevenSigns.CABAL_NULL;
             int stoneType = 0;
 
-            final long ancientAdenaAmount = player.getAncientAdena();
             int val = Integer.parseInt(command.substring(11, 12).trim());
             if (command.length() > 12) {
                 val = Integer.parseInt(command.substring(11, 13).trim());
@@ -511,11 +510,6 @@ public class SignsPriest extends Npc {
 
                     if (ancientAdenaConvert < 1) {
                         showChatWindow(player, SevenSigns.SEVEN_SIGNS_HTML_PATH + "blkmrkt_3.htm");
-                        break;
-                    }
-
-                    if (ancientAdenaAmount < ancientAdenaConvert) {
-                        showChatWindow(player, SevenSigns.SEVEN_SIGNS_HTML_PATH + "blkmrkt_4.htm");
                         break;
                     }
 

@@ -64,13 +64,9 @@ public class SeedProduction {
         this.amount = amount;
     }
 
-    public boolean decreaseAmount(long value) {
+    /** At most what is left. */
+    public void decreaseAmount(long value) {
         WorldPartition.assertOwner();
-        if ((amount - value) < 0) {
-            return false;
-        }
-
         amount -= value;
-        return true;
     }
 }

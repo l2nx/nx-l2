@@ -163,15 +163,6 @@ class RecipeManagerTest {
     @Nested
     class NoRoom {
         @Test
-        void requestMakeItem_shouldTakeNothing_whenTheProductHasNoRoom() {
-            needs(1);
-            items.template(PRODUCT_ID, "weight", 1001);
-
-            assertThat(make()).containsExactly(SWORD_ID);
-            verify(crafter.getPort()).emit(MessageShown.of(MessageKey.YOU_HAVE_EXCEEDED_THE_WEIGHT_LIMIT));
-        }
-
-        @Test
         void requestMakeItem_shouldTakeNothing_whenOnlyTheRareProductHasNoRoom() {
             needs(1);
             when(recipeList.getRareItemId()).thenReturn(RARE_ID);
@@ -193,6 +184,7 @@ class RecipeManagerTest {
             items.template(PRODUCT_ID, "weight", 1001);
 
             assertThat(make()).containsExactly(SWORD_ID);
+            verify(crafter.getPort()).emit(MessageShown.of(MessageKey.YOU_HAVE_EXCEEDED_THE_WEIGHT_LIMIT));
         }
 
         private List<Integer> make() {

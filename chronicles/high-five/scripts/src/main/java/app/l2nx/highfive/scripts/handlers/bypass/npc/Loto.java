@@ -42,7 +42,6 @@ import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.minigame.Lottery;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.util.MathUtil;
 import it.unimi.dsi.fastutil.ints.IntSortedSet;
@@ -96,7 +95,6 @@ public class Loto implements IBypassHandler {
     public static void showLotoWindow(Player player, Npc npc, int value) {
         final int npcId = npc.getTemplate().getId();
         String filename;
-        SystemMessage sm;
         final HtmlDialog html = new HtmlDialog(npc.getObjectId());
 
         if (value == 0) // 0 - first buy lottery ticket window
@@ -174,18 +172,17 @@ public class Loto implements IBypassHandler {
             final int ticketEnchant = enchant;
             final int ticketType2 = type2;
             final PlayerInventory inventory = player.getInventory();
+            final List<Transfer> deal = new ArrayList<>(2);
+            if (price > 0) {
+                deal.add(Transfer.take(Inventory.ADENA_ID, price, inventory));
+            }
+            deal.add(Transfer.give(4442, 1, inventory, ticket -> {
+                ticket.setCustomType1(lotonumber);
+                ticket.setEnchantLevel(ticketEnchant);
+                ticket.setCustomType2(ticketType2);
+            }));
             final Refusal refusal = WorldPartition.writeBehind().move(() -> {
-                final Refusal refused = ItemTransfers.transfer(
-                        ItemProcessType.QUEST,
-                        List.of(
-                                Transfer.take(Inventory.ADENA_ID, price, inventory),
-                                Transfer.give(4442, 1, inventory, ticket -> {
-                                    ticket.setCustomType1(lotonumber);
-                                    ticket.setEnchantLevel(ticketEnchant);
-                                    ticket.setCustomType2(ticketType2);
-                                })),
-                        player,
-                        npc);
+                final Refusal refused = ItemTransfers.transfer(ItemProcessType.QUEST, deal, player, npc);
                 if (refused == null) {
                     LotteryManager.getInstance().increasePrize(price);
                 }
@@ -196,12 +193,7 @@ public class Loto implements IBypassHandler {
                 return;
             }
 
-            sm = new SystemMessage(SystemMessageId.S1_ADENA_DISAPPEARED);
-            sm.addLong(price);
-            player.sendPacket(sm);
-            sm = new SystemMessage(SystemMessageId.YOU_HAVE_EARNED_S1);
-            sm.addItemName(4442);
-            player.sendPacket(sm);
+            Items.tell(player, deal);
 
             filename = (npc.getHtmlPath(npcId, 6));
             html.setFile(player, filename);
@@ -290,10 +282,7 @@ public class Loto implements IBypassHandler {
                 return;
             }
 
-            player.getPort().emit(Items.lost(4442, 1));
-            if (adena > 0) {
-                player.getPort().emit(Items.earned(Inventory.ADENA_ID, adena));
-            }
+            Items.tell(player, deal);
             return;
         }
 

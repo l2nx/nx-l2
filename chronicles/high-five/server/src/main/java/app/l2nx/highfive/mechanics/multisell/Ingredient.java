@@ -106,8 +106,4 @@ public class Ingredient {
     public boolean isArmorOrWeapon() {
         return template == null ? false : (template instanceof Armor) || (template instanceof Weapon);
     }
-
-    public int getWeight() {
-        return template == null ? 0 : template.getWeight();
-    }
 }

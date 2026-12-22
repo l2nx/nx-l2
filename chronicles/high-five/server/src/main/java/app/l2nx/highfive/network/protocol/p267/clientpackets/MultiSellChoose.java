@@ -49,6 +49,7 @@ import app.l2nx.highfive.shop.MultisellWindows;
 import it.unimi.dsi.fastutil.objects.Reference2LongLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Reference2LongMap;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.Iterator;
 import java.util.List;
@@ -205,7 +206,7 @@ public class MultiSellChoose extends ClientPacket {
                         product.getItemId(),
                         product.getItemCount() * amount,
                         inventory,
-                        likeTheTaken(list, product, List.copyOf(taken.keySet()))));
+                        enchantLikeThePrice(list, product, taken.keySet())));
             }
         }
 
@@ -293,7 +294,8 @@ public class MultiSellChoose extends ClientPacket {
     }
 
     /** The enchant the list shows, and when it keeps the enchant also the augmentation and attributes of the price. */
-    private static Consumer<Item> likeTheTaken(PreparedListContainer list, Ingredient product, List<Item> taken) {
+    private static Consumer<Item> enchantLikeThePrice(
+            PreparedListContainer list, Ingredient product, Collection<Item> taken) {
         if (!keepsEnchant(list, product)) {
             return null;
         }
