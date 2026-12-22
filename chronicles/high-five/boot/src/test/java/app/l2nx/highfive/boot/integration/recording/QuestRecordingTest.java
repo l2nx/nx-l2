@@ -25,6 +25,7 @@ import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Tag;
@@ -59,7 +60,8 @@ class QuestRecordingTest extends BootSmokeTest {
     // The plans of an older run, to play the same cases again.
     private static final String PLANS = System.getProperty("quest.plans");
     private static final JsonMapper JSON = JsonMapper.builder().build();
-    private static final long QUEST_TIMEOUT_MINUTES = 30;
+    // More than the recorder allows a quest: only a script that never returns gets here.
+    private static final long QUEST_TIMEOUT_MINUTES = 15;
 
     @MockitoBean
     ServerExit serverExit;
@@ -98,6 +100,10 @@ class QuestRecordingTest extends BootSmokeTest {
                 // One broken quest must not cost the records of the others; the test still fails at the end.
                 broken.add(name + ": " + e.getCause() + " at " + e.getCause().getStackTrace()[0]);
                 continue;
+            } catch (TimeoutException e) {
+                System.err.println("The script of " + name + " never returns, the world loop is lost");
+                Runtime.getRuntime().halt(1);
+                throw e;
             }
             if (recorded.lines().isEmpty()) {
                 withoutCase.add(name);

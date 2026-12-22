@@ -36,6 +36,7 @@ import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
 import java.nio.file.Path;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.ArrayDeque;
@@ -81,6 +82,9 @@ final class QuestRecorder {
     // A quest that can be repeated without an end has points without an end.
     private static final int MAX_POINTS = 200;
     private static final int KILLS_IN_VAIN = 60;
+    // Some quests take trophies without a limit.
+    private static final int MAX_KILLS_OF_HUNT = 5_000;
+    private static final Duration LIMIT_OF_QUEST = Duration.ofMinutes(10);
     private static final String NPC_CLASSES = "app.l2nx.highfive.entity.actor.instance.";
     private static final String RESTART_TIME = "restartTime";
 
@@ -93,6 +97,7 @@ final class QuestRecorder {
     private final Set<String> questNames = new HashSet<>();
     private GameClock clock;
     private DrawnRandom random = generator("start");
+    private long deadline;
 
     /** @param sources the source root of the scripts */
     QuestRecorder(Path sources, Scripts scripts, MeterRegistry meters) {
@@ -119,7 +124,9 @@ final class QuestRecorder {
         return QuestPlan.of(quest, QuestSources.read(quest, sources));
     }
 
+    /** Fails for a quest that takes longer than ten minutes, with the move it was at. */
     QuestRecord record(Quest quest, QuestPlan plan) {
+        deadline = System.nanoTime() + LIMIT_OF_QUEST.toNanos();
         return bound(() -> play(quest, plan));
     }
 
@@ -133,6 +140,7 @@ final class QuestRecorder {
                 .lines(new TreeSet<>())
                 .followed(new HashSet<>())
                 .notes(new TreeSet<>())
+                .endless(new HashSet<>())
                 .build();
         final List<QuestMove> firstMoves = new ArrayList<>();
         plan.talks().forEach(npcId -> firstMoves.add(QuestMove.of(Kind.TALK, npcId)));
@@ -276,18 +284,22 @@ final class QuestRecorder {
         final SortedMap<Integer, Integer> npcs = npcsOf(arrived(recording.world()));
         final Play last = path.getLast();
         random = generator(quest.getName() + start + last);
+        final List<HtmlDialogShown> shown = new ArrayList<>();
         String exception = null;
         try {
             run(quest, last.move(), player, npc);
+            shown.addAll(character.getClient().takePages());
             if ((last.move().kind() == Kind.KILL) && start.startsWith("reached")) {
-                hunt(quest, last.move(), character, npc);
+                hunt(recording, last.move(), character, npc);
             }
+        } catch (NoEnd e) {
+            throw e;
         } catch (RuntimeException | StackOverflowError | LinkageError e) {
             exception = e.getClass().getName() + " at " + e.getStackTrace()[0];
         }
         final boolean drew = random.drew;
 
-        final List<HtmlDialogShown> shown = character.getClient().takePages();
+        shown.addAll(character.getClient().takePages());
         final List<String> parts = new ArrayList<>();
         shown.forEach(page -> parts.add("page " + recording.pages().nameOf(page)));
         addItems(parts, items, character.items());
@@ -326,13 +338,27 @@ final class QuestRecorder {
 
     /**
      * Kills on until the next step or until nothing more is given: the many points between the first and the last of
-     * thirty trophies tell nothing new.
+     * thirty trophies tell nothing new. Of a hunt without an end only the first kill counts.
      */
-    private void hunt(Quest quest, QuestMove kill, QuestCharacter character, Npc npc) {
-        final String progress = progressOf(character.point(quest));
+    private void hunt(Recording recording, QuestMove kill, QuestCharacter character, Npc npc) {
+        final Quest quest = recording.quest();
+        final QuestPoint afterTheFirst = character.point(quest);
+        final String progress = progressOf(afterTheFirst);
+        final String hunt = kill + " at " + progress;
+        if (recording.endless().contains(hunt)) {
+            return;
+        }
+
         SortedMap<Integer, Long> items = character.items();
+        int kills = 0;
         int inVain = 0;
         while ((inVain < KILLS_IN_VAIN) && progress.equals(progressOf(character.point(quest)))) {
+            if (++kills > MAX_KILLS_OF_HUNT) {
+                recording.endless().add(hunt);
+                recording.notes().add("no end of the hunt: " + hunt);
+                character.reset(quest, afterTheFirst);
+                return;
+            }
             run(quest, kill, character.getPlayer(), npc);
             final SortedMap<Integer, Long> now = character.items();
             inVain = now.equals(items) ? inVain + 1 : 0;
@@ -342,6 +368,10 @@ final class QuestRecorder {
 
     /** As the server does, except that an exception reaches the recorder: the server logs it and answers nothing. */
     private void run(Quest quest, QuestMove move, Player player, Npc npc) {
+        if (System.nanoTime() > deadline) {
+            throw new NoEnd(
+                    quest.getName() + " is not recorded after " + LIMIT_OF_QUEST.toMinutes() + " min, at " + move);
+        }
         final boolean isNew = scripts.owns(quest.getName());
         switch (move.kind()) {
             case TALK -> {
@@ -561,6 +591,13 @@ final class QuestRecorder {
         }
     }
 
+    private static final class NoEnd extends IllegalStateException {
+        private NoEnd(String message) {
+            super(message);
+        }
+    }
+
+    /** @param endless the kills, each with the progress it was made at, whose hunt has no end */
     @Builder(toBuilder = true)
     private record Recording(
             Quest quest,
@@ -568,7 +605,8 @@ final class QuestRecorder {
             Set<Integer> world,
             SortedSet<String> lines,
             Set<String> followed,
-            SortedSet<String> notes) {}
+            SortedSet<String> notes,
+            Set<String> endless) {}
 
     /**
      * @param end where the character is then
