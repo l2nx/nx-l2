@@ -7,6 +7,7 @@ package app.l2nx.load.app.integration.crash;
 import app.l2nx.load.app.integration.crash.model.SkillLevel;
 import io.netty.buffer.ByteBuf;
 import io.netty.channel.EventLoop;
+import java.time.Duration;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
@@ -43,7 +44,7 @@ final class LearnClient extends TownClient {
 
     private static final int PAUSE_MS = 200;
     /** The clan has 64 levels to learn, and they have to last for all rounds. */
-    private static final int MOST_CLAN_LESSONS = 20;
+    private static final int MOST_CLAN_LESSONS = 15;
 
     private static final long PATIENCE_NANOS = TimeUnit.SECONDS.toNanos(10);
     private final EventLoop loop;
@@ -62,6 +63,8 @@ final class LearnClient extends TownClient {
     private boolean learned;
     private boolean refused;
     private boolean learns;
+    private ClanLesson clanLesson = ClanLesson.AT_WILL;
+    private int longestPauseMs;
     private long askedAt;
 
     LearnClient(EventLoop loop, SplittableRandom random, SkillPrices ofTheClass) {
@@ -75,12 +78,33 @@ final class LearnClient extends TownClient {
      * Called on the event loop.
      *
      * @param paid what the server must refuse to teach once more
-     * @param learns whether it learns afterwards
+     * @param longestPause between two lessons afterwards; {@code null} when it learns nothing
      */
-    void play(List<PaidSkill> paid, boolean learns) {
+    void play(List<PaidSkill> paid, Duration longestPause) {
         this.paid.addAll(paid);
-        this.learns = learns;
+        learns = longestPause != null;
+        longestPauseMs = learns ? (int) longestPause.toMillis() : 0;
         turnLater(PAUSE_MS);
+    }
+
+    /** Called on the event loop. */
+    void stopLearning() {
+        learns = false;
+    }
+
+    /** Called on the event loop: no lesson is one for the clan until {@link #learnForTheClan}. */
+    void holdBackForTheClan() {
+        clanLesson = ClanLesson.HELD_BACK;
+    }
+
+    /** Called on the event loop: the next lesson is one for the clan, whatever has been learned. */
+    void learnForTheClan() {
+        clanLesson = ClanLesson.WANTED;
+    }
+
+    /** Called on the event loop: whether it was told so since {@link #learnForTheClan}. */
+    boolean hasLearnedForTheClan() {
+        return clanLesson == ClanLesson.AT_WILL;
     }
 
     /** Called on the event loop. */
@@ -119,9 +143,10 @@ final class LearnClient extends TownClient {
         int pauseMs = PAUSE_MS;
         switch (step) {
             case OPEN -> {
-                ofClan = paid.isEmpty()
-                        ? clanLessons() < MOST_CLAN_LESSONS && random.nextInt(3) == 0
-                        : paid.getFirst().ofClan();
+                ofClan = paid.isEmpty() ? isNextOfClan() : paid.getFirst().ofClan();
+                if (paid.isEmpty() && clanLesson == ClanLesson.WANTED) {
+                    clanLesson = ClanLesson.ASKED;
+                }
                 offers = null;
                 askedAt = System.nanoTime();
                 open();
@@ -152,14 +177,26 @@ final class LearnClient extends TownClient {
             case LEARN -> {
                 if (learned) {
                     lessons.add(new Lesson(asked, ofClan, System.nanoTime()));
+                    if (clanLesson == ClanLesson.ASKED) {
+                        clanLesson = ClanLesson.AT_WILL;
+                    }
                     step = Step.OPEN;
-                    pauseMs = random.nextInt(1_000, 5_000);
+                    pauseMs = random.nextInt(longestPauseMs / 5, longestPauseMs);
                 } else {
                     assertPatience("the skill " + asked + (ofClan ? " of the clan" : ""));
                 }
             }
         }
         turnLater(pauseMs);
+    }
+
+    /** The first one is of its class. */
+    private boolean isNextOfClan() {
+        return switch (clanLesson) {
+            case HELD_BACK -> false;
+            case WANTED -> true;
+            case ASKED, AT_WILL -> !lessons.isEmpty() && clanLessons() < MOST_CLAN_LESSONS && random.nextInt(3) == 0;
+        };
     }
 
     private void open() {
@@ -186,13 +223,13 @@ final class LearnClient extends TownClient {
                 .writeIntLE(ofClan ? CLAN_KIND : CLASS_KIND));
     }
 
-    /** The first one is for a book, which hardly any skill costs, as long as one is on offer. */
+    /** Only the first one is for a book: the class has four, and each client of a run needs one. */
     private SkillLevel chosen() {
-        final boolean first = lessons.stream().allMatch(Lesson::ofClan);
-        return offers.stream()
-                .filter(offer -> first && !ofClan && ofTheClass.costsItems(offer))
-                .findFirst()
-                .orElseGet(() -> offers.get(random.nextInt(offers.size())));
+        final List<SkillLevel> wanted = offers.stream()
+                .filter(offer -> ofTheClass.costsItems(offer) == lessons.isEmpty())
+                .toList();
+        final List<SkillLevel> choice = wanted.isEmpty() ? offers : wanted;
+        return choice.get(random.nextInt(choice.size()));
     }
 
     private long clanLessons() {
@@ -250,6 +287,13 @@ final class LearnClient extends TownClient {
     record Lesson(SkillLevel skill, boolean ofClan, long toldAt) {}
 
     record PaidSkill(SkillLevel skill, boolean ofClan) {}
+
+    private enum ClanLesson {
+        AT_WILL,
+        HELD_BACK,
+        WANTED,
+        ASKED
+    }
 
     private enum Step {
         OPEN,
