@@ -866,21 +866,6 @@ public abstract class Inventory extends ItemContainer {
         return null;
     }
 
-    /**
-     * @return the items equipped or unequipped on the way, read-only
-     */
-    public List<Item> equipItemAndRecord(Item item) {
-        WorldPartition.assertOwner();
-        final ChangeRecorder recorder = newRecorder();
-        try {
-            equipItem(item);
-        } finally {
-            removePaperdollListener(recorder);
-        }
-
-        return recorder.changedItems();
-    }
-
     public void equipItem(Item item) {
         WorldPartition.assertOwner();
         if (item.isPending()) {

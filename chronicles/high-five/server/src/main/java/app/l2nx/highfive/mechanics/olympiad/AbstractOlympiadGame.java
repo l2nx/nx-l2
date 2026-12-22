@@ -419,14 +419,12 @@ public abstract class AbstractOlympiadGame {
 
         try {
             SystemMessage sm;
-            Item item;
             for (int[] it : reward) {
                 if ((it == null) || (it.length != 2)) {
                     continue;
                 }
 
-                item = player.getInventory().addItem(ItemProcessType.REWARD, it[0], it[1], player, null);
-                if (item == null) {
+                if (player.getInventory().addItem(ItemProcessType.REWARD, it[0], it[1], player, null) == null) {
                     continue;
                 }
 

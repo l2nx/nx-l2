@@ -131,10 +131,8 @@ public class RestorationRandom extends AbstractEffect {
             extractedItems.merge(newItem, itemCount, Long::sum);
         }
 
-        if (!extractedItems.isEmpty()) {
-            for (Entry<Item, Long> entry : extractedItems.entrySet()) {
-                sendMessage(player, entry.getKey(), entry.getValue().longValue());
-            }
+        for (Entry<Item, Long> entry : extractedItems.entrySet()) {
+            sendMessage(player, entry.getKey(), entry.getValue().longValue());
         }
     }
 

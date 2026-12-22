@@ -33,7 +33,6 @@ import app.l2nx.highfive.item.view.ItemView;
 import app.l2nx.highfive.mechanics.options.EnchantOptions;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.InventoryUpdate;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.repository.item.model.ItemElemental;
 import app.l2nx.highfive.repository.item.model.ItemRow;
@@ -200,11 +199,7 @@ class InventoryMappersTest {
     }
 
     private String old(ItemInfo item) {
-        return old(new InventoryUpdate(List.of(item)));
-    }
-
-    private String old(ServerPacket packet) {
-        return hex(packet.serialize(viewer, UnpooledByteBufAllocator.DEFAULT));
+        return hex(new InventoryUpdate(List.of(item)).serialize(viewer, UnpooledByteBufAllocator.DEFAULT));
     }
 
     private List<String> bytes(ViewEvent event) {

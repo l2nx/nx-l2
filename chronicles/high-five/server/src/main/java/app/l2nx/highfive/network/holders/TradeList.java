@@ -409,34 +409,21 @@ public class TradeList {
         return true;
     }
 
-    /**
-     * Transfers all TradeItems from inventory to partner
-     * @param partner
-     * @param ownerIU
-     * @param partnerIU
-     * @return
-     */
-    private boolean TransferItems(Player partner) {
+    /** Up to the first item that does not move. */
+    private void transferItems(Player partner) {
         for (TradeItem titem : items) {
-            final Item oldItem = owner.getInventory().getItemByObjectId(titem.getObjectId());
-            if (oldItem == null) {
-                return false;
-            }
-
-            final Item newItem = owner.getInventory()
-                    .transferItem(
-                            ItemProcessType.TRANSFER,
-                            titem.getObjectId(),
-                            titem.getCount(),
-                            partner.getInventory(),
-                            owner,
-                            this.partner);
-            if (newItem == null) {
-                return false;
+            if (owner.getInventory()
+                            .transferItem(
+                                    ItemProcessType.TRANSFER,
+                                    titem.getObjectId(),
+                                    titem.getCount(),
+                                    partner.getInventory(),
+                                    owner,
+                                    this.partner)
+                    == null) {
+                return;
             }
         }
-
-        return true;
     }
 
     /**
@@ -507,8 +494,8 @@ public class TradeList {
         } else if (canTakeAdena(owner, partnerList) && canTakeAdena(partnerList.getOwner(), this)) {
 
             // Transfer items
-            partnerList.TransferItems(owner);
-            TransferItems(partnerList.getOwner());
+            partnerList.transferItems(owner);
+            transferItems(partnerList.getOwner());
 
             // The client drops part of the update when the trade window closes, so the full list is sent as well.
             owner.getInventory().showLater();
@@ -660,7 +647,6 @@ public class TradeList {
 
         ownerInventory.addAdena(ItemProcessType.SELL, totalPrice, owner, player);
 
-        // ownerIU.addItem(ownerInventory.getAdenaInstance());
         boolean ok = true;
 
         // Transfer items
@@ -872,14 +858,7 @@ public class TradeList {
         return ok;
     }
 
-    // Spending all adena destroys the stack, which the client must then see removed, not left at its old count.
     private static boolean takeAdena(PlayerInventory inventory, long count, Player actor, Player reference) {
-        final Item adena =
-                inventory.destroyItemByItemId(ItemProcessType.BUY, Inventory.ADENA_ID, count, actor, reference);
-        if (adena == null) {
-            return false;
-        }
-
-        return true;
+        return inventory.destroyItemByItemId(ItemProcessType.BUY, Inventory.ADENA_ID, count, actor, reference) != null;
     }
 }

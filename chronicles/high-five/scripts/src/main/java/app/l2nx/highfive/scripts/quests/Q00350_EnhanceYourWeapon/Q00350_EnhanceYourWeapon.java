@@ -168,11 +168,9 @@ public class Q00350_EnhanceYourWeapon extends Quest {
     }
 
     private static void exchangeCrystal(Player player, Attackable mob, int takeId, int giveId, boolean broke) {
-        Item item = player.getInventory().destroyItemByItemId(ItemProcessType.FEE, takeId, 1, player, mob);
-        if (item != null) {
-
+        if (player.getInventory().destroyItemByItemId(ItemProcessType.FEE, takeId, 1, player, mob) != null) {
             // Add new crystal to the killer's inventory.
-            item = player.getInventory().addItem(ItemProcessType.REWARD, giveId, 1, player, mob);
+            player.getInventory().addItem(ItemProcessType.REWARD, giveId, 1, player, mob);
 
             // Send a sound event and text message to the player.
             if (broke) {

@@ -341,6 +341,10 @@ public class UseItem extends ClientPacket {
             final Weapon weaponItem = player.getActiveWeaponItem();
             if (((weaponItem != null) && (weaponItem.getItemType() == WeaponType.FISHINGROD))
                     && (item.getItemType() == EtcItemType.LURE)) {
+                if (item.isEquipped()) {
+                    return;
+                }
+
                 player.getInventory().setPaperdollItem(Inventory.PAPERDOLL_LHAND, item);
                 player.broadcastUserInfo();
 

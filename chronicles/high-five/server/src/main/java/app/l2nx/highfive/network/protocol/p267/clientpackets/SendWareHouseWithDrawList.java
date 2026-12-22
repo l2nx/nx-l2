@@ -172,9 +172,9 @@ public class SendWareHouseWithDrawList extends ClientPacket {
                 return;
             }
 
-            final Item newItem = warehouse.transferItem(
-                    ItemProcessType.TRANSFER, i.getId(), i.getCount(), player.getInventory(), player, manager);
-            if (newItem == null) {
+            if (warehouse.transferItem(
+                            ItemProcessType.TRANSFER, i.getId(), i.getCount(), player.getInventory(), player, manager)
+                    == null) {
                 warn("Error withdrawing a warehouse object for char {} (newitem == null)", player.getName());
                 return;
             }

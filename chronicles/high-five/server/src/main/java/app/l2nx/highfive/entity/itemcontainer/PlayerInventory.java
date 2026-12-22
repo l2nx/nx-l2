@@ -118,31 +118,6 @@ public class PlayerInventory extends Inventory {
         return adenaInstance;
     }
 
-    public Item getAncientAdenaInstance() {
-        WorldPartition.assertOwner();
-        return free(ancientAdenaInstance);
-    }
-
-    public Item getAncientAdenaInstanceIncludingPending() {
-        WorldPartition.assertOwner();
-        return ancientAdenaInstance;
-    }
-
-    public int getBlockItemCount() {
-        WorldPartition.assertOwner();
-        return blockItems == null ? 0 : blockItems.length;
-    }
-
-    public int getBlockItem(int index) {
-        WorldPartition.assertOwner();
-        return blockItems[index];
-    }
-
-    public int getBlockMode() {
-        WorldPartition.assertOwner();
-        return blockMode;
-    }
-
     @Override
     protected ItemLocation getBaseLocation() {
         return ItemLocation.INVENTORY;
@@ -440,11 +415,8 @@ public class PlayerInventory extends Inventory {
                 ancientAdenaInstance = item;
             }
 
-            if (actor != null) {
-
-                if (EventDispatcher.getInstance().hasListener(EventType.ON_PLAYER_ITEM_ADD, actor)) {
-                    EventDispatcher.getInstance().notifyEventAsync(new OnPlayerItemAdd(actor, item), actor);
-                }
+            if ((actor != null) && EventDispatcher.getInstance().hasListener(EventType.ON_PLAYER_ITEM_ADD, actor)) {
+                EventDispatcher.getInstance().notifyEventAsync(new OnPlayerItemAdd(actor, item), actor);
             }
         }
 
