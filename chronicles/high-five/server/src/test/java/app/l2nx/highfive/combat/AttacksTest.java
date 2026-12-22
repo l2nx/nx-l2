@@ -6,6 +6,8 @@ package app.l2nx.highfive.combat;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyDouble;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
@@ -19,10 +21,12 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.entity.actor.stat.PlayerStat;
+import app.l2nx.highfive.entity.item.Weapon;
 import app.l2nx.highfive.entity.item.type.WeaponType;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.mechanics.stats.Formulas;
+import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
 import java.time.Duration;
@@ -105,6 +109,29 @@ class AttacksTest {
         attack(enemy);
 
         verify(enemy, times(times)).setCurrentCp(0);
+    }
+
+    @Test
+    void start_shouldTryAgainOnce_howeverOftenAnArcherWithoutMpClicks() {
+        final Weapon bow = mock(Weapon.class);
+        when(bow.isAttackWeapon()).thenReturn(true);
+        when(bow.isRange()).thenReturn(true);
+        when(bow.isBow()).thenReturn(true);
+        when(attacker.getActiveWeaponItem()).thenReturn(bow);
+        when(attacker.getAttackType()).thenReturn(WeaponType.BOW);
+        when(attacker.checkAndEquipArrows()).thenReturn(true);
+        when(attacker.calcStat(eq(Stat.BOW_MP_CONSUME_RATE), anyDouble(), any(), any()))
+                .thenReturn(5.0);
+
+        for (int i = 0; i < 10; i++) {
+            attack(enemy);
+        }
+        WorldLoopExtension.passAfter(Duration.ofSeconds(1));
+        verify(attacker.getAI()).notifyActionReadyToAct();
+
+        attack(enemy);
+        WorldLoopExtension.passAfter(Duration.ofSeconds(1));
+        verify(attacker.getAI(), times(2)).notifyActionReadyToAct();
     }
 
     private void attack(Creature target) {
