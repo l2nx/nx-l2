@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: MIT
+ */
+/*
  * SPDX-License-Identifier: MIT
  *
  * Copyright (c) 2013 L2jMobius
@@ -42,6 +46,7 @@ import app.l2nx.highfive.mechanics.multisell.Ingredient;
 import app.l2nx.highfive.mechanics.multisell.PreparedListContainer;
 import app.l2nx.highfive.mechanics.options.Augmentation;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -59,6 +64,10 @@ import java.util.function.Consumer;
  * The Class MultiSellChoose.
  */
 public class MultiSellChoose extends ClientPacket {
+    private static final Comparator<Item> PLAIN_FIRST = Comparator.comparingInt(Item::getEnchantLevel)
+            .thenComparing(Item::isAugmented)
+            .thenComparing(Item::hasElementals);
+
     private int listId;
     private int entryId;
     private long amount;
@@ -189,6 +198,12 @@ public class MultiSellChoose extends ClientPacket {
             return;
         }
 
+        if (hasLostTheShownItem(player, entry)) {
+            player.tell(ServerText.STORE_HAS_CHANGED);
+            MultisellWindows.close(player);
+            return;
+        }
+
         final Reference2LongMap<Item> taken = new Reference2LongLinkedOpenHashMap<>();
         for (Ingredient ingredient : entry.getIngredients()) {
             if (!take(player, list, entry, ingredient, taken)) {
@@ -237,9 +252,22 @@ public class MultiSellChoose extends ClientPacket {
         }
     }
 
+    /** Another item may be of the same enchant, but not of the same augmentation and attributes. */
+    private static boolean hasLostTheShownItem(Player player, Entry entry) {
+        if (entry.getShownItemHandle() == 0) {
+            return false;
+        }
+        final Item shown = player.getInventory().getItemByObjectId(entry.getShownItemHandle());
+        return (shown == null)
+                || shown.isEquipped()
+                || entry.getIngredients().stream()
+                        .noneMatch(price -> (price.getItemId() == shown.getId())
+                                && (price.getEnchantLevel() == shown.getEnchantLevel()));
+    }
+
     /**
-     * Plans one ingredient into {@code taken}: of the enchant the list shows when it keeps the enchant, else the least
-     * enchanted first, and nothing the player wears.
+     * Plans one ingredient into {@code taken}: the item the entry shows, then the plainest first, of the
+     * enchant the list shows when it keeps the enchant; nothing the player wears.
      *
      * @return whether the player has it; if not they read what is missing
      */
@@ -270,7 +298,9 @@ public class MultiSellChoose extends ClientPacket {
                 keepsEnchant(list, ingredient)
                         ? player.getInventory().getAllItemsByItemId(id, ingredient.getEnchantLevel(), false)
                         : player.getInventory().getAllItemsByItemId(id, false));
-        held.sort(Comparator.comparingInt(Item::getEnchantLevel));
+        final int shown = entry.getShownItemHandle();
+        held.sort(Comparator.<Item, Boolean>comparing(item -> item.getObjectId() != shown)
+                .thenComparing(PLAIN_FIRST));
         long missing = spent ? ingredient.getItemCount() * amount : ingredient.getItemCount();
         for (Item item : held) {
             final long part = Math.min(missing, item.getCount() - taken.getLong(item));

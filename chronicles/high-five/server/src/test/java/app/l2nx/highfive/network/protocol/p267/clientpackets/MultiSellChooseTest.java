@@ -10,6 +10,8 @@ import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -65,6 +67,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.MockedStatic;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -318,6 +322,62 @@ class MultiSellChooseTest {
             assertThat(held(TOKEN_ID)).isEqualTo(6);
         }
 
+        /** Of two equal ones in the bag, first the one the player would rather keep. */
+        @Test
+        void run_shouldTakeThePlainOnesFirst() {
+            final List<Ingredient> oneSword = List.of(ingredient(SWORD_ID, 1));
+            when(entry.getIngredients()).thenReturn(oneSword);
+
+            WorldLoopExtension.runInPass(() -> {
+                final Item augmented = enchanted(3);
+                augmented.setAugmentation(new Augmentation(77));
+                final Item withFire = enchanted(3);
+                withFire.setElementAttr(Elementals.FIRE, 60);
+                final Item plain = enchanted(3);
+
+                choose();
+                assertThat(inventory.getAllItemsByItemId(SWORD_ID)).doesNotContain(plain);
+                choose();
+                assertThat(inventory.getAllItemsByItemId(SWORD_ID)).containsExactly(augmented);
+            });
+        }
+
+        @ParameterizedTest(name = "shown item gone: {0}")
+        @ValueSource(booleans = {false, true})
+        void run_shouldTakeTheItemItShows_orNone(boolean gone) {
+            final Ingredient price = ingredient(SWORD_ID, 1);
+            when(price.getEnchantLevel()).thenReturn(4);
+            when(entry.getIngredients()).thenReturn(List.of(price));
+            when(list.getMaintainEnchantment()).thenReturn(true);
+
+            WorldLoopExtension.runInPass(() -> {
+                final Item twin = enchanted(4);
+                final Item shown = enchanted(4);
+                shown.setAugmentation(new Augmentation(77));
+                when(entry.getShownItemHandle()).thenReturn(shown.getObjectId());
+                if (gone) {
+                    shown.setEnchantLevel(0);
+                }
+
+                choose();
+
+                assertThat(inventory.getAllItemsByItemId(SWORD_ID))
+                        .containsExactlyElementsOf(gone ? List.of(twin, shown) : List.of(twin));
+            });
+
+            verify(player, times(gone ? 1 : 0)).tell(ServerText.STORE_HAS_CHANGED);
+        }
+
+        @Test
+        void run_shouldNotPlanManyOfWhatDoesNotStack() {
+            when(entry.isStackable()).thenReturn(false);
+            sells(ingredient(SWORD_ID, 1));
+
+            WorldLoopExtension.runInPass(() -> choose(10_000));
+
+            verify(entry, never()).getIngredients();
+        }
+
         @Test
         void run_shouldTakeNothing_whenOneOfThemIsMissing() {
             WorldLoopExtension.runInPass(() -> {
@@ -437,10 +497,14 @@ class MultiSellChooseTest {
     }
 
     private void choose() {
+        choose(1);
+    }
+
+    private void choose(long amount) {
         final ByteBuf frame = Unpooled.buffer()
                 .writeIntLE(LIST_ID)
                 .writeIntLE(ENTRY_ID)
-                .writeLongLE(1)
+                .writeLongLE(amount)
                 .writeShortLE(0)
                 .writeIntLE(0)
                 .writeIntLE(0)
