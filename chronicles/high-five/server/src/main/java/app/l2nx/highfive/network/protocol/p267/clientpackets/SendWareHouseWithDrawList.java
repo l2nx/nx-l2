@@ -22,7 +22,6 @@
  */
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
-import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.enchant.EnchantWindows;
 import app.l2nx.highfive.entity.actor.Npc;
@@ -36,7 +35,6 @@ import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.itemcontainer.ItemContainer;
 import app.l2nx.highfive.entity.itemcontainer.PlayerWarehouse;
 import app.l2nx.highfive.html.Talks;
-import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.EnchantResult;
 
@@ -132,11 +130,8 @@ public class SendWareHouseWithDrawList extends ClientPacket {
             // Calculate needed slots
             final Item item = warehouse.getItemByObjectId(i.getId());
             if ((item == null) || (item.getCount() < i.getCount())) {
-                PunishmentManager.handleIllegalPlayerAction(
-                        player,
-                        "Warning!! Character " + player.getName() + " of account " + player.getAccountName()
-                                + " tried to withdraw non-existent item from warehouse.",
-                        GeneralConfig.DEFAULT_PUNISH);
+                // The window is a copy: a fee or another member may have taken it since.
+                player.sendPacket(SystemMessageId.INCORRECT_ITEM_COUNT_2);
                 return;
             }
 
