@@ -44,9 +44,9 @@ import app.l2nx.highfive.entity.actor.templates.PlayerTemplate;
 import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.friend.Friendships;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.managers.AccountVariablesManager;
-import app.l2nx.highfive.managers.CharacterRelationsManager;
 import app.l2nx.highfive.managers.CursedWeaponsManager;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.InstanceManager;
@@ -191,7 +191,7 @@ public class CharacterDiffBenchmark {
     private static final List<Class<?>> STORES = List.of(
             PlayerPersistenceManager.class,
             ItemManager.class,
-            CharacterRelationsManager.class,
+            Friendships.class,
             RebirthManager.class,
             PremiumManager.class,
             SevenSigns.class);

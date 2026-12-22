@@ -42,6 +42,7 @@ import app.l2nx.highfive.exchange.view.ExchangeOpened;
 import app.l2nx.highfive.exchange.view.ItemOffered;
 import app.l2nx.highfive.exchange.view.PartnerConfirmed;
 import app.l2nx.highfive.exchange.view.PartnerOfferedItem;
+import app.l2nx.highfive.friend.FriendLists;
 import app.l2nx.highfive.mail.WorldMail;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.ItemManager;
@@ -226,7 +227,7 @@ class ExchangesTest {
     class Open {
         @Test
         void open_shouldTellWhatThePartnerIsToTheViewer() {
-            when(seller.player.isFriend(buyer.player.getObjectId())).thenReturn(true);
+            WorldLoopExtension.runInPass(() -> FriendLists.restore(seller.player, List.of(buyer.player.getObjectId())));
             for (Trader trader : List.of(seller, buyer)) {
                 when(trader.player.getClanId()).thenReturn(5);
                 when(trader.player.getAllyId()).thenReturn(6);

@@ -35,6 +35,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.zone.ZoneId;
+import app.l2nx.highfive.friend.FriendLists;
 import app.l2nx.highfive.handler.IVoicedCommandHandler;
 import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.item.Items;
@@ -178,7 +179,7 @@ public class Wedding implements IVoicedCommandHandler {
             return false;
         }
 
-        if (!ptarget.isFriend(activeChar.getObjectId())) {
+        if (!FriendLists.isFriend(ptarget, activeChar.getObjectId())) {
             activeChar.tell(ScriptText.PARTNER_NOT_A_FRIEND);
             return false;
         }

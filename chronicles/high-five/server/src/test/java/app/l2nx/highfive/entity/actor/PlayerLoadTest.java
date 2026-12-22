@@ -68,10 +68,10 @@ import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.itemcontainer.PetInventory;
+import app.l2nx.highfive.friend.FriendLists;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.handler.CommunityBoardHandler;
 import app.l2nx.highfive.managers.AccountVariablesManager;
-import app.l2nx.highfive.managers.CharacterRelationsManager;
 import app.l2nx.highfive.managers.CursedWeaponsManager;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.InstanceManager;
@@ -183,7 +183,6 @@ class PlayerLoadTest {
     private static final List<Class<?>> STORES = List.of(
             PlayerPersistenceManager.class,
             ItemManager.class,
-            CharacterRelationsManager.class,
             RebirthManager.class,
             PremiumManager.class,
             SevenSigns.class);
@@ -219,7 +218,7 @@ class PlayerLoadTest {
                         .transmogItemIds(List.of())
                         .build()));
                 return List.of(
-                        player.getInventory().getAdena(), player.getFriendList(), player.getStoredWorldEntry() != null);
+                        player.getInventory().getAdena(), FriendLists.of(player), player.getStoredWorldEntry() != null);
             });
 
             assertThat(actual)
@@ -1686,7 +1685,6 @@ class PlayerLoadTest {
                                     .targetCharacterId(blockedId)
                                     .relation(RelationType.BLOCK)
                                     .build()));
-            assertThat(writes()).noneMatch(call -> call.startsWith("CharacterRelationsManager."));
         }
 
         @Test
@@ -1710,7 +1708,6 @@ class PlayerLoadTest {
                             .characterId(characterId)
                             .contactCharacterId(addedId)
                             .build()));
-            assertThat(writes()).noneMatch(call -> call.startsWith("CharacterRelationsManager."));
         }
 
         @Test

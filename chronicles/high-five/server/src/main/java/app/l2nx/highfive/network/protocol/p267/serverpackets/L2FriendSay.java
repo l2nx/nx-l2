@@ -19,30 +19,21 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
+import app.l2nx.highfive.friend.view.FriendSaid;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.network.codec.PacketWriter;
+import lombok.RequiredArgsConstructor;
 
-/**
- * Send Private (Friend) Message
- * @author Tempy
- */
+@RequiredArgsConstructor
 public class L2FriendSay extends ServerPacket {
-    private final String sender;
-    private final String receiver;
-    private final String message;
-
-    public L2FriendSay(String sender, String receiver, String message) {
-        this.sender = sender;
-        this.receiver = receiver;
-        this.message = message;
-    }
+    private final FriendSaid said;
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.L2_FRIEND_SAY.writeId(this, buffer);
         buffer.writeInt(0); // ??
-        buffer.writeString(receiver);
-        buffer.writeString(sender);
-        buffer.writeString(message);
+        buffer.writeString(said.receiverName());
+        buffer.writeString(said.senderName());
+        buffer.writeString(said.text());
     }
 }

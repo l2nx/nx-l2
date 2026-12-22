@@ -19,32 +19,20 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.data.sql.CharInfoTable;
-import app.l2nx.highfive.entity.World;
+import app.l2nx.highfive.friend.view.FriendView;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.network.codec.PacketWriter;
+import lombok.RequiredArgsConstructor;
 
-/**
- * Support for "Chat with Friends" dialog. <br />
- * Inform player about friend online status change
- * @author JIV
- */
+@RequiredArgsConstructor
 public class FriendStatusPacket extends ServerPacket {
-    private final boolean online;
-    private final int objid;
-    private final String name;
-
-    public FriendStatusPacket(int objId) {
-        objid = objId;
-        name = CharInfoTable.getInstance().getNameById(objId);
-        online = World.getPlayer(objId) != null;
-    }
+    private final FriendView friend;
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.L2_FRIEND_STATUS.writeId(this, buffer);
-        buffer.writeInt(online);
-        buffer.writeString(name);
-        buffer.writeInt(objid);
+        buffer.writeInt(friend.online());
+        buffer.writeString(friend.name());
+        buffer.writeInt(friend.handle());
     }
 }

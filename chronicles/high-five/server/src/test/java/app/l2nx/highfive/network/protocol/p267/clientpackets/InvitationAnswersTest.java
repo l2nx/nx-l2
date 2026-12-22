@@ -21,7 +21,6 @@ import app.l2nx.highfive.entity.groups.CommandChannel;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.groups.matching.PartyMatchRoom;
 import app.l2nx.highfive.entity.groups.matching.PartyMatchRoomList;
-import app.l2nx.highfive.friend.FriendInvitation;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -191,7 +190,6 @@ class InvitationAnswersTest {
                 answered(new PartyRoomInvitation(), new AnswerJoinPartyRoom(), 0),
                 answered(new PartyRoomInvitation(), new AnswerJoinPartyRoom(), 2),
                 answered(new CommandChannelInvitation(), new RequestExAcceptJoinMPCC(), 0),
-                answered(new FriendInvitation(), new RequestAnswerFriendInvite(), 0),
                 answered(new DuelChallenge(false), new RequestDuelAnswerStart(), 0, 0, 0),
                 answered(new DuelChallenge(true), new RequestDuelAnswerStart(), 0, 0, -1));
     }

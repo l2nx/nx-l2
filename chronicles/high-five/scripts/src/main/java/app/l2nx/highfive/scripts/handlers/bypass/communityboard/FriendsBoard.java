@@ -23,9 +23,10 @@ import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.holders.player.BlockList;
+import app.l2nx.highfive.friend.FriendLists;
+import app.l2nx.highfive.friend.Friendships;
 import app.l2nx.highfive.handler.CommunityBoardHandler;
 import app.l2nx.highfive.handler.IWriteBoardHandler;
-import app.l2nx.highfive.network.protocol.p267.clientpackets.RequestFriendDel;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.LinkedHashSet;
@@ -75,12 +76,12 @@ public class FriendsBoard implements IWriteBoardHandler {
                     Set.of(),
                     "<br>Delete every friend from the friends list? " + CONFIRM_BUTTON.formatted(DELETE_ALL));
         } else if (command.equals(DELETE_ALL)) {
-            player.getFriendList().forEach(friendId -> RequestFriendDel.removeFriend(player, friendId));
+            FriendLists.of(player).forEach(friendId -> Friendships.getInstance().end(player, friendId));
             showFriends(player, Set.of(), null);
         } else if (command.startsWith(DELETE)) {
             for (int friendId : parseSelection(command.substring(DELETE.length()))) {
-                if (player.isFriend(friendId)) {
-                    RequestFriendDel.removeFriend(player, friendId);
+                if (FriendLists.isFriend(player, friendId)) {
+                    Friendships.getInstance().end(player, friendId);
                 }
             }
             showFriends(player, Set.of(), null);
@@ -110,8 +111,9 @@ public class FriendsBoard implements IWriteBoardHandler {
     private static void showFriends(Player player, Set<Integer> picked, String message) {
         CommunityBoardHandler.getInstance().addBypass(player, "Friends List", FRIEND_LIST);
         final CharInfoTable names = CharInfoTable.getInstance();
-        final Set<Integer> pickedFriends =
-                picked.stream().filter(player::isFriend).collect(Collectors.toCollection(LinkedHashSet::new));
+        final Set<Integer> pickedFriends = picked.stream()
+                .filter(friendId -> FriendLists.isFriend(player, friendId))
+                .collect(Collectors.toCollection(LinkedHashSet::new));
         // The link past the cap appends its friend last, so keeping the first ones refuses only that friend.
         final Set<Integer> selection =
                 pickedFriends.stream().limit(MAX_SELECTION).collect(Collectors.toCollection(LinkedHashSet::new));
@@ -120,7 +122,10 @@ public class FriendsBoard implements IWriteBoardHandler {
                 : message;
         final StringBuilder friends = new StringBuilder();
         final StringBuilder selected = new StringBuilder();
-        for (int friendId : player.getFriendList()) {
+        for (int friendId : FriendLists.of(player)) {
+            if (Friendships.getInstance().isEnding(player, friendId)) {
+                continue;
+            }
             final String name = names.getNameById(friendId);
             if (name == null) {
                 continue;

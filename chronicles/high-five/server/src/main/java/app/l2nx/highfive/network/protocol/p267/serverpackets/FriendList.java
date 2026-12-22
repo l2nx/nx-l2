@@ -19,55 +19,25 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.data.sql.CharInfoTable;
-import app.l2nx.highfive.entity.World;
-import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.friend.view.FriendView;
+import app.l2nx.highfive.friend.view.FriendsShown;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.network.codec.PacketWriter;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Set;
+import lombok.RequiredArgsConstructor;
 
-/** Sent only at login. */
+@RequiredArgsConstructor
 public class FriendList extends ServerPacket {
-    private final List<FriendInfo> info;
-
-    private static class FriendInfo {
-        int objId;
-        String name;
-        boolean online;
-
-        public FriendInfo(int objId, String name, boolean online) {
-            this.objId = objId;
-            this.name = name;
-            this.online = online;
-        }
-    }
-
-    public FriendList(Player player) {
-        final Set<Integer> friends = player.getFriendList();
-        info = new ArrayList<>(friends.size());
-        for (int objId : friends) {
-            final String name = CharInfoTable.getInstance().getNameById(objId);
-            final Player player1 = World.getPlayer(objId);
-            boolean online = false;
-            if ((player1 != null) && player1.isOnline()) {
-                online = true;
-            }
-
-            info.add(new FriendInfo(objId, name, online));
-        }
-    }
+    private final FriendsShown window;
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.L2_FRIEND_LIST.writeId(this, buffer);
-        buffer.writeInt(this.info.size());
-        for (FriendInfo info : this.info) {
-            buffer.writeInt(info.objId);
-            buffer.writeString(info.name);
-            buffer.writeInt(info.online);
-            buffer.writeInt(info.online ? info.objId : 0);
+        buffer.writeInt(window.friends().size());
+        for (FriendView friend : window.friends()) {
+            buffer.writeInt(friend.handle());
+            buffer.writeString(friend.name());
+            buffer.writeInt(friend.online());
+            buffer.writeInt(friend.online() ? friend.handle() : 0);
         }
     }
 }
