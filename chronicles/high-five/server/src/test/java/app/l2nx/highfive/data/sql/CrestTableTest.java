@@ -17,6 +17,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
+import app.l2nx.highfive.clan.CrestPictures;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.clan.Crest;
 import app.l2nx.highfive.entity.clan.enums.CrestType;
@@ -71,7 +72,7 @@ class CrestTableTest {
     }
 
     private static Crest crest(int id) {
-        return new Crest(id, new byte[] {1}, CrestType.PLEDGE);
+        return new Crest(id, CrestPictures.of(CrestType.PLEDGE), CrestType.PLEDGE);
     }
 
     private void runOffLoop(int task) {
@@ -88,6 +89,17 @@ class CrestTableTest {
 
             verify(clan).setCrestId(0);
             verify(clan).changeClanCrest(0);
+        }
+
+        @Test
+        void load_shouldDropTheCrestOfAClan_whenItIsNoPicture() {
+            when(repository.findAll()).thenReturn(List.of(new Crest(CREST, new byte[] {1}, CrestType.PLEDGE)));
+
+            WorldLoopExtension.runInPass(table::load);
+            runOffLoop(0);
+
+            verify(clan).changeClanCrest(0);
+            verify(repository).delete(CREST);
         }
 
         @Test
@@ -114,7 +126,8 @@ class CrestTableTest {
             when(repository.create(any(), eq(CrestType.PLEDGE))).thenReturn(crest(OTHER_CREST));
             final List<Crest> actual = new ArrayList<>();
 
-            WorldLoopExtension.runInPass(() -> table.createCrest(clan, new byte[] {1}, CrestType.PLEDGE, actual::add));
+            WorldLoopExtension.runInPass(
+                    () -> table.createCrest(clan, CrestPictures.of(CrestType.PLEDGE), CrestType.PLEDGE, actual::add));
             assertThat(actual).as("before the row is stored").isEmpty();
             runOffLoop(0);
             WorldLoopExtension.passAfter(Duration.ZERO);
@@ -123,6 +136,15 @@ class CrestTableTest {
             assertThat(WorldLoopExtension.callInPass(() -> table.getCrest(OTHER_CREST)))
                     .isSameAs(actual.getFirst());
         }
+    }
+
+    @Test
+    void createCrest_shouldStoreNothing_whenItIsNoPicture() {
+        final boolean actual =
+                WorldLoopExtension.callInPass(() -> table.createCrest(clan, new byte[] {1}, CrestType.PLEDGE, _ -> {}));
+
+        assertThat(actual).isFalse();
+        assertThat(offLoop).isEmpty();
     }
 
     @Nested

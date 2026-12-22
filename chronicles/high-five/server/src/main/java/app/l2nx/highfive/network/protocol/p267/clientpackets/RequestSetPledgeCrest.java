@@ -99,10 +99,14 @@ public class RequestSetPledgeCrest extends ClientPacket {
                 return;
             }
 
-            CrestTable.getInstance().createCrest(clan, data, CrestType.PLEDGE, crest -> {
+            final boolean picture = CrestTable.getInstance().createCrest(clan, data, CrestType.PLEDGE, crest -> {
                 clan.changeClanCrest(crest.getId());
                 player.tell(MessageKey.THE_CREST_WAS_SUCCESSFULLY_REGISTERED);
             });
+            if (!picture) {
+                player.tell(
+                        MessageKey.THE_SIZE_OF_THE_UPLOADED_CREST_OR_INSIGNIA_DOES_NOT_MEET_THE_STANDARD_REQUIREMENTS);
+            }
         }
     }
 }
