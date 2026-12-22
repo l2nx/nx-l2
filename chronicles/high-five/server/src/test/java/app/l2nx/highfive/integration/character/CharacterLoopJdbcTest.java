@@ -69,6 +69,7 @@ import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.integration.repository.RepositoryTest;
 import app.l2nx.highfive.integration.repository.character.StoredCharacterRepositories;
+import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.item.repository.CommittedItem;
 import app.l2nx.highfive.mail.WorldMail;
 import app.l2nx.highfive.mail.WorldMailItemsAccess;
@@ -783,8 +784,8 @@ class CharacterLoopJdbcTest extends RepositoryTest {
     }
 
     private void useItem(Player player) {
-        WorldLoopExtension.runInPass(() -> player.destroyItem(
-                ItemProcessType.NONE, player.getInventory().getItemByItemId(POTION_ID), 1, null, false));
+        WorldLoopExtension.runInPass(() -> ItemTransfers.take(
+                ItemProcessType.NONE, player, player.getInventory().getItemByItemId(POTION_ID), 1, null));
     }
 
     private void dropItem(Player player) {

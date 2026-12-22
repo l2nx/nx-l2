@@ -49,6 +49,7 @@ import app.l2nx.highfive.entity.actor.instance.Guard;
 import app.l2nx.highfive.entity.actor.instance.RiftInvader;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
@@ -292,7 +293,7 @@ public class CursedWeaponsManager implements CharacterRowHolder {
                         player -> {
                             player.setKarma(karma);
                             player.setPkKills(pkKills);
-                            player.getInventory().destroyItemByItemId(ItemProcessType.NONE, itemId, 1, player, null);
+                            ItemTransfers.take(ItemProcessType.NONE, player, itemId, 1, null);
                         },
                         // A write repeated after a lost commit finds the weapon gone already.
                         characterId -> transactionTemplate.executeWithoutResult(status -> {

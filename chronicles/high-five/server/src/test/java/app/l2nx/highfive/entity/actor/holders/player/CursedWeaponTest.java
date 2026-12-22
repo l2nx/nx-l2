@@ -6,18 +6,20 @@ package app.l2nx.highfive.entity.actor.holders.player;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
-import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
+import app.l2nx.highfive.item.HeldItems;
 import app.l2nx.highfive.managers.CursedWeaponsAggregate;
 import app.l2nx.highfive.managers.CursedWeaponsManager;
 import app.l2nx.highfive.managers.ItemManager;
@@ -31,6 +33,7 @@ import java.util.List;
 import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -137,6 +140,13 @@ class CursedWeaponTest {
 
     @Nested
     class EndOfLife {
+        private final HeldItems items = new HeldItems();
+
+        @AfterEach
+        void releaseTheItems() {
+            items.close();
+        }
+
         @Test
         void endOfLife_shouldTakeTheWeaponInOneMove_withTheWeaponsJoiningIt() {
             new CursedWeaponsManager(
@@ -146,34 +156,31 @@ class CursedWeaponTest {
                     mock(ItemManager.class),
                     mock(TransactionTemplate.class),
                     mock(JdbcAggregateOperations.class));
-            final Player holder = mock(Player.class);
-            final PlayerInventory inventory = mock(PlayerInventory.class);
+            final Player holder = items.player(80, 20, 1_000);
+            final PlayerInventory inventory = spy(holder.getInventory());
             when(holder.getInventory()).thenReturn(inventory);
-            when(inventory.getItemByItemId(ZARICHE)).thenReturn(mock(Item.class));
+            final Item blade = WorldLoopExtension.callInPass(() -> items.hold(inventory, items.template(ZARICHE), 1));
             final List<Boolean> destroyedInMove = new ArrayList<>();
-            when(inventory.destroyItemByItemId(ItemProcessType.NONE, ZARICHE, 1, holder, null))
-                    .thenAnswer(_ -> {
+            doAnswer(call -> {
                         destroyedInMove.add(WorldPartition.writeBehind().isMoving());
-                        return null;
-                    });
+                        return call.callRealMethod();
+                    })
+                    .when(inventory)
+                    .destroyItem(ItemProcessType.NONE, blade, 1, holder, null);
             final CursedWeapon weapon = weapon();
             final UUID weaponsId = AggregateIds.named(CursedWeaponsAggregate.TYPE);
 
-            final boolean linked;
-            try (MockedStatic<ItemData> itemData = mockStatic(ItemData.class)) {
-                itemData.when(ItemData::getInstance).thenReturn(mock(ItemData.class));
-                linked = WorldLoopExtension.callInPass(() -> {
-                    WorldPartition.writeBehind().register(new CursedWeaponsAggregate(weaponsId, List.of()));
-                    weapon.setPlayer(holder);
-                    WorldPartition.writeBehind().move(() -> {
-                        WorldPartition.writeBehind().link(List.of(UUID.randomUUID()), List.of());
-                        weapon.endOfLife();
-                    });
-                    final boolean joined = WorldPartition.writeBehind().isLinked(weaponsId);
-                    WorldPartition.writeBehind().unregister(weaponsId);
-                    return joined;
+            final boolean linked = WorldLoopExtension.callInPass(() -> {
+                WorldPartition.writeBehind().register(new CursedWeaponsAggregate(weaponsId, List.of()));
+                weapon.setPlayer(holder);
+                WorldPartition.writeBehind().move(() -> {
+                    WorldPartition.writeBehind().link(List.of(UUID.randomUUID()), List.of());
+                    weapon.endOfLife();
                 });
-            }
+                final boolean joined = WorldPartition.writeBehind().isLinked(weaponsId);
+                WorldPartition.writeBehind().unregister(weaponsId);
+                return joined;
+            });
 
             assertThat(destroyedInMove).containsExactly(true);
             assertThat(linked).isTrue();

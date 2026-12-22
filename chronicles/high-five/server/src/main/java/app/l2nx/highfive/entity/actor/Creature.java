@@ -79,7 +79,6 @@ import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.Weapon;
-import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.enums.ItemSkillType;
 import app.l2nx.highfive.entity.item.enums.ShotType;
 import app.l2nx.highfive.entity.item.instance.Item;
@@ -676,18 +675,6 @@ public abstract class Creature extends WorldObject {
     public Inventory getInventory() {
         WorldPartition.assertOwner();
         return null;
-    }
-
-    public boolean destroyItemByItemId(
-            ItemProcessType process, int itemId, long count, WorldObject reference, boolean sendMessage) {
-        WorldPartition.assertOwner();
-        return true;
-    }
-
-    public boolean destroyItem(
-            ItemProcessType process, int objectId, long count, WorldObject reference, boolean sendMessage) {
-        WorldPartition.assertOwner();
-        return true;
     }
 
     @Override
@@ -1859,9 +1846,7 @@ public abstract class Creature extends WorldObject {
         }
 
         if (isPlayable()) {
-            if ((skill.getItemConsumeId() > 0)
-                    && !destroyItemByItemId(null, skill.getItemConsumeId(), skill.getItemConsumeCount(), null, true)) {
-                tell(MessageKey.INCORRECT_ITEM_COUNT);
+            if ((skill.getItemConsumeId() > 0) && !asPlayable().useUpFor(skill)) {
                 abortCast(simultaneously);
                 return;
             }

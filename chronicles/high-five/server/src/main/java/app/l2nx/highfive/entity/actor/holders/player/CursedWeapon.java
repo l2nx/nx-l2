@@ -36,9 +36,9 @@ import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.groups.PartyMessageType;
-import app.l2nx.highfive.entity.item.enums.BodyPart;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.managers.CursedWeaponsManager;
 import app.l2nx.highfive.mechanics.skill.CommonSkill;
 import app.l2nx.highfive.mechanics.skill.Skill;
@@ -260,9 +260,7 @@ public class CursedWeapon {
                 player.setCursedWeaponEquippedId(0);
                 removeSkill();
 
-                player.getInventory().unEquipItemInBodySlot(BodyPart.LR_HAND);
-
-                player.getInventory().destroyItemByItemId(ItemProcessType.NONE, itemId, 1, player, null);
+                ItemTransfers.take(ItemProcessType.NONE, player, itemId, 1, null);
                 player.getInventory().show(true);
                 player.broadcastUserInfo();
             } else {
@@ -274,7 +272,7 @@ public class CursedWeapon {
 
         // Held by someone with another cursed weapon equipped, or lying on the ground.
         else if ((player != null) && (player.getInventory().getItemByItemId(itemId) != null)) {
-            player.getInventory().destroyItemByItemId(ItemProcessType.NONE, itemId, 1, player, null);
+            ItemTransfers.take(ItemProcessType.NONE, player, itemId, 1, null);
             player.getInventory().show(true);
             player.broadcastUserInfo();
         } else if (item != null) {

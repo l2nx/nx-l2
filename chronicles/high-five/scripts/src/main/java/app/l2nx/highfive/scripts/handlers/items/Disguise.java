@@ -27,6 +27,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.handler.IItemHandler;
+import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.message.MessageKey;
 
@@ -51,7 +52,7 @@ public class Disguise implements IItemHandler {
 
             TerritoryWarManager.getInstance().addDisguisedPlayer(player.getObjectId());
             player.broadcastUserInfo();
-            playable.destroyItem(ItemProcessType.NONE, item.getObjectId(), 1, null, false);
+            ItemTransfers.take(ItemProcessType.NONE, player, item, 1, null);
             return true;
         } else if (regId > 0) {
             player.tell(
