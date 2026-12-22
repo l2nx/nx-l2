@@ -34,50 +34,5 @@ public record MessageShown(MessageKey key, @Singular List<MessageParam> params) 
         return new MessageShownBuilder().key(key);
     }
 
-    /** Each step adds the next parameter. */
-    public static class MessageShownBuilder {
-        public MessageShownBuilder text(String text) {
-            return param(new MessageParam.Text(text));
-        }
-
-        public MessageShownBuilder number(long number) {
-            return param(new MessageParam.Numeric(number));
-        }
-
-        public MessageShownBuilder player(String name) {
-            return param(new MessageParam.PlayerName(name));
-        }
-
-        public MessageShownBuilder npc(int templateId) {
-            return param(new MessageParam.NpcTemplate(templateId));
-        }
-
-        public MessageShownBuilder item(int templateId) {
-            return param(new MessageParam.ItemTemplate(templateId));
-        }
-
-        public MessageShownBuilder skill(int id, int level) {
-            return param(new MessageParam.Skill(id, level));
-        }
-
-        public MessageShownBuilder residence(int id) {
-            return param(new MessageParam.Residence(id));
-        }
-
-        public MessageShownBuilder instance(int templateId) {
-            return param(new MessageParam.Instance(templateId));
-        }
-
-        public MessageShownBuilder place(int x, int y, int z) {
-            return param(new MessageParam.Place(x, y, z));
-        }
-
-        public MessageShownBuilder element(int id) {
-            return param(new MessageParam.Element(id));
-        }
-
-        public MessageShownBuilder clientString(int id) {
-            return param(new MessageParam.ClientString(id));
-        }
-    }
+    public static class MessageShownBuilder implements ParamSteps<MessageShownBuilder> {}
 }

@@ -53,7 +53,9 @@ import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.mechanics.events.ListenersContainer;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.TextKey;
 import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.network.GameClientGroup.Lane;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExSendUIEvent;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
@@ -352,6 +354,12 @@ public abstract class WorldObject extends ListenersContainer implements IPositio
     /** Shows it to the player behind this object: himself, or the owner of a summon; nobody for anything else. */
     public void tell(ViewEvent event) {
         WorldPartition.assertOwner();
+    }
+
+    /** A text of the server without parameters. */
+    public final void tell(TextKey key) {
+        WorldPartition.assertOwner();
+        tell(ServerTextShown.of(key));
     }
 
     /** A message without parameters. */

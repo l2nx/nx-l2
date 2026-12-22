@@ -5,6 +5,9 @@
 package app.l2nx.highfive.network.protocol.p557.mapper;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.startsWith;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -39,6 +42,7 @@ import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.GameConnection;
 import app.l2nx.highfive.network.protocol.Rows;
 import app.l2nx.highfive.network.protocol.mail.MailNumbers;
+import app.l2nx.highfive.network.protocol.text.ServerTexts;
 import app.l2nx.protocol.codec.Frames;
 import app.l2nx.protocol.game.p557.serverpackets.PostState;
 import app.l2nx.protocol.game.p557.serverpackets.SExChangePostState;
@@ -100,8 +104,9 @@ class MailMappersTest {
 
     private final EmbeddedChannel channel = new EmbeddedChannel();
     private final GameClient viewer = mock(GameClient.class);
+    private final ServerTexts texts = mock(ServerTexts.class);
     private final MailMappers mappers =
-            new MailMappers(new MessageShownMapper(mock(SkillData.class)), new P557Items(mock(ItemData.class)));
+            new MailMappers(new MessageShownMapper(mock(SkillData.class), texts), new P557Items(mock(ItemData.class)));
 
     @BeforeEach
     void bindViewer() {
@@ -255,11 +260,11 @@ class MailMappersTest {
 
     @Test
     void refused_shouldNotSpeakOfAPremiumCard_whenThePlayerIsOutsideAPeaceZone() {
+        when(texts.text(eq("p557"), startsWith("YOU_CANNOT_RECEIVE_OR_SEND_MAIL"), any(), any()))
+                .thenReturn("Only in a peace zone.");
+
         assertThat(packet(MailRefused.of(MailAction.SEND, MailRefusal.NOT_IN_PEACE_ZONE)))
-                .isEqualTo(new SSystemMsg(
-                        1983,
-                        List.of(new SystemMessageParam.Text(
-                                "Mail with items can only be sent and received in a peace zone."))));
+                .isEqualTo(new SSystemMsg(1983, List.of(new SystemMessageParam.Text("Only in a peace zone."))));
     }
 
     private Object packet(ViewEvent event) {

@@ -760,6 +760,14 @@ Packets not yet moved to ports pass through the `p267` adapter as they are:
   reaches the player behind the object: himself, or the owner of a summon. A party, a command channel, a zone and an arena have `tell` for everybody in it; `Replication.emit` is for those who
   see a creature. The answer that frees the client after a click is `ActionCancelled`, told the same way. Game code builds neither `SystemMessage` nor `ActionFailed`: both stay inside
   `network/protocol/p267`.
+- **A text of the server's own has a key too,** a `TextKey`: `player.tell(ServerText.X)`, with parameters `ServerTextShown.builder(key).number(…)…build()`. `ServerText` is the enum of the server; another set of
+  texts, such as that of the scripts, brings its own enum and its own files. The words are in `data/lang/<bundle>_<language>.properties`, one file for each of en, ru, uk and es, `$s1`, `$s2` for the parameters.
+  `ServerTexts` puts them together for both protocols, `TextFiles` finds the language with Spring's `MessageSource` and reads every file at the start.
+  - **Not `MessageFormat`:** it takes `{0}` and swallows a single apostrophe, which Ukrainian has in every few words, and it writes numbers with the separators of a language. The placeholders are those of the client's own strings.
+  - **A name of an item, an NPC or a skill** comes from the datapack in English. A text without a translation is told in English; `LanguageFilesTest` keeps the files complete.
+  - **The texts of `p557` for messages its client lacks** are the bundle `p557`, under the name of their `MessageKey`.
+- **Frames are shared by all who get the same bytes:** `frameVariant` of an adapter says what a viewer's frames depend on, nothing, the language, or the viewer alone. A text told to a crowd is written once for each language, not
+  for each player.
 - **Numbers of messages in the datapack** (`msgId`, `locId`, `sysMessageId`) are those of High Five; `DatapackMessages` turns them into keys. A test reads the whole datapack, so a number without a key
   does not get in.
 - **Scripts** still send other packets directly; dialogs go through `showHtml` and NPC speech through

@@ -88,8 +88,8 @@ public final class P267Adapter implements GameProtocolAdapter {
     }
 
     @Override
-    public boolean sharesFrames(ViewEvent event) {
-        return mappers.sharesFrames(event);
+    public Object frameVariant(ViewEvent event, GameClient viewer) {
+        return mappers.frameVariant(event, viewer);
     }
 
     @Override

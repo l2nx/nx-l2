@@ -92,8 +92,8 @@ public class StubAdapter implements GameProtocolAdapter {
     }
 
     @Override
-    public boolean sharesFrames(ViewEvent event) {
-        return true;
+    public Object frameVariant(ViewEvent event, GameClient viewer) {
+        return "all";
     }
 
     @Override

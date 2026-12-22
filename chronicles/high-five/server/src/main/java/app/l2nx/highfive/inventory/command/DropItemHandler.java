@@ -23,6 +23,8 @@ import app.l2nx.highfive.inventory.Casts;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.ServerText;
+import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.session.GameContexts;
 import app.l2nx.highfive.trade.PrivateStores;
 import app.l2nx.highfive.util.GMAudit;
@@ -61,7 +63,7 @@ class DropItemHandler implements ContextCommandHandler<Player, DropItem> {
             return;
         }
         if (!player.getInventory().canManipulateWithItemId(item.getId())) {
-            player.sendMessage("You cannot use this item.");
+            player.tell(ServerText.CANNOT_USE_ITEM);
             return;
         }
         if (item.isEquipped()) {
@@ -122,11 +124,11 @@ class DropItemHandler implements ContextCommandHandler<Player, DropItem> {
 
     private static boolean mayDrop(Player player) {
         if (GeneralConfig.JAIL_DISABLE_TRANSACTION && player.isJailed()) {
-            player.sendMessage("You cannot drop items in Jail.");
+            player.tell(ServerText.CANNOT_DROP_IN_JAIL);
             return false;
         }
         if (!player.getAccessLevel().allowTransaction()) {
-            player.sendMessage("Transactions are disabled for your Access Level.");
+            player.tell(ServerText.TRANSACTIONS_DISABLED);
             player.tell(MessageKey.NOTHING_HAPPENED);
             return false;
         }
@@ -156,7 +158,9 @@ class DropItemHandler implements ContextCommandHandler<Player, DropItem> {
             }
             // A skill of an item lets go of it, a skill of its own the player could cast without paying.
             if (player.getKnownSkill(skill.getId()) != null) {
-                player.sendMessage("You cannot drop an item while casting " + skill.getName() + ".");
+                player.tell(ServerTextShown.builder(ServerText.CANNOT_DROP_WHILE_CASTING)
+                        .skill(skill.getId(), skill.getLevel())
+                        .build());
                 return false;
             }
         }

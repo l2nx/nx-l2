@@ -8,6 +8,7 @@ import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.engine.core.session.command.ContextResolver;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.exchange.Exchanges;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.session.GameContexts;
 import org.springframework.stereotype.Component;
 
@@ -25,7 +26,7 @@ class ConfirmExchangeHandler implements ContextCommandHandler<Player, ConfirmExc
         } else if (player.getClient().getFloodProtectors().canPerformTransaction()) {
             Exchanges.confirm(player);
         } else {
-            player.sendMessage("You are trading too fast.");
+            player.tell(ServerText.TRADING_TOO_FAST);
         }
     }
 }

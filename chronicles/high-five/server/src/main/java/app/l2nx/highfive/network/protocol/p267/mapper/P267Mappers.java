@@ -73,9 +73,9 @@ public final class P267Mappers {
         return DROPPED;
     }
 
-    public boolean sharesFrames(ViewEvent event) {
+    public Object frameVariant(ViewEvent event, GameClient viewer) {
         final ViewMapping<?> mapping = byType.get(event.getClass());
-        return (mapping != null) && mapping.isShared();
+        return (mapping == null) ? null : mapping.variant(event, viewer);
     }
 
     public List<ByteBuf> serialize(ViewEvent event, GameClient viewer, ByteBufAllocator alloc) {
