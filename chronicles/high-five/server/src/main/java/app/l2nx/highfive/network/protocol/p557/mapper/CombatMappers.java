@@ -7,9 +7,11 @@ package app.l2nx.highfive.network.protocol.p557.mapper;
 import static app.l2nx.highfive.network.protocol.ViewMapping.shared;
 
 import app.l2nx.highfive.combat.RestartPoint;
+import app.l2nx.highfive.combat.view.AttackStarted;
 import app.l2nx.highfive.combat.view.DeathShown;
 import app.l2nx.highfive.combat.view.Revived;
 import app.l2nx.highfive.network.protocol.ViewMapping;
+import app.l2nx.protocol.game.p557.serverpackets.SAttack;
 import app.l2nx.protocol.game.p557.serverpackets.SDie;
 import app.l2nx.protocol.game.p557.serverpackets.SRevive;
 import java.util.List;
@@ -20,6 +22,7 @@ final class CombatMappers implements P557Table {
     @Override
     public List<ViewMapping<?>> rows() {
         return List.of(
+                shared(AttackStarted.class, CombatMappers::attack),
                 shared(
                         DeathShown.class,
                         event -> SDie.builder()
@@ -30,6 +33,31 @@ final class CombatMappers implements P557Table {
                                 .sweepable(event.sweepable())
                                 .build()),
                 shared(Revived.class, event -> new SRevive(event.handle())));
+    }
+
+    private static SAttack attack(AttackStarted event) {
+        return SAttack.builder()
+                .attackerId(event.handle())
+                .hits(event.blows().stream().map(CombatMappers::hit).toList())
+                .x(event.place().x())
+                .y(event.place().y())
+                .z(event.place().z())
+                .targetX(event.targetPlace().x())
+                .targetY(event.targetPlace().y())
+                .targetZ(event.targetPlace().z())
+                .build();
+    }
+
+    private static SAttack.Hit hit(AttackStarted.Blow blow) {
+        return SAttack.Hit.builder()
+                .targetId(blow.targetHandle())
+                .damage(blow.damage())
+                .flags((blow.shotGrade() == null ? 0 : SAttack.Hit.SHOT_USED)
+                        | (blow.critical() ? SAttack.Hit.CRITICAL : 0)
+                        | (blow.blocked() ? SAttack.Hit.BLOCKED : 0)
+                        | (blow.missed() ? SAttack.Hit.MISSED : 0))
+                .grade(blow.shotGrade() == null ? 0 : blow.shotGrade())
+                .build();
     }
 
     private static long flagOf(RestartPoint point) {

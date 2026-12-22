@@ -20,7 +20,7 @@ No class over 600 lines.
 2. **A cast is one object:** skill, targets, ground point, timer, phase, until when it can be interrupted. It replaces eight fields, `MagicUseTask` and the doubled fields of the two casts.
 3. **A cast ends in one method,** with an outcome: finished, cancelled (by the caster) or interrupted (stun, sleep, death, the target is lost). The AI, the queued skill and the mind of an NPC learn of it there and
    nowhere else, as the next task of the loop, never from inside `start`: an instant skill ends before `start` returns, and who is still thinking would miss it. The side cast is marked, since it wakes no mind.
-4. **`Attacks.start` and `Casts.start` answer why not,** `null` when it has begun, like `ItemTransfers`. Today a refused cast is silent and a monster loses its turn. The reasons are divided by what a mind does next: another
+4. **`Casts.start` answers why not,** `null` when it has begun, like `ItemTransfers`. `Attacks.start` does not yet: no mind asks, a blow that cannot begin is simply wanted again. Today a refused cast is silent and a monster loses its turn. The reasons are divided by what a mind does next: another
    skill (`NOT_READY`, `NO_MP`, `MUTED`, `OTHER`), no skill now (`DISABLED`, `BUSY`), come closer (`TOO_FAR`, `CANNOT_SEE`), another target (`BAD_TARGET`). `FINISHED` comes when the caster can act again, after the cool time, as
    today. By then it may have died or begun another cast, so whoever listens asks first.
 5. **`CreatureDied` is published right after the creature is marked dead,** no longer after the last step, and `skill` ends the cast on it. So the cast is over before items drop and effects are taken, and a creature whose AI

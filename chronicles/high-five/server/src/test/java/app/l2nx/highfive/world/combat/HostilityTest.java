@@ -6,24 +6,18 @@ package app.l2nx.highfive.world.combat;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyBoolean;
-import static org.mockito.ArgumentMatchers.anyByte;
-import static org.mockito.ArgumentMatchers.anyDouble;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.doAnswer;
-import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.withSettings;
 import static org.springframework.test.util.ReflectionTestUtils.setField;
 
-import app.l2nx.highfive.ai.CreatureAI;
 import app.l2nx.highfive.config.NpcConfig;
 import app.l2nx.highfive.config.custom.FactionSystemConfig;
 import app.l2nx.highfive.duel.Duels;
@@ -62,7 +56,6 @@ import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.Siege;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.partition.WorldLoopExtension;
-import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
@@ -81,7 +74,6 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
-import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.MockedStatic;
 
 @ExtendWith(WorldLoopExtension.class)
@@ -561,51 +553,6 @@ class HostilityTest {
 
             verify(events, times(disposition.isHarmed() ? 1 : 0))
                     .hasListener(EventType.ON_CREATURE_DAMAGE_DEALT, attacker);
-        }
-
-        @ParameterizedTest
-        @EnumSource(
-                value = Disposition.class,
-                names = {"PEACEFUL", "MONSTER"})
-        void hit_shouldHaveNoConsequence_whenTheTargetTakesNoDamage(Disposition disposition) {
-            final Monster hitting = mock(Monster.class);
-            doCallRealMethod()
-                    .when(hitting)
-                    .onHitTimer(any(), anyInt(), anyBoolean(), anyBoolean(), anyByte(), anyBoolean(), anyBoolean());
-            when(hitting.getAI()).thenReturn(mock(CreatureAI.class));
-            when(hitting.isInSurroundingRegion(any())).thenReturn(true);
-            when(hitting.isSpawned()).thenReturn(true);
-            when(hitting.isInWorldWith(any())).thenReturn(true);
-            setField(hitting, "triggerSkills", new Int2ObjectOpenHashMap<>());
-            final Folk hit = mock(Folk.class);
-            when(hit.getDisposition()).thenReturn(disposition);
-            when(hit.isRaid()).thenReturn(true);
-
-            WorldLoopExtension.runInPass(() -> hitting.onHitTimer(hit, 100, false, false, (byte) 0, false, false));
-
-            verify(hit, times(disposition.isHarmed() ? 1 : 0)).reduceCurrentHp(100, hitting, null);
-            verify(hitting).sendDamageMessage(hit, disposition.isHarmed() ? 100 : 0, false, false, false);
-        }
-
-        @ParameterizedTest(name = "the attacker is still there: {0}")
-        @ValueSource(booleans = {true, false})
-        void hit_shouldBeLost_whenOneOfTheTwoLeftTheWorld(boolean attackerIsThere) {
-            // Each check alone, as if the other let the hit through.
-            final Monster hitting = mock(Monster.class);
-            doCallRealMethod()
-                    .when(hitting)
-                    .onHitTimer(any(), anyInt(), anyBoolean(), anyBoolean(), anyByte(), anyBoolean(), anyBoolean());
-            when(hitting.getAI()).thenReturn(mock(CreatureAI.class));
-            when(hitting.isInSurroundingRegion(any())).thenReturn(true);
-            when(hitting.isSpawned()).thenReturn(attackerIsThere);
-            when(hitting.isInWorldWith(any())).thenReturn(!attackerIsThere);
-            setField(hitting, "triggerSkills", new Int2ObjectOpenHashMap<>());
-            final Folk hit = mock(Folk.class);
-            when(hit.getDisposition()).thenReturn(Disposition.MONSTER);
-
-            WorldLoopExtension.runInPass(() -> hitting.onHitTimer(hit, 100, false, false, (byte) 0, false, false));
-
-            verify(hit, never()).reduceCurrentHp(anyDouble(), any(), any());
         }
     }
 

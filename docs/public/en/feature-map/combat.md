@@ -18,12 +18,12 @@ attack-to-move check.
 | Chronicle | Present | Builds (evidence)                      | Difference                                                                                                  |
 | --------- | ------- | -------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
 | Interlude | yes     | mobius-il, acis, l2jfrozen, mobius-c6  | same as HF (`AttackRequest` 17 diff lines, `HitTask`)                                                       |
-| High Five | yes     | nx-l2, l2j-server, sunrise, lineage2ts | baseline: `Creature.doAttack` + per-hit `HitTask`                                                           |
+| High Five | yes     | nx-l2, l2j-server, sunrise, lineage2ts | baseline: per-hit `HitTask`; nx-l2: `Swing` + `Blow`                                                           |
 | Essence   | differs | mobius-ess, l2emu-ess                  | hits scheduled through `CreatureAttackTaskManager` (no `HitTask`); request packet identical (16 diff lines) |
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/clientpackets/AttackRequest.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/Creature.java` (doAttack), `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/tasks/creature/HitTask.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/serverpackets/Attack.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/combat/command/AttackTargetHandler.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/combat/Attacks.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/combat/Swing.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/combat/Blow.java`
 - `mobius-il:java/org/l2jmobius/gameserver/network/clientpackets/AttackRequest.java`, `mobius-il:java/org/l2jmobius/gameserver/entity/actor/tasks/creature/HitTask.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/network/clientpackets/AttackRequest.java`, `mobius-ess:java/org/l2jmobius/gameserver/taskmanagers/CreatureAttackTaskManager.java`, `mobius-ess:java/org/l2jmobius/gameserver/entity/actor/Creature.java`
 

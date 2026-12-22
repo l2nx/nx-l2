@@ -71,7 +71,6 @@ public enum ServerPackets {
     NPC_SAY(0x30),
     CHAR_INFO(0x31),
     USER_INFO(0x32),
-    ATTACK(0x33),
     WITHDRAWAL_PLEDGE(0x34),
     OUST_PLEDGE_MEMBER(0x35),
     SET_OUST_PLEDGE_MEMBER(0x36),

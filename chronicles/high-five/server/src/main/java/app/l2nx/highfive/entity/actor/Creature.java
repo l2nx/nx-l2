@@ -30,6 +30,7 @@ import app.l2nx.highfive.ai.CreatureAI;
 import app.l2nx.highfive.ai.Intention;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.clock.GameTime;
+import app.l2nx.highfive.combat.Attacks;
 import app.l2nx.highfive.combat.view.Revived;
 import app.l2nx.highfive.config.GrandBossConfig;
 import app.l2nx.highfive.config.NpcConfig;
@@ -65,7 +66,6 @@ import app.l2nx.highfive.entity.actor.stat.CreatureStat;
 import app.l2nx.highfive.entity.actor.stat.StatChanges;
 import app.l2nx.highfive.entity.actor.stat.StatValues;
 import app.l2nx.highfive.entity.actor.status.CreatureStatus;
-import app.l2nx.highfive.entity.actor.tasks.creature.HitTask;
 import app.l2nx.highfive.entity.actor.tasks.creature.MagicUseTask;
 import app.l2nx.highfive.entity.actor.tasks.creature.QueuedMagicUseTask;
 import app.l2nx.highfive.entity.actor.templates.CreatureTemplate;
@@ -100,7 +100,6 @@ import app.l2nx.highfive.mechanics.events.Containers;
 import app.l2nx.highfive.mechanics.events.EventDispatcher;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureAttackAvoid;
-import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureAttacked;
 import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureDamageDealt;
 import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureDamageReceived;
 import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureDeath;
@@ -150,7 +149,6 @@ import app.l2nx.highfive.movement.view.Teleported;
 import app.l2nx.highfive.movement.view.Turned;
 import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.GameClient;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.Attack;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.FlyToLocation;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillCanceled;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillLaunched;
@@ -163,7 +161,6 @@ import app.l2nx.highfive.replication.CrowdEvent;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.replication.StateChange;
 import app.l2nx.highfive.skill.Cooldowns;
-import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
 import app.l2nx.highfive.taskmanagers.CreatureSeeTaskManager;
 import app.l2nx.highfive.util.LocationUtil;
 import app.l2nx.highfive.world.combat.CreatureDied;
@@ -251,9 +248,6 @@ public abstract class Creature extends WorldObject {
     private final byte[] zones = new byte[ZoneId.getZoneCount()];
     protected final Location lastZoneValidateLocation = new Location(getX(), getY(), getZ());
 
-    // Not a lock: an attack ordered re-entrantly by a listener or AI during an attack is dropped.
-    private boolean attacking;
-
     private Team team = Team.NONE;
 
     private boolean lethalable = true;
@@ -281,11 +275,7 @@ public abstract class Creature extends WorldObject {
     private boolean cursorKeyMovement = false;
 
     private WorldObject target;
-    /** In nanoseconds. */
-    private long attackEndTime;
-
-    private int bowAttackEndTime;
-
+    /** In game ticks. */
     private int castInterruptTime;
 
     private CreatureAI ai = null;
@@ -595,12 +585,12 @@ public abstract class Creature extends WorldObject {
 
     public long getAttackEndTime() {
         WorldPartition.assertOwner();
-        return attackEndTime;
+        return Attacks.swingEndsAt(this);
     }
 
     public int getBowAttackEndTime() {
         WorldPartition.assertOwner();
-        return bowAttackEndTime;
+        return Attacks.reloadedAtTick(this);
     }
 
     public void setSkillCast(ScheduledFuture<?> skillCast) {
@@ -1042,511 +1032,9 @@ public abstract class Creature extends WorldObject {
         teleToLocation(MapRegionData.getInstance().getTeleToLocation(this, teleportWhere), true);
     }
 
-    boolean canUseRangeWeapon() {
-        if (isTransformed()) {
-            return true;
-        }
-
-        if (isPlayer()) {
-            final Weapon weaponItem = getActiveWeaponItem();
-            if ((weaponItem == null) || !weaponItem.isRange()) {
-                return false;
-            }
-
-            if (!(weaponItem.isBow() ? checkAndEquipArrows() : checkAndEquipBolts())) {
-                getAI().setIntentionIdle();
-                tell(ActionCancelled.INSTANCE);
-                tell(weaponItem.isBow() ? MessageKey.YOU_HAVE_RUN_OUT_OF_ARROWS : MessageKey.NOT_ENOUGH_BOLTS);
-                return false;
-            }
-
-            if (bowAttackEndTime <= GameTime.ticks()) {
-                int mpConsume = weaponItem.getMpConsume();
-                if ((weaponItem.getReducedMpConsume() > 0)
-                        && (ClockBridge.random().nextInt(100) < weaponItem.getReducedMpConsumeChance())) {
-                    mpConsume = weaponItem.getReducedMpConsume();
-                }
-
-                mpConsume = (int) calcStat(Stat.BOW_MP_CONSUME_RATE, mpConsume, null, null);
-                if (status.getCurrentMp() < mpConsume) {
-                    WorldPartition.loop().schedule(() -> getAI().notifyActionReadyToAct(), 1000, TimeUnit.MILLISECONDS);
-                    tell(MessageKey.NOT_ENOUGH_MP);
-                    tell(ActionCancelled.INSTANCE);
-                    return false;
-                }
-
-                if (mpConsume > 0) {
-                    status.reduceMp(mpConsume);
-                }
-
-                bowAttackEndTime = (5 * GameTime.TICKS_PER_SECOND) + GameTime.ticks();
-            } else {
-                WorldPartition.loop().schedule(() -> getAI().notifyActionReadyToAct(), 1000, TimeUnit.MILLISECONDS);
-                tell(ActionCancelled.INSTANCE);
-                return false;
-            }
-        } else if (isNpc()) {
-            if (bowAttackEndTime > GameTime.ticks()) {
-                return false;
-            }
-        }
-
-        return true;
-    }
-
     public void doAttack(Creature target) {
         WorldPartition.assertOwner();
-        if (attacking) {
-            return;
-        }
-
-        attacking = true;
-        try {
-            if ((target == null) || isAttackDisabled() || !target.isTargetable()) {
-                return;
-            }
-
-            if (EventDispatcher.getInstance().hasListener(EventType.ON_CREATURE_ATTACKED, target)) {
-                final TerminateReturn attackedReturn = EventDispatcher.getInstance()
-                        .notifyEvent(
-                                OnCreatureAttacked.builder()
-                                        .attacker(this)
-                                        .target(target)
-                                        .build(),
-                                target,
-                                TerminateReturn.class);
-                if ((attackedReturn != null) && attackedReturn.terminate()) {
-                    getAI().setIntentionActive();
-                    tell(ActionCancelled.INSTANCE);
-                    return;
-                }
-            }
-
-            if (!isAlikeDead()) {
-                if ((isNpc() && target.isAlikeDead()) || !isInSurroundingRegion(target)) {
-                    getAI().setIntentionActive();
-                    tell(ActionCancelled.INSTANCE);
-                    return;
-                } else if (isPlayer()) {
-                    if (target.isDead()) {
-                        getAI().setIntentionActive();
-                        tell(ActionCancelled.INSTANCE);
-                        return;
-                    }
-
-                    if (isTransformed() && !getTransformation().canAttack()) {
-                        tell(ActionCancelled.INSTANCE);
-                        return;
-                    }
-                }
-            }
-
-            if (getActiveWeaponItem() != null) {
-                final Weapon wpn = getActiveWeaponItem();
-                if (!wpn.isAttackWeapon() && !isGM()) {
-                    if (wpn.getItemType() == WeaponType.FISHINGROD) {
-                        tell(
-                                MessageKey
-                                        .YOU_LOOK_ODDLY_AT_THE_FISHING_POLE_IN_DISBELIEF_AND_REALIZE_THAT_YOU_CAN_T_ATTACK_ANYTHING_WITH_THIS);
-                    } else {
-                        tell(MessageKey.THAT_WEAPON_CANNOT_PERFORM_ANY_ATTACKS);
-                    }
-
-                    tell(ActionCancelled.INSTANCE);
-                    return;
-                }
-            }
-
-            final Player player = controller();
-            if (player != null) {
-                if (player.inObserverMode()) {
-                    tell(MessageKey.OBSERVERS_CANNOT_PARTICIPATE);
-                    tell(ActionCancelled.INSTANCE);
-                    return;
-                } else if (Hostility.areSiegeAllies(player, target)) {
-                    if (TerritoryWarManager.getInstance().isTWInProgress()) {
-                        tell(MessageKey.YOU_CANNOT_FORCE_ATTACK_A_MEMBER_OF_THE_SAME_TERRITORY);
-                    } else {
-                        tell(MessageKey.FORCE_ATTACK_IS_IMPOSSIBLE_AGAINST_A_TEMPORARY_ALLIED_MEMBER_DURING_A_SIEGE);
-                    }
-
-                    tell(ActionCancelled.INSTANCE);
-                    return;
-                } else if (target.isInsidePeaceZone(player)
-                        || (isSummon()
-                                && isInsidePeaceZone(this, target)
-                                && !player.getAccessLevel().allowPeaceAttack())) {
-                    getAI().setIntentionActive();
-                    tell(ActionCancelled.INSTANCE);
-                    return;
-                }
-            } else if (isInsidePeaceZone(this, target)) {
-                getAI().setIntentionActive();
-                tell(ActionCancelled.INSTANCE);
-                return;
-            }
-
-            stopEffectsOnAction();
-
-            if (!Geo.canSee(this, target)) {
-                tell(MessageKey.CANNOT_SEE_TARGET);
-                getAI().setIntentionActive();
-                tell(ActionCancelled.INSTANCE);
-                return;
-            }
-
-            if (isMoving()) {
-                stopMove(getLocation());
-            }
-
-            final Weapon weaponItem = getActiveWeaponItem();
-            final int timeAtk = calculateTimeBetweenAttacks();
-            final int timeToHit = timeAtk / 2;
-            final Attack attack = new Attack(
-                    this,
-                    target,
-                    isChargedShot(ShotType.SOULSHOTS),
-                    (weaponItem != null) ? weaponItem.getCrystalTypePlus().getLevel() : 0);
-            setHeading(LocationUtil.calculateHeadingFrom(this, target));
-            final int reuse = calculateReuseTime(weaponItem);
-            final long currentTime = ClockBridge.gameMillis();
-            boolean hitted = false;
-            switch (getAttackType()) {
-                case BOW: {
-                    if (!canUseRangeWeapon()) {
-                        return;
-                    }
-
-                    attackEndTime = currentTime + timeToHit + (reuse / 2);
-                    hitted = doAttackHitByBow(attack, target, timeAtk, reuse);
-                    break;
-                }
-                case CROSSBOW: {
-                    if (!canUseRangeWeapon()) {
-                        return;
-                    }
-
-                    attackEndTime = currentTime + timeToHit + (reuse / 2);
-                    hitted = doAttackHitByCrossBow(attack, target, timeAtk, reuse);
-                    break;
-                }
-                case POLE: {
-                    attackEndTime = currentTime + timeAtk;
-                    hitted = doAttackHitByPole(attack, target, timeToHit);
-                    break;
-                }
-                case FIST: {
-                    if (!isPlayer()) {
-                        attackEndTime = currentTime + timeAtk;
-                        hitted = doAttackHitSimple(attack, target, 100, timeToHit, true);
-                        break;
-                    }
-                    // Fallthrough.
-                }
-                case DUAL:
-                case DUALFIST:
-                case DUALDAGGER: {
-                    attackEndTime = currentTime + timeAtk;
-                    hitted = doAttackHitByDual(attack, target, timeToHit);
-                    break;
-                }
-                default: {
-                    attackEndTime = currentTime + timeAtk;
-                    hitted = doAttackHitSimple(attack, target, 100, timeToHit, true);
-                    break;
-                }
-            }
-
-            // Guards against int overflow.
-            if (attackEndTime < currentTime) {
-                attackEndTime = currentTime + Integer.MAX_VALUE;
-            }
-
-            if (isFakePlayer()
-                    && !FakePlayersConfig.FAKE_PLAYER_AUTO_ATTACKABLE
-                    && (target.isPlayable() || target.isFakePlayer())) {
-                final Npc npc = asNpc();
-                if (!npc.isScriptValue(1)) {
-                    npc.setScriptValue(1);
-                    broadcastInfo();
-                    ScriptManager.getInstance().getScript("PvpFlaggingStopTask").notifyEvent("FLAG_CHECK", npc, null);
-                }
-            }
-
-            if ((player != null) && !player.isInsideZone(ZoneId.PVP) && (player != target)) {
-                AttackStanceTaskManager.getInstance().addAttackStanceTask(player);
-                if (player.getSummon() != target) {
-                    if (((target.isRaid() && PvpConfig.FLAG_PLAYER_ON_RAID_ATTACK)
-                            || (target.isChampion() && PvpConfig.FLAG_PLAYER_ON_CHAMPION_ATTACK))) {
-                        player.updatePvPStatus();
-                    } else {
-                        player.updatePvPStatus(target);
-                    }
-                }
-            } else if (PvpConfig.FLAG_PLAYER_ON_SUMMON_PET_RAID_CHAMPION_ATTACK && (isSummon() || isPet())) {
-                final Player owner = isSummon() ? asSummon().getOwner() : asPet().getOwner();
-                if ((owner != null)
-                        && !owner.isInsideZone(ZoneId.PVP)
-                        && (owner != target)
-                        && (owner.getSummon() != target)) {
-                    if (((target.isRaid() && PvpConfig.FLAG_PLAYER_ON_RAID_ATTACK)
-                            || (target.isChampion() && PvpConfig.FLAG_PLAYER_ON_CHAMPION_ATTACK))) {
-                        AttackStanceTaskManager.getInstance().addAttackStanceTask(owner);
-                        owner.updatePvPStatus();
-                    }
-                }
-            }
-
-            if (!hitted) {
-                abortAttack();
-            } else {
-                setChargedShot(ShotType.SOULSHOTS, false);
-                if (player != null) {
-                    if (player.isCursedWeaponEquipped()) {
-                        if (!target.isInvul()) {
-                            target.setCurrentCp(0);
-                        }
-                    } else if (player.isHero()
-                            && (target instanceof Player targetPlayer)
-                            && targetPlayer.isCursedWeaponEquipped()) {
-                        target.setCurrentCp(0);
-                    }
-                }
-            }
-
-            if (attack.hasHits()) {
-                Replication.attacked(this, target);
-                broadcastPacket(attack);
-            }
-
-            WorldPartition.loop()
-                    .schedule(() -> getAI().notifyActionReadyToAct(), timeAtk + reuse, TimeUnit.MILLISECONDS);
-        } finally {
-            attacking = false;
-        }
-    }
-
-    private boolean doAttackHitByBow(Attack attack, Creature target, int sAtk, int reuse) {
-        int damage1 = 0;
-        byte shld1 = 0;
-        boolean crit1 = false;
-
-        final boolean miss1 = Formulas.calcHitMiss(this, target);
-
-        reduceArrowCount(false);
-
-        move = null;
-
-        if (!miss1) {
-            shld1 = Formulas.calcShldUse(this, target);
-
-            crit1 = Formulas.calcCrit(this, target);
-
-            damage1 = (int) Formulas.calcPhysDam(this, target, null, shld1, crit1, attack.hasSoulshot());
-
-            // Bow damage falls off at 60% of full hit range or less and grows above it.
-            if (PlayerConfig.CALCULATE_DISTANCE_BOW_DAMAGE) {
-                damage1 *= (calculateDistance3D(target) / 4000) + 0.8;
-            }
-        }
-
-        if (this instanceof Player player) {
-            tell(GaugeShown.full(player, Gauge.RELOAD, sAtk + reuse));
-        }
-
-        WorldPartition.loop()
-                .schedule(
-                        new HitTask(this, target, damage1, crit1, miss1, shld1, attack.hasSoulshot(), true),
-                        sAtk,
-                        TimeUnit.MILLISECONDS);
-
-        final int gameTime = GameTime.ticks();
-        bowAttackEndTime = gameTime + ((sAtk + reuse) / GameTime.MILLIS_IN_TICK);
-
-        // Guards against int overflow.
-        if (bowAttackEndTime < gameTime) {
-            bowAttackEndTime = Integer.MAX_VALUE;
-        }
-
-        attack.addHit(target, damage1, miss1, crit1, shld1);
-
-        return !miss1;
-    }
-
-    private boolean doAttackHitByCrossBow(Attack attack, Creature target, int sAtk, int reuse) {
-        int damage1 = 0;
-        byte shld1 = 0;
-        boolean crit1 = false;
-
-        final boolean miss1 = Formulas.calcHitMiss(this, target);
-
-        reduceArrowCount(true);
-
-        move = null;
-
-        if (!miss1) {
-            shld1 = Formulas.calcShldUse(this, target);
-
-            crit1 = Formulas.calcCrit(this, target);
-
-            damage1 = (int) Formulas.calcPhysDam(this, target, null, shld1, crit1, attack.hasSoulshot());
-        }
-
-        if (this instanceof Player player) {
-            tell(MessageKey.YOUR_CROSSBOW_IS_PREPARING_TO_FIRE);
-
-            tell(GaugeShown.full(player, Gauge.RELOAD, sAtk + reuse));
-        }
-
-        WorldPartition.loop()
-                .schedule(
-                        new HitTask(this, target, damage1, crit1, miss1, shld1, attack.hasSoulshot(), true),
-                        sAtk,
-                        TimeUnit.MILLISECONDS);
-
-        final int gameTime = GameTime.ticks();
-        bowAttackEndTime = gameTime + ((sAtk + reuse) / GameTime.MILLIS_IN_TICK);
-
-        // Guards against int overflow.
-        if (bowAttackEndTime < gameTime) {
-            bowAttackEndTime = Integer.MAX_VALUE;
-        }
-
-        attack.addHit(target, damage1, miss1, crit1, shld1);
-
-        return !miss1;
-    }
-
-    private boolean doAttackHitByDual(Attack attack, Creature target, int sAtk) {
-        int damage1 = 0;
-        int damage2 = 0;
-        byte shld1 = 0;
-        byte shld2 = 0;
-        boolean crit1 = false;
-        boolean crit2 = false;
-
-        final boolean miss1 = Formulas.calcHitMiss(this, target);
-        final boolean miss2 = Formulas.calcHitMiss(this, target);
-
-        if (!miss1) {
-            shld1 = Formulas.calcShldUse(this, target);
-
-            crit1 = Formulas.calcCrit(this, target);
-
-            damage1 = (int) Formulas.calcPhysDam(this, target, null, shld1, crit1, attack.hasSoulshot());
-            damage1 /= 2;
-        }
-
-        if (!miss2) {
-            shld2 = Formulas.calcShldUse(this, target);
-
-            crit2 = Formulas.calcCrit(this, target);
-
-            damage2 = (int) Formulas.calcPhysDam(this, target, null, shld2, crit2, attack.hasSoulshot());
-            damage2 /= 2;
-        }
-
-        WorldPartition.loop()
-                .schedule(
-                        new HitTask(this, target, damage1, crit1, miss1, shld1, attack.hasSoulshot(), true),
-                        sAtk / 2,
-                        TimeUnit.MILLISECONDS);
-
-        WorldPartition.loop()
-                .schedule(
-                        new HitTask(this, target, damage2, crit2, miss2, shld2, attack.hasSoulshot(), false),
-                        sAtk,
-                        TimeUnit.MILLISECONDS);
-
-        attack.addHit(target, damage1, miss1, crit1, shld1);
-        attack.addHit(target, damage2, miss2, crit2, shld2);
-
-        return !miss1 || !miss2;
-    }
-
-    private boolean doAttackHitByPole(Attack attack, Creature target, int sAtk) {
-        boolean hitted = doAttackHitSimple(attack, target, 100, sAtk, true);
-
-        if (!isAffected(EffectFlag.POLEARM_SINGLE_TARGET)) {
-            // Without Polearm Mastery (skill 216) max simultaneous attacks is 3 (1 by default + 2 in skill 3599).
-            int attackCountMax = (int) calcStat(Stat.ATTACK_COUNT_MAX, 1, null, null);
-            if (attackCountMax > 1) {
-                final double headingAngle = LocationUtil.convertHeadingToDegree(getHeading());
-                final int maxRadius = stat.getPhysicalAttackRange();
-                final int physicalAttackAngle = stat.getPhysicalAttackAngle();
-                double attackpercent = 85;
-                for (Creature obj : World.getVisibleObjectsInRange(this, Creature.class, maxRadius)) {
-                    if (obj == target) {
-                        continue;
-                    }
-
-                    if (obj.isAlikeDead()) {
-                        continue;
-                    }
-
-                    if (!Hostility.attacksOnClick(this, obj)) {
-                        continue;
-                    }
-
-                    if (Math.abs(calculateDirectionTo(obj) - headingAngle) > physicalAttackAngle) {
-                        continue;
-                    }
-
-                    if (obj.isPet()
-                            && (this instanceof Player player)
-                            && (obj.asPet().getOwner() == player)) {
-                        continue;
-                    }
-
-                    if (isAttackable() && obj.isPlayer() && this.target.isAttackable()) {
-                        continue;
-                    }
-
-                    if (isAttackable() && obj.isAttackable() && !asAttackable().isChaos()) {
-                        continue;
-                    }
-
-                    Replication.attacked(this, obj);
-                    hitted |= doAttackHitSimple(attack, obj, attackpercent, sAtk, false);
-                    attackpercent /= 1.15;
-                    if (--attackCountMax <= 0) {
-                        break;
-                    }
-                }
-            }
-        }
-
-        return hitted;
-    }
-
-    private boolean doAttackHitSimple(
-            Attack attack, Creature target, double attackpercent, int sAtk, boolean rechargeShots) {
-        int damage1 = 0;
-        byte shld1 = 0;
-        boolean crit1 = false;
-
-        final boolean miss1 = Formulas.calcHitMiss(this, target);
-
-        if (!miss1) {
-            shld1 = Formulas.calcShldUse(this, target);
-
-            crit1 = Formulas.calcCrit(this, target);
-
-            damage1 = (int) Formulas.calcPhysDam(this, target, null, shld1, crit1, attack.hasSoulshot());
-            if (attackpercent != 100) {
-                damage1 = (int) ((damage1 * attackpercent) / 100);
-            }
-        }
-
-        WorldPartition.loop()
-                .schedule(
-                        new HitTask(this, target, damage1, crit1, miss1, shld1, attack.hasSoulshot(), rechargeShots),
-                        sAtk,
-                        TimeUnit.MILLISECONDS);
-
-        attack.addHit(target, damage1, miss1, crit1, shld1);
-
-        return !miss1;
+        Attacks.start(this, target);
     }
 
     public void doCast(Skill skill) {
@@ -2730,12 +2218,12 @@ public abstract class Creature extends WorldObject {
 
     public boolean isAttackingNow() {
         WorldPartition.assertOwner();
-        return attackEndTime > ClockBridge.gameMillis();
+        return Attacks.isAttacking(this);
     }
 
     public boolean isRangeAttackingNow() {
         WorldPartition.assertOwner();
-        return bowAttackEndTime > GameTime.ticks();
+        return Attacks.reloadedAtTick(this) > GameTime.ticks();
     }
 
     public void abortAttack() {
@@ -3371,11 +2859,13 @@ public abstract class Creature extends WorldObject {
         return calculateDistance3D(x, y, z) < radius;
     }
 
-    protected boolean checkAndEquipArrows() {
+    public boolean checkAndEquipArrows() {
+        WorldPartition.assertOwner();
         return true;
     }
 
-    protected boolean checkAndEquipBolts() {
+    public boolean checkAndEquipBolts() {
+        WorldPartition.assertOwner();
         return true;
     }
 
@@ -3390,174 +2880,6 @@ public abstract class Creature extends WorldObject {
     public abstract Item getSecondaryWeaponInstance();
 
     public abstract ItemTemplate getSecondaryWeaponItem();
-
-    public void onHitTimer(
-            Creature target,
-            int damageValue,
-            boolean crit,
-            boolean miss,
-            byte shld,
-            boolean soulshot,
-            boolean rechargeShots) {
-        WorldPartition.assertOwner();
-        if (!isSpawned()) {
-            return;
-        }
-
-        if ((target == null) || isAlikeDead()) {
-            getAI().notifyActionCancel();
-            return;
-        }
-
-        if (isFakePlayer() && !FakePlayersConfig.FAKE_PLAYER_AGGRO_FPC && target.isFakePlayer()) {
-            return;
-        }
-
-        if ((isNpc() && target.isAlikeDead())
-                || target.isDead()
-                || !isInWorldWith(target)
-                || (!isInSurroundingRegion(target) && !isDoor())) {
-            // The target can die before the hit lands; recharge shots for the next attack.
-            if (rechargeShots) {
-                rechargeShots(true, false);
-            }
-
-            getAI().notifyActionCancel();
-            tell(ActionCancelled.INSTANCE);
-            return;
-        }
-
-        if (miss) {
-            if (target.hasAI()) {
-                target.getAI().notifyActionEvaded(this);
-            }
-
-            notifyAttackAvoid(target, false);
-        }
-
-        // Nothing follows from a hit that takes no HP: no absorption, no reflection, no hate.
-        int damage = Hostility.takesDamage(target) ? damageValue : 0;
-        sendDamageMessage(target, damage, false, crit, miss);
-
-        // Check Raidboss attack Creature will be petrified if attacking a raid that's more than 8 levels lower
-        if (target.isRaid()
-                && target.giveRaidCurse()
-                && !NpcConfig.RAID_DISABLE_CURSE
-                && (getLevel() > (target.getLevel() + 8))) {
-            final Skill skill = CommonSkill.RAID_CURSE2.getSkill();
-            if (skill != null) {
-                abortAttack();
-                abortCast();
-                getAI().setIntentionIdle();
-                skill.applyEffects(target, this);
-            } else {
-                log.warn("Skill 4515 at level 1 is missing in DP.");
-            }
-
-            damage = 0; // prevents messing up drop calculation
-        }
-
-        if (target instanceof Player enemy) {
-            enemy.getAI().clientStartAutoAttack();
-        }
-
-        if (!miss && (damage > 0)) {
-            final Weapon weapon = getActiveWeaponItem();
-            final boolean isBow = ((weapon != null)
-                    && ((weapon.getItemType() == WeaponType.BOW) || (weapon.getItemType() == WeaponType.CROSSBOW)));
-            int reflectedDamage = 0;
-            if (!isBow && !target.isInvul()) {
-                // A raid boss hitting a much higher-level player gets no reflected damage, or it would die without a
-                // drop.
-                if (!target.isRaid()
-                        || (controller() == null)
-                        || (controller().getLevel() <= (target.getLevel() + 8))) {
-                    final double reflectPercent = target.calcStat(Stat.REFLECT_DAMAGE_PERCENT, 0, null, null);
-                    if (reflectPercent > 0) {
-                        reflectedDamage = (int) ((reflectPercent / 100.) * damage);
-                        if (reflectedDamage > target.getMaxHp()) {
-                            reflectedDamage = target.getMaxHp();
-                        }
-                    }
-                }
-            }
-
-            target.reduceCurrentHp(damage, this, null);
-            target.notifyDamageReceived(damage, this, null, crit, false);
-            if (reflectedDamage > 0) {
-                reduceCurrentHp(reflectedDamage, target, true, false, null);
-                notifyDamageReceived(reflectedDamage, target, null, crit, false);
-            }
-
-            if (!isBow) {
-                double absorbPercent = calcStat(Stat.ABSORB_DAMAGE_PERCENT, 0, null, null);
-                if (absorbPercent > 0) {
-                    final int maxCanAbsorb = (int) (stat.getMaxRecoverableHp() - status.getCurrentHp());
-                    int absorbDamage = (int) ((absorbPercent / 100.) * damage);
-                    if (absorbDamage > maxCanAbsorb) {
-                        absorbDamage = maxCanAbsorb;
-                    }
-
-                    if (absorbDamage > 0) {
-                        setCurrentHp(status.getCurrentHp() + absorbDamage);
-                    }
-                }
-
-                absorbPercent = calcStat(Stat.ABSORB_MANA_DAMAGE_PERCENT, 0, null, null);
-                if (absorbPercent > 0) {
-                    final int maxCanAbsorb = (int) (stat.getMaxRecoverableMp() - status.getCurrentMp());
-                    int absorbDamage = (int) ((absorbPercent / 100.) * damage);
-                    if (absorbDamage > maxCanAbsorb) {
-                        absorbDamage = maxCanAbsorb;
-                    }
-
-                    if (absorbDamage > 0) {
-                        setCurrentMp(status.getCurrentMp() + absorbDamage);
-                    }
-                }
-            }
-
-            if (target.hasAI()) {
-                target.getAI().notifyActionAttacked(this);
-            }
-
-            getAI().clientStartAutoAttack();
-            if (isSummon()) {
-                final Player owner = asSummon().getOwner();
-                if (owner != null) {
-                    owner.getAI().clientStartAutoAttack();
-                }
-            }
-
-            if (!target.isRaid() && Formulas.calcAtkBreak(target, damage)) {
-                target.breakAttack();
-                target.breakCast();
-            }
-
-            if (!triggerSkills.isEmpty()) {
-                // A trigger cast can equip or unequip an item and so change the triggers.
-                try (ScratchBuffers.Snapshot<OptionSkillHolder> triggers =
-                        ScratchBuffers.snapshot(triggerSkills.values())) {
-                    for (OptionSkillHolder holder : triggers) {
-                        if (((!crit && (holder.skillType() == ItemSkillType.ON_PHYSICAL_HIT))
-                                        || ((holder.skillType() == ItemSkillType.ON_NORMAL_ATTACK_CRITICAL_HIT)
-                                                && crit))
-                                && (ClockBridge.random().nextInt(100) < holder.chance())) {
-                            makeTriggerCast(holder.skill(), target);
-                        }
-                    }
-                }
-            }
-
-            if (crit && (weapon != null)) {
-                weapon.castOnCriticalSkill(this, target);
-            }
-        }
-
-        if (rechargeShots) {
-            rechargeShots(true, false);
-        }
-    }
 
     public void breakAttack() {
         WorldPartition.assertOwner();
@@ -3584,7 +2906,9 @@ public abstract class Creature extends WorldObject {
         }
     }
 
-    protected void reduceArrowCount(boolean bolts) {}
+    public void reduceArrowCount(boolean bolts) {
+        WorldPartition.assertOwner();
+    }
 
     @Override
     public void onForcedAttack(Player player) {
@@ -3702,26 +3026,6 @@ public abstract class Creature extends WorldObject {
     public int calculateTimeBetweenAttacks() {
         WorldPartition.assertOwner();
         return (int) (500000 / stat.getPAtkSpd());
-    }
-
-    public int calculateReuseTime(Weapon weapon) {
-        WorldPartition.assertOwner();
-        if (isTransformed()) {
-            switch (getAttackType()) {
-                case BOW: {
-                    return (int) ((1500 * 333 * stat.getWeaponReuseModifier(null)) / stat.getPAtkSpd());
-                }
-                case CROSSBOW: {
-                    return (int) ((1200 * 333 * stat.getWeaponReuseModifier(null)) / stat.getPAtkSpd());
-                }
-            }
-        }
-
-        if ((weapon == null) || (weapon.getReuseDelay() == 0)) {
-            return 0;
-        }
-
-        return (int) ((weapon.getReuseDelay() * 333) / stat.getPAtkSpd());
     }
 
     /** @return the replaced skill, or null if the skill is new. */
@@ -4800,6 +4104,24 @@ public abstract class Creature extends WorldObject {
     public void removeTriggerSkill(OptionSkillHolder holder) {
         WorldPartition.assertOwner();
         triggerSkills.remove(holder.skill().getId());
+    }
+
+    /** The skills of options of the equipment that answer a hit of the weapon. */
+    public void castTriggersOfAHit(Creature target, boolean critical) {
+        WorldPartition.assertOwner();
+        if (triggerSkills.isEmpty()) {
+            return;
+        }
+        final ItemSkillType type =
+                critical ? ItemSkillType.ON_NORMAL_ATTACK_CRITICAL_HIT : ItemSkillType.ON_PHYSICAL_HIT;
+        // A trigger cast can equip or unequip an item and so change the triggers.
+        try (ScratchBuffers.Snapshot<OptionSkillHolder> triggers = ScratchBuffers.snapshot(triggerSkills.values())) {
+            for (OptionSkillHolder holder : triggers) {
+                if ((holder.skillType() == type) && (ClockBridge.random().nextInt(100) < holder.chance())) {
+                    makeTriggerCast(holder.skill(), target);
+                }
+            }
+        }
     }
 
     public void makeTriggerCast(Skill skill, Creature target, boolean ignoreTargetType) {
