@@ -22,6 +22,7 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
+import app.l2nx.highfive.clan.ClanMemberships;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.data.xml.ExperienceData;
 import app.l2nx.highfive.entity.Location;
@@ -222,7 +223,7 @@ public class UserInfo extends ServerPacket {
         // new c5
         buffer.writeByte(player.isRunning()); // changes the Speed display on Status Window
         buffer.writeInt(player.getPledgeClass()); // changes the text above CP on Status Window
-        buffer.writeInt(player.getPledgeType());
+        buffer.writeInt(ClanMemberships.subunitOf(player));
         buffer.writeInt(appearance.getTitleColor());
         buffer.writeInt(
                 player.isCursedWeaponEquipped()

@@ -28,6 +28,7 @@ package app.l2nx.highfive.quest;
 
 import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.chat.NpcStringId.NSLocalisation;
+import app.l2nx.highfive.clan.ClanMemberships;
 import app.l2nx.highfive.config.custom.MultilingualSupportConfig;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Npc;
@@ -176,6 +177,6 @@ class QuestWindow {
     }
 
     private static boolean hasApprenticeOnline(Player player) {
-        return (player.getApprentice() > 0) && (World.getPlayer(player.getApprentice()) != null);
+        return World.getPlayer(ClanMemberships.apprenticeIdOf(player)) != null;
     }
 }

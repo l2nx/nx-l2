@@ -37,6 +37,7 @@ import app.l2nx.highfive.config.custom.OfflinePlayConfig;
 import app.l2nx.highfive.config.custom.OfflineTradeConfig;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.data.sql.CharSummonTable;
+import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.data.sql.SummonEffectTable;
 import app.l2nx.highfive.data.xml.ExperienceData;
 import app.l2nx.highfive.data.xml.ItemData;
@@ -57,6 +58,9 @@ import app.l2nx.highfive.entity.actor.instance.Pet;
 import app.l2nx.highfive.entity.actor.instance.Servitor;
 import app.l2nx.highfive.entity.actor.stat.StatChanges;
 import app.l2nx.highfive.entity.actor.templates.PlayerTemplate;
+import app.l2nx.highfive.entity.clan.Clan;
+import app.l2nx.highfive.entity.clan.ClanMember;
+import app.l2nx.highfive.entity.clan.ClanPrivileges;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.groups.PartyDistributionType;
 import app.l2nx.highfive.entity.item.EtcItem;
@@ -702,6 +706,45 @@ class PlayerLoadTest {
                             .onlineStatus(null)
                             .lastAccessAt(null)
                             .build());
+        }
+    }
+
+    @Nested
+    class ClanMembership {
+        // The row may be older: a change of an offline member reaches it later than the clan.
+        @Test
+        void load_shouldTakeRankSubunitAndPrivilegesFromTheClan_notFromTheRow() {
+            final UUID storedClanId = EntityIds.next();
+            final int clanId = registry.handleOf(storedClanId);
+            final StoredCharacter loaded = stored(null);
+            final StoredCharacter withClan = loaded.toBuilder()
+                    .character(loaded.character().toBuilder()
+                            .clanId(storedClanId)
+                            .powerGrade(5)
+                            .pledgeType(0)
+                            .build())
+                    .build();
+            final int objectId = registry.handleOf(characterId);
+            final ClanMember member = mock(ClanMember.class);
+            when(member.getPowerGrade()).thenReturn(3);
+            when(member.getPledgeType()).thenReturn(Clan.SUBUNIT_ROYAL1);
+            final Clan clan = mock(Clan.class);
+            when(clan.getId()).thenReturn(clanId);
+            when(clan.isMember(objectId)).thenReturn(true);
+            when(clan.getClanMember(objectId)).thenReturn(member);
+            when(clan.getRankPrivs(3)).thenReturn(new ClanPrivileges(0b101));
+            final ClanTable clans = mock(ClanTable.class);
+            when(clans.getClan(clanId)).thenReturn(clan);
+
+            final CharacterEntity actual = inWorld(() -> {
+                try (MockedStatic<ClanTable> table = mockStatic(ClanTable.class)) {
+                    table.when(ClanTable::getInstance).thenReturn(clans);
+                    return Player.load(withClan).characterRow();
+                }
+            });
+
+            assertThat(List.of(actual.powerGrade(), actual.pledgeType(), actual.clanPrivileges()))
+                    .containsExactly(3, Clan.SUBUNIT_ROYAL1, 0b101);
         }
     }
 
