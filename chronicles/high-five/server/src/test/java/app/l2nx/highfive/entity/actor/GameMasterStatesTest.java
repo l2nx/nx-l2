@@ -4,6 +4,7 @@
  */
 package app.l2nx.highfive.entity.actor;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.Mockito.mock;
@@ -13,6 +14,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.highfive.admin.AdminConfirmations;
 import app.l2nx.highfive.chat.ChatService;
 import app.l2nx.highfive.data.GmListTable;
 import app.l2nx.highfive.data.holders.AccessLevel;
@@ -24,12 +26,18 @@ import app.l2nx.highfive.managers.PetitionManager;
 import app.l2nx.highfive.mechanics.skill.AbnormalType;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
+import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.parallel.Execution;
+import org.junit.jupiter.api.parallel.ExecutionMode;
+import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -37,6 +45,9 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.MockedStatic;
 import org.mockito.verification.VerificationMode;
 
+@ExtendWith(WorldLoopExtension.class)
+@Execution(ExecutionMode.SAME_THREAD)
+@ResourceLock(WorldLoopExtension.LOCK)
 class GameMasterStatesTest {
     private final Player player = mock(Player.class);
     private final AccessLevel level = mock(AccessLevel.class);
@@ -176,6 +187,16 @@ class GameMasterStatesTest {
         verify(player, never()).removeSkill(any(), anyBoolean());
     }
 
+    @Test
+    void rightsChanged_shouldForgetTheCommandThatWaitsForAnAnswer() {
+        WorldLoopExtension.runInPass(() -> AdminConfirmations.ask(player, "admin_delete 5"));
+
+        rightsChanged(true, Set.of("admin_delete"));
+
+        assertThat(WorldLoopExtension.callInPass(() -> Optional.ofNullable(AdminConfirmations.take(player))))
+                .isEmpty();
+    }
+
     private void rightsChanged(boolean gameMaster, Set<String> allowed) {
         allowed.forEach(command -> when(rights.hasAccess(command, level)).thenReturn(true));
         rightsChanged(gameMaster, rights);
@@ -193,7 +214,7 @@ class GameMasterStatesTest {
             service.when(ChatService::getInstance).thenReturn(chat);
             trees.when(SkillTreeData::getInstance).thenReturn(skillTrees);
             petitionManager.when(PetitionManager::getInstance).thenReturn(petitions);
-            GameMasterStates.rightsChanged(player);
+            WorldLoopExtension.runInPass(() -> GameMasterStates.rightsChanged(player));
         }
     }
 }

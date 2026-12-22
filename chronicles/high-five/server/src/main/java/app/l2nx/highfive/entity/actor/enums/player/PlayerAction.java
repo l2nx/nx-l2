@@ -28,7 +28,6 @@ import lombok.Getter;
  * @author UnAfraid, Mobius
  */
 public enum PlayerAction {
-    ADMIN_COMMAND,
     ADMIN_SAVE_ZONE,
     ADMIN_SHOW_TERRITORY,
     USER_ENGAGE,

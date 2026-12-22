@@ -4,6 +4,7 @@
  */
 package app.l2nx.highfive.entity.actor;
 
+import app.l2nx.highfive.admin.AdminConfirmations;
 import app.l2nx.highfive.chat.ChatService;
 import app.l2nx.highfive.data.GmListTable;
 import app.l2nx.highfive.data.xml.AdminData;
@@ -58,6 +59,7 @@ enum GameMasterStates {
                 state.end.accept(player);
             }
         }
+        AdminConfirmations.forget(player);
 
         if (player.isGM()) {
             GmListTable.getInstance().addNewGm(player);

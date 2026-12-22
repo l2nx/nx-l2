@@ -63,7 +63,8 @@ public final class SliceLayoutRules {
             "itemauction",
             "communityboard",
             "shop",
-            "npcservice");
+            "npcservice",
+            "admin");
     static final SliceLayoutRules CHRONICLE = new SliceLayoutRules(CHRONICLE_ROOT, MIGRATED);
     public static final String ENGINE_ROOT = "app.l2nx.engine";
     static final SliceLayoutRules ENGINE = new SliceLayoutRules(ENGINE_ROOT, List.of("mail"));

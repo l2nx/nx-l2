@@ -856,8 +856,6 @@ public class Player extends Playable {
 
     private MovieHolder movieHolder = null;
 
-    private String adminConfirmCmd = null;
-
     private long lastItemAuctionInfoRequest = 0;
 
     private long pvpFlagLasts;
@@ -1821,16 +1819,6 @@ public class Player extends Playable {
     public void setMovieHolder(MovieHolder movieHolder) {
         WorldPartition.assertOwner();
         this.movieHolder = movieHolder;
-    }
-
-    public String getAdminConfirmCmd() {
-        WorldPartition.assertOwner();
-        return adminConfirmCmd;
-    }
-
-    public void setAdminConfirmCmd(String adminConfirmCmd) {
-        WorldPartition.assertOwner();
-        this.adminConfirmCmd = adminConfirmCmd;
     }
 
     public long getPvpFlagLasts() {
