@@ -343,12 +343,6 @@ public abstract class Vehicle extends Creature {
                 && isNear(passenger.getX(), passenger.getY(), passenger.getZ());
     }
 
-    /** Whether a place in the world is one where players board the vehicle and leave it. */
-    public boolean isNear(int x, int y, int z) {
-        WorldPartition.assertOwner();
-        return isInsideRadius3D(x, y, z, REACH);
-    }
-
     public void broadcastToPassengers(ServerPacket packet) {
         WorldPartition.assertOwner();
         try (ScratchBuffers.Snapshot<Player> receivers = ScratchBuffers.snapshot(passengers)) {

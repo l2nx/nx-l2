@@ -69,6 +69,9 @@ public class Boat extends Vehicle {
     /** Whether the player may be on deck: it rides, or it is next to the boat while the boat waits. */
     public boolean admits(Player player) {
         WorldPartition.assertOwner();
+        if (player.isTeleporting() || !isWith(player)) {
+            return false;
+        }
         if (isMoving()) {
             return getPassengers().contains(player);
         }
@@ -76,9 +79,7 @@ public class Boat extends Vehicle {
                 && !player.isAlikeDead()
                 && !player.isCastingNow()
                 && !player.isInOlympiadMode()
-                && !player.isInsideZone(ZoneId.SIEGE)
-                && (player.getInstanceId() == getInstanceId())
-                && isNear(player.getX(), player.getY(), player.getZ());
+                && !player.isInsideZone(ZoneId.SIEGE);
     }
 
     @Override

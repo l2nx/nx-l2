@@ -68,6 +68,7 @@ class BoatPacketsTest {
         when(boat.getObjectId()).thenReturn(BOAT);
         when(boat.getPassengers()).thenReturn(List.of());
         doCallRealMethod().when(boat).admits(any());
+        doCallRealMethod().when(boat).isWith(any());
         when(boat.isNear(anyInt(), anyInt(), anyInt())).thenReturn(true);
     }
 

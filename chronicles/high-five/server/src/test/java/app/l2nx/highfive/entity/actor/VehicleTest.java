@@ -7,11 +7,9 @@ package app.l2nx.highfive.entity.actor;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doCallRealMethod;
-import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
@@ -26,7 +24,6 @@ import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.instance.Boat;
 import app.l2nx.highfive.entity.actor.templates.CreatureTemplate;
-import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.util.StatSet;
@@ -47,7 +44,6 @@ import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
-import org.mockito.InOrder;
 import org.mockito.MockedStatic;
 
 @ExtendWith(WorldLoopExtension.class)
@@ -205,27 +201,21 @@ class VehicleTest {
         }
 
         @Test
-        void setVehicle_shouldGiveUpTheOldBoat_andCountThePeaceOfABoatOnce() {
+        void setVehicle_shouldGiveUpTheOldBoat() {
             final Player player = mock(Player.class);
             doCallRealMethod().when(player).setVehicle(any());
-            final InOrder peace = inOrder(player);
 
-            WorldLoopExtension.runInPass(() -> {
+            final List<Boolean> empty = WorldLoopExtension.callInPass(() -> {
                 final Vehicle first = newBoat();
-                final Vehicle second = newBoat();
                 player.setVehicle(first);
                 first.addPassenger(player);
                 player.setVehicle(first);
-                player.setVehicle(second);
-                assertThat(first.isEmpty()).isTrue();
-                player.setVehicle(null);
+                final boolean before = first.isEmpty();
+                player.setVehicle(newBoat());
+                return List.of(before, first.isEmpty());
             });
 
-            peace.verify(player).setInsideZone(ZoneId.PEACE, true);
-            peace.verify(player).setInsideZone(ZoneId.PEACE, false);
-            peace.verify(player).setInsideZone(ZoneId.PEACE, true);
-            peace.verify(player).setInsideZone(ZoneId.PEACE, false);
-            verify(player, times(4)).setInsideZone(any(), anyBoolean());
+            assertThat(empty).containsExactly(false, true);
         }
 
         @Test

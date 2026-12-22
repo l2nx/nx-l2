@@ -309,7 +309,6 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.SkillCoolTime;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SocialAction;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ValidateLocation;
 import app.l2nx.highfive.npcservice.NpcServices;
 import app.l2nx.highfive.partition.LoadedGameAccounts;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -7790,15 +7789,9 @@ public class Player extends Playable {
 
         if (vehicle != null) {
             vehicle.removePassenger(this);
-            if (vehicle.isBoat()) {
-                setInsideZone(ZoneId.PEACE, false);
-            }
         }
 
         vehicle = v;
-        if ((v != null) && v.isBoat()) {
-            setInsideZone(ZoneId.PEACE, true);
-        }
     }
 
     public boolean isInVehicle() {
