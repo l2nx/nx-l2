@@ -296,10 +296,19 @@ class ShortcutsTest {
     /** An item that left without its shortcuts would keep their rows, which then lead to an item of somebody else. */
     @Nested
     class RealBag {
-        private final HeldItems items = new HeldItems();
-        private final EtcItem potion = items.template(1060, "is_stackable", true, "shared_reuse_group", 8);
-        private final Player holder = items.player(10, 10, 1_000);
-        private final Player other = items.player(10, 10, 1_000);
+        private HeldItems items;
+        private EtcItem potion;
+        private Player holder;
+        private Player other;
+
+        /** After the ids of the outer test, which these replace. */
+        @BeforeEach
+        void hold() {
+            items = new HeldItems();
+            potion = items.template(1060, "is_stackable", true, "shared_reuse_group", 8);
+            holder = items.player(10, 10, 1_000);
+            other = items.player(10, 10, 1_000);
+        }
 
         @AfterEach
         void close() {
