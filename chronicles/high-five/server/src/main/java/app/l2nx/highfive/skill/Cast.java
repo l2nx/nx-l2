@@ -22,6 +22,9 @@ final class Cast {
     /** What the player pressed, {@code null} for who is not a player or was made to cast. */
     final SkillUseHolder press;
 
+    /** Both casts of the caster, once this one is among them. */
+    RunningCasts running;
+
     List<WorldObject> targets = List.of();
     int millis;
     /** The game tick up to which damage may break it. */
