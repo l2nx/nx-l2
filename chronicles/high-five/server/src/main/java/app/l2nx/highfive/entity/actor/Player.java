@@ -263,6 +263,7 @@ import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.minigame.BlockChecker;
+import app.l2nx.highfive.movement.SitAnimation;
 import app.l2nx.highfive.movement.view.MovementStopped;
 import app.l2nx.highfive.movement.view.PositionCorrected;
 import app.l2nx.highfive.network.Disconnection;
@@ -512,8 +513,6 @@ public class Player extends Playable {
     private final Int2ObjectLinkedOpenHashMap<PremiumItem> premiumItemList = new Int2ObjectLinkedOpenHashMap<>();
 
     private boolean sitting;
-
-    private boolean sittingInProgress;
 
     private final Location lastLocation = new Location(0, 0, 0);
 
@@ -2410,11 +2409,6 @@ public class Player extends Playable {
         sitting = value;
     }
 
-    public void setSittingProgress(boolean value) {
-        WorldPartition.assertOwner();
-        sittingInProgress = value;
-    }
-
     public void sitDown() {
         WorldPartition.assertOwner();
         sitDown(true);
@@ -2422,7 +2416,7 @@ public class Player extends Playable {
 
     public void sitDown(boolean checkCast) {
         WorldPartition.assertOwner();
-        if (sittingInProgress) {
+        if (SitAnimation.deferWhileRunning(this, true)) {
             return;
         }
 
@@ -2437,7 +2431,7 @@ public class Player extends Playable {
 
         breakAttack();
         setSitting(true);
-        setSittingProgress(true);
+        SitAnimation.begin(this, true);
         getAI().setIntentionRest();
         broadcastPacket(new ChangeWaitType(this, ChangeWaitType.WT_SITTING));
 
@@ -2447,12 +2441,13 @@ public class Player extends Playable {
 
     public void standUp() {
         WorldPartition.assertOwner();
-        if (sittingInProgress) {
+        // Asked before the animation is: nobody walks away with an open store.
+        if (PrivateStores.isOpen(this) || SitAnimation.deferWhileRunning(this, false)) {
             return;
         }
 
-        if (sitting && !PrivateStores.isOpen(this) && !isAlikeDead()) {
-            setSittingProgress(true);
+        if (sitting && !isAlikeDead()) {
+            SitAnimation.begin(this, false);
             if (getEffectList().isAffected(EffectFlag.RELAXING)) {
                 stopEffects(EffectType.RELAXING);
             }
@@ -7218,6 +7213,8 @@ public class Player extends Playable {
     public void doRevive() {
         WorldPartition.assertOwner();
         super.doRevive();
+        // Who dies while sitting cannot stand up before.
+        standUp();
 
         DecayTaskManager.getInstance().cancel(this);
 

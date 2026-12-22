@@ -35,6 +35,7 @@ import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.fishing.Angling;
 import app.l2nx.highfive.managers.CursedWeaponsManager;
 import app.l2nx.highfive.mechanics.skill.AbnormalVisualEffect;
+import app.l2nx.highfive.movement.SitAnimation;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.protocol.p267.P267Looks;
 import app.l2nx.highfive.party.PartyMatchingRooms;
@@ -180,7 +181,7 @@ public class CharInfo extends ServerPacket {
             buffer.writeInt(0);
         }
 
-        buffer.writeByte(!player.isSitting());
+        buffer.writeByte(!SitAnimation.looksSeated(player));
         buffer.writeByte(player.isRunning());
         buffer.writeByte(player.isInCombat());
         buffer.writeByte(!player.isInOlympiadMode() && player.isAlikeDead());
