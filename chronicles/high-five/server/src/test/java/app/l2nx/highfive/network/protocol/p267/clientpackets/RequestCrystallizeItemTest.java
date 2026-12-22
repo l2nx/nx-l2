@@ -15,17 +15,21 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
+import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.type.CrystalType;
 import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
+import app.l2nx.highfive.mail.WorldMail;
 import app.l2nx.highfive.managers.IdManager;
+import app.l2nx.highfive.managers.ItemManager;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.repository.item.ItemRepository;
 import app.l2nx.highfive.util.FloodProtectors;
 import app.l2nx.highfive.util.StatSet;
 import io.netty.buffer.ByteBuf;
@@ -69,6 +73,7 @@ class RequestCrystallizeItemTest {
     @BeforeEach
     void setUp() {
         new IdManager(registry);
+        new ItemManager(mock(ItemRepository.class), registry, mock(WorldMail.class), mock(BackgroundQueries.class));
         when(player.getInventory()).thenReturn(inventory);
         when(player.getSkillLevel(anyInt())).thenReturn(1);
         final FloodProtectors floodProtectors = mock(FloodProtectors.class);
