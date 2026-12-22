@@ -174,12 +174,24 @@ class MonsterFightTest {
                 // At the end of its life.
                 scene(
                         "blows itself up below 30 percent",
-                        s -> s.enemyAt(50).life(29).has(AISkillScope.SUICIDE, s.skill("blast", 600)),
+                        s -> s.enemyAt(150).life(29).has(AISkillScope.SUICIDE, s.auraSkill("blast", 150)),
                         "stop, cast blast on enemy"),
                 scene(
+                        "a blast that is cast on the enemy waits until they touch",
+                        s -> s.enemyAt(20).life(29).has(AISkillScope.SUICIDE, s.skill("blast", 900, 0)),
+                        "stop, cast blast on enemy"),
+                scene(
+                        "a blast that is cast on the enemy, from farther away",
+                        s -> s.enemyAt(500).life(29).has(AISkillScope.SUICIDE, s.skill("blast", 900, 0)),
+                        "walk to enemy up to " + FightScene.REACH),
+                scene(
                         "does not blow itself up at 30 percent",
-                        s -> s.enemyAt(50).life(30).has(AISkillScope.SUICIDE, s.skill("blast", 600)),
-                        "attack enemy"),
+                        s -> s.enemyAt(150).life(30).has(AISkillScope.SUICIDE, s.auraSkill("blast", 150)),
+                        "walk to enemy up to " + FightScene.REACH),
+                scene(
+                        "does not blow itself up where the blast does not reach",
+                        s -> s.enemyAt(151).life(29).has(AISkillScope.SUICIDE, s.auraSkill("blast", 150)),
+                        "walk to enemy up to " + FightScene.REACH),
 
                 // Rooted, or a monster that never moves. One number for all of it.
                 scene("rooted within reach", s -> s.enemyAt(FightScene.REACH).rooted(), "attack enemy"),
