@@ -58,12 +58,12 @@ public final class GameClientAdapter implements ClientPort {
     public void emitAndClose(ViewEvent event) {
         final List<ByteBuf> frames = serialize(event);
         if (frames.isEmpty()) {
-            connection.channel().close();
+            connection.outbound().closeBehind(handoff());
             return;
         }
         frames.subList(0, frames.size() - 1)
                 .forEach(frame -> connection.outbound().send(frame, handoff()));
-        connection.outbound().sendAndClose(frames.getLast());
+        connection.outbound().sendAndClose(frames.getLast(), handoff());
     }
 
     @Override
@@ -78,13 +78,13 @@ public final class GameClientAdapter implements ClientPort {
     public void legacyAndClose(LegacyPacket packet) {
         final ByteBuf frame = serializeLegacy(packet);
         if (frame == null) {
-            connection.channel().close();
+            connection.outbound().closeBehind(handoff());
             return;
         }
-        connection.outbound().sendAndClose(frame);
+        connection.outbound().sendAndClose(frame, handoff());
     }
 
-    private static OutboundHandoff handoff() {
+    static OutboundHandoff handoff() {
         final Loop loop = Loop.current();
         return loop == null ? null : loop.networkHandoff().outbound();
     }

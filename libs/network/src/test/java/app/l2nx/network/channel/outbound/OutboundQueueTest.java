@@ -5,6 +5,12 @@
 package app.l2nx.network.channel.outbound;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import app.l2nx.network.channel.CloseReason;
 import app.l2nx.network.channel.Connections;
@@ -25,6 +31,7 @@ import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.ChannelOutboundHandlerAdapter;
 import io.netty.channel.ChannelPromise;
 import io.netty.channel.embedded.EmbeddedChannel;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
@@ -292,6 +299,25 @@ class OutboundQueueTest {
         }
 
         @Test
+        void sendAndClose_shouldCloseAsSlow_whenTheClientNeverTakesTheLastFrame() {
+            final Duration timeout = NetworkProperties.defaults().slowClientTimeout();
+            final EmbeddedChannel channel = TestChannels.embedded(
+                    new HeldWrites(), new OutboundQueue(FrameCipher.NONE, NetworkProperties.defaults(), metrics));
+
+            OutboundQueue.of(channel).sendAndClose(frame(1));
+            channel.runPendingTasks();
+            channel.advanceTimeBy(timeout.toMillis() - 1, TimeUnit.MILLISECONDS);
+            channel.runScheduledPendingTasks();
+            assertThat(channel.isOpen()).as("it may still take it").isTrue();
+            channel.advanceTimeBy(1, TimeUnit.MILLISECONDS);
+            channel.runScheduledPendingTasks();
+
+            assertThat(channel.isOpen()).isFalse();
+            assertThat(Connections.closeReason(channel)).isEqualTo(CloseReason.SLOW);
+            channel.finishAndReleaseAll();
+        }
+
+        @Test
         void sendAndClose_shouldSendTheLastFrame_whenItReusesTheObjectOfTheFrameJustSent() {
             final EmbeddedChannel channel = channel(NetworkProperties.defaults());
             final OutboundQueue queue = OutboundQueue.of(channel);
@@ -426,79 +452,39 @@ class OutboundQueueTest {
         private final OutboundHandoff handoff = new OutboundHandoff();
 
         @Test
-        void send_shouldQueueTheDrainWithoutWakeUp_whenTheHandoffIsOpen() {
-            final EmbeddedChannel channel = onExecutor();
-            final OutboundQueue queue = OutboundQueue.of(channel);
-            handoff.open();
-
-            queue.send(frame(1), handoff);
-            queue.send(frame(2), handoff);
-
-            assertThat(executor.lazy()).isEqualTo(1);
-            assertThat(executor.immediate()).isZero();
-            handoff.wake();
-            assertThat(executor.immediate()).as("one wake-up").isEqualTo(1);
-            executor.runAll();
-            assertThat(readPayloads(channel, 2)).containsExactly(1, 2);
-            channel.finishAndReleaseAll();
-        }
-
-        @Test
-        void send_shouldWakeASharedEventLoopOnce_whenSeveralConnectionsDefer() {
+        void send_shouldGoWithTheBatchOfTheHandoff_whenItIsOpen() {
             final EmbeddedChannel first = onExecutor();
             final EmbeddedChannel second = onExecutor();
             handoff.open();
-
             OutboundQueue.of(first).send(frame(1), handoff);
             OutboundQueue.of(second).send(frame(2), handoff);
+            OutboundQueue.of(first).send(frame(3), handoff);
+            assertThat(executor.pending()).isZero();
+
             handoff.wake();
 
-            assertThat(executor.lazy()).isEqualTo(2);
-            assertThat(executor.immediate()).isEqualTo(1);
+            assertThat(executor.immediate()).as("one task for both").isEqualTo(1);
             executor.runAll();
-            assertThat(readPayloads(first, 1)).containsExactly(1);
+            assertThat(readPayloads(first, 2)).containsExactly(1, 3);
             assertThat(readPayloads(second, 1)).containsExactly(2);
+            assertThat(flushes.count).as("one flush per connection").isEqualTo(2);
             first.finishAndReleaseAll();
             second.finishAndReleaseAll();
         }
 
         @Test
-        void send_shouldWakeAtOnce_whenAnotherSenderFindsTheDrainDeferred() {
+        void send_shouldGoBeforeTheBatch_whenItCameBeforeThePass() {
             final EmbeddedChannel channel = onExecutor();
             final OutboundQueue queue = OutboundQueue.of(channel);
-            handoff.open();
-            queue.send(frame(1), handoff);
-
+            queue.send(frame(1));
             queue.send(frame(2));
 
-            assertThat(executor.immediate())
-                    .as("woken before the hand-off closes")
-                    .isEqualTo(1);
-            executor.runAll();
-            assertThat(readPayloads(channel, 2)).containsExactly(1, 2);
-            assertThat(flushes.count).as("one drain wrote both").isEqualTo(1);
-            channel.finishAndReleaseAll();
-        }
-
-        @Test
-        void send_shouldWakeOnItsOwnHandoff_whenAnotherOpenHandoffDeferredTheDrain() {
-            final EmbeddedChannel channel = onExecutor();
-            final OutboundQueue queue = OutboundQueue.of(channel);
-            final OutboundHandoff other = new OutboundHandoff();
-            other.open();
-            queue.send(frame(1), other);
             handoff.open();
-
-            queue.send(frame(2), handoff);
+            queue.send(frame(3), handoff);
             handoff.wake();
-
-            assertThat(executor.lazy()).as("one deferred drain").isEqualTo(1);
-            assertThat(executor.immediate())
-                    .as("woken while the other hand-off stays open")
-                    .isEqualTo(1);
             executor.runAll();
-            assertThat(readPayloads(channel, 2)).containsExactly(1, 2);
-            other.wake();
+
+            assertThat(readPayloads(channel, 3)).containsExactly(1, 2, 3);
             channel.finishAndReleaseAll();
         }
 
@@ -508,14 +494,152 @@ class OutboundQueueTest {
 
             OutboundQueue.of(channel).send(frame(1), handoff);
 
-            assertThat(executor.lazy()).isZero();
             assertThat(executor.immediate()).isEqualTo(1);
             executor.runAll();
             channel.finishAndReleaseAll();
         }
 
         @Test
-        void send_shouldReleaseTheFrame_whenTheEventLoopRejectsTheDeferredDrain() {
+        void sendAndClose_shouldKeepTheOrderOfTheBatch_andSendNothingBehindIt() {
+            final EmbeddedChannel channel = onExecutor();
+            final OutboundQueue queue = OutboundQueue.of(channel);
+            final ByteBuf late = frame(3);
+            handoff.open();
+
+            queue.send(frame(1), handoff);
+            queue.sendAndClose(frame(2), handoff);
+            queue.send(late, handoff);
+            handoff.wake();
+            executor.runAll();
+
+            assertThat(readPayloads(channel, 2)).containsExactly(1, 2);
+            assertThat(channel.outboundMessages()).isEmpty();
+            assertThat(late.refCnt()).isZero();
+            channel.runPendingTasks();
+            assertThat(channel.isOpen()).isFalse();
+            channel.finishAndReleaseAll();
+        }
+
+        @Test
+        void send_shouldStopInTheMiddleOfTheBatch_whenTheOutboundLimitIsPassed() {
+            // The socket takes nothing, so what is written stays with the channel.
+            final EmbeddedChannel channel = TestChannels.embedded(new ChannelOutboundHandlerAdapter() {
+                @Override
+                public void flush(ChannelHandlerContext ctx) {}
+            });
+            final NetworkProperties properties = NetworkProperties.defaults().toBuilder()
+                    .outboundLimit(DataSize.ofBytes(OutboundBuffer.FULL))
+                    .build();
+            channel.pipeline()
+                    .addLast(executor, new OutboundQueue(FrameCipher.NONE, properties, metrics))
+                    .addLast(TailExceptionHandler.INSTANCE);
+            final OutboundQueue queue = OutboundQueue.of(channel);
+            final List<ByteBuf> frames = new ArrayList<>();
+            handoff.open();
+            for (int i = 0; i < 4; i++) {
+                frames.add(Frames.allocate(UnpooledByteBufAllocator.DEFAULT, OutboundBuffer.FULL)
+                        .writeZero(OutboundBuffer.FULL));
+                queue.send(frames.getLast(), handoff);
+            }
+
+            handoff.wake();
+            executor.runAll();
+
+            assertThat(Connections.closeReason(channel)).isEqualTo(CloseReason.OUTBOUND_LIMIT);
+            assertThat(frames).allSatisfy(frame -> assertThat(frame.refCnt()).isZero());
+            assertThat(registry.get("l2nx.network.dropped")
+                            .tag("reason", "closed")
+                            .counter()
+                            .count())
+                    .as("those behind the limit")
+                    .isEqualTo(3.0);
+            channel.finishAndReleaseAll();
+        }
+
+        @Test
+        void wake_shouldCloseTheConnectionsOfTheBatch_whenTheEventLoopStandsStill() {
+            final OutboundHandoff limited = new OutboundHandoff(10);
+            final EmbeddedChannel behind = onExecutor();
+            final EmbeddedChannel silent = onExecutor();
+            final List<ByteBuf> frames = List.of(frame(1), frame(2));
+
+            for (ByteBuf frame : frames) {
+                limited.open();
+                OutboundQueue.of(behind).send(frame, limited);
+                limited.wake();
+            }
+
+            assertThat(executor.pending()).as("the first batch").isGreaterThanOrEqualTo(1);
+            assertThat(frames.get(1).refCnt()).isZero();
+            assertThat(Connections.closeReason(behind)).isEqualTo(CloseReason.OUTBOUND_LIMIT);
+            assertThat(OutboundQueue.of(silent).isClosing())
+                    .as("it lost nothing")
+                    .isFalse();
+            executor.runAll();
+            assertThat(frames.getFirst().refCnt()).isZero();
+            assertThat(registry.get("l2nx.network.outbound.backlog").gauge().value())
+                    .isZero();
+            behind.finishAndReleaseAll();
+            silent.finishAndReleaseAll();
+        }
+
+        @Test
+        void wake_shouldDeliverABatchOverTheLimit_whenTheEventLoopIsNotBehind() {
+            final OutboundHandoff limited = new OutboundHandoff(1);
+            final EmbeddedChannel channel = onExecutor();
+            limited.open();
+
+            OutboundQueue.of(channel).send(frame(1), limited);
+            limited.wake();
+            executor.runAll();
+
+            assertThat(readPayloads(channel, 1)).containsExactly(1);
+            assertThat(channel.isOpen()).isTrue();
+            channel.finishAndReleaseAll();
+        }
+
+        @Test
+        void closeBehind_shouldSendWhatThePassHasSent_thenClose() {
+            final EmbeddedChannel channel = onExecutor();
+            final OutboundQueue queue = OutboundQueue.of(channel);
+            handoff.open();
+
+            queue.send(frame(1), handoff);
+            queue.closeBehind(handoff);
+            handoff.wake();
+            executor.runAll();
+
+            assertThat(readPayloads(channel, 1)).containsExactly(1);
+            channel.runPendingTasks();
+            assertThat(channel.isOpen()).isFalse();
+            channel.finishAndReleaseAll();
+        }
+
+        @Test
+        void wake_shouldServeTheOthersAndTheNextBatch_whenOneConnectionFails() {
+            final EmbeddedChannel other = onExecutor();
+            final OutboundBatch.Receiver failing = mock(OutboundBatch.Receiver.class);
+            when(failing.watch(any())).thenReturn(new SimpleMeterRegistry().counter("handoffs"));
+            when(failing.receive(any(), anyBoolean())).thenThrow(new IllegalStateException("broken"));
+            final ByteBuf lost = frame(1);
+
+            for (int value = 2; value <= 3; value++) {
+                handoff.open();
+                handoff.add(executor, failing, lost.retain(), false);
+                OutboundQueue.of(other).send(frame(value), handoff);
+                handoff.wake();
+                executor.runAll();
+            }
+
+            assertThat(readPayloads(other, 2)).containsExactly(2, 3);
+            verify(failing, times(2)).frameLost(CloseReason.ERROR);
+            assertThat(lost.refCnt()).isEqualTo(1);
+            lost.release();
+            other.finishAndReleaseAll();
+        }
+
+        @Test
+        void wake_shouldReleaseTheFrame_whenTheEventLoopRejectsTheBatch() {
             final EmbeddedChannel channel = onExecutor();
             final ByteBuf frame = frame(1);
             executor.reject();
@@ -525,16 +649,11 @@ class OutboundQueueTest {
             handoff.wake();
 
             assertThat(frame.refCnt()).isZero();
-            assertThat(registry.get("l2nx.network.dropped")
-                            .tag("reason", "closed")
-                            .counter()
-                            .count())
-                    .isEqualTo(1.0);
             channel.finishAndReleaseAll();
         }
 
         @Test
-        void drain_shouldReleaseTheFrame_whenTheChannelClosesBeforeTheWakeUp() {
+        void wake_shouldReleaseTheFrame_whenTheChannelClosesBeforeTheBatchRuns() {
             final EmbeddedChannel channel = onExecutor();
             final ByteBuf frame = frame(1);
             handoff.open();
@@ -549,7 +668,7 @@ class OutboundQueueTest {
         }
 
         @Test
-        void drain_shouldReleaseTheFrame_whenTheEventLoopTerminatesWithTheDeferredDrainDropped() {
+        void wake_shouldReleaseTheFrame_whenTheEventLoopTerminatesWithTheBatchDropped() {
             final EmbeddedChannel channel = onExecutor();
             final ByteBuf frame = frame(1);
             executor.shutDown();
@@ -564,7 +683,7 @@ class OutboundQueueTest {
         }
 
         @Test
-        void send_shouldCountEachDrainHandedToTheEventLoop() {
+        void wake_shouldCountEachTaskHandedToTheEventLoop() {
             final EmbeddedChannel channel = onExecutor();
             final OutboundQueue queue = OutboundQueue.of(channel);
             handoff.open();

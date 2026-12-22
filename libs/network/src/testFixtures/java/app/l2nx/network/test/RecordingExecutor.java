@@ -17,8 +17,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * An event loop that runs nothing until asked and tells {@code lazyExecute} from {@code execute}. Reports every thread
- * as its own, so a handler bound to it is added and writes inline. Single-threaded use only.
+ * An event loop that runs nothing until asked. Reports every thread as its own, so a handler bound to it is added and writes inline. Single-threaded use only.
  */
 public final class RecordingExecutor extends AbstractEventExecutor {
     private final List<Runnable> tasks = new ArrayList<>();
@@ -30,17 +29,10 @@ public final class RecordingExecutor extends AbstractEventExecutor {
             return super.addListener(listener);
         }
     };
-    private int lazy;
     private int immediate;
     private boolean shutDown;
     private boolean rejecting;
     private Error executeFailure;
-
-    @Override
-    public void lazyExecute(Runnable task) {
-        accept(task);
-        lazy++;
-    }
 
     @Override
     public void execute(Runnable task) {
@@ -49,10 +41,6 @@ public final class RecordingExecutor extends AbstractEventExecutor {
         }
         accept(task);
         immediate++;
-    }
-
-    public int lazy() {
-        return lazy;
     }
 
     public int immediate() {

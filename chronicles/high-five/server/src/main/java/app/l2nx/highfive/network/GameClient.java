@@ -182,7 +182,7 @@ public class GameClient {
         if (connection.outbound().isClosing()) {
             return;
         }
-        connection.channel().close();
+        connection.outbound().closeBehind(GameClientAdapter.handoff());
     }
 
     public void disconnect() {

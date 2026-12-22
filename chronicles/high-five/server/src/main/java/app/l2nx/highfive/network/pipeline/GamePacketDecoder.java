@@ -51,8 +51,9 @@ public final class GamePacketDecoder extends ChannelInboundHandlerAdapter {
         OpcodeTable.Entry entry = null;
         final Object input;
         try {
-            // The frame decoder may still emit frames of the same read after a close.
-            if (!ctx.channel().isActive()) {
+            // The frame decoder may still emit frames of the same read after a close, and a client told to go may keep
+            // sending until its last frame is written.
+            if (!ctx.channel().isActive() || connection.outbound().isClosing()) {
                 return;
             }
             entry = connection.adapter().lookup(frame);
