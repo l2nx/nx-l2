@@ -194,6 +194,18 @@ class ItemsTest {
                 assertThat(items.count(player, HERB_ID)).isZero();
             });
         }
+
+        @Test
+        void collect_shouldGiveNothing_whenTheBagIsFull() {
+            when(player.getInventoryLimit()).thenReturn(0);
+            when(player.getQuestInventoryLimit()).thenReturn(0);
+
+            WorldLoopExtension.runInPass(() -> {
+                assertThat(items.collect(player, null, HERB_ID, 1, 1)).isFalse();
+                assertThat(items.count(player, HERB_ID)).isZero();
+            });
+            verifyNoInteractions(port);
+        }
     }
 
     @Nested
