@@ -8,6 +8,7 @@ import app.l2nx.highfive.entity.ComponentKey;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.zone.ZoneId;
+import app.l2nx.highfive.exchange.Exchanges;
 import app.l2nx.highfive.fishing.Angling;
 import app.l2nx.highfive.trade.PrivateStores;
 
@@ -65,6 +66,7 @@ public final class Duels {
 
     public static void begin(Player player, int duel) {
         DUEL_AGREED.detach(player);
+        Exchanges.cancel(player);
         change(player, new Duelist(duel, Duelist.Stage.FIGHTING));
     }
 
