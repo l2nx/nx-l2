@@ -38,7 +38,6 @@ import app.l2nx.highfive.config.custom.FakePlayersConfig;
 import app.l2nx.highfive.config.custom.OfflinePlayConfig;
 import app.l2nx.highfive.config.custom.OfflineTradeConfig;
 import app.l2nx.highfive.config.custom.PremiumSystemConfig;
-import app.l2nx.highfive.config.custom.SellBuffsConfig;
 import app.l2nx.highfive.config.custom.WeddingConfig;
 import app.l2nx.highfive.couple.CoupleManager;
 import app.l2nx.highfive.data.AugmentationData;
@@ -322,9 +321,7 @@ public class WorldLoader {
         TransformData.getInstance();
         BotReportTable.getInstance().load();
 
-        if (SellBuffsConfig.SELLBUFF_ENABLED) {
-            SellBuffsManager.getInstance();
-        }
+        SellBuffsManager.getInstance();
 
         printSection("Scripts");
         ScriptManager.getInstance();
