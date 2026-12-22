@@ -479,7 +479,7 @@ and checks that no crash loses or doubles one ([spec 003, persistence §4.3](003
   but cannot make the commit last, and lasting is what brings used-up items back. The bots of this round stand still, drop a part of
   a stack and take it back: their character is as it was, so the save tried again has nothing to write and only the fix makes it wait.
   Before this kill they stop, and once all is saved every bag must equal its rows.
-- **A seed repeats what the bots try, not how the threads meet** (`-Pcrash.seed`), so a failure may not come back. A failed run
+- **A seed repeats what the bots try, not how the threads meet** (`-Pcrash.seed`), so a failure may not come back. `-Pcrash.round=late-commits` plays only the round of that name, to work on one step. A failed run
   keeps the commits, the server logs and the journal as the artifact `crash-run`.
 - **It can fail:** without the fix of [#328](https://github.com/l2nx/nx-l2/issues/328) the laws break one commit before the dropped stack
   leaves `items`, and without the fix

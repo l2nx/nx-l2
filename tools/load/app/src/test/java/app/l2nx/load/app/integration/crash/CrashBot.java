@@ -141,6 +141,9 @@ final class CrashBot extends StoreClient {
     private int storeTurns;
 
     private boolean resting;
+    /** Ids of what the server has said since {@link #awaitExchange}: a trade it refuses or ends has its reason here. */
+    private final List<Integer> messages = new ArrayList<>();
+
     /** Template of what the next trade has to offer first, 0 for nothing. */
     private int nextOffer;
 
@@ -266,6 +269,7 @@ final class CrashBot extends StoreClient {
 
     /** Called on the event loop. */
     void awaitExchange() {
+        messages.clear();
         expected.clear();
         exchangeArrived = false;
         exchangeSuccessful = false;
@@ -959,6 +963,13 @@ final class CrashBot extends StoreClient {
         return refusedAsBusy;
     }
 
+    /** Called on the event loop. Empty after an exchange, else what is missing and what the server said. */
+    String missingExchange() {
+        return hasExchanged()
+                ? ""
+                : "%s; still expects %s; messages %s; at %s".formatted(unfinished(), expected, messages, position());
+    }
+
     /** Called on the event loop. What a bot that does not come to rest still waits for. */
     String unfinished() {
         return "%s: trade %s, requester %d, deposit %s, mail %s, store %d, seated %s, errand %d"
@@ -1219,6 +1230,7 @@ final class CrashBot extends StoreClient {
             // The end of a trade looks the same whether it went through or not.
             case SYSTEM_MESSAGE -> {
                 final int message = own.readIntLE();
+                messages.add(message);
                 exchangeSuccessful |= message == TRADE_SUCCESSFUL;
                 mailReceived |= message == MAIL_RECEIVED;
                 exchangedOrReceived();

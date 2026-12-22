@@ -168,6 +168,9 @@ class CrashRunTest {
     private static final Pattern LOST_COMMIT = Pattern.compile(".*Commit exception overridden by rollback exception.*");
 
     private final long seed = Long.getLong("l2nx.crash.seed", 1);
+    /** {@code null} for all of them. */
+    private final String onlyRound = System.getProperty("l2nx.crash.round");
+
     private final SplittableRandom random = new SplittableRandom(seed);
     private final PostgreSQLContainer database = new PostgreSQLContainer(PostgresDatabase.IMAGE)
             .withCommand("postgres", "-c", "fsync=off", "-c", "wal_level=logical");
@@ -238,7 +241,11 @@ class CrashRunTest {
 
     private void killEachRound(Connection connection, EventLoop loop) throws Exception {
         LateCommits.install(connection);
-        for (Round round : ROUNDS) {
+        final List<Round> rounds = ROUNDS.stream()
+                .filter(round -> onlyRound == null || round.name().equals(onlyRound))
+                .toList();
+        assertThat(rounds).as("rounds called %s", onlyRound).isNotEmpty();
+        for (Round round : rounds) {
             startGame(connection, round);
             playAndKill(connection, loop, round);
         }
@@ -671,7 +678,8 @@ class CrashRunTest {
         for (CrashBot member : List.of(firstMember, secondMember, others.get(2), others.get(3))) {
             await(
                     member.account() + " has exchanged",
-                    () -> loop.submit(member::hasExchanged).get());
+                    () -> loop.submit(member::missingExchange).get(),
+                    String::isEmpty);
         }
         assertThat(Duration.ofNanos(System.nanoTime() - waitingSince))
                 .as("two exchanges while the save of their group is tried")
@@ -702,17 +710,21 @@ class CrashRunTest {
     private static void exchange(EventLoop loop, CrashBot asking, CrashBot asked) throws Exception {
         requestTrade(loop, asking, asked);
         final AtomicLong askedAt = new AtomicLong(System.nanoTime());
-        await(asking.account() + " and " + asked.account() + " have exchanged", () -> {
-            if (loop.submit(() -> asking.hasExchanged() && asked.hasExchanged()).get()) {
-                return true;
-            }
-            if (System.nanoTime() - askedAt.get() > TRADE_PAUSE.toNanos()
-                    && loop.submit(() -> asking.isIdle() && asked.isIdle()).get()) {
-                requestTrade(loop, asking, asked);
-                askedAt.set(System.nanoTime());
-            }
-            return false;
-        });
+        await(
+                asking.account() + " and " + asked.account() + " have exchanged",
+                () -> {
+                    if (System.nanoTime() - askedAt.get() > TRADE_PAUSE.toNanos()
+                            && loop.submit(() -> asking.isIdle()
+                                            && asked.isIdle()
+                                            && !(asking.hasExchanged() && asked.hasExchanged()))
+                                    .get()) {
+                        requestTrade(loop, asking, asked);
+                        askedAt.set(System.nanoTime());
+                    }
+                    return loop.submit(() -> asking.missingExchange() + asked.missingExchange())
+                            .get();
+                },
+                String::isEmpty);
     }
 
     private static void awaitIdle(EventLoop loop, List<CrashBot> bots) throws Exception {
@@ -1216,19 +1228,25 @@ class CrashRunTest {
     private static void exchange(EventLoop loop, List<CrashBot> partners, Callable<Boolean> done) throws Exception {
         final CrashBot asking = partners.getFirst();
         final CrashBot asked = partners.getLast();
-        await(asking.account() + " and " + asked.account() + " exchange", () -> {
-            if (done.call()) {
-                return true;
-            }
-            loop.submit(() -> {
-                        if (asking.isIdle() && asked.isIdle() && !asking.hasLeft() && !asked.hasLeft()) {
-                            asking.requestTradeWith(asked);
-                        }
-                    })
-                    .sync();
-            TimeUnit.MILLISECONDS.sleep(DIALOG_PAUSE.toMillis());
-            return done.call();
-        });
+        await(
+                asking.account() + " and " + asked.account() + " exchange",
+                () -> {
+                    if (done.call()) {
+                        return "";
+                    }
+                    loop.submit(() -> {
+                                if (asking.isIdle() && asked.isIdle() && !asking.hasLeft() && !asked.hasLeft()) {
+                                    asking.requestTradeWith(asked);
+                                }
+                            })
+                            .sync();
+                    TimeUnit.MILLISECONDS.sleep(DIALOG_PAUSE.toMillis());
+                    return done.call()
+                            ? ""
+                            : loop.submit(() -> asking.missingExchange() + " and " + asked.missingExchange())
+                                    .get();
+                },
+                String::isEmpty);
     }
 
     private List<CrashBot> atRest(EventLoop loop, List<CrashBot> bots) throws Exception {
