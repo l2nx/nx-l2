@@ -11,8 +11,10 @@ import app.l2nx.load.bot.intent.Intent;
 import app.l2nx.load.bot.intent.IntentKind;
 import app.l2nx.load.bot.intent.Login;
 import app.l2nx.load.bot.intent.Logout;
+import app.l2nx.load.bot.intent.MoveTo;
 import app.l2nx.load.bot.intent.SelectCharacter;
 import app.l2nx.load.bot.intent.SelectServer;
+import app.l2nx.load.bot.intent.UseSkill;
 import app.l2nx.load.bot.model.LoadBotIdentity;
 import app.l2nx.load.bot.model.LoadBotState;
 import app.l2nx.load.bot.model.Position;
@@ -69,7 +71,7 @@ public final class LoadBot implements LoadBotView {
 
     // What a dead load bot was doing has no answer to come: the death ends these intents, not the server's silence.
     private static final Set<IntentKind> ENDED_BY_DEATH = Collections.unmodifiableSet(
-            EnumSet.of(IntentKind.MOVE_TO, IntentKind.SAY, IntentKind.ATTACK, IntentKind.USE_SKILL));
+            EnumSet.of(IntentKind.MOVE_TO, IntentKind.SAY, IntentKind.ATTACK, IntentKind.USE_SKILL, IntentKind.USE_ITEM));
 
     private final LoadBotIdentity identity;
     private final EventLoop loop;
@@ -507,6 +509,7 @@ public final class LoadBot implements LoadBotView {
             latencies.recordSent(kind);
         }
         countInLevel(levelSent, intended);
+        giveUp(intent);
         if (intent instanceof Attack attack) {
             attackTarget = attack.targetObjectId();
         }
@@ -515,6 +518,18 @@ public final class LoadBot implements LoadBotView {
                 .addLast(new Pending(intended, counted, arrival, intent.correlation()));
         armExpiry(intended + intentTimeoutNanos);
         session.send(intent);
+    }
+
+    /** A walk ends what the load bot was about to do to its target, a skill or another target the attack: no answer comes. */
+    private void giveUp(Intent next) {
+        switch (next) {
+            case MoveTo _ -> {
+                abandon(IntentKind.ATTACK);
+                abandon(IntentKind.USE_SKILL);
+            }
+            case UseSkill _, Attack _ -> abandon(IntentKind.ATTACK);
+            default -> {}
+        }
     }
 
     private void acknowledged(IntentKind kind) {
@@ -705,6 +720,8 @@ public final class LoadBot implements LoadBotView {
     private void observed(Observation observation) {
         switch (observation) {
             case Entered entered -> {
+                // Back from the character selection: what it saw before is shown again.
+                visible.clear();
                 selfObjectId = entered.selfObjectId();
                 position = entered.position();
                 runSpeed = entered.runSpeed();
