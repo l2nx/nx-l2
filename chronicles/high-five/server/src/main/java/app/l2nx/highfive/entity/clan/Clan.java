@@ -1572,12 +1572,17 @@ public class Clan {
         return rankPrivs != null ? rankPrivs.privs : new ClanPrivileges();
     }
 
+    /** A member stored with any other grade can no longer be saved. */
+    public static boolean isPowerGrade(int rank) {
+        return (rank >= MIN_POWER_GRADE) && (rank <= MAX_POWER_GRADE);
+    }
+
     /**
      * @param rank the power grade from the client; any value outside 1 to 9 is ignored
      */
     public void setRankPrivs(int rank, int privs) {
         WorldPartition.assertOwner();
-        if ((rank < MIN_POWER_GRADE) || (rank > MAX_POWER_GRADE)) {
+        if (!isPowerGrade(rank)) {
             return;
         }
 

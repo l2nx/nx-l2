@@ -40,6 +40,7 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Named;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
@@ -47,6 +48,7 @@ import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.MockedStatic;
 
 /**
@@ -157,6 +159,28 @@ class ClanRightsTest {
         when(clan.isAtWarWith(ENEMY)).thenReturn(!(packet instanceof RequestStartPledgeWar));
 
         runWithoutAndWith(() -> when(member.hasAccess(right)).thenReturn(true), packet, fields);
+    }
+
+    /** The database takes neither, and a character or a clan it does not take is no longer saved. */
+    @ParameterizedTest(name = "grade {0}")
+    @ValueSource(ints = {Integer.MIN_VALUE, -1, 0, 10, 100})
+    void run_shouldKeepTheGrade_whenTheClanHasNoSuchOne(int grade) {
+        when(member.hasAccess(ClanAccess.MODIFY_RANKS)).thenReturn(true);
+
+        run(new RequestPledgeSetMemberPowerGrade(), List.of("Bob", grade));
+
+        assertThat(changes()).isEmpty();
+    }
+
+    @Test
+    void run_shouldDeclareNoWar_onTheOwnClan() {
+        when(member.hasAccess(ClanAccess.WAR_DECLARATION)).thenReturn(true);
+        when(clan.getAllyId()).thenReturn(0);
+        when(clans.getClanByName(anyString())).thenReturn(clan);
+
+        run(new RequestStartPledgeWar(), List.of("Wolves"));
+
+        assertThat(changes()).isEmpty();
     }
 
     static Stream<Arguments> packetsThatResendTheMemberList() {
