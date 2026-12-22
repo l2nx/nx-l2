@@ -1065,7 +1065,7 @@ public class FortManager extends Merchant {
     }
 
     private void showVaultWindowWithdraw(Player player, WarehouseListType itemtype, byte sortorder) {
-        if (player.isClanLeader() || player.hasAccess(ClanAccess.ACCESS_WAREHOUSE)) {
+        if (player.hasAccess(ClanAccess.ACCESS_WAREHOUSE)) {
             player.sendPacket(ActionFailed.STATIC_PACKET);
             player.setActiveWarehouse(player.getClan().getWarehouse());
             if (itemtype != null) {

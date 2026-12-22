@@ -6,9 +6,11 @@ package app.l2nx.highfive.partition;
 
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.entity.World;
+import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.managers.IdManager;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Consumer;
 
 /**
  * A character being read, built and not yet in the world, or out of the world and not saved for the last time yet, is
@@ -33,6 +35,16 @@ public final class OfflineRows {
             return;
         }
         whenSettled(handle, decision);
+    }
+
+    /** Nothing happens for a character who is not in the world and is not about to enter it. */
+    public static void whenInWorld(int characterHandle, Consumer<Player> action) {
+        whenSettled(characterHandle, () -> {
+            final Player player = World.getPlayer(characterHandle);
+            if (player != null) {
+                action.accept(player);
+            }
+        });
     }
 
     public static boolean isLoaded(int characterHandle) {

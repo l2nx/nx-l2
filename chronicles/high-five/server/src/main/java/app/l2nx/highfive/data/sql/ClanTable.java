@@ -43,7 +43,6 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.clan.ClanAggregate;
 import app.l2nx.highfive.entity.clan.ClanMember;
-import app.l2nx.highfive.entity.clan.ClanPrivileges;
 import app.l2nx.highfive.entity.clan.StoredClan;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.residences.ClanHall;
@@ -422,10 +421,6 @@ public class ClanTable {
         player.setClan(clan);
         player.setPledgeClass(ClanMember.calculatePledgeClass(player));
 
-        final ClanPrivileges privileges = new ClanPrivileges();
-        privileges.enableAll();
-        player.setClanPrivileges(privileges);
-
         clans.put(clan.getId(), clan);
         WorldPartition.writeBehind()
                 .register(aggregate(
@@ -709,13 +704,6 @@ public class ClanTable {
                 .filter(opponent)
                 .sorted(Comparator.comparing(Clan::getName, String.CASE_INSENSITIVE_ORDER))
                 .toList();
-    }
-
-    /** @param inWorld the member's privileges once it is settled in the world */
-    public void changeMemberPrivileges(int objectId, int privileges, Consumer<Player> inWorld) {
-        WorldPartition.assertOwner();
-        persistence.applyToCharacter(
-                objectId, inWorld, id -> characterRepository.updateClanPrivileges(objectId, privileges));
     }
 
     /**

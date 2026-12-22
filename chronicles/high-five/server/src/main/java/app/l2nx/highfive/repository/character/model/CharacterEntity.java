@@ -75,7 +75,6 @@ public record CharacterEntity(
         int pcCafePoints,
         Long effectsSavedAtGameMs,
         UUID clanId,
-        int clanPrivileges,
         int pledgeType,
         Integer powerGrade,
         Integer academyJoinLevel,

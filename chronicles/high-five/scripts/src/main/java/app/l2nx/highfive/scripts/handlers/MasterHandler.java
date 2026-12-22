@@ -501,7 +501,6 @@ public class MasterHandler {
         {
             // TODO: Add configuration options for this voiced commands.
             // CastleHandler.class,
-            // ClanHandler.class,
             ExperienceGain.class,
             WeddingConfig.ALLOW_WEDDING ? Wedding.class : null,
             AutoPlayConfig.ENABLE_AUTO_PLAY ? AutoPlay.class : null,

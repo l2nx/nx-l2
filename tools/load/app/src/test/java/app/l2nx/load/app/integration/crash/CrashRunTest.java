@@ -237,14 +237,13 @@ class CrashRunTest {
                 ranks AS (
                     INSERT INTO game.clan_rank_privileges (clan_id, power_grade, privilege_mask)
                     SELECT id, grade, ? FROM clan, generate_series(1, 9) AS grade)
-                UPDATE game.characters SET clan_id = clan.id, clan_privileges = ?, power_grade = 5
+                UPDATE game.characters SET clan_id = clan.id, power_grade = 5
                 FROM clan WHERE name = ANY (?)
                 """)) {
                 statement.setString(1, clanOf(clan));
                 statement.setString(2, members.getFirst());
                 statement.setInt(3, ALL_CLAN_PRIVILEGES);
-                statement.setInt(4, ALL_CLAN_PRIVILEGES);
-                statement.setArray(5, connection.createArrayOf("text", members.toArray()));
+                statement.setArray(4, connection.createArrayOf("text", members.toArray()));
                 assertThat(statement.executeUpdate()).isEqualTo(members.size());
             }
         }
@@ -492,8 +491,8 @@ class CrashRunTest {
         servers.killGame();
         // A backend may still be at the last commit it was sent.
         while (count(connection, """
-                SELECT count(*) FROM pg_stat_activity WHERE application_name = 'game'
-                """) > 0) {
+            SELECT count(*) FROM pg_stat_activity WHERE application_name = 'game'
+            """) > 0) {
             TimeUnit.MILLISECONDS.sleep(50);
         }
     }

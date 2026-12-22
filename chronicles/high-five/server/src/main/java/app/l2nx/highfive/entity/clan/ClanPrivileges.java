@@ -22,109 +22,13 @@
  */
 package app.l2nx.highfive.entity.clan;
 
-import app.l2nx.engine.core.loop.SingleWriter;
-import app.l2nx.highfive.partition.WorldPartition;
+/** The rights of a rank in its clan. The client knows them as a mask with one bit for each {@link ClanAccess}. */
+public record ClanPrivileges(int mask) {
+    public static final ClanPrivileges NONE = new ClanPrivileges(0);
+    /** Of the leader, who needs no rank for them. */
+    public static final ClanPrivileges ALL = new ClanPrivileges((1 << ClanAccess.values().length) - 1);
 
-/**
- * A set of {@link ClanAccess} stored as a bitmask, the bit position being the ordinal.
- * @author Mobius
- */
-@SingleWriter
-public class ClanPrivileges {
-    private static final int COMPLETE_MASK = completeMask();
-
-    private int mask;
-
-    public ClanPrivileges() {
-        mask = 0;
-    }
-
-    public ClanPrivileges(int mask) {
-        this.mask = mask;
-    }
-
-    public int getMask() {
-        WorldPartition.assertOwner();
-        return mask;
-    }
-
-    public void setMask(int mask) {
-        WorldPartition.assertOwner();
-        this.mask = mask;
-    }
-
-    public void disableAll() {
-        WorldPartition.assertOwner();
-        mask = 0;
-    }
-
-    public void enableAll() {
-        WorldPartition.assertOwner();
-        mask = COMPLETE_MASK;
-    }
-
-    public static int getCompleteMask() {
-        WorldPartition.assertOwner();
-        return COMPLETE_MASK;
-    }
-
-    private static int completeMask() {
-        int mask = 0;
-        for (ClanAccess access : ClanAccess.values()) {
-            mask |= 1 << access.ordinal();
-        }
-
-        return mask;
-    }
-
-    public void setPrivileges(ClanAccess... privileges) {
-        WorldPartition.assertOwner();
-        mask = 0;
-        for (ClanAccess access : privileges) {
-            mask |= 1 << access.ordinal();
-        }
-    }
-
-    public void setMinimumPrivileges(ClanAccess minimum, ClanAccess... privileges) {
-        WorldPartition.assertOwner();
-        mask = 0;
-        addMinimumPrivileges(minimum, privileges);
-    }
-
-    public void addMinimumPrivileges(ClanAccess minimum, ClanAccess... privileges) {
-        WorldPartition.assertOwner();
-        mask |= 1 << minimum.ordinal();
-        for (ClanAccess access : privileges) {
-            mask |= 1 << access.ordinal();
-        }
-    }
-
-    public void removeMinimumPrivileges(ClanAccess minimum, ClanAccess... privileges) {
-        WorldPartition.assertOwner();
-        mask &= ~(1 << minimum.ordinal());
-        for (ClanAccess access : privileges) {
-            mask &= ~(1 << access.ordinal());
-        }
-    }
-
-    public boolean hasMinimumPrivileges(ClanAccess minimum, ClanAccess... privileges) {
-        WorldPartition.assertOwner();
-        if ((mask & (1 << minimum.ordinal())) == 0) {
-            return false;
-        }
-
-        for (ClanAccess access : privileges) {
-            if ((mask & (1 << access.ordinal())) == 0) {
-                return false;
-            }
-        }
-
-        return true;
-    }
-
-    @Override
-    public ClanPrivileges clone() {
-        WorldPartition.assertOwner();
-        return new ClanPrivileges(mask);
+    public boolean has(ClanAccess access) {
+        return (mask & access.getMask()) != 0;
     }
 }

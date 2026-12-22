@@ -43,7 +43,7 @@ public class ManagePledgePower extends ServerPacket {
             ServerPackets.MANAGE_PLEDGE_POWER.writeId(this, buffer);
             buffer.writeInt(0);
             buffer.writeInt(0);
-            buffer.writeInt(clan.getRankPrivs(rank).getMask());
+            buffer.writeInt(clan.getRankPrivs(rank).mask());
         }
     }
 }

@@ -365,18 +365,6 @@ class CharacterRepositoryTest extends RepositoryTest {
     }
 
     @Nested
-    class UpdateClanPrivileges {
-        @Test
-        void updateClanPrivileges_shouldWriteMask() {
-            final UUID id = insertCharacter();
-
-            repository.updateClanPrivileges(registry.handleOf(id), 8388606);
-
-            assertThat(character(id)).containsEntry("clan_privileges", 8388606);
-        }
-    }
-
-    @Nested
     class RemoveFromClan {
         @Test
         void removeFromClan_shouldClearMembershipAndAcademyLinks() {
@@ -388,7 +376,6 @@ class CharacterRepositoryTest extends RepositoryTest {
                 setColumn(id, "clan_id", clanId);
             }
             setColumn(member, "title", "Knight");
-            setColumn(member, "clan_privileges", 16);
             setColumn(member, "pledge_type", -1);
             setColumn(member, "academy_join_level", 20);
             setColumn(member, "wants_peace", true);
@@ -403,7 +390,6 @@ class CharacterRepositoryTest extends RepositoryTest {
             assertThat(character(member))
                     .containsEntry("clan_id", null)
                     .containsEntry("title", null)
-                    .containsEntry("clan_privileges", 0)
                     .containsEntry("pledge_type", 0)
                     .containsEntry("academy_join_level", null)
                     .containsEntry("wants_peace", false)
@@ -547,7 +533,8 @@ class CharacterRepositoryTest extends RepositoryTest {
         private static void insertBirthdayMail(UUID receiverId, Instant sentAt) {
             JDBC.sql("""
                 INSERT INTO mails (id, type, receiver_id, receiver_name, subject, attachments, sent_at, expires_at)
-                VALUES (?, 'BIRTHDAY', ?, 'receiver', 'Happy birthday', 'NONE', ?, ?)                """)
+                VALUES (?, 'BIRTHDAY', ?, 'receiver', 'Happy birthday', 'NONE', ?, ?)\
+                """)
                     .param(EntityIds.next())
                     .param(receiverId)
                     .param(JdbcTimes.utc(sentAt))

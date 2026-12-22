@@ -38,6 +38,6 @@ public class PledgeReceivePowerInfo extends ServerPacket {
         ServerPackets.PLEDGE_RECEIVE_POWER_INFO.writeId(this, buffer);
         buffer.writeInt(member.getPowerGrade()); // power grade
         buffer.writeString(member.getName());
-        buffer.writeInt(member.getClan().getRankPrivs(member.getPowerGrade()).getMask()); // privileges
+        buffer.writeInt(member.getClan().getRankPrivs(member.getPowerGrade()).mask()); // privileges
     }
 }

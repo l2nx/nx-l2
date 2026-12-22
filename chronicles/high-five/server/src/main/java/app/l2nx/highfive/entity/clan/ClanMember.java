@@ -181,6 +181,11 @@ public class ClanMember {
         ClanTable.getInstance().changeMemberPowerGrade(getObjectId(), powerGrade);
     }
 
+    public ClanPrivileges getPrivileges() {
+        WorldPartition.assertOwner();
+        return clan.getLeaderId() == getObjectId() ? ClanPrivileges.ALL : clan.getRankPrivs(powerGrade);
+    }
+
     public int getRaceOrdinal() {
         WorldPartition.assertOwner();
         return player != null ? player.getRace().ordinal() : raceOrdinal;
