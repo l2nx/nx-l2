@@ -501,6 +501,25 @@ class MonsterPathTest {
         });
     }
 
+    /** Within its own radius of the goal it was put there, so short clicks in a row doubled the speed of a player. */
+    @Test
+    void updatePosition_shouldNotStepFartherThanItWalked() {
+        path(new GeoPath(List.of(NEAREST, new GeoPoint(TARGET_X, TARGET_Y, 0)), true));
+        final TestAttackable walker = WorldLoopExtension.callInPass(() -> {
+            final TestAttackable monster = monster();
+            ReflectionTestUtils.setField(monster.getTemplate(), "collisionRadius", 50);
+            monster.moveToLocation(TARGET_X, TARGET_Y, 0, 0);
+            place(monster, NEAREST.x() - 40, NEAREST.y(), 0);
+            return monster;
+        });
+        WorldLoopExtension.passAfter(Duration.ofMillis(10));
+
+        WorldLoopExtension.runInPass(() -> {
+            assertThat(walker.updatePosition()).isFalse();
+            assertThat(walker.getX()).isLessThan(NEAREST.x() - 30);
+        });
+    }
+
     /** The tick after it walked the same time once more, so forty reports a second doubled the speed of a player. */
     @Test
     void setSyncedXYZ_shouldSpendTheTimeUntilNow() {
