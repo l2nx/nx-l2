@@ -42,7 +42,7 @@ public final class DeathDrops {
             return;
         }
         final Chances chances = chances(dead, killer);
-        if ((chances == null) || !happens(chances.anything())) {
+        if ((chances == null) || (chances.anything() <= 0) || !happens(chances.anything())) {
             return;
         }
 
