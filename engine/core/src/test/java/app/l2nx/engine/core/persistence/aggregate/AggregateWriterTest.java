@@ -412,7 +412,7 @@ class AggregateWriterTest {
                         .isTrue();
                 writer.reconcile(
                         lateAggregate(JDBC),
-                        List.of(new AggregatePart.Frozen<>(memory, Set.of())),
+                        List.of(new AggregatePart.Frozen<>(memory, Set.of(), null)),
                         CommitMode.SYNCHRONOUS,
                         Runnable::run,
                         (actual, _) -> next.complete(actual));
@@ -438,8 +438,9 @@ class AggregateWriterTest {
             writer.reconcile(
                     aggregate(new ChildWriter()),
                     List.of(
-                            new AggregatePart.Frozen<>(Map.of(parentId, new ParentRow(parentId)), Set.of()),
-                            new AggregatePart.Frozen<>(Map.of(childId, new ChildRow(childId, parentId)), Set.of())),
+                            new AggregatePart.Frozen<>(Map.of(parentId, new ParentRow(parentId)), Set.of(), null),
+                            new AggregatePart.Frozen<>(
+                                    Map.of(childId, new ChildRow(childId, parentId)), Set.of(), null)),
                     CommitMode.PERIODIC,
                     Runnable::run,
                     (actual, changes) -> {
@@ -472,7 +473,7 @@ class AggregateWriterTest {
             writer.reconcile(
                     aggregate,
                     rows.stream()
-                            .<AggregatePart.Frozen<?, ?>>map(part -> new AggregatePart.Frozen<>(part, Set.of()))
+                            .<AggregatePart.Frozen<?, ?>>map(part -> new AggregatePart.Frozen<>(part, Set.of(), null))
                             .toList(),
                     CommitMode.PERIODIC,
                     Runnable::run,

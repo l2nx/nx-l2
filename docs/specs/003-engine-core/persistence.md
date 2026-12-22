@@ -339,12 +339,15 @@ flowchart TB
   field, and gets that row back if it does (`Item.toEntity` with the saved row); only a changed item builds a new one. It
   stays an exact comparison with no mark to forget, and a test over the components of `ItemEntity` fails when a column is
   left out of it.
-- **Target ([#340](https://github.com/l2nx/nx-l2/issues/340)): the same reference is the same part.** A part that moves out of `Player` into its slice
-  keeps its state as an immutable value (a record or an immutable collection) that every change replaces whole. The saved-rows
-  keep the reference, so an unchanged part costs one comparison of references. It is no dirty flag: the reference is the state,
-  there is nothing to forget to mark. Order: skills, shortcuts and macros, quests, item variables, then items. Measured
-  2026-12-22 (`CharacterDiffBenchmark`, 1,000 items, 800 skills, nothing changed): 298 µs a character, 114 of them items and 58
-  skills. The target is at most 50 µs once skills, shortcuts, macros, quests and item variables have moved.
+- **The same reference is the same part** ([#340](https://github.com/l2nx/nx-l2/issues/340)). A part may name its state: an immutable value that every
+  change replaces whole. While it is the instance of the last commit, no row is built. It is no dirty flag: the reference is the
+  state, there is nothing to forget to mark. A part without a state compares its rows as described above.
+  - The state travels with the changes of a save and becomes the committed one with them, not when the diff is taken: the part is
+    also asked for its changes while a save runs, and memory may be newer than the rows being written.
+  - Rows written by a value transaction forget the state, so the next save compares the rows again.
+  - First user: the learned skills (`LearnedSkills`). Shortcuts and macros, items and the small parts follow; quests once the
+    scripts no longer change `QuestState` in place. Measured 2026-12-22 before it (`CharacterDiffBenchmark`, 1,000 items,
+    800 skills, nothing changed): 298 µs a character, 114 of them items and 58 skills. The target is at most 50 µs.
 - **Saved-rows change only after a commit.** A failed write leaves them as they were, so the next diff finds the same
   changes again: no retry of its own. A value transaction that commits replaces the saved-rows of the rows it wrote,
   so the next diff neither writes them again nor reverts them.

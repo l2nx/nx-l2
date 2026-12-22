@@ -58,12 +58,14 @@ import app.l2nx.highfive.entity.item.holders.InitialEquipment;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.PlayerPersistenceManager;
+import app.l2nx.highfive.mechanics.skill.LearnedSkills;
 import app.l2nx.highfive.mechanics.skill.holders.SkillLearn;
 import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.repository.character.model.CharacterEntity;
 import app.l2nx.highfive.session.GameContexts;
 import java.util.Collection;
+import java.util.Map;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -196,6 +198,7 @@ class CreateCharacterHandler implements ContextCommandHandler<GameClient, Create
         final CharacterEntity row;
         try {
             PlayerLifecycles.current().loaded(newChar, SavedRows.NONE);
+            LearnedSkills.load(newChar, Map.of());
             row = newChar.insertRow();
         } catch (RuntimeException | StackOverflowError | LinkageError e) {
             log.error("Character {} could not be created", name, e);

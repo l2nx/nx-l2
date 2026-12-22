@@ -27,6 +27,8 @@ public final class AggregatePart<K, R> {
     private final PartWriter<R> writer;
     private final PartReader<K, R> reader;
     private final MovableRows<K, R> movable;
+    private final Supplier<?> state;
+    private Object committedState;
 
     /**
      * A part whose rows never leave the aggregate: a key that leaves memory is deleted.
@@ -39,7 +41,7 @@ public final class AggregatePart<K, R> {
             Supplier<Map<K, R>> current,
             PartWriter<R> writer,
             PartReader<K, R> reader) {
-        this(table, loaded, current, writer, reader, null);
+        this(table, loaded, current, writer, reader, null, () -> null);
     }
 
     /** A part whose rows move between aggregates: a key that leaves memory is deleted only when it was destroyed. */
@@ -50,12 +52,24 @@ public final class AggregatePart<K, R> {
             PartWriter<R> writer,
             PartReader<K, R> reader,
             MovableRows<K, R> movable) {
+        this(table, loaded, current, writer, reader, movable, () -> null);
+    }
+
+    private AggregatePart(
+            String table,
+            Map<K, R> loaded,
+            Supplier<Map<K, R>> current,
+            PartWriter<R> writer,
+            PartReader<K, R> reader,
+            MovableRows<K, R> movable,
+            Supplier<?> state) {
         this.table = table;
         this.saved = new HashMap<>(loaded);
         this.current = current;
         this.writer = writer;
         this.reader = reader;
         this.movable = movable;
+        this.state = state;
     }
 
     /**
@@ -70,8 +84,29 @@ public final class AggregatePart<K, R> {
             Function<R, K> key,
             PartWriter<R> writer,
             Supplier<? extends Collection<R>> stored) {
+        return keyed(table, loaded, current, key, writer, stored, () -> null);
+    }
+
+    /**
+     * @param state an immutable value replaced whole by every change of the rows: while it is the instance of the last
+     *     commit, no row is built. {@code null} for none
+     */
+    public static <K, R> AggregatePart<K, R> keyed(
+            String table,
+            Collection<R> loaded,
+            Supplier<? extends Collection<R>> current,
+            Function<R, K> key,
+            PartWriter<R> writer,
+            Supplier<? extends Collection<R>> stored,
+            Supplier<?> state) {
         return new AggregatePart<>(
-                table, index(loaded, key), () -> index(current.get(), key), writer, held -> index(stored.get(), key));
+                table,
+                index(loaded, key),
+                () -> index(current.get(), key),
+                writer,
+                held -> index(stored.get(), key),
+                null,
+                state);
     }
 
     private static <K, R> Map<K, R> index(Collection<R> rows, Function<R, K> key) {
@@ -103,9 +138,17 @@ public final class AggregatePart<K, R> {
         return saved.get(key);
     }
 
+    /** The state goes with the changes and not into this part: the changes of a running save may be older than memory. */
     public RowChanges<K, R> changes() {
+        final Object now = state.get();
+        if ((now != null) && (now == committedState)) {
+            return RowChanges.none(now);
+        }
+
         final Map<K, R> rows = current.get();
-        final RowChanges<K, R> changes = RowChanges.of(saved, rows, destroyed(rows));
+        final RowChanges<K, R> changes = RowChanges.of(saved, rows, destroyed(rows)).toBuilder()
+                .state(now)
+                .build();
         if (movable == null) {
             return changes;
         }
@@ -126,6 +169,7 @@ public final class AggregatePart<K, R> {
      * same changes again.
      */
     public void committed(RowChanges<K, R> written) {
+        committedState = written.state();
         saved.putAll(written.inserts());
         saved.putAll(written.updates());
         saved.keySet().removeAll(written.deletes().keySet());
@@ -154,13 +198,14 @@ public final class AggregatePart<K, R> {
     public void committedElsewhere(Map<K, R> written, Collection<K> removed) {
         saved.putAll(written);
         saved.keySet().removeAll(removed);
+        committedState = null;
     }
 
     /** The current rows and destroyed marks, taken on the loop so a write off the loop can diff them. */
     Frozen<K, R> freeze() {
         final Map<K, R> rows = Map.copyOf(current.get());
         destroyed(rows);
-        return new Frozen<>(rows, movable == null ? Set.of() : Set.copyOf(movable.destroyed()));
+        return new Frozen<>(rows, movable == null ? Set.of() : Set.copyOf(movable.destroyed()), state.get());
     }
 
     /**
@@ -172,7 +217,9 @@ public final class AggregatePart<K, R> {
         held.addAll(frozen.destroyed());
         final Map<K, R> stored = reader.read(held);
         if (movable == null) {
-            return RowChanges.of(stored, frozen.rows());
+            return RowChanges.of(stored, frozen.rows()).toBuilder()
+                    .state(frozen.state())
+                    .build();
         }
         final Map<K, R> inserts = new HashMap<>();
         final Map<K, R> updates = new HashMap<>();
@@ -185,7 +232,11 @@ public final class AggregatePart<K, R> {
             }
         });
         final RowChanges<K, R> left = RowChanges.of(stored, frozen.rows(), frozen.destroyed()::contains);
-        return left.toBuilder().inserts(inserts).updates(updates).build();
+        return left.toBuilder()
+                .inserts(inserts)
+                .updates(updates)
+                .state(frozen.state())
+                .build();
     }
 
     /** @return the changes with the inserts and updates as the writer wrote them */
@@ -231,5 +282,5 @@ public final class AggregatePart<K, R> {
 
     /** What a save off the loop diffs: the current rows and the destroyed marks of the moving rows among the left. */
     @Builder(toBuilder = true)
-    record Frozen<K, R>(Map<K, R> rows, Set<K> destroyed) {}
+    record Frozen<K, R>(Map<K, R> rows, Set<K> destroyed, Object state) {}
 }
