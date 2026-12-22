@@ -19,9 +19,6 @@ app.l2nx.highfive.entity.World references app.l2nx.highfive.network.protocol.p26
 app.l2nx.highfive.entity.WorldObject references app.l2nx.highfive.network.protocol.p267.serverpackets.ExSendUIEvent
 app.l2nx.highfive.entity.WorldObject references app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket
 app.l2nx.highfive.entity.actor.Creature references app.l2nx.highfive.network.protocol.p267.serverpackets.FlyToLocation
-app.l2nx.highfive.entity.actor.Creature references app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillCanceled
-app.l2nx.highfive.entity.actor.Creature references app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillLaunched
-app.l2nx.highfive.entity.actor.Creature references app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse
 app.l2nx.highfive.entity.actor.Creature references app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket
 app.l2nx.highfive.entity.actor.Creature references app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate
 app.l2nx.highfive.entity.actor.Npc references app.l2nx.highfive.network.protocol.p267.serverpackets.ExChangeNpcState
@@ -88,10 +85,8 @@ app.l2nx.highfive.entity.actor.instance.FortManager references app.l2nx.highfive
 app.l2nx.highfive.entity.actor.instance.KrateisMatchManager references app.l2nx.highfive.network.protocol.p267.serverpackets.ExPVPMatchCCRetire
 app.l2nx.highfive.entity.actor.instance.Pet references app.l2nx.highfive.network.protocol.p267.serverpackets.ExChangeNpcState
 app.l2nx.highfive.entity.actor.instance.Pet references app.l2nx.highfive.network.protocol.p267.serverpackets.PetInventoryUpdate
-app.l2nx.highfive.entity.actor.instance.PetManager references app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillLaunched
 app.l2nx.highfive.entity.actor.instance.Servitor references app.l2nx.highfive.network.protocol.p267.serverpackets.SetSummonRemainTime
 app.l2nx.highfive.entity.actor.instance.StaticObject references app.l2nx.highfive.network.protocol.p267.serverpackets.ShowTownMap
-app.l2nx.highfive.entity.actor.instance.VillageMaster references app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillLaunched
 app.l2nx.highfive.entity.actor.stat.PetStat references app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate
 app.l2nx.highfive.entity.actor.stat.PlayerStat references app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowMemberListUpdate
 app.l2nx.highfive.entity.actor.stat.PlayerStat references app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate
@@ -160,7 +155,6 @@ app.l2nx.highfive.mechanics.siege.Castle references app.l2nx.highfive.network.pr
 app.l2nx.highfive.mechanics.siege.Fort references app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowInfoUpdate
 app.l2nx.highfive.mechanics.siege.Siege references app.l2nx.highfive.network.protocol.p267.serverpackets.SiegeInfo
 app.l2nx.highfive.mechanics.siege.clanhalls.SiegableHall references app.l2nx.highfive.network.protocol.p267.serverpackets.SiegeInfo
-app.l2nx.highfive.mechanics.skill.SkillChannelizer references app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillLaunched
 app.l2nx.highfive.mechanics.undergroundColiseum.UCArena references app.l2nx.highfive.network.protocol.p267.serverpackets.ExPVPMatchRecord
 app.l2nx.highfive.mechanics.undergroundColiseum.UCArena references app.l2nx.highfive.network.protocol.p267.serverpackets.ExPVPMatchUserDie
 app.l2nx.highfive.mechanics.undergroundColiseum.UCArena references app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket
@@ -176,7 +170,6 @@ app.l2nx.highfive.scripts.ai.areas.Gracia.instances.HallOfSufferingAttack.HallOf
 app.l2nx.highfive.scripts.ai.areas.Gracia.instances.HallOfSufferingDefence.HallOfSufferingDefence references app.l2nx.highfive.network.protocol.p267.serverpackets.ExSendUIEvent
 app.l2nx.highfive.scripts.ai.bosses.Baium.Baium references app.l2nx.highfive.network.protocol.p267.serverpackets.Earthquake
 app.l2nx.highfive.scripts.ai.bosses.Frintezza.LastImperialTomb references app.l2nx.highfive.network.protocol.p267.serverpackets.Earthquake
-app.l2nx.highfive.scripts.ai.bosses.Frintezza.LastImperialTomb references app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillCanceled
 app.l2nx.highfive.scripts.ai.bosses.Frintezza.LastImperialTomb references app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket
 app.l2nx.highfive.scripts.ai.others.CastleChamberlain.CastleChamberlain references app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowCropInfo
 app.l2nx.highfive.scripts.ai.others.CastleChamberlain.CastleChamberlain references app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowCropSetting

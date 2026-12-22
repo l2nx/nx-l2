@@ -11,6 +11,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.mechanics.skill.holders.SkillUseHolder;
 import app.l2nx.highfive.mechanics.skill.targets.TargetType;
+import app.l2nx.highfive.skill.CastPoint;
 
 /** The point a player casts a skill of the type {@link TargetType#GROUND} at. It is fixed for as long as the cast lasts. */
 public final class GroundPoint {
@@ -51,6 +52,15 @@ public final class GroundPoint {
         if ((queued != null) && (queued.getSkillId() == skill.getId())) {
             queued.setPoint(point);
         }
+    }
+
+    /** {@code null} for a skill that is not cast on the ground. */
+    public static CastPoint of(Creature caster, Skill skill) {
+        if ((skill.getTargetType() != TargetType.GROUND) || !(caster instanceof Player player)) {
+            return null;
+        }
+        final Location point = player.getCurrentSkillWorldPosition();
+        return new CastPoint(point.getX(), point.getY(), point.getZ());
     }
 
     /** Asked at the start of a cast and when it lands, as the caster may be moved in between. */

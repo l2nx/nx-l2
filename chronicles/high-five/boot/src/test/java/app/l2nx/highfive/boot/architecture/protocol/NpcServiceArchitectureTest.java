@@ -59,8 +59,6 @@ class NpcServiceArchitectureTest {
             "ExShowQuestInfo",
             "FakePlayerInfo",
             "InventoryUpdate",
-            "MagicSkillLaunched",
-            "MagicSkillUse",
             "RecipeShopMsg",
             "ServerPacket",
             "SocialAction",

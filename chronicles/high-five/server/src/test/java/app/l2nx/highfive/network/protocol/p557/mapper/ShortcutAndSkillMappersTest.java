@@ -19,11 +19,17 @@ import app.l2nx.highfive.shortcut.view.MacroDeleted;
 import app.l2nx.highfive.shortcut.view.MacroShown;
 import app.l2nx.highfive.shortcut.view.ShortcutShown;
 import app.l2nx.highfive.shortcut.view.ShortcutsShown;
+import app.l2nx.highfive.skill.CastPoint;
+import app.l2nx.highfive.skill.view.CastCancelled;
+import app.l2nx.highfive.skill.view.CastLaunched;
+import app.l2nx.highfive.skill.view.CastStarted;
 import app.l2nx.highfive.skill.view.CooldownsShown;
 import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
 import app.l2nx.highfive.skill.view.SkillsShown;
 import app.l2nx.highfive.skill.view.SkillsShown.ShownSkill;
 import app.l2nx.highfive.world.view.PlaceView;
+import app.l2nx.protocol.game.p557.serverpackets.SMagicSkillCanceled;
+import app.l2nx.protocol.game.p557.serverpackets.SMagicSkillLaunched;
 import app.l2nx.protocol.game.p557.serverpackets.SMagicSkillUse;
 import app.l2nx.protocol.game.p557.wire.SMacroList;
 import app.l2nx.protocol.game.p557.wire.SShortcutInit;
@@ -178,6 +184,56 @@ class ShortcutAndSkillMappersTest {
         assertThat(Rows.packet(new SkillMappers(skills).rows(), COOLDOWNS))
                 .isEqualTo(new SSkillCoolTime(
                         List.of(new SSkillCoolTime.Entry(3, 37, 300, 61), new SSkillCoolTime.Entry(4, 1, 10, 1))));
+    }
+
+    @Test
+    void cast_shouldNameItsTimeAndCooldown_andItsPointOnTheGround() {
+        final SMagicSkillUse expected = SMagicSkillUse.builder()
+                .objectId(7)
+                .targetId(8)
+                .skillId(3)
+                .skillLevel(37)
+                .hitTime(1_500)
+                .reuseGroup(-1)
+                .reuseDelay(6_000)
+                .position(new SMagicSkillUse.Point(1, -2, 3))
+                .targetPosition(new SMagicSkillUse.Point(4, 5, -6))
+                .build();
+
+        assertThat(Rows.packet(new SkillMappers(skills).rows(), cast().build())).isEqualTo(expected);
+        assertThat(Rows.packet(
+                        new SkillMappers(skills).rows(),
+                        cast().point(new CastPoint(10, -11, 12)).build()))
+                .isEqualTo(expected.toBuilder()
+                        .groundTarget(0xFFFF)
+                        .groundPoint(new SMagicSkillUse.Point(10, -11, 12))
+                        .build());
+    }
+
+    @Test
+    void launch_shouldPackTheEnchantIntoTheLevel() {
+        assertThat(Rows.packet(new SkillMappers(skills).rows(), new CastLaunched(7, 3, 102, List.of(8, 9))))
+                .isEqualTo(new SMagicSkillLaunched(0, 7, 3, (1_002 << 16) | 37, List.of(8, 9)));
+    }
+
+    @Test
+    void cancel_shouldNameTheCaster() {
+        assertThat(Rows.packet(new SkillMappers(skills).rows(), new CastCancelled(7)))
+                .isEqualTo(new SMagicSkillCanceled(7));
+    }
+
+    private static CastStarted.CastStartedBuilder cast() {
+        final PlaceView here = place(1, -2, 3);
+        final PlaceView there = place(4, 5, -6);
+        return CastStarted.builder()
+                .handle(7)
+                .place(here)
+                .targetHandle(8)
+                .targetPlace(there)
+                .skillId(3)
+                .skillLevel(102)
+                .time(Duration.ofMillis(1_500))
+                .cooldown(Duration.ofSeconds(6));
     }
 
     private static PlaceView place(int x, int y, int z) {

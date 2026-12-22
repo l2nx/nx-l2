@@ -21,7 +21,7 @@ class EntityFacadeSizeTest {
     private static final int PLAYER_FIELDS = 175;
     private static final int PLAYER_METHODS = 579;
     private static final int CREATURE_FIELDS = 52;
-    private static final int CREATURE_METHODS = 332;
+    private static final int CREATURE_METHODS = 330;
     private static final String REMEDY =
             "never raise the limit: new state goes into a component of its slice, new logic into its system";
 

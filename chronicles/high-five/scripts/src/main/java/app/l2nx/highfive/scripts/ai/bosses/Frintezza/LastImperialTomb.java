@@ -47,9 +47,9 @@ import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.Earthquake;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillCanceled;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.skill.Cooldowns;
+import app.l2nx.highfive.skill.view.CastCancelled;
 import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
 import app.l2nx.highfive.util.ArrayUtil;
 import app.l2nx.highfive.util.LocationUtil;
@@ -526,7 +526,7 @@ public class LastImperialTomb extends InstanceScript {
                 activeScarlet.setImmobilized(true);
                 Cooldowns.turnSkillsOff(activeScarlet);
                 cancelQuestTimer("PLAY_RANDOM_SONG", frintezza, null);
-                broadcastPacket(world, new MagicSkillCanceled(frintezza.getObjectId()));
+                tell(world, new CastCancelled(frintezza.getObjectId()));
                 startQuestTimer("PLAY_RANDOM_SONG", RANDOM_SONG_INTERVAL * 1000, frintezza, null, false);
                 startQuestTimer("SCARLET_SECOND_MORPH_CAMERA_1", 2000, null, player, false);
                 break;
@@ -868,7 +868,7 @@ public class LastImperialTomb extends InstanceScript {
         } else if (npc.getId() == SCARLET2) {
             final Npc frintezza = world.getParameters().getObject("frintezza", Npc.class);
             cancelQuestTimer("PLAY_RANDOM_SONG", frintezza, null);
-            broadcastPacket(world, new MagicSkillCanceled(frintezza.getObjectId()));
+            tell(world, new CastCancelled(frintezza.getObjectId()));
             startQuestTimer("FINISH_CAMERA_1", 500, npc, killer, false);
             killPortraitsAndDemons(world);
             InstanceManager.getInstance().getInstance(world.getInstanceId()).setDuration(300000);
