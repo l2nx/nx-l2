@@ -33,10 +33,10 @@ import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.entity.actor.enums.player.MountType;
 import app.l2nx.highfive.entity.actor.enums.player.TeleportWhereType;
 import app.l2nx.highfive.entity.actor.transform.Transform;
-import app.l2nx.highfive.entity.item.enums.BodyPart;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.entity.zone.ZoneType;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.CHSiegeManager;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.managers.FortManager;
@@ -183,9 +183,7 @@ public class SiegeZone extends ZoneType {
         if (fort != null) {
             FortSiegeManager.getInstance().dropCombatFlag(player, fort.getResidenceId());
         } else {
-            final BodyPart bodyPart = BodyPart.fromItem(player.getInventory().getItemByItemId(9819));
-            player.getInventory().unEquipItemInBodySlot(bodyPart);
-            player.destroyItem(ItemProcessType.DESTROY, player.getInventory().getItemByItemId(9819), null, true);
+            Items.charge(ItemProcessType.DESTROY, player, 9819, 1, null);
         }
 
         final Summon summon = player.getSummon();

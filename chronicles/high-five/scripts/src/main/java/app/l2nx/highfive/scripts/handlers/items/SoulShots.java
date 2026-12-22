@@ -32,6 +32,7 @@ import app.l2nx.highfive.entity.item.enums.ShotType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.type.ActionType;
 import app.l2nx.highfive.handler.IItemHandler;
+import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
@@ -89,7 +90,7 @@ public class SoulShots implements IItemHandler {
             count = weaponItem.getReducedSoulShot();
         }
 
-        if (!player.destroyItem(ItemProcessType.NONE, item.getObjectId(), count, null, false)) {
+        if (!ItemTransfers.take(ItemProcessType.NONE, player, item, count, null)) {
             if (!player.disableAutoShot(itemId)) {
                 player.tell(MessageKey.YOU_DO_NOT_HAVE_ENOUGH_SOULSHOTS_FOR_THAT);
             }

@@ -34,6 +34,7 @@ import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
 import app.l2nx.highfive.handler.IItemHandler;
 import app.l2nx.highfive.handler.ItemHandler;
+import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.GMViewItemList;
 import java.util.StringTokenizer;
 
@@ -207,7 +208,13 @@ public class AdminCreateItem implements IAdminCommandHandler {
                     numval = item.getCount();
                 }
 
-                player.getInventory().destroyItem(ItemProcessType.DESTROY, idval, numval, activeChar, null);
+                if ((numval < 0)
+                        || !ItemTransfers.take(
+                                ItemProcessType.DESTROY, player.getInventory(), item, numval, activeChar, null)) {
+                    activeChar.sendSysMessage("The player does not hold that many.");
+                    return false;
+                }
+
                 activeChar.sendPacket(new GMViewItemList(player));
                 activeChar.sendSysMessage("Item deleted.");
             } else {

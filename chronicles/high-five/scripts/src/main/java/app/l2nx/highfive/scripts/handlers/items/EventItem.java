@@ -30,6 +30,7 @@ import app.l2nx.highfive.entity.actor.instance.Block;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.handler.IItemHandler;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.HandysBlockCheckerManager;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.MessageKey;
@@ -83,7 +84,7 @@ public class EventItem implements IItemHandler {
             return false;
         }
 
-        if (!caster.destroyItem(ItemProcessType.NONE, item, 1, caster, true)) {
+        if (!Items.charge(ItemProcessType.NONE, caster, item, 1, caster)) {
             return false;
         }
 

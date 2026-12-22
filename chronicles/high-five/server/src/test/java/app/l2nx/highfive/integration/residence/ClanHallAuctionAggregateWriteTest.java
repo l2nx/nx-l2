@@ -7,7 +7,6 @@ package app.l2nx.highfive.integration.residence;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
@@ -28,7 +27,6 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.clan.ClanAccess;
 import app.l2nx.highfive.entity.clan.ClanMember;
-import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.itemcontainer.ItemContainer;
 import app.l2nx.highfive.entity.residences.ClanHallAuction;
 import app.l2nx.highfive.integration.repository.RepositoryTest;
@@ -135,8 +133,6 @@ class ClanHallAuctionAggregateWriteTest extends RepositoryTest {
         final int handle = registry.handleOf(clanId);
         final ItemContainer warehouse = mock(ItemContainer.class);
         when(warehouse.adenaRoom()).thenReturn(Long.MAX_VALUE);
-        when(warehouse.destroyItemByItemId(any(), anyInt(), anyLong(), any(), any()))
-                .thenReturn(mock(Item.class));
         final Clan clan = mock(Clan.class);
         when(clan.getLevel()).thenReturn(2);
         when(clan.getId()).thenReturn(handle);

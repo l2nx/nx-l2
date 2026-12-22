@@ -36,6 +36,7 @@ import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.zone.ZoneRegion;
 import app.l2nx.highfive.interfaces.ILocational;
+import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.movement.Movement;
@@ -333,15 +334,10 @@ public abstract class Vehicle extends Creature {
         WorldPartition.assertOwner();
         World.forEachVisibleObjectInRange(this, Player.class, 1000, player -> {
             if (player.isInBoat() && (player.getBoat() == this)) {
-                if (itemId > 0) {
-                    final Item ticket = player.getInventory().getItemByItemId(itemId);
-                    if ((ticket == null)
-                            || (player.getInventory().destroyItem(ItemProcessType.FEE, ticket, count, player, this)
-                                    == null)) {
-                        player.tell(MessageKey.YOU_DO_NOT_POSSESS_THE_CORRECT_TICKET_TO_BOARD_THE_BOAT);
-                        player.teleToLocation(new Location(oustX, oustY, oustZ), true);
-                        return;
-                    }
+                if ((itemId > 0) && !ItemTransfers.take(ItemProcessType.FEE, player, itemId, count, this)) {
+                    player.tell(MessageKey.YOU_DO_NOT_POSSESS_THE_CORRECT_TICKET_TO_BOARD_THE_BOAT);
+                    player.teleToLocation(new Location(oustX, oustY, oustZ), true);
+                    return;
                 }
 
                 addPassenger(player);

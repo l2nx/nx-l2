@@ -61,12 +61,13 @@ import app.l2nx.highfive.entity.actor.enums.creature.Race;
 import app.l2nx.highfive.entity.actor.enums.player.IllegalActionPunishmentType;
 import app.l2nx.highfive.entity.actor.enums.player.TeleportWhereType;
 import app.l2nx.highfive.entity.clan.Clan;
-import app.l2nx.highfive.entity.item.enums.BodyPart;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.residences.AuctionableHall;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.html.HtmlDialog;
+import app.l2nx.highfive.item.ItemTransfers;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.login.LoginService;
 import app.l2nx.highfive.mail.WorldMail;
 import app.l2nx.highfive.managers.AntiFeedManager;
@@ -522,11 +523,7 @@ public final class PlayerWorldEntry {
             if (fort != null) {
                 FortSiegeManager.getInstance().dropCombatFlag(player, fort.getResidenceId());
             } else {
-                final BodyPart bodyPart =
-                        BodyPart.fromItem(player.getInventory().getItemByItemId(9819));
-                player.getInventory().unEquipItemInBodySlot(bodyPart);
-                player.destroyItem(
-                        ItemProcessType.DESTROY, player.getInventory().getItemByItemId(9819), null, true);
+                Items.charge(ItemProcessType.DESTROY, player, 9819, 1, null);
             }
         }
 
@@ -542,7 +539,7 @@ public final class PlayerWorldEntry {
                 player.getInventory().collectItems(overEnchanted, EnchantItemGroupsData.getInstance()::isOverEnchanted);
                 for (Item item : overEnchanted) {
                     log.info("Over-enchanted (+{}) {} has been removed from {}", item.getEnchantLevel(), item, player);
-                    player.getInventory().destroyItem(ItemProcessType.DESTROY, item, player, null);
+                    ItemTransfers.take(ItemProcessType.DESTROY, player, item, item.getCount(), null);
                     punish = true;
                 }
             }
@@ -557,11 +554,11 @@ public final class PlayerWorldEntry {
         }
 
         if ((player.getInventory().getItemByItemId(8190) != null) && !player.isCursedWeaponEquipped()) {
-            player.destroyItem(ItemProcessType.DESTROY, player.getInventory().getItemByItemId(8190), null, true);
+            Items.charge(ItemProcessType.DESTROY, player, 8190, 1, null);
         }
 
         if ((player.getInventory().getItemByItemId(8689) != null) && !player.isCursedWeaponEquipped()) {
-            player.destroyItem(ItemProcessType.DESTROY, player.getInventory().getItemByItemId(8689), null, true);
+            Items.charge(ItemProcessType.DESTROY, player, 8689, 1, null);
         }
 
         WorldMail.getInstance().onWorldEntered(player);

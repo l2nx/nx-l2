@@ -25,8 +25,9 @@ import app.l2nx.highfive.data.xml.EnchantSkillGroupsData;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
-import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.EnchantSkillGroup.EnchantSkillHolder;
 import app.l2nx.highfive.mechanics.skill.holders.EnchantSkillLearn;
@@ -37,6 +38,7 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ExEnchantSkillInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExEnchantSkillInfoDetail;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExEnchantSkillResult;
 import app.l2nx.highfive.shortcut.Shortcuts;
+import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -96,7 +98,6 @@ public class RequestExEnchantSkillSafe extends ClientPacket {
         }
 
         final int costMultiplier = EnchantSkillGroupsData.SAFE_ENCHANT_COST_MULTIPLIER;
-        final int reqItemId = EnchantSkillGroupsData.SAFE_ENCHANT_BOOK;
         final EnchantSkillLearn s = EnchantSkillGroupsData.getInstance().getSkillEnchantmentBySkillId(skillId);
         if (s == null) {
             return;
@@ -110,41 +111,28 @@ public class RequestExEnchantSkillSafe extends ClientPacket {
         final EnchantSkillHolder esd = s.getEnchantSkillHolder(skillLevel);
 
         final int requiredSp = esd.getSpCost() * costMultiplier;
-        final int requireditems = esd.getAdenaCost() * costMultiplier;
         final int rate = esd.getRate(player);
         if (player.getSp() >= requiredSp) {
             // No config option for safe enchant book consume
-            final Item spb = player.getInventory().getItemByItemId(reqItemId);
-            if (spb == null) // Haven't spellbook
-            {
+            final List<ItemHolder> price = List.of(
+                    new ItemHolder(EnchantSkillGroupsData.SAFE_ENCHANT_BOOK, 1),
+                    new ItemHolder(Inventory.ADENA_ID, (long) esd.getAdenaCost() * costMultiplier));
+            if (!Items.chargeAll(ItemProcessType.FEE, player, price, player)) {
                 player.tell(MessageKey.YOU_DO_NOT_HAVE_ALL_OF_THE_ITEMS_NEEDED_TO_ENCHANT_THAT_SKILL);
                 return;
             }
 
-            if (player.getInventory().getAdena() < requireditems) {
-                player.tell(MessageKey.YOU_DO_NOT_HAVE_ALL_OF_THE_ITEMS_NEEDED_TO_ENCHANT_THAT_SKILL);
-                return;
-            }
+            player.getStat().removeExpAndSp(0, requiredSp, false);
 
-            boolean check = player.getStat().removeExpAndSp(0, requiredSp, false);
-            check &= player.destroyItem(ItemProcessType.NONE, spb.getObjectId(), 1, player, true);
-            check &= player.destroyItemByItemId(null, Inventory.ADENA_ID, requireditems, player, true);
-            if (!check) {
-                player.tell(MessageKey.YOU_DO_NOT_HAVE_ALL_OF_THE_ITEMS_NEEDED_TO_ENCHANT_THAT_SKILL);
-                return;
-            }
-
-            // ok. Destroy ONE copy of the book
             if (ClockBridge.random().nextInt(100) < rate) {
                 if (GeneralConfig.LOG_SKILL_ENCHANTS) {
                     ENCHANT_SKILLS_LOG.info(
-                            "Safe Success, Character:{} [{}] Account:{} IP:{}, Skill:{}, SPB:{}, Rate:{}",
+                            "Safe Success, Character:{} [{}] Account:{} IP:{}, Skill:{}, Rate:{}",
                             player.getName(),
                             player.getObjectId(),
                             player.getAccountName(),
                             player.getIPAddress(),
                             skill,
-                            spb,
                             rate);
                 }
 
@@ -158,13 +146,12 @@ public class RequestExEnchantSkillSafe extends ClientPacket {
             } else {
                 if (GeneralConfig.LOG_SKILL_ENCHANTS) {
                     ENCHANT_SKILLS_LOG.info(
-                            "Safe Failed, Character:{} [{}] Account:{} IP:{}, Skill:{}, SPB:{}, Rate:{}",
+                            "Safe Failed, Character:{} [{}] Account:{} IP:{}, Skill:{}, Rate:{}",
                             player.getName(),
                             player.getObjectId(),
                             player.getAccountName(),
                             player.getIPAddress(),
                             skill,
-                            spb,
                             rate);
                 }
 

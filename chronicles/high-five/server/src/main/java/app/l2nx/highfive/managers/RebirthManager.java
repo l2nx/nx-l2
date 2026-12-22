@@ -31,14 +31,17 @@ import app.l2nx.highfive.chat.view.ScreenLineShown;
 import app.l2nx.highfive.chat.view.ScreenLineShown.Position;
 import app.l2nx.highfive.config.custom.RebirthConfig;
 import app.l2nx.highfive.data.xml.ExperienceData;
+import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.data.xml.SkillTreeData;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
+import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.html.HtmlDialog;
+import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
@@ -980,16 +983,14 @@ public final class RebirthManager {
             return false;
         }
 
-        final Item item = player.getInventory().getItemByItemId(itemId);
-        if ((item == null) || (item.getCount() < amount)) {
-            final String itemName = ((item != null) && (item.getTemplate() != null))
-                    ? item.getTemplate().getName()
-                    : ("Item " + itemId);
+        if (!ItemTransfers.take(processType, player, itemId, amount, null)) {
+            final ItemTemplate template = ItemData.getInstance().getTemplate(itemId);
+            final String itemName = template != null ? template.getName() : ("Item " + itemId);
             player.sendMessage("You need at least " + amount + " [ " + itemName + " ] for " + reason + ".");
             return false;
         }
 
-        return player.getInventory().destroyItem(processType, item, amount, player, null) != null;
+        return true;
     }
 
     public void grantRebirthSkills(Player player) {

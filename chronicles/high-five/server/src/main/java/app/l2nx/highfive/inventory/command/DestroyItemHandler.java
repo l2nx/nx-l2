@@ -16,10 +16,10 @@ import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.exchange.Exchanges;
 import app.l2nx.highfive.inventory.Casts;
 import app.l2nx.highfive.inventory.WornItems;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.CursedWeaponsManager;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.message.MessageKey;
-import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.session.GameContexts;
 import app.l2nx.highfive.trade.PrivateStores;
 import org.springframework.stereotype.Component;
@@ -96,20 +96,9 @@ class DestroyItemHandler implements ContextCommandHandler<Player, DestroyItem> {
     }
 
     private static void destroy(Player player, Item item, long count) {
-        final Item destroyed = player.getInventory().destroyItem(ItemProcessType.DESTROY, item, count, player, null);
-        if (destroyed == null) {
+        if (!Items.charge(ItemProcessType.DESTROY, player, item, count, null)) {
             player.tell(ActionCancelled.INSTANCE);
-            return;
         }
-        player.tell(
-                count > 1
-                        ? MessageShown.builder(MessageKey.S2_S1_HAS_DISAPPEARED)
-                                .item(destroyed.getId())
-                                .number(count)
-                                .build()
-                        : MessageShown.builder(MessageKey.S1_HAS_DISAPPEARED)
-                                .item(destroyed.getId())
-                                .build());
     }
 
     private static void punish(Player player, DestroyItem command) {

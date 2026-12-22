@@ -8,6 +8,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.atLeast;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -121,7 +122,11 @@ class BookmarksTest {
 
     private Item carried(int itemId) {
         final Item item = mock(Item.class);
+        when(item.getId()).thenReturn(itemId);
+        when(item.getCount()).thenReturn(1L);
         when(inventory.getItemByItemId(itemId)).thenReturn(item);
+        when(inventory.getItemByObjectId(item.getObjectId())).thenReturn(item);
+        when(inventory.destroyItem(any(), eq(item), anyLong(), any(), any())).thenReturn(item);
         return item;
     }
 
@@ -190,7 +195,7 @@ class BookmarksTest {
 
             with(3, List.of(), () -> Bookmarks.save(player, 5, "G", "Field"));
 
-            verify(player).destroyItem(ItemProcessType.NONE, flag, 1, null, true);
+            verify(inventory).destroyItem(ItemProcessType.NONE, flag, 1, player, null);
             assertThat(rowsNow()).containsExactly(row(1, "Field"));
         }
 
@@ -260,7 +265,7 @@ class BookmarksTest {
 
             with(3, List.of(row(1, "Gate")), () -> Bookmarks.teleport(player, 1));
 
-            verify(player).destroyItem(ItemProcessType.NONE, scroll, 1, null, true);
+            verify(inventory).destroyItem(ItemProcessType.NONE, scroll, 1, player, null);
             verify(player).teleToLocation(new Location(10, 20, 30), false);
         }
 
@@ -270,7 +275,7 @@ class BookmarksTest {
 
             with(3, List.of(row(1, "Gate")), () -> Bookmarks.teleport(player, 2));
 
-            verify(player, never()).destroyItem(any(), any(Item.class), anyLong(), any(), anyBoolean());
+            verify(inventory, never()).destroyItem(any(), any(Item.class), anyLong(), any(), any());
             assertThat(shown()).containsExactly(new BookmarksShown(3, List.of(bookmark(1, "Gate"))));
         }
 
@@ -290,7 +295,7 @@ class BookmarksTest {
 
             with(3, List.of(row(1, "Gate")), () -> Bookmarks.teleport(player, 1));
 
-            verify(player, never()).destroyItem(any(), any(Item.class), anyLong(), any(), anyBoolean());
+            verify(inventory, never()).destroyItem(any(), any(Item.class), anyLong(), any(), any());
             assertThat(shown()).containsExactly(MessageShown.of(expected));
         }
 

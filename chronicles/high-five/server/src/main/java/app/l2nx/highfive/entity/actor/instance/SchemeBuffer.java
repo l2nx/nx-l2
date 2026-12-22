@@ -35,6 +35,7 @@ import app.l2nx.highfive.entity.actor.holders.npc.BuffSkillHolder;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.html.HtmlDialog;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.util.HtmlUtil;
@@ -145,12 +146,7 @@ public class SchemeBuffer extends Npc {
                 return;
             }
 
-            if ((cost == 0)
-                    || ((SchemeBufferConfig.BUFFER_ITEM_ID == 57)
-                            && player.reduceAdena(ItemProcessType.FEE, cost, this, true))
-                    || ((SchemeBufferConfig.BUFFER_ITEM_ID != 57)
-                            && player.destroyItemByItemId(
-                                    ItemProcessType.FEE, SchemeBufferConfig.BUFFER_ITEM_ID, cost, player, true))) {
+            if (Items.charge(ItemProcessType.FEE, player, SchemeBufferConfig.BUFFER_ITEM_ID, cost, this)) {
                 for (int skillId : scheme) {
                     final BuffSkillHolder holder = schemeBufferTable.getAvailableBuff(skillId);
                     if (holder == null) {

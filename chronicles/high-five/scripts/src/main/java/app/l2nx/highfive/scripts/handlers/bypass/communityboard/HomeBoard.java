@@ -41,8 +41,10 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
+import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.handler.CommunityBoardHandler;
 import app.l2nx.highfive.handler.IParseBoardHandler;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.PcCafePointsManager;
 import app.l2nx.highfive.managers.PremiumManager;
 import app.l2nx.highfive.mechanics.skill.Skill;
@@ -173,18 +175,10 @@ public class HomeBoard implements IParseBoardHandler {
                             TimeUnit.MILLISECONDS);
         } else if (command.startsWith("_bbsteleport")) {
             final String teleBuypass = command.replace("_bbsteleport;", "");
-            if (player.getInventory().getInventoryItemCount(CommunityBoardConfig.COMMUNITYBOARD_CURRENCY, -1)
-                    < CommunityBoardConfig.COMMUNITYBOARD_TELEPORT_PRICE) {
-                player.sendMessage("Not enough currency!");
-            } else if (CommunityBoardConfig.COMMUNITY_AVAILABLE_TELEPORTS.get(teleBuypass) != null) {
+            if ((CommunityBoardConfig.COMMUNITY_AVAILABLE_TELEPORTS.get(teleBuypass) != null)
+                    && pay(player, CommunityBoardConfig.COMMUNITYBOARD_TELEPORT_PRICE)) {
                 player.disableAllSkills();
                 player.sendPacket(new ShowBoard());
-                player.destroyItemByItemId(
-                        ItemProcessType.FEE,
-                        CommunityBoardConfig.COMMUNITYBOARD_CURRENCY,
-                        CommunityBoardConfig.COMMUNITYBOARD_TELEPORT_PRICE,
-                        player,
-                        true);
                 player.setIn7sDungeon(false);
                 player.setInstanceId(0);
                 player.teleToLocation(CommunityBoardConfig.COMMUNITY_AVAILABLE_TELEPORTS.get(teleBuypass), 0);
@@ -226,17 +220,7 @@ public class HomeBoard implements IParseBoardHandler {
             }
 
             final long price = (long) CommunityBoardConfig.COMMUNITYBOARD_BUFF_PRICE * buffs.size();
-            // Free buffs (the default price) destroy nothing: a zero count fails for every currency but adena.
-            if ((player.getInventory().getInventoryItemCount(CommunityBoardConfig.COMMUNITYBOARD_CURRENCY, -1) < price)
-                    || ((price > 0)
-                            && !player.destroyItemByItemId(
-                                    ItemProcessType.FEE,
-                                    CommunityBoardConfig.COMMUNITYBOARD_CURRENCY,
-                                    price,
-                                    player,
-                                    true))) {
-                player.sendMessage("Not enough currency!");
-            } else {
+            if (pay(player, price)) {
                 final Summon pet = player.getSummon();
                 final List<Creature> targets = new ArrayList<>(4);
                 targets.add(player);
@@ -267,16 +251,7 @@ public class HomeBoard implements IParseBoardHandler {
             returnHtml = HtmCache.getInstance().getHtm(player, "data/html/CommunityBoard/Custom/" + page + ".html");
         } else if (command.startsWith("_bbsheal")) {
             final String page = command.replace("_bbsheal;", "");
-            if (player.getInventory().getInventoryItemCount(CommunityBoardConfig.COMMUNITYBOARD_CURRENCY, -1)
-                    < (CommunityBoardConfig.COMMUNITYBOARD_HEAL_PRICE)) {
-                player.sendMessage("Not enough currency!");
-            } else {
-                player.destroyItemByItemId(
-                        ItemProcessType.FEE,
-                        CommunityBoardConfig.COMMUNITYBOARD_CURRENCY,
-                        CommunityBoardConfig.COMMUNITYBOARD_HEAL_PRICE,
-                        player,
-                        true);
+            if (pay(player, CommunityBoardConfig.COMMUNITYBOARD_HEAL_PRICE)) {
                 player.setCurrentHp(player.getMaxHp());
                 player.setCurrentMp(player.getMaxMp());
                 player.setCurrentCp(player.getMaxCp());
@@ -292,18 +267,9 @@ public class HomeBoard implements IParseBoardHandler {
 
             returnHtml = HtmCache.getInstance().getHtm(player, "data/html/CommunityBoard/Custom/" + page + ".html");
         } else if (command.equals("_bbsdelevel")) {
-            if (player.getInventory().getInventoryItemCount(CommunityBoardConfig.COMMUNITYBOARD_CURRENCY, -1)
-                    < CommunityBoardConfig.COMMUNITYBOARD_DELEVEL_PRICE) {
-                player.sendMessage("Not enough currency!");
-            } else if (player.getLevel() == 1) {
+            if (player.getLevel() == 1) {
                 player.sendMessage("You are at minimum level!");
-            } else {
-                player.destroyItemByItemId(
-                        ItemProcessType.FEE,
-                        CommunityBoardConfig.COMMUNITYBOARD_CURRENCY,
-                        CommunityBoardConfig.COMMUNITYBOARD_DELEVEL_PRICE,
-                        player,
-                        true);
+            } else if (pay(player, CommunityBoardConfig.COMMUNITYBOARD_DELEVEL_PRICE)) {
                 final int newLevel = player.getLevel() - 1;
                 player.setExp(ExperienceData.getInstance().getExpForLevel(newLevel));
                 player.getStat().setLevel((byte) newLevel);
@@ -318,31 +284,7 @@ public class HomeBoard implements IParseBoardHandler {
             final String fullBypass = command.replace("_bbspremium;", "");
             final String[] buypassOptions = fullBypass.split(",");
             final int premiumDays = Integer.parseInt(buypassOptions[0]);
-            if ((premiumDays < 1)
-                    || (premiumDays > 30)
-                    || (player.getInventory().getInventoryItemCount(CommunityBoardConfig.COMMUNITY_PREMIUM_COIN_ID, -1)
-                            < (CommunityBoardConfig.COMMUNITY_PREMIUM_PRICE_PER_DAY * premiumDays))) {
-                player.sendMessage("Not enough currency!");
-            } else {
-                WorldPartition.writeBehind().move(() -> {
-                    if (player.destroyItemByItemId(
-                            ItemProcessType.FEE,
-                            CommunityBoardConfig.COMMUNITY_PREMIUM_COIN_ID,
-                            CommunityBoardConfig.COMMUNITY_PREMIUM_PRICE_PER_DAY * premiumDays,
-                            player,
-                            true)) {
-                        PremiumManager.getInstance()
-                                .addPremiumTime(
-                                        player.getObjectId(),
-                                        premiumDays,
-                                        TimeUnit.DAYS,
-                                        endsAt -> player.sendMessage("You will now have premium status until "
-                                                + PREMIUM_FORMAT.format(Instant.ofEpochMilli(endsAt)
-                                                        .atZone(ClockBridge.wallClock()
-                                                                .getZone()))
-                                                + "."));
-                    }
-                });
+            if ((premiumDays >= 1) && (premiumDays <= 30) && buyPremium(player, premiumDays)) {
                 if (PremiumSystemConfig.PC_CAFE_RETAIL_LIKE) {
                     PcCafePointsManager.getInstance().run(player);
                 }
@@ -361,6 +303,41 @@ public class HomeBoard implements IParseBoardHandler {
         }
 
         return false;
+    }
+
+    private static boolean pay(Player player, long price) {
+        return pay(player, CommunityBoardConfig.COMMUNITYBOARD_CURRENCY, price);
+    }
+
+    private static boolean pay(Player player, int itemTemplateId, long price) {
+        final List<ItemHolder> coins = List.of(new ItemHolder(itemTemplateId, price));
+        if (Items.chargeAll(ItemProcessType.FEE, player, coins, player)) {
+            return true;
+        }
+
+        player.sendMessage("Not enough currency!");
+        return false;
+    }
+
+    /** One move: the coins commit with the days they buy. */
+    private static boolean buyPremium(Player player, int days) {
+        return WorldPartition.writeBehind().move(() -> {
+            final long price = (long) CommunityBoardConfig.COMMUNITY_PREMIUM_PRICE_PER_DAY * days;
+            if (!pay(player, CommunityBoardConfig.COMMUNITY_PREMIUM_COIN_ID, price)) {
+                return false;
+            }
+
+            PremiumManager.getInstance()
+                    .addPremiumTime(
+                            player.getObjectId(),
+                            days,
+                            TimeUnit.DAYS,
+                            endsAt -> player.sendMessage("You will now have premium status until "
+                                    + PREMIUM_FORMAT.format(Instant.ofEpochMilli(endsAt)
+                                            .atZone(ClockBridge.wallClock().getZone()))
+                                    + "."));
+            return true;
+        });
     }
 
     private static boolean isService(String command) {
