@@ -24,6 +24,7 @@ package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.entity.actor.instance.Boat;
 import app.l2nx.highfive.managers.BoatManager;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
@@ -54,7 +55,7 @@ public class RequestGetOnVehicle extends ClientPacket {
         if ((boat == null)
                 || (boat.getObjectId() != boatId)
                 || !boat.admits(player)
-                || !Boat.isOnDeck(pos.getX(), pos.getY(), pos.getZ())) {
+                || !Vehicle.isOnDeck(pos.getX(), pos.getY(), pos.getZ())) {
             player.sendPacket(ActionFailed.STATIC_PACKET);
             return;
         }

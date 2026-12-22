@@ -6,15 +6,19 @@ package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.doCallRealMethod;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.highfive.ai.Intention;
+import app.l2nx.highfive.ai.PlayerAI;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Boat;
 import app.l2nx.highfive.entity.zone.ZoneId;
@@ -29,12 +33,15 @@ import java.util.function.BiConsumer;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Named;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.mockito.InOrder;
 import org.mockito.MockedStatic;
 
 /** The two packets that put a player on a boat, in whichever order a client sends them. */
@@ -54,15 +61,15 @@ class BoatPacketsTest {
         when(boat.getObjectId()).thenReturn(BOAT);
         when(boat.getPassengers()).thenReturn(List.of());
         doCallRealMethod().when(boat).admits(any());
-        when(player.isInsideRadius3D(eq(boat), anyInt())).thenReturn(true);
+        when(boat.isNear(anyInt(), anyInt(), anyInt())).thenReturn(true);
     }
 
     static Stream<Named<BiConsumer<Player, Boat>>> strangers() {
         return Stream.of(
                 Named.of(
                         "far away",
-                        (player, boat) -> when(player.isInsideRadius3D(eq(boat), anyInt()))
-                                .thenReturn(false)),
+                        (player, boat) ->
+                                when(boat.isNear(anyInt(), anyInt(), anyInt())).thenReturn(false)),
                 Named.of("in jail", (player, boat) -> when(player.isJailed()).thenReturn(true)),
                 Named.of("dead", (player, boat) -> when(player.isAlikeDead()).thenReturn(true)),
                 Named.of(
@@ -140,6 +147,70 @@ class BoatPacketsTest {
         run(packet, packet instanceof RequestGetOnVehicle ? 3 : 6, 5_000);
 
         verify(player, never()).setInVehiclePosition(any());
+    }
+
+    /** Whoever had ridden once was fetched from anywhere, and taken along without a ticket. */
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("strangers")
+    void getOn_shouldAskAPassengerOfTheLastRideToo(BiConsumer<Player, Boat> stranger) {
+        when(boat.getPassengers()).thenReturn(Set.of(player));
+        when(player.isInBoat()).thenReturn(true);
+        when(player.getBoat()).thenReturn(boat);
+        stranger.accept(player, boat);
+        final boolean atSea = boat.isMoving();
+
+        run(new RequestGetOnVehicle(), 3);
+
+        verify(player, times(atSea ? 1 : 0)).setXYZ(anyInt(), anyInt(), anyInt());
+    }
+
+    @Nested
+    class GetOff {
+        private final PlayerAI ai = mock(PlayerAI.class);
+
+        @BeforeEach
+        void onBoard() {
+            when(player.isInBoat()).thenReturn(true);
+            when(player.getBoat()).thenReturn(boat);
+            when(player.getAI()).thenReturn(ai);
+            when(player.isInsideRadius3D(anyInt(), anyInt(), anyInt(), anyInt()))
+                    .thenReturn(true);
+        }
+
+        @Test
+        void getOff_shouldPutThePlayerAshore() {
+            run(new RequestGetOffVehicle(), 3);
+
+            verify(player).setVehicle(null);
+            verify(player).setXYZ(0, 1, 2);
+            verifyNoInteractions(ai);
+        }
+
+        /** Its own place was the only measure, and it could have walked away from the boat before. */
+        @Test
+        void getOff_shouldRefuseAPlaceFarFromTheBoat() {
+            when(boat.isNear(anyInt(), anyInt(), anyInt())).thenReturn(false);
+
+            run(new RequestGetOffVehicle(), 3);
+
+            verify(player, never()).setVehicle(any());
+            verify(player, never()).setXYZ(anyInt(), anyInt(), anyInt());
+        }
+
+        /** The way begun on deck asks no geodata, so it would go on through the walls of the harbour. */
+        @Test
+        void getOff_shouldBeginTheWayAnew_whenThePlayerWalksAshore() {
+            when(player.isMoving()).thenReturn(true);
+            when(player.getXdestination()).thenReturn(700);
+            when(ai.getIntention()).thenReturn(Intention.MOVE_TO);
+
+            run(new RequestGetOffVehicle(), 3);
+
+            final InOrder order = inOrder(player, ai);
+            order.verify(player).stopMove(null);
+            order.verify(player).setXYZ(0, 1, 2);
+            order.verify(ai).setIntentionMoveTo(argThat(goal -> goal.getX() == 700));
+        }
     }
 
     private void run(ClientPacket packet, int places) {

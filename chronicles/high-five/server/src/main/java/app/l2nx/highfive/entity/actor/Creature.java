@@ -3260,7 +3260,10 @@ public abstract class Creature extends WorldObject {
         move.disregardingGeodata = (region == null) || !region.areNeighborsActive();
         move.onGeodataPathIndex = -1;
         if (!move.disregardingGeodata && !flying && !isInWater && !isVehicle() && !cursorKeyMovement) {
-            final boolean isInVehicle = (this instanceof Player player) && (player.getVehicle() != null);
+            // The deck and the way from it to the shore are not in the geodata; farther away it has the say again.
+            final boolean isInVehicle = (this instanceof Player player)
+                    && (player.getVehicle() != null)
+                    && player.getVehicle().isNear(x, y, z);
             if (isInVehicle) {
                 move.disregardingGeodata = true;
             }

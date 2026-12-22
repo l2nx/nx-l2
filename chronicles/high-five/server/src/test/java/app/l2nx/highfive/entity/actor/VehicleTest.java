@@ -7,6 +7,11 @@ package app.l2nx.highfive.entity.actor;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doCallRealMethod;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
@@ -21,6 +26,7 @@ import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.instance.Boat;
 import app.l2nx.highfive.entity.actor.templates.CreatureTemplate;
+import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.util.StatSet;
@@ -41,6 +47,7 @@ import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.mockito.InOrder;
 import org.mockito.MockedStatic;
 
 @ExtendWith(WorldLoopExtension.class)
@@ -145,6 +152,13 @@ class VehicleTest {
                 when(aboard.getVehicle()).thenReturn(boat);
                 when(walkedOff.getVehicle()).thenReturn(boat);
                 try (MockedStatic<World> world = mockStatic(World.class)) {
+                    when(aboard.isInBoat()).thenReturn(true);
+                    when(aboard.getBoat()).thenReturn((Boat) boat);
+                    world.when(() -> World.forEachVisibleObjectInRange(eq(boat), eq(Player.class), anyInt(), any()))
+                            .thenAnswer(call -> {
+                                call.<Consumer<Player>>getArgument(3).accept(aboard);
+                                return null;
+                            });
                     world.when(World::getPlayers).thenReturn(List.of(aboard, walkedOff));
                     boat.payForRide(0, 0, 0, 0, 0);
                 }
@@ -152,6 +166,50 @@ class VehicleTest {
 
             verify(walkedOff).setVehicle(null);
             verify(aboard, never()).setVehicle(any());
+        }
+
+        /** It was taken along again from wherever it was, and did not pay. */
+        @Test
+        void payForRide_shouldLeaveBehind_whoRodeTheLastTime() {
+            final Player rider = mock(Player.class);
+
+            final boolean empty = WorldLoopExtension.callInPass(() -> {
+                final Vehicle boat = newBoat();
+                boat.addPassenger(rider);
+                when(rider.getVehicle()).thenReturn(boat);
+                try (MockedStatic<World> world = mockStatic(World.class)) {
+                    world.when(World::getPlayers).thenReturn(List.of(rider));
+                    boat.payForRide(0, 0, 0, 0, 0);
+                }
+                return boat.isEmpty();
+            });
+
+            assertThat(empty).isTrue();
+            verify(rider).setVehicle(null);
+        }
+
+        @Test
+        void setVehicle_shouldGiveUpTheOldBoat_andCountThePeaceOfABoatOnce() {
+            final Player player = mock(Player.class);
+            doCallRealMethod().when(player).setVehicle(any());
+            final InOrder peace = inOrder(player);
+
+            WorldLoopExtension.runInPass(() -> {
+                final Vehicle first = newBoat();
+                final Vehicle second = newBoat();
+                player.setVehicle(first);
+                first.addPassenger(player);
+                player.setVehicle(first);
+                player.setVehicle(second);
+                assertThat(first.isEmpty()).isTrue();
+                player.setVehicle(null);
+            });
+
+            peace.verify(player).setInsideZone(ZoneId.PEACE, true);
+            peace.verify(player).setInsideZone(ZoneId.PEACE, false);
+            peace.verify(player).setInsideZone(ZoneId.PEACE, true);
+            peace.verify(player).setInsideZone(ZoneId.PEACE, false);
+            verify(player, times(4)).setInsideZone(any(), anyBoolean());
         }
 
         @Test

@@ -26,6 +26,7 @@ import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.entity.actor.instance.Boat;
 import app.l2nx.highfive.entity.item.type.WeaponType;
 import app.l2nx.highfive.managers.BoatManager;
@@ -100,7 +101,7 @@ public class RequestMoveToLocationInVehicle extends ClientPacket {
             return;
         }
 
-        if (!Boat.isOnDeck(targetX, targetY, targetZ) || !Boat.isOnDeck(originX, originY, originZ)) {
+        if (!Vehicle.isOnDeck(targetX, targetY, targetZ) || !Vehicle.isOnDeck(originX, originY, originZ)) {
             player.sendPacket(ActionFailed.STATIC_PACKET);
             return;
         }
