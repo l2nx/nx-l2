@@ -339,7 +339,6 @@ import app.l2nx.highfive.repository.character.model.CharacterVariable;
 import app.l2nx.highfive.repository.character.model.Faction;
 import app.l2nx.highfive.repository.character.model.OnlineStatus;
 import app.l2nx.highfive.repository.character.model.SkillRestoreType;
-import app.l2nx.highfive.repository.item.model.ItemEntity;
 import app.l2nx.highfive.repository.offline.model.CharacterOfflinePlayPartyMember;
 import app.l2nx.highfive.repository.offline.model.CharacterOfflinePlaySetting;
 import app.l2nx.highfive.repository.offline.model.OfflinePlayEntryType;
@@ -5512,14 +5511,7 @@ public class Player extends Playable {
         player.restoreClasses(stored);
         player.getMacros().restore(stored.macros());
         player.loadPremiumItemList(stored.premiumItems());
-        for (ItemEntity row : stored.petItems()) {
-            final Item item = Item.restoreStored(player.getObjectId(), row);
-            if (item != null) {
-                item.setHolder(player.itemHolding);
-                player.keptPetItems.add(item);
-            }
-        }
-        player.setPetInvItems(!player.keptPetItems.isEmpty());
+        PetInventory.restoreFor(player, stored.petItems());
         player.rebirthCount = stored.rebirthCount();
         player.rebirthSkillIds = List.copyOf(stored.rebirthSkillIds());
         player.rewardSkills();

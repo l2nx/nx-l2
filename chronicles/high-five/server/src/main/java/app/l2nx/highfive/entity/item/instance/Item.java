@@ -1673,6 +1673,12 @@ public class Item extends WorldObject {
         return owner;
     }
 
+    /** The owner has come back as another {@code Player}: {@link #getOwner} looks for that one. */
+    public void forgetOwnerObject() {
+        WorldPartition.assertOwner();
+        owner = null;
+    }
+
     public int getEquipReuseDelay() {
         WorldPartition.assertOwner();
         return template.getEquipReuseDelay();

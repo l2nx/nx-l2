@@ -26,6 +26,7 @@ import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.ScratchBuffers.Snapshot;
+import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Pet;
 import app.l2nx.highfive.entity.item.ItemTemplate;
@@ -35,6 +36,7 @@ import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.instance.ItemHolding;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.repository.item.model.ItemEntity;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -127,6 +129,30 @@ public class PetInventory extends Inventory {
                 }
             }
         }
+    }
+
+    /**
+     * The pet items of a master who is loaded. A pet that died before the master left still lies in the world with them:
+     * then they stay there, for a second object of each would be a second item.
+     */
+    public static void restoreFor(Player master, List<ItemEntity> stored) {
+        WorldPartition.assertOwner();
+        final List<Item> items = new ArrayList<>();
+        final Pet waiting = World.getPet(master.getObjectId());
+        if (waiting != null) {
+            waiting.getInventory().collectItemsIncludingPending(items, _ -> true);
+            items.forEach(Item::forgetOwnerObject);
+        } else {
+            for (ItemEntity row : stored) {
+                final Item item = Item.restoreStored(master.getObjectId(), row);
+                if (item != null) {
+                    items.add(item);
+                }
+            }
+            master.keepPetItems(items);
+        }
+        items.forEach(item -> item.setHolder(master.getItemHolding()));
+        master.setPetInvItems(!items.isEmpty());
     }
 
     /** The pet leaves: its master keeps the items for the next summon. */

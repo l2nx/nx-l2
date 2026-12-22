@@ -134,6 +134,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Nested;
@@ -542,6 +543,122 @@ class PlayerLoadTest {
             } finally {
                 PlayerConfig.STORE_SKILL_COOLTIME = storeSkillCooltime;
             }
+        }
+    }
+
+    /** The pet died with items before its master left, so both lie in the world when the master comes back. */
+    @Nested
+    class PetWaitingForItsMaster {
+        private static final int SWORD_ID = 20_000_070;
+
+        private final UUID swordId = EntityIds.next();
+        private final StoredCharacter stored = stored(null).toBuilder()
+                .petItems(List.of(ItemEntity.builder()
+                        .id(swordId)
+                        .itemTemplateId(SWORD_ID)
+                        .count(1)
+                        .location(ItemLocation.PET)
+                        .version(1)
+                        .build()))
+                .build();
+        private final Pet pet = mock(Pet.class);
+        private final PetInventory bag = new PetInventory(pet);
+
+        private void withWaitingPet(Consumer<Player> check) {
+            when(pet.isPet()).thenReturn(true);
+            when(pet.asPet()).thenReturn(pet);
+            when(pet.getInventory()).thenReturn(bag);
+            when(pet.transferItem(any(), anyInt(), anyLong(), any(), any(), any()))
+                    .thenAnswer(call -> bag.transferItem(
+                            call.getArgument(0),
+                            call.getArgument(1),
+                            call.getArgument(2),
+                            call.getArgument(3),
+                            call.getArgument(4),
+                            call.getArgument(5)));
+            inWorld(() -> {
+                when(ItemData.getInstance().getTemplate(SWORD_ID))
+                        .thenReturn(new EtcItem(new StatSet(Map.of("item_id", SWORD_ID, "name", "Sword"))));
+                final Player before = Player.load(stored);
+                when(pet.getOwner()).thenReturn(before);
+                bag.restore();
+                World.addPet(before.getObjectId(), pet);
+                try {
+                    check.accept(before);
+                } finally {
+                    World.removePet(before.getObjectId());
+                    bag.discard();
+                }
+                return null;
+            });
+        }
+
+        private void decay() {
+            bag.transferItemsToOwner();
+            World.removePet(pet.getOwner().getObjectId());
+        }
+
+        private static List<Item> swordsOf(Player player) {
+            return player.containerItems().stream()
+                    .filter(item -> item.getId() == SWORD_ID)
+                    .toList();
+        }
+
+        @Test
+        void load_shouldLeaveTheItemsWithThePet() {
+            withWaitingPet(before -> {
+                final Player after = Player.load(stored);
+
+                assertThat(swordsOf(after)).hasSize(1).containsExactlyElementsOf(bag.getItems());
+                assertThat(swordsOf(after).getFirst().getHolder()).isSameAs(after.getItemHolding());
+                assertThat(after.takePetItems()).isEmpty();
+            });
+        }
+
+        @Test
+        void load_shouldMakeTheItemsForgetTheObjectOfTheMasterThatLeft() {
+            withWaitingPet(before -> {
+                final Item sword = bag.getItems().iterator().next();
+                World.addObject(before);
+                assertThat(sword.getOwner()).isSameAs(before);
+                World.removeObject(before);
+
+                final Player after = Player.load(stored);
+
+                World.addObject(after);
+                assertThat(sword.getOwner()).isSameAs(after);
+                World.removeObject(after);
+            });
+        }
+
+        @Test
+        void load_shouldBuildTheItemsFromTheirRows_whenThePetDecayedWhileTheMasterWasAway() {
+            withWaitingPet(before -> {
+                decay();
+
+                final Player after = Player.load(stored);
+
+                assertThat(swordsOf(after)).hasSize(1).allSatisfy(sword -> {
+                    assertThat(registry.idOf(sword.getObjectId())).isEqualTo(swordId);
+                    assertThat(sword.getHolder()).isSameAs(after.getItemHolding());
+                });
+                assertThat(after.takePetItems()).hasSize(1);
+            });
+        }
+
+        @Test
+        void decay_shouldGiveTheItemsToTheMasterOnce_whenItComesRightAfterTheLoad() {
+            withWaitingPet(before -> {
+                final Player after = Player.load(stored);
+                when(pet.getOwner()).thenReturn(after);
+
+                decay();
+
+                assertThat(swordsOf(after))
+                        .hasSize(1)
+                        .allSatisfy(sword -> assertThat(sword.getItemLocation()).isEqualTo(ItemLocation.INVENTORY));
+                assertThat(after.takePetItems()).isEmpty();
+            });
         }
     }
 
