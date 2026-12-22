@@ -27,6 +27,7 @@ import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.highfive.ai.PlayerAI;
+import app.l2nx.highfive.character.PlayTimes;
 import app.l2nx.highfive.character.StoredCharacter;
 import app.l2nx.highfive.chat.ChatService;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
@@ -1527,7 +1528,7 @@ class PlayerLoadTest {
                                 .build());
                         loaded.restoreEffects();
                         loaded.setOnlineStatus(true, false);
-                        loaded.setOnlineTime(0);
+                        PlayTimes.startWith(loaded, 0);
                         StatChanges.put(loaded, this, List.of(Modifier.always(Stat.MAX_HP, Op.ADD, 1_000)));
                         loaded.setSpawned(true);
                         loaded.setCurrentHp(1);

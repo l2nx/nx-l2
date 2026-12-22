@@ -27,6 +27,7 @@
 package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 
 import app.l2nx.highfive.character.CharacterService;
+import app.l2nx.highfive.character.PlayTimes;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.custom.AutoPlayConfig;
 import app.l2nx.highfive.data.sql.CharInfoTable;
@@ -764,7 +765,7 @@ public class AdminEditChar implements IAdminCommandHandler {
 
     private void listCharacters(Player activeChar, int page) {
         final List<Player> players = new ArrayList<>(World.getPlayers());
-        players.sort(Comparator.comparingLong(Player::getUptime));
+        players.sort(Comparator.comparingLong(PlayTimes::sessionOf));
 
         final HtmlDialog html = new HtmlDialog();
         html.setFile(activeChar, "data/html/admin/charlist.htm");
@@ -974,7 +975,7 @@ public class AdminEditChar implements IAdminCommandHandler {
 
         final StringBuilder replyMSG = new StringBuilder(1000);
         final List<Player> players = new ArrayList<>(World.getPlayers());
-        players.sort(Comparator.comparingLong(Player::getUptime));
+        players.sort(Comparator.comparingLong(PlayTimes::sessionOf));
         for (Player player : players) { // Add player info into new Table row.
             name = player.getName();
             if (name.toLowerCase().contains(characterToFind.toLowerCase())) {
@@ -1039,7 +1040,7 @@ public class AdminEditChar implements IAdminCommandHandler {
         adminReply.setFile(activeChar, "data/html/admin/ipfind.htm");
 
         final List<Player> players = new ArrayList<>(World.getPlayers());
-        players.sort(Comparator.comparingLong(Player::getUptime));
+        players.sort(Comparator.comparingLong(PlayTimes::sessionOf));
         for (Player player : players) {
             client = player.getClient();
             if (client == null) {
@@ -1133,7 +1134,7 @@ public class AdminEditChar implements IAdminCommandHandler {
         GameClient client;
         final Map<String, Integer> dualboxIPs = new HashMap<>();
         final List<Player> players = new ArrayList<>(World.getPlayers());
-        players.sort(Comparator.comparingLong(Player::getUptime));
+        players.sort(Comparator.comparingLong(PlayTimes::sessionOf));
         for (Player player : players) {
             client = player.getClient();
             if ((client == null) || client.isDetached()) {
@@ -1179,7 +1180,7 @@ public class AdminEditChar implements IAdminCommandHandler {
         GameClient client;
         final Map<IpPack, Integer> dualboxIPs = new HashMap<>();
         final List<Player> players = new ArrayList<>(World.getPlayers());
-        players.sort(Comparator.comparingLong(Player::getUptime));
+        players.sort(Comparator.comparingLong(PlayTimes::sessionOf));
         for (Player player : players) {
             client = player.getClient();
             if ((client == null) || client.isDetached()) {

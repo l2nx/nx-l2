@@ -26,6 +26,7 @@ import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.mechanics.script.QuestState;
+import app.l2nx.highfive.message.Radar;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SocialAction;
 import app.l2nx.highfive.util.LocationUtil;
 
@@ -381,7 +382,7 @@ public class Q00225_TestOfTheSearcher extends Quest {
                                 takeItems(player, COMBINED_MAP, 1);
                                 takeItems(player, GOLD_BAR, -1);
                                 giveItems(player, ALEXS_RECOMMEND, 1);
-                                player.getRadar().removeMarker(10133, 157155, -2383);
+                                Radar.unmark(player, 10133, 157155, -2383);
                                 qs.setCond(19, true);
                                 htmltext = "30291-11.html";
                             } else {

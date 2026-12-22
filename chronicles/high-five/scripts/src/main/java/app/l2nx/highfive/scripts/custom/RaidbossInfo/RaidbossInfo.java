@@ -27,6 +27,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.mechanics.script.Script;
+import app.l2nx.highfive.message.Radar;
 import java.util.ArrayList;
 import java.util.List;
 import org.apache.commons.lang3.StringUtils;
@@ -71,7 +72,7 @@ public class RaidbossInfo extends Script {
                 final Spawn spawn = SpawnTable.getInstance().getAnySpawn(bossId);
                 if (spawn != null) {
                     final Location loc = spawn;
-                    player.getRadar().addMarker(loc.getX(), loc.getY(), loc.getZ());
+                    Radar.mark(player, loc.getX(), loc.getY(), loc.getZ());
                 }
             }
         }

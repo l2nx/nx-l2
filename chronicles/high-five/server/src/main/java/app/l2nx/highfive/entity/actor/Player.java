@@ -39,6 +39,7 @@ import app.l2nx.highfive.ai.Intention;
 import app.l2nx.highfive.ai.PlayerAI;
 import app.l2nx.highfive.ai.SummonAI;
 import app.l2nx.highfive.cache.RelationCache;
+import app.l2nx.highfive.character.PlayTimes;
 import app.l2nx.highfive.character.StoredCharacter;
 import app.l2nx.highfive.chat.ChatService;
 import app.l2nx.highfive.chat.ChatType;
@@ -121,7 +122,6 @@ import app.l2nx.highfive.entity.actor.holders.player.ContactList;
 import app.l2nx.highfive.entity.actor.holders.player.Macro;
 import app.l2nx.highfive.entity.actor.holders.player.MacroList;
 import app.l2nx.highfive.entity.actor.holders.player.MovieHolder;
-import app.l2nx.highfive.entity.actor.holders.player.Radar;
 import app.l2nx.highfive.entity.actor.holders.player.Shortcut;
 import app.l2nx.highfive.entity.actor.holders.player.Shortcuts;
 import app.l2nx.highfive.entity.actor.holders.player.SubClassHolder;
@@ -432,14 +432,10 @@ public class Player extends Playable {
     private boolean offlinePlay = false;
 
     private boolean enteredWorld = false;
-    private long onlineTime;
-    private long onlineBeginTime;
     // The game time the player left the world at for its logout; 0 while in the world or once its memory is dropped.
     private long leftWorldAt;
 
     private long lastAccess;
-
-    private long uptime;
 
     private final InventoryUpdate inventoryUpdate = new InventoryUpdate();
     private ScheduledFuture<?> inventoryUpdateTask;
@@ -602,8 +598,6 @@ public class Player extends Playable {
     private ObjectLinkedOpenHashSet<TamedBeast> trainedBeasts = null;
 
     private boolean minimapAllowed = false;
-
-    private final Radar radar;
 
     private ScheduledFuture<?> taskWarnUserTakeBreak;
 
@@ -798,8 +792,6 @@ public class Player extends Playable {
         appearance = app;
 
         getAI();
-
-        radar = new Radar(this);
     }
 
     private Player(PlayerTemplate template, UUID accountId, PlayerAppearance app) {
@@ -864,11 +856,6 @@ public class Player extends Playable {
     protected void setLastAccess(long lastAccess) {
         WorldPartition.assertOwner();
         this.lastAccess = lastAccess;
-    }
-
-    public void setUptime(long uptime) {
-        WorldPartition.assertOwner();
-        this.uptime = uptime;
     }
 
     public boolean isChangingClass() {
@@ -1337,11 +1324,6 @@ public class Player extends Playable {
     public void setMinimapAllowed(boolean minimapAllowed) {
         WorldPartition.assertOwner();
         this.minimapAllowed = minimapAllowed;
-    }
-
-    public Radar getRadar() {
-        WorldPartition.assertOwner();
-        return radar;
     }
 
     public int getClanId() {
@@ -2797,12 +2779,6 @@ public class Player extends Playable {
         }
 
         return 0;
-    }
-
-    public void setOnlineTime(long time) {
-        WorldPartition.assertOwner();
-        onlineTime = time;
-        onlineBeginTime = ClockBridge.gameMillis();
     }
 
     public void removeItemFromShortcut(int objectId) {
@@ -5279,11 +5255,6 @@ public class Player extends Playable {
         return true;
     }
 
-    public long getUptime() {
-        WorldPartition.assertOwner();
-        return ClockBridge.gameMillis() - uptime;
-    }
-
     @Override
     public boolean isInvul() {
         WorldPartition.assertOwner();
@@ -5460,11 +5431,6 @@ public class Player extends Playable {
     public CharacterEntity characterRow() {
         WorldPartition.assertOwner();
         final long savedAt = saveTime();
-        long totalOnlineTime = onlineTime;
-        if (onlineBeginTime > 0) {
-            totalOnlineTime += (savedAt - onlineBeginTime) / 1000;
-        }
-
         final Faction faction;
         if (evil) {
             faction = Faction.EVIL;
@@ -5507,7 +5473,8 @@ public class Player extends Playable {
                 .pkKills(pkKills)
                 // Persists the character's own level, not the server-wide EverybodyHasAdminRights override.
                 .accessLevel(accessLevel == null ? 0 : accessLevel.getLevel())
-                .onlineTimeSeconds(offlineStartTime > 0 ? onlineTime : totalOnlineTime)
+                .onlineTimeSeconds(
+                        offlineStartTime > 0 ? PlayTimes.storedSecondsOf(this) : PlayTimes.secondsOf(this, savedAt))
                 .newbie(newbie)
                 .noble(noble)
                 .inSevenSignsDungeon(in7sDungeon)
@@ -5596,7 +5563,7 @@ public class Player extends Playable {
         player.setFame(character.fame());
         player.setPvpKills(character.pvpKills());
         player.setPkKills(character.pkKills());
-        player.setOnlineTime(character.onlineTimeSeconds());
+        PlayTimes.startWith(player, character.onlineTimeSeconds());
         player.setNewbie(character.newbie());
         player.setNoble(character.noble());
 
@@ -5628,7 +5595,6 @@ public class Player extends Playable {
         }
 
         player.setFistsWeaponItem(player.findFistsWeaponItem(activeClassId));
-        player.setUptime(ClockBridge.gameMillis());
 
         final double currentHp = character.currentHp();
         final double currentCp = character.currentCp();

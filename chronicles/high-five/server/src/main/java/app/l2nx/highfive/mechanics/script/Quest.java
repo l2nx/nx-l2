@@ -147,6 +147,7 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.enums.AcquireSkillType;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.mechanics.stats.Stat;
+import app.l2nx.highfive.message.Radar;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.enums.Movie;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
@@ -4884,7 +4885,7 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
      * @param z
      */
     public static void addRadar(Player player, int x, int y, int z) {
-        player.getRadar().addMarker(x, y, z);
+        Radar.mark(player, x, y, z);
     }
 
     /**
@@ -4894,14 +4895,14 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
      * @param z
      */
     public void removeRadar(Player player, int x, int y, int z) {
-        player.getRadar().removeMarker(x, y, z);
+        Radar.unmark(player, x, y, z);
     }
 
     /**
      * @param player
      */
     public void clearRadar(Player player) {
-        player.getRadar().removeAllMarkers();
+        Radar.clear(player);
     }
 
     /**

@@ -107,14 +107,16 @@ app.l2nx.highfive
   session     shared session kernel: `GameContext` and `GameContexts` (the game contexts and their resolvers),
               `SessionKey`
   login       the game server's side of the login server: online accounts, server listing, LoginPort
-  character   character list, selection, creation, deletion, restore, restart and enter world: commands and view events
+  character   character list, selection, creation, deletion, restore, restart and enter world: commands and view events; how long
+              a character is played
   movement    the periodic systems `player-movement` and `npc-movement`, the root bridge `Movement` for legacy callers;
               the way around what blocks a move (`Routes`); move commands and position view events
   replication what the clients are shown: the view events of doors, fixed objects, fences and `Despawned`, the changed state of creatures sent in the
               replication phase, an event for all who see a creature (the root bridge `Replication` for legacy callers);
               `ClientView` itself lies in `entity`, where
               `World` and `WorldObject` keep it without opening it to other packages
-  message     system message keys and parameters, the `MessageShown` view event; sounds, camera, gestures and earthquakes
+  message     system message keys and parameters, the `MessageShown` view event; sounds, camera, gestures and earthquakes;
+              the places marked on the radar of a player
   action      the `ActionCancelled` view event
   enchant     the windows of an enchant scroll and an attribute stone; the rules of enchanting are still in the packets
   henna       the hennas of all classes of a player, their rows and what they add to the base stats; the static data is still in `data/xml`
