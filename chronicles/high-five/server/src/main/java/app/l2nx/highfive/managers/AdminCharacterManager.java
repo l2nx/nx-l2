@@ -10,11 +10,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.character.CharacterRepository;
 import app.l2nx.highfive.repository.character.CharacterShortcutRepository;
-import app.l2nx.highfive.repository.character.model.CharacterQuestVariable;
 import app.l2nx.highfive.repository.item.ItemRepository;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 import java.util.function.Consumer;
 import org.springframework.stereotype.Component;
@@ -26,8 +22,6 @@ import org.springframework.transaction.support.TransactionTemplate;
 @Component
 @SingleWriter
 public class AdminCharacterManager {
-    private static final String QUEST_STATE_VARIABLE = "<state>";
-
     private static AdminCharacterManager instance;
 
     private final CharacterRepository characterRepository;
@@ -97,42 +91,6 @@ public class AdminCharacterManager {
 
         persistence.applyToCharacter(handle, inWorld, absent);
         return true;
-    }
-
-    /**
-     * @return the names of the quests the loaded character has a state of, in name order
-     */
-    public List<String> findQuestNames(Player target) {
-        WorldPartition.assertOwner();
-        return target.questRows().stream()
-                .filter(row -> QUEST_STATE_VARIABLE.equals(row.id().name()))
-                .map(row -> row.id().questName())
-                .sorted()
-                .toList();
-    }
-
-    public List<String> findQuestNames(Player target, String state) {
-        WorldPartition.assertOwner();
-        return target.questRows().stream()
-                .filter(row -> QUEST_STATE_VARIABLE.equals(row.id().name()) && state.equals(row.content()))
-                .map(row -> row.id().questName())
-                .sorted()
-                .toList();
-    }
-
-    /**
-     * @return the variables of the quest by name, its state excluded; a value may be {@code null}
-     */
-    public Map<String, String> findQuestVariables(Player target, String questName) {
-        WorldPartition.assertOwner();
-        final Map<String, String> variables = new LinkedHashMap<>();
-        for (CharacterQuestVariable variable : target.questRows()) {
-            if (questName.equals(variable.id().questName())
-                    && !QUEST_STATE_VARIABLE.equals(variable.id().name())) {
-                variables.put(variable.id().name(), variable.content());
-            }
-        }
-        return variables;
     }
 
     // TODO: remove getInstance when callers receive the bean through their constructor (#41).

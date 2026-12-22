@@ -57,6 +57,7 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowScreenMessage
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.siege.model.RainbowSpringsAttacker;
+import app.l2nx.highfive.script.OldScriptEvents;
 import app.l2nx.highfive.util.ArrayUtil;
 import app.l2nx.highfive.util.LocationUtil;
 import java.time.Instant;
@@ -588,7 +589,7 @@ public class RainbowSpringsChateau extends ClanHallSiegeEngine {
             player.showHtml(html);
         }
 
-        player.setLastQuestNpcObject(npc.getObjectId());
+        OldScriptEvents.turnTo(player, npc);
         return "";
     }
 

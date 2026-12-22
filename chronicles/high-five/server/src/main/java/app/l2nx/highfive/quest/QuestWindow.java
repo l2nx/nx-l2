@@ -56,7 +56,6 @@ class QuestWindow {
     private static final int TO_LEAD_AND_BE_LED = 118;
     private static final int THE_LEADER_AND_THE_FOLLOWER = 123;
     private static final int TUTORIAL = 255;
-    private static final int LAST_QUEST = 19_999;
     private static final int MAX_ACTIVE_QUESTS = 40;
     private static final int HEAVY = 3;
     private static final Comparator<Quest> BY_NUMBER =
@@ -69,13 +68,13 @@ class QuestWindow {
         final SortedSet<Quest> quests = new TreeSet<>(BY_NUMBER);
         for (AbstractEventListener listener : npc.getTemplate().getListeners(EventType.ON_NPC_TALK)) {
             if ((listener.getOwner() instanceof Quest quest)
-                    && isQuest(quest)
-                    && player.hasQuestState(quest.getName())) {
+                    && QuestLog.isQuest(quest)
+                    && QuestLog.has(player, quest.getName())) {
                 quests.add(quest);
             }
         }
         for (AbstractEventListener listener : npc.getListeners(EventType.ON_NPC_QUEST_START)) {
-            if ((listener.getOwner() instanceof Quest quest) && isQuest(quest)) {
+            if ((listener.getOwner() instanceof Quest quest) && QuestLog.isQuest(quest)) {
                 quests.add(quest);
             }
         }
@@ -93,7 +92,7 @@ class QuestWindow {
 
     void talk(Player player, Npc npc, String scriptName) {
         final Quest quest = ScriptManager.getInstance().getScript(scriptName);
-        if ((quest != null) && isQuest(quest) && !mayTalk(player, npc, quest)) {
+        if ((quest != null) && QuestLog.isQuest(quest) && !mayTalk(player, npc, quest)) {
             return;
         }
 
@@ -114,8 +113,8 @@ class QuestWindow {
             return false;
         }
 
-        if (!player.hasQuestState(quest.getName())
-                && (player.getAllActiveQuests().size() >= MAX_ACTIVE_QUESTS)) {
+        if (!QuestLog.has(player, quest.getName())
+                && (QuestLog.startedBy(player).size() >= MAX_ACTIVE_QUESTS)) {
             final HtmlDialog full = new HtmlDialog(npc.getObjectId());
             full.setFile(player, "data/html/fullquest.html");
             player.showHtml(full);
@@ -158,7 +157,7 @@ class QuestWindow {
 
     /** With the state of the quest; the client has the titles of the quests it knows. */
     private static String title(Player player, Quest quest) {
-        final QuestState state = player.getQuestState(quest.getName());
+        final QuestState state = QuestLog.stateOf(player, quest.getName());
         final boolean started = (state != null) && state.isStarted();
         final boolean completed = (state != null) && state.isCompleted();
         if (quest.isCustomQuest()) {
@@ -178,10 +177,5 @@ class QuestWindow {
 
     private static boolean hasApprenticeOnline(Player player) {
         return (player.getApprentice() > 0) && (World.getPlayer(player.getApprentice()) != null);
-    }
-
-    /** Other scripts have numbers outside this range. */
-    private static boolean isQuest(Quest quest) {
-        return (quest.getId() > 0) && (quest.getId() <= LAST_QUEST);
     }
 }

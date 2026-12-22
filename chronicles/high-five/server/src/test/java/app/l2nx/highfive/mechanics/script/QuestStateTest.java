@@ -12,6 +12,8 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.quest.model.QuestStates;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
@@ -29,6 +31,7 @@ class QuestStateTest {
         final Player player = mock(Player.class);
 
         final boolean stillOnTheStep = WorldLoopExtension.callInPass(() -> {
+            QuestStates.KEY.attach(player, new QuestStates(List.of()));
             final QuestState state = spy(new QuestState(quest, player, State.STARTED));
             doReturn(quest).when(state).getQuest();
             state.setInternal("cond", "3");

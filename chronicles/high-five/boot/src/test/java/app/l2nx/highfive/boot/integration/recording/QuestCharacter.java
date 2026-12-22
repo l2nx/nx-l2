@@ -15,6 +15,7 @@ import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.variables.PlayerVariables;
+import app.l2nx.highfive.quest.QuestLog;
 import app.l2nx.highfive.repository.character.model.CharacterEntity;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
@@ -32,8 +33,6 @@ import lombok.Getter;
  */
 final class QuestCharacter {
     static final String NAME = "Recorder";
-    /** Quest.STATE_VARIABLE: the row of the state itself. */
-    static final String STATE_ROW = "<state>";
 
     private static final int X = 83_400;
     private static final int Y = 147_943;
@@ -74,7 +73,7 @@ final class QuestCharacter {
         player.getStat().setSp(0);
         player.setCurrentHpMp(player.getMaxHp(), player.getMaxMp());
         player.addScript(new PlayerVariables(player.getCharacterId(), Map.of()));
-        questNames.forEach(player::delQuestState);
+        questNames.forEach(name -> QuestLog.remove(player, name));
         resetItems(point.items());
         if (point.state() != null) {
             final QuestState state = quest.newQuestState(player);
@@ -96,9 +95,7 @@ final class QuestCharacter {
         final Map<String, String> variables = new TreeMap<>();
         final QuestState state = player.getQuestState(quest.getName());
         if (state != null) {
-            state.rows(player.getCharacterId()).stream()
-                    .filter(row -> !STATE_ROW.equals(row.id().name()))
-                    .forEach(row -> variables.put(row.id().name(), row.content()));
+            state.getVariables().forEach((name, value) -> variables.put(name, value.isEmpty() ? null : value));
         }
         return QuestPoint.builder()
                 .playerClass(playerClass)
@@ -169,8 +166,6 @@ final class QuestCharacter {
                 .offlineTradeItems(List.of())
                 .offlinePlaySettings(List.of())
                 .worldEntry(StoredCharacter.WorldEntry.builder()
-                        .questStates(List.of())
-                        .questVariables(List.of())
                         .transmogItemIds(List.of())
                         .build())
                 .build();

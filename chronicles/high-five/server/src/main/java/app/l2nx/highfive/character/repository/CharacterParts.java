@@ -18,7 +18,6 @@ import app.l2nx.highfive.repository.character.CharacterItemReuseRepository;
 import app.l2nx.highfive.repository.character.CharacterMacroRepository;
 import app.l2nx.highfive.repository.character.CharacterPremiumItemRepository;
 import app.l2nx.highfive.repository.character.CharacterPremiumRepository;
-import app.l2nx.highfive.repository.character.CharacterQuestRepository;
 import app.l2nx.highfive.repository.character.CharacterRebirthRepository;
 import app.l2nx.highfive.repository.character.CharacterRepository;
 import app.l2nx.highfive.repository.character.CharacterShortcutRepository;
@@ -32,7 +31,6 @@ import app.l2nx.highfive.repository.character.model.CharacterItemReuse;
 import app.l2nx.highfive.repository.character.model.CharacterMacro;
 import app.l2nx.highfive.repository.character.model.CharacterPremium;
 import app.l2nx.highfive.repository.character.model.CharacterPremiumItem;
-import app.l2nx.highfive.repository.character.model.CharacterQuestVariable;
 import app.l2nx.highfive.repository.character.model.CharacterRebirth;
 import app.l2nx.highfive.repository.character.model.CharacterShortcut;
 import app.l2nx.highfive.repository.character.model.CharacterSkill;
@@ -84,7 +82,6 @@ public class CharacterParts {
     private final CharacterSkillSaveRepository skillSaves;
     private final List<PlayerTable<?, ?>> tables;
     private final CharacterMacroRepository macros;
-    private final CharacterQuestRepository quests;
     private final CharacterVariableRepository variables;
     private final CharacterContactRepository contacts;
     private final CharacterRelationRepository relations;
@@ -134,12 +131,6 @@ public class CharacterParts {
                         () -> player.getMacros().rows(characterId),
                         CharacterMacro::id,
                         () -> macros.findAllByCharacterId(characterId)),
-                part(
-                        "character_quests",
-                        concat(worldEntry.questStates(), worldEntry.questVariables()),
-                        player::questRows,
-                        CharacterQuestVariable::id,
-                        () -> quests.findAllByCharacterId(characterId)),
                 part(
                         "character_variables",
                         variableRows(characterId, stored.variables()),

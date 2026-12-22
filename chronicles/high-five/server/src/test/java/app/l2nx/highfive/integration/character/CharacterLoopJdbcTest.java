@@ -6,7 +6,9 @@ package app.l2nx.highfive.integration.character;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verify;
@@ -48,6 +50,7 @@ import app.l2nx.highfive.data.xml.PlayerTemplateData;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.data.xml.SkillTreeData;
 import app.l2nx.highfive.entity.Location;
+import app.l2nx.highfive.entity.PlayerLifecycles;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
@@ -106,14 +109,18 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.FriendListExtended;
 import app.l2nx.highfive.partition.JdbcOnLoopProbe;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.quest.QuestLog;
+import app.l2nx.highfive.quest.repository.CharacterQuestRepository;
+import app.l2nx.highfive.quest.repository.QuestTable;
 import app.l2nx.highfive.reflection.Reentries;
+import app.l2nx.highfive.reflection.repository.CharacterInstanceTimeRepository;
+import app.l2nx.highfive.reflection.repository.ReentryTable;
 import app.l2nx.highfive.repository.account.AccountPremiumRepository;
 import app.l2nx.highfive.repository.account.AccountVariableRepository;
 import app.l2nx.highfive.repository.character.CharacterItemReuseRepository;
 import app.l2nx.highfive.repository.character.CharacterMacroRepository;
 import app.l2nx.highfive.repository.character.CharacterPremiumItemRepository;
 import app.l2nx.highfive.repository.character.CharacterPremiumRepository;
-import app.l2nx.highfive.repository.character.CharacterQuestRepository;
 import app.l2nx.highfive.repository.character.CharacterRebirthRepository;
 import app.l2nx.highfive.repository.character.CharacterRepository;
 import app.l2nx.highfive.repository.character.CharacterShortcutRepository;
@@ -140,6 +147,7 @@ import app.l2nx.highfive.taskmanagers.ItemsAutoDestroyTaskManager;
 import app.l2nx.highfive.util.StatSet;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Duration;
+import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -235,6 +243,10 @@ class CharacterLoopJdbcTest extends RepositoryTest {
             template(STONE_ID, false),
             ARROW_ID,
             template(ARROW_ID, true));
+    private final CharacterQuestRepository questRows = data.repository(CharacterQuestRepository.class);
+    private final QuestTable quests = new QuestTable(questRows);
+    private final CharacterInstanceTimeRepository reentryRows = data.repository(CharacterInstanceTimeRepository.class);
+    private final ReentryTable reentries = new ReentryTable(reentryRows);
     private final List<MockedStatic<?>> bound = new ArrayList<>();
     private final List<Player> loggedIn = new ArrayList<>();
     private CharacterLoader loader;
@@ -276,6 +288,11 @@ class CharacterLoopJdbcTest extends RepositoryTest {
                 data.template());
         new AccountVariablesManager(data.template(), data.repository(AccountVariableRepository.class));
         bindStaticData();
+        final PlayerLifecycles slices =
+                new PlayerLifecycles(List.of(new QuestLog(quests), new Reentries(reentries, reentryRows)));
+        final MockedStatic<PlayerLifecycles> lifecycles = mockStatic(PlayerLifecycles.class, CALLS_REAL_METHODS);
+        lifecycles.when(PlayerLifecycles::current).thenReturn(slices);
+        bound.add(lifecycles);
         inventoryMaximum = PlayerConfig.INVENTORY_MAXIMUM_NO_DWARF;
         baseSubclassLevel = PlayerConfig.BASE_SUBCLASS_LEVEL;
         maxSubclassLevel = PlayerConfig.MAX_SUBCLASS_LEVEL;
@@ -288,7 +305,7 @@ class CharacterLoopJdbcTest extends RepositoryTest {
         WorldLoopExtension.installWriteBehind(
                 new AggregateWriter(jdbcTemplate, transactions, executor::add, new SimpleMeterRegistry()));
         loader = new CharacterLoader(
-                StoredCharacterRepositories.of(jdbc, jdbcTemplate, registry),
+                StoredCharacterRepositories.of(jdbc, jdbcTemplate, registry, quests, reentries),
                 parts(),
                 registry,
                 characterInfo,
@@ -343,6 +360,28 @@ class CharacterLoopJdbcTest extends RepositoryTest {
         assertThat(onlineStatus(player)).as("online status after the logout").isEqualTo("OFFLINE");
         assertThat(probe.statementsOnLoop()).as("statements on the loop").isEmpty();
         assertThat(probe.callsOnLoop()).as("JDBC calls on the loop").isZero();
+    }
+
+    @Test
+    void logout_shouldStoreTheQuestsAndTheReentryLocks_forTheNextLogin() {
+        final UUID characterId = storedCharacter();
+        final Instant unlocked = WorldLoopExtension.WALL_START.plusSeconds(3_600);
+        final Player before = login(characterId);
+        progressQuest(before);
+        WorldLoopExtension.runInPass(() -> Reentries.lock(before, 80, unlocked.toEpochMilli()));
+        logout(before);
+
+        final Player after = login(characterId);
+
+        WorldLoopExtension.runInPass(() -> {
+            QuestLog.open(after);
+            assertThat(QuestLog.stateOf(after, QUEST).isStarted()).isTrue();
+            assertThat(QuestLog.variablesOf(after, QUEST))
+                    .containsEntry("cond", "2")
+                    .containsEntry("kills", "3")
+                    .containsEntry("note", null);
+            assertThat(Reentries.lockedUntil(after, 80)).isEqualTo(unlocked.toEpochMilli());
+        });
     }
 
     @Test
@@ -735,10 +774,14 @@ class CharacterLoopJdbcTest extends RepositoryTest {
         final Quest quest = mock(Quest.class);
         when(quest.getName()).thenReturn(QUEST);
         when(ScriptManager.getInstance().getScript(QUEST)).thenReturn(quest);
+        when(quest.getQuestState(any(), anyBoolean())).thenAnswer(call -> QuestLog.stateOf(call.getArgument(0), QUEST));
         WorldLoopExtension.runInPass(() -> {
-            final QuestState state = new QuestState(quest, player, State.STARTED);
+            QuestLog.open(player);
+            final QuestState state = new QuestState(quest, player, State.CREATED);
+            state.setState(State.STARTED);
             state.setCond(2);
             state.set("kills", "3");
+            state.set("note", null);
         });
     }
 
@@ -993,9 +1036,8 @@ class CharacterLoopJdbcTest extends RepositoryTest {
                 data.repository(CharacterSubclassRepository.class),
                 data.repository(CharacterSkillRepository.class),
                 data.repository(CharacterSkillSaveRepository.class),
-                List.of(),
+                List.of(quests, reentries),
                 data.repository(CharacterMacroRepository.class),
-                data.repository(CharacterQuestRepository.class),
                 data.repository(CharacterVariableRepository.class),
                 data.repository(CharacterContactRepository.class),
                 data.repository(CharacterRelationRepository.class),

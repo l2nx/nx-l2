@@ -16,7 +16,6 @@ import app.l2nx.highfive.repository.character.CharacterItemReuseRepository;
 import app.l2nx.highfive.repository.character.CharacterMacroRepository;
 import app.l2nx.highfive.repository.character.CharacterPremiumItemRepository;
 import app.l2nx.highfive.repository.character.CharacterPremiumRepository;
-import app.l2nx.highfive.repository.character.CharacterQuestRepository;
 import app.l2nx.highfive.repository.character.CharacterRebirthRepository;
 import app.l2nx.highfive.repository.character.CharacterRepository;
 import app.l2nx.highfive.repository.character.CharacterShortcutRepository;
@@ -76,7 +75,6 @@ public class StoredCharacterRepository {
     private final CharacterPremiumItemRepository premiumItems;
     private final CharacterItemReuseRepository itemReuses;
     private final CharacterVariableRepository variables;
-    private final CharacterQuestRepository quests;
     private final CharacterSkillSaveRepository skillSaves;
     private final CharacterPremiumRepository characterPremiums;
     private final AccountVariableRepository accountVariables;
@@ -150,8 +148,6 @@ public class StoredCharacterRepository {
                 .offlinePlayPartyMember(
                         offlinePlayPartyMembers.findById(characterId).orElse(null))
                 .worldEntry(StoredCharacter.WorldEntry.builder()
-                        .questStates(quests.findStates(characterId))
-                        .questVariables(quests.findVariables(characterId))
                         .premiumEndsAt(premiumEndsAt(characterId))
                         .transmogItemIds(transmogItemIds(characterId, accountId))
                         .build())

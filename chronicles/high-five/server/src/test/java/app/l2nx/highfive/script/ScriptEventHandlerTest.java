@@ -18,6 +18,8 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.html.DialogAction.ScriptEvent;
 import app.l2nx.highfive.mechanics.events.EventDispatcher;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerBypass;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
 
@@ -27,6 +29,18 @@ class ScriptEventHandlerTest {
     private final Player player = mock(Player.class);
     private final Npc npc = mock(Npc.class);
 
+    private MockedStatic<OldScriptEvents> old;
+
+    @BeforeEach
+    void setUp() {
+        old = mockStatic(OldScriptEvents.class);
+    }
+
+    @AfterEach
+    void closeStatics() {
+        old.close();
+    }
+
     @Test
     void follow_shouldClickInTheNewScript_whenItOwnsTheName() {
         when(scripts.owns("Vault")).thenReturn(true);
@@ -34,7 +48,7 @@ class ScriptEventHandlerTest {
         handler.follow(player, npc, new ScriptEvent("Vault", "open"), null);
 
         verify(scripts).click("Vault", "open", player, npc);
-        verify(player, never()).processScriptEvent(any(), any(), any());
+        old.verifyNoInteractions();
     }
 
     @Test
@@ -44,14 +58,14 @@ class ScriptEventHandlerTest {
         handler.follow(player, null, new ScriptEvent("Vault", "open"), null);
 
         verify(scripts, never()).click(anyString(), anyString(), any(), any());
-        verify(player, never()).processScriptEvent(any(), any(), any());
+        old.verifyNoInteractions();
     }
 
     @Test
     void follow_shouldPassTheInputInTheEvent_whenTheScriptIsAnOldOne() {
         handler.follow(player, npc, new ScriptEvent("Vault", "withdraw"), "5");
 
-        verify(player).processScriptEvent("Vault", "withdraw 5", npc);
+        old.verify(() -> OldScriptEvents.send(player, "Vault", "withdraw 5", npc));
     }
 
     @Test

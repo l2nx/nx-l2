@@ -7,7 +7,6 @@ package app.l2nx.highfive.entity.actor;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.doAnswer;
@@ -18,7 +17,6 @@ import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.session.outbound.ClientPort;
@@ -44,10 +42,7 @@ import app.l2nx.highfive.handler.ItemHandler;
 import app.l2nx.highfive.html.DialogWindows;
 import app.l2nx.highfive.html.DialogWindows.FollowedLink;
 import app.l2nx.highfive.html.HtmlDialog;
-import app.l2nx.highfive.html.Talks;
 import app.l2nx.highfive.html.view.TutorialClosed;
-import app.l2nx.highfive.managers.ScriptManager;
-import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestTimer;
 import app.l2nx.highfive.mechanics.script.timers.TimerExecutor;
 import app.l2nx.highfive.mechanics.script.timers.TimerHolder;
@@ -398,36 +393,6 @@ class PlayerTest {
             });
 
             assertThat(actual).containsExactly(2509, 1835);
-        }
-    }
-
-    @Nested
-    class ProcessScriptEvent {
-        @Test
-        void processScriptEvent_shouldRunWithTheNpcWhosePageOfferedIt_whenThePlayerTurnedToAnotherSince() {
-            final Npc offered = mock(Npc.class);
-            final Npc clicked = mock(Npc.class);
-            when(clicked.getObjectId()).thenReturn(268_439_010);
-            final Quest script = mock(Quest.class);
-            final ScriptManager scripts = mock(ScriptManager.class);
-            when(scripts.getScript("Birthday")).thenReturn(script);
-            doReturn(true).when(player).isInsideRadius2D(any(), anyInt());
-
-            try (MockedStatic<ScriptManager> instance = mockStatic(ScriptManager.class)) {
-                instance.when(ScriptManager::getInstance).thenReturn(scripts);
-                WorldLoopExtension.runInPass(() -> {
-                    World.addObject(clicked);
-                    try {
-                        Talks.turnTo(player, clicked);
-                        player.processScriptEvent("Birthday", "despawn_npc", offered);
-                    } finally {
-                        World.removeObject(clicked);
-                    }
-                });
-            }
-
-            verify(script).notifyEvent("despawn_npc", offered, player);
-            verifyNoMoreInteractions(script);
         }
     }
 

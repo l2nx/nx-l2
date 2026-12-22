@@ -29,7 +29,6 @@ import app.l2nx.highfive.repository.character.CharacterItemReuseRepository;
 import app.l2nx.highfive.repository.character.CharacterMacroRepository;
 import app.l2nx.highfive.repository.character.CharacterPremiumItemRepository;
 import app.l2nx.highfive.repository.character.CharacterPremiumRepository;
-import app.l2nx.highfive.repository.character.CharacterQuestRepository;
 import app.l2nx.highfive.repository.character.CharacterRebirthRepository;
 import app.l2nx.highfive.repository.character.CharacterRepository;
 import app.l2nx.highfive.repository.character.CharacterShortcutRepository;
@@ -43,7 +42,6 @@ import app.l2nx.highfive.repository.character.model.CharacterItemReuse;
 import app.l2nx.highfive.repository.character.model.CharacterMacro;
 import app.l2nx.highfive.repository.character.model.CharacterPremium;
 import app.l2nx.highfive.repository.character.model.CharacterPremiumItem;
-import app.l2nx.highfive.repository.character.model.CharacterQuestVariable;
 import app.l2nx.highfive.repository.character.model.CharacterRebirth;
 import app.l2nx.highfive.repository.character.model.CharacterShortcut;
 import app.l2nx.highfive.repository.character.model.CharacterSkill;
@@ -121,7 +119,6 @@ class CharacterPartsTest {
             mock(CharacterSkillSaveRepository.class),
             List.of(TABLE),
             mock(CharacterMacroRepository.class),
-            mock(CharacterQuestRepository.class),
             mock(CharacterVariableRepository.class),
             mock(CharacterContactRepository.class),
             mock(CharacterRelationRepository.class),
@@ -188,8 +185,6 @@ class CharacterPartsTest {
                 .itemReuses(List.of())
                 .offlineTradeItems(List.of())
                 .worldEntry(StoredCharacter.WorldEntry.builder()
-                        .questStates(List.of())
-                        .questVariables(List.of())
                         .transmogItemIds(List.of())
                         .build());
     }
@@ -218,7 +213,6 @@ class CharacterPartsTest {
                             "character_skill_saves",
                             "rows_of_a_slice",
                             "character_macros",
-                            "character_quests",
                             "character_variables",
                             "character_contacts",
                             "character_relations",
@@ -326,8 +320,6 @@ class CharacterPartsTest {
             PremiumSystemConfig.PREMIUM_SYSTEM_ENABLED = true;
             PremiumSystemConfig.ACCOUNT_WIDE_PREMIUM = false;
             final StoredCharacter stored = stored().worldEntry(StoredCharacter.WorldEntry.builder()
-                            .questStates(List.of())
-                            .questVariables(List.of())
                             .premiumEndsAt(REENTER_AT)
                             .transmogItemIds(List.of())
                             .build())
@@ -369,8 +361,6 @@ class CharacterPartsTest {
             when(player.transmogRows())
                     .thenReturn(List.of(new CharacterTransmog(new CharacterTransmog.Key(CHARACTER_ID, 6378)), added));
             final StoredCharacter stored = stored().worldEntry(StoredCharacter.WorldEntry.builder()
-                            .questStates(List.of())
-                            .questVariables(List.of())
                             .transmogItemIds(List.of(6378))
                             .build())
                     .build();
@@ -420,8 +410,6 @@ class CharacterPartsTest {
             final CharacterSkill skillAdded = skill(0, 3);
             final CharacterSkillSave saveGone = save(0, 1068);
             final CharacterSkillSave saveAdded = save(1, 1068);
-            final CharacterQuestVariable questGone = quest("Q00255_Tutorial");
-            final CharacterQuestVariable questAdded = quest("Q00257_TheGuardIsBusy");
             final CharacterVariable variableAdded = variable("NEW", "2");
             final CharacterContact contactAdded = new CharacterContact(CharacterContact.Key.builder()
                     .characterId(CHARACTER_ID)
@@ -473,18 +461,6 @@ class CharacterPartsTest {
                                     player -> when(TABLE.rows(player)).thenReturn(List.of("added")),
                             "gone",
                             "added"),
-                    Arguments.of(
-                            "character_quests",
-                            (Consumer<StoredCharacter.StoredCharacterBuilder>)
-                                    stored -> stored.worldEntry(StoredCharacter.WorldEntry.builder()
-                                            .questStates(List.of(questGone))
-                                            .questVariables(List.of())
-                                            .transmogItemIds(List.of())
-                                            .build()),
-                            (Consumer<Player>)
-                                    player -> when(player.questRows()).thenReturn(List.of(questAdded)),
-                            questGone,
-                            questAdded),
                     Arguments.of(
                             "character_variables",
                             (Consumer<StoredCharacter.StoredCharacterBuilder>)
@@ -597,17 +573,6 @@ class CharacterPartsTest {
                     .itemTemplateId(1060)
                     .reuseDelayMs(60_000)
                     .reuseEndsAt(REENTER_AT)
-                    .build();
-        }
-
-        private static CharacterQuestVariable quest(String questName) {
-            return CharacterQuestVariable.builder()
-                    .id(CharacterQuestVariable.Key.builder()
-                            .characterId(CHARACTER_ID)
-                            .questName(questName)
-                            .name("<state>")
-                            .build())
-                    .content("Started")
                     .build();
         }
 

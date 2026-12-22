@@ -9,7 +9,6 @@ import app.l2nx.highfive.repository.character.model.CharacterEntity;
 import app.l2nx.highfive.repository.character.model.CharacterItemReuse;
 import app.l2nx.highfive.repository.character.model.CharacterMacro;
 import app.l2nx.highfive.repository.character.model.CharacterPremiumItem;
-import app.l2nx.highfive.repository.character.model.CharacterQuestVariable;
 import app.l2nx.highfive.repository.character.model.CharacterShortcut;
 import app.l2nx.highfive.repository.character.model.CharacterSkill;
 import app.l2nx.highfive.repository.character.model.CharacterSkillSave;
@@ -69,11 +68,7 @@ public record StoredCharacter(
 
     /** {@code premiumEndsAt} is {@code null} when nothing is stored. */
     @Builder(toBuilder = true)
-    public record WorldEntry(
-            List<CharacterQuestVariable> questStates,
-            List<CharacterQuestVariable> questVariables,
-            Instant premiumEndsAt,
-            List<Integer> transmogItemIds) {}
+    public record WorldEntry(Instant premiumEndsAt, List<Integer> transmogItemIds) {}
 
     public static int activeClassIndex(CharacterEntity character, List<CharacterSubclass> subclasses) {
         if (character.classId() == character.baseClassId()) {

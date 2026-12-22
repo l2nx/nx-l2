@@ -154,8 +154,6 @@ public class CharacterLoader {
                 .itemReuses(List.of())
                 .offlineTradeItems(List.of())
                 .worldEntry(StoredCharacter.WorldEntry.builder()
-                        .questStates(List.of())
-                        .questVariables(List.of())
                         .transmogItemIds(List.of())
                         .build())
                 .build();

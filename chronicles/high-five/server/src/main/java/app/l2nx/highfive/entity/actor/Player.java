@@ -195,7 +195,6 @@ import app.l2nx.highfive.handler.IItemHandler;
 import app.l2nx.highfive.handler.ItemHandler;
 import app.l2nx.highfive.html.DialogWindows;
 import app.l2nx.highfive.html.HtmlDialog;
-import app.l2nx.highfive.html.Talks;
 import app.l2nx.highfive.interfaces.ILocational;
 import app.l2nx.highfive.managers.AntiFeedManager;
 import app.l2nx.highfive.managers.CastleManager;
@@ -213,7 +212,6 @@ import app.l2nx.highfive.managers.PlayerPersistenceManager;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.managers.RebirthManager;
 import app.l2nx.highfive.managers.RecipeManager;
-import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.managers.SiegeManager;
 import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.managers.ZoneManager;
@@ -234,7 +232,6 @@ import app.l2nx.highfive.mechanics.olympiad.OlympiadGameManager;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadManager;
 import app.l2nx.highfive.mechanics.punishment.PunishmentAffect;
 import app.l2nx.highfive.mechanics.punishment.PunishmentType;
-import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.QuestTimer;
 import app.l2nx.highfive.mechanics.script.timers.TimerHolder;
@@ -323,6 +320,7 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ValidateLocation;
 import app.l2nx.highfive.npcservice.NpcServices;
 import app.l2nx.highfive.partition.LoadedGameAccounts;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.quest.QuestLog;
 import app.l2nx.highfive.recipe.WorkshopOffer;
 import app.l2nx.highfive.recipe.Workshops;
 import app.l2nx.highfive.replication.Replication;
@@ -331,7 +329,6 @@ import app.l2nx.highfive.repository.character.model.CharacterEntity;
 import app.l2nx.highfive.repository.character.model.CharacterItemReuse;
 import app.l2nx.highfive.repository.character.model.CharacterPremium;
 import app.l2nx.highfive.repository.character.model.CharacterPremiumItem;
-import app.l2nx.highfive.repository.character.model.CharacterQuestVariable;
 import app.l2nx.highfive.repository.character.model.CharacterRebirth;
 import app.l2nx.highfive.repository.character.model.CharacterShortcut;
 import app.l2nx.highfive.repository.character.model.CharacterSkill;
@@ -395,7 +392,6 @@ import java.util.UUID;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.function.IntPredicate;
-import java.util.stream.Stream;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 
@@ -577,10 +573,6 @@ public class Player extends Playable {
 
     private boolean evil = false;
 
-    private int lastQuestNpcObject = 0;
-
-    private final TreeMap<String, QuestState> quests = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
-
     private final Shortcuts shortcuts = new Shortcuts(this);
 
     private final MacroList macros = new MacroList(this);
@@ -680,12 +672,7 @@ public class Player extends Playable {
 
     private final Map<Integer, CharacterSummon> storedServitors = new HashMap<>();
 
-    // Wall-clock epoch milliseconds by instance template.
-
     private int rebirthCount;
-    private List<CharacterQuestVariable> storedQuestRows = List.of();
-    private List<CharacterQuestVariable> keptQuestRows = List.of();
-    private boolean questsEntered;
     private Instant premiumEndsAt;
     private final IntLinkedOpenHashSet transmogItemIds = new IntLinkedOpenHashSet();
     private List<Integer> rebirthSkillIds = List.of();
@@ -1246,16 +1233,6 @@ public class Player extends Playable {
     public boolean isEvil() {
         WorldPartition.assertOwner();
         return evil;
-    }
-
-    public int getLastQuestNpcObject() {
-        WorldPartition.assertOwner();
-        return lastQuestNpcObject;
-    }
-
-    public void setLastQuestNpcObject(int lastQuestNpcObject) {
-        WorldPartition.assertOwner();
-        this.lastQuestNpcObject = lastQuestNpcObject;
     }
 
     public MacroList getMacros() {
@@ -1947,96 +1924,10 @@ public class Player extends Playable {
         return privateStoreType != PrivateStoreType.NONE;
     }
 
+    // TODO: delete with the last script that reads a QuestState (#384).
     public QuestState getQuestState(String quest) {
         WorldPartition.assertOwner();
-        return quests.get(quest);
-    }
-
-    public void setQuestState(QuestState qs) {
-        WorldPartition.assertOwner();
-        quests.put(qs.getQuestName(), qs);
-    }
-
-    public boolean hasQuestState(String quest) {
-        WorldPartition.assertOwner();
-        return quests.containsKey(quest);
-    }
-
-    public void delQuestState(String quest) {
-        WorldPartition.assertOwner();
-        quests.remove(quest);
-    }
-
-    public List<Quest> getAllActiveQuests() {
-        WorldPartition.assertOwner();
-        final List<Quest> quests = new ArrayList<>();
-        for (QuestState qs : this.quests.values()) {
-            if ((qs == null) || (qs.getQuest() == null) || !qs.isStarted()) {
-                continue;
-            }
-
-            final int questId = qs.getQuest().getId();
-            if ((questId > 19999) || (questId < 1)) {
-                continue;
-            }
-
-            quests.add(qs.getQuest());
-        }
-
-        return quests;
-    }
-
-    /**
-     * @param origin the NPC whose page offered the event; {@code null} for a page of no NPC, whose event goes to the NPC
-     *     the player last turned to
-     */
-    public void processScriptEvent(String scriptName, String event, Npc origin) {
-        WorldPartition.assertOwner();
-        final Quest quest = ScriptManager.getInstance().getScript(scriptName);
-        if ((quest == null) || (event == null) || event.isEmpty()) {
-            return;
-        }
-
-        final Npc target = (origin != null) ? origin : Talks.npcOf(this);
-        if ((target != null) && isInsideRadius2D(target, Npc.INTERACTION_DISTANCE)) {
-            quest.notifyEvent(event, target, this);
-        } else if ((origin == null) && (lastQuestNpcObject > 0)) {
-            final WorldObject object = World.findObject(getLastQuestNpcObject());
-            if ((object != null) && object.isNpc() && isInsideRadius2D(object, Npc.INTERACTION_DISTANCE)) {
-                final Npc npc = object.asNpc();
-                quest.notifyEvent(event, npc, this);
-            }
-        }
-    }
-
-    private final ObjectLinkedOpenHashSet<QuestState> notifyQuestOfDeath = new ObjectLinkedOpenHashSet<>();
-
-    public Collection<QuestState> getNotifyQuestOfDeath() {
-        WorldPartition.assertOwner();
-        return ObjectSets.unmodifiable(new ObjectLinkedOpenHashSet<>(notifyQuestOfDeath));
-    }
-
-    public void addNotifyQuestOfDeath(QuestState qs) {
-        WorldPartition.assertOwner();
-        if (qs == null) {
-            return;
-        }
-
-        notifyQuestOfDeath.add(qs);
-    }
-
-    public void removeNotifyQuestOfDeath(QuestState qs) {
-        WorldPartition.assertOwner();
-        if (qs == null) {
-            return;
-        }
-
-        notifyQuestOfDeath.remove(qs);
-    }
-
-    public boolean isNotifyQuestOfDeathEmpty() {
-        WorldPartition.assertOwner();
-        return notifyQuestOfDeath.isEmpty();
+        return QuestLog.stateOf(this, quest);
     }
 
     public Collection<Shortcut> getAllShortcuts() {
@@ -5477,9 +5368,6 @@ public class Player extends Playable {
         player.addScript(
                 WorldPartition.loadedGameAccounts().attach(player, character.accountId(), stored.accountVariables()));
         player.storedWorldEntry = stored.worldEntry();
-        player.storedQuestRows = Stream.concat(
-                        stored.worldEntry().questStates().stream(), stored.worldEntry().questVariables().stream())
-                .toList();
         player.premiumEndsAt = stored.worldEntry().premiumEndsAt();
         player.transmogItemIds.addAll(stored.worldEntry().transmogItemIds());
         player.setName(character.name());
@@ -5708,7 +5596,6 @@ public class Player extends Playable {
         return rows;
     }
 
-    // An expired time is left out: the instance can be entered again.
     /** @return the stored state of the servitor of the summon skill, {@code null} when none is stored */
     public CharacterSummon getStoredServitor(int summonSkillId) {
         WorldPartition.assertOwner();
@@ -5728,28 +5615,6 @@ public class Player extends Playable {
     public List<CharacterSummonSkillSave> summonSkillSaveRows() {
         WorldPartition.assertOwner();
         return SummonEffectTable.getInstance().rows(this, characterId);
-    }
-
-    /**
-     * @return the stored rows until the world entry builds the quest states, then the rows of the states plus those
-     *     of quests no script holds
-     */
-    public List<CharacterQuestVariable> questRows() {
-        WorldPartition.assertOwner();
-        if (!questsEntered) {
-            return storedQuestRows;
-        }
-        final List<CharacterQuestVariable> rows = new ArrayList<>(keptQuestRows);
-        quests.values().forEach(state -> rows.addAll(state.rows(characterId)));
-        return rows;
-    }
-
-    /** @param kept the stored rows of quests no script holds, which stay with the character */
-    public void enteredQuests(List<CharacterQuestVariable> kept) {
-        WorldPartition.assertOwner();
-        questsEntered = true;
-        keptQuestRows = List.copyOf(kept);
-        storedQuestRows = List.of();
     }
 
     public List<CharacterVariable> variableRows() {

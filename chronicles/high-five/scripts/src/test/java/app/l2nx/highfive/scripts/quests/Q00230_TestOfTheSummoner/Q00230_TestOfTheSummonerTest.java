@@ -283,6 +283,6 @@ class Q00230_TestOfTheSummonerTest {
     }
 
     private QuestState progress() {
-        return player.getQuestState(NAME);
+        return WorldLoopExtension.callInPass(() -> player.getQuestState(NAME));
     }
 }

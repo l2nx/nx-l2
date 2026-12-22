@@ -26,6 +26,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.quest.QuestLog;
 import app.l2nx.network.codec.PacketWriter;
 import java.util.List;
 
@@ -70,7 +71,7 @@ public class QuestList extends ServerPacket {
          * the 10th but the 6th and 9th are not to be shown at all (not completed, either).
          * </pre>
          */
-        final List<Quest> quests = player.getAllActiveQuests();
+        final List<Quest> quests = QuestLog.startedBy(player);
         ServerPackets.QUEST_LIST.writeId(this, buffer);
         buffer.writeShort(quests.size());
         for (Quest q : quests) {

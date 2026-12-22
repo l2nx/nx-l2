@@ -84,7 +84,6 @@ import app.l2nx.highfive.repository.character.CharacterItemReuseRepository;
 import app.l2nx.highfive.repository.character.CharacterMacroRepository;
 import app.l2nx.highfive.repository.character.CharacterPremiumItemRepository;
 import app.l2nx.highfive.repository.character.CharacterPremiumRepository;
-import app.l2nx.highfive.repository.character.CharacterQuestRepository;
 import app.l2nx.highfive.repository.character.CharacterRebirthRepository;
 import app.l2nx.highfive.repository.character.CharacterRepository;
 import app.l2nx.highfive.repository.character.CharacterShortcutRepository;
@@ -97,7 +96,6 @@ import app.l2nx.highfive.repository.character.model.CharacterEntity;
 import app.l2nx.highfive.repository.character.model.CharacterItemReuse;
 import app.l2nx.highfive.repository.character.model.CharacterPremium;
 import app.l2nx.highfive.repository.character.model.CharacterPremiumItem;
-import app.l2nx.highfive.repository.character.model.CharacterQuestVariable;
 import app.l2nx.highfive.repository.character.model.CharacterRebirth;
 import app.l2nx.highfive.repository.character.model.CharacterShortcut;
 import app.l2nx.highfive.repository.character.model.CharacterSkill;
@@ -192,7 +190,6 @@ class CharacterAggregateWriteTest extends RepositoryTest {
             DATA.repository(CharacterTeleportBookmarkRepository.class);
     private final CharacterRecommendationRepository recommendationRows =
             DATA.repository(CharacterRecommendationRepository.class);
-    private final CharacterQuestRepository questRows = DATA.repository(CharacterQuestRepository.class);
     private final CharacterVariableRepository variableRows = DATA.repository(CharacterVariableRepository.class);
     private final CharacterContactRepository contactRows = DATA.repository(CharacterContactRepository.class);
     private final CharacterRelationRepository relationRows = DATA.repository(CharacterRelationRepository.class);
@@ -234,7 +231,6 @@ class CharacterAggregateWriteTest extends RepositoryTest {
                 skillSaveRows,
                 List.of(tables),
                 macroRows,
-                questRows,
                 variableRows,
                 contactRows,
                 relationRows,
@@ -421,22 +417,6 @@ class CharacterAggregateWriteTest extends RepositoryTest {
                 final UUID otherId = insertCharacter();
                 final CharacterEntity loaded =
                         characterRows.findById(characterId).orElseThrow();
-                final List<CharacterQuestVariable> quests = List.of(
-                        CharacterQuestVariable.builder()
-                                .id(CharacterQuestVariable.Key.builder()
-                                        .characterId(characterId)
-                                        .questName("Q00255_Tutorial")
-                                        .name("<state>")
-                                        .build())
-                                .content("Started")
-                                .build(),
-                        CharacterQuestVariable.builder()
-                                .id(CharacterQuestVariable.Key.builder()
-                                        .characterId(characterId)
-                                        .questName("Q00255_Tutorial")
-                                        .name("cond")
-                                        .build())
-                                .build());
                 final List<CharacterVariable> variables = List.of(CharacterVariable.builder()
                         .id(new CharacterVariable.Key(characterId, "UI_KEY_MAPPING"))
                         .content("1,2")
@@ -484,7 +464,6 @@ class CharacterAggregateWriteTest extends RepositoryTest {
                         .build());
                 when(player.getMacros()).thenReturn(macros);
                 when(player.characterRow()).thenReturn(loaded);
-                when(player.questRows()).thenReturn(quests);
                 when(player.variableRows()).thenReturn(variables);
                 when(player.contactRows()).thenReturn(contacts);
                 when(player.relationRows()).thenReturn(relations);
@@ -503,7 +482,6 @@ class CharacterAggregateWriteTest extends RepositoryTest {
                 WorldLoopExtension.passAfter(Duration.ZERO);
 
                 assertThat(outcomes).containsExactly(new SaveOutcome.Committed());
-                assertThat(questRows.findAllByCharacterId(characterId)).containsExactlyInAnyOrderElementsOf(quests);
                 assertThat(variableRows.findAllByCharacterId(characterId)).isEqualTo(variables);
                 assertThat(contactRows.findAllByCharacterId(characterId)).isEqualTo(contacts);
                 assertThat(relationRows.findAllByCharacterId(characterId)).isEqualTo(relations);
@@ -1217,8 +1195,6 @@ class CharacterAggregateWriteTest extends RepositoryTest {
                 .itemReuses(List.of())
                 .offlineTradeItems(List.of())
                 .worldEntry(StoredCharacter.WorldEntry.builder()
-                        .questStates(List.of())
-                        .questVariables(List.of())
                         .transmogItemIds(List.of())
                         .build())
                 .build();

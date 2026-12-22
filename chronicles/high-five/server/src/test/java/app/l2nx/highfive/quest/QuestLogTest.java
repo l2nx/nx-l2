@@ -1,0 +1,193 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.quest;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.when;
+
+import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.entity.SavedRows;
+import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.managers.ScriptManager;
+import app.l2nx.highfive.mechanics.script.Quest;
+import app.l2nx.highfive.mechanics.script.QuestState;
+import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.quest.repository.CharacterQuestRepository;
+import app.l2nx.highfive.quest.repository.CharacterQuestVariable;
+import app.l2nx.highfive.quest.repository.QuestTable;
+import java.util.List;
+import java.util.UUID;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.parallel.Execution;
+import org.junit.jupiter.api.parallel.ExecutionMode;
+import org.junit.jupiter.api.parallel.ResourceLock;
+import org.mockito.MockedStatic;
+
+@ExtendWith(WorldLoopExtension.class)
+@Execution(ExecutionMode.SAME_THREAD)
+@ResourceLock(WorldLoopExtension.LOCK)
+class QuestLogTest {
+    private static final UUID CHARACTER_ID = UUID.fromString("0190a1b2-0000-7000-8000-000000000001");
+    private static final String TUTORIAL = "Q00255_Tutorial";
+    private static final String GONE = "Q00999_Gone";
+
+    private final CharacterQuestRepository quests = mock(CharacterQuestRepository.class);
+    private final QuestTable table = new QuestTable(quests);
+    private final QuestLog log = new QuestLog(table);
+    private final Player player = mock(Player.class);
+    private final Quest tutorial = mock(Quest.class);
+    private final boolean autodelete = GeneralConfig.AUTODELETE_INVALID_QUEST_DATA;
+    private MockedStatic<ScriptManager> managers;
+
+    private static CharacterQuestVariable row(String quest, String name, String content) {
+        return CharacterQuestVariable.builder()
+                .id(CharacterQuestVariable.Key.builder()
+                        .characterId(CHARACTER_ID)
+                        .questName(quest)
+                        .name(name)
+                        .build())
+                .content(content)
+                .build();
+    }
+
+    @BeforeEach
+    void setUp() {
+        when(player.getCharacterId()).thenReturn(CHARACTER_ID);
+        when(tutorial.getName()).thenReturn(TUTORIAL);
+        when(tutorial.getId()).thenReturn(255);
+        when(tutorial.getQuestState(eq(player), any(Boolean.class)))
+                .thenAnswer(_ -> QuestLog.stateOf(player, TUTORIAL));
+        final ScriptManager manager = mock(ScriptManager.class);
+        when(manager.getScript(TUTORIAL)).thenReturn(tutorial);
+        managers = mockStatic(ScriptManager.class);
+        managers.when(ScriptManager::getInstance).thenReturn(manager);
+    }
+
+    @AfterEach
+    void tearDown() {
+        managers.close();
+        GeneralConfig.AUTODELETE_INVALID_QUEST_DATA = autodelete;
+    }
+
+    private void load(CharacterQuestVariable... rows) {
+        when(quests.findAllByCharacterId(CHARACTER_ID)).thenReturn(List.of(rows));
+        log.loaded(player, SavedRows.read(List.of(table), CHARACTER_ID));
+    }
+
+    @Nested
+    class Open {
+        @Test
+        void open_shouldMakeTheStatesFromTheRows_whateverTheirOrder() {
+            WorldLoopExtension.runInPass(() -> {
+                load(row(TUTORIAL, "cond", "2"), row(TUTORIAL, "<state>", "Started"));
+                QuestLog.open(player);
+
+                final QuestState actual = QuestLog.stateOf(player, TUTORIAL);
+                assertThat(actual.isStarted()).isTrue();
+                assertThat(actual.isCond(2)).isTrue();
+                assertThat(QuestLog.startedBy(player)).containsExactly(tutorial);
+            });
+        }
+    }
+
+    @Nested
+    class Rows {
+        private final CharacterQuestVariable state = row(TUTORIAL, "<state>", "Started");
+        private final CharacterQuestVariable cond = row(TUTORIAL, "cond", "1");
+
+        @Test
+        void rows_shouldBeTheStoredOnes_untilTheLogIsOpened() {
+            WorldLoopExtension.runInPass(() -> {
+                load(state, cond);
+
+                assertThat(table.rows(player)).containsExactly(state, cond);
+            });
+        }
+
+        @Test
+        void rows_shouldCarryTheStatesAndVariablesOfMemory() {
+            WorldLoopExtension.runInPass(() -> {
+                load();
+                QuestLog.open(player);
+                final QuestState started = new QuestState(tutorial, player, State.CREATED);
+                started.setState(State.STARTED);
+                started.set("cond", 1);
+                started.set("memo", "x");
+                started.unset("memo");
+
+                assertThat(table.rows(player)).containsExactlyInAnyOrder(state, cond);
+            });
+        }
+
+        @Test
+        void rows_shouldKeepThoseOfAQuestNoScriptHolds() {
+            GeneralConfig.AUTODELETE_INVALID_QUEST_DATA = false;
+            WorldLoopExtension.runInPass(() -> {
+                load(row(GONE, "<state>", "Started"), row(GONE, "cond", "1"));
+                QuestLog.open(player);
+
+                assertThat(table.rows(player))
+                        .containsExactlyInAnyOrder(row(GONE, "<state>", "Started"), row(GONE, "cond", "1"));
+            });
+        }
+
+        @Test
+        void rows_shouldDropThoseOfAQuestNoScriptHolds_whenInvalidQuestDataIsDeleted() {
+            GeneralConfig.AUTODELETE_INVALID_QUEST_DATA = true;
+            WorldLoopExtension.runInPass(() -> {
+                load(row(GONE, "<state>", "Started"), row(GONE, "cond", "1"));
+                QuestLog.open(player);
+
+                assertThat(table.rows(player)).isEmpty();
+            });
+        }
+    }
+
+    @Nested
+    class VariablesOf {
+        @Test
+        void variablesOf_shouldLeaveOutTheStateAndOtherQuests() {
+            WorldLoopExtension.runInPass(() -> {
+                load(
+                        row(TUTORIAL, "<state>", "Started"),
+                        row(TUTORIAL, "cond", "2"),
+                        row(TUTORIAL, "note", null),
+                        row(GONE, "cond", "1"));
+
+                assertThat(QuestLog.variablesOf(player, TUTORIAL))
+                        .containsOnlyKeys("cond", "note")
+                        .containsEntry("cond", "2")
+                        .containsEntry("note", null);
+            });
+        }
+    }
+
+    @Nested
+    class AskingOfDeath {
+        @Test
+        void askingOfDeath_shouldForgetAnExitedQuest_whileTheQuestsAreTold() {
+            WorldLoopExtension.runInPass(() -> {
+                load();
+                QuestLog.open(player);
+                new QuestState(tutorial, player, State.STARTED);
+                QuestLog.askOfDeath(player, TUTORIAL);
+
+                QuestLog.askingOfDeath(player).forEach(asking -> asking.exitQuest(true));
+
+                assertThat(QuestLog.askingOfDeath(player)).isEmpty();
+                assertThat(QuestLog.has(player, TUTORIAL)).isFalse();
+            });
+        }
+    }
+}

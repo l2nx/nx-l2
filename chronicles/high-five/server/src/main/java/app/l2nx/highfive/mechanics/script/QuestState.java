@@ -23,19 +23,16 @@
 package app.l2nx.highfive.mechanics.script;
 
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowQuestMark;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.QuestList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.TutorialShowQuestionMark;
-import app.l2nx.highfive.repository.character.model.CharacterQuestVariable;
-import java.util.ArrayList;
+import app.l2nx.highfive.quest.QuestLog;
 import java.util.Calendar;
+import java.util.Collections;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 
@@ -92,33 +89,20 @@ public class QuestState {
         questName = quest.getName();
         this.player = player;
         this.state = state;
-        player.setQuestState(this);
+        QuestLog.add(player, this);
     }
 
-    void stored() {
+    public void markSaved() {
         savedState = state;
     }
 
-    public List<CharacterQuestVariable> rows(UUID characterId) {
-        final List<CharacterQuestVariable> rows = new ArrayList<>();
-        if (savedState != NO_SAVED_STATE) {
-            rows.add(row(characterId, Quest.STATE_VARIABLE, State.getStateName(savedState)));
-        }
-        if (vars != null) {
-            vars.forEach((name, value) -> rows.add(row(characterId, name, value.isEmpty() ? null : value)));
-        }
-        return rows;
+    /** @return {@code null} while the state was never saved */
+    public String getSavedStateName() {
+        return savedState == NO_SAVED_STATE ? null : State.getStateName(savedState);
     }
 
-    private CharacterQuestVariable row(UUID characterId, String name, String content) {
-        return CharacterQuestVariable.builder()
-                .id(CharacterQuestVariable.Key.builder()
-                        .characterId(characterId)
-                        .questName(questName)
-                        .name(name)
-                        .build())
-                .content(content)
-                .build();
+    public Map<String, String> getVariables() {
+        return vars == null ? Map.of() : Collections.unmodifiableMap(vars);
     }
 
     /**
@@ -521,16 +505,6 @@ public class QuestState {
     }
 
     /**
-     * Add player to get notification of characters death
-     * @param creature the {@link Creature} object of the character to get notification of death
-     */
-    public void addNotifyOfDeath(Creature creature) {
-        if (creature instanceof Player mourned) {
-            mourned.addNotifyQuestOfDeath(this);
-        }
-    }
-
-    /**
      * @param isExitQuestOnCleanUp {@code true} if quest is to be exited on clean up by QuestStateManager, {@code false} otherwise
      */
     public void setIsExitQuestOnCleanUp(boolean isExitQuestOnCleanUp) {
@@ -599,7 +573,7 @@ public class QuestState {
      * @see #exitQuest(boolean repeatable, boolean playExitQuest)
      */
     public void exitQuest(boolean repeatable) {
-        player.removeNotifyQuestOfDeath(this);
+        QuestLog.forgetDeathOf(player, questName);
 
         if (!isStarted()) {
             return;
@@ -609,7 +583,7 @@ public class QuestState {
         getQuest().removeRegisteredQuestItems(player);
 
         if (repeatable) {
-            player.delQuestState(questName);
+            QuestLog.remove(player, questName);
             player.sendPacket(new QuestList(player));
         } else {
             setState(State.COMPLETED);

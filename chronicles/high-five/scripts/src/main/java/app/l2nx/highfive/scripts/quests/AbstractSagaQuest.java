@@ -36,6 +36,7 @@ import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
+import app.l2nx.highfive.script.OldScriptEvents;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -489,7 +490,7 @@ public abstract class AbstractSagaQuest extends Quest {
             if (cond == 17) {
                 final QuestState st2 = findRightState(npc);
                 if (st2 != null) {
-                    player.setLastQuestNpcObject(npc.getObjectId());
+                    OldScriptEvents.turnTo(player, npc);
                     final int tab = st.getInt("Tab");
                     final int quest0 = st.getInt("Quest0");
                     if (st == st2) {

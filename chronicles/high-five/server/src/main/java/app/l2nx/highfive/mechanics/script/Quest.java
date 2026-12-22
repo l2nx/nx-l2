@@ -27,7 +27,6 @@ import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.clock.GameTime;
-import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.RatesConfig;
 import app.l2nx.highfive.config.custom.ChampionMonstersConfig;
@@ -156,7 +155,8 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.InventoryUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SpecialCamera;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
-import app.l2nx.highfive.repository.character.model.CharacterQuestVariable;
+import app.l2nx.highfive.quest.QuestLog;
+import app.l2nx.highfive.script.OldScriptEvents;
 import app.l2nx.highfive.scripting.ScriptEngine;
 import app.l2nx.highfive.util.LocationUtil;
 import app.l2nx.highfive.util.StatSet;
@@ -167,7 +167,6 @@ import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -195,8 +194,6 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
                     + " quest requirements.</body></html>";
     private static final String DEFAULT_ALREADY_COMPLETED_MSG =
             "<html><body>This quest has already been completed.</body></html>";
-    static final String STATE_VARIABLE = "<state>";
-
     private final QuestListeners listeners = new QuestListeners();
 
     @Getter(AccessLevel.PRIVATE)
@@ -479,7 +476,7 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
         String res = null;
         try {
             final String startConditionHtml = getStartConditionHtml(player);
-            if (!player.hasQuestState(getName()) && (startConditionHtml != null)) {
+            if (!QuestLog.has(player, getName()) && (startConditionHtml != null)) {
                 res = startConditionHtml;
             } else {
                 res = onTalk(npc, player);
@@ -489,7 +486,7 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
             return;
         }
 
-        player.setLastQuestNpcObject(npc.getObjectId());
+        OldScriptEvents.turnTo(player, npc);
         showResult(player, res, npc);
     }
 
@@ -964,59 +961,6 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
         }
 
         return false;
-    }
-
-    /**
-     * Builds the quest states of the player from its stored rows. The rows of a quest no script knows stay with the
-     * character, unless invalid quest data is deleted.
-     * @param player the player who is entering the world
-     */
-    public static void playerEnter(
-            Player player, List<CharacterQuestVariable> states, List<CharacterQuestVariable> variables) {
-        final List<CharacterQuestVariable> kept = new ArrayList<>();
-        final Set<String> dropped = new HashSet<>();
-        for (CharacterQuestVariable state : states) {
-            final String questId = state.id().questName();
-            final Quest q = ScriptManager.getInstance().getScript(questId);
-            if (q == null) {
-                log.trace("Unknown quest {} for {}", questId, player);
-                if (GeneralConfig.AUTODELETE_INVALID_QUEST_DATA) {
-                    dropped.add(questId);
-                } else {
-                    kept.add(state);
-                }
-                continue;
-            }
-
-            new QuestState(q, player, State.getStateId(state.content())).stored();
-        }
-
-        for (CharacterQuestVariable variable : variables) {
-            final String questId = variable.id().questName();
-            final String var = variable.id().name();
-            final Quest quest = ScriptManager.getInstance().getScript(questId);
-            if (quest == null) {
-                if (!dropped.contains(questId)) {
-                    kept.add(variable);
-                }
-                continue;
-            }
-
-            final QuestState qs = quest.getQuestState(player, true);
-            if (qs == null) {
-                log.trace("Lost variable {} in quest {} for {}", var, questId, player);
-                if (!GeneralConfig.AUTODELETE_INVALID_QUEST_DATA) {
-                    kept.add(variable);
-                }
-                continue;
-            }
-
-            qs.setInternal(var, variable.content());
-        }
-        player.enteredQuests(kept);
-
-        // Events? Remove this?
-        ScriptManager.getInstance().forEachScript(script -> player.processScriptEvent(script.getName(), "enter", null));
     }
 
     /**
@@ -1980,7 +1924,7 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
      */
     public void addCondCompletedQuest(String name, String html) {
         getStartConditions()
-                .put(p -> p.hasQuestState(name) && p.getQuestState(name).isCompleted(), html);
+                .put(p -> QuestLog.has(p, name) && p.getQuestState(name).isCompleted(), html);
     }
 
     /**
@@ -4970,7 +4914,7 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
 
     public boolean haveMemo(Player talker, int questId) {
         final Quest quest = ScriptManager.getInstance().getQuest(questId);
-        return (quest != null) && talker.hasQuestState(quest.getName());
+        return (quest != null) && QuestLog.has(talker, quest.getName());
     }
 
     // TODO Check if remover only for basic NRmemo or from all!

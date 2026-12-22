@@ -35,6 +35,7 @@ import app.l2nx.highfive.mechanics.events.EventDispatcher;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcFirstTalk;
 import app.l2nx.highfive.movement.view.MovementStarted;
+import app.l2nx.highfive.script.OldScriptEvents;
 import app.l2nx.highfive.world.combat.Hostility;
 
 public class NpcClick implements IActionClickHandler {
@@ -102,7 +103,7 @@ public class NpcClick implements IActionClickHandler {
 
                     // Open a chat window on client with the text of the Npc.
                     if (npc.hasListener(EventType.ON_NPC_QUEST_START)) {
-                        player.setLastQuestNpcObject(target.getObjectId());
+                        OldScriptEvents.turnTo(player, npc);
                     }
 
                     if (npc.hasListener(EventType.ON_NPC_FIRST_TALK)) {

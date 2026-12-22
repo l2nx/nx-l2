@@ -28,6 +28,7 @@ import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.quest.QuestLog;
 import app.l2nx.highfive.util.ArrayUtil;
 
 /**
@@ -270,7 +271,7 @@ public class OracleTeleport extends Script {
             if (player.getLevel() < 20) {
                 htmltext = "1.htm";
                 qs.exitQuest(true);
-            } else if (player.getAllActiveQuests().size() > 23) {
+            } else if (QuestLog.startedBy(player).size() > 23) {
                 htmltext = "1a.htm";
                 qs.exitQuest(true);
             } else if (!hasQuestItems(player, DIMENSIONAL_FRAGMENT)) {
@@ -284,7 +285,7 @@ public class OracleTeleport extends Script {
             if (playerLevel < 20) {
                 htmltext = "ziggurat_lowlevel.htm";
                 qs.exitQuest(true);
-            } else if (player.getAllActiveQuests().size() > 40) {
+            } else if (QuestLog.startedBy(player).size() > 40) {
                 player.sendPacket(SystemMessageId.YOU_HAVE_TOO_MANY_ONGOING_QUESTS);
                 qs.exitQuest(true);
             } else if (!hasQuestItems(player, DIMENSIONAL_FRAGMENT)) {

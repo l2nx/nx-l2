@@ -23,6 +23,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.quest.QuestLog;
 import app.l2nx.network.codec.PacketWriter;
 import java.util.List;
 
@@ -40,7 +41,7 @@ public class GmViewQuestInfo extends ServerPacket {
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.GM_VIEW_QUEST_INFO.writeId(this, buffer);
         buffer.writeString(player.getName());
-        final List<Quest> questList = player.getAllActiveQuests();
+        final List<Quest> questList = QuestLog.startedBy(player);
         if (questList.isEmpty()) {
             buffer.writeByte(0);
             buffer.writeShort(0);

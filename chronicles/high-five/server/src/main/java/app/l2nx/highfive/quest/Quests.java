@@ -32,7 +32,7 @@ public class Quests {
         return new QuestProgress(ScriptManager.getInstance().getScript(quest.getSimpleName()), player);
     }
 
-    /** The sound of a step, for progress that is none. */
+    /** The sound of a new step, where the quest stays at its step. */
     public void playMilestone(Player player) {
         Quest.playSound(player, QuestSound.ITEMSOUND_QUEST_MIDDLE);
     }

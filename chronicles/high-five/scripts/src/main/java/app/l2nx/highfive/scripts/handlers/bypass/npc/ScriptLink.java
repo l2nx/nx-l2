@@ -26,6 +26,7 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IBypassHandler;
 import app.l2nx.highfive.html.CommandLine;
+import app.l2nx.highfive.script.OldScriptEvents;
 
 /** An event link of the tutorial window, which still goes by its text; every other script link is a typed action. */
 public class ScriptLink implements IBypassHandler {
@@ -36,7 +37,7 @@ public class ScriptLink implements IBypassHandler {
         final String link = CommandLine.parse(command).rest();
         final CommandLine script = (link == null) ? null : CommandLine.parse(link);
         if ((script != null) && (script.rest() != null)) {
-            player.processScriptEvent(script.name(), script.rest(), null);
+            OldScriptEvents.send(player, script.name(), script.rest(), null);
         }
         return true;
     }

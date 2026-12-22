@@ -24,12 +24,14 @@ import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.listeners.AbstractEventListener;
 import app.l2nx.highfive.mechanics.events.listeners.DummyEventListener;
 import app.l2nx.highfive.mechanics.script.Quest;
+import app.l2nx.highfive.mechanics.script.QuestState;
+import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.quest.model.QuestStates;
 import app.l2nx.highfive.script.Scripts;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -63,6 +65,7 @@ class QuestWindowTest {
         when(player.getPort()).thenReturn(port);
         managers = mockStatic(ScriptManager.class);
         managers.when(ScriptManager::getInstance).thenReturn(manager);
+        WorldLoopExtension.runInPass(() -> QuestStates.KEY.attach(player, new QuestStates(List.of())));
     }
 
     @AfterEach
@@ -111,10 +114,10 @@ class QuestWindowTest {
     @Test
     void talk_shouldRefuseTheQuestAfterTheFortieth() {
         final Quest old = startsHere(20, "Q00020_Old");
-        when(player.getAllActiveQuests()).thenReturn(Collections.nCopies(39, old));
+        startQuests(39);
         WorldLoopExtension.runInPass(() -> window.talk(player, npc, "Q00020_Old"));
         verify(old).notifyTalk(npc, player);
-        when(player.getAllActiveQuests()).thenReturn(Collections.nCopies(40, old));
+        startQuests(40);
 
         try (MockedStatic<HtmCache> pages = mockStatic(HtmCache.class)) {
             pages.when(HtmCache::getInstance).thenReturn(mock(HtmCache.class));
@@ -134,6 +137,19 @@ class QuestWindowTest {
 
         verify(port).emit(MessageShown.of(MessageKey.INVENTORY_NEARLY_FULL));
         verify(old, never()).notifyTalk(any(), any());
+    }
+
+    private void startQuests(int count) {
+        WorldLoopExtension.runInPass(() -> {
+            for (int number = 1; number <= count; number++) {
+                final Quest quest = mock(Quest.class);
+                final String name = "Q%05d_Started".formatted(number + 100);
+                when(quest.getId()).thenReturn(number + 100);
+                when(quest.getName()).thenReturn(name);
+                when(manager.getScript(name)).thenReturn(quest);
+                new QuestState(quest, player, State.STARTED);
+            }
+        });
     }
 
     private Quest startsHere(int number, String name) {

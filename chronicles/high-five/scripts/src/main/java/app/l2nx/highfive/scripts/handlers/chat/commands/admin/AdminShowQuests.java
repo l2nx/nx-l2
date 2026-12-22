@@ -28,7 +28,6 @@ import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
 import app.l2nx.highfive.html.HtmlDialog;
-import app.l2nx.highfive.managers.AdminCharacterManager;
 import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
@@ -36,6 +35,7 @@ import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowQuestMark;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.QuestList;
+import app.l2nx.highfive.quest.QuestLog;
 import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
 
@@ -159,7 +159,6 @@ public class AdminShowQuests implements IAdminCommandHandler {
 
     private void showQuestMenu(Player target, Player actor, String[] val) {
         try {
-            final AdminCharacterManager characters = AdminCharacterManager.getInstance();
             final int id = target.getObjectId();
             final StringBuilder replyMSG = new StringBuilder("<html><body>");
             final HtmlDialog adminReply = new HtmlDialog();
@@ -168,7 +167,7 @@ public class AdminShowQuests implements IAdminCommandHandler {
                 case "full": {
                     replyMSG.append("<table width=250><tr><td>Full Quest List for <font color=\"LEVEL\">"
                             + target.getName() + "</font> (ID:" + id + ")</td></tr>");
-                    for (String questName : characters.findQuestNames(target)) {
+                    for (String questName : QuestLog.namesOf(target)) {
                         replyMSG.append("<tr><td><a action=\"bypass -h admin_charquestmenu " + target.getName() + " "
                                 + questName + "\">" + questName + "</a></td></tr>");
                     }
@@ -184,7 +183,7 @@ public class AdminShowQuests implements IAdminCommandHandler {
                     replyMSG.append("<center><table width=250><tr><td>Var</td><td>Value</td><td>New"
                             + " Value</td><td>&nbsp;</td></tr>");
                     for (Map.Entry<String, String> variable :
-                            characters.findQuestVariables(target, val[1]).entrySet()) {
+                            QuestLog.variablesOf(target, val[1]).entrySet()) {
                         final String varName = variable.getKey();
                         replyMSG.append("<tr><td>" + varName + "</td><td>" + displayed(variable.getValue())
                                 + "</td><td><edit var=\"var"
@@ -222,7 +221,7 @@ public class AdminShowQuests implements IAdminCommandHandler {
                     replyMSG.append("Character: <font color=\"LEVEL\">" + target.getName()
                             + "</font><br>Quests with state: <font color=\"LEVEL\">" + val[1] + "</font><br>");
                     replyMSG.append("<table width=250>");
-                    for (String questName : characters.findQuestNames(target, val[1])) {
+                    for (String questName : QuestLog.namesOf(target, val[1])) {
                         replyMSG.append("<tr><td><a action=\"bypass -h admin_charquestmenu " + target.getName() + " "
                                 + questName + "\">" + questName + "</a></td></tr>");
                     }
@@ -261,7 +260,7 @@ public class AdminShowQuests implements IAdminCommandHandler {
                             replyMSG.append("<center><table width=250><tr><td>Var</td><td>Value</td><td>New"
                                     + " Value</td><td>&nbsp;</td></tr>");
                             for (Map.Entry<String, String> variable :
-                                    characters.findQuestVariables(target, qname).entrySet()) {
+                                    QuestLog.variablesOf(target, qname).entrySet()) {
                                 final String var_name = variable.getKey();
                                 replyMSG.append("<tr><td>" + var_name + "</td><td>" + displayed(variable.getValue())
                                         + "</td><td><edit var=\"var" + var_name
@@ -343,7 +342,7 @@ public class AdminShowQuests implements IAdminCommandHandler {
                 }
                 case "DELETE": {
                     qs.exitQuest(true);
-                    target.delQuestState(qs.getQuestName());
+                    QuestLog.remove(target, qs.getQuestName());
                     target.sendPacket(new QuestList(target));
                     target.sendPacket(new ExShowQuestMark(qs.getQuest().getId()));
                     break;

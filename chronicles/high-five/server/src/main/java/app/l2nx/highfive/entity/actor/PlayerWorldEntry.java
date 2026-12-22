@@ -28,7 +28,6 @@ package app.l2nx.highfive.entity.actor;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.cache.HtmCache;
-import app.l2nx.highfive.character.StoredCharacter;
 import app.l2nx.highfive.character.view.WorldEntered;
 import app.l2nx.highfive.chat.ChatService;
 import app.l2nx.highfive.chat.ChatType;
@@ -81,7 +80,6 @@ import app.l2nx.highfive.managers.ServerRestartManager;
 import app.l2nx.highfive.managers.SiegeManager;
 import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.mechanics.punishment.PunishmentType;
-import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.sevensigns.SevenSigns;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.Fort;
@@ -117,6 +115,8 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.UserInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ValidateLocation;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.quest.QuestLog;
+import app.l2nx.highfive.script.OldScriptEvents;
 import app.l2nx.highfive.taskmanagers.GameTimeTaskManager;
 import app.l2nx.highfive.teleport.Bookmarks;
 import app.l2nx.highfive.vitality.Recommendations;
@@ -167,7 +167,6 @@ public final class PlayerWorldEntry {
 
     private static void enterWorld(Player player, List<Inet4Address> route) {
         final GameClient client = player.getClient();
-        final StoredCharacter.WorldEntry stored = player.getStoredWorldEntry();
 
         // The legacy client state and hardware-info comparison read each hop as unsigned octets.
         final int[][] tracert = new int[route.size()][];
@@ -376,10 +375,8 @@ public final class PlayerWorldEntry {
 
         player.sendPacket(ExBasicActionList.STATIC_PACKET);
 
-        Quest.playerEnter(
-                player,
-                stored == null ? List.of() : stored.questStates(),
-                stored == null ? List.of() : stored.questVariables());
+        QuestLog.open(player);
+        OldScriptEvents.enter(player);
 
         if (FactionSystemConfig.FACTION_SYSTEM_ENABLED) {
             final PlayerAppearance appearance = player.getAppearance();

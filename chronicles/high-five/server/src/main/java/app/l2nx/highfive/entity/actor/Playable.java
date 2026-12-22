@@ -41,6 +41,7 @@ import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.EtcStatusUpdate;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.quest.QuestLog;
 
 /**
  * This class represents all Playable characters in the world.<br>
@@ -156,10 +157,8 @@ public abstract class Playable extends Creature {
 
         ZoneManager.getInstance().getRegion(this).onDeath(this);
 
-        if (!player.isNotifyQuestOfDeathEmpty()) {
-            for (QuestState qs : player.getNotifyQuestOfDeath()) {
-                qs.getQuest().onDeath(killer == null ? this : killer, this, qs);
-            }
+        for (QuestState asking : QuestLog.askingOfDeath(player)) {
+            asking.getQuest().onDeath(killer == null ? this : killer, this, asking);
         }
 
         if (isPlayer() && isInInstance()) {

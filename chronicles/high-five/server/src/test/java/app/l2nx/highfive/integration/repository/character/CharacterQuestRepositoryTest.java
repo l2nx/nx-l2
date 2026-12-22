@@ -8,8 +8,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import app.l2nx.engine.core.persistence.SpringDataJdbc;
 import app.l2nx.highfive.integration.repository.RepositoryTest;
-import app.l2nx.highfive.repository.character.CharacterQuestRepository;
-import app.l2nx.highfive.repository.character.model.CharacterQuestVariable;
+import app.l2nx.highfive.quest.repository.CharacterQuestRepository;
+import app.l2nx.highfive.quest.repository.CharacterQuestVariable;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -61,22 +61,6 @@ class CharacterQuestRepositoryTest extends RepositoryTest {
         void findAllByCharacterId_shouldReadEveryRowOfTheCharacter() {
             assertThat(repository.findAllByCharacterId(characterId))
                     .containsExactlyInAnyOrder(startedState, cond, completedState);
-        }
-    }
-
-    @Nested
-    class FindStates {
-        @Test
-        void findStates_shouldReturnTheStateOfEveryQuest_inQuestNameOrder() {
-            assertThat(repository.findStates(characterId)).containsExactly(startedState, completedState);
-        }
-    }
-
-    @Nested
-    class FindVariables {
-        @Test
-        void findVariables_shouldLeaveTheStatesOut() {
-            assertThat(repository.findVariables(characterId)).containsExactly(cond);
         }
     }
 }

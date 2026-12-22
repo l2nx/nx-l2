@@ -35,6 +35,7 @@ import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.mechanics.siege.TerritoryWard;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowScreenMessage;
+import app.l2nx.highfive.quest.QuestLog;
 import app.l2nx.highfive.scripts.quests.Q00147_PathtoBecominganEliteMercenary.Q00147_PathtoBecominganEliteMercenary;
 import app.l2nx.highfive.scripts.quests.Q00148_PathtoBecominganExaltedMercenary.Q00148_PathtoBecominganExaltedMercenary;
 import app.l2nx.highfive.scripts.quests.Q00176_StepsForHonor.Q00176_StepsForHonor;
@@ -233,7 +234,7 @@ public class TerritoryWarSuperClass extends Quest {
                         qs = killthe.newQuestState(player);
                     }
 
-                    player.addNotifyQuestOfDeath(qs);
+                    QuestLog.askOfDeath(player, qs.getQuestName());
                 } else {
                     log.warn(
                             "TerritoryWar: Missing Kill the quest for {} whose class id: {}",
@@ -330,7 +331,7 @@ public class TerritoryWarSuperClass extends Quest {
                     continue;
                 }
 
-                QuestState qs = player.hasQuestState(territoryQuest.getName())
+                QuestState qs = QuestLog.has(player, territoryQuest.getName())
                         ? player.getQuestState(territoryQuest.getName())
                         : territoryQuest.newQuestState(player);
                 if (value) {
@@ -347,7 +348,7 @@ public class TerritoryWarSuperClass extends Quest {
                                 qs = killthe.newQuestState(player);
                             }
 
-                            player.addNotifyQuestOfDeath(qs);
+                            QuestLog.askOfDeath(player, qs.getQuestName());
                         } else {
                             log.warn(
                                     "TerritoryWar: Missing Kill the quest for {} whose class id: {}",
@@ -371,7 +372,7 @@ public class TerritoryWarSuperClass extends Quest {
                     if (killthe != null) {
                         qs = player.getQuestState(killthe.getName());
                         if (qs != null) {
-                            player.removeNotifyQuestOfDeath(qs);
+                            QuestLog.forgetDeathOf(player, qs.getQuestName());
                         }
                     }
                 }

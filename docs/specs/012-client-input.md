@@ -71,7 +71,7 @@ while one is pending) and the buttons of the community board (exact texts; Homep
 client has built in). The tutorial's question mark and client events
 carry a number and only open pages.
 
-The event runs with the NPC whose page offered it (`Player.processScriptEvent`), not with the one the player clicked
+The event runs with the NPC whose page offered it (`OldScriptEvents.send`), not with the one the player clicked
 last. Only a page of no NPC (an item, the board) falls back to the last one clicked.
 
 *Before:* the tutorial packets passed any text to the scripts, so a client could call any event that listens to them. An

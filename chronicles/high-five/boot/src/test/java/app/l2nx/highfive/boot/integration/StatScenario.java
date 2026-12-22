@@ -242,8 +242,6 @@ final class StatScenario implements AutoCloseable {
                 .offlinePlaySettings(List.of())
                 .ofSlices(SavedRows.NONE)
                 .worldEntry(StoredCharacter.WorldEntry.builder()
-                        .questStates(List.of())
-                        .questVariables(List.of())
                         .transmogItemIds(List.of())
                         .build())
                 .build());

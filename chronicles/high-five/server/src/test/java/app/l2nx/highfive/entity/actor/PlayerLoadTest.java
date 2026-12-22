@@ -31,7 +31,6 @@ import app.l2nx.highfive.character.PlayTimes;
 import app.l2nx.highfive.character.StoredCharacter;
 import app.l2nx.highfive.chat.ChatService;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
-import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.custom.AutoPlayConfig;
 import app.l2nx.highfive.config.custom.OfflinePlayConfig;
@@ -79,9 +78,6 @@ import app.l2nx.highfive.managers.RebirthManager;
 import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.mechanics.olympiad.Hero;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.mechanics.sevensigns.SevenSigns;
 import app.l2nx.highfive.mechanics.sevensigns.SevenSignsFestival;
 import app.l2nx.highfive.mechanics.skill.AbnormalType;
@@ -99,7 +95,6 @@ import app.l2nx.highfive.repository.character.model.CharacterEntity;
 import app.l2nx.highfive.repository.character.model.CharacterItemReuse;
 import app.l2nx.highfive.repository.character.model.CharacterPremium;
 import app.l2nx.highfive.repository.character.model.CharacterPremiumItem;
-import app.l2nx.highfive.repository.character.model.CharacterQuestVariable;
 import app.l2nx.highfive.repository.character.model.CharacterRebirth;
 import app.l2nx.highfive.repository.character.model.CharacterShortcut;
 import app.l2nx.highfive.repository.character.model.CharacterSkill;
@@ -190,8 +185,6 @@ class PlayerLoadTest {
         void load_shouldBuildThePlayerFromTheRows_withoutAReadOfItsOwn() {
             final List<Object> actual = inWorld(() -> {
                 final Player player = Player.load(stored(StoredCharacter.WorldEntry.builder()
-                        .questStates(List.of())
-                        .questVariables(List.of())
                         .transmogItemIds(List.of())
                         .build()));
                 return List.of(
@@ -1189,92 +1182,6 @@ class PlayerLoadTest {
     }
 
     @Nested
-    class QuestRows {
-        private final CharacterQuestVariable state = questRow("Q00255_Tutorial", "<state>", "Started");
-        private final CharacterQuestVariable cond = questRow("Q00255_Tutorial", "cond", "1");
-
-        @Test
-        void questRows_shouldBeTheStoredRows_beforeTheWorldEntry() {
-            final List<CharacterQuestVariable> actual =
-                    inWorld(() -> Player.load(stored(StoredCharacter.WorldEntry.builder()
-                                    .questStates(List.of(state))
-                                    .questVariables(List.of(cond))
-                                    .build()))
-                            .questRows());
-
-            assertThat(actual).containsExactlyInAnyOrder(state, cond);
-        }
-
-        @Test
-        void questRows_shouldCarryTheStatesAndVariablesOfMemory_withoutAWrite() {
-            final Quest quest = mock(Quest.class);
-            when(quest.getName()).thenReturn("Q00255_Tutorial");
-
-            final List<CharacterQuestVariable> actual = inWorld(() -> {
-                final Player player = Player.load(stored(null));
-                clearInvocations(stores.get(PlayerPersistenceManager.class));
-                Quest.playerEnter(player, List.of(), List.of());
-                final QuestState started = new QuestState(quest, player, State.CREATED);
-                started.setState(State.STARTED);
-                started.set("cond", 1);
-                started.set("memo", "x");
-                started.unset("memo");
-                return player.questRows();
-            });
-
-            assertThat(actual).containsExactlyInAnyOrder(state, cond);
-            assertThat(persistenceWrites()).isEmpty();
-        }
-
-        @Test
-        void questRows_shouldKeepTheRowsOfAQuestNoScriptKnows_whenInvalidQuestDataIsKept() {
-            final boolean autodelete = GeneralConfig.AUTODELETE_INVALID_QUEST_DATA;
-            GeneralConfig.AUTODELETE_INVALID_QUEST_DATA = false;
-            try {
-                final List<CharacterQuestVariable> actual = inWorld(() -> {
-                    final Player player = Player.load(stored(null));
-                    Quest.playerEnter(player, List.of(state), List.of(cond));
-                    return player.questRows();
-                });
-
-                assertThat(actual).containsExactlyInAnyOrder(state, cond);
-            } finally {
-                GeneralConfig.AUTODELETE_INVALID_QUEST_DATA = autodelete;
-            }
-        }
-
-        @Test
-        void questRows_shouldDropTheRowsOfAQuestNoScriptKnows_whenInvalidQuestDataIsDeleted() {
-            final boolean autodelete = GeneralConfig.AUTODELETE_INVALID_QUEST_DATA;
-            GeneralConfig.AUTODELETE_INVALID_QUEST_DATA = true;
-            try {
-                final List<CharacterQuestVariable> actual = inWorld(() -> {
-                    final Player player = Player.load(stored(null));
-                    clearInvocations(stores.get(PlayerPersistenceManager.class));
-                    Quest.playerEnter(player, List.of(state), List.of(cond));
-                    return player.questRows();
-                });
-
-                assertThat(actual).isEmpty();
-                assertThat(persistenceWrites()).isEmpty();
-            } finally {
-                GeneralConfig.AUTODELETE_INVALID_QUEST_DATA = autodelete;
-            }
-        }
-
-        private CharacterQuestVariable questRow(String questName, String name, String content) {
-            return CharacterQuestVariable.builder()
-                    .id(CharacterQuestVariable.Key.builder()
-                            .characterId(characterId)
-                            .questName(questName)
-                            .name(name)
-                            .build())
-                    .content(content)
-                    .build();
-        }
-    }
-
-    @Nested
     class VariableRows {
         @Test
         void variableRows_shouldCarryTheVariablesOfMemory_withoutAWrite() {
@@ -1655,8 +1562,6 @@ class PlayerLoadTest {
 
     private static StoredCharacter.WorldEntry withRows(StoredCharacter.WorldEntry worldEntry) {
         return worldEntry.toBuilder()
-                .questStates(worldEntry.questStates() == null ? List.of() : worldEntry.questStates())
-                .questVariables(worldEntry.questVariables() == null ? List.of() : worldEntry.questVariables())
                 .transmogItemIds(worldEntry.transmogItemIds() == null ? List.of() : worldEntry.transmogItemIds())
                 .build();
     }

@@ -36,6 +36,7 @@ import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.data.xml.PlayerTemplateData;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.data.xml.SkillTreeData;
+import app.l2nx.highfive.entity.PlayerLifecycles;
 import app.l2nx.highfive.entity.SavedRows;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
@@ -67,6 +68,12 @@ import app.l2nx.highfive.mechanics.skill.BuffInfo;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.SkillOperateType;
 import app.l2nx.highfive.network.protocol.p267.P267StatePackets;
+import app.l2nx.highfive.quest.QuestLog;
+import app.l2nx.highfive.quest.repository.CharacterQuestRepository;
+import app.l2nx.highfive.quest.repository.QuestTable;
+import app.l2nx.highfive.reflection.Reentries;
+import app.l2nx.highfive.reflection.repository.CharacterInstanceTimeRepository;
+import app.l2nx.highfive.reflection.repository.ReentryTable;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.replication.system.ReplicationMetrics;
 import app.l2nx.highfive.replication.system.ReplicationProperties;
@@ -76,7 +83,6 @@ import app.l2nx.highfive.repository.character.CharacterItemReuseRepository;
 import app.l2nx.highfive.repository.character.CharacterMacroRepository;
 import app.l2nx.highfive.repository.character.CharacterPremiumItemRepository;
 import app.l2nx.highfive.repository.character.CharacterPremiumRepository;
-import app.l2nx.highfive.repository.character.CharacterQuestRepository;
 import app.l2nx.highfive.repository.character.CharacterRebirthRepository;
 import app.l2nx.highfive.repository.character.CharacterRepository;
 import app.l2nx.highfive.repository.character.CharacterShortcutRepository;
@@ -161,6 +167,9 @@ public class CharacterDiffBenchmark {
     private static final int SHORTCUT_SLOTS = 12;
     private static final int SAVES_PER_OTHER_CLASS = 3;
     private static final int RUNNING_EFFECTS = 5;
+    private static final QuestTable QUEST_ROWS = new QuestTable(mock(CharacterQuestRepository.class));
+    private static final CharacterInstanceTimeRepository INSTANCE_TIMES = mock(CharacterInstanceTimeRepository.class);
+    private static final ReentryTable REENTRY_ROWS = new ReentryTable(INSTANCE_TIMES);
     private static final int SKILL_REUSES = 5;
     private static final int ITEM_REUSES = 5;
     private static final int MAX_BUFFS = 24;
@@ -255,6 +264,8 @@ public class CharacterDiffBenchmark {
             reused.add(skill(FIRST_REUSE_SKILL_ID + i, 1, SkillOperateType.A1));
         }
 
+        new PlayerLifecycles(List.of(new QuestLog(QUEST_ROWS), new Reentries(REENTRY_ROWS, INSTANCE_TIMES)))
+                .install(loop);
         final List<MockedStatic<?>> bound = bindSingletons(learned);
         try {
             final Player player = Player.load(stored);
@@ -312,7 +323,7 @@ public class CharacterDiffBenchmark {
             player.addTimeStampItem(held.get(i), 600_000);
         }
 
-        Quest.playerEnter(player, List.of(), List.of());
+        QuestLog.open(player);
         for (int i = 0; i < QUESTS; i++) {
             final Quest quest = mock(Quest.class);
             when(quest.getName()).thenReturn("Q%05d_Bench".formatted(i));
@@ -324,7 +335,7 @@ public class CharacterDiffBenchmark {
         }
         final int saves = (CLASSES - 1) * SAVES_PER_OTHER_CLASS + RUNNING_EFFECTS + SKILL_REUSES;
         if ((player.skillSaveRows().size() != saves)
-                || (player.questRows().size() != QUESTS * 4)
+                || (QuestTable.rowsOf(player).size() != QUESTS * 4)
                 || (player.itemReuseRows().size() != ITEM_REUSES)) {
             throw new IllegalStateException("The fixture misses skill saves, quest rows or item reuses");
         }
@@ -402,8 +413,6 @@ public class CharacterDiffBenchmark {
                 .offlineTradeItems(List.of())
                 .offlinePlaySettings(List.of())
                 .worldEntry(StoredCharacter.WorldEntry.builder()
-                        .questStates(List.of())
-                        .questVariables(List.of())
                         .transmogItemIds(List.of())
                         .build())
                 .build();
@@ -528,9 +537,8 @@ public class CharacterDiffBenchmark {
                 mock(CharacterSubclassRepository.class),
                 mock(CharacterSkillRepository.class),
                 mock(CharacterSkillSaveRepository.class),
-                List.of(),
+                List.of(QUEST_ROWS, REENTRY_ROWS),
                 mock(CharacterMacroRepository.class),
-                mock(CharacterQuestRepository.class),
                 mock(CharacterVariableRepository.class),
                 mock(CharacterContactRepository.class),
                 mock(CharacterRelationRepository.class),

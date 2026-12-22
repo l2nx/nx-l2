@@ -1,0 +1,154 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.quest;
+
+import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.entity.PlayerLifecycle;
+import app.l2nx.highfive.entity.SavedRows;
+import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.managers.ScriptManager;
+import app.l2nx.highfive.mechanics.script.Quest;
+import app.l2nx.highfive.mechanics.script.QuestState;
+import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.quest.model.QuestStates;
+import app.l2nx.highfive.quest.repository.CharacterQuestVariable;
+import app.l2nx.highfive.quest.repository.QuestTable;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Component;
+
+/** The quests a character has started or completed. */
+@Slf4j
+@Component
+@RequiredArgsConstructor
+public class QuestLog implements PlayerLifecycle {
+    private static final int LAST_QUEST_NUMBER = 19_999;
+
+    private final QuestTable table;
+
+    /** @return {@code null} for a quest the character never started */
+    public static QuestState stateOf(Player player, String quest) {
+        final QuestStates states = QuestStates.KEY.get(player);
+        return states == null ? null : states.getByQuest().get(quest);
+    }
+
+    public static boolean has(Player player, String quest) {
+        return stateOf(player, quest) != null;
+    }
+
+    /** What the quest window of the client lists: started quests, without the scripts that are none. */
+    public static List<Quest> startedBy(Player player) {
+        return QuestStates.KEY.get(player).getByQuest().values().stream()
+                .filter(QuestState::isStarted)
+                .map(QuestState::getQuest)
+                .filter(Objects::nonNull)
+                .filter(QuestLog::isQuest)
+                .toList();
+    }
+
+    /** Replaces the state the character had in this quest. */
+    public static void add(Player player, QuestState state) {
+        QuestStates.KEY.get(player).getByQuest().put(state.getQuestName(), state);
+    }
+
+    public static void remove(Player player, String quest) {
+        QuestStates.KEY.get(player).getByQuest().remove(quest);
+        forgetDeathOf(player, quest);
+    }
+
+    /** The quest learns when the character dies, until it is exited. */
+    public static void askOfDeath(Player player, String quest) {
+        QuestStates.KEY.get(player).getAskingOfDeath().add(quest);
+    }
+
+    public static void forgetDeathOf(Player player, String quest) {
+        QuestStates.KEY.get(player).getAskingOfDeath().remove(quest);
+    }
+
+    /** @return a copy: a quest that is told may be exited by that */
+    public static List<QuestState> askingOfDeath(Player player) {
+        final QuestStates states = QuestStates.KEY.get(player);
+        return states.getAskingOfDeath().stream().map(states.getByQuest()::get).toList();
+    }
+
+    /** By name. */
+    public static List<String> namesOf(Player player) {
+        return QuestTable.rowsOf(player).stream()
+                .filter(QuestLog::isState)
+                .map(row -> row.id().questName())
+                .sorted()
+                .toList();
+    }
+
+    /** By name. */
+    public static List<String> namesOf(Player player, String state) {
+        return QuestTable.rowsOf(player).stream()
+                .filter(row -> isState(row) && state.equals(row.content()))
+                .map(row -> row.id().questName())
+                .sorted()
+                .toList();
+    }
+
+    /** By name; a value may be {@code null}. */
+    public static Map<String, String> variablesOf(Player player, String quest) {
+        final Map<String, String> variables = new LinkedHashMap<>();
+        QuestTable.rowsOf(player).stream()
+                .filter(row -> !isState(row) && quest.equals(row.id().questName()))
+                .forEach(row -> variables.put(row.id().name(), row.content()));
+        return variables;
+    }
+
+    /** Makes the states from the rows that were read. The character enters the world, once. */
+    public static void open(Player player) {
+        final QuestStates states = QuestStates.KEY.get(player);
+        final List<CharacterQuestVariable> stored = states.getRowsWithoutState();
+        final List<CharacterQuestVariable> unknown = new ArrayList<>();
+        final Set<String> dropped = new HashSet<>();
+        stored.stream().filter(QuestLog::isState).forEach(row -> {
+            final Quest quest = ScriptManager.getInstance().getScript(row.id().questName());
+            if (quest != null) {
+                new QuestState(quest, player, State.getStateId(row.content())).markSaved();
+            } else if (GeneralConfig.AUTODELETE_INVALID_QUEST_DATA) {
+                dropped.add(row.id().questName());
+            } else {
+                unknown.add(row);
+            }
+        });
+        stored.stream().filter(row -> !isState(row)).forEach(row -> {
+            final Quest quest = ScriptManager.getInstance().getScript(row.id().questName());
+            if (quest != null) {
+                quest.getQuestState(player, true).setInternal(row.id().name(), row.content());
+            } else if (!dropped.contains(row.id().questName())) {
+                unknown.add(row);
+            }
+        });
+        if (!unknown.isEmpty() || !dropped.isEmpty()) {
+            log.trace("{} has rows of unknown quests: {} kept, {} dropped", player, unknown, dropped);
+        }
+        states.setRowsWithoutState(List.copyOf(unknown));
+        states.setOpen(true);
+    }
+
+    /** The other scripts have a number outside this range. */
+    static boolean isQuest(Quest quest) {
+        return (quest.getId() > 0) && (quest.getId() <= LAST_QUEST_NUMBER);
+    }
+
+    private static boolean isState(CharacterQuestVariable row) {
+        return QuestTable.STATE.equals(row.id().name());
+    }
+
+    @Override
+    public void loaded(Player player, SavedRows saved) {
+        QuestStates.KEY.attach(player, new QuestStates(saved.of(table)));
+    }
+}

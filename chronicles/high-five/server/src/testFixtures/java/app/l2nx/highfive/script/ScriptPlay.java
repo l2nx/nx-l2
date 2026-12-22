@@ -33,6 +33,8 @@ import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttacka
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.quest.QuestLog;
+import app.l2nx.highfive.quest.model.QuestStates;
 import app.l2nx.highfive.util.StatSet;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Duration;
@@ -99,18 +101,13 @@ public final class ScriptPlay implements AutoCloseable {
 
     /** A player whose quest progress is real; everything else is for the test to stub. */
     public Player player() {
-        final Map<String, QuestState> quests = new HashMap<>();
         final PlayerInventory inventory = mock(PlayerInventory.class);
         final Player player = mock(Player.class);
         when(player.getName()).thenReturn("Player");
         when(player.getInventory()).thenReturn(inventory);
-        when(player.getQuestState(anyString())).thenAnswer(call -> quests.get(call.<String>getArgument(0)));
-        doAnswer(call -> {
-                    final QuestState state = call.getArgument(0);
-                    return quests.put(state.getQuestName(), state);
-                })
-                .when(player)
-                .setQuestState(any());
+        when(player.getQuestState(anyString()))
+                .thenAnswer(call -> QuestLog.stateOf(player, call.<String>getArgument(0)));
+        WorldLoopExtension.runInPass(() -> QuestStates.KEY.attach(player, new QuestStates(List.of())));
         return player;
     }
 

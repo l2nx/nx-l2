@@ -63,6 +63,6 @@ public final class QuestProgress {
 
     /** @return {@code null} for a player who never started the quest */
     private QuestState state() {
-        return player.getQuestState(quest.getName());
+        return QuestLog.stateOf(player, quest.getName());
     }
 }

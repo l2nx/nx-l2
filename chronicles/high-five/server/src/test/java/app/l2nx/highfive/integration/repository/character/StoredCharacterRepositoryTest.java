@@ -191,10 +191,6 @@ class StoredCharacterRepositoryTest extends RepositoryTest {
             JDBC.sql("INSERT INTO character_variables (character_id, name, content) VALUES (?, 'EXPOFF', 'true')")
                     .param(character)
                     .update();
-            JDBC.sql("""
-                INSERT INTO character_quests (character_id, quest_name, name, content)
-                VALUES (?, 'Q00001_LettersOfLove', '<state>', 'Started'), (?, 'Q00001_LettersOfLove', 'cond', '2')\
-                """).params(character, character).update();
             registry.handleOf(character);
             final int allocatedBefore = registry.allocatedCount();
 
@@ -204,8 +200,6 @@ class StoredCharacterRepositoryTest extends RepositoryTest {
             assertThat(actual.blocked()).containsExactly(blocked);
             assertThat(actual.contacts()).containsExactly(Map.entry(friend, "Contact"));
             assertThat(actual.variables()).containsExactly(Map.entry("EXPOFF", "true"));
-            assertThat(actual.worldEntry().questStates()).hasSize(1);
-            assertThat(actual.worldEntry().questVariables()).hasSize(1);
             assertThat(actual.worldEntry().premiumEndsAt()).isNull();
             assertThat(actual.worldEntry().transmogItemIds()).isEqualTo(List.of());
             assertThat(registry.allocatedCount())

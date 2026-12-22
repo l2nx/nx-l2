@@ -46,6 +46,6 @@ class ScriptEventHandler implements DialogActionHandler<ScriptEvent> {
             EventDispatcher.getInstance()
                     .notifyEventAsync(new OnPlayerBypass(player, "Script " + action.script() + " " + event), player);
         }
-        player.processScriptEvent(action.script(), event, npc);
+        OldScriptEvents.send(player, action.script(), event, npc);
     }
 }
