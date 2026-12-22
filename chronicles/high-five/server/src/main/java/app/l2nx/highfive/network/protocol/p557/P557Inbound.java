@@ -59,10 +59,16 @@ import app.l2nx.highfive.network.protocol.p557.decoder.InventoryDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.LoginDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.MailDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.MovementDecoders;
+import app.l2nx.highfive.network.protocol.p557.decoder.PartyDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.ShortcutDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.StoreDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.WarehouseDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.WorldDecoders;
+import app.l2nx.highfive.party.command.AnswerPartyInvitation;
+import app.l2nx.highfive.party.command.ChangePartyLeader;
+import app.l2nx.highfive.party.command.DismissPartyMember;
+import app.l2nx.highfive.party.command.InviteToParty;
+import app.l2nx.highfive.party.command.LeaveParty;
 import app.l2nx.highfive.shortcut.command.DeleteMacro;
 import app.l2nx.highfive.shortcut.command.LoadKeyMapping;
 import app.l2nx.highfive.shortcut.command.PlaceShortcut;
@@ -79,6 +85,7 @@ import app.l2nx.highfive.warehouse.command.DepositItems;
 import app.l2nx.highfive.warehouse.command.WithdrawItems;
 import app.l2nx.protocol.game.p557.clientpackets.GameClientExOpcode;
 import app.l2nx.protocol.game.p557.clientpackets.GameClientOpcode;
+import app.l2nx.protocol.game.p557.wire.CAnswerJoinParty;
 import app.l2nx.protocol.game.p557.wire.CCanNotMoveAnymore;
 import app.l2nx.protocol.game.p557.wire.CCharacterCreate;
 import app.l2nx.protocol.game.p557.wire.CCharacterDelete;
@@ -89,15 +96,18 @@ import app.l2nx.protocol.game.p557.wire.CDropItem;
 import app.l2nx.protocol.game.p557.wire.CExAutoSoulshot;
 import app.l2nx.protocol.game.p557.wire.CExCharacterBack;
 import app.l2nx.protocol.game.p557.wire.CExCheckCharName;
+import app.l2nx.protocol.game.p557.wire.CExHandOverPartyMaster;
 import app.l2nx.protocol.game.p557.wire.CExRequestPostItemList;
 import app.l2nx.protocol.game.p557.wire.CExRequestReceivedPostList;
 import app.l2nx.protocol.game.p557.wire.CExRequestSentPost;
 import app.l2nx.protocol.game.p557.wire.CExSaveUiSetting;
 import app.l2nx.protocol.game.p557.wire.CItemList;
+import app.l2nx.protocol.game.p557.wire.CJoinParty;
 import app.l2nx.protocol.game.p557.wire.CLinkHtml;
 import app.l2nx.protocol.game.p557.wire.CMakeMacro;
 import app.l2nx.protocol.game.p557.wire.CMoveToLocation;
 import app.l2nx.protocol.game.p557.wire.CNewCharacter;
+import app.l2nx.protocol.game.p557.wire.COustPartyMember;
 import app.l2nx.protocol.game.p557.wire.CPrivateStoreBuyBuyListSend;
 import app.l2nx.protocol.game.p557.wire.CPrivateStoreBuyListSend;
 import app.l2nx.protocol.game.p557.wire.CPrivateStoreBuyListSet;
@@ -127,6 +137,7 @@ final class P557Inbound {
     /** The highest extended opcode seen from the client, sent by its interface scripts. */
     static final int LAST_EX_OPCODE = 0x348;
 
+    private static final int LEAVE_PARTY = 0x44;
     private static final int CLOSE_SELL_STORE = 0x96;
     private static final int CLOSE_BUY_STORE = 0x9C;
 
@@ -173,6 +184,7 @@ final class P557Inbound {
         table.command(CTutorialLinkHtml.OPCODE, FollowTutorialLink.class, HtmlDecoders::tutorialLink);
         table.command(CTutorialPassCmdToServer.OPCODE, FollowTutorialLink.class, HtmlDecoders::tutorialPassCmdToServer);
         mail(table);
+        party(table);
         deals(table);
         inventory(table);
         store(table);
@@ -223,6 +235,14 @@ final class P557Inbound {
         table.exCommand(CExRequestSentPost.EX_OPCODE, OpenSentMail.class, MailDecoders::requestSentPost);
         table.exCommand(
                 GameClientExOpcode.EX_CANCEL_SEND_POST.opcode(), CancelMail.class, MailDecoders::cancelSendPost);
+    }
+
+    private static void party(OpcodeTable.Builder table) {
+        table.command(CJoinParty.OPCODE, InviteToParty.class, PartyDecoders::invite);
+        table.command(CAnswerJoinParty.OPCODE, AnswerPartyInvitation.class, PartyDecoders::answer);
+        table.command(LEAVE_PARTY, LeaveParty.class, PartyDecoders::leave);
+        table.command(COustPartyMember.OPCODE, DismissPartyMember.class, PartyDecoders::dismiss);
+        table.exCommand(CExHandOverPartyMaster.EX_OPCODE, ChangePartyLeader.class, PartyDecoders::changeLeader);
     }
 
     private static void deals(OpcodeTable.Builder table) {

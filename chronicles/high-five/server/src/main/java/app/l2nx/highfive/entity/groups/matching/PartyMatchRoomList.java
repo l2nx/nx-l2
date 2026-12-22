@@ -95,6 +95,23 @@ public class PartyMatchRoomList {
         return true;
     }
 
+    /** Closes the window of the room as well. Nothing for a player in no room. */
+    public void leaveRoom(Player player) {
+        WorldPartition.assertOwner();
+        if (!PartyMatchingRooms.isInRoom(player)) {
+            return;
+        }
+
+        final PartyMatchRoom room = getPlayerRoom(player);
+        if (room != null) {
+            player.sendPacket(new ExClosePartyRoom());
+            room.deleteMember(player);
+        }
+
+        PartyMatchingRooms.leave(player);
+        player.broadcastUserInfo();
+    }
+
     public void deleteAbandonedRooms() {
         WorldPartition.assertOwner();
         try (ScratchBuffers.Snapshot<PartyMatchRoom> walk = ScratchBuffers.snapshot(rooms.values())) {
