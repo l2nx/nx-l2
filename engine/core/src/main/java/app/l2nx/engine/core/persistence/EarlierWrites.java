@@ -6,6 +6,7 @@ package app.l2nx.engine.core.persistence;
 
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.concurrent.TimeUnit;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.InitializingBean;
@@ -33,13 +34,19 @@ public final class EarlierWrites implements InitializingBean {
     @Override
     public void afterPropertiesSet() throws InterruptedException {
         final Set<String> left = running();
-        if (!left.isEmpty()) {
-            log.warn("Waiting for {} transactions of an earlier run to end: {}", left.size(), left);
+        if (left.isEmpty()) {
+            return;
         }
+
+        log.warn("Waiting for {} transactions of an earlier run to end: {}", left.size(), left);
+        final long start = System.nanoTime();
         while (!left.isEmpty()) {
             Thread.sleep(POLL_MILLIS);
             left.retainAll(running());
         }
+        log.warn(
+                "The transactions of an earlier run ended after {} s",
+                TimeUnit.NANOSECONDS.toSeconds(System.nanoTime() - start));
     }
 
     private Set<String> running() {
