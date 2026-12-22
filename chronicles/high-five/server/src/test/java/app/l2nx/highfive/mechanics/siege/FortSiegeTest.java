@@ -8,17 +8,22 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.engine.core.persistence.aggregate.WriteBehind;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
@@ -27,6 +32,7 @@ import app.l2nx.highfive.managers.FortManager;
 import app.l2nx.highfive.managers.FortSiegeAggregate;
 import app.l2nx.highfive.managers.FortSiegeManager;
 import app.l2nx.highfive.managers.TerritoryWarManager;
+import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.time.Duration;
@@ -45,6 +51,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.MockedStatic;
 
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
@@ -161,6 +169,90 @@ class FortSiegeTest {
             });
 
             assertThat(actual).containsExactly(true, true, true);
+        }
+    }
+
+    @Nested
+    class Countdown {
+        private final Clan clan = mock(Clan.class);
+        private final Player leader = mock(Player.class);
+        private FortSiege counting;
+
+        @BeforeEach
+        void watchTheStart() {
+            final ClanTable clans = mock(ClanTable.class);
+            when(clans.getClan(anyInt())).thenReturn(clan);
+            bind(ClanTable.class, ClanTable::getInstance, clans);
+            when(clan.getId()).thenReturn(CLAN_ID);
+            when(leader.getClan()).thenReturn(clan);
+            when(fortSieges.saveSiegeClan(FORT_ID, CLAN_ID)).thenReturn(true);
+            when(fortSieges.checkIsRegistered(any(), anyInt())).thenReturn(true);
+            counting = spy(siege);
+            doNothing().when(counting).startSiege();
+            when(fort.getSiege()).thenReturn(counting);
+        }
+
+        /** Second by second: each step of the countdown plans the next one from its own time. */
+        private static void elapse(Duration time) {
+            for (long second = 0; second < time.toSeconds(); second++) {
+                WorldLoopExtension.passAfter(Duration.ofSeconds(1));
+            }
+        }
+
+        @Test
+        void addAttacker_shouldBeginTheSiegeAnHourLater_andAnnounceEachStep() {
+            WorldLoopExtension.runInPass(() -> counting.addAttacker(leader, false));
+
+            elapse(Duration.ofMinutes(60).minusSeconds(1));
+            verify(counting, never()).startSiege();
+            verify(fort).despawnSuspiciousMerchant();
+            verify(clan, times(7)).broadcastToOnlineMembers(any(MessageShown.class));
+            elapse(Duration.ofSeconds(2));
+
+            verify(counting).startSiege();
+        }
+
+        @Test
+        void addAttacker_shouldGiveAWholeHour_whenTheClanBeforeHasWithdrawnInItsOwn() {
+            WorldLoopExtension.runInPass(() -> counting.addAttacker(leader, false));
+            elapse(Duration.ofMinutes(30));
+            WorldLoopExtension.runInPass(() -> {
+                counting.removeAttacker(clan);
+                counting.addAttacker(leader, false);
+            });
+
+            elapse(Duration.ofMinutes(59));
+            verify(counting, never()).startSiege();
+            elapse(Duration.ofMinutes(2));
+
+            verify(counting).startSiege();
+        }
+
+        @Test
+        void addAttacker_shouldCountDownToNothing_whenTheSiegeIsOn() {
+            counting.inProgress = true;
+
+            WorldLoopExtension.runInPass(() -> counting.addAttacker(leader, false));
+            elapse(Duration.ofMinutes(61));
+
+            verify(clan, never()).broadcastToOnlineMembers(any(MessageShown.class));
+            verify(counting, never()).startSiege();
+        }
+
+        @ParameterizedTest(name = "{0} minutes before the siege")
+        @CsvSource({"90", "45", "7", "3"})
+        void checkAutoTask_shouldGoOnWithTheCountdown_afterARestart(int minutes) {
+            final Calendar date = Calendar.getInstance();
+            date.setTimeInMillis(WorldLoopExtension.callInPass(ClockBridge::wallMillis) + (minutes * 60_000L));
+            when(fort.getSiegeDate()).thenReturn(date);
+            when(fortSieges.findSiegeClanIds(FORT_ID)).thenReturn(List.of(CLAN_ID));
+
+            WorldLoopExtension.runInPass(counting::checkAutoTask);
+            elapse(Duration.ofMinutes(minutes).minusSeconds(1));
+            verify(counting, never()).startSiege();
+            elapse(Duration.ofSeconds(2));
+
+            verify(counting).startSiege();
         }
     }
 
