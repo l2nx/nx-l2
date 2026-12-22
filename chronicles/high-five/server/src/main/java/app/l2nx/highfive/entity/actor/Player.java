@@ -168,9 +168,6 @@ import app.l2nx.highfive.entity.clan.ClanPrivileges;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.groups.PartyDistributionType;
 import app.l2nx.highfive.entity.groups.PartyMessageType;
-import app.l2nx.highfive.entity.groups.matching.PartyMatchRoom;
-import app.l2nx.highfive.entity.groups.matching.PartyMatchRoomList;
-import app.l2nx.highfive.entity.groups.matching.PartyMatchWaitingList;
 import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.entity.item.ItemTemplate;
@@ -348,7 +345,6 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.TradeStart;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ValidateLocation;
 import app.l2nx.highfive.partition.LoadedGameAccounts;
 import app.l2nx.highfive.partition.WorldPartition;
-import app.l2nx.highfive.partymatchingroom.PartyMatchingRooms;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.replication.StateChange;
 import app.l2nx.highfive.repository.character.model.CharacterEntity;
@@ -9193,23 +9189,6 @@ public class Player extends Playable {
         }
 
         try {
-            if (GeneralConfig.ENABLE_BLOCK_CHECKER_EVENT && BlockChecker.isPlaying(this)) {
-                HandysBlockCheckerManager.getInstance().onDisconnect(this);
-            }
-        } catch (Exception e) {
-            log.error("leaveWorld()", e);
-        }
-
-        try {
-            final KrateiArena arena = KrateiCube.arenaOf(this);
-            if (arena != null) {
-                arena.removePlayer(this);
-            }
-        } catch (Exception e) {
-            log.error("leaveWorld()", e);
-        }
-
-        try {
             online = false;
             offlinePlay = false;
             abortAttack();
@@ -9231,16 +9210,6 @@ public class Player extends Playable {
                 }
             } else if (combatFlagEquipped) {
                 TerritoryWarManager.getInstance().dropCombatFlag(this, false, false);
-            }
-        } catch (Exception e) {
-            log.error("leaveWorld()", e);
-        }
-
-        try {
-            PartyMatchWaitingList.getInstance().removePlayer(this);
-            final PartyMatchRoom room = PartyMatchRoomList.getInstance().getRoom(PartyMatchingRooms.roomOf(this));
-            if (room != null) {
-                room.deleteMember(this);
             }
         } catch (Exception e) {
             log.error("leaveWorld()", e);
