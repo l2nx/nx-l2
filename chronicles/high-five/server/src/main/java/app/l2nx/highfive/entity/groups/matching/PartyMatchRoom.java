@@ -134,6 +134,15 @@ public class PartyMatchRoom {
         partyMembers.add(player);
     }
 
+    /** As they are now, in the window of every member. */
+    public void showMember(Player player) {
+        WorldPartition.assertOwner();
+        final ExManagePartyRoomMember packet = new ExManagePartyRoomMember(player, this, 1);
+        try (ScratchBuffers.Snapshot<Player> walk = ScratchBuffers.snapshot(partyMembers)) {
+            walk.forEach(member -> member.sendPacket(packet));
+        }
+    }
+
     public void deleteMember(Player player) {
         WorldPartition.assertOwner();
         if (player != partyMembers.get(0)) {

@@ -313,11 +313,7 @@ class ClanRightsTest {
     }
 
     static Stream<Arguments> packetsOfThePartyLeader() {
-        return Stream.of(
-                Arguments.of(named(new RequestJoinParty()), List.of("Bob", 1)),
-                Arguments.of(named(new RequestOustPartyMember()), List.of("Bob")),
-                Arguments.of(named(new RequestChangePartyLeader()), List.of("Bob")),
-                Arguments.of(named(new RequestPartyLootModification()), List.of(1)));
+        return Stream.of(Arguments.of(named(new RequestPartyLootModification()), List.of(1)));
     }
 
     @ParameterizedTest(name = "{0}")

@@ -54,6 +54,22 @@ public class PartyMatchingRooms implements PlayerLifecycle {
         return membership == null ? 0 : membership.room();
     }
 
+    /** Who joins the party of a player in a room comes into the room too, as long as it has a place. */
+    public static void follow(Player joined, Player inviter) {
+        final PartyMatchRoom room = liveRoomOf(inviter);
+        if (room == null) {
+            return;
+        }
+        if ((liveRoomOf(joined) == null) && !room.isFull()) {
+            room.addMember(joined);
+            enter(joined, room.getId());
+            joined.broadcastUserInfo();
+        }
+        if (room.containsMember(joined)) {
+            room.showMember(joined);
+        }
+    }
+
     @Override
     public void leaving(Player player) {
         PartyMatchWaitingList.getInstance().removePlayer(player);
