@@ -38,15 +38,18 @@ final class InventoryMappers implements P267Table {
 
     private List<ServerPacket> changed(InventoryChanged event) {
         final List<ServerPacket> packets = new ArrayList<>(3);
-        final List<ItemInfo> takenOff = event.changes().stream()
-                .filter(change ->
-                        (change.kind() == Kind.REMOVED) && change.item().worn())
-                .map(change -> info(takenOff(change.item()), code(Kind.MODIFIED)))
-                .toList();
+        final List<ItemInfo> takenOff = new ArrayList<>(0);
+        final List<ItemInfo> items = new ArrayList<>(event.changes().size());
+        for (Change change : event.changes()) {
+            if ((change.kind() == Kind.REMOVED) && change.item().worn()) {
+                takenOff.add(info(takenOff(change.item()), code(Kind.MODIFIED)));
+            }
+            items.add(info(change));
+        }
         if (!takenOff.isEmpty()) {
             packets.add(new InventoryUpdate(takenOff));
         }
-        packets.add(new InventoryUpdate(event.changes().stream().map(this::info).toList()));
+        packets.add(new InventoryUpdate(items));
         final StatusUpdate load = new StatusUpdate(event.player());
         load.addAttribute(StatusUpdate.CUR_LOAD, event.totals().load());
         packets.add(load);
