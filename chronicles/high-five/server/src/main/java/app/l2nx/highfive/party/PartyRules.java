@@ -16,6 +16,8 @@ import app.l2nx.highfive.message.view.MessageShown;
 
 /** Who may be in one party. Asked for the invitation and again for the answer: much can happen between the two. */
 public final class PartyRules {
+    public static final ViewEvent FULL = MessageShown.of(MessageKey.THE_PARTY_IS_FULL);
+
     private static final int MOST_MEMBERS = 9;
 
     private PartyRules() {}
@@ -34,7 +36,7 @@ public final class PartyRules {
                             .YOU_HAVE_BEEN_REPORTED_AS_AN_ILLEGAL_PROGRAM_USER_SO_PARTICIPATING_IN_A_PARTY_IS_NOT_ALLOWED);
         }
         if (invited.isPartyBanned()) {
-            return refusalOfTheBanned(invited);
+            return about(MessageKey.C1_HAS_BEEN_REPORTED_AS_AN_ILLEGAL_PROGRAM_USER_AND_CANNOT_JOIN_A_PARTY, invited);
         }
         if (!invited.isVisibleFor(inviter)) {
             return MessageShown.of(MessageKey.THAT_IS_AN_INCORRECT_TARGET);
@@ -50,11 +52,6 @@ public final class PartyRules {
         }
         final ViewEvent inAGame = refusalInAGame(inviter, invited);
         return inAGame == null ? refusalOfTheParty(inviter) : inAGame;
-    }
-
-    /** For the other one of the two. */
-    public static ViewEvent refusalOfTheBanned(Player banned) {
-        return about(MessageKey.C1_HAS_BEEN_REPORTED_AS_AN_ILLEGAL_PROGRAM_USER_AND_CANNOT_JOIN_A_PARTY, banned);
     }
 
     private static ViewEvent refusalInAGame(Player inviter, Player invited) {
@@ -96,7 +93,7 @@ public final class PartyRules {
         if (party.isInDimensionalRift()) {
             return text(inviter, "You cannot invite a player when you are in the Dimensional Rift.");
         }
-        return party.getMemberCount() >= MOST_MEMBERS ? MessageShown.of(MessageKey.THE_PARTY_IS_FULL) : null;
+        return party.getMemberCount() >= MOST_MEMBERS ? FULL : null;
     }
 
     private static MessageShown about(MessageKey key, Player player) {
