@@ -22,44 +22,43 @@ package app.l2nx.highfive.network.protocol.p267.serverpackets;
 import app.l2nx.highfive.entity.item.holders.ItemInfo;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.network.codec.PacketWriter;
-import java.util.HashMap;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 
 /**
  * @author UnAfraid
  */
 public abstract class AbstractInventoryUpdate extends AbstractItemPacket {
-    private final Map<Integer, ItemInfo> itemEntries = new HashMap<>();
+    private final List<ItemInfo> items;
 
-    public AbstractInventoryUpdate() {}
+    protected AbstractInventoryUpdate() {
+        this(new ArrayList<>(1));
+    }
 
-    public AbstractInventoryUpdate(List<ItemInfo> items) {
-        for (ItemInfo item : items) {
-            itemEntries.put(item.getObjectId(), item);
-        }
+    protected AbstractInventoryUpdate(List<ItemInfo> items) {
+        this.items = items;
     }
 
     /** What a take has left of the item. */
     public void addItem(Item item) {
-        itemEntries.put(item.getObjectId(), new ItemInfo(item, item.getCount() > 0 ? 2 : 3));
+        items.add(new ItemInfo(item, item.getCount() > 0 ? 2 : 3));
     }
 
     public void addNewItem(Item item) {
-        itemEntries.put(item.getObjectId(), new ItemInfo(item, 1));
+        items.add(new ItemInfo(item, 1));
     }
 
     public void addModifiedItem(Item item) {
-        itemEntries.put(item.getObjectId(), new ItemInfo(item, 2));
+        items.add(new ItemInfo(item, 2));
     }
 
     public void addRemovedItem(Item item) {
-        itemEntries.put(item.getObjectId(), new ItemInfo(item, 3));
+        items.add(new ItemInfo(item, 3));
     }
 
     protected void writeItems(PacketWriter buffer) {
-        buffer.writeShort(itemEntries.size());
-        for (ItemInfo item : itemEntries.values()) {
+        buffer.writeShort(items.size());
+        for (ItemInfo item : items) {
             buffer.writeShort(item.getChange()); // Update type : 01-add, 02-modify, 03-remove
             writeItem(item, buffer);
         }
