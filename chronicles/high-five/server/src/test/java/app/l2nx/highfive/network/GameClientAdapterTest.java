@@ -22,7 +22,7 @@ import app.l2nx.engine.core.session.outbound.Audience;
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.network.protocol.StubAdapter;
 import app.l2nx.network.channel.Connections;
-import app.l2nx.network.channel.OutboundQueue;
+import app.l2nx.network.channel.outbound.OutboundQueue;
 import app.l2nx.network.config.NetworkProperties;
 import app.l2nx.network.metrics.NetworkMetrics;
 import app.l2nx.network.test.RecordingExecutor;

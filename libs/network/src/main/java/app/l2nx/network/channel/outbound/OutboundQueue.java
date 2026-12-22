@@ -2,8 +2,10 @@
  * SPDX-FileCopyrightText: 2026 L2NX contributors
  * SPDX-License-Identifier: Apache-2.0
  */
-package app.l2nx.network.channel;
+package app.l2nx.network.channel.outbound;
 
+import app.l2nx.network.channel.CloseReason;
+import app.l2nx.network.channel.Connections;
 import app.l2nx.network.config.NetworkProperties;
 import app.l2nx.network.metrics.NetworkMetrics;
 import app.l2nx.network.metrics.model.DropReason;
