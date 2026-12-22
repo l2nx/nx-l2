@@ -29,17 +29,16 @@ import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.util.StatSet;
 import app.l2nx.highfive.world.combat.Hostility;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
+import it.unimi.dsi.fastutil.ints.IntLinkedOpenHashSet;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
-import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.SplittableRandom;
 import java.util.concurrent.TimeUnit;
 import org.openjdk.jmh.annotations.Benchmark;
@@ -148,7 +147,7 @@ public class HostilityBenchmark {
 
     private static Clan clan(int id) throws ReflectiveOperationException {
         final Clan clan = allocate(Clan.class);
-        final Set<Integer> enemies = new HashSet<>();
+        final IntLinkedOpenHashSet enemies = new IntLinkedOpenHashSet();
         for (int enemy = 1; enemy <= CLANS; enemy++) {
             if (enemy != id) {
                 enemies.add(enemy);
@@ -156,7 +155,7 @@ public class HostilityBenchmark {
         }
         set(clan, "id", id);
         set(clan, "warList", enemies);
-        set(clan, "members", new HashMap<>());
+        set(clan, "members", new Int2ObjectLinkedOpenHashMap<>());
         return clan;
     }
 
