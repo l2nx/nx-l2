@@ -21,7 +21,6 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import lombok.Builder;
 import lombok.extern.slf4j.Slf4j;
-import org.postgresql.util.PSQLException;
 import org.postgresql.util.ServerErrorMessage;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -57,6 +56,7 @@ public final class AggregateWriter {
     private final MeterProvider<Timer> saves;
     private final MeterProvider<Counter> rows;
     private final MeterProvider<Counter> refused;
+    private final RefusedRows refusedRows;
 
     public AggregateWriter(
             JdbcTemplate jdbc, PlatformTransactionManager transactions, Executor executor, MeterRegistry registry) {
@@ -74,6 +74,7 @@ public final class AggregateWriter {
         this.refused = Counter.builder(REFUSED)
                 .description("Repeated write-behind saves the database refused for a value in them")
                 .withRegistry(registry);
+        this.refusedRows = new RefusedRows(jdbc);
     }
 
     /**
@@ -166,9 +167,7 @@ public final class AggregateWriter {
         final Written written;
         try {
             written = transactions.execute(status -> {
-                jdbc.execute(save.mode() == CommitMode.PERIODIC ? PERIODIC_SETTINGS : SETTINGS);
-                // Waits out a commit whose answer was lost; a separate statement, so the reads after it see those rows.
-                jdbc.queryForList(LOCK, (Object) save.lockKeys());
+                begin(save);
                 final List<List<RowChanges<?, ?>>> changes =
                         new ArrayList<>(save.members().size());
                 for (Member member : save.members()) {
@@ -184,39 +183,43 @@ public final class AggregateWriter {
             log.warn("Save of {} lost a row to another save and was rolled back", save.describe(), e);
             return Written.failed(e);
         } catch (RuntimeException | Error e) {
-            final ServerErrorMessage refusal = save.repeated() ? refusalOf(e) : null;
-            if (refusal == null) {
-                log.error("Save of {} failed and was rolled back", save.describe(), e);
-            } else {
-                final String table = orNone(refusal.getTable());
-                final String constraint = orNone(refusal.getConstraint());
-                refused.withTags(TABLE_TAG, table, CONSTRAINT_TAG, constraint).increment();
-                log.error(
-                        "Save of {} is refused again and no retry will help: constraint {} of table {}",
-                        save.describe(),
-                        constraint,
-                        table,
-                        e);
+            final ServerErrorMessage refusal = save.repeated() ? RefusedRows.refusalOf(e) : null;
+            if (refusal != null) {
+                refused.withTags(TABLE_TAG, orNone(refusal.getTable()), CONSTRAINT_TAG, orNone(refusal.getConstraint()))
+                        .increment();
+                return writeWithoutRefused(save);
             }
+            log.error("Save of {} failed and was rolled back", save.describe(), e);
             return Written.failed(e);
         }
-        for (int i = 0; i < save.members().size(); i++) {
-            count(save.members().get(i).type(), written.changes().get(i));
-        }
+        count(save, written);
         return written;
     }
 
-    /** What the database says when it takes the connection but not the data: SQLState class 22 or 23, else {@code null}. */
-    private static ServerErrorMessage refusalOf(Throwable failure) {
-        for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
-            if (cause instanceof PSQLException refusal) {
-                final String state = refusal.getSQLState();
-                return (state != null) && (state.startsWith("22") || state.startsWith("23"))
-                        ? refusal.getServerErrorMessage()
-                        : null;
-            }
+    private void begin(Save save) {
+        jdbc.execute(save.mode() == CommitMode.PERIODIC ? PERIODIC_SETTINGS : SETTINGS);
+        // Waits out a commit whose answer was lost; a separate statement, so the reads after it see those rows.
+        jdbc.queryForList(LOCK, (Object) save.lockKeys());
+    }
+
+    private Written writeWithoutRefused(Save save) {
+        try {
+            final Written written = transactions.execute(status -> {
+                begin(save);
+                return refusedRows.write(status, save);
+            });
+            count(save, written);
+            return written;
+        } catch (RuntimeException | Error e) {
+            log.error("Save of {} without the values the database refuses failed too", save.describe(), e);
+            return Written.failed(e);
         }
-        return null;
+    }
+
+    private void count(Save save, Written written) {
+        for (int i = 0; i < save.members().size(); i++) {
+            count(save.members().get(i).type(), written.changes().get(i));
+        }
     }
 
     // A value of a wrong form belongs to no constraint, and a tag must have a value.
@@ -320,7 +323,7 @@ public final class AggregateWriter {
 
     /** @param type the {@code aggregate} tag of the save meter: the member's type, or {@code linked} */
     @Builder(toBuilder = true)
-    private record Save(
+    record Save(
             String type, List<Member> members, Map<UUID, UnheldRow.Write> unheld, boolean repeated, CommitMode mode) {
         // Sorted, so two saves that share several keys cannot deadlock.
         private Long[] lockKeys() {

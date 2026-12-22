@@ -544,17 +544,21 @@ public class ItemManager {
             }
             final ItemEntity row = item.toEntity(
                     itemId, item.isKeptOnGround() ? null : References.required(registry, item.getOwnerId()));
-            return () -> {
-                final ItemEntity written = itemRepository.save(
-                        reconcile
-                                ? row.toBuilder()
-                                        .version(itemRepository
-                                                .findVersion(itemId)
-                                                .orElse(0L))
-                                        .build()
-                                : row);
-                return () -> item.setVersion(written.version());
-            };
+            return new Refusable<>(
+                    row,
+                    candidate -> {
+                        final ItemEntity written = itemRepository.save(
+                                reconcile || (candidate != row)
+                                        ? candidate.toBuilder()
+                                                .version(itemRepository
+                                                        .findVersion(itemId)
+                                                        .orElse(0L))
+                                                .build()
+                                        : row);
+                        return () -> item.setVersion(written.version());
+                    },
+                    () -> row.bases(itemRepository.find(itemId).orElse(null)),
+                    () -> {});
         }
 
         /** Takes only the stored version, so the item's own save updates or deletes the row instead of missing it. */

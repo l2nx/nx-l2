@@ -502,6 +502,7 @@ public final class WriteBehind implements AggregateHolds {
         group.members.forEach(inFlight::tryBegin);
         final List<LinkedMember> members = new ArrayList<>(group.members.size());
         final Map<UUID, UnheldRow.Write> unheld = new LinkedHashMap<>();
+        final boolean repeated;
         try {
             for (UUID memberId : group.members) {
                 final Registration registration = registered.get(memberId);
@@ -509,8 +510,9 @@ public final class WriteBehind implements AggregateHolds {
                     members.add(take(registration));
                 }
             }
+            repeated = group.reconcile || members.stream().anyMatch(member -> member.frozen() != null);
             for (UnheldRow row : group.unheld) {
-                final UnheldRow.Write write = row.freeze(group.reconcile);
+                final UnheldRow.Write write = row.freeze(repeated);
                 if (write != null) {
                     unheld.put(row.id(), write);
                 }
@@ -535,7 +537,7 @@ public final class WriteBehind implements AggregateHolds {
         writer.writeLinked(
                 members.stream().map(LinkedMember::toWrite).toList(),
                 unheld,
-                group.reconcile,
+                repeated,
                 loop::execute,
                 written -> finishLinked(group, members, written));
     }
@@ -606,7 +608,7 @@ public final class WriteBehind implements AggregateHolds {
         }
         final Registration registration = registered.get(aggregate.id());
         if (registration != null) {
-            registration.reconcile = false;
+            registration.reconcile = changes.stream().anyMatch(RowChanges::refused);
             dirty.remove(registration);
         }
     }
@@ -688,7 +690,7 @@ public final class WriteBehind implements AggregateHolds {
                     }
                     final Registration registration = registered.get(aggregate.id());
                     if (registration != null) {
-                        registration.reconcile = false;
+                        registration.reconcile = changes.stream().anyMatch(RowChanges::refused);
                         dirty.remove(registration);
                     }
                 }

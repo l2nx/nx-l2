@@ -67,10 +67,15 @@ public class PrimeShopManager {
             // Nothing to reconcile: the insert leaves a purchase stored by a commit whose answer was lost as it is.
             @Override
             public Write freeze(boolean reconcile) {
-                return () -> {
-                    transactionRepository.insert(purchase);
-                    return () -> committed(purchases);
-                };
+                final Runnable done = () -> committed(purchases);
+                return new Refusable<>(
+                        purchase,
+                        row -> {
+                            transactionRepository.insert(row);
+                            return done;
+                        },
+                        List::of,
+                        done);
             }
         };
         WorldPartition.writeBehind().link(List.of(), List.of(row));

@@ -122,6 +122,16 @@ class AggregatePartTest {
                     }
 
                     @Override
+                    public boolean isGone(Row memory) {
+                        throw new AssertionError("Only a refused row asks for less");
+                    }
+
+                    @Override
+                    public List<Row> bases(Row memory, Row stored) {
+                        return List.of(memory);
+                    }
+
+                    @Override
                     public Row rebase(Row memory, Row stored) {
                         return new Row(memory.value(), stored == null ? 0 : stored.version());
                     }

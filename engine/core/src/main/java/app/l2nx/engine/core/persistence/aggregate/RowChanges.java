@@ -14,9 +14,12 @@ import lombok.Builder;
 /**
  * A saved key that disappeared is a delete of its saved row, or, when the row moved to another aggregate, a release:
  * it leaves the saved-rows without a write.
+ *
+ * @param refused whether the database refused a value of the aggregate, so that its next save compares with the database
  */
 @Builder(toBuilder = true)
-public record RowChanges<K, R>(Map<K, R> inserts, Map<K, R> updates, Map<K, R> deletes, Set<K> releases) {
+public record RowChanges<K, R>(
+        Map<K, R> inserts, Map<K, R> updates, Map<K, R> deletes, Set<K> releases, boolean refused) {
     public RowChanges {
         inserts = Map.copyOf(inserts);
         updates = Map.copyOf(updates);
@@ -52,7 +55,7 @@ public record RowChanges<K, R>(Map<K, R> inserts, Map<K, R> updates, Map<K, R> d
                 releases.add(key);
             }
         });
-        return new RowChanges<>(inserts, updates, deletes, releases);
+        return new RowChanges<>(inserts, updates, deletes, releases, false);
     }
 
     /** Whether the save has nothing to write; releases need no write. */
