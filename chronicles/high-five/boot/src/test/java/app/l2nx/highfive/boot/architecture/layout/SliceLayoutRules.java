@@ -57,6 +57,7 @@ public final class SliceLayoutRules {
             "trade",
             "vitality",
             "chat",
+            "clan",
             "manor",
             "shortcut",
             "html",

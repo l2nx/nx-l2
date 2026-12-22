@@ -19,6 +19,7 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
+import app.l2nx.highfive.clan.ClanMemberships;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.clan.ClanMember;
@@ -40,9 +41,9 @@ public class PledgeShowMemberListUpdate extends ServerPacket {
     private final boolean female;
 
     public PledgeShowMemberListUpdate(Player player) {
-        pledgeType = player.getPledgeType();
+        pledgeType = ClanMemberships.subunitOf(player);
         if (pledgeType == Clan.SUBUNIT_ACADEMY) {
-            hasSponsor = player.getSponsor() != 0;
+            hasSponsor = ClanMemberships.sponsorIdOf(player) != 0;
         } else {
             hasSponsor = false;
         }

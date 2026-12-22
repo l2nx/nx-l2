@@ -29,6 +29,7 @@ package app.l2nx.highfive.data.sql;
 import app.l2nx.engine.core.loop.StartupPass;
 import app.l2nx.highfive.character.CharacterLoader;
 import app.l2nx.highfive.character.StoredCharacter;
+import app.l2nx.highfive.clan.ClanMemberships;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.custom.AutoPlayConfig;
 import app.l2nx.highfive.config.custom.AutoPotionsConfig;
@@ -38,6 +39,7 @@ import app.l2nx.highfive.entity.PlayerLifecycles;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.holders.player.AutoUseSettingsHolder;
+import app.l2nx.highfive.entity.clan.ClanMember;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.PunishmentManager;
@@ -136,6 +138,11 @@ public class OfflinePlayTable {
 
                     AutoPlayTaskManager.getInstance().startAutoPlay(player);
                     AutoUseTaskManager.getInstance().startAutoUseTask(player);
+                    final ClanMember member = ClanMemberships.memberOf(player);
+                    if (member != null) {
+                        member.setPlayer(player);
+                    }
+
                     PlayerLifecycles.current().entered(player);
 
                     nPlayers++;

@@ -31,6 +31,7 @@ import static app.l2nx.highfive.repository.LegacyValues.instantOrNull;
 import static app.l2nx.highfive.repository.LegacyValues.nullIfZero;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.highfive.clan.ClanMemberships;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.FeatureConfig;
 import app.l2nx.highfive.config.PlayerConfig;
@@ -511,27 +512,16 @@ public class Clan {
         members.put(member.getObjectId(), member);
     }
 
-    public void addClanMember(Player player) {
+    public void addClanMember(Player player, int pledgeType) {
         WorldPartition.assertOwner();
-        final ClanMember member = new ClanMember(this, player);
-        member.setPlayer(player);
+        final ClanMember member = new ClanMember(this, player, pledgeType);
         addClanMember(member);
 
         player.setClan(this);
         player.setPledgeClass(ClanMember.calculatePledgeClass(player));
+        member.setPlayer(player);
         player.sendPacket(new PledgeShowMemberListUpdate(player));
         player.sendPacket(new PledgeSkillList(this));
-        addSkillEffects(player);
-    }
-
-    public void updateClanMember(Player player) {
-        WorldPartition.assertOwner();
-        final ClanMember member = new ClanMember(player.getClan(), player);
-        if (player.isClanLeader()) {
-            setLeader(member);
-        }
-
-        addClanMember(member);
     }
 
     public ClanMember getClanMember(String name) {
@@ -567,18 +557,17 @@ public class Clan {
         if (exMember.getApprentice() != 0) {
             final ClanMember apprentice = getClanMember(exMember.getApprentice());
             if (apprentice != null) {
-                apprentice.saveApprenticeAndSponsor(0, 0);
+                apprentice.setApprenticeAndSponsor(0, 0);
             }
         }
 
         if (exMember.getSponsor() != 0) {
             final ClanMember sponsor = getClanMember(exMember.getSponsor());
             if (sponsor != null) {
-                sponsor.saveApprenticeAndSponsor(0, 0);
+                sponsor.setApprenticeAndSponsor(0, 0);
             }
         }
 
-        exMember.saveApprenticeAndSponsor(0, 0);
         if (PlayerConfig.REMOVE_CASTLE_CIRCLETS) {
             CastleManager.getInstance().removeCirclet(exMember, getCastleId());
         }
@@ -589,16 +578,16 @@ public class Clan {
                 : 0;
         ClanTable.getInstance()
                 .removeMember(
-                        objectId, penaltyEndsAt, createPenaltyEndsAt, player -> leftWhileOnline(player, penaltyEndsAt));
+                        objectId,
+                        penaltyEndsAt,
+                        createPenaltyEndsAt,
+                        player -> leftWhileOnline(player, exMember.getPledgeType(), penaltyEndsAt));
     }
 
-    private void leftWhileOnline(Player player, long joinPenaltyEndsAt) {
+    private void leftWhileOnline(Player player, int pledgeType, long joinPenaltyEndsAt) {
         if (!player.isNoble()) {
             player.setTitle(null);
         }
-
-        player.setApprentice(0);
-        player.setSponsor(0);
 
         if (player.isClanLeader()) {
             SiegeManager.getInstance().removeSiegeSkills(player);
@@ -606,7 +595,7 @@ public class Clan {
                     ClockBridge.wallMillis() + TimeUnit.DAYS.toMillis(PlayerConfig.ALT_CLAN_CREATE_DAYS));
         }
 
-        removeSkillEffects(player);
+        removeSkillEffects(player, pledgeType);
 
         if (getCastleId() > 0) {
             final Castle castle = CastleManager.getInstance().getCastleByOwner(this);
@@ -1089,7 +1078,7 @@ public class Clan {
                             member.sendPacket(sm);
                             member.sendSkillList();
                         }
-                    } else if (member.getPledgeType() == subType) {
+                    } else if (ClanMemberships.subunitOf(member) == subType) {
                         member.addSkill(newSkill, false); // Skill is not saved to player DB.
                         member.sendPacket(new ExSubPledgeSkillAdd(subType, newSkill.getId(), newSkill.getLevel()));
                         member.sendPacket(sm);
@@ -1136,7 +1125,7 @@ public class Clan {
             }
         }
 
-        if (player.getPledgeType() == 0) {
+        if (ClanMemberships.subunitOf(player) == 0) {
             try (Snapshot<Skill> unitSkills = ScratchBuffers.snapshot(subPledgeSkills.values())) {
                 for (Skill skill : unitSkills) {
                     final SkillLearn skillLearn =
@@ -1149,7 +1138,7 @@ public class Clan {
                 }
             }
         } else {
-            final SubPledge subunit = subPledges.get(player.getPledgeType());
+            final SubPledge subunit = subPledges.get(ClanMemberships.subunitOf(player));
             if (subunit == null) {
                 return;
             }
@@ -1168,17 +1157,17 @@ public class Clan {
 
     public void removeSkillEffects(Player player) {
         WorldPartition.assertOwner();
-        if (player == null) {
-            return;
-        }
+        removeSkillEffects(player, ClanMemberships.subunitOf(player));
+    }
 
+    private void removeSkillEffects(Player player, int pledgeType) {
         try (Snapshot<Skill> clanSkills = ScratchBuffers.snapshot(skills.values())) {
             for (Skill skill : clanSkills) {
                 player.removeSkill(skill, false); // Skill is not saved to player DB.
             }
         }
 
-        final Int2ObjectLinkedOpenHashMap<Skill> unitSkills = unitSkillsOf(player.getPledgeType());
+        final Int2ObjectLinkedOpenHashMap<Skill> unitSkills = unitSkillsOf(pledgeType);
         if (unitSkills == null) {
             return;
         }
@@ -1200,7 +1189,7 @@ public class Clan {
             switchSkills(player, clanSkills, disable);
         }
 
-        final Int2ObjectLinkedOpenHashMap<Skill> unitSkills = unitSkillsOf(player.getPledgeType());
+        final Int2ObjectLinkedOpenHashMap<Skill> unitSkills = unitSkillsOf(ClanMemberships.subunitOf(player));
         if (unitSkills != null) {
             try (Snapshot<Skill> switched = ScratchBuffers.snapshot(unitSkills.values())) {
                 switchSkills(player, switched, disable);
@@ -1588,7 +1577,7 @@ public class Clan {
         try (Snapshot<Player> online = ScratchBuffers.empty()) {
             collectOnlineMembers(online, 0);
             for (Player member : online) {
-                if (member.getPowerGrade() == rank) {
+                if (ClanMemberships.rankOf(member) == rank) {
                     member.getClanPrivileges().setMask(privs);
                     member.updateUserInfo();
                 }

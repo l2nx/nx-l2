@@ -22,6 +22,7 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
+import app.l2nx.highfive.clan.ClanMemberships;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
@@ -217,7 +218,7 @@ public class CharInfo extends ServerPacket {
         buffer.writeInt(appearance.getNameColor());
         buffer.writeInt(heading);
         buffer.writeInt(player.getPledgeClass());
-        buffer.writeInt(player.getPledgeType());
+        buffer.writeInt(ClanMemberships.subunitOf(player));
         buffer.writeInt(appearance.getTitleColor());
         buffer.writeInt(
                 player.isCursedWeaponEquipped()
