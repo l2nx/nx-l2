@@ -153,6 +153,20 @@ class LoadedCharactersTest {
         }
 
         @Test
+        void whenSettled_shouldRunAfterTheRelease_whenThePlayerHasLeftTheWorld() {
+            final List<String> ran = new ArrayList<>();
+            loaded.loaded(characterId, player);
+            loaded.entered(characterId, player);
+            loaded.left(characterId, player);
+
+            loaded.whenSettled(characterId, () -> ran.add("write"));
+            assertThat(ran).as("the last save is still to come").isEmpty();
+            loaded.release(characterId, player);
+
+            assertThat(ran).containsExactly("write");
+        }
+
+        @Test
         void whenSettled_shouldRunAfterTheRelease_whenThePlayerLeavesBeforeEnteringTheWorld() {
             final List<String> ran = new ArrayList<>();
             loaded.startLoading(characterId);

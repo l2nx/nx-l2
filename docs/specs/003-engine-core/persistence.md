@@ -141,7 +141,9 @@ one save point.
   a transaction, not a transaction for a load ([#204](https://github.com/l2nx/nx-l2/issues/204)).
 - **Settled:** a character is settled once it has entered the world or left memory. Between the build and world
   entry the player owns its rows but is not in the world, where the loop writers look, so they wait for the settled
-  state, not for the build ([#206](https://github.com/l2nx/nx-l2/issues/206)).
+  state, not for the build ([#206](https://github.com/l2nx/nx-l2/issues/206)). The same holds from the moment it leaves the world until its last save has
+  committed ([#462](https://github.com/l2nx/nx-l2/issues/462)): a save repeated after a change of the rows would write them from memory over it. A waiting change holds no
+  in-flight mark, so the release never waits for it; a last save that keeps failing holds up only the changes of that character.
 - **Every character in memory is in `LoadedCharacters`,** whichever way it came there: selected, just created, or put into the world by the server
   itself at the start (offline traders and offline play) ([#437](https://github.com/l2nx/nx-l2/issues/437)). It stays there until its last save has committed. A selection waits for that, and the
   outcome of a value transaction finds the player there once it has left the world. `CharacterLoader` registers all three, and an ArchUnit

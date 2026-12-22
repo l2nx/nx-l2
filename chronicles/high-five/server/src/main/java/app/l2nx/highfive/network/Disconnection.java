@@ -116,6 +116,7 @@ public class Disconnection {
         if (player.isOnline()) {
             player.leaveWorld();
         }
+        WorldPartition.loadedCharacters().left(characterId, player);
         WorldPartition.inFlightAggregates().whenIdle(characterId, () -> {
             if (!WorldPartition.loadedCharacters().isSaveRetried(player)) {
                 saveAndRelease(characterId, ScheduledRetry.pauses());
