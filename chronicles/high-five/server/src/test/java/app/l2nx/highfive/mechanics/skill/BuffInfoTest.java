@@ -24,6 +24,7 @@ import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.effects.EffectType;
 import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
+import app.l2nx.highfive.mechanics.stats.Stats;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.util.StatSet;
@@ -126,6 +127,7 @@ class BuffInfoTest {
         void buff_shouldChangeTheAppearance_onlyWithAVisualEffect(boolean visual) {
             final Npc npc = mock(Npc.class);
             when(npc.getEffectList()).thenReturn(mock(EffectList.class));
+            when(npc.getStats()).thenReturn(new Stats());
             final Skill skill = mock(Skill.class);
             when(skill.getAbnormalType()).thenReturn(AbnormalType.NONE);
             when(skill.hasAbnormalVisualEffects()).thenReturn(visual);
