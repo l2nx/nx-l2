@@ -351,11 +351,11 @@
 		<spawn X="91288" Y="-12467" Z="-2409" type="banish" />
 		<spawn X="91456" Y="-13048" Z="-2378" type="banish" />
 		<spawn X="91359" Y="-12094" Z="-2436" type="banish" />
-		<!-- challenger_restart_point_list -->
+		<!-- challenger_restart_point_list, in the order of the flags -->
 		<spawn X="83425" Y="-18137" Z="-1240" type="challenger" />
-		<spawn X="83591" Y="-14636" Z="-1240" type="challenger" />
-		<spawn X="81743" Y="-14383" Z="-1240" type="challenger" />
 		<spawn X="81357" Y="-17307" Z="-1240" type="challenger" />
+		<spawn X="81743" Y="-14383" Z="-1240" type="challenger" />
+		<spawn X="83591" Y="-14636" Z="-1240" type="challenger" />
 		<spawn X="85140" Y="-15541" Z="-1240" type="challenger" />
 	</zone>
 	<zone name="aden_castle_agit_001" type="ClanHallZone" shape="NPoly" minZ="-2160" maxZ="-1960">
@@ -887,11 +887,11 @@
 		<spawn X="46836" Y="-93252" Z="-2497" type="banish" />
 		<spawn X="46691" Y="-92882" Z="-2528" type="banish" />
 		<spawn X="48128" Y="-93344" Z="-2320" type="banish" />
-		<!-- challenger_restart_point_list -->
+		<!-- challenger_restart_point_list, in the order of the flags -->
 		<spawn X="56019" Y="-91918" Z="-1360" type="challenger" />
-		<spawn X="58971" Y="-94265" Z="-1360" type="challenger" />
-		<spawn X="59860" Y="-92133" Z="-1360" type="challenger" />
 		<spawn X="57965" Y="-90683" Z="-1360" type="challenger" />
+		<spawn X="59860" Y="-92133" Z="-1360" type="challenger" />
+		<spawn X="58971" Y="-94265" Z="-1360" type="challenger" />
 		<spawn X="56788" Y="-94219" Z="-1360" type="challenger" />
 	</zone>
 	<zone name="fortress_of_restless" type="SiegableHallZone" shape="NPoly" minZ="305" maxZ="1685">

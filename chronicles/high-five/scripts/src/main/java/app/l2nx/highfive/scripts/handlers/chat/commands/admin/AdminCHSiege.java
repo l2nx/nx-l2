@@ -86,12 +86,7 @@ public class AdminCHSiege implements IAdminCommandHandler {
             if (hall.isInSiege()) {
                 activeChar.sendSysMessage("The requested clan hall is alredy in siege!");
             } else {
-                final Clan owner = ClanTable.getInstance().getClan(hall.getOwnerId());
-                if (owner != null) {
-                    hall.free();
-                    hall.addAttacker(owner);
-                }
-
+                hall.getSiege().enlistOwner();
                 hall.getSiege().startSiege();
             }
         } else if (split[0].equals(COMMANDS[2])) {

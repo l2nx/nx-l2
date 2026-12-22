@@ -296,6 +296,24 @@ class ClanHallSiegeAggregateWriteTest extends RepositoryTest {
             assertStoredAsMemoryHolds();
         }
 
+        /** The clan that had the flag has left since the last save. */
+        @Test
+        void save_shouldGiveTheFlagOfOneClanToAnother() {
+            final UUID newcomerId = insertClan();
+            WorldLoopExtension.runInPass(() -> {
+                siege.members.clear();
+                siege.flagWar.clear();
+                siege.flagWar.add(FlagWarAttacker.builder()
+                        .id(new FlagWarAttacker.Key(HALL, newcomerId))
+                        .flagNpcId(FLAG)
+                        .build());
+            });
+
+            save();
+
+            assertStoredAsMemoryHolds();
+        }
+
         @Test
         void save_shouldDeleteTheRowsMemoryDropped() {
             WorldLoopExtension.runInPass(() -> {
