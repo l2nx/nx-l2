@@ -13,6 +13,7 @@ import static org.mockito.Mockito.when;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldTestObjects;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.groups.matching.PartyMatchRoom;
 import app.l2nx.highfive.entity.groups.matching.PartyMatchRoomList;
 import app.l2nx.highfive.network.GameClient;
@@ -34,6 +35,7 @@ import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.MockedStatic;
 
 @ExtendWith(WorldLoopExtension.class)
@@ -91,6 +93,45 @@ class PartyRoomRightsTest {
         run(outsider, new RequestWithdrawPartyRoom(), List.of(ROOM, 0));
 
         assertThat(room()).isEqualTo(before);
+    }
+
+    @Test
+    void run_shouldTakeAPlayerIntoTheRoomOnce() {
+        when(outsider.getLevel()).thenReturn(40);
+
+        run(outsider, new RequestPartyMatchDetail(), List.of(ROOM, 0, 0, 0));
+        run(outsider, new RequestPartyMatchDetail(), List.of(ROOM, 0, 0, 0));
+
+        assertThat(room()).startsWith("Hunters, 4 members");
+    }
+
+    @ParameterizedTest(name = "leads the party: {0}")
+    @ValueSource(booleans = {true, false})
+    void run_shouldOpenARoomForTheParty_onlyForItsLeader(boolean leads) {
+        final Party party = mock(Party.class);
+        when(party.isLeader(outsider)).thenReturn(leads);
+        when(outsider.isInParty()).thenReturn(true);
+        when(outsider.getParty()).thenReturn(party);
+
+        run(outsider, new RequestPartyMatchList(), List.of(0, 9, 1, 85, 0, "Ours"));
+
+        final boolean opened = WorldLoopExtension.callInPass(() -> {
+            final PartyMatchRoom room = PartyMatchingRooms.liveRoomOf(outsider);
+            if (room != null) {
+                PartyMatchRoomList.getInstance().deleteRoom(room.getId());
+            }
+            return room != null;
+        });
+        assertThat(opened).isEqualTo(leads);
+    }
+
+    @Test
+    void run_shouldNotLetTheOwnerRaiseTheLimitOverWhatTheClientOffers() {
+        run(owner, new RequestPartyMatchList(), List.of(ROOM, 10_000, 1, 85, 0, "Hunters"));
+
+        final int actual = WorldLoopExtension.callInPass(
+                () -> PartyMatchRoomList.getInstance().getRoom(ROOM).getMaxMembers());
+        assertThat(actual).isEqualTo(12);
     }
 
     /** The room and how many packets went to the others. */

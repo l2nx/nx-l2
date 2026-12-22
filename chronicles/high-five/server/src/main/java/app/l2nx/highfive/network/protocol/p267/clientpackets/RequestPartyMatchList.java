@@ -37,6 +37,9 @@ import app.l2nx.highfive.party.PartyMatchingRooms;
  * @author Gnacik
  */
 public class RequestPartyMatchList extends ClientPacket {
+    /** The largest room the window of the client offers. */
+    private static final int MAX_MEMBERS = 12;
+
     private int roomid;
     private int membersmax;
     private int minLevel;
@@ -47,7 +50,7 @@ public class RequestPartyMatchList extends ClientPacket {
     @Override
     protected void readImpl() {
         roomid = readInt();
-        membersmax = readInt();
+        membersmax = Math.clamp(readInt(), 2, MAX_MEMBERS);
         minLevel = readInt();
         maxLevel = readInt();
         loot = readInt();
@@ -81,6 +84,13 @@ public class RequestPartyMatchList extends ClientPacket {
                 member.sendPacket(SystemMessageId.THE_PARTY_ROOM_S_INFORMATION_HAS_BEEN_REVISED);
             }
         } else {
+            // A room takes in the whole party, so only its leader opens one.
+            if ((PartyMatchingRooms.liveRoomOf(player) != null)
+                    || (player.isInParty() && !player.getParty().isLeader(player))) {
+                player.sendPacket(ActionFailed.STATIC_PACKET);
+                return;
+            }
+
             final int maxid = PartyMatchRoomList.getInstance().getMaxId();
             final PartyMatchRoom room =
                     new PartyMatchRoom(maxid, roomtitle, loot, minLevel, maxLevel, membersmax, player);
@@ -98,7 +108,9 @@ public class RequestPartyMatchList extends ClientPacket {
                             continue;
                         }
 
-                        if (ptmember == player) {
+                        if ((ptmember == player)
+                                || room.isFull()
+                                || (PartyMatchingRooms.liveRoomOf(ptmember) != null)) {
                             continue;
                         }
 

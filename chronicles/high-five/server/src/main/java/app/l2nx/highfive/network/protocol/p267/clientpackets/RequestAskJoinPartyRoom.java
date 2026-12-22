@@ -54,6 +54,11 @@ public class RequestAskJoinPartyRoom extends ClientPacket {
             return;
         }
 
+        if (room.isFull()) {
+            player.sendPacket(SystemMessageId.THE_PARTY_ROOM_IS_FULL_NO_MORE_CHARACTERS_CAN_BE_INVITED_IN);
+            return;
+        }
+
         // Send PartyRoom invite request (with activeChar) name to the target.
         final Player target = World.getPlayer(name);
         if (target != null) {

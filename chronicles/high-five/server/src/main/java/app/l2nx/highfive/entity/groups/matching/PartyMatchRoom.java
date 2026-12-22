@@ -220,6 +220,11 @@ public class PartyMatchRoom {
         return partyMembers.size();
     }
 
+    public boolean isFull() {
+        WorldPartition.assertOwner();
+        return partyMembers.size() >= maxMembers;
+    }
+
     public Player getOwner() {
         WorldPartition.assertOwner();
         return partyMembers.get(0);

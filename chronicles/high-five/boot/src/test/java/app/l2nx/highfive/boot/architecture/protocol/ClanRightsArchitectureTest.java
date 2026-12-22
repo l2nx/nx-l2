@@ -50,7 +50,6 @@ class ClanRightsArchitectureTest {
 
     /** The player answers an invitation or a vote, enters or leaves: everybody decides that for themselves. */
     private static final Set<String> OWN_DECISIONS = Set.of(
-            "AnswerJoinPartyRoom",
             "AnswerPartyLootModification",
             "RequestAnswerJoinParty",
             "RequestExAcceptJoinMPCC",
