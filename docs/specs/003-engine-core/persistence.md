@@ -370,7 +370,7 @@ flowchart TB
   `ScheduledRetry` ([spec 010 D28](../010-mail/spec.md#1-decisions)).
 - **Shutdown waits until every aggregate is saved,** retrying failures through `ScheduledRetry` without a time limit
   (spec 002 stop order: engine stop saves players). Lost progress is worse than a long stop.
-- **A crash loses at most one window** of progress, never values.
+- **A crash loses at most one window** of progress, never values; the [crash test](../009-load-harness.md#91-crash-test-of-items-and-currency) checks the items.
 - **Change capture lags by the window.** The adapter's change capture reads the database, so the platform sees
   write-behind state up to one window late; value operations reach it at commit through the outbox (§5).
 

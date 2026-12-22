@@ -1,0 +1,107 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.load.app.integration.crash;
+
+import app.l2nx.load.app.integration.crash.model.Holder;
+import app.l2nx.load.app.integration.crash.model.Holder.Place;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.InstantSource;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+import java.util.stream.Collectors;
+import lombok.Builder;
+
+/**
+ * Moves of non-stacking items since the last start, as clients saw and requested them. A crash may lose only a recent
+ * one. Not thread-safe.
+ */
+final class Journal {
+    private final InstantSource clock;
+    private final Map<Integer, List<Entry>> seen = new HashMap<>();
+    private final Map<Integer, List<Entry>> requested = new HashMap<>();
+
+    /** @param stored the holder of every item, by template, as the server starts */
+    Journal(InstantSource clock, Map<Integer, Holder> stored) {
+        this.clock = clock;
+        stored.forEach((templateId, holder) -> add(seen, templateId, holder));
+    }
+
+    void seen(int templateId, Holder holder) {
+        if (!last(templateId).holder().equals(holder)) {
+            add(seen, templateId, holder);
+        }
+    }
+
+    /** The server may make a requested move and die before telling the client. */
+    void requested(int templateId, Holder holder) {
+        add(requested, templateId, holder);
+    }
+
+    /**
+     * @param stored the holder of every item, by template, that the crash left behind
+     * @param allowance the maximum age of a move the crash may lose
+     */
+    List<String> contradictions(Map<Integer, Holder> stored, Instant crashedAt, Duration allowance) {
+        final Instant oldestLost = crashedAt.minus(allowance);
+        return stored.entrySet().stream()
+                .filter(item -> !isExplained(item.getKey(), item.getValue(), oldestLost))
+                .map(item -> "item %d is stored at %s, seen %s, requested %s"
+                        .formatted(
+                                item.getKey(),
+                                item.getValue(),
+                                seen.get(item.getKey()),
+                                requested.getOrDefault(item.getKey(), List.of())))
+                .toList();
+    }
+
+    /** Everything seen and requested, one item a line. */
+    List<String> lines() {
+        return seen.keySet().stream()
+                .sorted()
+                .map(templateId -> "item %d seen %s, requested %s"
+                        .formatted(templateId, seen.get(templateId), requested.getOrDefault(templateId, List.of())))
+                .toList();
+    }
+
+    Map<String, Long> moves() {
+        final List<String> moves = new ArrayList<>();
+        for (List<Entry> entries : seen.values()) {
+            for (int index = 1; index < entries.size(); index++) {
+                final Place from = entries.get(index - 1).holder().place();
+                moves.add(from + " to " + entries.get(index).holder().place());
+            }
+        }
+        return moves.stream().collect(Collectors.groupingBy(move -> move, TreeMap::new, Collectors.counting()));
+    }
+
+    private boolean isExplained(int templateId, Holder stored, Instant oldestLost) {
+        final List<Entry> entries = seen.get(templateId);
+        for (int index = 0; index < entries.size(); index++) {
+            final boolean nothingOldLost =
+                    index == entries.size() - 1 || !entries.get(index + 1).at().isBefore(oldestLost);
+            if (nothingOldLost && entries.get(index).holder().equals(stored)) {
+                return true;
+            }
+        }
+        return requested.getOrDefault(templateId, List.of()).stream()
+                .anyMatch(entry -> entry.holder().equals(stored) && !entry.at().isBefore(oldestLost));
+    }
+
+    private Entry last(int templateId) {
+        return seen.get(templateId).getLast();
+    }
+
+    private void add(Map<Integer, List<Entry>> entries, int templateId, Holder holder) {
+        entries.computeIfAbsent(templateId, _ -> new ArrayList<>())
+                .add(Entry.builder().at(clock.instant()).holder(holder).build());
+    }
+
+    @Builder(toBuilder = true)
+    private record Entry(Instant at, Holder holder) {}
+}

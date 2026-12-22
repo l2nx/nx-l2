@@ -1,0 +1,322 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.load.app.integration.crash;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import app.l2nx.database.PostgresDatabase;
+import app.l2nx.load.app.integration.client.GameClient;
+import app.l2nx.load.app.integration.client.GroundItem;
+import app.l2nx.load.app.integration.crash.model.Holder;
+import app.l2nx.load.app.integration.crash.model.Holder.Place;
+import app.l2nx.load.app.integration.crash.model.StreamMark;
+import app.l2nx.load.app.integration.server.LocalServers;
+import app.l2nx.load.bot.intent.CreateCharacter;
+import app.l2nx.load.protocol.c621.C621Settings;
+import app.l2nx.load.protocol.p267.P267Protocol;
+import io.netty.channel.EventLoop;
+import io.netty.channel.MultiThreadIoEventLoopGroup;
+import java.io.IOException;
+import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.sql.Connection;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.InstantSource;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.SplittableRandom;
+import java.util.TreeMap;
+import java.util.concurrent.TimeUnit;
+import java.util.regex.Pattern;
+import java.util.stream.IntStream;
+import java.util.stream.Stream;
+import lombok.extern.slf4j.Slf4j;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
+import org.testcontainers.postgresql.PostgreSQLContainer;
+
+/**
+ * Item laws are checked after every commit, since any may be the last before a crash. A seed does not fix the server's
+ * thread timing, so a failure may not recur: its evidence stays in {@code build/crash-run}.
+ */
+@Slf4j
+@Tag("crash")
+class CrashRunTest {
+    private static final int BOTS = 12;
+    /** One per kill. Off must come first: items saved on the ground before would stay in the database, not the game. */
+    private static final List<Boolean> GROUND_SAVED = List.of(false, true);
+
+    private static final Duration PLAY = Duration.ofSeconds(40);
+    private static final Duration ENTRY_TIMEOUT = Duration.ofSeconds(60);
+    /** Until the server has sent a character all of its items. */
+    private static final Duration SETTLE = Duration.ofSeconds(3);
+
+    private static final Duration SAVE_WINDOW = Duration.ofSeconds(2);
+    /** A move is saved at once or with the next window, and the client is told before that. */
+    private static final Duration LOSS_ALLOWANCE = SAVE_WINDOW.plusSeconds(5);
+
+    private static final Pattern ERROR_LINE = Pattern.compile("^\\S+ +ERROR .*");
+
+    private final long seed = Long.getLong("l2nx.crash.seed", 1);
+    private final SplittableRandom random = new SplittableRandom(seed);
+    private final PostgreSQLContainer database = new PostgreSQLContainer(PostgresDatabase.IMAGE)
+            .withCommand("postgres", "-c", "fsync=off", "-c", "wal_level=logical");
+    private final List<String> names =
+            IntStream.range(0, BOTS).mapToObj(index -> "crash" + index).toList();
+    private Path evidence;
+    private SeededItems items;
+    private LocalServers servers;
+    private CommitStream commits;
+
+    @BeforeEach
+    void prepare() throws Exception {
+        evidence =
+                Files.createTempDirectory(Files.createDirectories(Path.of("build", "crash-run")), "seed-" + seed + "-");
+        commits = new CommitStream(evidence.resolve("commits.txt"));
+        items = SeededItems.read(Path.of(System.getProperty("l2nx.load.test.game-distribution")), BOTS);
+        database.start();
+        servers = new LocalServers(database, database.getDatabaseName(), evidence);
+        servers.configureGame("General.ini", Map.of("AutoDestroyDroppedItemAfter", "0"));
+        servers.configureGame(
+                "FloodProtector.ini",
+                Map.of("FloodProtectorTransactionInterval", "0", "FloodProtectorDropItemInterval", "0"));
+        servers.configureGame("Player.ini", Map.of("AltWeightLimit", "10", "PlayerSpawnProtection", "0"));
+    }
+
+    @AfterEach
+    void stop() throws Exception {
+        servers.close();
+        database.stop();
+    }
+
+    @Test
+    @Timeout(value = 15, unit = TimeUnit.MINUTES)
+    void kill_shouldNeitherLoseNorDoubleAnItem() throws Exception {
+        log.info("SeededItems {}, evidence in {}", seed, evidence.toAbsolutePath());
+        try (Connection connection = database.createConnection("");
+                MultiThreadIoEventLoopGroup group =
+                        new MultiThreadIoEventLoopGroup(1, protocol(1, 1).ioHandlerFactory())) {
+            seed(connection, group.next());
+
+            try {
+                killEachRound(connection, group.next());
+            } finally {
+                // A failed run is judged by its commits.
+                commits.drain(connection);
+            }
+        }
+    }
+
+    private void killEachRound(Connection connection, EventLoop loop) throws Exception {
+        int round = 0;
+        for (boolean groundSaved : GROUND_SAVED) {
+            round++;
+            servers.configureGame("General.ini", Map.of("SaveDroppedItem", groundSaved ? "True" : "False"));
+            startGame(connection, "round-" + round);
+            // TODO: stacks on a saved ground too, once it is saved together with whoever drops on it (#381).
+            playAndKill(connection, loop, round, !groundSaved);
+        }
+        startGame(connection, "last");
+        enter(connection, loop);
+        assertItemLaws(connection);
+        assertNoErrors("last");
+    }
+
+    private void seed(Connection connection, EventLoop loop) throws Exception {
+        execute(connection, "CREATE SCHEMA login");
+        execute(connection, "CREATE SCHEMA game");
+        servers.startLogin("login", "load,load-seed");
+        servers.startGame("seed", "load,load-seed");
+        final P267Protocol protocol = protocol(servers.loginPort(), servers.serverId());
+        for (String name : names) {
+            final GameClient client = new GameClient(
+                    loop,
+                    name,
+                    name,
+                    CreateCharacter.builder().name(name).race(0).classId(0).build());
+            client.enter(protocol).get(ENTRY_TIMEOUT.toSeconds(), TimeUnit.SECONDS);
+            client.leave();
+            client.stopped().get(ENTRY_TIMEOUT.toSeconds(), TimeUnit.SECONDS);
+        }
+        killGame(connection);
+
+        commits.open(connection);
+        connection.setAutoCommit(false);
+        items.store(connection, names);
+        // A town square: nothing there attacks, and everybody is within reach of everybody.
+        execute(connection, "UPDATE game.characters SET x = 83400, y = 147943, z = -3404, access_level = 0");
+        CommitStream.mark(connection, StreamMark.SEEDED);
+        connection.commit();
+        connection.setAutoCommit(true);
+    }
+
+    private void startGame(Connection connection, String phase) throws Exception {
+        CommitStream.mark(connection, StreamMark.STARTING);
+        servers.startGame(phase, "load", "--l2nx.persistence.write-behind-interval=" + SAVE_WINDOW.toSeconds() + "s");
+        CommitStream.mark(connection, StreamMark.STARTED);
+        assertItemLaws(connection);
+    }
+
+    private void playAndKill(Connection connection, EventLoop loop, int round, boolean stacksOnTheGround)
+            throws Exception {
+        final List<CrashBot> bots = enter(connection, loop);
+        final Journal journal = new Journal(InstantSource.system(), holders(connection));
+        loop.submit(() -> bots.forEach(bot -> bot.play(bots, journal, stacksOnTheGround)))
+                .sync();
+        TimeUnit.MILLISECONDS.sleep(PLAY.toMillis() + random.nextLong(SAVE_WINDOW.toMillis()));
+        assertThat(bots)
+                .as("a bot the server threw out")
+                .noneMatch(bot -> bot.stopped().isDone());
+
+        final Instant killedAt = Instant.now();
+        killGame(connection);
+        final Map<Integer, Holder> stored = holders(connection);
+        // On the event loop, which may still hand the bots what the server sent before its end.
+        final List<String> contradictions = loop.submit(() -> {
+                    bots.forEach(CrashBot::stopPlaying);
+                    return journal.contradictions(stored, killedAt, LOSS_ALLOWANCE);
+                })
+                .get();
+        final Map<String, Long> moves = loop.submit(journal::moves).get();
+        log.info("Round {}: {}", round, moves);
+        Files.write(
+                evidence.resolve("journal-" + round + ".txt"),
+                loop.submit(journal::lines).get());
+        assertItemLaws(connection);
+        assertThat(contradictions).as("moves that are not explained").isEmpty();
+        assertThat(moves.keySet())
+                .as("every way an item can go was taken")
+                .contains("BAG to BAG", "BAG to GROUND", "GROUND to BAG", "BAG to PET", "PET to BAG", "GROUND to PET");
+        assertNoErrors("round-" + round);
+    }
+
+    private List<CrashBot> enter(Connection connection, EventLoop loop) throws Exception {
+        final P267Protocol protocol = protocol(servers.loginPort(), servers.serverId());
+        final List<CrashBot> bots = names.stream()
+                .map(name -> new CrashBot(loop, name, random.split(), items))
+                .toList();
+        for (CrashBot bot : bots) {
+            bot.enter(protocol).get(ENTRY_TIMEOUT.toSeconds(), TimeUnit.SECONDS);
+        }
+        TimeUnit.MILLISECONDS.sleep(SETTLE.toMillis());
+
+        final Map<String, Map<Integer, Long>> stored = storedCounts(connection);
+        final List<Integer> onTheGround = holders(connection).entrySet().stream()
+                .filter(item -> item.getValue().equals(Holder.GROUND))
+                .map(Map.Entry::getKey)
+                .toList();
+        for (CrashBot bot : bots) {
+            final Map<Integer, Long> shown = new TreeMap<>();
+            bot.bag().values().forEach(item -> shown.merge(item.templateId(), item.count(), Long::sum));
+            assertThat(shown).as("the bag of %s", bot.account()).isEqualTo(stored.get(bot.account()));
+            assertThat(bot.ground().values())
+                    .as("the ground %s sees", bot.account())
+                    .extracting(GroundItem::templateId)
+                    .containsExactlyInAnyOrderElementsOf(onTheGround);
+        }
+        return bots;
+    }
+
+    private void killGame(Connection connection) throws Exception {
+        servers.killGame();
+        // A backend may still be at the last commit it was sent.
+        while (count(connection, """
+                SELECT count(*) FROM pg_stat_activity WHERE application_name = 'game'
+                """) > 0) {
+            TimeUnit.MILLISECONDS.sleep(50);
+        }
+    }
+
+    private void assertItemLaws(Connection connection) throws SQLException, IOException {
+        commits.drain(connection);
+        final ItemLaws laws = items.laws();
+        commits.forEach(laws::accept);
+        log.info("{} commits checked, {} items removed by starts", laws.checked(), laws.removedByStarts());
+        assertThat(laws.violation()).as("the item laws").isEmpty();
+    }
+
+    private Map<Integer, Holder> holders(Connection connection) throws SQLException {
+        final Map<Integer, Holder> holders = new HashMap<>();
+        try (Statement statement = connection.createStatement();
+                ResultSet row = statement.executeQuery("""
+                    SELECT i.item_template_id, i.location, c.name
+                    FROM game.items i LEFT JOIN game.characters c ON c.id = i.owner_id
+                    """)) {
+            while (row.next()) {
+                final int templateId = row.getInt(1);
+                if (items.wholeTemplates().contains(templateId)) {
+                    holders.put(templateId, holder(row.getString(2), row.getString(3)));
+                }
+            }
+        }
+        return holders;
+    }
+
+    private static Holder holder(String location, String character) {
+        return switch (location) {
+            case "VOID" -> Holder.GROUND;
+            case "PET", "PET_EQUIP" -> new Holder(Place.PET, character);
+            case "INVENTORY", "PAPERDOLL" -> new Holder(Place.BAG, character);
+            default -> throw new IllegalStateException("No bot puts an item into " + location);
+        };
+    }
+
+    private static Map<String, Map<Integer, Long>> storedCounts(Connection connection) throws SQLException {
+        final Map<String, Map<Integer, Long>> counts = new HashMap<>();
+        try (Statement statement = connection.createStatement();
+                ResultSet row = statement.executeQuery("""
+                    SELECT c.name, i.item_template_id, sum(i.count)
+                    FROM game.items i JOIN game.characters c ON c.id = i.owner_id
+                    WHERE i.location IN ('INVENTORY', 'PAPERDOLL')
+                    GROUP BY c.name, i.item_template_id
+                    """)) {
+            while (row.next()) {
+                counts.computeIfAbsent(row.getString(1), _ -> new TreeMap<>()).put(row.getInt(2), row.getLong(3));
+            }
+        }
+        return counts;
+    }
+
+    private void assertNoErrors(String phase) throws IOException {
+        try (Stream<String> lines =
+                Files.lines(evidence.resolve("game-" + phase + ".log"), StandardCharsets.ISO_8859_1)) {
+            assertThat(lines.filter(line -> ERROR_LINE.matcher(line).matches()))
+                    .as("errors of the game server in %s", phase)
+                    .isEmpty();
+        }
+    }
+
+    private static P267Protocol protocol(int loginPort, int serverId) {
+        return new P267Protocol(C621Settings.builder()
+                .login(new InetSocketAddress("127.0.0.1", loginPort))
+                .serverId(serverId)
+                .connectTimeout(Duration.ofSeconds(5))
+                .build());
+    }
+
+    private static long count(Connection connection, String query) throws SQLException {
+        try (Statement statement = connection.createStatement();
+                ResultSet row = statement.executeQuery(query)) {
+            row.next();
+            return row.getLong(1);
+        }
+    }
+
+    private static void execute(Connection connection, String sql) throws SQLException {
+        try (Statement statement = connection.createStatement()) {
+            statement.execute(sql);
+        }
+    }
+}

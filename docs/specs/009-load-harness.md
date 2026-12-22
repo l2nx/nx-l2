@@ -406,9 +406,9 @@ baseline × `max-step-p99-ratio` (1.10) and baseline plus `step-p99-floor` (10 m
 - **Server meters:** the PromQL text of every value, the mapping of recorded `/api/v1/query` and `/api/v1/targets` answers, and one
   Testcontainers test where a real Prometheus scrapes a stub endpoint and the harness reads known quantiles back.
 - **Gate:** report fixtures for pass, fail, invalid and too few runs.
-- **One integration test** (`ScenarioRunTest`): the login and game servers started as separate processes from their
-  own copies of the distributions (`ServerProcess`; never the servers' `test-distribution`, where their own tests run
-  in parallel and would read the patched game config), PostgreSQL and Prometheus in Testcontainers; the test seeds the characters
+- **Two tests against the real servers,** `ScenarioRunTest` here and `CrashRunTest` (§9.1): the login and game servers started
+  as separate processes from their own copies of the distributions (`LocalServers`; never the servers' `test-distribution`, where their own tests run
+  in parallel and would read the patched game config), PostgreSQL and Prometheus in Testcontainers. `ScenarioRunTest` seeds the characters
   itself and plays `load-roam`, `load-crowd-pvp` and `load-pve`.
 
 **Before the gate is trusted** (with every new baseline, results in `load-baseline.md`):
@@ -424,6 +424,40 @@ baseline × `max-step-p99-ratio` (1.10) and baseline plus `step-p99-floor` (10 m
    data), and the gate compares medians, so the A/A gate checks exactly what matters: no failure on unchanged code. A
    false failure widens the failing threshold, recorded with the reason in `load-baseline.md`; the floor of
    criterion 3 is 1 ms because a 0.5 ms floor failed an A/A run on a 2 ms input class.
+
+### 9.1 Crash test of items and currency
+
+`CrashRunTest` ([#335](https://github.com/l2nx/nx-l2/issues/335)) kills the game server while bots hand items to each other,
+and checks that no crash loses or doubles one ([spec 003, persistence §4.3](003-engine-core/persistence.md#43-schedule-and-ordering)).
+
+- **Every commit is checked, not only the kill.** A crash leaves a prefix of the commit order behind, and PostgreSQL hands
+  that order out by logical decoding (`test_decoding`, part of the server; `wal_level = logical` in the test container only).
+  `CommitStream` stores it, `ItemLaws` checks the state after each commit. A split between two commits is open for a moment, so
+  a random kill would nearly always miss it. Rejected: kills alone; reading totals again and again, which samples states;
+  an audit trigger, which changes the timing of what is tested.
+- **The laws:** items that do not stack are the seeded ones, each once, with their enchant level, attributes and pet;
+  of each stackable template, adena included, there is as much as was seeded: nothing the bots do costs a fee. What a start
+  removes from the ground on purpose leaves the seed as well.
+- **The kills** (`destroyForcibly`) show what the stream cannot: the server starts on the state left behind, everybody logs
+  in, and the bag of every character and the ground on the wire equal the rows. A client is told of a move before its save, so the
+  `Journal` of what the clients saw allows a lost move only if it is younger than the save window plus 5 s.
+- **The bots** (`CrashBot`) exchange, drop, pick up and use a pet. Every item that does not stack has a template of its own, pet collars aside, so
+  the wire, the journal and the database know it by one number. A run in which one of these ways was never taken fails.
+- **Once with the ground not saved, once saved** (`SaveDroppedItem`). A saved ground and the item are two
+  saves ([#381](https://github.com/l2nx/nx-l2/issues/381)): a kill in between makes the next start delete the item, or leaves it in a bag and on the
+  ground until the start forgets the place. Until that is fixed the test counts the deleted ones in its log and does not fail, looks for
+  an item in two places only after a start, and lets no bot drop part of a stack on a saved ground.
+- **A seed repeats what the bots try, not how the threads meet** (`-Pcrash.seed`), so a failure may not come back. A failed run
+  keeps the commits, the server logs and the journal as the artifact `crash-run`.
+- **It can fail:** without the fix of [#328](https://github.com/l2nx/nx-l2/issues/328) the laws break one commit before the dropped stack
+  leaves `items`, without the fix of [#40](https://github.com/l2nx/nx-l2/issues/40) items lie on the ground and in a bag after the start.
+- **Where it runs:** the job `crash` (about 6 minutes) on `main`, `gate/train*` and by hand. `check` leaves it out.
+- **The packets of the bots are numbers in the test,** an exception from §1: the wire library has no records for items, trade and pets of
+  High Five, and the protocol is not developed further.
+- **A green run says nothing about a way no bot takes.** Not covered: private stores, warehouses, freight, mail, logout after a move; items with
+  an augmentation, pets with saved effects; whatever uses up, creates or changes an item (shops, crafting, enchanting, fees, quests, drops of
+  monsters, manor, bids), loss on death, GM commands, purges and the deletion of a character; a crash of PostgreSQL and a lost answer to a commit.
+  Open steps: [#335](https://github.com/l2nx/nx-l2/issues/335), then [#416](https://github.com/l2nx/nx-l2/issues/416).
 
 ## 10. Stages
 

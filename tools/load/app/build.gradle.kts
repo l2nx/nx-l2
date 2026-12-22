@@ -51,6 +51,29 @@ val scenarioDistributions = mapOf(
         name to (sync to destination)
     }
 
+val crashTag = "crash"
+
+tasks.test {
+    useJUnitPlatform { excludeTags(crashTag) }
+}
+
+// Not a part of check: it plays for minutes, and only main and the merge trains need it.
+tasks.register<Test>("crashTest") {
+    description = "Kills the game server under bots that hand items on, -Pcrash.seed repeats what they try."
+    group = LifecycleBasePlugin.VERIFICATION_GROUP
+    testClassesDirs = sourceSets.test.get().output.classesDirs
+    classpath = sourceSets.test.get().runtimeClasspath
+    useJUnitPlatform { includeTags(crashTag) }
+    // A result from the build cache would be green for a server nobody played on.
+    doNotTrackState("Plays against the real servers")
+    // What a green run did: how often items changed hands and how many commits were checked.
+    testLogging.showStandardStreams = true
+    systemProperty("log4j2.level", "INFO")
+    providers.gradleProperty("crash.seed").orNull?.let { systemProperty("l2nx.crash.seed", it) }
+    // Both change the config of the same distribution.
+    mustRunAfter(tasks.test)
+}
+
 tasks.withType<Test>().configureEach {
     scenarioDistributions.forEach { (name, distribution) ->
         dependsOn(distribution.first)
