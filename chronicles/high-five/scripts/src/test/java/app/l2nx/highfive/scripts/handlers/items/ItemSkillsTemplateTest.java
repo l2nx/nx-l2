@@ -12,6 +12,7 @@ import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -55,7 +56,7 @@ class ItemSkillsTemplateTest {
             name = "casting {0}, the skill takes the item {1}: skill asked for {2} times, item taken {3} times")
     @CsvSource({"false, false, 1, 1", "true, false, 0, 0", "true, true, 1, 0"})
     void onItemUse_shouldQueueOnlyWhatPaysWhenItRuns(boolean casting, boolean paysItself, int asked, int taken) {
-        final Skill skill = skill(paysItself ? SCROLL : 0);
+        final Skill skill = skill(paysItself ? SCROLL : 0, 500);
         holds(skill);
         when(player.isCastingNow()).thenReturn(casting);
         when(player.useMagic(skill, false, false)).thenReturn(!casting);
@@ -67,23 +68,41 @@ class ItemSkillsTemplateTest {
     }
 
     @Test
-    void onItemUse_shouldTakeACocktail_whoseSecondSkillWaitsForTheFirst() {
-        final Skill first = skill(0);
-        final Skill second = skill(0);
-        holds(first, second);
-        when(player.useMagic(first, false, false)).thenReturn(true);
+    void onItemUse_shouldGiveEveryBuffOfACocktail() {
+        final Skill might = skill(0, 0);
+        final Skill haste = skill(0, 0);
+        holds(might, haste);
 
         assertThat(use()).isTrue();
 
+        verify(player).doSimultaneousCast(might);
+        verify(player).doSimultaneousCast(haste);
         verify(player).destroyItem(any(), anyInt(), eq(1L), any(), anyBoolean());
+    }
+
+    /** Else the first buff would be free, as often as the player drinks. */
+    @Test
+    void onItemUse_shouldCastNothingAndKeepTheCocktail_whenItsSecondSkillIsRefused() {
+        final Skill might = skill(0, 0);
+        final Skill haste = skill(0, 0);
+        holds(might, haste);
+        when(player.checkDoCastConditions(haste)).thenReturn(false);
+
+        assertThat(use()).isFalse();
+
+        verify(player, never()).doSimultaneousCast(any());
+        verify(player, never()).useMagic(any(), anyBoolean(), anyBoolean());
+        verify(player, never()).destroyItem(any(), anyInt(), anyLong(), any(), anyBoolean());
     }
 
     private boolean use() {
         return WorldLoopExtension.callInPass(() -> new ItemSkillsTemplate().onItemUse(player, item, false));
     }
 
-    private static Skill skill(int takes) {
+    private Skill skill(int takes, int hitTime) {
         final Skill skill = mock(Skill.class);
+        when(skill.getHitTime()).thenReturn(hitTime);
+        when(player.checkDoCastConditions(skill)).thenReturn(true);
         when(skill.checkCondition(any(), any(), anyBoolean())).thenReturn(true);
         when(skill.getItemConsumeId()).thenReturn(takes);
         return skill;

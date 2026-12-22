@@ -22,9 +22,11 @@ package app.l2nx.highfive.scripts.handlers.items;
 import app.l2nx.highfive.entity.actor.Playable;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.entity.item.type.ActionType;
 import app.l2nx.highfive.handler.IItemHandler;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
+import app.l2nx.highfive.mechanics.skill.targets.TargetType;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
@@ -61,73 +63,44 @@ public class ItemSkillsTemplate implements IItemHandler {
             return false;
         }
 
-        final SkillHolder[] skills = item.getEtcItem().getSkills();
-        if (skills == null) {
+        if (item.getEtcItem().getSkills() == null) {
             log.info("Item {} does not have registered any skill for handler.", item);
             return false;
         }
 
-        // A skill of a scroll takes the scroll when it is cast, also from the queue. An item that is taken here must
-        // not
-        // be queued: the skill would run after the cast, and the item would stay.
-        if (playable.isCastingNow() && isTakenHereAfterACast(item, skills)) {
-            playable.sendPacket(ActionFailed.STATIC_PACKET);
-            return false;
+        final List<Skill> skills = Arrays.stream(item.getEtcItem().getSkills())
+                .filter(Objects::nonNull)
+                .map(SkillHolder::getSkill)
+                .filter(Objects::nonNull)
+                .toList();
+        // The skill of a scroll takes the scroll itself, even when it had to wait for another cast.
+        final boolean takenHere = isTakenHere(item, skills);
+        // All before the first cast: an item that is kept must not have given a part of its skills.
+        for (Skill skill : skills) {
+            if (!canCast(playable, item, skill, takenHere)) {
+                return false;
+            }
         }
 
-        boolean started = false;
-        boolean hasConsumeSkill = false;
-        for (SkillHolder skillInfo : skills) {
-            if (skillInfo == null) {
-                continue;
+        for (Skill skill : skills) {
+            // Send message to the master.
+            if (playable.isPet()) {
+                final SystemMessage sm = new SystemMessage(SystemMessageId.YOUR_PET_USES_S1);
+                sm.addSkillName(skill);
+                playable.sendPacket(sm);
             }
 
-            final Skill itemSkill = skillInfo.getSkill();
-            if (itemSkill != null) {
-                if (itemSkill.getItemConsumeId() > 0) {
-                    hasConsumeSkill = true;
-                }
-
-                if (!itemSkill.checkCondition(playable, playable.getTarget(), false)) {
+            if (isCastBeside(item, skill) || (takenHere && isInstant(skill))) {
+                playable.doSimultaneousCast(skill);
+            } else {
+                playable.getAI().setIntentionIdle();
+                if (!playable.useMagic(skill, forceUse, false)) {
                     return false;
-                }
-
-                // Verify that skill is not under reuse.
-                if (!checkReuse(playable, itemSkill, item)) {
-                    return false;
-                }
-
-                if (playable.isSkillDisabled(itemSkill)) {
-                    return false;
-                }
-
-                if (!item.isPotion() && !item.isElixir() && !item.isScroll() && playable.isCastingNow()) {
-                    return false;
-                }
-
-                // Send message to the master.
-                if (playable.isPet()) {
-                    final SystemMessage sm = new SystemMessage(SystemMessageId.YOUR_PET_USES_S1);
-                    sm.addSkillName(itemSkill);
-                    playable.sendPacket(sm);
-                }
-
-                if (isCastBeside(item, itemSkill)) {
-                    playable.doSimultaneousCast(itemSkill);
-                    started = true;
-                } else {
-                    playable.getAI().setIntentionIdle();
-                    if (playable.useMagic(itemSkill, forceUse, false)) {
-                        started = true;
-                    } else if (!started) {
-                        return false;
-                    }
                 }
             }
         }
 
-        if (checkConsume(item, hasConsumeSkill)
-                && !playable.destroyItem(ItemProcessType.NONE, item.getObjectId(), 1, playable, false)) {
+        if (takenHere && !playable.destroyItem(ItemProcessType.NONE, item.getObjectId(), 1, playable, false)) {
             playable.sendPacket(SystemMessageId.INCORRECT_ITEM_COUNT_2);
             return false;
         }
@@ -135,40 +108,47 @@ public class ItemSkillsTemplate implements IItemHandler {
         return true;
     }
 
-    private boolean isTakenHereAfterACast(Item item, SkillHolder[] skills) {
-        final List<Skill> known = Arrays.stream(skills)
-                .filter(Objects::nonNull)
-                .map(SkillHolder::getSkill)
-                .filter(Objects::nonNull)
-                .toList();
-        return checkConsume(item, known.stream().anyMatch(skill -> skill.getItemConsumeId() > 0))
-                && known.stream().anyMatch(skill -> !isCastBeside(item, skill));
+    private boolean canCast(Playable playable, Item item, Skill skill, boolean takenHere) {
+        if (!skill.checkCondition(playable, playable.getTarget(), false)
+                || !checkReuse(playable, skill, item)
+                || playable.isSkillDisabled(skill)) {
+            return false;
+        }
+
+        if (takenHere) {
+            // A skill in the queue would run after the item was kept, one that is refused would waste it.
+            if (!isCastBeside(item, skill) && playable.isCastingNow()) {
+                playable.sendPacket(ActionFailed.STATIC_PACKET);
+                return false;
+            }
+            if ((skill.getTargetType() == TargetType.NONE) || !playable.checkDoCastConditions(skill)) {
+                return false;
+            }
+        }
+
+        return item.isPotion() || item.isElixir() || item.isScroll() || !playable.isCastingNow();
+    }
+
+    private static boolean isTakenHere(Item item, List<Skill> skills) {
+        final ActionType action = item.getTemplate().getDefaultAction();
+        return ((action == ActionType.CAPSULE) || (action == ActionType.SKILL_REDUCE))
+                && item.getTemplate().hasImmediateEffect()
+                && skills.stream().noneMatch(skill -> skill.getItemConsumeId() > 0);
     }
 
     /** Such a skill is cast next to another one and does not wait for it. */
     private static boolean isCastBeside(Item item, Skill skill) {
-        return skill.isSimultaneousCast()
-                || ((item.getTemplate().hasImmediateEffect()
-                                || item.getTemplate().hasExImmediateEffect())
-                        && skill.isStatic());
+        final boolean immediate =
+                item.getTemplate().hasImmediateEffect() || item.getTemplate().hasExImmediateEffect();
+        return skill.isSimultaneousCast() || (immediate && skill.isStatic());
     }
 
     /**
-     * @param item the item being used
-     * @param hasConsumeSkill
-     * @return {@code true} check if item use consume item, {@code false} otherwise
+     * The skills of a cocktail: in the middle of a swing each of them would wait for its end, and only one fits into the
+     * queue.
      */
-    private boolean checkConsume(Item item, boolean hasConsumeSkill) {
-        switch (item.getTemplate().getDefaultAction()) {
-            case CAPSULE:
-            case SKILL_REDUCE: {
-                if (!hasConsumeSkill && item.getTemplate().hasImmediateEffect()) {
-                    return true;
-                }
-            }
-        }
-
-        return false;
+    private static boolean isInstant(Skill skill) {
+        return (skill.getHitTime() + skill.getCoolTime()) == 0;
     }
 
     /**
