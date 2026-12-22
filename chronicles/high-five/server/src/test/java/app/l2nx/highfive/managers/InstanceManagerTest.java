@@ -6,15 +6,11 @@ package app.l2nx.highfive.managers;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.data.holders.StringStringHolder;
-import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.partition.WorldLoopExtension;
-import java.util.HashMap;
 import java.util.Map;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -65,35 +61,6 @@ class InstanceManagerTest {
                         final InstanceManager manager = new InstanceManager();
                         manager.getInstances().put(1, new Instance(1));
                     }))
-                    .isInstanceOf(UnsupportedOperationException.class);
-        }
-    }
-
-    @Nested
-    class GetAllInstanceTimes {
-        @Test
-        void getAllInstanceTimes_shouldLetTheCallerDeleteTimes_whileItWalksThem() {
-            final Player player = mock(Player.class);
-            final Map<Integer, Long> stored = new HashMap<>(Map.of(80, 1L, 81, 2L, 82, 3L));
-            when(player.getInstanceTimes()).thenReturn(stored);
-
-            WorldLoopExtension.runInPass(() -> {
-                final InstanceManager manager = new InstanceManager();
-                for (int id : manager.getAllInstanceTimes(player).keySet()) {
-                    manager.deleteInstanceTime(player, id);
-                }
-            });
-
-            assertThat(stored).isEmpty();
-        }
-
-        @Test
-        void getAllInstanceTimes_shouldBeReadOnly() {
-            final Player player = mock(Player.class);
-            when(player.getInstanceTimes()).thenReturn(new HashMap<>(Map.of(80, 1L)));
-
-            assertThatThrownBy(() -> WorldLoopExtension.runInPass(() ->
-                            new InstanceManager().getAllInstanceTimes(player).remove(80)))
                     .isInstanceOf(UnsupportedOperationException.class);
         }
     }

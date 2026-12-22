@@ -39,7 +39,6 @@ import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.LoadedCharacters;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
-import app.l2nx.highfive.repository.character.CharacterInstanceTimeRepository;
 import app.l2nx.highfive.repository.character.CharacterItemReuseRepository;
 import app.l2nx.highfive.repository.character.CharacterMacroRepository;
 import app.l2nx.highfive.repository.character.CharacterPremiumItemRepository;
@@ -496,7 +495,6 @@ class CharacterLoaderTest {
                 mock(CharacterPremiumRepository.class),
                 mock(CharacterRebirthRepository.class),
                 mock(CharacterTransmogRepository.class),
-                mock(CharacterInstanceTimeRepository.class),
                 mock(CharacterSummonRepository.class),
                 mock(SummonSkillSaveRepository.class),
                 mock(CharacterOfflinePlayPartyMemberRepository.class),

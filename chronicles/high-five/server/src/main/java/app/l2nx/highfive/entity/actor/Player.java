@@ -328,7 +328,6 @@ import app.l2nx.highfive.recipe.Workshops;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.replication.StateChange;
 import app.l2nx.highfive.repository.character.model.CharacterEntity;
-import app.l2nx.highfive.repository.character.model.CharacterInstanceTime;
 import app.l2nx.highfive.repository.character.model.CharacterItemReuse;
 import app.l2nx.highfive.repository.character.model.CharacterPremium;
 import app.l2nx.highfive.repository.character.model.CharacterPremiumItem;
@@ -682,7 +681,6 @@ public class Player extends Playable {
     private final Map<Integer, CharacterSummon> storedServitors = new HashMap<>();
 
     // Wall-clock epoch milliseconds by instance template.
-    private final Map<Integer, Long> instanceTimes = new HashMap<>();
 
     private int rebirthCount;
     private List<CharacterQuestVariable> storedQuestRows = List.of();
@@ -5642,7 +5640,6 @@ public class Player extends Playable {
         stored.summons()
                 .forEach(summon -> player.storedServitors.put(summon.id().summonSkillId(), summon));
         SummonEffectTable.getInstance().restoreServitorEffects(player, stored.summonSkillSaves());
-        player.restoreInstanceTimes(stored.instanceTimes());
 
         // Before the current values: a component may raise their maximums.
         PlayerLifecycles.current().loaded(player, stored.ofSlices());
@@ -5712,21 +5709,6 @@ public class Player extends Playable {
     }
 
     // An expired time is left out: the instance can be entered again.
-    private void restoreInstanceTimes(Map<Integer, Instant> stored) {
-        final long now = ClockBridge.wallMillis();
-        stored.forEach((id, reenterAt) -> {
-            if (reenterAt.toEpochMilli() >= now) {
-                instanceTimes.put(id, reenterAt.toEpochMilli());
-            }
-        });
-    }
-
-    /** @return the wall-clock reenter times in epoch milliseconds by instance template, kept by the instance manager */
-    public Map<Integer, Long> getInstanceTimes() {
-        WorldPartition.assertOwner();
-        return instanceTimes;
-    }
-
     /** @return the stored state of the servitor of the summon skill, {@code null} when none is stored */
     public CharacterSummon getStoredServitor(int summonSkillId) {
         WorldPartition.assertOwner();
@@ -5746,16 +5728,6 @@ public class Player extends Playable {
     public List<CharacterSummonSkillSave> summonSkillSaveRows() {
         WorldPartition.assertOwner();
         return SummonEffectTable.getInstance().rows(this, characterId);
-    }
-
-    public List<CharacterInstanceTime> instanceTimeRows() {
-        WorldPartition.assertOwner();
-        final List<CharacterInstanceTime> rows = new ArrayList<>(instanceTimes.size());
-        instanceTimes.forEach((instanceTemplateId, reenterAt) -> rows.add(CharacterInstanceTime.builder()
-                .id(new CharacterInstanceTime.Key(characterId, instanceTemplateId))
-                .reenterAt(Instant.ofEpochMilli(reenterAt))
-                .build()));
-        return rows;
     }
 
     /**

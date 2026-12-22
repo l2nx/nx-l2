@@ -19,7 +19,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mail.WorldMail;
 import app.l2nx.highfive.partition.OfflineRows;
 import app.l2nx.highfive.partition.WorldPartition;
-import app.l2nx.highfive.repository.character.CharacterInstanceTimeRepository;
+import app.l2nx.highfive.reflection.Reentries;
 import app.l2nx.highfive.repository.character.CharacterRepository;
 import app.l2nx.highfive.repository.character.CharacterSkillSaveRepository;
 import app.l2nx.highfive.repository.character.model.CharacterAccess;
@@ -46,7 +46,7 @@ public class PlayerPersistenceManager {
 
     private final CharacterRepository characterRepository;
     private final CharacterSkillSaveRepository skillSaveRepository;
-    private final CharacterInstanceTimeRepository instanceTimeRepository;
+    private final Reentries reentries;
     private final ItemRepository itemRepository;
     private final WorldMail worldMail;
     private final IdManager idManager;
@@ -61,7 +61,7 @@ public class PlayerPersistenceManager {
     public PlayerPersistenceManager(
             CharacterRepository characterRepository,
             CharacterSkillSaveRepository skillSaveRepository,
-            CharacterInstanceTimeRepository instanceTimeRepository,
+            Reentries reentries,
             ItemRepository itemRepository,
             WorldMail worldMail,
             IdManager idManager,
@@ -72,7 +72,7 @@ public class PlayerPersistenceManager {
             List<CharacterRowHolder> rowHolders) {
         this.characterRepository = characterRepository;
         this.skillSaveRepository = skillSaveRepository;
-        this.instanceTimeRepository = instanceTimeRepository;
+        this.reentries = reentries;
         this.itemRepository = itemRepository;
         this.worldMail = worldMail;
         this.idManager = idManager;
@@ -92,7 +92,7 @@ public class PlayerPersistenceManager {
         WorldPartition.assertOwner();
         characterRepository.resetOnlineStatus();
         skillSaveRepository.deleteExpiredReuse(now);
-        instanceTimeRepository.deleteExpired(now);
+        reentries.deleteEnded(now);
     }
 
     public UUID characterIdOf(int objectId) {

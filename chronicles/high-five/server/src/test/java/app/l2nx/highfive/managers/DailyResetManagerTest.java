@@ -34,7 +34,7 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.partition.JdbcOnLoopProbe;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
-import app.l2nx.highfive.repository.character.CharacterInstanceTimeRepository;
+import app.l2nx.highfive.reflection.Reentries;
 import app.l2nx.highfive.repository.character.CharacterRepository;
 import app.l2nx.highfive.repository.character.CharacterSkillSaveRepository;
 import app.l2nx.highfive.repository.item.ItemRepository;
@@ -105,7 +105,7 @@ class DailyResetManagerTest extends RepositoryTest {
             new PlayerPersistenceManager(
                     mock(CharacterRepository.class),
                     mock(CharacterSkillSaveRepository.class),
-                    mock(CharacterInstanceTimeRepository.class),
+                    mock(Reentries.class),
                     mock(ItemRepository.class),
                     mock(WorldMail.class),
                     ids,

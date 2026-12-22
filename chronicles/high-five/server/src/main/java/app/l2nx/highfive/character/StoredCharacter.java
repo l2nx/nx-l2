@@ -31,7 +31,6 @@ import lombok.Builder;
  * The class-dependent rows of every class are keyed by class index, a class without rows absent.
  *
  * @param summonSkillSaves the stored servitor effects by class index, then by summon skill
- * @param instanceTimes the reenter instant by instance template
  * @param offlineTrade {@code null} when the character runs no offline store
  * @param offlinePlayPartyMember {@code null} when the character is stored in no offline play group
  */
@@ -62,7 +61,6 @@ public record StoredCharacter(
         List<Integer> rebirthSkillIds,
         List<CharacterSummon> summons,
         List<CharacterSummonSkillSave> summonSkillSaves,
-        Map<Integer, Instant> instanceTimes,
         OfflineTrade offlineTrade,
         List<OfflineTradeItem> offlineTradeItems,
         List<CharacterOfflinePlaySetting> offlinePlaySettings,

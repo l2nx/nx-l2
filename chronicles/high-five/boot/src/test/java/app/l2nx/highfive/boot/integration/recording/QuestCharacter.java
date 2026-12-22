@@ -166,7 +166,6 @@ final class QuestCharacter {
                 .rebirthSkillIds(List.of())
                 .summons(List.of())
                 .summonSkillSaves(List.of())
-                .instanceTimes(Map.of())
                 .offlineTradeItems(List.of())
                 .offlinePlaySettings(List.of())
                 .worldEntry(StoredCharacter.WorldEntry.builder()

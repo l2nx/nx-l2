@@ -8,8 +8,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import app.l2nx.engine.core.persistence.SpringDataJdbc;
 import app.l2nx.highfive.integration.repository.RepositoryTest;
-import app.l2nx.highfive.repository.character.CharacterInstanceTimeRepository;
-import app.l2nx.highfive.repository.character.model.CharacterInstanceTime;
+import app.l2nx.highfive.reflection.repository.CharacterInstanceTime;
+import app.l2nx.highfive.reflection.repository.CharacterInstanceTimeRepository;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;

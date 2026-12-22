@@ -20,7 +20,7 @@ import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.PlayerPersistenceManager;
 import app.l2nx.highfive.partition.JdbcOnLoopProbe;
 import app.l2nx.highfive.partition.WorldLoopExtension;
-import app.l2nx.highfive.repository.character.CharacterInstanceTimeRepository;
+import app.l2nx.highfive.reflection.Reentries;
 import app.l2nx.highfive.repository.character.CharacterRepository;
 import app.l2nx.highfive.repository.character.CharacterShortcutRepository;
 import app.l2nx.highfive.repository.character.CharacterSkillSaveRepository;
@@ -77,7 +77,7 @@ class AdminCharacterWritesTest extends RepositoryTest {
         final PlayerPersistenceManager persistence = new PlayerPersistenceManager(
                 characterRows,
                 data.repository(CharacterSkillSaveRepository.class),
-                data.repository(CharacterInstanceTimeRepository.class),
+                mock(Reentries.class),
                 itemRows,
                 mock(WorldMail.class),
                 new IdManager(registry),

@@ -80,7 +80,6 @@ import app.l2nx.highfive.recipe.model.RecipeBook;
 import app.l2nx.highfive.recipe.repository.CharacterRecipe;
 import app.l2nx.highfive.recipe.repository.CharacterRecipeRepository;
 import app.l2nx.highfive.recipe.repository.RecipeBookTable;
-import app.l2nx.highfive.repository.character.CharacterInstanceTimeRepository;
 import app.l2nx.highfive.repository.character.CharacterItemReuseRepository;
 import app.l2nx.highfive.repository.character.CharacterMacroRepository;
 import app.l2nx.highfive.repository.character.CharacterPremiumItemRepository;
@@ -95,7 +94,6 @@ import app.l2nx.highfive.repository.character.CharacterSubclassRepository;
 import app.l2nx.highfive.repository.character.CharacterTransmogRepository;
 import app.l2nx.highfive.repository.character.CharacterVariableRepository;
 import app.l2nx.highfive.repository.character.model.CharacterEntity;
-import app.l2nx.highfive.repository.character.model.CharacterInstanceTime;
 import app.l2nx.highfive.repository.character.model.CharacterItemReuse;
 import app.l2nx.highfive.repository.character.model.CharacterPremium;
 import app.l2nx.highfive.repository.character.model.CharacterPremiumItem;
@@ -203,8 +201,6 @@ class CharacterAggregateWriteTest extends RepositoryTest {
     private final CharacterPremiumRepository premiumRows = DATA.repository(CharacterPremiumRepository.class);
     private final CharacterRebirthRepository rebirthRows = DATA.repository(CharacterRebirthRepository.class);
     private final CharacterTransmogRepository transmogRows = DATA.repository(CharacterTransmogRepository.class);
-    private final CharacterInstanceTimeRepository instanceTimeRows =
-            DATA.repository(CharacterInstanceTimeRepository.class);
     private final CharacterSummonRepository summonRows = DATA.repository(CharacterSummonRepository.class);
     private final SummonSkillSaveRepository summonSaveRows = DATA.repository(SummonSkillSaveRepository.class);
     private final CharacterOfflinePlayPartyMemberRepository partyMemberRows =
@@ -246,7 +242,6 @@ class CharacterAggregateWriteTest extends RepositoryTest {
                 premiumRows,
                 rebirthRows,
                 transmogRows,
-                instanceTimeRows,
                 summonRows,
                 summonSaveRows,
                 partyMemberRows,
@@ -469,10 +464,6 @@ class CharacterAggregateWriteTest extends RepositoryTest {
                         .build();
                 final List<CharacterTransmog> transmogs =
                         List.of(new CharacterTransmog(new CharacterTransmog.Key(characterId, 6379)));
-                final List<CharacterInstanceTime> instanceTimes = List.of(CharacterInstanceTime.builder()
-                        .id(new CharacterInstanceTime.Key(characterId, 80))
-                        .reenterAt(NOW.plusSeconds(3_600))
-                        .build());
                 final List<CharacterSummon> summons = List.of(CharacterSummon.builder()
                         .id(new CharacterSummon.Key(characterId, 1129))
                         .currentHp(300)
@@ -501,7 +492,6 @@ class CharacterAggregateWriteTest extends RepositoryTest {
                 when(player.premiumRow()).thenReturn(Optional.of(premium));
                 when(player.rebirthRow()).thenReturn(Optional.of(rebirth));
                 when(player.transmogRows()).thenReturn(transmogs);
-                when(player.instanceTimeRows()).thenReturn(instanceTimes);
                 when(player.summonRows()).thenReturn(summons);
                 when(player.summonSkillSaveRows()).thenReturn(summonSaves);
                 final WriteBehind writeBehind = writeBehind(loop);
@@ -521,7 +511,6 @@ class CharacterAggregateWriteTest extends RepositoryTest {
                 assertThat(premiumRows.findById(characterId)).contains(premium);
                 assertThat(rebirthRows.findById(characterId)).contains(rebirth);
                 assertThat(transmogRows.findAllByCharacterId(characterId)).isEqualTo(transmogs);
-                assertThat(instanceTimeRows.findAllByCharacterId(characterId)).isEqualTo(instanceTimes);
                 assertThat(summonRows.findAllByCharacterId(characterId)).isEqualTo(summons);
                 assertThat(summonSaveRows.findAllByCharacterId(characterId)).isEqualTo(summonSaves);
             } finally {
@@ -1223,7 +1212,6 @@ class CharacterAggregateWriteTest extends RepositoryTest {
                 .rebirthSkillIds(List.of())
                 .summons(List.of())
                 .summonSkillSaves(List.of())
-                .instanceTimes(Map.of())
                 .offlinePlaySettings(List.of())
                 .shortcuts(Map.of())
                 .itemReuses(List.of())

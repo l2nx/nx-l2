@@ -29,7 +29,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mail.WorldMail;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
-import app.l2nx.highfive.repository.character.CharacterInstanceTimeRepository;
+import app.l2nx.highfive.reflection.Reentries;
 import app.l2nx.highfive.repository.character.CharacterRepository;
 import app.l2nx.highfive.repository.character.CharacterSkillSaveRepository;
 import app.l2nx.highfive.repository.character.model.CharacterEntity;
@@ -72,7 +72,7 @@ class PlayerPersistenceManagerTest {
 
     private final CharacterRepository characters = mock(CharacterRepository.class);
     private final CharacterSkillSaveRepository skillSaves = mock(CharacterSkillSaveRepository.class);
-    private final CharacterInstanceTimeRepository instanceTimes = mock(CharacterInstanceTimeRepository.class);
+    private final Reentries reentries = mock(Reentries.class);
     private final ItemRepository items = mock(ItemRepository.class);
     private final WorldMail mail = mock(WorldMail.class);
     private final IdManager ids = mock(IdManager.class);
@@ -103,7 +103,7 @@ class PlayerPersistenceManagerTest {
         manager = new PlayerPersistenceManager(
                 characters,
                 skillSaves,
-                instanceTimes,
+                reentries,
                 items,
                 mail,
                 ids,
@@ -363,7 +363,7 @@ class PlayerPersistenceManagerTest {
             retrying = new PlayerPersistenceManager(
                     characters,
                     skillSaves,
-                    instanceTimes,
+                    reentries,
                     items,
                     mail,
                     ids,
@@ -509,7 +509,7 @@ class PlayerPersistenceManagerTest {
 
             verify(characters).resetOnlineStatus();
             verify(skillSaves).deleteExpiredReuse(now);
-            verify(instanceTimes).deleteExpired(now);
+            verify(reentries).deleteEnded(now);
         }
     }
 }

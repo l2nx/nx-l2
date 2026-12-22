@@ -30,10 +30,8 @@ import app.l2nx.highfive.repository.offline.model.OfflinePlayEntryType;
 import app.l2nx.highfive.repository.offline.model.OfflineTradeItem;
 import app.l2nx.highfive.repository.pet.model.CharacterSummon;
 import java.time.Duration;
-import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
-import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -177,18 +175,13 @@ class CharacterLoaderReadTest extends RepositoryTest {
         }
 
         @Test
-        void read_shouldGiveTheServitorsInstanceTimesRebirthAndOfflineRows() {
+        void read_shouldGiveTheServitorsRebirthAndOfflineRows() {
             final UUID id = insertCharacter();
             final UUID sword = insertItem(id, 6_579, 1);
-            final Instant reenterAt = NOW.plusSeconds(3_600);
             JDBC.sql("""
                 INSERT INTO character_summons (character_id, summon_skill_id, current_hp, current_mp, life_remaining_ms)
                 VALUES (?, 1129, 300, 100, 60000)\
                 """).param(id).update();
-            JDBC.sql("""
-                INSERT INTO character_instance_times (character_id, instance_template_id, reenter_at)
-                VALUES (?, 80, ?)\
-                """).params(id, JdbcTimes.utc(reenterAt)).update();
             JDBC.sql("INSERT INTO character_rebirths (character_id, rebirth_count) VALUES (?, 2)")
                     .param(id)
                     .update();
@@ -217,7 +210,6 @@ class CharacterLoaderReadTest extends RepositoryTest {
             assertThat(actual.summons())
                     .extracting(summon -> summon.id().summonSkillId(), CharacterSummon::lifeRemainingMs)
                     .containsExactly(tuple(1129, 60_000L));
-            assertThat(actual.instanceTimes()).containsExactly(Map.entry(80, reenterAt));
             assertThat(actual.rebirthCount()).isEqualTo(2);
             assertThat(actual.offlineTrade().title()).isEqualTo("Swords");
             assertThat(actual.offlineTradeItems())

@@ -32,6 +32,7 @@ import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.entity.instancezone.InstanceReenterType;
 import app.l2nx.highfive.entity.instancezone.InstanceWorld;
 import app.l2nx.highfive.managers.InstanceManager;
+import app.l2nx.highfive.reflection.Reentries;
 import app.l2nx.highfive.reflection.ReflectionEntry;
 
 /**
@@ -92,7 +93,7 @@ public abstract class InstanceScript extends Script {
      * @param world the instance world to set re-entry restrictions for
      */
     protected void handleReenterTime(InstanceWorld world) {
-        ReflectionEntry.limitReentry(world);
+        Reentries.lockAll(world);
     }
 
     /**

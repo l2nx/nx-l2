@@ -149,7 +149,6 @@ public class CharacterLoader {
                 .rebirthSkillIds(List.of())
                 .summons(List.of())
                 .summonSkillSaves(List.of())
-                .instanceTimes(Map.of())
                 .offlinePlaySettings(List.of())
                 .shortcuts(Map.of())
                 .itemReuses(List.of())

@@ -12,7 +12,6 @@ import app.l2nx.highfive.entity.SavedRows;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.repository.account.AccountVariableRepository;
 import app.l2nx.highfive.repository.account.model.AccountVariable;
-import app.l2nx.highfive.repository.character.CharacterInstanceTimeRepository;
 import app.l2nx.highfive.repository.character.CharacterItemReuseRepository;
 import app.l2nx.highfive.repository.character.CharacterMacroRepository;
 import app.l2nx.highfive.repository.character.CharacterPremiumItemRepository;
@@ -27,7 +26,6 @@ import app.l2nx.highfive.repository.character.CharacterSubclassRepository;
 import app.l2nx.highfive.repository.character.CharacterTransmogRepository;
 import app.l2nx.highfive.repository.character.CharacterVariableRepository;
 import app.l2nx.highfive.repository.character.model.CharacterEntity;
-import app.l2nx.highfive.repository.character.model.CharacterInstanceTime;
 import app.l2nx.highfive.repository.character.model.CharacterPremium;
 import app.l2nx.highfive.repository.character.model.CharacterRebirth;
 import app.l2nx.highfive.repository.character.model.CharacterSubclass;
@@ -89,7 +87,6 @@ public class StoredCharacterRepository {
     private final ItemRepository items;
     private final CharacterSummonRepository summons;
     private final SummonSkillSaveRepository summonSkillSaves;
-    private final CharacterInstanceTimeRepository instanceTimes;
     private final OfflineTradeRepository offlineTrades;
     private final OfflineTradeItemRepository offlineTradeItems;
     private final CharacterOfflinePlaySettingRepository offlinePlaySettings;
@@ -147,7 +144,6 @@ public class StoredCharacterRepository {
                 .rebirthSkillIds(rebirth.map(CharacterRebirth::selectedSkillIds).orElse(List.of()))
                 .summons(summons.findAllByCharacterId(characterId))
                 .summonSkillSaves(summonSkillSaves.findAllByCharacterId(characterId))
-                .instanceTimes(instanceTimes(characterId))
                 .offlineTrade(offlineTrades.findById(characterId).orElse(null))
                 .offlineTradeItems(offlineTradeItems.findAllByCharacterId(characterId))
                 .offlinePlaySettings(offlinePlaySettings.findAllByCharacterId(characterId))
@@ -175,12 +171,6 @@ public class StoredCharacterRepository {
         contacts.findContactNames(characterId)
                 .forEach(contact -> names.put(contact.contactCharacterId(), contact.name()));
         return names;
-    }
-
-    private Map<Integer, Instant> instanceTimes(UUID characterId) {
-        return instanceTimes.findAllByCharacterId(characterId).stream()
-                .collect(Collectors.toUnmodifiableMap(
-                        row -> row.id().instanceTemplateId(), CharacterInstanceTime::reenterAt));
     }
 
     /** @return the rows of each class index in the order read, a class without rows absent */

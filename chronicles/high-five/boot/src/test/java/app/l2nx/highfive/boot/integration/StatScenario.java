@@ -238,7 +238,6 @@ final class StatScenario implements AutoCloseable {
                 .rebirthSkillIds(List.of())
                 .summons(List.of())
                 .summonSkillSaves(List.of())
-                .instanceTimes(Map.of())
                 .offlineTradeItems(List.of())
                 .offlinePlaySettings(List.of())
                 .ofSlices(SavedRows.NONE)

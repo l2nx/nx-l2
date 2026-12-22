@@ -72,7 +72,6 @@ import app.l2nx.highfive.replication.system.ReplicationMetrics;
 import app.l2nx.highfive.replication.system.ReplicationProperties;
 import app.l2nx.highfive.replication.system.StateReplication;
 import app.l2nx.highfive.repository.account.AccountVariableRepository;
-import app.l2nx.highfive.repository.character.CharacterInstanceTimeRepository;
 import app.l2nx.highfive.repository.character.CharacterItemReuseRepository;
 import app.l2nx.highfive.repository.character.CharacterMacroRepository;
 import app.l2nx.highfive.repository.character.CharacterPremiumItemRepository;
@@ -400,7 +399,6 @@ public class CharacterDiffBenchmark {
                 .rebirthSkillIds(List.of())
                 .summons(List.of())
                 .summonSkillSaves(List.of())
-                .instanceTimes(Map.of())
                 .offlineTradeItems(List.of())
                 .offlinePlaySettings(List.of())
                 .worldEntry(StoredCharacter.WorldEntry.builder()
@@ -540,7 +538,6 @@ public class CharacterDiffBenchmark {
                 mock(CharacterPremiumRepository.class),
                 mock(CharacterRebirthRepository.class),
                 mock(CharacterTransmogRepository.class),
-                mock(CharacterInstanceTimeRepository.class),
                 mock(CharacterSummonRepository.class),
                 mock(SummonSkillSaveRepository.class),
                 mock(CharacterOfflinePlayPartyMemberRepository.class),

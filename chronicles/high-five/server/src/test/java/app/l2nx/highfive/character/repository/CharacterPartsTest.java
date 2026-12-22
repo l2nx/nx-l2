@@ -25,7 +25,6 @@ import app.l2nx.highfive.entity.actor.holders.player.MacroList;
 import app.l2nx.highfive.entity.groups.PartyDistributionType;
 import app.l2nx.highfive.entity.item.instance.ItemHolding;
 import app.l2nx.highfive.partition.WorldLoopExtension;
-import app.l2nx.highfive.repository.character.CharacterInstanceTimeRepository;
 import app.l2nx.highfive.repository.character.CharacterItemReuseRepository;
 import app.l2nx.highfive.repository.character.CharacterMacroRepository;
 import app.l2nx.highfive.repository.character.CharacterPremiumItemRepository;
@@ -40,7 +39,6 @@ import app.l2nx.highfive.repository.character.CharacterSubclassRepository;
 import app.l2nx.highfive.repository.character.CharacterTransmogRepository;
 import app.l2nx.highfive.repository.character.CharacterVariableRepository;
 import app.l2nx.highfive.repository.character.model.CharacterEntity;
-import app.l2nx.highfive.repository.character.model.CharacterInstanceTime;
 import app.l2nx.highfive.repository.character.model.CharacterItemReuse;
 import app.l2nx.highfive.repository.character.model.CharacterMacro;
 import app.l2nx.highfive.repository.character.model.CharacterPremium;
@@ -131,7 +129,6 @@ class CharacterPartsTest {
             mock(CharacterPremiumRepository.class),
             mock(CharacterRebirthRepository.class),
             mock(CharacterTransmogRepository.class),
-            mock(CharacterInstanceTimeRepository.class),
             mock(CharacterSummonRepository.class),
             mock(SummonSkillSaveRepository.class),
             mock(CharacterOfflinePlayPartyMemberRepository.class),
@@ -186,7 +183,6 @@ class CharacterPartsTest {
                 .rebirthSkillIds(List.of())
                 .summons(List.of())
                 .summonSkillSaves(List.of())
-                .instanceTimes(Map.of())
                 .offlinePlaySettings(List.of())
                 .shortcuts(Map.of())
                 .itemReuses(List.of())
@@ -228,7 +224,6 @@ class CharacterPartsTest {
                             "character_relations",
                             "character_premium_items",
                             "character_rebirths",
-                            "character_instance_times",
                             "character_summons",
                             "character_summon_skill_saves",
                             "character_offline_play_party_members",
@@ -435,7 +430,6 @@ class CharacterPartsTest {
             final CharacterRelation relationAdded = relation(ADDED_ID, RelationType.BLOCK);
             final CharacterPremiumItem premiumItemGone = premiumItem(1);
             final CharacterPremiumItem premiumItemAdded = premiumItem(2);
-            final CharacterInstanceTime instanceTimeAdded = instanceTime(81);
             final CharacterSummon summonGone = summon(1129);
             final CharacterSummon summonAdded = summon(1128);
             final CharacterSummonSkillSave summonSaveGone = summonSave(0, 1068);
@@ -526,14 +520,6 @@ class CharacterPartsTest {
                                     player -> when(player.premiumItemRows()).thenReturn(List.of(premiumItemAdded)),
                             premiumItemGone,
                             premiumItemAdded),
-                    Arguments.of(
-                            "character_instance_times",
-                            (Consumer<StoredCharacter.StoredCharacterBuilder>)
-                                    stored -> stored.instanceTimes(Map.of(80, REENTER_AT)),
-                            (Consumer<Player>)
-                                    player -> when(player.instanceTimeRows()).thenReturn(List.of(instanceTimeAdded)),
-                            instanceTime(80),
-                            instanceTimeAdded),
                     Arguments.of(
                             "character_summons",
                             (Consumer<StoredCharacter.StoredCharacterBuilder>)
@@ -646,13 +632,6 @@ class CharacterPartsTest {
                     .itemTemplateId(57)
                     .count(10)
                     .senderName("Shop")
-                    .build();
-        }
-
-        private static CharacterInstanceTime instanceTime(int instanceTemplateId) {
-            return CharacterInstanceTime.builder()
-                    .id(new CharacterInstanceTime.Key(CHARACTER_ID, instanceTemplateId))
-                    .reenterAt(REENTER_AT)
                     .build();
         }
 

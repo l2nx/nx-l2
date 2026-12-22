@@ -96,7 +96,6 @@ import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.account.AccountVariableRepository;
 import app.l2nx.highfive.repository.character.model.CharacterEntity;
-import app.l2nx.highfive.repository.character.model.CharacterInstanceTime;
 import app.l2nx.highfive.repository.character.model.CharacterItemReuse;
 import app.l2nx.highfive.repository.character.model.CharacterPremium;
 import app.l2nx.highfive.repository.character.model.CharacterPremiumItem;
@@ -981,50 +980,6 @@ class PlayerLoadTest {
     }
 
     @Nested
-    class InstanceTimes {
-        @Test
-        void getInstanceTime_shouldGiveTheLoadedTime_withoutARead_andDropAnExpiredOne() {
-            final long reenterAt =
-                    WorldLoopExtension.WALL_START.plusSeconds(3_600).toEpochMilli();
-
-            final List<Long> actual = inWorld(() -> {
-                final Player player = Player.load(stored(null).toBuilder()
-                        .instanceTimes(Map.of(
-                                80,
-                                Instant.ofEpochMilli(reenterAt),
-                                81,
-                                WorldLoopExtension.WALL_START.minusSeconds(60)))
-                        .build());
-                final InstanceManager instances = new InstanceManager();
-                return List.of(instances.getInstanceTime(player, 80), instances.getInstanceTime(player, 81));
-            });
-
-            assertThat(actual).containsExactly(reenterAt, -1L);
-        }
-
-        @Test
-        void instanceTimeRows_shouldCarryTheTimesOfMemory_withoutTheExpiredOne() {
-            final Instant reenterAt = WorldLoopExtension.WALL_START.plusSeconds(3_600);
-
-            final List<CharacterInstanceTime> actual = inWorld(() -> {
-                final Player player = Player.load(stored(null).toBuilder()
-                        .instanceTimes(Map.of(80, reenterAt, 81, WorldLoopExtension.WALL_START.minusSeconds(60)))
-                        .build());
-                final InstanceManager instances = new InstanceManager();
-                instances.setInstanceTime(player, 82, reenterAt.toEpochMilli());
-                instances.deleteInstanceTime(player, 80);
-                return player.instanceTimeRows();
-            });
-
-            assertThat(actual)
-                    .containsExactly(CharacterInstanceTime.builder()
-                            .id(new CharacterInstanceTime.Key(characterId, 82))
-                            .reenterAt(reenterAt)
-                            .build());
-        }
-    }
-
-    @Nested
     class RestoreServitor {
         @Test
         void restoreServitor_shouldTakeTheStoredServitorFromMemory_withoutARead() {
@@ -1689,7 +1644,6 @@ class PlayerLoadTest {
                 .rebirthSkillIds(List.of())
                 .summons(List.of())
                 .summonSkillSaves(List.of())
-                .instanceTimes(Map.of())
                 .offlineTradeItems(List.of())
                 .offlinePlaySettings(List.of())
                 .worldEntry(withRows(

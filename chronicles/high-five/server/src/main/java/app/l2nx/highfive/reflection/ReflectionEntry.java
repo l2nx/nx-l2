@@ -26,8 +26,6 @@
  */
 package app.l2nx.highfive.reflection;
 
-import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.data.holders.InstanceReenterTimeHolder;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.entity.instancezone.Instance;
@@ -37,19 +35,11 @@ import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.mechanics.skill.BuffInfo;
 import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
 import app.l2nx.highfive.message.MessageKey;
-import app.l2nx.highfive.message.MessageParam;
 import app.l2nx.highfive.message.view.MessageShown;
-import java.time.Clock;
-import java.time.DayOfWeek;
-import java.time.LocalTime;
-import java.time.ZonedDateTime;
-import java.time.temporal.TemporalAdjusters;
-import java.util.List;
 import java.util.function.Predicate;
 
 /** What happens at the door of an instance, for old and new scripts alike. */
 public final class ReflectionEntry {
-    private static final long NO_TIME_SET = -1;
 
     private ReflectionEntry() {}
 
@@ -95,7 +85,7 @@ public final class ReflectionEntry {
 
             final Instance instance = InstanceManager.getInstance().getInstance(newWorld.getInstanceId());
             if (instance.getReenterType() == InstanceReenterType.ON_ENTER) {
-                limitReentry(newWorld);
+                Reentries.lockAll(newWorld);
             }
 
             if (instance.isRemoveBuffEnabled()) {
@@ -108,60 +98,10 @@ public final class ReflectionEntry {
         }
     }
 
-    /** Tells everybody of the instance when they may enter its template again. */
-    public static void limitReentry(InstanceWorld world) {
-        final Instance instance = InstanceManager.getInstance().getInstance(world.getInstanceId());
-        final List<InstanceReenterTimeHolder> reenterDataList = instance.getReenterData();
-
-        long earliestReenterTime = NO_TIME_SET;
-
-        for (InstanceReenterTimeHolder reenterData : reenterDataList) {
-            if (reenterData.getTime() > 0) {
-                earliestReenterTime = ClockBridge.wallMillis() + reenterData.getTime();
-                break;
-            }
-
-            final long reset = nextReset(reenterData);
-            if ((earliestReenterTime == NO_TIME_SET) || (reset < earliestReenterTime)) {
-                earliestReenterTime = reset;
-            }
-        }
-
-        if (earliestReenterTime > 0) {
-            setReentry(world, earliestReenterTime);
-        }
-    }
-
-    /** The first moment after now at this hour and minute, on this day of the week if one is named. */
-    static long nextReset(InstanceReenterTimeHolder reset) {
-        final Clock clock = ClockBridge.wallClock();
-        final ZonedDateTime now = clock.instant().atZone(clock.getZone());
-        final ZonedDateTime today = now.with(LocalTime.of(reset.getHour(), reset.getMinute()));
-        final ZonedDateTime ahead = today.isAfter(now) ? today : today.plusDays(1);
-        final DayOfWeek day = reset.getDay();
-        return (day == null ? ahead : ahead.with(TemporalAdjusters.nextOrSame(day)))
-                .toInstant()
-                .toEpochMilli();
-    }
-
     public static void removeBuffs(InstanceWorld world) {
         for (Player player : world.getAllowed()) {
             if (player != null) {
                 removeBuffs(player, world);
-            }
-        }
-    }
-
-    private static void setReentry(InstanceWorld world, long timeInMilliseconds) {
-        for (Player player : world.getAllowed()) {
-            if (player != null) {
-                InstanceManager.getInstance().setInstanceTime(player, world.getTemplateId(), timeInMilliseconds);
-                if (player.isOnline()) {
-                    final String instanceName = InstanceManager.getInstance().getInstanceIdName(world.getTemplateId());
-                    player.getPort()
-                            .emit(MessageShown.of(
-                                    MessageKey.INSTANCE_ZONE_RESTRICTED, new MessageParam.Text(instanceName)));
-                }
             }
         }
     }

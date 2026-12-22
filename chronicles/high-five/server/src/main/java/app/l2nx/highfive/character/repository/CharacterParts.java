@@ -14,7 +14,6 @@ import app.l2nx.highfive.config.custom.TransmogConfig;
 import app.l2nx.highfive.entity.PlayerTable;
 import app.l2nx.highfive.entity.SavedRows;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.repository.character.CharacterInstanceTimeRepository;
 import app.l2nx.highfive.repository.character.CharacterItemReuseRepository;
 import app.l2nx.highfive.repository.character.CharacterMacroRepository;
 import app.l2nx.highfive.repository.character.CharacterPremiumItemRepository;
@@ -29,7 +28,6 @@ import app.l2nx.highfive.repository.character.CharacterSubclassRepository;
 import app.l2nx.highfive.repository.character.CharacterTransmogRepository;
 import app.l2nx.highfive.repository.character.CharacterVariableRepository;
 import app.l2nx.highfive.repository.character.model.CharacterEntity;
-import app.l2nx.highfive.repository.character.model.CharacterInstanceTime;
 import app.l2nx.highfive.repository.character.model.CharacterItemReuse;
 import app.l2nx.highfive.repository.character.model.CharacterMacro;
 import app.l2nx.highfive.repository.character.model.CharacterPremium;
@@ -94,7 +92,6 @@ public class CharacterParts {
     private final CharacterPremiumRepository premiums;
     private final CharacterRebirthRepository rebirths;
     private final CharacterTransmogRepository transmogs;
-    private final CharacterInstanceTimeRepository instanceTimes;
     private final CharacterSummonRepository summons;
     private final SummonSkillSaveRepository summonSkillSaves;
     private final CharacterOfflinePlayPartyMemberRepository offlinePlayPartyMembers;
@@ -178,17 +175,6 @@ public class CharacterParts {
                         () -> player.rebirthRow().stream().toList(),
                         CharacterRebirth::characterId,
                         () -> rebirths.findById(characterId).stream().toList()),
-                part(
-                        "character_instance_times",
-                        stored.instanceTimes().entrySet().stream()
-                                .map(time -> CharacterInstanceTime.builder()
-                                        .id(new CharacterInstanceTime.Key(characterId, time.getKey()))
-                                        .reenterAt(time.getValue())
-                                        .build())
-                                .toList(),
-                        player::instanceTimeRows,
-                        CharacterInstanceTime::id,
-                        () -> instanceTimes.findAllByCharacterId(characterId)),
                 part(
                         "character_summons",
                         stored.summons(),

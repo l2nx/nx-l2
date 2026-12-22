@@ -34,6 +34,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.entity.instancezone.InstanceWorld;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.reflection.Reentries;
 import app.l2nx.highfive.script.Life;
 import app.l2nx.highfive.script.Lives;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
@@ -41,8 +42,6 @@ import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMaps;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import java.io.File;
-import java.util.Collections;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
@@ -108,23 +107,23 @@ public class InstanceManager implements IXmlReader {
     /** @return the wall-clock reenter time in epoch milliseconds, {@code -1} when the instance has none */
     public long getInstanceTime(Player player, int id) {
         WorldPartition.assertOwner();
-        return player.getInstanceTimes().getOrDefault(id, -1L);
+        return Reentries.lockedUntil(player, id);
     }
 
     /** @return a read-only copy of the wall-clock reenter times in epoch milliseconds by instance template */
     public Map<Integer, Long> getAllInstanceTimes(Player player) {
         WorldPartition.assertOwner();
-        return Collections.unmodifiableMap(new LinkedHashMap<>(player.getInstanceTimes()));
+        return Reentries.locksOf(player);
     }
 
     public void setInstanceTime(Player player, int id, long time) {
         WorldPartition.assertOwner();
-        player.getInstanceTimes().put(id, time);
+        Reentries.lock(player, id, time);
     }
 
     public void deleteInstanceTime(Player player, int id) {
         WorldPartition.assertOwner();
-        player.getInstanceTimes().remove(id);
+        Reentries.unlock(player, id);
     }
 
     public String getInstanceIdName(int id) {

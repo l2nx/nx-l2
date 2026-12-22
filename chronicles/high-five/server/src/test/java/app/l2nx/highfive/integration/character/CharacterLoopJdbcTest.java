@@ -106,9 +106,9 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.FriendListExtended;
 import app.l2nx.highfive.partition.JdbcOnLoopProbe;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.reflection.Reentries;
 import app.l2nx.highfive.repository.account.AccountPremiumRepository;
 import app.l2nx.highfive.repository.account.AccountVariableRepository;
-import app.l2nx.highfive.repository.character.CharacterInstanceTimeRepository;
 import app.l2nx.highfive.repository.character.CharacterItemReuseRepository;
 import app.l2nx.highfive.repository.character.CharacterMacroRepository;
 import app.l2nx.highfive.repository.character.CharacterPremiumItemRepository;
@@ -252,7 +252,7 @@ class CharacterLoopJdbcTest extends RepositoryTest {
         final PlayerPersistenceManager persistence = new PlayerPersistenceManager(
                 characterRows,
                 data.repository(CharacterSkillSaveRepository.class),
-                data.repository(CharacterInstanceTimeRepository.class),
+                mock(Reentries.class),
                 itemRows,
                 worldMail,
                 ids,
@@ -1003,7 +1003,6 @@ class CharacterLoopJdbcTest extends RepositoryTest {
                 data.repository(CharacterPremiumRepository.class),
                 data.repository(CharacterRebirthRepository.class),
                 data.repository(CharacterTransmogRepository.class),
-                data.repository(CharacterInstanceTimeRepository.class),
                 data.repository(CharacterSummonRepository.class),
                 data.repository(SummonSkillSaveRepository.class),
                 data.repository(CharacterOfflinePlayPartyMemberRepository.class),
