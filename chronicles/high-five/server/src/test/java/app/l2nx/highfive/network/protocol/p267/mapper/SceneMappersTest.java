@@ -14,6 +14,7 @@ import app.l2nx.highfive.chat.view.ScreenLineShown;
 import app.l2nx.highfive.message.view.CameraMoved;
 import app.l2nx.highfive.message.view.EarthquakeFelt;
 import app.l2nx.highfive.message.view.GestureShown;
+import app.l2nx.highfive.message.view.MusicPlayed;
 import app.l2nx.highfive.message.view.SoundPlayed;
 import app.l2nx.highfive.network.GameClient;
 import io.netty.buffer.ByteBuf;
@@ -29,6 +30,7 @@ class SceneMappersTest {
             new CameraMovedMapper(),
             new EarthquakeFeltMapper(),
             new GestureShownMapper(),
+            new MusicPlayedMapper(),
             new ScreenLineShownMapper(),
             new SoundPlayedMapper()));
 
@@ -67,6 +69,11 @@ class SceneMappersTest {
     @Test
     void sound_shouldHoldTheFile() {
         assertThat(wire(new SoundPlayed("A"))).isEqualTo("9e" + ints(0) + "41000000" + ints(0, 0, 0, 0, 0, 0));
+    }
+
+    @Test
+    void music_shouldBeAnotherKindOfSound() {
+        assertThat(wire(new MusicPlayed("A"))).isEqualTo("9e" + ints(1) + "41000000" + ints(0, 0, 0, 0, 0, 0));
     }
 
     @Test
