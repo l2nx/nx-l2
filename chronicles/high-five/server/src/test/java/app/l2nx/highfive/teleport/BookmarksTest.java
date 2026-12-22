@@ -150,6 +150,21 @@ class BookmarksTest {
                             3, List.of(bookmark(1, "Gate"), bookmark(2, "Field"), bookmark(3, "Town"))));
         }
 
+        @ParameterizedTest
+        @MethodSource("app.l2nx.highfive.teleport.BookmarksTest#refusedTexts")
+        void save_shouldSaveNothing_whenATextIsBlankOrTooLong(String tag, String name) {
+            with(3, List.of(), () -> Bookmarks.save(player, 5, tag, name));
+
+            assertThat(rowsNow()).isEmpty();
+        }
+
+        @Test
+        void save_shouldTakeTextsOfTheFullLength() {
+            with(3, List.of(), () -> Bookmarks.save(player, 5, "t".repeat(50), "n".repeat(50)));
+
+            assertThat(rowsNow()).hasSize(1);
+        }
+
         @Test
         void save_shouldRefuse_whenAllSlotsAreTaken() {
             with(1, List.of(row(1, "Gate")), () -> Bookmarks.save(player, 5, "G", "Field"));
@@ -202,8 +217,21 @@ class BookmarksTest {
         }
     }
 
+    private static Stream<Arguments> refusedTexts() {
+        return Stream.of(
+                Arguments.of("G", " "), Arguments.of("G", "n".repeat(51)), Arguments.of("t".repeat(51), "Field"));
+    }
+
     @Nested
     class Change {
+        @ParameterizedTest
+        @MethodSource("app.l2nx.highfive.teleport.BookmarksTest#refusedTexts")
+        void change_shouldChangeNothing_whenATextIsBlankOrTooLong(String tag, String name) {
+            with(3, List.of(row(1, "Gate")), () -> Bookmarks.change(player, 1, 2, tag, name));
+
+            assertThat(rowsNow()).containsExactly(row(1, "Gate"));
+        }
+
         @Test
         void change_shouldKeepThePlace_andReplaceTheRest() {
             with(3, List.of(row(1, "Gate")), () -> Bookmarks.change(player, 1, 2, "", "Field"));
