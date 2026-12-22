@@ -22,14 +22,9 @@
  */
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
-import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.transform.Transform;
-import app.l2nx.highfive.mechanics.effects.EffectType;
-import app.l2nx.highfive.mechanics.skill.CommonSkill;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.targets.TargetType;
-import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.protocol.game.p267.clientpackets.CMagicSkillUse;
 
@@ -53,22 +48,6 @@ public class RequestMagicSkillUse extends ClientPacket {
             return;
         }
 
-        if (player.isDead()) {
-            player.sendPacket(ActionFailed.STATIC_PACKET);
-            return;
-        }
-
-        if (player.isFakeDeath()) {
-            if (magicId != CommonSkill.FAKE_DEATH.getId()) {
-                player.sendPacket(SystemMessageId.YOU_CANNOT_MOVE_WHILE_SITTING);
-                player.sendPacket(ActionFailed.STATIC_PACKET);
-                return;
-            } else if (player.isSkillDisabled(CommonSkill.FAKE_DEATH.getSkill())) {
-                player.sendPacket(ActionFailed.STATIC_PACKET);
-                return;
-            }
-        }
-
         // Get the level of the used skill.
         Skill skill = player.getKnownSkill(magicId);
         if (skill == null) {
@@ -88,29 +67,7 @@ public class RequestMagicSkillUse extends ClientPacket {
             }
         }
 
-        // Avoid Use of Skills in AirShip.
-        if (player.isPlayable() && player.isInAirShip()) {
-            player.sendPacket(SystemMessageId.THIS_ACTION_IS_PROHIBITED_WHILE_MOUNTED_OR_ON_AN_AIRSHIP);
-            player.sendPacket(ActionFailed.STATIC_PACKET);
-            return;
-        }
-
-        // Do not cast non transform skills when transformed.
-        final Transform transform = player.getTransformation();
-        if ((transform != null) && !transform.canUseWeaponStats() && !player.hasTransformSkill(skill.getId())) {
-            player.sendPacket(ActionFailed.STATIC_PACKET);
-            return;
-        }
-
-        // If alternate rule Karma punishment is set to true, forbid teleport to player with Karma.
-        if (!PlayerConfig.ALT_GAME_KARMA_PLAYER_CAN_TELEPORT
-                && (player.getKarma() > 0)
-                && skill.hasEffectType(EffectType.TELEPORT)) {
-            return;
-        }
-
-        // Players mounted on pets cannot use any toggle skills.
-        if (skill.isToggle() && player.isMounted()) {
+        if (!SkillRequest.isAllowed(player, skill)) {
             return;
         }
 

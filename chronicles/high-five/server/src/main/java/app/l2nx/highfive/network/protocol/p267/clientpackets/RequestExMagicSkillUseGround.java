@@ -19,20 +19,17 @@
  */
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
-import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.mechanics.skill.GroundPoint;
 import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.mechanics.skill.targets.TargetType;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ValidateLocation;
-import app.l2nx.highfive.util.LocationUtil;
-import lombok.extern.slf4j.Slf4j;
 
 /**
  * Format:(ch) dddddc
  * @author -Wooden-
  */
-@Slf4j
 public class RequestExMagicSkillUseGround extends ClientPacket {
     private int x;
     private int y;
@@ -53,34 +50,23 @@ public class RequestExMagicSkillUseGround extends ClientPacket {
 
     @Override
     protected void runImpl() {
-        // Get the current Player of the player.
         final Player player = getPlayer();
         if (player == null) {
             return;
         }
 
-        // Get the level of the used skill.
-        final int level = player.getSkillLevel(skillId);
-        if (level <= 0) {
+        final Skill skill = player.getKnownSkill(skillId);
+        final Location point = GroundPoint.onTheMap(x, y, z);
+        if ((skill == null) || (skill.getTargetType() != TargetType.GROUND) || (point == null)) {
             player.sendPacket(ActionFailed.STATIC_PACKET);
             return;
         }
 
-        // Get the Skill template corresponding to the skillID received from the client.
-        final Skill skill = SkillData.getInstance().getSkill(skillId, level);
-
-        // Check the validity of the skill.
-        if (skill != null) {
-            player.setCurrentSkillWorldPosition(new Location(x, y, z));
-
-            // Normally magicskilluse packet turns char client side but for these skills, it doesn't (even with correct
-            // target).
-            player.setHeading(LocationUtil.calculateHeadingFrom(player.getX(), player.getY(), x, y));
-            new ValidateLocation(player).sendTo(player::forEachViewer);
-            player.useMagic(skill, ctrlPressed, shiftPressed);
-        } else {
-            player.sendPacket(ActionFailed.STATIC_PACKET);
-            log.warn("No skill found with id {} and level {} !!", skillId, level);
+        if (!SkillRequest.isAllowed(player, skill)) {
+            return;
         }
+
+        player.onActionRequest();
+        GroundPoint.cast(player, skill, point, ctrlPressed, shiftPressed);
     }
 }
