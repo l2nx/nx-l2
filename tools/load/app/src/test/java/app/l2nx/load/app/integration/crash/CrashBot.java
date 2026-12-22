@@ -15,6 +15,7 @@ import app.l2nx.load.app.integration.crash.model.Round;
 import app.l2nx.load.app.integration.crash.model.SaleKind;
 import app.l2nx.load.app.integration.crash.model.StoreLine;
 import app.l2nx.load.app.integration.crash.model.StoreList;
+import app.l2nx.load.app.integration.crash.model.UnaskedLoss;
 import app.l2nx.load.app.integration.crash.model.Workshop;
 import app.l2nx.load.bot.intent.MoveTo;
 import app.l2nx.load.bot.model.LoadBotState;
@@ -22,6 +23,7 @@ import app.l2nx.protocol.game.p267.clientpackets.CExSendPost;
 import io.netty.buffer.ByteBuf;
 import io.netty.channel.EventLoop;
 import java.io.IOException;
+import java.time.Duration;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -60,6 +62,11 @@ final class CrashBot extends StoreClient {
     private static final int DIE = 0x00;
     private static final int DROP_ITEM = 0x16;
     private static final int TRADE_REQUESTED = 0x70;
+    private static final int SHOW_MAP = 0x6C;
+    private static final int MAP = 0xA3;
+    /** A change of the bag is told at the end of a loop pass, maybe after the first answer, but before the second one. */
+    private static final int ANSWERS_TO_REST = 2;
+
     private static final int TRADE_STARTED = 0x14;
     private static final int TRADE_OTHER_ADDED = 0x1B;
     private static final int TRADE_ENDED = 0x1C;
@@ -91,6 +98,9 @@ final class CrashBot extends StoreClient {
 
     /** Longer than a bot takes to its next turn, in which it answers. */
     private static final long TRADE_REQUEST_NANOS = TimeUnit.SECONDS.toNanos(3);
+
+    /** Longer than any request takes, a mail whose commit is late included. */
+    private static final Duration LONGEST_WAY = Duration.ofSeconds(60);
 
     /** Longer than a freight takes to commit. */
     private static final long FREIGHT_NANOS = TimeUnit.SECONDS.toNanos(3);
@@ -196,12 +206,15 @@ final class CrashBot extends StoreClient {
     private int mailAnswer;
 
     private long letterAskedAt = System.nanoTime() - LETTER_NANOS;
+    private boolean letterUnderway;
 
     /** When it asked for the deposit or the mail that is not answered yet. */
     private long askedAt;
 
     private int mailsWithoutAnswer;
     private int freightReceiver;
+    private int answersLeft;
+    private boolean answerAsked;
     private boolean tradeAsked;
     private long tradeAskedAt;
     private long freightAsked;
@@ -260,10 +273,12 @@ final class CrashBot extends StoreClient {
         leave();
     }
 
-    /** Called on the event loop. It ends what it is doing and starts nothing new, but goes through with a trade. */
+    /** Called on the event loop. It ends what it is doing and starts nothing new, and calls off a trade it was not told to make. */
     void rest() {
         endInstructions();
         resting = true;
+        answersLeft = ANSWERS_TO_REST;
+        answerAsked = false;
     }
 
     /** With whom to trade and what to offer holds until that trade is through. */
@@ -281,12 +296,17 @@ final class CrashBot extends StoreClient {
 
     /** Called on the event loop. */
     boolean isIdle() {
-        return resting && isFree() && !isStandingUp();
+        return resting && answersLeft == 0 && isFree() && !isLetterUnderway() && !isStandingUp();
     }
 
     /** The other may still agree, and then a trade opens. Not every refusal has an answer. */
     private boolean isTradeAsked() {
         return tradeAsked && System.nanoTime() - tradeAskedAt < TRADE_REQUEST_NANOS;
+    }
+
+    /** What it asked out of a mail, or back, comes after a commit. Not every refusal is known here. */
+    private boolean isLetterUnderway() {
+        return letterUnderway && System.nanoTime() - letterAskedAt < LETTER_NANOS;
     }
 
     /** A refused freight has no answer. */
@@ -357,6 +377,7 @@ final class CrashBot extends StoreClient {
     void requestTradeWith(CrashBot partner) {
         // Too far away the server refuses a trade, and bots walk to merchants and dropped items.
         send(new MoveTo(partner.position()));
+        awaitedPartner = partner.objectId();
         partner.awaitedPartner = objectId();
         write(out -> out.writeByte(TRADE_REQUEST).writeIntLE(partner.objectId()));
     }
@@ -559,8 +580,20 @@ final class CrashBot extends StoreClient {
         turnLater();
     }
 
+    /**
+     * What it asked for before may still take an item out of the bag, and not every request has an answer of its own. The
+     * server handles them in their order, so all of them are done when it answers this one.
+     */
+    private void askForAnAnswer() {
+        if (answersLeft > 0 && !answerAsked && isFree() && !isLetterUnderway()) {
+            answerAsked = true;
+            write(out -> out.writeByte(SHOW_MAP));
+        }
+    }
+
     private void act() {
         if (resting) {
+            askForAnAnswer();
             return;
         }
         final List<Duty> left = duties.left();
@@ -681,6 +714,7 @@ final class CrashBot extends StoreClient {
 
     @Override
     protected void mailSettled(Duty duty) {
+        letterUnderway = false;
         done(duty);
     }
 
@@ -714,7 +748,9 @@ final class CrashBot extends StoreClient {
 
     private void trade() {
         trade.turns++;
-        if (leavesNow) {
+        // One it said yes to before it was told to rest may open afterwards.
+        final boolean untold = resting && trade.partner.objectId() != awaitedPartner;
+        if (leavesNow || untold) {
             write(out -> out.writeByte(TRADE_CONFIRM).writeIntLE(0));
         } else if (trade.turns == 1) {
             offer();
@@ -1021,6 +1057,7 @@ final class CrashBot extends StoreClient {
             final Letter letter = letters.get(random.nextInt(letters.size()));
             requested(letter.templateId(), self);
             letterAskedAt = System.nanoTime();
+            letterUnderway = true;
             action.accept(letter);
         }
     }
@@ -1104,9 +1141,10 @@ final class CrashBot extends StoreClient {
 
     /** Called on the event loop. What a bot that does not come to rest still waits for. */
     String unfinished() {
-        return "%s: trade %s, requester %d, deposit %s, mail %s, store %d, seated %s, errand %d"
+        return "%s: answers left %d, trade %s, requester %d, deposit %s, mail %s, store %d, seated %s, errand %d"
                 .formatted(
                         account(),
+                        answersLeft,
                         trade != null,
                         tradeRequester,
                         deposit != null,
@@ -1343,9 +1381,11 @@ final class CrashBot extends StoreClient {
     @Override
     protected void received(int opcode, ByteBuf body) {
         final ByteBuf own = body.slice();
-        final Set<Integer> heldBefore = templates(bag());
+        final Map<Integer, HeldItem> bagBefore = Map.copyOf(bag());
+        final Set<Integer> heldBefore = templates(bagBefore);
         final long goodsBefore = goods();
         super.received(opcode, body);
+        checkLosses(bagBefore);
         reportNew(heldBefore, bag(), self);
         arrived(heldBefore);
         reportDeposited(heldBefore);
@@ -1357,6 +1397,12 @@ final class CrashBot extends StoreClient {
         switch (opcode) {
             case DROP_ITEM -> dropped(own.readIntLE(), own.readIntLE(), own.readIntLE());
             case TRADE_REQUESTED -> tradeRequester = own.readIntLE();
+            case MAP -> {
+                if (answerAsked) {
+                    answerAsked = false;
+                    answersLeft--;
+                }
+            }
             case TRADE_STARTED -> {
                 tradeAsked = false;
                 tradeStarted(own.readIntLE());
@@ -1373,6 +1419,7 @@ final class CrashBot extends StoreClient {
                 }
                 tradeAsked &= message != TRADE_DENIED;
                 mailReceived |= message == MAIL_RECEIVED;
+                letterUnderway &= message != MAIL_RECEIVED;
                 exchangedOrReceived();
             }
             case FREIGHT_RECEIVERS -> freightReceiver = own.readIntLE() > 0 ? own.readIntLE() : 0;
@@ -1458,6 +1505,22 @@ final class CrashBot extends StoreClient {
         final Set<Integer> before = templates(petBag);
         change.run();
         reportNew(before, petBag, pet);
+    }
+
+    /** At any time, not only at rest: the server may take nothing out of a bag that no bot asked for. */
+    private void checkLosses(Map<Integer, HeldItem> before) {
+        if (journal == null) {
+            return;
+        }
+        final Set<Integer> held = templates(bag());
+        before.values().stream()
+                .filter(item -> wholeTemplates.contains(item.templateId()) && !held.contains(item.templateId()))
+                .filter(item -> !journal.isAskedAway(item.templateId(), self, LONGEST_WAY))
+                .findFirst()
+                .ifPresent(item -> broken = new UnaskedLoss(
+                        item.objectId(),
+                        "%s has left the bag of %s and no bot asked for it: %s"
+                                .formatted(item, account(), journal.line(item.templateId()))));
     }
 
     private void reportDeposited(Set<Integer> before) {

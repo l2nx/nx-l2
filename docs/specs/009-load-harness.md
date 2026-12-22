@@ -500,6 +500,10 @@ and checks that no crash loses or doubles one ([spec 003, persistence §4.3](003
   sender's bag still shows what the mail has. When the owner of a trader does not wait for its last save, or a restored trader is not registered as loaded
   ([#437](https://github.com/l2nx/nx-l2/issues/437)), the owner gets back what was sold; and a sale that is not paid, or is paid a second later, breaks
   the laws at the first commit.
+- **No item leaves a bag unasked:** when the client of a bot loses an item that no bot asked for in the last minute, the run fails at its next check, in
+  every round and not only at rest. The failure holds what the bots saw and asked for, and what the item log of the server says of that item. A request
+  that was refused or called off within that minute hides a loss from this rule; the item laws see an item that is gone with the next commit, the journal one with a wrong holder after the kill. A failed run keeps the
+  journal and the item log of its round.
 - **The game server runs with its assertions on** (`-ea:app.l2nx...`), which a real one does not: they tell when the state of a loop is touched from
   another thread. One that breaks and is logged before the kill fails the run with its place, whatever else the server makes of it.
   `-Pcrash.assertions=false` leaves them off.

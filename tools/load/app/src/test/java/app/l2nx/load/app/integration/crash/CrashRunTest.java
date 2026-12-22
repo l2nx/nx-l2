@@ -18,6 +18,7 @@ import app.l2nx.load.app.integration.crash.model.Letter;
 import app.l2nx.load.app.integration.crash.model.Round;
 import app.l2nx.load.app.integration.crash.model.SaleKind;
 import app.l2nx.load.app.integration.crash.model.StreamMark;
+import app.l2nx.load.app.integration.crash.model.UnaskedLoss;
 import app.l2nx.load.app.integration.server.LocalServers;
 import app.l2nx.load.bot.intent.CreateCharacter;
 import app.l2nx.load.protocol.c621.C621Settings;
@@ -48,6 +49,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.SplittableRandom;
@@ -203,6 +205,10 @@ class CrashRunTest {
     private SeededItems items;
     private LocalServers servers;
     private CommitStream commits;
+    /** Of the round that is played, or was the last one. */
+    private Journal journal;
+
+    private String journalRound;
     /** Whose character the server has to put back into the world at its next start. */
     private Set<String> traders = Set.of();
 
@@ -217,6 +223,7 @@ class CrashRunTest {
         items = SeededItems.read(Path.of(System.getProperty("l2nx.load.test.game-distribution")), BOTS);
         database.start();
         servers = new LocalServers(database, database.getDatabaseName(), evidence);
+        servers.enableItemLog();
         if (assertions) {
             servers.enableGameAssertions();
         }
@@ -255,16 +262,20 @@ class CrashRunTest {
         try (Connection connection = database.createConnection("");
                 MultiThreadIoEventLoopGroup group =
                         new MultiThreadIoEventLoopGroup(1, protocol(1, 1).ioHandlerFactory())) {
-            seed(connection, group.next());
+            final EventLoop loop = group.next();
+            seed(connection, loop);
 
             try {
-                killEachRound(connection, group.next());
+                killEachRound(connection, loop);
             } catch (Exception | AssertionError e) {
-                // A failed run is judged by its commits.
-                try {
-                    commits.drain(connection);
-                } catch (Exception undrained) {
-                    e.addSuppressed(undrained);
+                // A failed run is judged by its commits, and by what the bots asked for and saw.
+                for (Evidence part : List.<Evidence>of(
+                        () -> commits.drain(connection), () -> writeJournal(loop), () -> keepItemLog(e))) {
+                    try {
+                        part.keep();
+                    } catch (Exception unwritten) {
+                        e.addSuppressed(unwritten);
+                    }
                 }
                 throw e;
             }
@@ -302,6 +313,7 @@ class CrashRunTest {
         sendAMailNobodyTakes(connection, loop, bots);
         assertMailShown(connection, bots);
         awaitInTheGame(connection, names);
+        bots.forEach(CrashBot::assertNotBroken);
         for (CrashBot bot : bots) {
             leave(bot);
         }
@@ -425,6 +437,38 @@ class CrashRunTest {
         return name + "b";
     }
 
+    private interface Evidence {
+        void keep() throws Exception;
+    }
+
+    /** Next to the rest of the evidence; what it says of an item that was lost goes into the failure. */
+    private void keepItemLog(Throwable failure) throws IOException {
+        if (!Files.exists(servers.itemLog())) {
+            return;
+        }
+        final Path kept = Files.copy(servers.itemLog(), evidence.resolve("items.txt"));
+        // The item laws may have failed too, and then the loss is only suppressed below them.
+        for (Throwable cause : Stream.concat(Stream.of(failure), Stream.of(failure.getSuppressed()))
+                .flatMap(thrown -> Stream.iterate(thrown, Objects::nonNull, Throwable::getCause))
+                .toList()) {
+            if (cause instanceof UnaskedLoss loss) {
+                final String item = "item " + loss.getObjectId() + ":";
+                try (Stream<String> lines = Files.lines(kept, StandardCharsets.ISO_8859_1)) {
+                    failure.addSuppressed(new AssertionError("The server says:\n"
+                            + lines.filter(line -> line.contains(item)).collect(Collectors.joining("\n"))));
+                }
+            }
+        }
+    }
+
+    private void writeJournal(EventLoop loop) throws Exception {
+        if (journal != null) {
+            Files.write(
+                    evidence.resolve("journal-" + journalRound + ".txt"),
+                    loop.submit(journal::lines).get());
+        }
+    }
+
     private static void leave(GameClient client) throws Exception {
         client.leave();
         client.stopped().get(ENTRY_TIMEOUT.toSeconds(), TimeUnit.SECONDS);
@@ -449,6 +493,8 @@ class CrashRunTest {
         final int left = (int) count(connection, "SELECT count(*) FROM game.character_offline_trades");
         // They have walked about, and in the round with late answers nobody goes back.
         execute(connection, "UPDATE game.characters SET " + TownClient.PLACE);
+        // The server gives the same object ids again after each start.
+        Files.deleteIfExists(servers.itemLog());
         servers.startGame(round.name(), "load", options.toArray(String[]::new));
         assertThat(restoredTraders(round.name()))
                 .as("traders the server put back in %s", round.name())
@@ -469,6 +515,8 @@ class CrashRunTest {
         }
         final Duties duties = new Duties(round.lateCommits() ? Set.of() : EnumSet.allOf(Duty.class));
         final Journal journal = new Journal(InstantSource.system(), holders(connection), duties::moved);
+        this.journal = journal;
+        journalRound = round.name();
         final Map<String, Long> freightBefore = storedFreight(connection);
         if (round.lateCommits()) {
             receiveBeforeTheSenderIsTold(connection, loop, bots, journal);
@@ -591,9 +639,7 @@ class CrashRunTest {
                 })
                 .get();
         log.info("Round {}: {}, sold in stores {}, traders {}", round.name(), moves, sold, traders);
-        Files.write(
-                evidence.resolve("journal-" + round.name() + ".txt"),
-                loop.submit(journal::lines).get());
+        writeJournal(loop);
         assertItemLaws(connection);
         assertThat(contradictions).as("moves that are not explained").isEmpty();
         if (round.lateCommits()) {
@@ -979,21 +1025,27 @@ class CrashRunTest {
                 })
                 .sync();
         final Instant deadline = Instant.now().plus(DIALOG_TIMEOUT);
-        while (!bot.bag().get(weapon.objectId()).equipped() && Instant.now().isBefore(deadline)) {
+        while (!isInHand(bot, weapon) && Instant.now().isBefore(deadline)) {
             TimeUnit.MILLISECONDS.sleep(50);
         }
         final String said = loop.submit(bot::stateAndMessages).get();
-        assertThat(bot.bag().get(weapon.objectId()).equipped())
+        assertThat(isInHand(bot, weapon))
                 .as("%s has %s in its hand, %s", bot.account(), weapon, said)
                 .isTrue();
         return weapon;
     }
 
+    private static boolean isInHand(CrashBot bot, HeldItem weapon) {
+        final HeldItem held = bot.bag().get(weapon.objectId());
+        return held != null && held.equipped();
+    }
+
     private static void putBack(EventLoop loop, CrashBot bot, HeldItem weapon) throws Exception {
         loop.submit(() -> bot.use(weapon)).sync();
-        await(
-                bot.account() + " has put the weapon back",
-                () -> !bot.bag().get(weapon.objectId()).equipped());
+        await(bot.account() + " has put the weapon back", () -> {
+            final HeldItem held = bot.bag().get(weapon.objectId());
+            return held != null && !held.equipped();
+        });
     }
 
     /** @return the template of a weapon in the bag of the bot, enchanted to what the database refuses */

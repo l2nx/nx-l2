@@ -72,6 +72,16 @@ public final class LocalServers implements AutoCloseable {
                                 "<corpseTime>" + corpseTime.toSeconds() + "</corpseTime>"));
     }
 
+    /** Every change of an item with its reason. Takes effect at the next start. */
+    public void enableItemLog() throws IOException {
+        Files.deleteIfExists(itemLog());
+        configureGame("General.ini", Map.of("LogItems", "True"));
+    }
+
+    public Path itemLog() {
+        return gameDistribution.resolve("log").resolve("item.log");
+    }
+
     /** The checks of its own code, such as who may touch the state of a loop. Takes effect at the next start. */
     public void enableGameAssertions() {
         gameAssertions = true;

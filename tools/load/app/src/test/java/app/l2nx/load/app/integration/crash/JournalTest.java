@@ -25,6 +25,49 @@ class JournalTest {
     private final Journal journal = new Journal(() -> now, Map.of(SWORD, FIRST));
 
     @Nested
+    class IsAskedAway {
+        @Test
+        void isAskedAway_shouldBeTrue_whenAskedSinceItCame() {
+            pass(10);
+            journal.requested(SWORD, SECOND);
+            pass(4);
+
+            assertThat(journal.isAskedAway(SWORD, FIRST, ALLOWANCE)).isTrue();
+        }
+
+        @Test
+        void isAskedAway_shouldBeFalse_whenNobodyAsked() {
+            assertThat(journal.isAskedAway(SWORD, FIRST, ALLOWANCE)).isFalse();
+        }
+
+        @Test
+        void isAskedAway_shouldBeFalse_whenAskedTooLongAgo() {
+            journal.requested(SWORD, SECOND);
+            pass(6);
+
+            assertThat(journal.isAskedAway(SWORD, FIRST, ALLOWANCE)).isFalse();
+        }
+
+        @Test
+        void isAskedAway_shouldBeFalse_whenAskedBeforeItCameBack() {
+            journal.requested(SWORD, SECOND);
+            pass(1);
+            journal.seen(SWORD, SECOND);
+            pass(1);
+            journal.seen(SWORD, FIRST);
+
+            assertThat(journal.isAskedAway(SWORD, FIRST, ALLOWANCE)).isFalse();
+        }
+
+        @Test
+        void isAskedAway_shouldBeFalse_whenOnlyItsHolderWantsIt() {
+            journal.requested(SWORD, FIRST);
+
+            assertThat(journal.isAskedAway(SWORD, FIRST, ALLOWANCE)).isFalse();
+        }
+    }
+
+    @Nested
     class Contradictions {
         @Test
         void contradictions_shouldBeEmpty_whenTheLastMoveIsStored() {

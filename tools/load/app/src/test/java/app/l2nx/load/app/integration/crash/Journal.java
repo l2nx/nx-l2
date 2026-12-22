@@ -10,6 +10,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.InstantSource;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -61,6 +62,29 @@ final class Journal {
         add(requested, templateId, holder);
     }
 
+    /** @return whether a bot asked, not longer ago than that, for the item to leave this holder since it came there */
+    boolean isAskedAway(int templateId, Holder from, Duration notLongerAgo) {
+        final Instant came = seen.getOrDefault(templateId, List.of()).stream()
+                .filter(entry -> entry.holder().equals(from))
+                .map(Entry::at)
+                .max(Comparator.naturalOrder())
+                .orElse(Instant.MIN);
+        final Instant oldest = clock.instant().minus(notLongerAgo);
+        return requested.getOrDefault(templateId, List.of()).stream()
+                .anyMatch(entry -> !entry.holder().equals(from)
+                        && !entry.at().isBefore(came)
+                        && !entry.at().isBefore(oldest));
+    }
+
+    /** Everything seen and requested of one item. */
+    String line(int templateId) {
+        return "item %d seen %s, requested %s"
+                .formatted(
+                        templateId,
+                        seen.getOrDefault(templateId, List.of()),
+                        requested.getOrDefault(templateId, List.of()));
+    }
+
     /**
      * @param stored the holder of every item, by template, that the crash left behind
      * @param allowance the maximum age of a move the crash may lose
@@ -80,11 +104,7 @@ final class Journal {
 
     /** Everything seen and requested, one item a line. */
     List<String> lines() {
-        return seen.keySet().stream()
-                .sorted()
-                .map(templateId -> "item %d seen %s, requested %s"
-                        .formatted(templateId, seen.get(templateId), requested.getOrDefault(templateId, List.of())))
-                .toList();
+        return seen.keySet().stream().sorted().map(this::line).toList();
     }
 
     Map<String, Long> moves() {
