@@ -32,6 +32,13 @@ public interface GeoEngine {
     GeoPoint reachable(int x, int y, int z, int targetX, int targetY, int targetZ, int instanceId);
 
     /**
+     * Where a straight swim gets: the target, or the last point before the terrain or an obstacle stops it. It goes over
+     * whatever lies deeper and is held between the bottom and what is above it; how high the water stands it does not
+     * know.
+     */
+    GeoPoint swim(int x, int y, int z, int targetX, int targetY, int targetZ, int instanceId);
+
+    /**
      * One search. The target's cell is the last turn even when it is the start's. Where the target cannot be reached,
      * the walk leads to the place nearest to it, by distance in all three axes and then by the shorter walk.
      *

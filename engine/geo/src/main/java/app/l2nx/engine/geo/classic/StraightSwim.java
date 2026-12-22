@@ -1,0 +1,105 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.engine.geo.classic;
+
+import static app.l2nx.engine.geo.classic.geodata.Geodata.NO_CEILING;
+import static app.l2nx.engine.geo.classic.geodata.Geodata.NO_FLOOR;
+
+import app.l2nx.engine.geo.GeoPoint;
+import app.l2nx.engine.geo.classic.geodata.Direction;
+import app.l2nx.engine.geo.classic.geodata.Geodata;
+
+/**
+ * One swim, cell by cell. The open directions of the geodata belong to the ground, so afloat they say nothing about an
+ * open sea and something about the walls of a flooded room.
+ */
+final class StraightSwim {
+    /** What a creature climbs from one cell to the next, and how near to the ground it moves along it. */
+    private static final int STEP = 40;
+
+    private final Geodata geodata;
+    private final GeoPoint start;
+    private int geoX;
+    private int geoY;
+    private int z;
+
+    StraightSwim(Geodata geodata, GeoPoint start) {
+        this.geodata = geodata;
+        this.start = start;
+        geoX = Geodata.toGeoX(start.x());
+        geoY = Geodata.toGeoY(start.y());
+        z = start.z();
+    }
+
+    GeoPoint to(GeoPoint target) {
+        final int firstX = geoX;
+        final int firstY = geoY;
+        final int lastX = Geodata.toGeoX(target.x());
+        final int lastY = Geodata.toGeoY(target.y());
+        final int cells = Math.max(Math.abs(lastX - firstX), Math.abs(lastY - firstY));
+        final GridLineIterator2D line = new GridLineIterator2D(firstX, firstY, lastX, lastY);
+        line.next();
+        while (line.next()) {
+            final int done = Math.max(Math.abs(line.x() - firstX), Math.abs(line.y() - firstY));
+            riseOrDive(start.z() + (int) (((long) target.z() - start.z()) * done / cells));
+            if (!enter(line.x(), line.y())) {
+                return (geoX == firstX) && (geoY == firstY)
+                        ? new GeoPoint(start.x(), start.y(), z)
+                        : new GeoPoint(Geodata.toWorldX(geoX), Geodata.toWorldY(geoY), z);
+            }
+        }
+        riseOrDive(target.z());
+        return new GeoPoint(target.x(), target.y(), z);
+    }
+
+    /** Within its cell, up to what is above and down to the bottom. */
+    private void riseOrDive(int wanted) {
+        final int floor = geodata.floorZ(geoX, geoY, z);
+        final int ceiling = geodata.ceilingZ(geoX, geoY, z);
+        z = Math.max(floor, ceiling == NO_CEILING ? wanted : Math.min(wanted, ceiling - 1));
+    }
+
+    private boolean enter(int nextX, int nextY) {
+        if (geodata.covers(nextX, nextY)) {
+            final int floor = geodata.floorZ(geoX, geoY, z);
+            final int nextFloor = floorAhead(nextX, nextY, touches(floor));
+            // Rock, a wall or a shore that is too high.
+            if ((nextFloor == NO_FLOOR) || isWalled(floor, nextX, nextY, nextFloor)) {
+                return false;
+            }
+            z = Math.max(z, nextFloor);
+        }
+        geoX = nextX;
+        geoY = nextY;
+        return true;
+    }
+
+    /** Afloat the floor of a pier just above it is a roof; only without a bottom below, or walking up, is it a step. */
+    private int floorAhead(int nextX, int nextY, boolean walks) {
+        final int below = geodata.floorZ(nextX, nextY, z);
+        return walks || (below == NO_FLOOR) ? geodata.floorZ(nextX, nextY, z + STEP) : below;
+    }
+
+    private boolean isWalled(int floor, int nextX, int nextY, int nextFloor) {
+        final int onward = Direction.towards(geoX, geoY, nextX, nextY);
+        final boolean closedHere = (floor != NO_FLOOR) && !geodata.canStep(geoX, geoY, floor, onward);
+        if (touches(floor) && closedHere) {
+            return true;
+        }
+        final int back = Direction.towards(nextX, nextY, geoX, geoY);
+        final boolean closedThere = !geodata.canStep(nextX, nextY, nextFloor, back);
+        if ((Math.max(z, nextFloor) - nextFloor <= STEP) && closedThere) {
+            return true;
+        }
+        // Under a roof a closed side between two floors of one height is the wall of a room, not the edge of a slope.
+        return (closedHere || closedThere)
+                && (geodata.ceilingZ(geoX, geoY, z) != NO_CEILING)
+                && (Math.abs((long) nextFloor - floor) <= STEP);
+    }
+
+    private boolean touches(int floor) {
+        return (floor != NO_FLOOR) && ((z - floor) <= STEP);
+    }
+}
