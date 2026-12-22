@@ -32,6 +32,7 @@ import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.character.CharacterRepository;
 import app.l2nx.highfive.repository.character.model.CharacterSummaryRow;
 import app.l2nx.highfive.repository.social.CharacterRelationRepository;
@@ -204,6 +205,11 @@ class FriendCommandsTest {
         send(new EndFriendshipHandler(friendships), ann, new EndFriendship("Bob"));
 
         assertThat(queries).isEmpty();
+        // A hold keeps its character from entering and leaving: nobody may take one of a stranger.
+        assertThat(WorldLoopExtension.callInPass(() -> List.of(
+                        WorldPartition.inFlightAggregates().isInFlight(ann.getCharacterId()),
+                        WorldPartition.inFlightAggregates().isInFlight(bob.getCharacterId()))))
+                .containsExactly(false, false);
         verify(ann)
                 .tell(MessageShown.builder(MessageKey.C1_IS_NOT_ON_YOUR_FRIEND_LIST)
                         .text("Bob")
