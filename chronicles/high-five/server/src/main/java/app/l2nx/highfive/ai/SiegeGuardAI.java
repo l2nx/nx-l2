@@ -100,7 +100,7 @@ public class SiegeGuardAI extends CreatureAI implements Runnable {
         }
 
         final Player owner = target.controller();
-        if (target.isInvul() && owner.isGM()) {
+        if ((target.isInvul() && owner.isGM()) || !owner.getAccessLevel().canTakeAggro() || owner.isRecentFakeDeath()) {
             return false;
         }
 
