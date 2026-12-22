@@ -5,13 +5,17 @@
 package app.l2nx.highfive.minigame;
 
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.groups.Party;
+import app.l2nx.highfive.mechanics.undergroundColiseum.UCTeam;
 import app.l2nx.highfive.minigame.model.ColiseumFighter;
 import app.l2nx.highfive.minigame.model.ColiseumScore;
+import app.l2nx.highfive.world.combat.CreatureDied;
+import org.springframework.context.event.EventListener;
+import org.springframework.stereotype.Component;
 
 /** The part of a player in a match of the Underground Coliseum. */
-public final class UndergroundColiseum {
-    private UndergroundColiseum() {}
-
+@Component
+public class UndergroundColiseum {
     public static void enterPoint(Player player) {
         ColiseumFighter.KEY.attach(player, new ColiseumFighter(true));
         player.setRegisteredOnEvent(true);
@@ -58,5 +62,17 @@ public final class UndergroundColiseum {
     private static ColiseumScore scoreOf(Player player) {
         final ColiseumScore score = ColiseumScore.KEY.get(player);
         return score == null ? ColiseumScore.NONE : score;
+    }
+
+    @EventListener
+    void on(CreatureDied death) {
+        if (!(death.creature() instanceof Player player) || (death.killer() == null)) {
+            return;
+        }
+        final Player killer = death.killer().controller();
+        final Party party = player.getParty();
+        if ((killer != null) && (party != null) && (party.getUCState() instanceof UCTeam team)) {
+            team.onKill(player, killer);
+        }
     }
 }

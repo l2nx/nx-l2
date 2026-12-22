@@ -244,7 +244,6 @@ import app.l2nx.highfive.mechanics.events.returns.TerminateReturn;
 import app.l2nx.highfive.mechanics.fishing.Fish;
 import app.l2nx.highfive.mechanics.fishing.FishGroup;
 import app.l2nx.highfive.mechanics.fishing.Fishing;
-import app.l2nx.highfive.mechanics.krateisCube.KrateiArena;
 import app.l2nx.highfive.mechanics.olympiad.Hero;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadGameManager;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadManager;
@@ -273,11 +272,9 @@ import app.l2nx.highfive.mechanics.skill.holders.SkillUseHolder;
 import app.l2nx.highfive.mechanics.skill.targets.TargetType;
 import app.l2nx.highfive.mechanics.stats.Formulas;
 import app.l2nx.highfive.mechanics.stats.Stat;
-import app.l2nx.highfive.mechanics.undergroundColiseum.UCTeam;
 import app.l2nx.highfive.mechanics.variables.AccountVariables;
 import app.l2nx.highfive.mechanics.variables.PlayerVariables;
 import app.l2nx.highfive.minigame.BlockChecker;
-import app.l2nx.highfive.minigame.KrateiCube;
 import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.SystemMessageId;
@@ -4624,9 +4621,9 @@ public class Player extends Playable {
     }
 
     @Override
-    public boolean doDie(Creature killer) {
+    protected boolean die(Creature killer) {
         WorldPartition.assertOwner();
-        if (!super.doDie(killer)) {
+        if (!super.die(killer)) {
             return false;
         }
 
@@ -4638,28 +4635,10 @@ public class Player extends Playable {
             stopFakeDeath(true);
         }
 
-        final KrateiArena arena = KrateiCube.arenaOf(this);
-        if (arena != null) {
-            arena.setRespawnTask(this);
-            if ((killer != null) && killer.isPlayable()) {
-                final Player player = killer.controller();
-                if (player != null) {
-                    final KrateiArena killerArena = KrateiCube.arenaOf(player);
-                    if (killerArena != null) {
-                        killerArena.addPoints(player, true);
-                    }
-                }
-            }
-        }
-
         if (killer != null) {
             final Player pk = killer.controller();
             final boolean fpcKill = killer.isFakePlayer();
             if ((pk != null) || fpcKill) {
-                if ((getParty() != null) && (getParty().getUCState() instanceof UCTeam)) {
-                    ((UCTeam) getParty().getUCState()).onKill(this, pk);
-                }
-
                 if (pk != null) {
                     if (!(PvpRewardItemConfig.DISABLE_REWARDS_IN_INSTANCES && (getInstanceId() != 0))
                             && //

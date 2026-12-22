@@ -102,9 +102,9 @@ public class TerritoryWard extends Attackable {
     }
 
     @Override
-    public boolean doDie(Creature killer) {
+    protected boolean die(Creature killer) {
         WorldPartition.assertOwner();
-        if (!super.doDie(killer)
+        if (!super.die(killer)
                 || (getCastle() == null)
                 || !TerritoryWarManager.getInstance().isTWInProgress()) {
             return false;

@@ -29,7 +29,9 @@ import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttackableKill;
 import app.l2nx.highfive.mechanics.events.listeners.ConsumerEventListener;
+import app.l2nx.highfive.partition.DomainEvents;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.world.combat.CreatureDied;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -162,7 +164,30 @@ class AttackableDeathTest {
             }
             WorldLoopExtension.passAfter(Duration.ofMillis(1));
 
-            assertThat(log).containsExactly("drop:" + 0x7ffe_0104, "kill");
+            assertThat(log).containsExactly("steps", "drop:" + 0x7ffe_0104, "kill");
+        }
+
+        @Test
+        void doDie_shouldPublishTheDeathOnceAndLast_whenTheCreatureIsKilledTwice() {
+            final Player killer = player(0x7ffe_0106);
+            final ZoneManager zones = mock(ZoneManager.class);
+            when(zones.getRegion(any(ILocational.class))).thenReturn(mock(ZoneRegion.class));
+
+            WorldLoopExtension.runInPass(() -> {
+                try (MockedStatic<ZoneManager> zoneManager = mockStatic(ZoneManager.class);
+                        MockedStatic<DomainEvents> events = mockStatic(DomainEvents.class)) {
+                    zoneManager.when(ZoneManager::getInstance).thenReturn(zones);
+                    final RecordingAttackable mob = new RecordingAttackable(log);
+                    events.when(() -> DomainEvents.publish(new CreatureDied(mob, killer)))
+                            .then(_ -> log.add("died"));
+                    standAt(mob, killer);
+
+                    mob.doDie(killer);
+                    mob.doDie(killer);
+                }
+            });
+
+            assertThat(log.stream().filter(entry -> !entry.startsWith("drop"))).containsExactly("steps", "died");
         }
 
         private void die(Player killer) {
@@ -199,6 +224,15 @@ class AttackableDeathTest {
         @Override
         public CreatureAI getAI() {
             return ai;
+        }
+
+        @Override
+        protected boolean die(Creature killer) {
+            final boolean died = super.die(killer);
+            if (died) {
+                log.add("steps");
+            }
+            return died;
         }
 
         @Override

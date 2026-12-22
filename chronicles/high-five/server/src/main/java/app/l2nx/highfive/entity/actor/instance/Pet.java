@@ -564,14 +564,14 @@ public class Pet extends Summon {
     }
 
     @Override
-    public boolean doDie(Creature killer) {
+    protected boolean die(Creature killer) {
         WorldPartition.assertOwner();
         final Player owner = getOwner();
         if ((owner != null) && !owner.isInDuel() && (!isInsideZone(ZoneId.PVP) || isInsideZone(ZoneId.SIEGE))) {
             deathPenalty();
         }
 
-        if (!super.doDie(killer, true)) {
+        if (!super.die(killer, true)) {
             return false;
         }
 

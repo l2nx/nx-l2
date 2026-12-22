@@ -98,7 +98,7 @@ public abstract class Playable extends Creature {
     }
 
     @Override
-    public boolean doDie(Creature killer) {
+    protected boolean die(Creature killer) {
         WorldPartition.assertOwner();
         if (EventDispatcher.getInstance().hasListener(EventType.ON_CREATURE_DEATH, this)) {
             final TerminateReturn returnBack = EventDispatcher.getInstance()

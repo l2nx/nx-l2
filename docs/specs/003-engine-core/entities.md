@@ -227,7 +227,10 @@ these systems need the creature: as separate slices they would form a cycle, whi
 - **Deadlines (E7).** Combat, casting and regeneration keep one next step per creature in their system instead of a chain of
   `schedule` calls from the entity.
 - **Death.** `DeathSystem` runs the fixed steps in one readable method and then publishes `CreatureDied`, the first domain
-  event of [wiring-layout §4](wiring-layout.md#inside-a-slice). Slices react to it: clan reputation, arena points, announcements. Rewards stay in the side-effect phase (§4).
+  event of [wiring-layout §4](wiring-layout.md#inside-a-slice). Until `DeathSystem` is there (step 7), `Creature.doDie` is final, the steps are the
+  overrides of `die`, and the event follows the last of them. The order of a death: the script hook `ON_CREATURE_DEATH`, which for a player or a summon runs before
+  the death and may refuse it, and for others right after the creature is marked dead; the steps; `CreatureDied`, which nobody can refuse; in the side-effect phase
+  the drop and then `ON_ATTACKABLE_KILL`. Slices react to it: clan reputation, arena points, announcements. Rewards stay in the side-effect phase (§4).
   Listeners never depend on each other's order. Where one step decides about another (a player who drops a cursed weapon loses no items to karma), both are
   steps of `DeathSystem`, not listeners.
 - **Scripts** keep receiving `Player`, `Npc` and `Creature`. Actions move from the entity to the script context (§7):

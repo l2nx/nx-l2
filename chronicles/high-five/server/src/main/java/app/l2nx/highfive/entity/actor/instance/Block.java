@@ -83,7 +83,7 @@ public class Block extends Monster {
     }
 
     @Override
-    public boolean doDie(Creature killer) {
+    protected boolean die(Creature killer) {
         WorldPartition.assertOwner();
         return false;
     }
