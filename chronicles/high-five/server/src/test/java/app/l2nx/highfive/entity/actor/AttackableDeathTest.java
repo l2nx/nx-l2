@@ -6,6 +6,7 @@ package app.l2nx.highfive.entity.actor;
 
 import static app.l2nx.highfive.entity.WorldTestObjects.player;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyDouble;
@@ -37,6 +38,7 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Consumer;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -170,6 +172,29 @@ class AttackableDeathTest {
         @Test
         void doDie_shouldPublishTheDeathOnceAndLast_whenTheCreatureIsKilledTwice() {
             final Player killer = player(0x7ffe_0106);
+
+            withDeathsLogged(mob -> {
+                standAt(mob, killer);
+                mob.doDie(killer);
+                mob.doDie(killer);
+            });
+
+            assertThat(log.stream().filter(entry -> !entry.startsWith("drop"))).containsExactly("steps", "died");
+        }
+
+        @Test
+        void doDie_shouldPublishTheDeathAndFail_whenAStepFails() {
+            final RuntimeException failure = new IllegalStateException("broken step");
+
+            withDeathsLogged(mob -> {
+                mob.failure = failure;
+                assertThatThrownBy(() -> mob.doDie(null)).isSameAs(failure);
+            });
+
+            assertThat(log).containsExactly("died");
+        }
+
+        private void withDeathsLogged(Consumer<RecordingAttackable> deaths) {
             final ZoneManager zones = mock(ZoneManager.class);
             when(zones.getRegion(any(ILocational.class))).thenReturn(mock(ZoneRegion.class));
 
@@ -177,17 +202,11 @@ class AttackableDeathTest {
                 try (MockedStatic<ZoneManager> zoneManager = mockStatic(ZoneManager.class);
                         MockedStatic<DomainEvents> events = mockStatic(DomainEvents.class)) {
                     zoneManager.when(ZoneManager::getInstance).thenReturn(zones);
-                    final RecordingAttackable mob = new RecordingAttackable(log);
-                    events.when(() -> DomainEvents.publish(new CreatureDied(mob, killer)))
+                    events.when(() -> DomainEvents.publish(any(CreatureDied.class)))
                             .then(_ -> log.add("died"));
-                    standAt(mob, killer);
-
-                    mob.doDie(killer);
-                    mob.doDie(killer);
+                    deaths.accept(new RecordingAttackable(log));
                 }
             });
-
-            assertThat(log.stream().filter(entry -> !entry.startsWith("drop"))).containsExactly("steps", "died");
         }
 
         private void die(Player killer) {
@@ -215,6 +234,7 @@ class AttackableDeathTest {
         private final List<String> log;
         private final CreatureAI ai = mock(CreatureAI.class);
         private int maxHp = 1_000;
+        private RuntimeException failure;
 
         private RecordingAttackable(List<String> log) {
             this.log = log;
@@ -229,6 +249,9 @@ class AttackableDeathTest {
         @Override
         protected boolean die(Creature killer) {
             final boolean died = super.die(killer);
+            if (failure != null) {
+                throw failure;
+            }
             if (died) {
                 log.add("steps");
             }

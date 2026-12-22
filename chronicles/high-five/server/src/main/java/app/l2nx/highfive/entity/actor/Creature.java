@@ -2195,13 +2195,14 @@ public abstract class Creature extends WorldObject {
     public final boolean doDie(Creature killer) {
         WorldPartition.assertOwner();
         final boolean wasAlive = !dead;
-        final boolean died = die(killer);
-        // Not the answer of die(): a territory ward answers false for a death outside a war.
-        if (wasAlive && dead) {
-            DomainEvents.publish(new CreatureDied(this, killer));
+        try {
+            return die(killer);
+        } finally {
+            // Whatever a step answers or throws: a territory ward answers false for a death outside a war.
+            if (wasAlive && dead) {
+                DomainEvents.publish(new CreatureDied(this, killer));
+            }
         }
-
-        return died;
     }
 
     /** The steps of a death; a subclass adds its own around those of its parent. */
