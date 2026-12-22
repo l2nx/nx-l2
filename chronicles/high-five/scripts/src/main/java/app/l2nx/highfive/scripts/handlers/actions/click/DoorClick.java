@@ -29,8 +29,11 @@ import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
 import app.l2nx.highfive.entity.actor.holders.creature.DoorRequestHolder;
 import app.l2nx.highfive.entity.actor.instance.Door;
 import app.l2nx.highfive.entity.clan.Clan;
+import app.l2nx.highfive.entity.residences.ClanHall;
 import app.l2nx.highfive.handler.IActionClickHandler;
+import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.mechanics.siege.clanhalls.SiegableHall;
+import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ConfirmDlg;
 import app.l2nx.highfive.world.combat.Hostility;
 
@@ -45,43 +48,47 @@ public class DoorClick implements IActionClickHandler {
 
             // MyTargetSelected my = new MyTargetSelected(getObjectId(), player.getLevel());
             // player.sendPacket(my);
-            final Clan clan = player.getClan();
             if (Hostility.attacksOnClick(player, target)) {
                 if (Math.abs(player.getZ() - target.getZ()) < 400) {
                     player.getAI().setIntentionAttack(target);
                 }
-            } else if ((clan != null)
-                    && (door.getClanHall() != null)
-                    && (player.getClanId() == door.getClanHall().getOwnerId())) {
-                if (!door.isInsideRadius2D(player, Npc.INTERACTION_DISTANCE)) {
-                    player.getAI().setIntentionInteract(target);
-                } else if (!door.getClanHall().isSiegableHall() || !((SiegableHall) door.getClanHall()).isInSiege()) {
-                    player.addScript(new DoorRequestHolder(door));
-                    if (!door.isOpen()) {
-                        player.sendPacket(new ConfirmDlg(1140));
-                    } else {
-                        player.sendPacket(new ConfirmDlg(1141));
-                    }
-                }
-            } else if ((clan != null)
-                    && (target.asDoor().getFort() != null)
-                    && (clan == target.asDoor().getFort().getOwnerClan())
-                    && target.asDoor().isOpenableBySkill()
-                    && !target.asDoor().getFort().getSiege().isInProgress()) {
-                if (!target.asCreature().isInsideRadius2D(player, Npc.INTERACTION_DISTANCE)) {
+            } else if (mayOperate(player, door)) {
+                if (!isNear(player, door)) {
                     player.getAI().setIntentionInteract(target);
                 } else {
-                    player.addScript(new DoorRequestHolder(target.asDoor()));
-                    if (!target.asDoor().isOpen()) {
-                        player.sendPacket(new ConfirmDlg(1140));
-                    } else {
-                        player.sendPacket(new ConfirmDlg(1141));
-                    }
+                    player.addScript(
+                            new DoorRequestHolder(door, () -> mayOperate(player, door) && isNear(player, door)));
+                    player.sendPacket(new ConfirmDlg((door.isOpen()
+                                    ? SystemMessageId.WOULD_YOU_LIKE_TO_CLOSE_THE_GATE
+                                    : SystemMessageId.WOULD_YOU_LIKE_TO_OPEN_THE_GATE)
+                            .getId()));
                 }
             }
         }
 
         return true;
+    }
+
+    private static boolean isNear(Player player, Door door) {
+        return door.isInsideRadius2D(player, Npc.INTERACTION_DISTANCE);
+    }
+
+    private static boolean mayOperate(Player player, Door door) {
+        final Clan clan = player.getClan();
+        if (clan == null) {
+            return false;
+        }
+
+        final ClanHall hall = door.getClanHall();
+        if ((hall != null) && (clan.getId() == hall.getOwnerId())) {
+            return !hall.isSiegableHall() || !((SiegableHall) hall).isInSiege();
+        }
+
+        final Fort fort = door.getFort();
+        return (fort != null)
+                && (clan == fort.getOwnerClan())
+                && door.isOpenableBySkill()
+                && !fort.getSiege().isInProgress();
     }
 
     @Override

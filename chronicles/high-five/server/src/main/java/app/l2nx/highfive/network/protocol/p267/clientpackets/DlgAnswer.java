@@ -164,17 +164,23 @@ public class DlgAnswer extends ClientPacket {
             player.reviveAnswer(answer);
         } else if (messageId == SystemMessageId.C1_WISHES_TO_SUMMON_YOU_FROM_S2_DO_YOU_ACCEPT.getId()) {
             final SummonRequestHolder holder = player.removeScript(SummonRequestHolder.class);
-            if ((answer == 1) && (holder != null) && (holder.getSummoner().getObjectId() == requesterId)) {
-                player.teleToLocation(holder.getLocation(), true);
+            if ((answer == 1) && (holder != null) && holder.admits(requesterId)) {
+                player.teleToLocation(holder.place(), true);
             }
         } else if (messageId == SystemMessageId.WOULD_YOU_LIKE_TO_OPEN_THE_GATE.getId()) {
             final DoorRequestHolder holder = player.removeScript(DoorRequestHolder.class);
-            if ((holder != null) && (holder.door() == player.getTarget()) && (answer == 1)) {
+            if ((holder != null)
+                    && (holder.door() == player.getTarget())
+                    && (answer == 1)
+                    && holder.allowed().getAsBoolean()) {
                 holder.door().openMe();
             }
         } else if (messageId == SystemMessageId.WOULD_YOU_LIKE_TO_CLOSE_THE_GATE.getId()) {
             final DoorRequestHolder holder = player.removeScript(DoorRequestHolder.class);
-            if ((holder != null) && (holder.door() == player.getTarget()) && (answer == 1)) {
+            if ((holder != null)
+                    && (holder.door() == player.getTarget())
+                    && (answer == 1)
+                    && holder.allowed().getAsBoolean()) {
                 holder.door().closeMe();
             }
         }
