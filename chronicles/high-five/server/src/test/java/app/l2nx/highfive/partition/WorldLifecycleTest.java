@@ -118,9 +118,6 @@ class WorldLifecycleTest {
             lifecycle.start();
 
             assertThat(loadedOn.get()).isSameAs(runtime.world());
-            assertThat(registry.get("l2nx.engine.pass").timer().count())
-                    .as("a startup pass is not timed")
-                    .isZero();
             assertThat(lifecycle.isRunning()).isTrue();
         }
 
@@ -178,6 +175,24 @@ class WorldLifecycleTest {
             final InOrder order = inOrder(system, loader);
             order.verify(system).install(runtime.world());
             order.verify(loader).load();
+        }
+
+        /** The port opens after the start: whoever comes in then must not wait for what the load has left behind. */
+        @Test
+        void start_shouldEndOnlyAfterWhatCameDueDuringTheLoad() {
+            final AtomicInteger ran = new AtomicInteger();
+            doAnswer(invocation -> {
+                        final Loop world = Loop.current();
+                        world.execute(ran::incrementAndGet);
+                        world.schedule(ran::incrementAndGet, 0, TimeUnit.MILLISECONDS);
+                        return null;
+                    })
+                    .when(loader)
+                    .load();
+
+            lifecycle.start();
+
+            assertThat(ran).hasValue(2);
         }
 
         @Test

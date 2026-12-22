@@ -14,6 +14,7 @@ import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.managers.ItemsOnGroundManager;
 import java.time.Duration;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -38,6 +39,9 @@ class WorldLifecycle implements SmartLifecycle {
     static final int PHASE = PartitionRuntime.PHASE + 256;
 
     private static final Duration LOAD_WARNING = Duration.ofMinutes(2);
+    /** The port opens then even if the world still lags: one task that is always slow must not keep everybody out. */
+    private static final Duration CATCH_UP_LIMIT = Duration.ofSeconds(30);
+
     private static final Duration HANG_CHECK = Duration.ofSeconds(1);
 
     private final PartitionRuntime runtime;
@@ -56,10 +60,21 @@ class WorldLifecycle implements SmartLifecycle {
         final Loop world = runtime.world();
         WorldPartition.bind(world);
         final CompletableFuture<Void> loaded = new CompletableFuture<>();
-        if (!world.offerStartup(loop -> runInto(loaded, () -> load(loop)))) {
+        final CompletableFuture<Optional<String>> caughtUp = new CompletableFuture<>();
+        final Runnable load = () -> {
+            load(world);
+            world.whenCaughtUp(CATCH_UP_LIMIT, caughtUp::complete);
+        };
+        if (!world.offerStartup(_ -> runInto(loaded, load))) {
             throw new IllegalStateException("The world loop stopped before the world was loaded");
         }
         awaitLoad(world, loaded);
+        // What came due during the load runs now, before the port opens and somebody has to wait for it.
+        caughtUp.join()
+                .ifPresent(lag -> log.warn(
+                        "The world still lags {} s after the load, the port opens nevertheless: {}",
+                        CATCH_UP_LIMIT.toSeconds(),
+                        lag));
         running = true;
     }
 
