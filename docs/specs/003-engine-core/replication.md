@@ -83,11 +83,16 @@ knows, plus the routing of events to the clients that know the object.
 | `OWN_STATE`     | a player's own full state                        | the player                                                                                                                          |
 | `EFFECTS`       | effect icons                                     | the player, its party, the observers of an olympiad match; for a summon its owner and the party                                     |
 | `PARTY_EFFECTS` | effect icons                                     | the same without the player; `EFFECTS` covers it                                                                                    |
+| `RELATIONS`     | what every player in its view is to a player     | the player alone; marked for many at once, a siege that begins or ends                                                              |
 
 - **Two queues by receivers:** changes for a few (`STATUS`, `OWN_STATE`, `EFFECTS`, `PARTY_EFFECTS`) and changes for every
   viewer (`APPEARANCE`, `SPEED`). A pass serves the first queue, then the second: an appearance in a siege costs about 3 ms
   of the loop, and 2,000 of them in one queue would hold everybody's HP for seconds. The HP of a door goes to all its
   viewers, so a door marks its appearance.
+- **A third queue, `RELATIONS`,** serves viewers and not the shown: a siege that begins changes what 2,500 players are to each other, 6.25 million answers. One packet for each took
+  1.3 µs with its answer, 8 s of the loop in one pass (measured, JMH); the answer alone takes 180 ns. So each client is told in its turn, all changed answers in one go, in packets of up to 400 (8 KB). Twenty clients in
+  50 ms, however many passes that is, are at most 1 MB, 20 MB/s, and a fifth of the loop; the last of 2,500 waits about 6 s. It comes after the other queues, so nobody's HP waits for it, with a budget of its own once in an interval, or a fight would leave it nothing. The present target of each is told in the next pass, a newly selected one at the click (`Targets.show`): an attack by an old answer costs karma.
+  Rejected: telling far viewers later, as their looks: whom one may attack is shown at any distance (`client-view-crowd`).
 - **When:** a throttle with a leading edge, per creature and queue. If the interval of the queue (`l2nx.replication.interval`,
   50 ms by default, [#42](https://github.com/l2nx/nx-l2/issues/42); for the viewers `appearance-interval`, 100 ms, since
   the appearance is the largest packet and goes to the most clients) has passed since the last send, the change leaves
@@ -100,7 +105,7 @@ knows, plus the routing of events to the clients that know the object.
 - **A pass has a budget** (`pass-budget`, 10 ms) for both queues together: a siege that starts changes thousands of
   appearances at once, each for thousands of viewers. What does not fit waits for a pass one millisecond later, after
   the input that came meanwhile. A creature leaves its queue with its send and joins the end when it changes again, and
-  each queue sends at least one creature per pass, so none is starved. Meters, by `receivers` (`few`, `viewers`):
+  each queue sends at least one creature per pass, so none is starved. Meters, by `receivers` (`few`, `viewers`, `relations`):
   `l2nx.replication.waiting` (creatures) and `l2nx.replication.wait` (the longest wait of a pass, its interval included).
 - **Order:** within a queue, creatures in the order they were marked, over a copy; a mark set while sending waits for its
   interval, or goes in the same pass when it falls into the queue served next. A creature that fails is logged and costs only its own send.

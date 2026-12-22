@@ -64,6 +64,7 @@ import app.l2nx.highfive.replication.ChangedState;
 import app.l2nx.highfive.replication.Receivers;
 import app.l2nx.highfive.replication.view.Despawned;
 import app.l2nx.highfive.util.LocationUtil;
+import java.util.BitSet;
 import java.util.HashMap;
 import java.util.function.Consumer;
 
@@ -175,6 +176,16 @@ public abstract class WorldObject extends ListenersContainer implements IPositio
     }
 
     /** {@code null} while every viewer sees the object whole. */
+    /** By the numbers of the viewers: for thousands in a crowd a row of bits and no walk. */
+    void collectViewers(BitSet numbers) {
+        final Crowd crowd = crowd();
+        if (crowd != null) {
+            crowd.collectViewers(numbers);
+        } else {
+            forEachViewer(viewer -> numbers.set(viewer.clientView().number()));
+        }
+    }
+
     public Crowd crowd() {
         WorldPartition.assertOwner();
         return viewers == null ? null : viewers.crowd();
@@ -195,9 +206,13 @@ public abstract class WorldObject extends ListenersContainer implements IPositio
     public ChangedState changedState(Receivers receivers) {
         WorldPartition.assertOwner();
         if (changedState == null) {
-            changedState = new ChangedState[] {new ChangedState(), new ChangedState()};
+            changedState = new ChangedState[Receivers.values().length];
         }
-        return changedState[receivers.ordinal()];
+        final int lane = receivers.ordinal();
+        if (changedState[lane] == null) {
+            changedState[lane] = new ChangedState();
+        }
+        return changedState[lane];
     }
 
     /**

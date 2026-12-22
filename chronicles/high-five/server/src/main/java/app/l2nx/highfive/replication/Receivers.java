@@ -9,5 +9,7 @@ public enum Receivers {
     /** A handful: the player itself, its party, whoever targets the creature. */
     FEW,
     /** Everybody whose client has the creature: thousands in a siege. */
-    VIEWERS
+    VIEWERS,
+    /** The player alone, with an answer for everybody it sees: thousands of answers for each player of a siege. */
+    RELATIONS
 }

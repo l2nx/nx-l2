@@ -30,7 +30,7 @@ public record ReplicationProperties(
 
     Duration interval(Receivers receivers) {
         return switch (receivers) {
-            case FEW -> interval;
+            case FEW, RELATIONS -> interval;
             case VIEWERS -> appearanceInterval;
         };
     }

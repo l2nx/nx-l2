@@ -96,7 +96,11 @@ class ClientViewTest {
         private boolean seen = true;
 
         private Seen() {
-            super(OBJECT_ID);
+            this(OBJECT_ID);
+        }
+
+        private Seen(int objectId) {
+            super(objectId);
         }
 
         @Override
@@ -417,6 +421,23 @@ class ClientViewTest {
 
                 assertThat(view.learnRelation(shown, new Relations(0), false)).isTrue();
                 assertThat(view.learnRelation(shown, new Relations(0), false)).isTrue();
+            });
+        }
+    }
+
+    @Nested
+    class ViewersOf {
+        @Test
+        void viewersOf_shouldBeEverybodyWhoSeesOneOfThem_once() {
+            inWorld(() -> {
+                final Player viewer = viewerIn(near);
+                final Player nobody = WorldTestObjects.player(0x7ffe_0600);
+                final Seen first = spawnedIn(near);
+                final Seen second = show(new Seen(OBJECT_ID + 1), near);
+
+                when(World.getPlayers()).thenReturn(List.of(viewer, nobody));
+
+                assertThat(World.viewersOf(List.of(first, second))).containsExactly(viewer);
             });
         }
     }

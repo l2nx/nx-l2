@@ -46,6 +46,7 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.replication.RelationUpdates;
 import app.l2nx.highfive.repository.siege.model.ClanHallSiegeAttacker;
 import app.l2nx.highfive.repository.siege.model.FlagWarAttacker;
 import app.l2nx.highfive.repository.siege.model.FlagWarAttackerMember;
@@ -314,6 +315,7 @@ public abstract class ClanHallSiegeEngine extends Script implements Siegable {
         loadGuards();
         spawnSiegeGuards();
 
+        final List<Player> begun = new ArrayList<>();
         final byte state = 1;
         try (ScratchBuffers.Snapshot<SiegeClan> registered = ScratchBuffers.snapshot(attackers.values())) {
             for (SiegeClan sClan : registered) {
@@ -325,12 +327,14 @@ public abstract class ClanHallSiegeEngine extends Script implements Siegable {
                 for (Player pc : clan.getOnlineMembers(0)) {
                     pc.setSiegeState(state);
                     pc.setSiegeSide(hall.getId());
-                    pc.broadcastUserInfo();
+                    pc.updateUserInfo();
+                    begun.add(pc);
                     pc.setInHideoutSiege(true);
                 }
             }
         }
 
+        RelationUpdates.changed(begun);
         // Who stands inside takes part by the side set above.
         hall.updateSiegeZone(true);
         hall.updateSiegeStatus(SiegeStatus.RUNNING);
@@ -377,6 +381,7 @@ public abstract class ClanHallSiegeEngine extends Script implements Siegable {
         hall.spawnDoor(false);
         hall.banishForeigners();
 
+        final List<Player> over = new ArrayList<>();
         final byte state = 0;
         try (ScratchBuffers.Snapshot<SiegeClan> registered = ScratchBuffers.snapshot(attackers.values())) {
             for (SiegeClan sClan : registered) {
@@ -389,11 +394,14 @@ public abstract class ClanHallSiegeEngine extends Script implements Siegable {
                     player.setSiegeState(state);
                     player.setSiegeSide(0);
                     player.setInSiege(false);
-                    player.broadcastUserInfo();
+                    player.updateUserInfo();
+                    over.add(player);
                     player.setInHideoutSiege(false);
                 }
             }
         }
+
+        RelationUpdates.changed(over);
 
         // Update pvp flag for winners when siege zone becomes inactive.
         for (Creature chr : hall.getSiegeZone().getCharactersInside()) {

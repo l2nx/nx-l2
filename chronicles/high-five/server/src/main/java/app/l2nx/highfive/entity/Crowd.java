@@ -47,6 +47,10 @@ public final class Crowd {
         all.forEach(this::add);
     }
 
+    void collectViewers(BitSet numbers) {
+        numbers.or(viewers);
+    }
+
     void add(Player viewer) {
         final int number = viewer.clientView().number();
         viewers.set(number);

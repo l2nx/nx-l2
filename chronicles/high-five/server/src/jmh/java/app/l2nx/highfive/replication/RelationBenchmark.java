@@ -242,6 +242,13 @@ public class RelationBenchmark {
         }
     }
 
+    /** One client is told what all 2,499 others are to it now; the time is for one of them. */
+    @Benchmark
+    @OperationsPerInvocation(CROWD - 1)
+    public void oneIsToldOfAll() {
+        RelationUpdates.tellChanged(nextOnAnotherSide());
+    }
+
     /** What of it is only the question. */
     @Benchmark
     @OperationsPerInvocation(CROWD - 1)
