@@ -27,9 +27,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.Henna;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.HennaItemDrawInfo;
-import lombok.extern.slf4j.Slf4j;
 
-@Slf4j
 public class RequestHennaItemInfo extends ClientPacket {
     private int symbolId;
 
@@ -48,7 +46,7 @@ public class RequestHennaItemInfo extends ClientPacket {
         final Henna henna = HennaData.getInstance().getHenna(symbolId);
         if (henna == null) {
             if (symbolId != 0) {
-                log.warn("{}: Invalid Henna Id: {} from {}", getClass().getSimpleName(), symbolId, player);
+                warn("{}: Invalid Henna Id: {} from {}", getClass().getSimpleName(), symbolId, player);
             }
 
             player.sendPacket(ActionFailed.STATIC_PACKET);

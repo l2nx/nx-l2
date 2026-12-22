@@ -35,12 +35,10 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate;
 import app.l2nx.highfive.npcservice.NpcService;
 import app.l2nx.highfive.npcservice.NpcServices;
 import java.util.List;
-import lombok.extern.slf4j.Slf4j;
 
 /**
  * @author -Wooden-, UnAfraid, mrTJO
  */
-@Slf4j
 public class RequestPackageSend extends ClientPacket {
     private static final int BATCH_LENGTH = 12; // int handle + long count
 
@@ -109,7 +107,7 @@ public class RequestPackageSend extends ClientPacket {
         for (ItemHolder i : items) {
             final Item item = player.checkItemManipulation(i.getId(), i.getCount(), "freight");
             if (item == null) {
-                log.warn("Error depositing a warehouse object for char {} (validity check)", player.getName());
+                warn("Error depositing a warehouse object for char {} (validity check)", player.getName());
                 return;
             } else if (!item.isFreightable() || item.isEquipped()) {
                 return;

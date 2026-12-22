@@ -23,6 +23,7 @@
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.util.PacketLimit;
 
 public class RequestRecordInfo extends ClientPacket {
     @Override
@@ -32,6 +33,10 @@ public class RequestRecordInfo extends ClientPacket {
     protected void runImpl() {
         final Player player = getPlayer();
         if (player == null) {
+            return;
+        }
+
+        if (!getClient().getFloodProtectors().admits(PacketLimit.SURROUNDINGS)) {
             return;
         }
 

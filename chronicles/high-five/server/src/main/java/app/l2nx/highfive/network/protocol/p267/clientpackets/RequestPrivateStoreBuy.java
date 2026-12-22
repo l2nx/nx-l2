@@ -37,9 +37,7 @@ import app.l2nx.highfive.network.holders.TradeList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import java.util.HashSet;
 import java.util.Set;
-import lombok.extern.slf4j.Slf4j;
 
-@Slf4j
 public class RequestPrivateStoreBuy extends ClientPacket {
     private static final int BATCH_LENGTH = 20; // length of the one item
 
@@ -122,7 +120,7 @@ public class RequestPrivateStoreBuy extends ClientPacket {
         if (result > 0) {
             player.sendPacket(ActionFailed.STATIC_PACKET);
             if (result > 1) {
-                log.warn(
+                warn(
                         "PrivateStore buy has failed due to invalid list or request. Player: {}, Private store of: {}",
                         player.getName(),
                         storePlayer.getName());

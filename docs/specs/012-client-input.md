@@ -165,6 +165,17 @@ The client shows a command only to who may use it, but any member can send its p
 - `ClanRightsTest` and `PartyRoomRightsTest` (the matching rooms) send each packet of such a right twice, without the right and with it: the first changes nothing, the second
   does. A new packet gets a line there.
 
+### 3.10 A packet that costs more than it takes to send has a limit
+
+The network lets 40 packets a second of one client through. That is no limit for a packet that every viewer gets, that reads the database or that resends
+a list to a whole clan.
+
+- **Each such packet asks `FloodProtectors` first.** What has a price of its own has a limit of its own (`PacketLimit`): turning, gestures, dropping the target, steps on a deck and so on
+  do not take from each other. The numbers are above what a person does. What the viewers get has one more limit for all of its kinds together, or a client that uses each
+  of them would still reach what the network lets through.
+- `PacketCostArchitectureTest` refuses a packet that shows something to others without a limit. The packets that cannot be repeated at will are listed there.
+- **A packet reports a broken client through `ClientPacket.warn`,** once in ten seconds for a client and a kind of packet: one client neither fills the log nor hides the others.
+
 ## 4. Known limit
 
 A purchase names an item by handle, count and price. An owner who closes the store, spoils the item and

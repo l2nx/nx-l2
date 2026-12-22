@@ -135,7 +135,7 @@ public class SendWareHouseDepositList extends ClientPacket {
 
             final Item item = player.checkItemManipulation(itemHolder.getId(), itemHolder.getCount(), "deposit");
             if ((item == null) || !handles.add(itemHolder.getId())) {
-                log.warn("Error depositing a warehouse object for char {} (validity check)", player.getName());
+                warn("Error depositing a warehouse object for char {} (validity check)", player.getName());
                 return;
             }
 

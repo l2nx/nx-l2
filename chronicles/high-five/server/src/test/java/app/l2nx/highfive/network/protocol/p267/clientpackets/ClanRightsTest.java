@@ -36,6 +36,7 @@ import app.l2nx.highfive.network.holders.RequestPartner;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.AskJoinPledge;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.util.FloodProtectors;
+import app.l2nx.highfive.util.PacketLimit;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import java.nio.charset.StandardCharsets;
@@ -88,7 +89,7 @@ class ClanRightsTest {
     @BeforeEach
     void memberOfAGrownClan() {
         PlayerConfig.ALT_MAX_NUM_OF_CLANS_IN_ALLY = 3;
-        when(floodProtectors.canPerformClanAction()).thenReturn(true);
+        when(floodProtectors.admits(any())).thenReturn(true);
         when(member.getClan()).thenReturn(clan);
         when(member.getClanId()).thenReturn(CLAN);
         when(member.getAllyId()).thenReturn(CLAN);
@@ -240,7 +241,7 @@ class ClanRightsTest {
     @ParameterizedTest(name = "{0}: {1}")
     @MethodSource("packetsThatResendTheMemberList")
     void run_shouldChangeNothing_whenSentTooFast(ClanAccess right, ClientPacket packet, List<Object> fields) {
-        when(floodProtectors.canPerformClanAction()).thenReturn(false);
+        when(floodProtectors.admits(PacketLimit.CLAN_ACTION)).thenReturn(false);
         when(clan.isAtWarWith(ENEMY)).thenReturn(!(packet instanceof RequestStartPledgeWar));
         when(member.hasAccess(right)).thenReturn(true);
 

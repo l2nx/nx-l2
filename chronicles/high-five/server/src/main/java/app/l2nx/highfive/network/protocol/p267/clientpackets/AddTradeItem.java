@@ -31,12 +31,10 @@ import app.l2nx.highfive.network.holders.TradeList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.TradeOtherAdd;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.TradeOwnAdd;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.TradeUpdate;
-import lombok.extern.slf4j.Slf4j;
 
 /**
  * @version $Revision: 1.5.2.2.2.5 $ $Date: 2005/03/27 15:29:29 $
  */
-@Slf4j
 public class AddTradeItem extends ClientPacket {
     private int tradeId;
     private int objectId;
@@ -62,7 +60,7 @@ public class AddTradeItem extends ClientPacket {
 
         final TradeList trade = player.getActiveTradeList();
         if (trade == null) {
-            log.warn(
+            warn(
                     "Character: {} requested item:{} add without active tradelist:{}",
                     player.getName(),
                     objectId,
@@ -73,7 +71,7 @@ public class AddTradeItem extends ClientPacket {
         final TradeList counterpart = trade.getCounterpart();
         if ((counterpart == null) || (World.getPlayer(counterpart.getOwner().getObjectId()) == null)) {
             // Trade partner not found, cancel trade.
-            log.warn("Character:{} requested invalid trade object: {}", player.getName(), objectId);
+            warn("Character:{} requested invalid trade object: {}", player.getName(), objectId);
             player.sendPacket(SystemMessageId.THAT_PLAYER_IS_NOT_ONLINE);
             player.cancelActiveTrade();
             return;

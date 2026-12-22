@@ -37,12 +37,10 @@ import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.InventoryUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
-import lombok.extern.slf4j.Slf4j;
 
 /**
  * @version $Revision: 1.2.2.3.2.5 $ $Date: 2005/03/27 15:29:30 $
  */
-@Slf4j
 public class RequestCrystallizeItem extends ClientPacket {
     private int objectId;
     private long count;
@@ -89,7 +87,7 @@ public class RequestCrystallizeItem extends ClientPacket {
             if ((player.getRace() != Race.DWARF)
                     && (player.getPlayerClass().getId() != 117)
                     && (player.getPlayerClass().getId() != 55)) {
-                log.info(
+                warn(
                         "Player {} used crystalize with classid: {}",
                         getClient(),
                         player.getPlayerClass().getId());
@@ -120,7 +118,7 @@ public class RequestCrystallizeItem extends ClientPacket {
         if (!itemToRemove.getTemplate().isCrystallizable()
                 || (itemToRemove.getTemplate().getCrystalCount() <= 0)
                 || (itemToRemove.getTemplate().getCrystalType() == CrystalType.NONE)) {
-            log.warn(
+            warn(
                     "{} ({}) tried to crystallize {}",
                     player.getName(),
                     player.getObjectId(),

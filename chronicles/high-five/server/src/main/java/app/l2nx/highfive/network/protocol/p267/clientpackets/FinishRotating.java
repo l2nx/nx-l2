@@ -25,6 +25,7 @@ package app.l2nx.highfive.network.protocol.p267.clientpackets;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.StopRotation;
+import app.l2nx.highfive.util.PacketLimit;
 
 public class FinishRotating extends ClientPacket {
     private int degree;
@@ -43,6 +44,10 @@ public class FinishRotating extends ClientPacket {
 
         final Player player = getPlayer();
         if (player == null) {
+            return;
+        }
+
+        if (!getClient().getFloodProtectors().admits(PacketLimit.ROTATION)) {
             return;
         }
 

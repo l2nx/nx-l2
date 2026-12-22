@@ -26,6 +26,7 @@ import app.l2nx.highfive.data.sql.PetNameTable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.util.PacketLimit;
 
 /**
  * @version $Revision: 1.3.4.4 $ $Date: 2005/04/06 16:13:48 $
@@ -42,6 +43,10 @@ public class RequestChangePetName extends ClientPacket {
     protected void runImpl() {
         final Player player = getPlayer();
         if (player == null) {
+            return;
+        }
+
+        if (!getClient().getFloodProtectors().admits(PacketLimit.COSTLY_READ)) {
             return;
         }
 

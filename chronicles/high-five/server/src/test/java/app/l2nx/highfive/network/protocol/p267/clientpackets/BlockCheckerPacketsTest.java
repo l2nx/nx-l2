@@ -4,18 +4,13 @@
  */
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
-import org.junit.jupiter.api.AfterEach;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.entity.WorldTestObjects;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.managers.HandysBlockCheckerManager;
-import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.WorldLoopExtension;
-import io.netty.buffer.ByteBuf;
-import io.netty.buffer.Unpooled;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -57,7 +52,8 @@ class BlockCheckerPacketsTest {
 
     @Test
     void run_shouldCountNoVote_whileTheMatchRuns() {
-        WorldLoopExtension.runInPass(() -> HandysBlockCheckerManager.getInstance().setArenaBeingUsed(ARENA));
+        WorldLoopExtension.runInPass(
+                () -> HandysBlockCheckerManager.getInstance().setArenaBeingUsed(ARENA));
 
         send(red, new RequestExCubeGameReadyAnswer(), ARENA, 1);
 
@@ -104,15 +100,7 @@ class BlockCheckerPacketsTest {
     }
 
     private static void send(Player player, ClientPacket packet, int arena, int argument) {
-        final GameClient client = mock(GameClient.class);
-        when(client.getPlayer()).thenReturn(player);
         // The client numbers the arenas from -1.
-        final ByteBuf frame = Unpooled.buffer().writeIntLE(arena - 1).writeIntLE(argument);
-        try {
-            packet.decode(client, frame);
-        } finally {
-            frame.release();
-        }
-        WorldLoopExtension.runInPass(packet::run);
+        Packets.send(player, packet, arena - 1, argument);
     }
 }

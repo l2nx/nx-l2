@@ -40,12 +40,10 @@ import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.EnchantResult;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.InventoryUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate;
-import lombok.extern.slf4j.Slf4j;
 
 /**
  * @version $Revision: 1.2.2.1.2.4 $ $Date: 2005/03/29 23:15:16 $
  */
-@Slf4j
 public class SendWareHouseWithDrawList extends ClientPacket {
     private static final int BATCH_LENGTH = 12; // length of the one item
 
@@ -168,14 +166,14 @@ public class SendWareHouseWithDrawList extends ClientPacket {
         for (ItemHolder i : items) {
             final Item oldItem = warehouse.getItemByObjectId(i.getId());
             if ((oldItem == null) || (oldItem.getCount() < i.getCount())) {
-                log.warn("Error withdrawing a warehouse object for char {} (olditem == null)", player.getName());
+                warn("Error withdrawing a warehouse object for char {} (olditem == null)", player.getName());
                 return;
             }
 
             final Item newItem = warehouse.transferItem(
                     ItemProcessType.TRANSFER, i.getId(), i.getCount(), player.getInventory(), player, manager);
             if (newItem == null) {
-                log.warn("Error withdrawing a warehouse object for char {} (newitem == null)", player.getName());
+                warn("Error withdrawing a warehouse object for char {} (newitem == null)", player.getName());
                 return;
             }
 

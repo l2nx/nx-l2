@@ -22,14 +22,13 @@ package app.l2nx.highfive.network.protocol.p267.clientpackets;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.managers.RaidBossPointsManager;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExGetBossRecord;
+import app.l2nx.highfive.util.PacketLimit;
 import java.util.Map;
-import lombok.extern.slf4j.Slf4j;
 
 /**
  * Format: (ch) d
  * @author -Wooden-
  */
-@Slf4j
 public class RequestGetBossRecord extends ClientPacket {
     @Override
     protected void readImpl() {
@@ -40,6 +39,10 @@ public class RequestGetBossRecord extends ClientPacket {
     protected void runImpl() {
         final Player player = getPlayer();
         if (player == null) {
+            return;
+        }
+
+        if (!getClient().getFloodProtectors().admits(PacketLimit.COSTLY_READ)) {
             return;
         }
 

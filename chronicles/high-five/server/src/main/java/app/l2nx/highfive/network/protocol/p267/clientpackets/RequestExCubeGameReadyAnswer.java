@@ -21,13 +21,11 @@ package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.managers.HandysBlockCheckerManager;
-import lombok.extern.slf4j.Slf4j;
 
 /**
  * Format: chddd d: Arena d: Answer
  * @author mrTJO
  */
-@Slf4j
 public class RequestExCubeGameReadyAnswer extends ClientPacket {
     private int arena;
     private int answer;
@@ -59,7 +57,7 @@ public class RequestExCubeGameReadyAnswer extends ClientPacket {
                 break;
             }
             default: {
-                log.warn("Unknown Cube Game Answer ID: {}", answer);
+                warn("Unknown Cube Game Answer ID: {}", answer);
                 break;
             }
         }

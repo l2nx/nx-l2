@@ -1,0 +1,49 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.util;
+
+/**
+ * How often one client may send what costs far more than it takes to send: each kind has a limit of its own, so turning
+ * around takes nothing from gestures. The numbers are above what a person does and below the 40 packets a second the
+ * network lets through.
+ */
+public enum PacketLimit {
+    /** Everything together that the viewers get, for a client that uses all the kinds at once. */
+    SHOWN(30, 15, 1),
+    /** Two packets for each touch of a turning key. */
+    ROTATION(20, 10, 1),
+    GESTURE(20, 10, 1),
+    TARGET_CANCEL(20, 10, 1),
+    /** A step on the deck of a boat or an airship. */
+    DECK(20, 10, 1),
+    TITLE(5, 1, 1),
+    /** A line of the general, shout and trade chat. */
+    CHAT(5, 2, 1),
+    /** A war, a rank, a subunit, an expelled member: the whole clan gets its member list again. */
+    CLAN_ACTION(2, 1, 1),
+    /** Stored, and every member of the clan or the alliance shows it to everybody around. */
+    CREST(3, 1, 10),
+    /** The client gets everything around it once more; two at once are more than a connection may owe. */
+    SURROUNDINGS(1, 1, 3),
+    /** A query to the database, or a list of everybody. */
+    COSTLY_READ(5, 1, 1);
+
+    final int burst;
+    final int tokens;
+    final int seconds;
+
+    PacketLimit(int burst, int tokens, int seconds) {
+        this.burst = burst;
+        this.tokens = tokens;
+        this.seconds = seconds;
+    }
+
+    boolean isShown() {
+        return switch (this) {
+            case ROTATION, GESTURE, TARGET_CANCEL, DECK, TITLE, CHAT -> true;
+            default -> false;
+        };
+    }
+}

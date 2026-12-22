@@ -46,12 +46,10 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Iterator;
 import java.util.List;
-import lombok.extern.slf4j.Slf4j;
 
 /**
  * The Class MultiSellChoose.
  */
-@Slf4j
 public class MultiSellChoose extends ClientPacket {
     private int listId;
     private int entryId;
@@ -167,7 +165,7 @@ public class MultiSellChoose extends ClientPacket {
         for (Entry entry : list.getEntries()) {
             if (entry.getEntryId() == entryId) {
                 if (!entry.isStackable() && (amount > 1)) {
-                    log.warn(
+                    warn(
                             "Character: {} is trying to set amount > 1 on non-stackable multisell, id:{}:{}",
                             player.getName(),
                             listId,
@@ -290,7 +288,7 @@ public class MultiSellChoose extends ClientPacket {
                         if (itemToTake
                                 == null) { // this is a cheat, transaction will be aborted and if any items already
                             // taken will not be returned back to inventory!
-                            log.warn(
+                            warn(
                                     "Character: {} is trying to cheat in multisell, id:{}:{}",
                                     player.getName(),
                                     listId,

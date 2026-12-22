@@ -22,6 +22,7 @@ package app.l2nx.highfive.network.protocol.p267.clientpackets;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.StopMoveInVehicle;
+import app.l2nx.highfive.util.PacketLimit;
 
 /**
  * @author Maktakien
@@ -46,6 +47,10 @@ public class CannotMoveAnymoreInVehicle extends ClientPacket {
     protected void runImpl() {
         final Player player = getPlayer();
         if (player == null) {
+            return;
+        }
+
+        if (!getClient().getFloodProtectors().admits(PacketLimit.DECK)) {
             return;
         }
 

@@ -81,6 +81,12 @@ public class SetPrivateStoreListSell extends ClientPacket {
             return;
         }
 
+        if (!getClient().getFloodProtectors().canPerformTransaction()) {
+            player.sendMessage("You are opening a store too fast.");
+            player.sendPacket(new PrivateStoreManageListSell(player, packageSale));
+            return;
+        }
+
         if (!player.getAccessLevel().allowTransaction()) {
             player.sendPacket(SystemMessageId.YOU_ARE_NOT_AUTHORIZED_TO_DO_THAT);
             return;

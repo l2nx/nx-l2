@@ -27,6 +27,7 @@ import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.clan.ClanAccess;
 import app.l2nx.highfive.entity.clan.ClanMember;
 import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.util.PacketLimit;
 
 public class RequestGiveNickName extends ClientPacket {
     private String target;
@@ -42,6 +43,10 @@ public class RequestGiveNickName extends ClientPacket {
     protected void runImpl() {
         final Player player = getPlayer();
         if (player == null) {
+            return;
+        }
+
+        if (!getClient().getFloodProtectors().admits(PacketLimit.TITLE)) {
             return;
         }
 

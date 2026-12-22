@@ -21,13 +21,11 @@ package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.managers.HandysBlockCheckerManager;
-import lombok.extern.slf4j.Slf4j;
 
 /**
  * Format: chdd d: Arena d: Team
  * @author mrTJO
  */
-@Slf4j
 public class RequestExCubeGameChangeTeam extends ClientPacket {
     private int arena;
     private int team;
@@ -72,7 +70,7 @@ public class RequestExCubeGameChangeTeam extends ClientPacket {
                     break;
                 }
             default: {
-                log.warn("Wrong Cube Game Team ID: {}", this.team);
+                warn("Wrong Cube Game Team ID: {}", this.team);
                 break;
             }
         }

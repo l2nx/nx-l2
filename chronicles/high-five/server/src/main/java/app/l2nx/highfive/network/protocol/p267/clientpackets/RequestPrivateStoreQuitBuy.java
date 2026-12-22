@@ -35,7 +35,7 @@ public class RequestPrivateStoreQuitBuy extends ClientPacket {
     @Override
     protected void runImpl() {
         final Player player = getPlayer();
-        if (player == null) {
+        if ((player == null) || (player.getPrivateStoreType() == PrivateStoreType.NONE)) {
             return;
         }
 

@@ -4,10 +4,8 @@
  */
 package app.l2nx.highfive.geo;
 
-import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.clock.GameTimeBucket;
 import io.github.bucket4j.Bucket;
-import io.github.bucket4j.TimeMeter;
-import io.github.bucket4j.local.SynchronizationStrategy;
 import java.time.Duration;
 
 /**
@@ -21,22 +19,6 @@ public final class PathSearchLimit {
     private PathSearchLimit() {}
 
     public static Bucket newBucket() {
-        return Bucket.builder()
-                .addLimit(limit -> limit.capacity(BURST).refillGreedy(PER_SECOND, Duration.ofSeconds(1)))
-                .withCustomTimePrecision(new GameTimeMeter())
-                .withSynchronizationStrategy(SynchronizationStrategy.NONE)
-                .build();
-    }
-
-    private record GameTimeMeter() implements TimeMeter {
-        @Override
-        public long currentTimeNanos() {
-            return Duration.ofMillis(ClockBridge.gameMillis()).toNanos();
-        }
-
-        @Override
-        public boolean isWallClockBased() {
-            return false;
-        }
+        return GameTimeBucket.of(BURST, PER_SECOND, Duration.ofSeconds(1));
     }
 }

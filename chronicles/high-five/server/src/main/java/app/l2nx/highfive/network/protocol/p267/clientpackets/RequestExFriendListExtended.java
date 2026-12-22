@@ -23,6 +23,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mail.WorldMail;
 import app.l2nx.highfive.managers.CharacterRelationsManager;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.FriendListExtended;
+import app.l2nx.highfive.util.PacketLimit;
 
 /**
  * @author mrTJO, UnAfraid
@@ -39,6 +40,10 @@ public class RequestExFriendListExtended extends ClientPacket {
 
         final Player player = getPlayer();
         if (player == null) {
+            return;
+        }
+
+        if (!getClient().getFloodProtectors().admits(PacketLimit.COSTLY_READ)) {
             return;
         }
 

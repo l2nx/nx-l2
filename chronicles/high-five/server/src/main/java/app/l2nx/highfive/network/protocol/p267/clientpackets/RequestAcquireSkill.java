@@ -63,13 +63,11 @@ import app.l2nx.highfive.npcservice.NpcServices;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.Collection;
 import java.util.UUID;
-import lombok.extern.slf4j.Slf4j;
 
 /**
  * Request Acquire Skill client packet implementation.
  * @author Zoey76
  */
-@Slf4j
 public class RequestAcquireSkill extends ClientPacket {
     private static final String[] QUEST_VAR_NAMES = {
         "EmergentAbility65-", "EmergentAbility70-", "ClassAbility75-", "ClassAbility80-"
@@ -125,7 +123,7 @@ public class RequestAcquireSkill extends ClientPacket {
         if ((level < 1) || (level > 1000) || (id < 1)) {
             PunishmentManager.handleIllegalPlayerAction(
                     player, "Wrong Packet Data in Aquired Skill", GeneralConfig.DEFAULT_PUNISH);
-            log.warn("Recived Wrong Packet Data in Aquired Skill - id: {} level: {} for {}", id, level, player);
+            warn("Recived Wrong Packet Data in Aquired Skill - id: {} level: {} for {}", id, level, player);
             return;
         }
 
@@ -139,7 +137,7 @@ public class RequestAcquireSkill extends ClientPacket {
 
         final Skill skill = SkillData.getInstance().getSkill(id, level);
         if (skill == null) {
-            log.warn(
+            warn(
                     "{}: {} is trying to learn a null skill Id: {} level: {}!",
                     RequestAcquireSkill.class.getSimpleName(),
                     player,
@@ -150,7 +148,7 @@ public class RequestAcquireSkill extends ClientPacket {
 
         final SkillLearn s = SkillTreeData.getInstance().findOffered(skillType, id, level, player);
         if (s == null) {
-            log.warn(
+            warn(
                     "{} asked to learn {} skill {} of level {}, which no trainer offers now",
                     player,
                     skillType,
@@ -322,7 +320,7 @@ public class RequestAcquireSkill extends ClientPacket {
                     if (subClassSkilllsQuest != null) {
                         qs = subClassSkilllsQuest.newQuestState(player);
                     } else {
-                        log.warn(
+                        warn(
                                 "Null SubClassSkills quest, for Sub-Class skill Id: {} level: {} for {}!",
                                 id,
                                 level,
@@ -352,7 +350,7 @@ public class RequestAcquireSkill extends ClientPacket {
                                     }
                                 }
                             } else {
-                                log.warn(
+                                warn(
                                         "Inexistent item {}, for Sub-Class skill Id: {} level: {} for {}!",
                                         bookId,
                                         id,
@@ -376,7 +374,7 @@ public class RequestAcquireSkill extends ClientPacket {
                 break;
             }
             default: {
-                log.warn("Recived Wrong Packet Data in Aquired Skill, unknown skill type:{}", skillType);
+                warn("Recived Wrong Packet Data in Aquired Skill, unknown skill type:{}", skillType);
                 break;
             }
         }

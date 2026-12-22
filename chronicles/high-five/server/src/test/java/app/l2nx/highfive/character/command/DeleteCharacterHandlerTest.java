@@ -25,6 +25,7 @@ import app.l2nx.highfive.data.xml.SecondaryAuthData;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.security.SecondaryPasswordAuth;
 import app.l2nx.highfive.session.GameContexts;
+import app.l2nx.highfive.util.FloodProtectors;
 import java.util.function.Consumer;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -43,6 +44,7 @@ class DeleteCharacterHandlerTest {
 
     DeleteCharacterHandlerTest() {
         when(client.port()).thenReturn(port);
+        when(client.getFloodProtectors()).thenReturn(mock(FloodProtectors.class, _ -> true));
     }
 
     private void answer(byte result) {

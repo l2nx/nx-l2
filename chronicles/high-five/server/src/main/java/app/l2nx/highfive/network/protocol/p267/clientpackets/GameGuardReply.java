@@ -22,13 +22,11 @@ package app.l2nx.highfive.network.protocol.p267.clientpackets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.Arrays;
-import lombok.extern.slf4j.Slf4j;
 
 /**
  * Format: c dddd
  * @author KenM
  */
-@Slf4j
 public class GameGuardReply extends ClientPacket {
     private static final byte[] VALID = {
         (byte) 0x88,
@@ -77,7 +75,7 @@ public class GameGuardReply extends ClientPacket {
                 getClient().setGameGuardOk(true);
             }
         } catch (NoSuchAlgorithmException e) {
-            log.warn("{}: {}", getClass().getSimpleName(), e.getMessage());
+            warn("{}: {}", getClass().getSimpleName(), e.getMessage());
         }
     }
 }

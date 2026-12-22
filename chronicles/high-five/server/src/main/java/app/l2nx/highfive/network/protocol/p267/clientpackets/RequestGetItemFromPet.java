@@ -31,12 +31,10 @@ import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.EnchantResult;
-import lombok.extern.slf4j.Slf4j;
 
 /**
  * @version $Revision: 1.3.4.4 $ $Date: 2005/03/29 23:15:33 $
  */
-@Slf4j
 public class RequestGetItemFromPet extends ClientPacket {
     private int objectId;
     private long amount;
@@ -87,7 +85,7 @@ public class RequestGetItemFromPet extends ClientPacket {
         }
 
         if (pet.transferItem(ItemProcessType.TRANSFER, objectId, amount, player.getInventory(), player, pet) == null) {
-            log.warn("Invalid item transfer request: {}(pet) --> {}", pet.getName(), player.getName());
+            warn("Invalid item transfer request: {}(pet) --> {}", pet.getName(), player.getName());
         }
     }
 }

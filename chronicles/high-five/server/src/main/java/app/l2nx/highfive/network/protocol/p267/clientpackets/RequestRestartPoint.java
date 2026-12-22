@@ -46,12 +46,10 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.protocol.game.p267.clientpackets.CRestartPoint;
 import java.util.concurrent.TimeUnit;
-import lombok.extern.slf4j.Slf4j;
 
 /**
  * @version $Revision: 1.7.2.3.2.6 $ $Date: 2005/03/27 15:29:30 $
  */
-@Slf4j
 public class RequestRestartPoint extends ClientPacket {
     protected int requestedPointType;
     protected boolean continuation;
@@ -150,7 +148,7 @@ public class RequestRestartPoint extends ClientPacket {
             case 1: // to clanhall
             {
                 if ((clan == null) || (clan.getHideoutId() == 0)) {
-                    log.warn(
+                    warn(
                             "Player [{}] called RestartPointPacket - To Clanhall and he doesn't have Clanhall!",
                             player.getName());
                     return;
@@ -177,7 +175,7 @@ public class RequestRestartPoint extends ClientPacket {
                     } else if (castle.getSiege().checkIsAttacker(clan)) {
                         loc = MapRegionData.getInstance().getTeleToLocation(player, TeleportWhereType.TOWN);
                     } else {
-                        log.warn(
+                        warn(
                                 "Player [{}] called RestartPointPacket - To Castle and he doesn't have Castle!",
                                 player.getName());
                         return;
@@ -203,7 +201,7 @@ public class RequestRestartPoint extends ClientPacket {
             case 3: // to fortress
             {
                 if (((clan == null) || (clan.getFortId() == 0)) && !isInDefense) {
-                    log.warn(
+                    warn(
                             "Player [{}] called RestartPointPacket - To Fortress and he doesn't have Fortress!",
                             player.getName());
                     return;
@@ -248,7 +246,7 @@ public class RequestRestartPoint extends ClientPacket {
                         }
                     }
 
-                    log.warn(
+                    warn(
                             "Player [{}] called RestartPointPacket - To Siege HQ and he doesn't have Siege HQ!",
                             player.getName());
                     return;
@@ -262,7 +260,7 @@ public class RequestRestartPoint extends ClientPacket {
                 if (!player.isGM()
                         && !player.isFestivalParticipant()
                         && !player.getInventory().haveItemForSelfResurrection()) {
-                    log.warn(
+                    warn(
                             "Player [{}] called RestartPointPacket - Fixed and he isn't festival participant!",
                             player.getName());
                     return;

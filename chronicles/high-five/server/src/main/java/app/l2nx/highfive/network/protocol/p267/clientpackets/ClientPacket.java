@@ -26,6 +26,7 @@ import app.l2nx.engine.core.session.ContextBound;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.session.GameContext;
+import org.slf4j.LoggerFactory;
 
 /**
  * A legacy route: read on the IO thread, run from the session queue in order with the commands.
@@ -60,6 +61,16 @@ public abstract class ClientPacket extends IncomingPacket<GameClient> implements
     @Override
     public String requiredContext() {
         return context.name();
+    }
+
+    /**
+     * Reports what an honest client does not send: once in a while for each client and kind of packet, so that one client
+     * neither fills the log nor hides what the others do.
+     */
+    protected final void warn(String message, Object... arguments) {
+        if (getClient().mayReport(getClass().getSimpleName())) {
+            LoggerFactory.getLogger(getClass()).warn(message, arguments);
+        }
     }
 
     protected Player getPlayer() {

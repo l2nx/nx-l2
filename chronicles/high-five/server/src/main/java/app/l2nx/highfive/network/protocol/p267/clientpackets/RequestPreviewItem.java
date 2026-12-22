@@ -42,12 +42,10 @@ import app.l2nx.highfive.partition.WorldPartition;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
-import lombok.extern.slf4j.Slf4j;
 
 /**
  ** @author Gnacik
  */
-@Slf4j
 public class RequestPreviewItem extends ClientPacket {
     @SuppressWarnings("unused")
     private int unk;
@@ -69,7 +67,7 @@ public class RequestPreviewItem extends ClientPacket {
                 player.sendPacket(SystemMessageId.YOU_ARE_NO_LONGER_TRYING_ON_EQUIPMENT_2);
                 player.updateUserInfo();
             } catch (Exception e) {
-                log.warn("{}: {}", getClass().getSimpleName(), e.getMessage());
+                warn("{}: {}", getClass().getSimpleName(), e.getMessage());
             }
         }
     }

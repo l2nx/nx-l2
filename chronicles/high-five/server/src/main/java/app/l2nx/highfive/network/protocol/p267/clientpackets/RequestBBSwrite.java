@@ -22,14 +22,12 @@ package app.l2nx.highfive.network.protocol.p267.clientpackets;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.CommunityBoardHandler;
 import app.l2nx.highfive.html.DialogWindows;
-import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 
 /**
  * RequestBBSwrite client packet implementation.
  * @author -Wooden-
  */
-@Slf4j
 public class RequestBBSwrite extends ClientPacket {
     private static final int LOGGED_WRITE_LENGTH = 100;
 
@@ -66,7 +64,7 @@ public class RequestBBSwrite extends ClientPacket {
         if (!DialogWindows.admitsForm(player, url, arg1, arg2, arg3, arg4, arg5)) {
             // Only the command: the arguments of a write that matches no form cannot be told from the player's text,
             // and control characters would forge log lines.
-            log.warn(
+            warn(
                     "{} sent a community board write the server did not issue: [{}]",
                     player,
                     StringUtils.abbreviate(url.replaceAll("\\p{Cntrl}", "?"), LOGGED_WRITE_LENGTH));

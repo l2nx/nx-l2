@@ -61,13 +61,12 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.RecipeShopManageLis
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SocialAction;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
+import app.l2nx.highfive.util.PacketLimit;
 import java.util.Arrays;
-import lombok.extern.slf4j.Slf4j;
 
 /**
  * @version $Revision: 1.11.2.7.2.9 $ $Date: 2005/04/06 16:13:48 $
  */
-@Slf4j
 public class RequestActionUse extends ClientPacket {
     private static final int SIN_EATER_ID = 12564;
     private static final int SWITCH_STANCE_ID = 6054;
@@ -122,7 +121,7 @@ public class RequestActionUse extends ClientPacket {
                     : ExBasicActionList.DEFAULT_ACTION_LIST;
             if (Arrays.binarySearch(allowedActions, actionId) < 0) {
                 player.sendPacket(ActionFailed.STATIC_PACKET);
-                log.warn(
+                warn(
                         "{} used action which he does not have! Id = {} transform: {}",
                         player,
                         actionId,
@@ -151,6 +150,10 @@ public class RequestActionUse extends ClientPacket {
             }
             case 1: // Walk/Run
             {
+                if (!mayShow()) {
+                    break;
+                }
+
                 if (player.isRunning()) {
                     player.setWalking();
                 } else {
@@ -461,7 +464,7 @@ public class RequestActionUse extends ClientPacket {
             }
             case 1001: // Sin Eater - Ultimate Bombastic Buster
             {
-                if (validateSummon(player, summon, true) && (summon.getId() == SIN_EATER_ID)) {
+                if (validateSummon(player, summon, true) && (summon.getId() == SIN_EATER_ID) && mayShow()) {
                     summon.say(
                             ChatType.NPC_GENERAL,
                             NPC_STRINGS[ClockBridge.random().nextInt(NPC_STRINGS.length)]);
@@ -1209,13 +1212,17 @@ public class RequestActionUse extends ClientPacket {
      * @param player the Player
      * @param id the social action Id to broadcast
      */
+    private boolean mayShow() {
+        return getClient().getFloodProtectors().admits(PacketLimit.GESTURE);
+    }
+
     private void tryBroadcastSocial(Player player, int id) {
         if (Angling.isFishing(player)) {
             player.sendPacket(SystemMessageId.YOU_CANNOT_DO_THAT_WHILE_FISHING_3);
             return;
         }
 
-        if (player.canMakeSocialAction()) {
+        if (player.canMakeSocialAction() && mayShow()) {
             player.broadcastPacket(new SocialAction(player.getObjectId(), id));
         }
     }

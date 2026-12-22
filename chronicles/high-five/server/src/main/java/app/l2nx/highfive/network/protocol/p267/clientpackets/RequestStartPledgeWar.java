@@ -30,6 +30,7 @@ import app.l2nx.highfive.entity.clan.ClanAccess;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.util.PacketLimit;
 
 public class RequestStartPledgeWar extends ClientPacket {
     private String pledgeName;
@@ -47,7 +48,7 @@ public class RequestStartPledgeWar extends ClientPacket {
         }
 
         // The end and the start of a war resend the member list to both clans.
-        if (!getClient().getFloodProtectors().canPerformClanAction()) {
+        if (!getClient().getFloodProtectors().admits(PacketLimit.CLAN_ACTION)) {
             player.sendMessage("You are doing that too fast.");
             return;
         }

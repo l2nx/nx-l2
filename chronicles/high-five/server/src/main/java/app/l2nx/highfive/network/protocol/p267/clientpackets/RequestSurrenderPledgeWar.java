@@ -29,6 +29,7 @@ import app.l2nx.highfive.entity.clan.ClanAccess;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.util.PacketLimit;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
@@ -48,7 +49,7 @@ public class RequestSurrenderPledgeWar extends ClientPacket {
         }
 
         // The end and the start of a war resend the member list to both clans.
-        if (!getClient().getFloodProtectors().canPerformClanAction()) {
+        if (!getClient().getFloodProtectors().admits(PacketLimit.CLAN_ACTION)) {
             player.sendMessage("You are doing that too fast.");
             return;
         }

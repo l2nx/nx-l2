@@ -22,7 +22,6 @@
  */
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
-import org.apache.commons.lang3.StringUtils;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.groups.matching.PartyMatchRoom;
@@ -33,6 +32,7 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPartyRoomMember;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PartyMatchDetail;
 import app.l2nx.highfive.party.PartyMatchingRooms;
+import org.apache.commons.lang3.StringUtils;
 
 /**
  * @author Gnacik
@@ -40,6 +40,7 @@ import app.l2nx.highfive.party.PartyMatchingRooms;
 public class RequestPartyMatchList extends ClientPacket {
     /** The largest room the window of the client offers. */
     private static final int MAX_MEMBERS = 12;
+
     private static final int MAX_TITLE = 64;
 
     private int roomid;

@@ -39,12 +39,10 @@ import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExBuySellList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate;
-import lombok.extern.slf4j.Slf4j;
 
 /**
  * RequestRefundItem client packet class.
  */
-@Slf4j
 public class RequestRefundItem extends ClientPacket {
     private static final int BATCH_LENGTH = 4; // length of the one item
 
@@ -192,7 +190,7 @@ public class RequestRefundItem extends ClientPacket {
                             player,
                             Talks.npcOf(player));
             if (item == null) {
-                log.warn("Error refunding object for char {} (newitem == null)", player.getName());
+                warn("Error refunding object for char {} (newitem == null)", player.getName());
             }
         }
 

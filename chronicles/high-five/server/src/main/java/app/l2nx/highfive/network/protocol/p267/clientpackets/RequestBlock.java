@@ -25,9 +25,7 @@ package app.l2nx.highfive.network.protocol.p267.clientpackets;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.holders.player.BlockList;
 import app.l2nx.highfive.network.SystemMessageId;
-import lombok.extern.slf4j.Slf4j;
 
-@Slf4j
 public class RequestBlock extends ClientPacket {
     private static final int BLOCK = 0;
     private static final int UNBLOCK = 1;
@@ -77,7 +75,7 @@ public class RequestBlock extends ClientPacket {
                 break;
             }
             default: {
-                log.info("Unknown 0xA9 block type: {}", type);
+                warn("Unknown 0xA9 block type: {}", type);
             }
         }
     }

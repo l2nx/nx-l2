@@ -26,6 +26,7 @@ import app.l2nx.highfive.entity.item.type.WeaponType;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExMoveToLocationInAirShip;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.StopMoveInVehicle;
+import app.l2nx.highfive.util.PacketLimit;
 
 /**
  * format: ddddddd X:%d Y:%d Z:%d OriginX:%d OriginY:%d OriginZ:%d
@@ -55,6 +56,10 @@ public class MoveToLocationInAirShip extends ClientPacket {
     protected void runImpl() {
         final Player player = getPlayer();
         if (player == null) {
+            return;
+        }
+
+        if (!getClient().getFloodProtectors().admits(PacketLimit.DECK)) {
             return;
         }
 

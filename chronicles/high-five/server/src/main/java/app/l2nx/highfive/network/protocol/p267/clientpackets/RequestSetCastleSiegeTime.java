@@ -32,12 +32,10 @@ import app.l2nx.highfive.npcservice.NpcService;
 import app.l2nx.highfive.npcservice.NpcServices;
 import java.util.Calendar;
 import java.util.Date;
-import lombok.extern.slf4j.Slf4j;
 
 /**
  * @author UnAfraid
  */
-@Slf4j
 public class RequestSetCastleSiegeTime extends ClientPacket {
     private int castleId;
     private long time;
@@ -54,7 +52,7 @@ public class RequestSetCastleSiegeTime extends ClientPacket {
         final Player player = getPlayer();
         final Castle castle = CastleManager.getInstance().getCastleById(castleId);
         if ((player == null) || (castle == null)) {
-            log.warn("[C]RequestSetCastleSiegeTime: activeChar: {} castle: {} castleId: {}", player, castle, castleId);
+            warn("[C]RequestSetCastleSiegeTime: activeChar: {} castle: {} castleId: {}", player, castle, castleId);
             return;
         }
 
@@ -69,13 +67,13 @@ public class RequestSetCastleSiegeTime extends ClientPacket {
         }
 
         if (castle.getOwnerId() != player.getClanId()) {
-            log.warn(
+            warn(
                     "[C]RequestSetCastleSiegeTime: activeChar: {} castle: {} castleId: {} is trying to change siege date of not his own castle!",
                     player,
                     castle,
                     castleId);
         } else if (!player.isClanLeader()) {
-            log.warn(
+            warn(
                     "[C]RequestSetCastleSiegeTime: activeChar: {} castle: {} castleId: {} is trying to change siege date but is not clan leader!",
                     player,
                     castle,
@@ -91,7 +89,7 @@ public class RequestSetCastleSiegeTime extends ClientPacket {
                 World.broadcastToAllOnlinePlayers(msg);
                 player.sendPacket(new SiegeInfo(castle, player));
             } else {
-                log.warn(
+                warn(
                         "[C]RequestSetCastleSiegeTime: activeChar: {} castle: {} castleId: {} is trying to an invalid time ({} !",
                         player,
                         castle,
@@ -99,7 +97,7 @@ public class RequestSetCastleSiegeTime extends ClientPacket {
                         new Date(time));
             }
         } else {
-            log.warn(
+            warn(
                     "[C]RequestSetCastleSiegeTime: activeChar: {} castle: {} castleId: {} is trying to change siege date but currently not possible!",
                     player,
                     castle,

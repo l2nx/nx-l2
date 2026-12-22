@@ -32,9 +32,7 @@ import app.l2nx.highfive.mechanics.skill.BuffInfo;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.protocol.game.p267.clientpackets.CAction;
-import lombok.extern.slf4j.Slf4j;
 
-@Slf4j
 public class Action extends ClientPacket {
     private int objectId;
 
@@ -136,7 +134,7 @@ public class Action extends ClientPacket {
             }
             default: {
                 // Invalid action detected (probably client cheating), log this.
-                log.warn("[C] Action: Character: {} requested invalid action: {}", player.getName(), actionId);
+                warn("[C] Action: Character: {} requested invalid action: {}", player.getName(), actionId);
                 player.sendPacket(ActionFailed.STATIC_PACKET);
                 break;
             }

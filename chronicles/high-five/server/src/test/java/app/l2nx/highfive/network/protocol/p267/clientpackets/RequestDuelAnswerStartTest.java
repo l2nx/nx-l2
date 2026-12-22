@@ -17,10 +17,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.RequestKind;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.managers.DuelManager;
-import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.WorldLoopExtension;
-import io.netty.buffer.ByteBuf;
-import io.netty.buffer.Unpooled;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
@@ -69,20 +66,9 @@ class RequestDuelAnswerStartTest {
 
     private void accept(RequestKind challenge, int answered) {
         when(challenged.getActiveRequester(challenge)).thenReturn(challenger);
-        final GameClient client = mock(GameClient.class);
-        when(client.getPlayer()).thenReturn(challenged);
-        final ByteBuf frame =
-                Unpooled.buffer().writeIntLE(answered).writeIntLE(0).writeIntLE(1);
-        final RequestDuelAnswerStart packet = new RequestDuelAnswerStart();
-        try {
-            packet.decode(client, frame);
-        } finally {
-            frame.release();
-        }
-
         try (MockedStatic<DuelManager> manager = mockStatic(DuelManager.class)) {
             manager.when(DuelManager::getInstance).thenReturn(duels);
-            WorldLoopExtension.runInPass(packet::run);
+            Packets.send(challenged, new RequestDuelAnswerStart(), answered, 0, 1);
         }
     }
 }

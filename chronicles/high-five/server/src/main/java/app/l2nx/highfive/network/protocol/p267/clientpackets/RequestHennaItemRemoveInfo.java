@@ -24,12 +24,10 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.Henna;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.HennaItemRemoveInfo;
-import lombok.extern.slf4j.Slf4j;
 
 /**
  * @author Zoey76
  */
-@Slf4j
 public class RequestHennaItemRemoveInfo extends ClientPacket {
     private int symbolId;
 
@@ -47,7 +45,7 @@ public class RequestHennaItemRemoveInfo extends ClientPacket {
 
         final Henna henna = HennaData.getInstance().getHenna(symbolId);
         if (henna == null) {
-            log.warn("{}: Invalid Henna Id: {} from {}", getClass().getName(), symbolId, player);
+            warn("{}: Invalid Henna Id: {} from {}", getClass().getName(), symbolId, player);
             player.sendPacket(ActionFailed.STATIC_PACKET);
             return;
         }

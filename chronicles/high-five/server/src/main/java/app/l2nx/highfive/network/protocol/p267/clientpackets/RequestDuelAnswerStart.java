@@ -19,10 +19,10 @@
  */
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
-import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.RequestKind;
+import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.managers.DuelManager;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
@@ -63,8 +63,7 @@ public class RequestDuelAnswerStart extends ClientPacket {
                 msg1.addString(requestor.getName());
                 player.sendPacket(msg1);
                 return;
-            } else if (Duels.isInDuel(player)
-                    || (partyDuel && !leadTwoParties(requestor, player))) {
+            } else if (Duels.isInDuel(player) || (partyDuel && !leadTwoParties(requestor, player))) {
                 player.sendPacket(SystemMessageId.YOU_ARE_UNABLE_TO_REQUEST_A_DUEL_AT_THIS_TIME);
                 return;
             }
@@ -120,7 +119,6 @@ public class RequestDuelAnswerStart extends ClientPacket {
         final Party challenged = player.getParty();
         return (challengers != null)
                 && (challenged != null)
-                && (challengers != challenged)
                 && challengers.isLeader(requestor)
                 && challenged.isLeader(player);
     }

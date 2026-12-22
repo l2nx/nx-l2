@@ -24,12 +24,10 @@ import app.l2nx.highfive.managers.FortManager;
 import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowFortressMapInfo;
-import lombok.extern.slf4j.Slf4j;
 
 /**
  * @author KenM
  */
-@Slf4j
 public class RequestFortressMapInfo extends ClientPacket {
     private int fortressId;
 
@@ -47,7 +45,7 @@ public class RequestFortressMapInfo extends ClientPacket {
 
         final Fort fort = FortManager.getInstance().getFortById(fortressId);
         if (fort == null) {
-            log.warn(
+            warn(
                     "Fort is not found with id ({}) in all forts with size of ({}) called by player ({})",
                     fortressId,
                     FortManager.getInstance().getForts().size(),

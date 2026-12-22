@@ -29,6 +29,7 @@ import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.ChatBroadcastType;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.util.PacketLimit;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -48,7 +49,7 @@ class OpenChannels {
                 .refusal(speaker -> isBelowMinimum(speaker)
                         ? ChatRefusal.of(
                                 "Players can use general chat after Lv. " + GeneralConfig.MINIMUM_CHAT_LEVEL + ".")
-                        : null)
+                        : refusedTooOften(speaker))
                 .audience(OpenChannels::whoSees)
                 .factions(Factions.SCRAMBLED)
                 .build();
@@ -109,7 +110,7 @@ class OpenChannels {
         }
 
         return switch (reach) {
-            case ON -> null;
+            case ON -> refusedTooOften(speaker);
             case GM -> speaker.isGM() ? null : ChatRefusal.SILENT;
             case GLOBAL ->
                 speaker.isGM() || speaker.getClient().getFloodProtectors().canUseGlobalChat()
@@ -117,6 +118,12 @@ class OpenChannels {
                         : ChatRefusal.of(tooOften);
             case OFF -> ChatRefusal.SILENT;
         };
+    }
+
+    private static ChatRefusal refusedTooOften(Player speaker) {
+        return speaker.isGM() || speaker.getClient().getFloodProtectors().admits(PacketLimit.CHAT)
+                ? null
+                : ChatRefusal.of("You are talking too fast.");
     }
 
     private static Collection<Player> whoSees(Player speaker) {

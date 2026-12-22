@@ -25,6 +25,7 @@ package app.l2nx.highfive.network.protocol.p267.clientpackets;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowMemberListAll;
+import app.l2nx.highfive.util.PacketLimit;
 
 /**
  * @version $Revision: 1.5.4.2 $ $Date: 2005/03/27 15:29:30 $
@@ -37,6 +38,10 @@ public class RequestPledgeMemberList extends ClientPacket {
     protected void runImpl() {
         final Player player = getPlayer();
         if (player == null) {
+            return;
+        }
+
+        if (!getClient().getFloodProtectors().admits(PacketLimit.COSTLY_READ)) {
             return;
         }
 

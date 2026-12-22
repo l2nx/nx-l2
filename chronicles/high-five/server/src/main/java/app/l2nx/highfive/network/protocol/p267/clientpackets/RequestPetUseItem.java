@@ -30,9 +30,7 @@ import app.l2nx.highfive.handler.ItemHandler;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PetItemList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
-import lombok.extern.slf4j.Slf4j;
 
-@Slf4j
 public class RequestPetUseItem extends ClientPacket {
     private int objectId;
 
@@ -125,7 +123,7 @@ public class RequestPetUseItem extends ClientPacket {
                 }
             } else {
                 player.sendPacket(SystemMessageId.THIS_PET_CANNOT_USE_THIS_ITEM);
-                log.warn("No item handler registered for itemId: {}", item.getId());
+                warn("No item handler registered for itemId: {}", item.getId());
             }
         }
     }

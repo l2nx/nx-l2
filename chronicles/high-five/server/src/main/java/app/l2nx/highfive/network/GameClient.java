@@ -46,6 +46,7 @@ import app.l2nx.highfive.partition.OfflineRows;
 import app.l2nx.highfive.security.SecondaryPasswordAuth;
 import app.l2nx.highfive.session.SessionKey;
 import app.l2nx.highfive.util.FloodProtectors;
+import app.l2nx.logging.RateLimitedLog;
 import app.l2nx.network.channel.Connections;
 import java.time.Duration;
 import java.time.Instant;
@@ -73,6 +74,8 @@ public class GameClient {
 
     @Getter
     private final FloodProtectors floodProtectors = new FloodProtectors(this);
+
+    private final RateLimitedLog packetReports = RateLimitedLog.everyTenSeconds();
 
     @Getter
     private final String ip;
@@ -389,5 +392,10 @@ public class GameClient {
         } catch (NullPointerException e) {
             return "[Character read failed due to disconnect]";
         }
+    }
+
+    /** @param kind of packet; each has a limit of its own */
+    public boolean mayReport(String kind) {
+        return packetReports.tryAcquire(kind);
     }
 }

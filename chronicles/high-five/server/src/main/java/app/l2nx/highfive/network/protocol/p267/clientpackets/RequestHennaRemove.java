@@ -30,9 +30,7 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.npcservice.NpcService;
 import app.l2nx.highfive.npcservice.NpcServices;
 import java.util.Optional;
-import lombok.extern.slf4j.Slf4j;
 
-@Slf4j
 public class RequestHennaRemove extends ClientPacket {
     private int symbolId;
 
@@ -62,7 +60,7 @@ public class RequestHennaRemove extends ClientPacket {
                 .filter(henna -> henna.getDyeId() == symbolId)
                 .findFirst();
         if (drawn.isEmpty()) {
-            log.warn(
+            warn(
                     "{}: {} requested Henna Draw remove without any henna.",
                     getClass().getSimpleName(),
                     player);

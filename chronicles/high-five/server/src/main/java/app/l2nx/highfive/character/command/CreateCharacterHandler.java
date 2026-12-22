@@ -109,8 +109,11 @@ class CreateCharacterHandler implements ContextCommandHandler<GameClient, Create
         }
 
         if ((face > MAX_FACE) || (face < 0)) {
-            log.warn(
-                    "Character Creation Failure: Character face {} is invalid. Possible client hack. {}", face, client);
+            warn(
+                    client,
+                    "Character Creation Failure: Character face {} is invalid. Possible client hack. {}",
+                    face,
+                    client);
             client.port().emit(new CharacterCreateFailed(CreateFailure.CREATION_FAILED));
             return;
         }
@@ -118,7 +121,8 @@ class CreateCharacterHandler implements ContextCommandHandler<GameClient, Create
         if ((hairStyle < 0)
                 || (!female && (hairStyle > MAX_MALE_HAIR_STYLE))
                 || (female && (hairStyle > MAX_FEMALE_HAIR_STYLE))) {
-            log.warn(
+            warn(
+                    client,
                     "Character Creation Failure: Character hair style {} is invalid. Possible client hack. {}",
                     hairStyle,
                     client);
@@ -127,7 +131,8 @@ class CreateCharacterHandler implements ContextCommandHandler<GameClient, Create
         }
 
         if ((hairColor > 3) || (hairColor < 0)) {
-            log.warn(
+            warn(
+                    client,
                     "Character Creation Failure: Character hair color {} is invalid. Possible client hack. {}",
                     hairColor,
                     client);
@@ -296,5 +301,11 @@ class CreateCharacterHandler implements ContextCommandHandler<GameClient, Create
         Disconnection.of(client, newChar).storeAndDelete();
 
         characters.refreshSlots(client);
+    }
+
+    private static void warn(GameClient client, String message, Object... arguments) {
+        if (client.mayReport("CreateCharacter")) {
+            log.warn(message, arguments);
+        }
     }
 }

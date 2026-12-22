@@ -20,6 +20,7 @@ import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.holders.TradeList;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
+import app.l2nx.highfive.util.FloodProtectors;
 import app.l2nx.highfive.util.StatSet;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
@@ -66,6 +67,7 @@ class SetPrivateStoreListBuyTest {
         when(player.getPrivateBuyStoreLimit()).thenReturn(10);
         when(player.getBuyList()).thenReturn(new TradeList(player));
         when(client.getPlayer()).thenReturn(player);
+        when(client.getFloodProtectors()).thenReturn(mock(FloodProtectors.class, _ -> true));
 
         maxAdena = PlayerConfig.MAX_ADENA;
         maxItemsInPacket = PlayerConfig.MAX_ITEM_IN_PACKET;

@@ -42,9 +42,7 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.ArrayList;
 import java.util.List;
-import lombok.extern.slf4j.Slf4j;
 
-@Slf4j
 public class RequestBuyItem extends ClientPacket {
     private static final int BATCH_LENGTH = 12;
 
@@ -163,7 +161,7 @@ public class RequestBuyItem extends ClientPacket {
             }
 
             if (price < 0) {
-                log.warn("ERROR, no price found .. wrong buylist ??");
+                warn("ERROR, no price found .. wrong buylist ??");
                 player.sendPacket(ActionFailed.STATIC_PACKET);
                 return;
             }

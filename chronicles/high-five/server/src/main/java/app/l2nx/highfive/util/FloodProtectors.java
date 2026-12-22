@@ -22,8 +22,13 @@
  */
 package app.l2nx.highfive.util;
 
+import app.l2nx.highfive.clock.GameTimeBucket;
 import app.l2nx.highfive.config.FloodProtectorConfig;
 import app.l2nx.highfive.network.GameClient;
+import io.github.bucket4j.Bucket;
+import java.time.Duration;
+import java.util.EnumMap;
+import java.util.Map;
 
 /**
  * Collection of flood protectors for single player.
@@ -44,7 +49,7 @@ public class FloodProtectors {
     private final FloodProtectorAction characterSelect;
     private final FloodProtectorAction itemAuction;
     private final FloodProtectorAction playerAction;
-    private final FloodProtectorAction clanAction;
+    private final Map<PacketLimit, Bucket> limits = new EnumMap<>(PacketLimit.class);
 
     /**
      * Creates new instance of FloodProtectors.
@@ -65,7 +70,6 @@ public class FloodProtectors {
         characterSelect = new FloodProtectorAction(client, FloodProtectorConfig.FLOOD_PROTECTOR_CHARACTER_SELECT);
         itemAuction = new FloodProtectorAction(client, FloodProtectorConfig.FLOOD_PROTECTOR_ITEM_AUCTION);
         playerAction = new FloodProtectorAction(client, FloodProtectorConfig.FLOOD_PROTECTOR_PLAYER_ACTION);
-        clanAction = new FloodProtectorAction(client, FloodProtectorConfig.FLOOD_PROTECTOR_CLAN_ACTION);
     }
 
     public boolean canUseItem() {
@@ -124,7 +128,13 @@ public class FloodProtectors {
         return playerAction.canPerformAction();
     }
 
-    public boolean canPerformClanAction() {
-        return clanAction.canPerformAction();
+    public boolean admits(PacketLimit kind) {
+        return bucketOf(kind).tryConsume(1)
+                && (!kind.isShown() || bucketOf(PacketLimit.SHOWN).tryConsume(1));
+    }
+
+    private Bucket bucketOf(PacketLimit kind) {
+        return limits.computeIfAbsent(
+                kind, _ -> GameTimeBucket.of(kind.burst, kind.tokens, Duration.ofSeconds(kind.seconds)));
     }
 }

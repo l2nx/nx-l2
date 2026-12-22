@@ -23,6 +23,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.clan.ClanAccess;
 import app.l2nx.highfive.entity.clan.ClanMember;
+import app.l2nx.highfive.util.PacketLimit;
 
 /**
  * Format: (ch) dSdS
@@ -54,7 +55,7 @@ public class RequestPledgeReorganizeMember extends ClientPacket {
         }
 
         // The change resends the member list to the whole clan.
-        if (!getClient().getFloodProtectors().canPerformClanAction()) {
+        if (!getClient().getFloodProtectors().admits(PacketLimit.CLAN_ACTION)) {
             player.sendMessage("You are doing that too fast.");
             return;
         }

@@ -39,12 +39,10 @@ import app.l2nx.highfive.mechanics.skill.holders.SkillUseHolder;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.InventoryUpdate;
 import app.l2nx.highfive.util.GMAudit;
-import lombok.extern.slf4j.Slf4j;
 
 /**
  * @version $Revision: 1.11.2.1.2.7 $ $Date: 2005/04/02 21:25:21 $
  */
-@Slf4j
 public class RequestDropItem extends ClientPacket {
     private int objectId;
     private long count;
@@ -235,7 +233,7 @@ public class RequestDropItem extends ClientPacket {
         if ((dropedItem != null) && (dropedItem.getId() == Inventory.ADENA_ID) && (dropedItem.getCount() >= 1000000)) {
             final String msg = "Character (" + player.getName() + ") has dropped (" + dropedItem.getCount()
                     + ")adena at (" + x + "," + y + "," + z + ")";
-            log.warn(msg);
+            warn(msg);
             GmListTable.getInstance().broadcastMessageToGMs(msg);
         }
     }

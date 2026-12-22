@@ -19,7 +19,7 @@ import java.nio.charset.StandardCharsets;
 final class Packets {
     private Packets() {}
 
-    /** @param fields ints, longs and strings in the order of the frame */
+    /** @param fields ints, bytes and strings in the order of the frame */
     static void send(Player player, ClientPacket packet, Object... fields) {
         final GameClient client = mock(GameClient.class);
         when(client.getPlayer()).thenReturn(player);
@@ -28,7 +28,6 @@ final class Packets {
         for (Object field : fields) {
             switch (field) {
                 case Integer number -> frame.writeIntLE(number);
-                case Long number -> frame.writeLongLE(number);
                 case Byte number -> frame.writeByte(number);
                 case String text -> {
                     frame.writeCharSequence(text, StandardCharsets.UTF_16LE);

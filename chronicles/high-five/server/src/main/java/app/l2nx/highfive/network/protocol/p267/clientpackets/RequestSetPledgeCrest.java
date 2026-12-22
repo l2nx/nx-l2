@@ -29,6 +29,7 @@ import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.clan.ClanAccess;
 import app.l2nx.highfive.entity.clan.enums.CrestType;
 import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.util.PacketLimit;
 
 /**
  * Client packet for setting/deleting clan crest.
@@ -51,6 +52,11 @@ public class RequestSetPledgeCrest extends ClientPacket {
     protected void runImpl() {
         final Player player = getPlayer();
         if (player == null) {
+            return;
+        }
+
+        if (!getClient().getFloodProtectors().admits(PacketLimit.CREST)) {
+            player.sendMessage("You are changing the crest too often.");
             return;
         }
 

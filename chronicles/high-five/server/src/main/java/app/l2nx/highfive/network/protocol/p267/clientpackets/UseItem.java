@@ -352,7 +352,7 @@ public class UseItem extends ClientPacket {
             final IItemHandler handler = ItemHandler.getInstance().getHandler(etcItem);
             if (handler == null) {
                 if ((etcItem != null) && (etcItem.getHandlerName() != null)) {
-                    log.warn("Unmanaged Item handler: {} for Item Id: {}!", etcItem.getHandlerName(), itemId);
+                    warn("Unmanaged Item handler: {} for Item Id: {}!", etcItem.getHandlerName(), itemId);
                 }
                 return;
             }

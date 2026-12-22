@@ -78,6 +78,11 @@ public class RequestRecipeShopListSet extends ClientPacket {
             return;
         }
 
+        if (!getClient().getFloodProtectors().canPerformTransaction()) {
+            player.sendMessage("You are opening a store too fast.");
+            return;
+        }
+
         if (AttackStanceTaskManager.getInstance().hasAttackStanceTask(player) || Duels.isInDuel(player)) {
             player.sendPacket(
                     SystemMessageId

@@ -31,13 +31,12 @@ import app.l2nx.highfive.entity.clan.ClanMember;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowMemberListDelete;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.util.PacketLimit;
 import java.util.concurrent.TimeUnit;
-import lombok.extern.slf4j.Slf4j;
 
 /**
  * @version $Revision: 1.3.2.1.2.3 $ $Date: 2005/03/27 15:29:30 $
  */
-@Slf4j
 public class RequestOustPledgeMember extends ClientPacket {
     private String target;
 
@@ -50,6 +49,11 @@ public class RequestOustPledgeMember extends ClientPacket {
     protected void runImpl() {
         final Player player = getPlayer();
         if (player == null) {
+            return;
+        }
+
+        if (!getClient().getFloodProtectors().admits(PacketLimit.CLAN_ACTION)) {
+            player.sendMessage("You are doing that too fast.");
             return;
         }
 
@@ -71,7 +75,7 @@ public class RequestOustPledgeMember extends ClientPacket {
         final Clan clan = player.getClan();
         final ClanMember member = clan.getClanMember(this.target);
         if (member == null) {
-            log.warn("Target ({}) is not member of the clan", this.target);
+            warn("Target ({}) is not member of the clan", this.target);
             return;
         }
 

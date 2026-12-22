@@ -22,11 +22,11 @@
  */
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
-import org.apache.commons.lang3.StringUtils;
 import app.l2nx.highfive.mechanics.punishment.PunishmentType;
 import app.l2nx.highfive.network.holders.ClientHardwareInfoHolder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.LeaveWorld;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 
 /**
  * @author Mobius

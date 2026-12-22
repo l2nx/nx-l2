@@ -35,6 +35,7 @@ import app.l2nx.highfive.character.view.CharacterDeleted;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.security.SecondaryPasswordAuth;
 import app.l2nx.highfive.session.GameContexts;
+import app.l2nx.highfive.util.PacketLimit;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -55,6 +56,12 @@ class DeleteCharacterHandler implements ContextCommandHandler<GameClient, Delete
 
     @Override
     public void handle(GameClient client, DeleteCharacter command) {
+        if (!client.getFloodProtectors().admits(PacketLimit.COSTLY_READ)) {
+            // Without an answer the client keeps waiting on the selection screen.
+            characters.showCharacterList(client, FIRST_SLOT);
+            return;
+        }
+
         if (SecondaryPasswordAuth.askIfMissing(client)) {
             client.port().emit(new CharacterDeleteFailed(DeleteFailure.SECONDARY_PASSWORD_MISSING));
             return;

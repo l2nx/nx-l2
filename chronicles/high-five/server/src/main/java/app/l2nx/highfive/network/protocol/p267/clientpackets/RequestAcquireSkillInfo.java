@@ -29,13 +29,11 @@ import app.l2nx.highfive.mechanics.skill.enums.AcquireSkillType;
 import app.l2nx.highfive.mechanics.skill.holders.SkillLearn;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.AcquireSkillInfo;
 import app.l2nx.highfive.npcservice.NpcServices;
-import lombok.extern.slf4j.Slf4j;
 
 /**
  * Request Acquire Skill Info client packet implementation.
  * @author Zoey76
  */
-@Slf4j
 public class RequestAcquireSkillInfo extends ClientPacket {
     private int id;
     private int level;
@@ -51,7 +49,7 @@ public class RequestAcquireSkillInfo extends ClientPacket {
     @Override
     protected void runImpl() {
         if ((id <= 0) || (level <= 0)) {
-            log.warn("{}: Invalid Id: {} or level: {}!", RequestAcquireSkillInfo.class.getSimpleName(), id, level);
+            warn("{}: Invalid Id: {} or level: {}!", RequestAcquireSkillInfo.class.getSimpleName(), id, level);
             return;
         }
 
@@ -67,7 +65,7 @@ public class RequestAcquireSkillInfo extends ClientPacket {
 
         final Skill skill = SkillData.getInstance().getSkill(id, level);
         if (skill == null) {
-            log.warn(
+            warn(
                     "{}: Skill Id: {} level: {} is undefined. {} failed.",
                     RequestAcquireSkillInfo.class.getSimpleName(),
                     id,

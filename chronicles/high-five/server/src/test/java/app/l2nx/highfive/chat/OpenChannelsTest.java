@@ -19,6 +19,7 @@ import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.ChatBroadcastType;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.util.PacketLimit;
 import java.util.function.Consumer;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -49,6 +50,7 @@ class OpenChannelsTest {
         GeneralConfig.DEFAULT_TRADE_CHAT = reach;
         when(speaker.getLevel()).thenReturn(20);
         when(speaker.isGM()).thenReturn(gameMaster);
+        when(speaker.getClient().getFloodProtectors().admits(PacketLimit.CHAT)).thenReturn(true);
 
         assertThat(channels.tradeChannel().refusal().apply(speaker) == null).isEqualTo(allowed);
     }
@@ -61,6 +63,15 @@ class OpenChannelsTest {
         assertThat(channels.tradeChannel().refusal().apply(speaker)).isNotNull();
 
         verify(speaker.getClient().getFloodProtectors(), never()).canUseGlobalChat();
+    }
+
+    @Test
+    void general_shouldRefuseWhoTalksTooOften() {
+        when(speaker.getLevel()).thenReturn(85);
+        when(speaker.getClient().getFloodProtectors().admits(PacketLimit.CHAT)).thenReturn(true, false);
+
+        assertThat(channels.generalChannel().refusal().apply(speaker)).isNull();
+        assertThat(channels.generalChannel().refusal().apply(speaker)).isNotNull();
     }
 
     @Test
