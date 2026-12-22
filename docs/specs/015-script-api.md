@@ -151,6 +151,15 @@ service of its module, so `script` knows none of them and a boss does not depend
   stays done, since memory is not rolled back: checks stand before the first action, and payment and goods go through
   one `exchange` (D10).
 
+- **D15. What every quest does the same way, the quest scope does once:**
+  - the quest list of an NPC: the quests that start at it or have a talk with it, by number, with the state of each; one
+    quest opens at once. Old and new quests stand in one list, so the module `quest` handles `ListQuests` and
+    `TalkToScript` for both;
+  - the limits before a talk: 40 quests in progress, weight and slots of the inventory;
+  - the end: `finish()` for a quest done once, `finishRepeatable()`, `finishDaily()` with the restart at 6:30 of the
+    server's day. All three take the quest items away and write the journal;
+  - the pages for "nothing for you here" and "already completed".
+
 ## 4. Before and after
 
 The services are shown as they will be used; names of methods may still move when their module is cut.
@@ -214,7 +223,7 @@ public final class Q00003_WillTheSealBeBroken implements Script {
 }
 ```
 
-The pages for "no quest for you" and "already completed" are the default of the scope.
+The pages for "nothing for you here" and "already completed" come from the scope (D15).
 
 ### 4.2 A long quest: the duels of `Q00230_TestOfTheSummoner`
 
