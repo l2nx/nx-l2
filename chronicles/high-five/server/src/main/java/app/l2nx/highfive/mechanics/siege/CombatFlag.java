@@ -82,13 +82,8 @@ public class CombatFlag {
         }
     }
 
-    public boolean activate(Player player, Item item) {
+    public void activate(Player player, Item item) {
         WorldPartition.assertOwner();
-        if (player.isMounted()) {
-            player.tell(MessageKey.YOU_DO_NOT_MEET_THE_REQUIRED_CONDITION_TO_EQUIP_THAT_ITEM);
-            return false;
-        }
-
         // Player holding it data.
         this.player = player;
         playerObjectId = this.player.getObjectId();
@@ -104,7 +99,6 @@ public class CombatFlag {
         // Refresh player stats
         this.player.broadcastUserInfo();
         this.player.setCombatFlagEquipped(true);
-        return true;
     }
 
     public void dropIt() {
