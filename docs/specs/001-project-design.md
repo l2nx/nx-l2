@@ -404,6 +404,8 @@ furthest reachable point, path. Game code asks the SPI and never a cell or a mes
   - In 2% of the pursuits the monster stops farther away than with the grid, by 170 units in the median: the grid found
     a detour outside the area of one search. Accepted. A search expands at most 7,000 nodes; 14,000 and 28,000 leave the
     same 2% and take longer.
+  - A walk of a player that no search has planned (farther than `GeoEngine.longestPath`, with the arrow keys, out of
+    water) asks the geodata about every step. A step costs 0.2 µs, 0.4% of the world loop with 1,000 such walkers.
   - Searches a player causes, his summon's included, are limited in number. Over the limit he walks straight as far as he
     can.
 - **The default implementation is classic L2J geodata:** `Geodata` holds the cells of the `.l2j` files;
