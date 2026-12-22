@@ -36,6 +36,6 @@ public final class Recommendation {
     private boolean firstSupplyGiven;
 
     public long timeLeftMillis() {
-        return (countdown == null) || paused ? bonusMillisLeft : Math.max(0, countdown.getDelay(TimeUnit.MILLISECONDS));
+        return countdown == null ? bonusMillisLeft : Math.max(0, countdown.getDelay(TimeUnit.MILLISECONDS));
     }
 }

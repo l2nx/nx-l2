@@ -109,11 +109,11 @@ public class PlayerStat extends PlayableStat {
         double bonusSp = 1;
 
         if (PlayerConfig.NEVIT_ENABLED && (addToExp > 0) && !player.isInsideZone(ZoneId.PEACE)) {
-            Recommendations.startBonus(player);
-
             if (player.getEffectList().getFirstEffect(EffectType.NEVITS_HOURGLASS) == null) {
                 Recommendations.endPause(player);
             }
+
+            Recommendations.startBonus(player);
         }
 
         if (useBonuses) {
