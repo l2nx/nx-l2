@@ -70,7 +70,7 @@ class KickAccountHandlerTest {
                 handler.handle(session, new KickAccount(accountId));
             }
 
-            verify(disconnection).storeAndCloseWith(MessageShown.of(MessageKey.ACCOUNT_LOGGED_IN_ELSEWHERE));
+            verify(disconnection).dropWith(MessageShown.of(MessageKey.ACCOUNT_LOGGED_IN_ELSEWHERE));
             assertThat(accounts.find(accountId)).isNull();
             assertThat(accounts.reserve("alice", client)).isTrue();
             assertThat(port.getCalls()).containsExactly(Call.of("accountLeft", accountId));
@@ -80,7 +80,7 @@ class KickAccountHandlerTest {
         void handle_shouldFreeTheAccount_whenRemovingThePlayerFails() {
             final UUID accountId = UUID.randomUUID();
             final Disconnection disconnection = mock(Disconnection.class);
-            doThrow(new IllegalStateException("boom")).when(disconnection).storeAndCloseWith(any());
+            doThrow(new IllegalStateException("boom")).when(disconnection).dropWith(any());
             when(session.attachment(GameClient.class)).thenReturn(client);
             when(client.getAccountName()).thenReturn("alice");
             accounts.reserve("alice", client);

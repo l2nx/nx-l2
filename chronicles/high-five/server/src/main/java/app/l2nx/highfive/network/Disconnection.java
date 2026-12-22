@@ -237,6 +237,14 @@ public class Disconnection {
         }
     }
 
+    /** The character leaves as after a lost connection, so to be thrown out is no way out of a fight. */
+    public void dropWith(ViewEvent event) {
+        onDisconnection();
+        if (client != null) {
+            client.port().emitAndClose(event);
+        }
+    }
+
     public void onDisconnection() {
         if (player == null) {
             return;
@@ -252,6 +260,9 @@ public class Disconnection {
         } else {
             PlayerLifecycles.guarded(
                     "client view", player, () -> player.clientView().clear());
+            IdManager.getInstance()
+                    .findId(player.getObjectId())
+                    .ifPresent(id -> WorldPartition.loadedCharacters().markStaying(id, player));
             try {
                 WorldPartition.loop()
                         .schedule(

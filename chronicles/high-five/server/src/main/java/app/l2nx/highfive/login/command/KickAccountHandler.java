@@ -50,7 +50,7 @@ class KickAccountHandler implements SessionCommandHandler<KickAccount> {
     public void handle(Session session, KickAccount command) {
         final GameClient client = GameClient.of(session);
         try {
-            Disconnection.of(client).storeAndCloseWith(MessageShown.of(MessageKey.ACCOUNT_LOGGED_IN_ELSEWHERE));
+            Disconnection.of(client).dropWith(MessageShown.of(MessageKey.ACCOUNT_LOGGED_IN_ELSEWHERE));
             ACCOUNTING_LOG.info("Kicked by login, {}", client);
         } finally {
             loginService.logout(client.getAccountName(), command.accountId());
