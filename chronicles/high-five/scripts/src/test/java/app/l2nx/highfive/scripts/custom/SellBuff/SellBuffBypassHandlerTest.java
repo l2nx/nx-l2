@@ -39,6 +39,7 @@ import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
@@ -154,9 +155,17 @@ class SellBuffBypassHandlerTest {
             when(buyerInventory.planTake(eq(PAYMENT_ID), eq(PRICE), eq(true), any()))
                     .thenReturn(1L);
 
-            say(buyer, command + " " + SELLER_ID + " " + SKILL_ID);
+            say(buyer, command + " " + SELLER_ID + " " + SKILL_ID + " " + PRICE);
 
             verify(sellerInventory, never()).addItem(any(), anyInt(), anyLong(), any(), any());
+            verify(skill, never()).activateSkill(any(Creature.class), any());
+        }
+
+        @Test
+        void buySkill_shouldTakeNothing_whenThePriceIsNotTheOneTheBuyerHasSeen() {
+            say(buyer, "sellbuffbuyskill " + SELLER_ID + " " + SKILL_ID + " " + (PRICE - 1));
+
+            verify(buyerInventory, never()).planTake(anyInt(), anyLong(), anyBoolean(), any());
             verify(skill, never()).activateSkill(any(Creature.class), any());
         }
 
@@ -177,7 +186,7 @@ class SellBuffBypassHandlerTest {
                         return null;
                     });
 
-            say(buyer, command + " " + SELLER_ID + " " + SKILL_ID);
+            say(buyer, command + " " + SELLER_ID + " " + SKILL_ID + " " + PRICE);
 
             assertThat(actual).containsExactly("payment taken, moving true", "seller paid, moving true");
             verify(skill).activateSkill(any(Creature.class), any());

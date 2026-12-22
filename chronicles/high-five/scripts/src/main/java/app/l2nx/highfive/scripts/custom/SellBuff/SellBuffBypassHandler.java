@@ -290,6 +290,7 @@ public class SellBuffBypassHandler extends Script implements IBypassHandler {
     private static boolean buy(Player player, StringTokenizer st, boolean forSummon) {
         final int objId = st.hasMoreTokens() ? Integer.parseInt(st.nextToken()) : -1;
         final int skillId = st.hasMoreTokens() ? Integer.parseInt(st.nextToken()) : -1;
+        final long shownPrice = typedPrice(st);
         final int index = st.hasMoreTokens() ? Integer.parseInt(st.nextToken()) : 0;
         final Player seller = World.getPlayer(objId);
         if (seller == null) {
@@ -332,6 +333,8 @@ public class SellBuffBypassHandler extends Script implements IBypassHandler {
         if (offer != null) {
             if ((target == null) || (forSummon && target.isDead())) {
                 player.sendMessage("Your pet must be summoned and alive to receive buffs.");
+            } else if (offer.price() != shownPrice) {
+                player.sendMessage(seller.getName() + " has changed the price of " + skill.getName() + "!");
             } else if (pay(player, seller, offer.price())) {
                 seller.reduceCurrentMp(mpConsume);
                 if (consumesItems) {

@@ -215,11 +215,11 @@ public class SellBuffsManager implements IXmlReader {
             sb.append("<td align=center> " + FormatUtil.formatAdena(offer.price()) + " <font color=\"LEVEL\"> "
                     + (item != null ? item.getName() : "") + "</font> </td>");
             sb.append("<td align=center fixwidth=\"50\"><button value=\"Buy Buff\" action=\"bypass -h sellbuffbuyskill "
-                    + seller.getObjectId() + " " + skill.getId() + " " + index
+                    + seller.getObjectId() + " " + skill.getId() + " " + offer.price() + " " + index
                     + "\" width=\"85\" height=\"26\" back=\"L2UI_ct1.button_df\" fore=\"L2UI_ct1.button_df\"></td>");
             sb.append("<td align=center fixwidth=\"50\"><button value=\"Buy Buff\" action=\"bypass -h"
                     + " sellbuffbuyskillPet "
-                    + seller.getObjectId() + " " + skill.getId() + " " + index
+                    + seller.getObjectId() + " " + skill.getId() + " " + offer.price() + " " + index
                     + "\" width=\"85\" height=\"26\" back=\"L2UI_ct1.button_df\""
                     + " fore=\"L2UI_ct1.button_df\"></td>");
             sb.append("</tr>");
