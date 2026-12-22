@@ -403,6 +403,15 @@ listed here, and anything else is a defect found by the ownership check.
   is CPU work, not world work: the loader may fan it out on a bounded platform pool that lives only while it loads
   (`Executors.newFixedThreadPool` in try-with-resources); a parser builds immutable data and never arms a timer or
   draws a random number.
+- **The port waits until the world has caught up** ([#529](https://github.com/l2nx/nx-l2/issues/529)). The load leaves
+  work behind: queued script events, timers that came due meanwhile, first saves. Run after the port opens, it held the
+  first players for up to 300 ms. So `WorldLifecycle` returns only when the loop keeps up with its clock
+  (`Loop.whenCaughtUp`): a few passes in a row within `pass-budget` and without an overdue timer. After 30 s the port
+  opens nevertheless, with a warning that names the pass and its slowest task. Readiness follows by itself, since Boot
+  reports it after the port has opened.
+- **No file is read while the world runs** ([#532](https://github.com/l2nx/nx-l2/issues/532)): templates of instances and
+  all dialog pages are in memory after the load, and the arenas of the Olympiad are made in it. An edited page needs
+  `//reload htm`. The exceptions are commands of a game master; the ArchUnit rule `FileReadRules` names each.
 
 **Character selection and world entry read nothing on the loop** ([#204](https://github.com/l2nx/nx-l2/issues/204)).
 The selection runs on the loop inside the in-flight registry's `whenIdle` ([persistence.md
