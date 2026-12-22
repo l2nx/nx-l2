@@ -202,7 +202,8 @@ counts as reached on `load-battle`; on `load-battle-heavy` the capacity is only 
   from the database.
 - **New intents:** `UseItem(itemTemplateId)`, for which the adapter keeps the inventory (`ItemList`, `InventoryUpdate`), since the
   server takes an object id; and `LeaveWorld`, back to `CHARACTER_SELECT` on the same connection.
-- **Kit:** plus boots, haste and mana potions and the Spirit Ore of Aura Flash; War Cry or Seed of Fire is the self-buff. A new kit needs a new snapshot (§6), so reports of
+- **Kit:** plus boots, haste and mana potions and the Spirit Ore of Aura Flash; War Cry or Seed of Fire is the self-buff. The potions
+  weigh far more than a character can carry, so the game server of the stack and the ones the tests start have `AltWeightLimit = 100`; one started by hand needs it too. A new kit needs a new snapshot (§6), so reports of
   `load-crowd-pvp` before and after it do not compare.
 
 ### 5.2 `load-boss`: everybody hits one target
@@ -365,6 +366,9 @@ on the measured lag, not on the operating system, so a host whose timers cannot 
 itself: on Windows the 15.6 ms timer tick puts the generator lag p99 over the default limit, so even `in-memory` runs
 come out `INVALID` there. The server's own loop is not affected on JDK 25: `LockSupport.parkNanos` of 10 to 50 ms wakes
 0.3 to 0.7 ms late on Windows, while JDK 21 and 23 still round it up to the tick (measured 2026-12-21).
+
+**A load bot that cannot act:** a run is invalid too when an intent the scenario consists of was sent, but the server let no load bot do it even once
+(`INTENT_NEVER_ACKNOWLEDGED`). A run with generator lag is not judged by this. The setup is wrong then, not the server slow: load bots carrying too much stood still for a whole run, and its numbers looked good.
 
 **Profiling:** a separate run after the gate runs, so a profiler never touches their numbers. The server
 image is a JRE without `jcmd`, so the server starts with `-XX:StartFlightRecording`; async-profiler in wall-clock mode

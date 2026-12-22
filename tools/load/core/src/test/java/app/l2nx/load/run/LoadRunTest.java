@@ -368,6 +368,16 @@ class LoadRunTest {
         }
 
         @Test
+        void execute_shouldMarkRunInvalid_whenNoLoadBotCouldDoWhatTheScenarioConsistsOf() throws InterruptedException {
+            protocol.neverAcknowledge(IntentKind.MOVE_TO);
+
+            final RunSummary actual = execute(SETTINGS, new FakeScenario(INTERVAL, Duration.ZERO), null);
+
+            assertThat(actual.validity()).isEqualTo(RunValidity.INVALID);
+            assertThat(actual.invalidReasons()).containsExactly(InvalidReason.INTENT_NEVER_ACKNOWLEDGED);
+        }
+
+        @Test
         void execute_shouldMarkRunInvalid_whenGeneratorLags() throws InterruptedException {
             final FakeScenario blocking =
                     new FakeScenario(INTERVAL, Duration.ZERO, () -> loops.block(20, TimeUnit.MILLISECONDS));
