@@ -63,6 +63,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 import java.util.function.UnaryOperator;
@@ -76,6 +77,7 @@ import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -298,13 +300,29 @@ class CreatureTest {
     class UpdatePosition {
         private static final Duration STEP = Duration.ofMillis(50);
 
+        private final AtomicInteger waysTold = new AtomicInteger();
+
         private Creature movingTo(int x, int z) {
+            return movingTo(x, z, false);
+        }
+
+        private Creature movingTo(int x, int z, boolean isPlayer) {
             final AtomicReference<Creature> creature = new AtomicReference<>();
             WorldLoopExtension.runInPass(() -> {
                 final TestAttackable moving = new TestAttackable() {
                     @Override
                     public boolean isInsideZone(ZoneId zone) {
                         return false;
+                    }
+
+                    @Override
+                    public boolean isPlayer() {
+                        return isPlayer;
+                    }
+
+                    @Override
+                    public void broadcastMoveToLocation(boolean force) {
+                        waysTold.incrementAndGet();
                     }
                 };
                 final CreatureStat stat = mock(CreatureStat.class);
@@ -314,12 +332,27 @@ class CreatureTest {
                 moving.setSpawned(true);
                 final MoveData move = new MoveData();
                 move.moveStartTime = ClockBridge.gameMillis();
+                move.onGeodataPathIndex = -1;
                 move.xDestination = x;
                 move.zDestination = z;
                 moving.move = move;
                 creature.set(moving);
             });
             return creature.get();
+        }
+
+        @ParameterizedTest(name = "a player: {0}, ways told: {1}")
+        @CsvSource({"true, 0", "false, 1"})
+        void updatePosition_shouldTellTheWayOnceMoreAtTheArrival_unlessAPlayerWalks(
+                boolean isPlayer, int expected, ManualGameClock clock) {
+            final Creature creature = movingTo(5, 0, isPlayer);
+            final AtomicBoolean arrived = new AtomicBoolean();
+            clock.advance(Duration.ofSeconds(1));
+
+            WorldLoopExtension.runInPass(() -> arrived.set(creature.updatePosition()));
+
+            assertThat(arrived).isTrue();
+            assertThat(waysTold).hasValue(expected);
         }
 
         @Test
