@@ -178,36 +178,35 @@ these systems need the creature: as separate slices they would form a cycle, whi
   | combat stats | owner   | attack, defence, accuracy, evasion, critical, base stats, attributes                                                                                                                                                                               |
   | progress     | owner   | exp, SP, load, limits, fame, PK and PvP kills, raid points, recommendations left, vitality, crafting, clan privileges                                                                                                                              |
 
-- **Persistence.** A slice registers a bean for its tables: it gives the rows of the component to the diff, and the rows read at load reach the slice in `loaded` and `switching` ([persistence.md §4.1](persistence.md#41-aggregates-and-parts)).
+- **Persistence.** A slice registers a bean for its tables: it gives the rows of the component to the diff, and the rows read at load reach the slice in `loaded` ([persistence.md §4.1](persistence.md#41-aggregates-and-parts)).
   `CharacterParts` collects these beans instead of naming about 30 repositories and `Player` methods. Tables and the diff stay.
 - **Coming, going and changing class.** Today `restore`, `leaveWorld`, `setActiveClass`, `stopAllTimers` and `PlayerWorldEntry` know nearly every
   feature. A slice that keeps something for a player registers one bean, `PlayerLifecycle`, and overrides what it needs:
 
-  | Call           | When                                                   | What a slice does there                                                             |
-  | -------------- | ------------------------------------------------------ | ----------------------------------------------------------------------------------- |
-  | `loaded`       | rows are read, the character is not in the world yet   | attach the component built from its rows                                            |
-  | `entered`      | the character is in the world                          | start deadlines, send its view events                                               |
-  | `leaving`      | still in the world, party and clan still reachable     | stop deadlines and keep the time left, give back what is borrowed, leave its groups |
-  | `switching`    | a class change is asked, the old class is still active | build its component for the new class from the rows of that class; change nothing   |
-  | `classChanged` | all components are switched, stats are calculated      | send view events, end what does not survive a class change                          |
+  | Call           | When                                                                                          | What a slice does there                                                                             |
+  | -------------- | --------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+  | `loaded`       | rows are read, the character is not in the world yet                                          | attach the component built from its rows                                                            |
+  | `entered`      | the character is in the world                                                                 | start deadlines, send its view events                                                               |
+  | `leaving`      | still in the world, party and clan still reachable                                            | stop deadlines and keep the time left, give back what is borrowed, leave its groups                 |
+  | `classChanged` | another class is active, its skills are in; the limits of HP, MP and CP and the client follow | exchange what the class gives the stats, send view events, end what does not survive a class change |
+  | `classRemoved` | the class at an index is gone or about to be replaced                                         | forget what was kept for this class                                                                 |
   - The character service runs the steps in a fixed order: load, `loaded`, stats, enter the world, `entered`; `leaving`, leave the world, save, forget. The save
     follows `leaving`, so nothing a slice does there is lost; a server stop lets all players leave before its last save.
   - `leaving` runs once for each `entered`: a character created, or dropped before it entered the world, does not leave it. Characters restored at the start of the
     server (offline stores, offline play) enter like any other.
   - Slices do not depend on each other's order inside a step. What the client must get in a fixed order at world entry is a step of the
     service, before `entered`.
-  - **A failure never costs saved rows.** The save compares memory with the database, so a component that is missing or half switched would delete
+  - **A failure never costs saved rows.** The save compares memory with the database, so a component that is missing would delete
     the rows of the player. Hence:
     - `loaded` fails: the character does not enter, nothing of it is saved, the error is logged. For a new character it runs before the insert, so a failure
       refuses the creation.
-    - `switching` fails: the class does not change. The service swaps the components only after every slice has built its own, and the
-      swap itself cannot fail.
     - `leaving` fails: the error is logged and the others still run. The component stays attached, so its rows are saved in their last state. On a server stop
       `leaving` starts no value transaction and breaks up no group of offline characters: nobody would finish the first, and the second would be saved.
-    - `entered` and `classChanged` fail: the error is logged and the others still run; no rows depend on them.
+    - `entered`, `classChanged` and `classRemoved` fail: the error is logged and the others still run.
 
-    The first three cases each have a test in step 1. Replacing a subclass still drops the rows of the old class before a slice can refuse; the pilot henna, the first slice with
-    rows per class, closes that.
+  - **State per class is kept for all classes at once,** by class index in one component; the active one is found by the index of the player. A change of
+    class so builds nothing and cannot fail half way, and a removed class loses its rows in the same save as the subclass itself. What a class gives to others (a source of
+    stats) is taken away first in `classChanged` and then given anew: a failure leaves the character without it and never with that of the old class.
 
   - It is an interface and not a set of events, because owning state for a player means answering all of these questions, and they stand in one place.
 
@@ -375,8 +374,8 @@ The recipe of step 2, taken from the enchant windows. One feature is one deliver
    in its comment and does not check for `null`; a question answers for an absent component.
 5. **Rewrite the callers and delete the old members** in the same delivery. No delegate stays in `Player`. Lower the limits of `EntityFacadeSizeTest`.
 6. **Keep the behaviour, write down what is odd.** A rule that looks wrong is kept and listed for the slice, or fixed in a commit of its own that says so.
-7. **State with rows or a class** implements `PlayerLifecycle` (§1.6): `loaded` builds the component from its rows, `switching` the one for the new class,
-   `leaving` stops its deadlines. The rows go to the slice with the repository; table and row record stay as they are.
+7. **State with rows or a class** implements `PlayerLifecycle` (§1.6): `loaded` builds the component from its rows, for all classes at
+   once; `classChanged` exchanges what the class gives to others, `classRemoved` forgets a class; `leaving` stops its deadlines. The rows go to the slice with the repository; table and row record stay as they are.
 8. **Tests:** the root against a mocked `Player` inside a pass (`WorldLoopExtension`), and one test per way in or out that the feature guards, through the packet or method that
    uses it. A component read outside a pass throws, so tests of old callers may need the extension too.
 

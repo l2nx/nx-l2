@@ -10,7 +10,6 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -93,25 +92,6 @@ class PlayerLifecyclesTest {
     }
 
     @Nested
-    class Switching {
-        @Test
-        void switching_shouldCollectTheComponentsWithoutAttachingThem() {
-            final ComponentKey.Attachment<String> built = KEY.with("class 1");
-            when(next.switching(player, 1)).thenReturn(List.of(built));
-
-            assertThat(lifecycles.switching(player, 1)).hasValue(List.of(built));
-            assertThat(WorldLoopExtension.callInPass(() -> KEY.get(player))).isNull();
-        }
-
-        @Test
-        void switching_shouldBeEmpty_whenASliceFails() {
-            when(failing.switching(player, 1)).thenThrow(FAILURE);
-
-            assertThat(lifecycles.switching(player, 1)).isEmpty();
-        }
-    }
-
-    @Nested
     class ClassChanged {
         @Test
         void classChanged_shouldRunTheOtherSlices_whenOneFails() {
@@ -120,6 +100,18 @@ class PlayerLifecyclesTest {
             lifecycles.classChanged(player);
 
             verify(next).classChanged(player);
+        }
+    }
+
+    @Nested
+    class ClassRemoved {
+        @Test
+        void classRemoved_shouldRunTheOtherSlices_whenOneFails() {
+            doThrow(FAILURE).when(failing).classRemoved(player, 2);
+
+            lifecycles.classRemoved(player, 2);
+
+            verify(next).classRemoved(player, 2);
         }
     }
 }

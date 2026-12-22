@@ -140,7 +140,7 @@ app.l2nx.highfive
 
 #### Modules
 
-The target of the migration: 42 modules in six layers. A module appears with its first delivery, and from then on Spring Modulith checks its
+The target of the migration: 43 modules in six layers. A module appears with its first delivery, and from then on Spring Modulith checks its
 dependencies (`allowedDependencies`).
 
 | Layer        | Modules                                                     |
@@ -148,7 +148,7 @@ dependencies (`allowedDependencies`).
 | 0 engine     | `engine/core`, `engine/geo`, `libs/*`                       |
 | 1 shown      | `message`                                                   |
 | 2 simulation | `world`                                                     |
-| 3 talk       | `html`, `chat`                                              |
+| 3 talk       | `html`, `chat`, `script`                                    |
 | 4 base       | `item`, `party`, `clan`, `quest`, `reflection`, `residence` |
 | 5 features   | all others                                                  |
 | 6 operations | `admin`, `ban`, `autohunt`, `communityboard`                |
@@ -164,10 +164,11 @@ dependencies (`allowedDependencies`).
 | `world`                                                               | kinds, vitals, stats, effects, skill, casting, combat, movement, ai, class and level of `Player`, space, visibility, spawn, zone, transformation, vehicle movement, the hooks scripts answer, `PlayerLifecycle` | its packages: [entities.md §1.4](entities.md#14-one-module-for-the-core) |
 | `html`                                                                | html, typed dialog actions, tutorial window                                                                                                                                                                     | -                                                                        |
 | `chat`                                                                | chat, announcement, NPC speech (`Npc.say` leaves the kind)                                                                                                                                                      | -                                                                        |
+| `script`                                                              | how a script registers, its links, timers and state (spec 015); the hooks themselves stay in `world`; quests, reflections and events bring their scopes                                                         | `html`                                                                   |
 | `item`                                                                | item, `GroundItem`, warehouse, appearance, containers, value moves, equipment bonuses                                                                                                                           | -                                                                        |
 | `party`                                                               | party, partymatchingroom, command channel, sharing of rewards and loot after a kill                                                                                                                             | `item`                                                                   |
 | `clan`                                                                | clan, alliance, crests, clan skills, clan warehouse rules                                                                                                                                                       | `item`                                                                   |
-| `quest`                                                               | quest log, quest progress, script API                                                                                                                                                                           | `item`, `party`, `clan`, `reflection`                                    |
+| `quest`                                                               | quest log, quest progress, the quest scope of a script                                                                                                                                                          | `item`, `party`, `clan`, `reflection`                                    |
 | `reflection`                                                          | instances: templates, entry conditions, lifetime                                                                                                                                                                | `party`                                                                  |
 | `residence`                                                           | castle, fort, clan hall: ownership, treasury, functions, doors                                                                                                                                                  | `clan`, `item`                                                           |
 | `character`                                                           | login lobby, creation, deletion, secondarypassword, world entry, play time, offline characters                                                                                                                  | -                                                                        |

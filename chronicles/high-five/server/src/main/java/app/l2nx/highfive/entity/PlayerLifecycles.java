@@ -7,9 +7,7 @@ package app.l2nx.highfive.entity;
 import app.l2nx.engine.core.loop.Loop;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.partition.WorldSystem;
-import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 import java.util.function.Consumer;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -57,22 +55,12 @@ public class PlayerLifecycles implements WorldSystem {
         forEachGuarded("leaving", player, slice -> slice.leaving(player));
     }
 
-    /** @return the components to attach once the class is switched, empty when a slice failed and the class must stay */
-    public Optional<List<ComponentKey.Attachment<?>>> switching(Player player, int classIndex) {
-        final List<ComponentKey.Attachment<?>> built = new ArrayList<>();
-        for (PlayerLifecycle slice : slices) {
-            try {
-                built.addAll(slice.switching(player, classIndex));
-            } catch (RuntimeException | StackOverflowError | LinkageError e) {
-                log.error("{} keeps its class: {} failed to switch to class index {}", player, slice, classIndex, e);
-                return Optional.empty();
-            }
-        }
-        return Optional.of(built);
-    }
-
     public void classChanged(Player player) {
         forEachGuarded("classChanged", player, slice -> slice.classChanged(player));
+    }
+
+    public void classRemoved(Player player, int classIndex) {
+        forEachGuarded("classRemoved", player, slice -> slice.classRemoved(player, classIndex));
     }
 
     private void forEachGuarded(String step, Player player, Consumer<PlayerLifecycle> call) {
