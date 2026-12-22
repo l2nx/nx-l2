@@ -68,6 +68,7 @@ class RequestBuyItemTest {
     private final Castle castle = mock(Castle.class);
     private final Product product = mock(Product.class);
     private MockedStatic<BuyListData> buyLists;
+    private boolean taxed = true;
     private long maxAdena;
     private int maxItemsInPacket;
 
@@ -133,6 +134,19 @@ class RequestBuyItemTest {
             });
 
             verify(castle).depositTax(22);
+        }
+
+        @Test
+        void run_shouldTakeThePriceShown_whenItIncludesTheTax() {
+            taxed = false;
+
+            WorldLoopExtension.runInPass(() -> {
+                items.hold(inventory, adena, 1000);
+                buy(2);
+                assertHeld(800, 2);
+            });
+
+            verify(castle).depositTax(0);
         }
 
         /** The page that opens a list asks for the right to it, so a list that was not opened is not for this player. */
@@ -224,7 +238,7 @@ class RequestBuyItemTest {
         }
         try (MockedStatic<World> world = mockStatic(World.class, CALLS_REAL_METHODS)) {
             world.when(() -> World.findObject(MERCHANT)).thenReturn(merchant);
-            merchant.showBuyWindow(player, shown, false);
+            merchant.showBuyWindow(player, shown, taxed);
             packet.run();
         }
     }

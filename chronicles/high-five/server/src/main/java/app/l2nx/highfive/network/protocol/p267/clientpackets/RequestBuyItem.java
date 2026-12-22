@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: MIT
+ */
+/*
  * SPDX-License-Identifier: MIT
  *
  * Copyright (c) 2013 L2jMobius
@@ -129,7 +133,7 @@ public class RequestBuyItem extends ClientPacket {
             return;
         }
 
-        if (merchant != null) {
+        if ((merchant != null) && Merchant.showsTaxed(player)) {
             castleTaxRate = merchant.getMpc().getCastleTaxRate();
             baseTaxRate = merchant.getMpc().getBaseTaxRate();
         }
