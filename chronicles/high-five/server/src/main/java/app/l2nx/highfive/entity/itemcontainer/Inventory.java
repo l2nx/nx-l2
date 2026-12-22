@@ -581,21 +581,6 @@ public abstract class Inventory extends ItemContainer {
         return new ChangeRecorder(this);
     }
 
-    public Item dropItem(ItemProcessType process, Item item, Player actor, Object reference) {
-        WorldPartition.assertOwner();
-        if ((item == null) || (getItemByObjectId(item.getObjectId()) == null)) {
-            return null;
-        }
-
-        removeItem(item);
-        item.setOwnerId(process, 0, actor, reference);
-        item.setItemLocation(ItemLocation.VOID);
-
-        item.saveUnheld();
-        refreshWeight();
-        return item;
-    }
-
     public Item dropItem(ItemProcessType process, int objectId, long count, Player actor, Object reference) {
         WorldPartition.assertOwner();
         final Item item = getItemByObjectId(objectId);
@@ -612,7 +597,13 @@ public abstract class Inventory extends ItemContainer {
             return newItem;
         }
 
-        return dropItem(process, item, actor, reference);
+        removeItem(item);
+        item.setOwnerId(process, 0, actor, reference);
+        item.setItemLocation(ItemLocation.VOID);
+
+        item.saveUnheld();
+        refreshWeight();
+        return item;
     }
 
     @Override

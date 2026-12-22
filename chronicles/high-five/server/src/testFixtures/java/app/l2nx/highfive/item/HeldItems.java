@@ -126,7 +126,7 @@ public final class HeldItems implements AutoCloseable {
         return warehouse;
     }
 
-    public Item hold(ItemContainer container, EtcItem template, long count) {
+    public Item hold(ItemContainer container, ItemTemplate template, long count) {
         final Item item = new Item(registry.handleOf(EntityIds.next()), template);
         item.setCount(count);
         World.addObject(item);
