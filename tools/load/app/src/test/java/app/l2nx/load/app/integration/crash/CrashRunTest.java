@@ -233,6 +233,8 @@ class CrashRunTest {
             IntStream.range(0, BOTS).mapToObj(index -> "crash" + index).toList();
     private Path evidence;
     private SeededItems items;
+    private final ShopGoods shopGoods = new ShopGoods();
+    private ShopScenes shops;
     private SkillPrices classPrices;
     private SkillPrices clanPrices;
     private LocalServers servers;
@@ -256,6 +258,7 @@ class CrashRunTest {
         items = SeededItems.read(gameDistribution, BOTS);
         classPrices = SkillPrices.ofTheClass(gameDistribution);
         clanPrices = SkillPrices.ofTheClan(gameDistribution);
+        shopGoods.write(gameDistribution);
         database.start();
         servers = new LocalServers(database, database.getDatabaseName(), evidence);
         servers.enableItemLog();
@@ -376,6 +379,7 @@ class CrashRunTest {
 
     private void playAndLook(Connection connection, EventLoop loop, List<Round> rounds) throws Exception {
         LateCommits.install(connection);
+        shops.install();
         for (Round round : rounds) {
             if (round.tradersRestored() && traders.isEmpty()) {
                 leaveTraders(connection, loop);
@@ -407,6 +411,9 @@ class CrashRunTest {
             assertThat(classPrices.items(learned)).as("books paid for skills").isNotEmpty();
         }
         leave(learner);
+        shops.enter(protocol(servers.loginPort(), servers.serverId()));
+        shops.assertStockShown();
+        shops.leave();
         awaitInTheGame(connection, names);
         bots.forEach(CrashBot::assertNotBroken);
         for (CrashBot bot : bots) {
@@ -479,6 +486,16 @@ class CrashRunTest {
                 0);
         learner.enter(protocol).get(ENTRY_TIMEOUT.toSeconds(), TimeUnit.SECONDS);
         leave(learner);
+        for (String name : ShopClient.NAMES) {
+            final GameClient dealer = new GameClient(
+                    loop,
+                    name,
+                    name,
+                    CreateCharacter.builder().name(name).race(0).classId(0).build(),
+                    0);
+            dealer.enter(protocol).get(ENTRY_TIMEOUT.toSeconds(), TimeUnit.SECONDS);
+            leave(dealer);
+        }
         killGame(connection);
 
         commits.open(connection);
@@ -502,6 +519,10 @@ class CrashRunTest {
         // Apart from the rest: the item laws do not look at templates that come later.
         storeLearner(connection);
         CommitStream.mark(connection, StreamMark.LEARNER_STORED);
+        connection.commit();
+        shops = new ShopScenes(loop, connection, random.split(), shopGoods);
+        shops.store();
+        CommitStream.mark(connection, StreamMark.SHOPPERS_STORED);
         connection.commit();
         connection.setAutoCommit(true);
     }
@@ -657,6 +678,10 @@ class CrashRunTest {
         execute(
                 connection,
                 "UPDATE game.characters SET %s WHERE name = '%s'".formatted(LearnClient.PLACE, LearnClient.NAME));
+        execute(
+                connection,
+                "UPDATE game.characters SET %s WHERE name IN ('%s')"
+                        .formatted(ShopClient.PLACE, String.join("', '", ShopClient.NAMES)));
         launchGame(round, round.name());
         assertThat(restoredTraders(round.name()))
                 .as("traders the server put back in %s", round.name())
@@ -781,6 +806,8 @@ class CrashRunTest {
         if (!round.lateCommits()) {
             learners.add(enterLearner(connection, loop));
             learnTwice(connection, loop, learners.getFirst(), BETWEEN_LESSONS);
+            shops.enter(protocol(servers.loginPort(), servers.serverId()));
+            shops.play();
         }
         if (round.petsDie()) {
             // Before the duties begin: what happens here must happen once more in play.
@@ -916,6 +943,9 @@ class CrashRunTest {
         }
 
         bots.forEach(CrashBot::assertNotBroken);
+        if (!round.lateCommits()) {
+            shops.assertNotBroken();
+        }
         final Instant killedAt = Instant.now();
         final long killedAtNanos = System.nanoTime();
         killGame(connection);
@@ -948,6 +978,10 @@ class CrashRunTest {
         writeJournal(loop);
         assertItemLaws(connection);
         assertLessonsStored(connection, lessons(loop, learners), killedAtNanos);
+        shops.assertLastPiecesStored();
+        if (!round.lateCommits()) {
+            shops.assertDealsStored(killedAtNanos, LOSS_ALLOWANCE);
+        }
         assertThat(contradictions).as("moves that are not explained").isEmpty();
         if (round.lateCommits()) {
             assertOnlyLostCommits(round.name());
@@ -1569,11 +1603,11 @@ class CrashRunTest {
     }
 
     /** What the bots do until it has happened; only a server or a bot that does not work runs into the timeout. */
-    private static void await(String event, Callable<Boolean> happened) throws Exception {
+    static void await(String event, Callable<Boolean> happened) throws Exception {
         await(event, happened, Boolean::booleanValue);
     }
 
-    private static <T> void await(String event, Callable<T> state, Predicate<T> happened) throws Exception {
+    static <T> void await(String event, Callable<T> state, Predicate<T> happened) throws Exception {
         final Instant deadline = Instant.now().plus(EVENT_TIMEOUT);
         for (T now = state.call(); !happened.test(now); now = state.call()) {
             assertThat(Instant.now()).as("%s, still %s", event, now).isBefore(deadline);
@@ -2414,8 +2448,9 @@ class CrashRunTest {
         commits.drain(connection);
         final ItemLaws laws = items.laws();
         final LearningLaws learning = new LearningLaws(LearnClient.NAME, classPrices, clanPrices);
+        final ShopLaws shopping = new ShopLaws(Set.copyOf(ShopClient.NAMES), shopGoods);
         commits.forEach(commit -> {
-            laws.accept(commit);
+            laws.accept(shopping.accept(commit));
             learning.accept(commit);
         });
         log.info("{} commits checked, {} items removed by starts", laws.checked(), laws.removedByStarts());
@@ -2424,6 +2459,10 @@ class CrashRunTest {
                 .as("the laws of learning know the beginning")
                 .isTrue();
         assertThat(learning.violation()).as("the laws of learning").isEmpty();
+        assertThat(shopping.hasBegun())
+                .as("the laws of the shop know the beginning")
+                .isTrue();
+        assertThat(shopping.violation()).as("the laws of the shop").isEmpty();
         return laws;
     }
 
@@ -2535,6 +2574,13 @@ class CrashRunTest {
 
     private void assertNoErrors(String phase) throws IOException {
         assertThat(errors(phase)).as("errors of the game server in %s", phase).isEmpty();
+        // It is tried again and goes through, but no two saves write one row when nothing fails.
+        try (Stream<String> lines =
+                Files.lines(evidence.resolve("game-" + phase + ".log"), StandardCharsets.ISO_8859_1)) {
+            assertThat(lines.filter(line -> line.contains("lost a row to another save")))
+                    .as("saves of %s that wrote a row another save had written", phase)
+                    .isEmpty();
+        }
     }
 
     /** A save that inserts a row the lost commit has written already did not wait for that commit. */

@@ -479,6 +479,11 @@ and checks that no crash loses or doubles one ([spec 003, persistence §4.3](003
   commit what is left and what all learned levels cost make what there was at the beginning (`LearningLaws`): for SP, for the reputation and for each kind of item. The prices are read from the
   skill trees of the datapack, not from what the server says. No stored level is ever lost. The first lesson of its class in each round is for a book while one is on offer. A lesson told longer than the save window plus 5 s before the kill is stored. After each start the client is told every stored level,
   of its own skills and of the clan's, and is refused one skill of each kind that it asks for although it has paid for it. Not covered: squad skills and the certificates of a subclass.
+- **Two deal with a merchant:** they buy, sell and take back all the time, in the rounds with a ground that is saved and with one that is not. Their clan owns the castle of the town, so a purchase changes the adena, the goods, the stock of the merchant and the
+  treasury together. The merchant has a list of the test (`data/buylists/custom`), with prices that are never rounded. Then one sum stays the same after every commit (`ShopLaws`): what the two and their clan are worth, with the
+  goods at half their price, and the tax the castle got, each with its factor. Only the fee of a warehouse takes something away. For goods with a limited stock, the pieces held and the stock make what there was at the beginning.
+  In each of these rounds both ask for the last piece of something at once, and one gets it; one buys, and the other one sells the thing before the purchase is committed, after an exchange and after the warehouse of the clan; and a sold
+  thing is taken back when its row is gone. After the kill a last piece is where the client was told, and what the two hold in the database is a bag they had at most the save window plus 5 s before. After the start the merchant shows the stored stock. Not covered: the restocking, mercenary tickets, the shop of a pet.
 - **Who plays is in the game in the database, and who has left is not** once the last save has committed: after a chain of failed saves (read
   from the commit stream, for the character is back at once), while the other character of the account plays, and for all bots at the end.
 - **Who has no store any more stands up,** in the rounds without late commits: a store closed one second after it opened, while its owner still
@@ -534,7 +539,7 @@ and checks that no crash loses or doubles one ([spec 003, persistence §4.3](003
 - **The packets of the bots are numbers in the test,** an exception from §1: the wire library has no records for items, trade and pets of
   High Five, and the protocol is not developed further.
 - **A green run says nothing about a way no bot takes.** Not covered: items with
-  an augmentation, pets with saved effects; whatever uses up, creates or changes an item (shops, enchanting, fees, quests, drops of
+  an augmentation, pets with saved effects; whatever uses up, creates or changes an item (enchanting, fees, quests, drops of
   monsters, manor, bids), loss on death, GM commands, purges and the deletion of a character; a crash of PostgreSQL.
   Open steps: [#335](https://github.com/l2nx/nx-l2/issues/335), then [#416](https://github.com/l2nx/nx-l2/issues/416).
 

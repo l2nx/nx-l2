@@ -10,6 +10,8 @@ public enum StreamMark {
     SEEDED,
     /** What the character who learns skills begins with is there. */
     LEARNER_STORED,
+    /** What the two who deal with a merchant begin with is there, and the castle of their clan. */
+    SHOPPERS_STORED,
     /** No server is running and one is about to start. */
     STARTING,
     /** The server about to start keeps the items on the ground over a restart. */

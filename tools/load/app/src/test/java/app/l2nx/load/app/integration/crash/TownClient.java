@@ -23,6 +23,8 @@ class TownClient extends GameClient {
 
     static final int KEEPER = 30055;
     static final int FREIGHT_MERCHANT = 32478;
+    /** At {@link ShopClient#PLACE}. */
+    private static final int SHOP_KEEPER = 30322;
 
     private static final int FOLLOW_LINK = 0x23;
 
@@ -69,7 +71,7 @@ class TownClient extends GameClient {
      * into the warehouse of the last visit.
      */
     boolean isOpenForDeposit(Window window) {
-        return depositKind == (window == Window.CLAN_DEPOSIT ? CLAN_KIND : PRIVATE_KIND);
+        return depositKind == (window == Window.DEPOSIT ? PRIVATE_KIND : CLAN_KIND);
     }
 
     void clickNpc(int npc) {
@@ -120,6 +122,8 @@ class TownClient extends GameClient {
         WITHDRAW(KEEPER, "Chat 1", "WithdrawP"),
         CLAN_DEPOSIT(KEEPER, "Chat 2", "DepositC"),
         CLAN_WITHDRAW(KEEPER, "Chat 2", "WithdrawC"),
+        SHOP_CLAN_DEPOSIT(SHOP_KEEPER, "Link warehouse/clanwh.htm", "DepositC"),
+        SHOP_CLAN_WITHDRAW(SHOP_KEEPER, "Link warehouse/clanwh.htm", "WithdrawC"),
         FREIGHT_SEND(FREIGHT_MERCHANT, null, "package_deposit"),
         FREIGHT_WITHDRAW(FREIGHT_MERCHANT, null, "package_withdraw"),
         EXCHANGE(KEEPER, "Link common/g_cube_warehouse001.htm", "multisell " + SeededItems.EXCHANGE_LIST);
