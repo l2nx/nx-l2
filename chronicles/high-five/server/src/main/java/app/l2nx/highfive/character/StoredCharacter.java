@@ -5,12 +5,12 @@
 package app.l2nx.highfive.character;
 
 import app.l2nx.highfive.entity.SavedRows;
+import app.l2nx.highfive.recipe.repository.CharacterRecipe;
 import app.l2nx.highfive.repository.character.model.CharacterEntity;
 import app.l2nx.highfive.repository.character.model.CharacterItemReuse;
 import app.l2nx.highfive.repository.character.model.CharacterMacro;
 import app.l2nx.highfive.repository.character.model.CharacterPremiumItem;
 import app.l2nx.highfive.repository.character.model.CharacterQuestVariable;
-import app.l2nx.highfive.repository.character.model.CharacterRecipe;
 import app.l2nx.highfive.repository.character.model.CharacterRecipeShopItem;
 import app.l2nx.highfive.repository.character.model.CharacterShortcut;
 import app.l2nx.highfive.repository.character.model.CharacterSkill;
