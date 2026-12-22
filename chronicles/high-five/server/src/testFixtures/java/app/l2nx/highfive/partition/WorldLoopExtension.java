@@ -13,7 +13,9 @@ import app.l2nx.engine.core.loop.Loop;
 import app.l2nx.engine.core.partition.PartitionRuntime;
 import app.l2nx.engine.core.persistence.aggregate.AggregateWriter;
 import app.l2nx.engine.core.persistence.aggregate.WriteBehind;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
+import app.l2nx.highfive.clock.FixedClockBinding;
 import app.l2nx.highfive.network.protocol.p267.P267StatePackets;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.replication.system.ReplicationMetrics;
@@ -42,10 +44,16 @@ import org.junit.jupiter.api.extension.ParameterResolver;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.PlatformTransactionManager;
 
-/** Users declare {@code @Execution(SAME_THREAD)} and {@code @ResourceLock(LOCK)}: the bridge is static. */
+/**
+ * Users declare {@code @Execution(SAME_THREAD)} and {@code @ResourceLock(LOCK)}: the bridges to the loop and to the clock
+ * are static. Inside a pass {@link ClockBridge} answers from this loop; a test that reads or moves the clock outside a pass
+ * adds {@link ClockBridgeExtension}.
+ */
 public final class WorldLoopExtension
         implements BeforeAllCallback, AfterAllCallback, BeforeEachCallback, AfterEachCallback, ParameterResolver {
-    public static final String LOCK = "app.l2nx.highfive.partition.WorldPartition";
+    /** One lock with the clock: a test class that binds only one of them would still change the time of the other. */
+    public static final String LOCK = ClockBridgeExtension.LOCK;
+
     public static final Instant WALL_START = Instant.parse("2026-01-05T12:00:00Z");
     public static final long SEED = 42L;
     public static final Duration REPLICATION_INTERVAL = Duration.ofMillis(50);
@@ -203,6 +211,7 @@ public final class WorldLoopExtension
                 .world(Optional.ofNullable(current))
                 .loop(Optional.ofNullable(WorldPartition.swap(world.loop())))
                 .replication(Optional.ofNullable(Replication.swap(replication)))
+                .clock(FixedClockBinding.bindLoopsIfUnbound(clock))
                 .build();
         current = world;
         installWriteBehind(world);
@@ -263,6 +272,7 @@ public final class WorldLoopExtension
         current = previous.world().orElse(null);
         WorldPartition.swap(previous.loop().orElse(null));
         Replication.swap(previous.replication().orElse(null));
+        previous.clock().ifPresent(FixedClockBinding::close);
     }
 
     private static boolean boundByEnclosingClass(ExtensionContext context) {
@@ -297,5 +307,9 @@ public final class WorldLoopExtension
     }
 
     @Builder
-    private record Previous(Optional<World> world, Optional<Loop> loop, Optional<StateReplication> replication) {}
+    private record Previous(
+            Optional<World> world,
+            Optional<Loop> loop,
+            Optional<StateReplication> replication,
+            Optional<FixedClockBinding> clock) {}
 }

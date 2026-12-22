@@ -5,6 +5,7 @@
 package app.l2nx.highfive.clock;
 
 import app.l2nx.engine.core.clock.GameClock;
+import java.util.Optional;
 import java.util.function.Supplier;
 import java.util.random.RandomGenerator;
 
@@ -21,6 +22,19 @@ public final class FixedClockBinding implements AutoCloseable {
 
     public static FixedClockBinding bind(GameClock clock, Supplier<? extends RandomGenerator> random) {
         return new FixedClockBinding(ClockBridge.swap(new ClockBridge.FixedTimeSource(clock, random)));
+    }
+
+    /**
+     * Binds the bridge as the server does, so game time and randomness come from the pass that asks, unless a test has
+     * bound a clock already.
+     */
+    public static Optional<FixedClockBinding> bindLoopsIfUnbound(GameClock clock) {
+        final ClockBridge.TimeSource previous = ClockBridge.swap(new ClockBridge.LoopTimeSource(clock));
+        if (previous != null) {
+            ClockBridge.swap(previous);
+            return Optional.empty();
+        }
+        return Optional.of(new FixedClockBinding(null));
     }
 
     @Override
