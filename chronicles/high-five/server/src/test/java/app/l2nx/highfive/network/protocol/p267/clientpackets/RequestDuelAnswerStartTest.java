@@ -4,6 +4,7 @@
  */
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
@@ -13,14 +14,18 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.highfive.duel.DuelChallenge;
+import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldTestObjects;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.appearance.PlayerAppearance;
-import app.l2nx.highfive.entity.actor.enums.player.RequestKind;
+import app.l2nx.highfive.entity.actor.holders.player.BlockList;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.managers.DuelManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.request.PlayerRequests;
 import java.util.List;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
@@ -38,13 +43,13 @@ class RequestDuelAnswerStartTest {
     private final Player challenged = WorldTestObjects.player(2);
     private final DuelManager duels = mock(DuelManager.class);
 
-    @ParameterizedTest(name = "challenged to {0}, the answer says {1}")
-    @CsvSource({"DUEL, 1, 0", "DUEL, 0, 0", "PARTY_DUEL, 0, 1", "PARTY_DUEL, 1, 1"})
-    void run_shouldStartTheDuelOfTheChallenge_whateverTheAnswerSays(RequestKind challenge, int answered, int started) {
+    @ParameterizedTest(name = "party duel {0}, the answer says {1}")
+    @CsvSource({"false, 1, 0", "false, 0, 0", "true, 0, 1", "true, 1, 1"})
+    void run_shouldStartTheDuelOfTheChallenge_whateverTheAnswerSays(boolean partyDuel, int answered, int started) {
         lead(challenger, true);
         lead(challenged, true);
 
-        accept(challenge, answered);
+        accept(partyDuel, answered);
 
         verify(duels).addDuel(challenger, challenged, started);
     }
@@ -57,36 +62,37 @@ class RequestDuelAnswerStartTest {
             lead(challenged, leads);
         }
 
-        accept(RequestKind.PARTY_DUEL, 1);
+        accept(true, 1);
 
         verify(duels, never()).addDuel(any(), any(), anyInt());
     }
 
-    @ParameterizedTest(name = "{0}, the challenger fights already {1}, the challenged {2}: started {3}")
-    @CsvSource({
-        "DUEL, true, false, 0",
-        "DUEL, false, true, 0",
-        "PARTY_DUEL, false, true, 0",
-        "PARTY_DUEL, false, false, 1"
-    })
+    @ParameterizedTest(name = "party duel {0}, the challenger fights already {1}, the challenged {2}: started {3}")
+    @CsvSource({"false, true, false, 0", "false, false, true, 0", "true, false, true, 0", "true, false, false, 1"})
     void run_shouldStartNothing_whenAFightHasBegunSinceTheChallenge(
-            RequestKind challenge, boolean challengerFights, boolean challengedFights, int started) {
+            boolean partyDuel, boolean challengerFights, boolean challengedFights, int started) {
         lead(challenger, true);
         lead(challenged, true);
         when(challenger.isInCombat()).thenReturn(challengerFights);
         when(challenged.isInCombat()).thenReturn(challengedFights);
 
-        accept(challenge, 0);
+        accept(partyDuel, 0);
 
         verify(duels, times(started)).addDuel(any(), any(), anyInt());
-        verify(challenged).setActiveRequester(null);
-        verify(challenger).onTransactionResponse();
+        assertThat(WorldLoopExtension.callInPass(
+                        () -> PlayerRequests.isOpen(challenged) || PlayerRequests.isOpen(challenger)))
+                .isFalse();
     }
 
     @BeforeEach
     void bothHaveAnAppearance() {
         when(challenger.getAppearance()).thenReturn(mock(PlayerAppearance.class));
         when(challenged.getAppearance()).thenReturn(mock(PlayerAppearance.class));
+    }
+
+    @AfterEach
+    void leaveTheWorld() {
+        WorldLoopExtension.runInPass(() -> List.of(challenger, challenged).forEach(World::removeObject));
     }
 
     private static void lead(Player player, boolean leads) {
@@ -96,8 +102,13 @@ class RequestDuelAnswerStartTest {
         when(party.getMembers()).thenReturn(List.of(player));
     }
 
-    private void accept(RequestKind challenge, int answered) {
-        when(challenged.getActiveRequester(challenge)).thenReturn(challenger);
+    private void accept(boolean partyDuel, int answered) {
+        when(challenged.getBlockList()).thenReturn(new BlockList(challenged));
+        WorldLoopExtension.runInPass(() -> {
+            World.addObject(challenger);
+            World.addObject(challenged);
+            PlayerRequests.ask(challenger, challenged, new DuelChallenge(partyDuel));
+        });
         try (MockedStatic<DuelManager> manager = mockStatic(DuelManager.class)) {
             manager.when(DuelManager::getInstance).thenReturn(duels);
             Packets.send(challenged, new RequestDuelAnswerStart(), answered, 0, 1);

@@ -22,6 +22,7 @@
  */
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
+import app.l2nx.highfive.clan.ClanInvitation;
 import app.l2nx.highfive.clan.ClanMemberships;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
@@ -36,6 +37,8 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.JoinPledge;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowInfoUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowMemberListAdd;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowMemberListAll;
+import app.l2nx.highfive.request.PlayerRequests;
+import app.l2nx.highfive.request.ReceivedRequest;
 
 /**
  * @version $Revision: 1.4.2.1.2.3 $ $Date: 2005/03/27 15:29:30 $
@@ -55,10 +58,12 @@ public class RequestAnswerJoinPledge extends ClientPacket {
             return;
         }
 
-        final Player requestor = player.getRequest().getPartner();
-        if (requestor == null) {
+        final ReceivedRequest<ClanInvitation> received = PlayerRequests.take(player, ClanInvitation.class);
+        if (received == null) {
             return;
         }
+
+        final Player requestor = received.from();
 
         if (answer == 0) {
             MessageShownBuilder sm =
@@ -69,23 +74,18 @@ public class RequestAnswerJoinPledge extends ClientPacket {
             sm.text(player.getName());
             requestor.tell(sm.build());
         } else {
-            if (!(requestor.getRequest().getRequestPacket() instanceof RequestJoinPledge)) {
-                return; // hax
-            }
-
-            final RequestJoinPledge requestPacket =
-                    (RequestJoinPledge) requestor.getRequest().getRequestPacket();
+            final int pledgeType = received.request().pledgeType();
             final Clan clan = requestor.getClan();
 
             // we must double check this cause during response time conditions can be changed, i.e. another player could
             // join clan
-            if (clan.checkClanJoinCondition(requestor, player, requestPacket.getPledgeType())) {
+            if (clan.checkClanJoinCondition(requestor, player, pledgeType)) {
                 player.sendPacket(new JoinPledge(requestor.getClanId()));
-                if (requestPacket.getPledgeType() == Clan.SUBUNIT_ACADEMY) {
+                if (pledgeType == Clan.SUBUNIT_ACADEMY) {
                     player.setLvlJoinedAcademy(player.getLevel());
                 }
 
-                clan.addClanMember(player, requestPacket.getPledgeType());
+                clan.addClanMember(player, pledgeType);
                 player.tell(MessageKey.ENTERED_THE_CLAN);
 
                 final MessageShownBuilder sm = MessageShown.builder(MessageKey.S1_HAS_JOINED_THE_CLAN);
@@ -118,7 +118,5 @@ public class RequestAnswerJoinPledge extends ClientPacket {
                 player.broadcastUserInfo();
             }
         }
-
-        player.getRequest().onRequestResponse();
     }
 }

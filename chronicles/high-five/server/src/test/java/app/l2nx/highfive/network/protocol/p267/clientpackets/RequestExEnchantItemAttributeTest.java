@@ -43,7 +43,7 @@ class RequestExEnchantItemAttributeTest {
         final boolean windowOpen = WorldLoopExtension.callInPass(() -> {
             EnchantWindows.openWithStone(player, stone);
             try (MockedStatic<Exchanges> exchanges = mockStatic(Exchanges.class)) {
-                exchanges.when(() -> Exchanges.isBusy(player)).thenReturn(true);
+                exchanges.when(() -> Exchanges.isOpen(player)).thenReturn(true);
                 run(8);
                 exchanges.verify(() -> Exchanges.cancel(player));
             }

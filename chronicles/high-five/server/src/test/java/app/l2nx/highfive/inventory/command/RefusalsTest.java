@@ -172,7 +172,7 @@ class RefusalsTest {
                 refusal(
                         "in an exchange",
                         it -> it.exchanges
-                                .when(() -> Exchanges.isBusy(it.player))
+                                .when(() -> Exchanges.isOpen(it.player))
                                 .thenReturn(true)),
                 refusal(
                         "in a store",

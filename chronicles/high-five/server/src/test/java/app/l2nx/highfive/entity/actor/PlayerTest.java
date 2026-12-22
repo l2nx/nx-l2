@@ -20,7 +20,6 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import app.l2nx.engine.core.clock.ManualGameClock;
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
@@ -32,7 +31,6 @@ import app.l2nx.highfive.data.xml.ExperienceData;
 import app.l2nx.highfive.entity.ClientView;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.appearance.PlayerAppearance;
-import app.l2nx.highfive.entity.actor.enums.player.RequestKind;
 import app.l2nx.highfive.entity.actor.holders.player.SubClassHolder;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.item.EtcItem;
@@ -60,7 +58,6 @@ import it.unimi.dsi.fastutil.ints.IntLinkedOpenHashSet;
 import java.lang.reflect.Field;
 import java.time.Duration;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -183,66 +180,6 @@ class PlayerTest {
 
             assertThat(actual).isSameAs(first);
             verify(other, never()).addPartyMember(any());
-        }
-    }
-
-    @Nested
-    @ExtendWith(ClockBridgeExtension.class)
-    @ResourceLock(ClockBridgeExtension.LOCK)
-    class ActiveRequester {
-        private final Player requester = mock(Player.class, CALLS_REAL_METHODS);
-
-        @Test
-        void getActiveRequester_shouldKeepTheRequester_whileItIsOnlineAndTheRequestRuns() {
-            final Player actual = WorldLoopExtension.callInPass(() -> {
-                requester.setOnline(true);
-                requester.onTransactionRequest(player, RequestKind.FRIEND);
-                return player.getActiveRequester();
-            });
-
-            assertThat(actual).isSameAs(requester);
-        }
-
-        @Test
-        void getActiveRequester_shouldAnswerForTheKindThatWasAskedOnly() {
-            final List<Player> actual = WorldLoopExtension.callInPass(() -> {
-                requester.setOnline(true);
-                requester.onTransactionRequest(player, RequestKind.FRIEND);
-                return Arrays.asList(
-                        player.getActiveRequester(RequestKind.FRIEND), player.getActiveRequester(RequestKind.EXCHANGE));
-            });
-
-            assertThat(actual).containsExactly(requester, null);
-        }
-
-        // The time belongs to the request, not to the one who asked: they may ask somebody else meanwhile.
-        @Test
-        void getActiveRequester_shouldForgetTheRequester_whoAsksAnotherOneAfterTheTime(ManualGameClock clock) {
-            final Player other = mock(Player.class, CALLS_REAL_METHODS);
-            WorldLoopExtension.runInPass(() -> {
-                requester.setOnline(true);
-                requester.onTransactionRequest(player, RequestKind.FRIEND);
-            });
-            clock.advance(Duration.ofSeconds(16));
-
-            final List<Player> actual = WorldLoopExtension.callInPass(() -> {
-                requester.onTransactionRequest(other, RequestKind.FRIEND);
-                return Arrays.asList(player.getActiveRequester(), other.getActiveRequester());
-            });
-
-            assertThat(actual).containsExactly(null, requester);
-        }
-
-        @Test
-        void getActiveRequester_shouldForgetTheRequester_whenItLeftTheWorld() {
-            final Player actual = WorldLoopExtension.callInPass(() -> {
-                requester.setOnline(true);
-                requester.onTransactionRequest(player, RequestKind.FRIEND);
-                requester.setOnline(false);
-                return player.getActiveRequester();
-            });
-
-            assertThat(actual).isNull();
         }
     }
 

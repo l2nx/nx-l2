@@ -20,11 +20,13 @@
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.enums.player.RequestKind;
 import app.l2nx.highfive.entity.groups.matching.PartyMatchRoom;
 import app.l2nx.highfive.entity.groups.matching.PartyMatchRoomList;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.party.PartyMatchingRooms;
+import app.l2nx.highfive.party.PartyRoomInvitation;
+import app.l2nx.highfive.request.PlayerRequests;
+import app.l2nx.highfive.request.ReceivedRequest;
 
 /**
  * Format: (ch) d
@@ -45,15 +47,13 @@ public class AnswerJoinPartyRoom extends ClientPacket {
             return;
         }
 
-        final Player partner = player.getActiveRequester(RequestKind.PARTY_MATCHING_ROOM);
-        if (partner == null) {
-            // Partner hasn't been found, cancel the invitation
+        final ReceivedRequest<PartyRoomInvitation> received = PlayerRequests.take(player, PartyRoomInvitation.class);
+        if (received == null) {
             player.tell(MessageKey.PLAYER_NOT_ONLINE);
             return;
         }
 
-        player.setActiveRequester(null);
-        partner.onTransactionResponse();
+        final Player partner = received.from();
 
         // If answer is positive, join the requester's PartyRoom.
         if (answer == 1) {

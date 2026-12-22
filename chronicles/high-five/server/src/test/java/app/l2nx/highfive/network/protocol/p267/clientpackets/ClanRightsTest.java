@@ -34,7 +34,6 @@ import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.groups.PartyDistributionType;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.network.GameClient;
-import app.l2nx.highfive.network.holders.RequestPartner;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.AskJoinPledge;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.util.FloodProtectors;
@@ -96,9 +95,6 @@ class ClanRightsTest {
         when(member.getClanId()).thenReturn(CLAN);
         when(member.getAllyId()).thenReturn(CLAN);
         when(member.getName()).thenReturn("Alice");
-        final RequestPartner requests = mock(RequestPartner.class);
-        when(requests.setRequest(any(), any())).thenReturn(true);
-        when(member.getRequest()).thenReturn(requests);
         when(target.getName()).thenReturn("Bob");
         when(target.getLevel()).thenReturn(85);
         when(target.getClan()).thenReturn(enemy);

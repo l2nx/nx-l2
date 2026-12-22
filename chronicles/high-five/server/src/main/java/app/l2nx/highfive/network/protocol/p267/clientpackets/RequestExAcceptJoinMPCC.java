@@ -20,12 +20,14 @@
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.enums.player.RequestKind;
 import app.l2nx.highfive.entity.groups.CommandChannel;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
+import app.l2nx.highfive.party.CommandChannelInvitation;
+import app.l2nx.highfive.request.PlayerRequests;
+import app.l2nx.highfive.request.ReceivedRequest;
 
 /**
  * format: (ch) d
@@ -43,14 +45,14 @@ public class RequestExAcceptJoinMPCC extends ClientPacket {
     protected void runImpl() {
         final Player player = getPlayer();
         if (player != null) {
-            final Player requestor = player.getActiveRequester(RequestKind.COMMAND_CHANNEL);
+            final ReceivedRequest<CommandChannelInvitation> received =
+                    PlayerRequests.take(player, CommandChannelInvitation.class);
             MessageShownBuilder sm;
-            if (requestor == null) {
+            if (received == null) {
                 return;
             }
 
-            player.setActiveRequester(null);
-            requestor.onTransactionResponse();
+            final Player requestor = received.from();
 
             // Either party may be gone since the invitation.
             if ((response == 1) && (!requestor.isInParty() || !player.isInParty())) {

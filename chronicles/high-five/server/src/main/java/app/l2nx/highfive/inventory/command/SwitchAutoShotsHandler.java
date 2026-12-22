@@ -28,7 +28,7 @@ class SwitchAutoShotsHandler implements ContextCommandHandler<Player, SwitchAuto
 
     @Override
     public void handle(Player player, SwitchAutoShots command) {
-        if (PrivateStores.isOpen(player) || (player.getActiveRequester() != null) || player.isDead()) {
+        if (PrivateStores.isOpen(player) || player.isDead()) {
             player.tell(ActionCancelled.INSTANCE);
             return;
         }

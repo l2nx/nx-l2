@@ -74,7 +74,7 @@ public class RequestExEnchantItemAttribute extends ClientPacket {
             return;
         }
 
-        if (Exchanges.isBusy(player)) {
+        if (Exchanges.isOpen(player)) {
             Exchanges.cancel(player);
             EnchantWindows.closeStone(player);
             player.tell(ServerText.CANNOT_ADD_ATTRIBUTE_WHILE_TRADING);

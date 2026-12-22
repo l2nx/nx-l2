@@ -19,15 +19,17 @@
  */
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
+import app.l2nx.highfive.duel.DuelChallenge;
 import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.duel.Duels.DuelRefusal;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.enums.player.RequestKind;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.managers.DuelManager;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
+import app.l2nx.highfive.request.PlayerRequests;
+import app.l2nx.highfive.request.ReceivedRequest;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -53,11 +55,13 @@ public class RequestDuelAnswerStart extends ClientPacket {
             return;
         }
 
-        final boolean partyDuel = player.getActiveRequester(RequestKind.PARTY_DUEL) != null;
-        final Player requestor = player.getActiveRequester(partyDuel ? RequestKind.PARTY_DUEL : RequestKind.DUEL);
-        if (requestor == null) {
+        final ReceivedRequest<DuelChallenge> received = PlayerRequests.take(player, DuelChallenge.class);
+        if (received == null) {
             return;
         }
+
+        final Player requestor = received.from();
+        final boolean partyDuel = received.request().partyDuel();
 
         final MessageShown refusal = response == 1 ? refusalOf(requestor, player, partyDuel) : null;
         if (refusal != null) {
@@ -106,9 +110,6 @@ public class RequestDuelAnswerStart extends ClientPacket {
 
             requestor.tell(msg.build());
         }
-
-        player.setActiveRequester(null);
-        requestor.onTransactionResponse();
     }
 
     /**

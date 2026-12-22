@@ -109,7 +109,6 @@ import app.l2nx.highfive.entity.actor.enums.player.MountType;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerAction;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
-import app.l2nx.highfive.entity.actor.enums.player.RequestKind;
 import app.l2nx.highfive.entity.actor.enums.player.Sex;
 import app.l2nx.highfive.entity.actor.enums.player.TeleportWhereType;
 import app.l2nx.highfive.entity.actor.holders.creature.TimeStamp;
@@ -269,7 +268,6 @@ import app.l2nx.highfive.movement.view.PositionCorrected;
 import app.l2nx.highfive.movement.view.PostureChanged;
 import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.GameClient;
-import app.l2nx.highfive.network.holders.RequestPartner;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ConfirmDlg;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExGetOnAirShip;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExOlympiadMode;
@@ -322,7 +320,6 @@ import app.l2nx.highfive.repository.pet.model.CharacterSummonSkillSave;
 import app.l2nx.highfive.repository.social.model.CharacterContact;
 import app.l2nx.highfive.repository.social.model.CharacterRelation;
 import app.l2nx.highfive.repository.social.model.RelationType;
-import app.l2nx.highfive.request.PlayerRequests;
 import app.l2nx.highfive.shortcut.ShortcutType;
 import app.l2nx.highfive.shortcut.Shortcuts;
 import app.l2nx.highfive.shortcut.view.ShortcutsShown;
@@ -378,8 +375,6 @@ import lombok.extern.slf4j.Slf4j;
 @SingleWriter
 public class Player extends Playable {
     public static final String NEWBIE_KEY = "NEWBIE";
-
-    public static final int REQUEST_TIMEOUT = 15;
 
     private int pcCafePoints = 0;
 
@@ -580,14 +575,6 @@ public class Player extends Playable {
     private boolean dietMode = false; // ignore weight penalty
 
     private Party party;
-
-    // The inviter, needed for the party response; only one party request can be active at once.
-    private Player activeRequester;
-    private RequestKind activeRequestKind;
-
-    private long requestExpireTime = 0;
-
-    private final RequestPartner request = new RequestPartner(this);
 
     private Item arrowItem;
     private Item boltItem;
@@ -1267,17 +1254,6 @@ public class Player extends Playable {
         if (trap != null) {
             World.updateVisibility(trap);
         }
-    }
-
-    public void setActiveRequester(Player activeRequester) {
-        WorldPartition.assertOwner();
-        this.activeRequester = activeRequester;
-        requestExpireTime = 0;
-    }
-
-    public RequestPartner getRequest() {
-        WorldPartition.assertOwner();
-        return request;
     }
 
     public boolean isFakeDeath() {
@@ -3639,52 +3615,6 @@ public class Player extends Playable {
         }
 
         trainedBeasts.add(tamedBeast);
-    }
-
-    public Player getActiveRequester() {
-        WorldPartition.assertOwner();
-        // A requester that left the world can no longer answer or be stored: a relog is a new object.
-        if ((activeRequester != null) && (!activeRequester.isOnline() || !isRequestRunning())) {
-            setActiveRequester(null);
-        }
-
-        return activeRequester;
-    }
-
-    /** @return {@code null} when nobody asks, or asks for something else */
-    public Player getActiveRequester(RequestKind kind) {
-        WorldPartition.assertOwner();
-        return (activeRequestKind == kind) ? getActiveRequester() : null;
-    }
-
-    /** Has asked another player for something, or is asked, whatever it is. */
-    public boolean isProcessingRequest() {
-        WorldPartition.assertOwner();
-        return (getActiveRequester() != null)
-                || isRequestRunning()
-                || request.isProcessingRequest()
-                || PlayerRequests.isOpen(this);
-    }
-
-    public void onTransactionRequest(Player partner, RequestKind kind) {
-        WorldPartition.assertOwner();
-        // Who asked this player before in vain does not come back with the new time.
-        activeRequester = null;
-        requestExpireTime = GameTime.ticks() + (REQUEST_TIMEOUT * GameTime.TICKS_PER_SECOND);
-        partner.activeRequester = this;
-        partner.activeRequestKind = kind;
-        partner.requestExpireTime = requestExpireTime;
-    }
-
-    /** The player has asked for something, or is asked, and the time to answer runs. */
-    public boolean isRequestRunning() {
-        WorldPartition.assertOwner();
-        return requestExpireTime > GameTime.ticks();
-    }
-
-    public void onTransactionResponse() {
-        WorldPartition.assertOwner();
-        requestExpireTime = 0;
     }
 
     public void setClan(Clan clan) {
@@ -7091,14 +7021,6 @@ public class Player extends Playable {
             }
         });
 
-        PlayerLifecycles.guarded("requests", this, () -> {
-            final Player requester = getActiveRequester();
-            if (requester != null) {
-                requester.onTransactionResponse();
-            }
-            setActiveRequester(null);
-            request.onRequestResponse();
-        });
         PlayerLifecycles.guarded(
                 "petition", this, () -> PetitionManager.getInstance().leaveConsultation(this));
         PlayerLifecycles.guarded(
@@ -8075,7 +7997,6 @@ public class Player extends Playable {
     public boolean canMakeSocialAction() {
         WorldPartition.assertOwner();
         return !PrivateStores.isOpen(this)
-                && (getActiveRequester() == null)
                 && !isAlikeDead()
                 && !isAllSkillsDisabled()
                 && !isCastingNow()

@@ -27,12 +27,14 @@
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.enums.player.RequestKind;
+import app.l2nx.highfive.friend.FriendInvitation;
 import app.l2nx.highfive.managers.CharacterRelationsManager;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.FriendPacket;
+import app.l2nx.highfive.request.PlayerRequests;
+import app.l2nx.highfive.request.ReceivedRequest;
 import java.util.Optional;
 
 public class RequestAnswerFriendInvite extends ClientPacket {
@@ -50,13 +52,12 @@ public class RequestAnswerFriendInvite extends ClientPacket {
             return;
         }
 
-        final Player requestor = player.getActiveRequester(RequestKind.FRIEND);
-        if (requestor == null) {
+        final ReceivedRequest<FriendInvitation> received = PlayerRequests.take(player, FriendInvitation.class);
+        if (received == null) {
             return;
         }
 
-        player.setActiveRequester(null);
-        requestor.onTransactionResponse();
+        final Player requestor = received.from();
 
         if (player.isFriend(requestor.getObjectId()) || requestor.isFriend(player.getObjectId())) {
             requestor.tell(MessageKey.THIS_PLAYER_IS_ALREADY_REGISTERED_ON_YOUR_FRIENDS_LIST);

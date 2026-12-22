@@ -81,7 +81,7 @@ public class RequestEnchantItem extends ClientPacket {
             return;
         }
 
-        if (Exchanges.isBusy(player) || PrivateStores.isOpen(player)) {
+        if (Exchanges.isOpen(player) || PrivateStores.isOpen(player)) {
             player.tell(MessageKey.YOU_CANNOT_ENCHANT_WHILE_OPERATING_A_PRIVATE_STORE_OR_PRIVATE_WORKSHOP);
             EnchantWindows.closeScroll(player);
             return;

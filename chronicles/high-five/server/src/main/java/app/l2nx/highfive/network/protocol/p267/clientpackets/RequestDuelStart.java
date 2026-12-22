@@ -19,12 +19,12 @@
  */
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
+import app.l2nx.highfive.duel.DuelChallenge;
 import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.duel.Duels.DuelRefusal;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.enums.player.RequestKind;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.ServerText;
@@ -136,8 +136,7 @@ public class RequestDuelStart extends ClientPacket {
 
             // Send request to targetChar's party leader.
             if (partyLeader != null) {
-                if (PlayerRequests.mayAsk(player, partyLeader)) {
-                    player.onTransactionRequest(partyLeader, RequestKind.PARTY_DUEL);
+                if (PlayerRequests.ask(player, partyLeader, new DuelChallenge(true))) {
                     partyLeader.sendPacket(new ExDuelAskStart(player.getName(), partyDuel));
                     MessageShownBuilder msg = MessageShown.builder(MessageKey.C1_S_PARTY_HAS_BEEN_CHALLENGED_TO_A_DUEL);
                     msg.text(partyLeader.getName());
@@ -151,8 +150,7 @@ public class RequestDuelStart extends ClientPacket {
         } else
         // 1vs1 duel
         {
-            if (PlayerRequests.mayAsk(player, targetChar)) {
-                player.onTransactionRequest(targetChar, RequestKind.DUEL);
+            if (PlayerRequests.ask(player, targetChar, new DuelChallenge(false))) {
                 targetChar.sendPacket(new ExDuelAskStart(player.getName(), partyDuel));
                 MessageShownBuilder msg = MessageShown.builder(MessageKey.C1_HAS_BEEN_CHALLENGED_TO_A_DUEL);
                 msg.text(targetChar.getName());

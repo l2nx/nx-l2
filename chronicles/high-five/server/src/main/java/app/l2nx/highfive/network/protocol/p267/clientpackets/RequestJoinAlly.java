@@ -22,6 +22,7 @@
  */
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
+import app.l2nx.highfive.clan.AllianceInvitation;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
@@ -29,6 +30,7 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.AskJoinAlly;
+import app.l2nx.highfive.request.PlayerRequests;
 
 /**
  * @version $Revision: 1.3.4.2 $ $Date: 2005/03/27 15:29:30 $
@@ -65,7 +67,7 @@ public class RequestJoinAlly extends ClientPacket {
             return;
         }
 
-        if (!player.getRequest().setRequest(target, this)) {
+        if (!PlayerRequests.ask(player, target, new AllianceInvitation())) {
             return;
         }
 

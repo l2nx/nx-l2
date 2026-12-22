@@ -48,7 +48,6 @@ import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.ItemManager;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.GameConnection;
-import app.l2nx.highfive.network.holders.RequestPartner;
 import app.l2nx.highfive.network.protocol.p267.P267Adapter;
 import app.l2nx.highfive.network.protocol.p267.clientpackets.ClientPacket;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
@@ -142,7 +141,6 @@ abstract class TranscriptOfTwoClients {
             };
             // A mock runs no initializers.
             set(Player.class, "inventory", inventory);
-            set(Player.class, "request", new RequestPartner(player));
             set(WorldObject.class, "location", new Location(0, 0, 0));
             set(Creature.class, "template", mock(CreatureTemplate.class));
             final FloodProtectors limits = mock(

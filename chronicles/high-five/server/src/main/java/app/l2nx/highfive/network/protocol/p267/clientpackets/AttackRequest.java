@@ -107,9 +107,7 @@ public class AttackRequest extends ClientPacket {
         if (player.getTarget() != target) {
             target.onAction(player);
         } else {
-            if ((target.getObjectId() != player.getObjectId())
-                    && !PrivateStores.isOpen(player)
-                    && (player.getActiveRequester() == null)) {
+            if ((target.getObjectId() != player.getObjectId()) && !PrivateStores.isOpen(player)) {
                 target.onForcedAttack(player);
             } else {
                 player.tell(ActionCancelled.INSTANCE);

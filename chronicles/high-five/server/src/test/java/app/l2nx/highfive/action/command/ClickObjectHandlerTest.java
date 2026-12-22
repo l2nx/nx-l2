@@ -164,15 +164,6 @@ class ClickObjectHandlerTest {
         verifyCancelled();
     }
 
-    @Test
-    void handle_shouldRefuse_whenThePlayerAnswersARequest() {
-        when(player.getActiveRequester()).thenReturn(mock(Player.class));
-
-        handler.handle(player, CLICK);
-
-        verifyCancelled();
-    }
-
     private void verifyRefused(MessageKey reason) {
         verify(port).emit(MessageShown.of(reason));
         verifyCancelled();

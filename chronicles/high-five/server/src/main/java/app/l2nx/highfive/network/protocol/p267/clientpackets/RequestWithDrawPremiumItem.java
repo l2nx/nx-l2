@@ -73,7 +73,7 @@ public class RequestWithDrawPremiumItem extends ClientPacket {
                     MessageKey
                             .YOU_CANNOT_RECEIVE_THE_DIMENSIONAL_ITEM_BECAUSE_YOU_HAVE_EXCEED_YOUR_INVENTORY_WEIGHT_QUANTITY_LIMIT);
             return;
-        } else if (Exchanges.isBusy(player)) {
+        } else if (Exchanges.isOpen(player)) {
             player.tell(MessageKey.YOU_CANNOT_RECEIVE_A_DIMENSIONAL_ITEM_DURING_AN_EXCHANGE);
             return;
         }

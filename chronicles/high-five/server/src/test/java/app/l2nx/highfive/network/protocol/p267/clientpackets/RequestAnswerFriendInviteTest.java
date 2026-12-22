@@ -4,6 +4,7 @@
  */
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
@@ -18,7 +19,8 @@ import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.enums.player.RequestKind;
+import app.l2nx.highfive.entity.actor.holders.player.BlockList;
+import app.l2nx.highfive.friend.FriendInvitation;
 import app.l2nx.highfive.managers.CharacterRelationsManager;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.network.GameClient;
@@ -26,6 +28,7 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.repository.character.CharacterRepository;
 import app.l2nx.highfive.repository.social.CharacterRelationRepository;
+import app.l2nx.highfive.request.PlayerRequests;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import org.junit.jupiter.api.AfterEach;
@@ -58,10 +61,13 @@ class RequestAnswerFriendInviteTest {
     void setUp() {
         new CharacterRelationsManager(relations, mock(CharacterRepository.class), mock(BackgroundQueries.class));
         when(client.getPlayer()).thenReturn(player);
-        when(player.getActiveRequester(RequestKind.FRIEND)).thenReturn(requestor);
         when(player.getObjectId()).thenReturn(PLAYER);
         when(requestor.getObjectId()).thenReturn(REQUESTOR);
         world = mockStatic(World.class);
+        world.when(() -> World.getPlayer(PLAYER)).thenReturn(player);
+        world.when(() -> World.getPlayer(REQUESTOR)).thenReturn(requestor);
+        when(player.getBlockList()).thenReturn(new BlockList(player));
+        WorldLoopExtension.runInPass(() -> PlayerRequests.ask(requestor, player, new FriendInvitation()));
         names = mockStatic(CharInfoTable.class);
         names.when(CharInfoTable::getInstance).thenReturn(mock(CharInfoTable.class));
     }
@@ -92,13 +98,14 @@ class RequestAnswerFriendInviteTest {
         verify(player, never()).addFriend(anyInt());
         verify(requestor).tell(expectedForRequestor);
         verify(player).tell(expectedForPlayer);
-        verify(player).setActiveRequester(null);
-        verify(requestor).onTransactionResponse();
+        assertThat(WorldLoopExtension.callInPass(
+                        () -> PlayerRequests.isOpen(player) || PlayerRequests.isOpen(requestor)))
+                .isFalse();
     }
 
     @Test
     void run_shouldStoreNoFriend_whenTheRequesterIsGone() {
-        when(player.getActiveRequester(RequestKind.FRIEND)).thenReturn(null);
+        world.when(() -> World.getPlayer(REQUESTOR)).thenReturn(null);
 
         WorldLoopExtension.runInPass(this::accept);
 

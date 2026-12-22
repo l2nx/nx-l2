@@ -396,7 +396,7 @@ public abstract class AbstractRefinePacket extends ClientPacket {
             return false;
         }
 
-        if (EnchantWindows.isEnchanting(player) || Exchanges.isBusy(player)) {
+        if (EnchantWindows.isEnchanting(player) || Exchanges.isOpen(player)) {
             return false;
         }
 

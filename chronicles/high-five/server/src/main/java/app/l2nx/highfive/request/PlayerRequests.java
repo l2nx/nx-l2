@@ -22,8 +22,8 @@ public class PlayerRequests implements PlayerLifecycle {
     private static final Duration TIME_TO_ANSWER = Duration.ofSeconds(15);
 
     /**
-     * For the older requests, which keep their state themselves. Tells the asking player why not. Who is on the block list of the other one is turned away first, so that they cannot
-     * keep them busy.
+     * For a request that has to ask for more before it is sent. Tells the asking player why not. Who is on the block list
+     * of the other one is turned away first, so that they cannot keep them busy.
      */
     public static boolean mayAsk(Player asking, Player asked) {
         final MessageShown refusal;
@@ -31,9 +31,9 @@ public class PlayerRequests implements PlayerLifecycle {
             refusal = MessageShown.builder(MessageKey.S1_HAS_PLACED_YOU_ON_HIS_HER_IGNORE_LIST)
                     .text(asked.getName())
                     .build();
-        } else if (asking.isProcessingRequest()) {
+        } else if (isOpen(asking)) {
             refusal = MessageShown.of(MessageKey.WAITING_FOR_ANOTHER_REPLY);
-        } else if (asked.isProcessingRequest()) {
+        } else if (isOpen(asked)) {
             refusal = MessageShown.builder(MessageKey.C1_IS_ON_ANOTHER_TASK_PLEASE_TRY_AGAIN_LATER)
                     .text(asked.getName())
                     .build();
@@ -55,7 +55,7 @@ public class PlayerRequests implements PlayerLifecycle {
         return true;
     }
 
-    /** Of the requests of this slice; {@link Player#isProcessingRequest()} knows the older ones as well. */
+    /** Has asked another player for something, or is asked, whatever it is. */
     public static boolean isOpen(Player player) {
         return openOf(player) != null;
     }

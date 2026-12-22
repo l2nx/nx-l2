@@ -212,13 +212,13 @@ public class RecipeManager {
                 return;
             }
 
-            if (Exchanges.isBusy(target)) {
+            if (Exchanges.isOpen(target)) {
                 target.tell(ActionCancelled.INSTANCE);
                 abort();
                 return;
             }
 
-            if (Exchanges.isBusy(player)) {
+            if (Exchanges.isOpen(player)) {
                 player.tell(ActionCancelled.INSTANCE);
                 abort();
                 return;

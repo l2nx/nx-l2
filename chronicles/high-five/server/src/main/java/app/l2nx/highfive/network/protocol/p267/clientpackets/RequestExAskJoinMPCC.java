@@ -22,7 +22,6 @@ package app.l2nx.highfive.network.protocol.p267.clientpackets;
 import app.l2nx.highfive.clan.SocialClasses;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.enums.player.RequestKind;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.ServerText;
@@ -30,6 +29,7 @@ import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExAskJoinMPCC;
+import app.l2nx.highfive.party.CommandChannelInvitation;
 import app.l2nx.highfive.request.PlayerRequests;
 
 /**
@@ -145,11 +145,10 @@ public class RequestExAskJoinMPCC extends ClientPacket {
 
         // Get the target's party leader, and do whole actions on him.
         final Player targetLeader = target.getParty().getLeader();
-        if (!PlayerRequests.mayAsk(requestor, targetLeader)) {
+        if (!PlayerRequests.ask(requestor, targetLeader, new CommandChannelInvitation())) {
             return;
         }
 
-        requestor.onTransactionRequest(targetLeader, RequestKind.COMMAND_CHANNEL);
         targetLeader.tell(MessageShown.builder(MessageKey.C1_IS_INVITING_YOU_TO_A_COMMAND_CHANNEL_DO_YOU_ACCEPT)
                 .text(requestor.getName())
                 .build());

@@ -83,8 +83,7 @@ class ClickObjectHandler implements ContextCommandHandler<Player, ClickObject> {
     private static boolean mayClick(Player player, WorldObject object) {
         return (object.isTargetable() || player.isGM())
                 && ((object.getInstanceId() == player.getInstanceId()) || (player.getInstanceId() == -1))
-                && object.isVisibleFor(player)
-                && (player.getActiveRequester() == null);
+                && object.isVisibleFor(player);
     }
 
     private static boolean showsItsData(Player player, WorldObject object) {

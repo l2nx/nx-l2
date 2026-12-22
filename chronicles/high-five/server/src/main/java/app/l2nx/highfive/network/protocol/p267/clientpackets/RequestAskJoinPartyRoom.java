@@ -21,12 +21,12 @@ package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.enums.player.RequestKind;
 import app.l2nx.highfive.entity.groups.matching.PartyMatchRoom;
 import app.l2nx.highfive.entity.groups.matching.PartyMatchRoomList;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExAskJoinPartyRoom;
 import app.l2nx.highfive.party.PartyMatchingRooms;
+import app.l2nx.highfive.party.PartyRoomInvitation;
 import app.l2nx.highfive.request.PlayerRequests;
 
 /**
@@ -62,8 +62,7 @@ public class RequestAskJoinPartyRoom extends ClientPacket {
         // Send PartyRoom invite request (with activeChar) name to the target.
         final Player target = World.getPlayer(name);
         if (target != null) {
-            if (PlayerRequests.mayAsk(player, target)) {
-                player.onTransactionRequest(target, RequestKind.PARTY_MATCHING_ROOM);
+            if (PlayerRequests.ask(player, target, new PartyRoomInvitation())) {
                 target.sendPacket(new ExAskJoinPartyRoom(player.getName()));
             }
         } else {

@@ -22,9 +22,12 @@
  */
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
+import app.l2nx.highfive.clan.AllianceInvitation;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.request.PlayerRequests;
+import app.l2nx.highfive.request.ReceivedRequest;
 
 public class RequestAnswerJoinAlly extends ClientPacket {
     private int response;
@@ -41,19 +44,17 @@ public class RequestAnswerJoinAlly extends ClientPacket {
             return;
         }
 
-        final Player requestor = player.getRequest().getPartner();
-        if (requestor == null) {
+        final ReceivedRequest<AllianceInvitation> received = PlayerRequests.take(player, AllianceInvitation.class);
+        if (received == null) {
             return;
         }
+
+        final Player requestor = received.from();
 
         if (response == 0) {
             player.tell(MessageKey.NO_RESPONSE_YOUR_ENTRANCE_TO_THE_ALLIANCE_HAS_BEEN_CANCELLED);
             requestor.tell(MessageKey.NO_RESPONSE_INVITATION_TO_JOIN_AN_ALLIANCE_HAS_BEEN_CANCELLED);
         } else {
-            if (!(requestor.getRequest().getRequestPacket() instanceof RequestJoinAlly)) {
-                return; // hax
-            }
-
             final Clan requestorClan = requestor.getClan();
 
             // we must double check this cause of hack
@@ -69,7 +70,5 @@ public class RequestAnswerJoinAlly extends ClientPacket {
                 clan.changeAllyCrest(requestorClan.getAllyCrestId(), true);
             }
         }
-
-        player.getRequest().onRequestResponse();
     }
 }

@@ -24,8 +24,8 @@ package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.enums.player.RequestKind;
 import app.l2nx.highfive.entity.actor.holders.player.BlockList;
+import app.l2nx.highfive.friend.FriendInvitation;
 import app.l2nx.highfive.managers.CharacterRelationsManager;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
@@ -88,11 +88,10 @@ public class RequestFriendInvite extends ClientPacket {
             return;
         }
 
-        if (!PlayerRequests.mayAsk(player, friend)) {
+        if (!PlayerRequests.ask(player, friend, new FriendInvitation())) {
             return;
         }
 
-        player.onTransactionRequest(friend, RequestKind.FRIEND);
         friend.sendPacket(new FriendAddRequest(player.getName()));
         sm = MessageShown.builder(MessageKey.YOU_VE_REQUESTED_C1_TO_BE_ON_YOUR_FRIENDS_LIST);
         sm.text(name);

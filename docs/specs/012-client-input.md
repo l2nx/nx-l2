@@ -45,8 +45,7 @@ for both sides. The same check guards a private store: its owner could strip an 
 
 A player is part of one request at a time (slice `request`, change `nx-l2-party`). The type of the request says what it is
 about; an answer takes only a request of its own type and leaves another one alone, so the real request can still be
-answered. What may be asked is asked again when the answer comes. Party matching room, command channel, friend, duel and
-exchange still keep a `RequestKind` on the asked player with the same rule, and move over one by one.
+answered. What may be asked is asked again when the answer comes.
 
 *Before:* any answer packet took any request, so a friend invitation could be answered as an exchange and skip
 the distance, jail, karma and refusal checks of the exchange request.

@@ -22,12 +22,13 @@
  */
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
+import app.l2nx.highfive.clan.ClanInvitation;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.AskJoinPledge;
-import lombok.Getter;
+import app.l2nx.highfive.request.PlayerRequests;
 
 /**
  * @version $Revision: 1.3.4.4 $ $Date: 2005/03/27 15:29:30 $
@@ -35,7 +36,6 @@ import lombok.Getter;
 public class RequestJoinPledge extends ClientPacket {
     private int target;
 
-    @Getter
     private int pledgeType;
 
     @Override
@@ -66,7 +66,7 @@ public class RequestJoinPledge extends ClientPacket {
             return;
         }
 
-        if (!player.getRequest().setRequest(target, this)) {
+        if (!PlayerRequests.ask(player, target, new ClanInvitation(pledgeType))) {
             return;
         }
 

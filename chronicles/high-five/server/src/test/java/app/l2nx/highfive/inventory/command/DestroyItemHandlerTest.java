@@ -134,7 +134,7 @@ class DestroyItemHandlerTest {
 
     @Test
     void handle_shouldKeepTheItem_duringAnExchange() {
-        exchanges.when(() -> Exchanges.isBusy(player)).thenReturn(true);
+        exchanges.when(() -> Exchanges.isOpen(player)).thenReturn(true);
 
         destroy(1);
 

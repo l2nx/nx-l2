@@ -4,6 +4,7 @@
  */
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.isA;
 import static org.mockito.Mockito.mock;
@@ -15,8 +16,8 @@ import static org.mockito.Mockito.when;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.enums.player.RequestKind;
 import app.l2nx.highfive.entity.actor.holders.player.BlockList;
+import app.l2nx.highfive.friend.FriendInvitation;
 import app.l2nx.highfive.managers.CharacterRelationsManager;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.network.GameClient;
@@ -25,6 +26,7 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.repository.character.CharacterRepository;
 import app.l2nx.highfive.repository.social.CharacterRelationRepository;
+import app.l2nx.highfive.request.PlayerRequests;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import java.nio.charset.StandardCharsets;
@@ -82,7 +84,8 @@ class RequestFriendInviteTest {
         WorldLoopExtension.runInPass(this::send);
 
         verify(player).tell(expected);
-        verify(player, never()).onTransactionRequest(any(), any());
+        assertThat(WorldLoopExtension.callInPass(() -> PlayerRequests.isOpen(friend)))
+                .isFalse();
         verify(friend, never()).sendPacket(any(ServerPacket.class));
     }
 
@@ -93,7 +96,8 @@ class RequestFriendInviteTest {
 
         WorldLoopExtension.runInPass(this::send);
 
-        verify(player).onTransactionRequest(friend, RequestKind.FRIEND);
+        assertThat(WorldLoopExtension.callInPass(() -> PlayerRequests.isOpen(friend, FriendInvitation.class)))
+                .isTrue();
         verify(friend).sendPacket(isA(FriendAddRequest.class));
     }
 

@@ -10,28 +10,27 @@ import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.action.view.ActionCancelled;
-import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.appearance.PlayerAppearance;
-import app.l2nx.highfive.entity.actor.enums.player.RequestKind;
-import app.l2nx.highfive.entity.actor.holders.player.BlockList;
 import app.l2nx.highfive.exchange.ExchangeRefusals;
 import app.l2nx.highfive.exchange.Exchanges;
 import app.l2nx.highfive.exchange.view.ExchangeAsked;
 import app.l2nx.highfive.exchange.view.ExchangeClosed;
+import app.l2nx.highfive.friend.FriendInvitation;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.MessageParam;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.request.PlayerRequests;
+import app.l2nx.highfive.request.RequestingPlayers;
 import app.l2nx.highfive.session.GameContexts;
 import app.l2nx.highfive.util.FloodProtectors;
 import app.l2nx.highfive.util.PacketLimit;
@@ -41,32 +40,38 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.parallel.Execution;
+import org.junit.jupiter.api.parallel.ExecutionMode;
+import org.junit.jupiter.api.parallel.ResourceLock;
 import org.mockito.MockedStatic;
 
+@ExtendWith(WorldLoopExtension.class)
+@Execution(ExecutionMode.SAME_THREAD)
+@ResourceLock(WorldLoopExtension.LOCK)
 class ExchangeRequestTest {
-    private static final int ASKING = 1;
     private static final int LEVEL = 85;
-    private static final int ASKED = 2;
     private static final MessageShown REFUSAL = MessageShown.of(
             MessageKey.WHILE_OPERATING_A_PRIVATE_STORE_OR_WORKSHOP_YOU_CANNOT_DISCARD_DESTROY_OR_TRADE_AN_ITEM);
 
     private final List<ViewEvent> shownToAsking = new ArrayList<>();
     private final List<ViewEvent> shownToAsked = new ArrayList<>();
-    private final Player asking = player(ASKING, "Asking", shownToAsking);
-    private final Player asked = player(ASKED, "Asked", shownToAsked);
+    private final RequestingPlayers players = new RequestingPlayers();
+    private final Player asking = player("Asking", shownToAsking);
+    private final Player asked = player("Asked", shownToAsked);
     private final FloodProtectors limits = mock(FloodProtectors.class);
-    private final MockedStatic<World> world = mockStatic(World.class);
     private final MockedStatic<ExchangeRefusals> refusals = mockStatic(ExchangeRefusals.class);
     private final MockedStatic<Exchanges> exchanges = mockStatic(Exchanges.class);
-    private final MockedStatic<BlockList> blocked = mockStatic(BlockList.class);
 
-    private static Player player(int handle, String name, List<ViewEvent> shown) {
-        final Player player = mock(Player.class);
-        final ClientPort port = mock(ClientPort.class);
-        doAnswer(call -> shown.add(call.getArgument(0))).when(port).emit(any());
-        when(player.getPort()).thenReturn(port);
-        when(player.getObjectId()).thenReturn(handle);
-        when(player.getName()).thenReturn(name);
+    private Player player(String name, List<ViewEvent> shown) {
+        final Player player = players.enter(name);
+        doAnswer(call -> shown.add(call.getArgument(0))).when(player).tell(any(ViewEvent.class));
+        doAnswer(call -> shown.add(MessageShown.of(call.getArgument(0))))
+                .when(player)
+                .tell(any(MessageKey.class));
+        doAnswer(call -> shown.add(ServerTextShown.of(call.<ServerText>getArgument(0))))
+                .when(player)
+                .tell(any(ServerText.class));
         when(player.getLevel()).thenReturn(LEVEL);
         final PlayerAppearance appearance = mock(PlayerAppearance.class);
         when(appearance.getVisibleName()).thenReturn(name);
@@ -80,52 +85,60 @@ class ExchangeRequestTest {
         when(asking.getClient()).thenReturn(client);
         when(client.getFloodProtectors()).thenReturn(limits);
         when(limits.admits(PacketLimit.QUESTION)).thenReturn(true);
-        world.when(() -> World.getPlayer(ASKED)).thenReturn(asked);
         refusals.when(() -> ExchangeRefusals.about(any(), any())).thenCallRealMethod();
     }
 
     @AfterEach
     void close() {
-        List.of(world, refusals, exchanges, blocked).forEach(MockedStatic::close);
+        List.of(refusals, exchanges).forEach(MockedStatic::close);
+        players.close();
     }
 
     private static MessageShown about(MessageKey message, String name) {
         return MessageShown.of(message, new MessageParam.PlayerName(name));
     }
 
+    private boolean isAsked() {
+        return WorldLoopExtension.callInPass(() -> PlayerRequests.isOpen(asked));
+    }
+
+    private void ask(int handle) {
+        WorldLoopExtension.runInPass(() -> new AskForExchangeHandler().handle(asking, new AskForExchange(handle)));
+    }
+
+    private void answer(boolean accepted) {
+        WorldLoopExtension.runInPass(() -> new AnswerExchangeHandler().handle(asked, new AnswerExchange(accepted)));
+    }
+
     @Nested
     class Ask {
-        private final AskForExchangeHandler handler = new AskForExchangeHandler();
-
         private void ask() {
-            handler.handle(asking, new AskForExchange(ASKED));
+            ExchangeRequestTest.this.ask(asked.getObjectId());
         }
 
         private void assertRefusedWith(ViewEvent reason) {
             assertThat(shownToAsking).containsExactly(reason, ActionCancelled.INSTANCE);
             assertThat(shownToAsked).isEmpty();
-            verify(asking, never()).onTransactionRequest(any(), any());
+            assertThat(isAsked()).isFalse();
         }
 
         @Test
         void context_shouldBeThePlayerInTheWorld() {
-            assertThat(handler.context()).isSameAs(GameContexts.WORLD);
+            assertThat(new AskForExchangeHandler().context()).isSameAs(GameContexts.WORLD);
         }
 
         @Test
         void ask_shouldOpenTheQuestionForTheOther() {
             ask();
 
-            verify(asking).onTransactionRequest(asked, RequestKind.EXCHANGE);
-            assertThat(shownToAsked).containsExactly(new ExchangeAsked(ASKING, LEVEL));
+            assertThat(isAsked()).isTrue();
+            assertThat(shownToAsked).containsExactly(new ExchangeAsked(asking.getObjectId(), LEVEL));
             assertThat(shownToAsking).containsExactly(about(MessageKey.YOU_HAVE_REQUESTED_A_TRADE_WITH_C1, "Asked"));
         }
 
         @Test
         void ask_shouldBeRefused_whenNobodyIsThere() {
-            world.when(() -> World.getPlayer(ASKED)).thenReturn(null);
-
-            ask();
+            ExchangeRequestTest.this.ask(1);
 
             assertRefusedWith(MessageShown.of(MessageKey.INVALID_TARGET));
         }
@@ -140,27 +153,20 @@ class ExchangeRequestTest {
         }
 
         @Test
-        void ask_shouldBeRefused_whenOneOfThemIsBusy() {
-            when(asking.isProcessingRequest()).thenReturn(true);
-            ask();
-            assertRefusedWith(MessageShown.of(MessageKey.YOU_ARE_ALREADY_TRADING_WITH_SOMEONE));
-
-            shownToAsking.clear();
-            when(asking.isProcessingRequest()).thenReturn(false);
-            when(asked.isProcessingRequest()).thenReturn(true);
-            ask();
-            assertRefusedWith(
-                    about(MessageKey.C1_IS_ALREADY_TRADING_WITH_ANOTHER_PERSON_PLEASE_TRY_AGAIN_LATER, "Asked"));
-        }
-
-        @Test
-        void ask_shouldBeRefused_whenTheOtherHasBlockedThePlayer() {
-            blocked.when(() -> BlockList.isBlocked(asked, asking)).thenReturn(true);
+        void ask_shouldBeRefused_andNotCountForTheLimit_whileTheOtherIsBusy() {
+            final Player other = players.enter("Other");
+            WorldLoopExtension.runInPass(() -> PlayerRequests.ask(other, asked, new FriendInvitation()));
 
             ask();
 
-            assertRefusedWith(MessageShown.of(
-                    MessageKey.S1_HAS_PLACED_YOU_ON_HIS_HER_IGNORE_LIST, new MessageParam.Text("Asked")));
+            assertThat(shownToAsking)
+                    .containsExactly(
+                            MessageShown.of(
+                                    MessageKey.C1_IS_ON_ANOTHER_TASK_PLEASE_TRY_AGAIN_LATER,
+                                    new MessageParam.Text("Asked")),
+                            ActionCancelled.INSTANCE);
+            assertThat(shownToAsked).isEmpty();
+            verify(limits, never()).admits(any());
         }
 
         @Test
@@ -178,34 +184,32 @@ class ExchangeRequestTest {
 
             for (int i = 0; i < 10; i++) {
                 ask();
+                answer(false);
             }
 
-            verify(asking, times(3)).onTransactionRequest(asked, RequestKind.EXCHANGE);
-            assertThat(shownToAsked).hasSize(3);
+            assertThat(shownToAsked).filteredOn(ExchangeAsked.class::isInstance).hasSize(3);
         }
     }
 
     @Nested
     class Answer {
-        private final AnswerExchangeHandler handler = new AnswerExchangeHandler();
-
         @BeforeEach
         void asked() {
-            when(asked.getActiveRequester(RequestKind.EXCHANGE)).thenReturn(asking);
+            ask(asked.getObjectId());
+            shownToAsking.clear();
+            shownToAsked.clear();
         }
 
         @Test
         void answer_shouldOpenTheExchange() {
-            handler.handle(asked, new AnswerExchange(true));
+            answer(true);
 
             exchanges.verify(() -> Exchanges.open(asking, asked));
-            verify(asked).setActiveRequester(null);
-            verify(asking).onTransactionResponse();
         }
 
         @Test
         void answer_shouldTellTheOneWhoAsked_whenDenied() {
-            handler.handle(asked, new AnswerExchange(false));
+            answer(false);
 
             exchanges.verify(() -> Exchanges.open(any(), any()), never());
             assertThat(shownToAsking).containsExactly(about(MessageKey.C1_HAS_DENIED_YOUR_REQUEST_TO_TRADE, "Asked"));
@@ -214,9 +218,10 @@ class ExchangeRequestTest {
 
         @Test
         void answer_shouldCloseTheQuestion_whenNobodyAsksAnyMore() {
-            when(asked.getActiveRequester(RequestKind.EXCHANGE)).thenReturn(null);
+            answer(false);
+            shownToAsked.clear();
 
-            handler.handle(asked, new AnswerExchange(true));
+            answer(true);
 
             assertThat(shownToAsked)
                     .containsExactly(new ExchangeClosed(false), MessageShown.of(MessageKey.PLAYER_NOT_ONLINE));
@@ -227,7 +232,7 @@ class ExchangeRequestTest {
         void answer_shouldOpenNothing_whenTheConditionsOfTheRequestNoLongerHold() {
             refusals.when(() -> ExchangeRefusals.of(asked, asking)).thenReturn(REFUSAL);
 
-            handler.handle(asked, new AnswerExchange(true));
+            answer(true);
 
             exchanges.verify(() -> Exchanges.open(any(), any()), never());
             assertThat(shownToAsking).containsExactly(about(MessageKey.C1_HAS_DENIED_YOUR_REQUEST_TO_TRADE, "Asked"));

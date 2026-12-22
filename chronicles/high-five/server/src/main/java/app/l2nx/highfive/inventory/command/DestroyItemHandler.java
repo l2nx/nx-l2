@@ -45,7 +45,7 @@ class DestroyItemHandler implements ContextCommandHandler<Player, DestroyItem> {
             player.tell(ServerText.DESTROYING_TOO_FAST);
             return;
         }
-        if (Exchanges.isBusy(player) || PrivateStores.isOpen(player)) {
+        if (Exchanges.isOpen(player) || PrivateStores.isOpen(player)) {
             player.tell(
                     MessageKey.WHILE_OPERATING_A_PRIVATE_STORE_OR_WORKSHOP_YOU_CANNOT_DISCARD_DESTROY_OR_TRADE_AN_ITEM);
             return;

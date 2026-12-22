@@ -26,7 +26,6 @@ public final class RequestingPlayers implements AutoCloseable {
         when(player.getObjectId()).thenReturn(FIRST_HANDLE + players.size());
         when(player.getName()).thenReturn(name);
         when(player.getBlockList()).thenReturn(blocked);
-        when(player.isProcessingRequest()).thenAnswer(_ -> PlayerRequests.isOpen(player));
         players.add(player);
         WorldLoopExtension.runInPass(() -> World.addObject(player));
         return player;
