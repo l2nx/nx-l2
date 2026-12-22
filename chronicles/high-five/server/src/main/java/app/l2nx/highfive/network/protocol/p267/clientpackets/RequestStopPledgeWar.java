@@ -70,26 +70,11 @@ public class RequestStopPledgeWar extends ClientPacket {
             return;
         }
 
-        // LOGGER.info("RequestStopPledgeWar: By leader or authorized player: " + playerClan.getLeaderName() + " of
-        // clan: "
-        // + playerClan.getName() + " to clan: " + _pledgeName);
+        endWar(player, playerClan, clan);
+    }
 
-        // Player leader = World.getPlayer(clan.getLeaderName());
-        // if(leader != null && leader.isOnline() == 0)
-        // {
-        // player.sendMessage("Clan leader isn't online.");
-        // player.sendPacket(ActionFailed.STATIC_PACKET);
-        // return;
-        // }
-
-        // if (leader.isProcessingRequest())
-        // {
-        // SystemMessage sm = SystemMessage.getSystemMessage(SystemMessage.S1_IS_BUSY_TRY_LATER);
-        // sm.addString(leader.getName());
-        // player.sendPacket(sm);
-        // return;
-        // }
-
+    /** @return {@code false}, ending nothing, while a member of the player's clan is in combat */
+    static boolean endWar(Player player, Clan playerClan, Clan clan) {
         for (ClanMember member : playerClan.getMembers()) {
             if ((member == null) || (member.getPlayer() == null)) {
                 continue;
@@ -99,7 +84,7 @@ public class RequestStopPledgeWar extends ClientPacket {
                 player.sendPacket(
                         SystemMessageId
                                 .A_CEASE_FIRE_DURING_A_CLAN_WAR_CAN_NOT_BE_CALLED_WHILE_MEMBERS_OF_YOUR_CLAN_ARE_ENGAGED_IN_BATTLE);
-                return;
+                return false;
             }
         }
 
@@ -111,5 +96,6 @@ public class RequestStopPledgeWar extends ClientPacket {
         for (Player member : clan.getOnlineMembers(0)) {
             member.broadcastUserInfo();
         }
+        return true;
     }
 }

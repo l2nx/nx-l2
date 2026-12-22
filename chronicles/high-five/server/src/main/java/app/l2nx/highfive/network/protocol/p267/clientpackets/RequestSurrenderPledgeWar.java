@@ -72,30 +72,10 @@ public class RequestSurrenderPledgeWar extends ClientPacket {
             return;
         }
 
-        final SystemMessage msg = new SystemMessage(SystemMessageId.YOU_HAVE_SURRENDERED_TO_THE_S1_CLAN);
-        msg.addString(pledgeName);
-        player.sendPacket(msg);
-        ClanTable.getInstance().deleteClanWars(playerClan.getId(), clan.getId());
-
-        // Zoey76: TODO: Implement or cleanup.
-        // Player leader = World.getPlayer(clan.getLeaderName());
-        // if ((leader != null) && (leader.isOnline() == 0))
-        // {
-        // player.sendMessage("Clan leader isn't online.");
-        // player.sendPacket(ActionFailed.STATIC_PACKET);
-        // return;
-        // }
-        //
-        // if (leader.isTransactionInProgress())
-        // {
-        // SystemMessage sm = new SystemMessage(SystemMessageId.S1_IS_BUSY_TRY_LATER);
-        // sm.addString(leader.getName());
-        // player.sendPacket(sm);
-        // return;
-        // }
-        //
-        // leader.setTransactionRequester(player);
-        // player.setTransactionRequester(leader);
-        // leader.sendPacket(new SurrenderPledgeWar(_clan.getName(), player.getName()));
+        if (RequestStopPledgeWar.endWar(player, playerClan, clan)) {
+            final SystemMessage msg = new SystemMessage(SystemMessageId.YOU_HAVE_SURRENDERED_TO_THE_S1_CLAN);
+            msg.addString(pledgeName);
+            player.sendPacket(msg);
+        }
     }
 }
