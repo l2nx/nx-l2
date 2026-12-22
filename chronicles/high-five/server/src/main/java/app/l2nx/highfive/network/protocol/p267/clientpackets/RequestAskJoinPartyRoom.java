@@ -22,9 +22,12 @@ package app.l2nx.highfive.network.protocol.p267.clientpackets;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.RequestKind;
+import app.l2nx.highfive.entity.groups.matching.PartyMatchRoom;
+import app.l2nx.highfive.entity.groups.matching.PartyMatchRoomList;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExAskJoinPartyRoom;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.party.PartyMatchingRooms;
 
 /**
  * Format: (ch) S
@@ -42,6 +45,12 @@ public class RequestAskJoinPartyRoom extends ClientPacket {
     protected void runImpl() {
         final Player player = getPlayer();
         if (player == null) {
+            return;
+        }
+
+        final PartyMatchRoom room = PartyMatchRoomList.getInstance().getRoom(PartyMatchingRooms.roomOf(player));
+        if ((room == null) || (room.getOwner() != player)) {
+            player.sendPacket(SystemMessageId.ONLY_A_ROOM_LEADER_MAY_INVITE_OTHERS_TO_A_PARTY_ROOM);
             return;
         }
 
