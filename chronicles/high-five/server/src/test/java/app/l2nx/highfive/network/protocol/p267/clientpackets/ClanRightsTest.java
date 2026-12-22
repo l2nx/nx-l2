@@ -11,6 +11,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.mockingDetails;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -32,6 +33,7 @@ import app.l2nx.highfive.entity.groups.CommandChannel;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.groups.PartyDistributionType;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.holders.RequestPartner;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.AskJoinPledge;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -120,6 +122,7 @@ class ClanRightsTest {
         when(clan.checkClanJoinCondition(any(), any(), anyInt())).thenCallRealMethod();
         when(clan.checkAllyJoinCondition(any(), any())).thenCallRealMethod();
         when(clanMember.getName()).thenReturn("Bob");
+        when(clanMember.getPrivileges()).thenReturn(ClanPrivileges.NONE);
         when(clanMember.getPlayer()).thenReturn(target);
         when(enemy.getId()).thenReturn(ENEMY);
         when(enemy.getLevel()).thenReturn(11);
@@ -180,6 +183,45 @@ class ClanRightsTest {
         run(new RequestPledgeSetMemberPowerGrade(), List.of("Bob", grade));
 
         assertThat(changes()).isEmpty();
+    }
+
+    /** The member manages ranks and may enter the warehouse; to declare war they have no right. */
+    @ParameterizedTest(name = "rank with {0}, member with {1}: changes {2}")
+    @CsvSource({
+        "ACCESS_WAREHOUSE, ACCESS_WAREHOUSE, true",
+        "WAR_DECLARATION, ACCESS_WAREHOUSE, false",
+        "ACCESS_WAREHOUSE, WAR_DECLARATION, false"
+    })
+    void run_shouldChangeARank_onlyWithinTheOwnRights(ClanAccess ofTheRank, ClanAccess ofBob, boolean changes) {
+        final ClanMember alice = mock(ClanMember.class);
+        when(alice.getPrivileges())
+                .thenReturn(
+                        new ClanPrivileges(ClanAccess.MODIFY_RANKS.getMask() | ClanAccess.ACCESS_WAREHOUSE.getMask()));
+        when(clan.getClanMember(anyInt())).thenReturn(alice);
+        when(member.hasAccess(ClanAccess.MODIFY_RANKS)).thenReturn(true);
+        when(clan.getRankPrivs(3)).thenReturn(new ClanPrivileges(ofTheRank.getMask()));
+        when(clanMember.getPrivileges()).thenReturn(new ClanPrivileges(ofBob.getMask()));
+
+        run(new RequestPledgeSetMemberPowerGrade(), List.of("Bob", 3));
+
+        verify(clanMember, times(changes ? 1 : 0)).setPowerGrade(3);
+        verify(member, times(changes ? 0 : 1)).sendPacket(SystemMessageId.YOU_ARE_NOT_AUTHORIZED_TO_DO_THAT);
+    }
+
+    @Test
+    void run_shouldKeepTheOwnRank_whenTheNewOneHasARightTheMemberLacks() {
+        final ClanMember alice = mock(ClanMember.class);
+        final ClanPrivileges own = new ClanPrivileges(ClanAccess.MODIFY_RANKS.getMask());
+        when(alice.getPrivileges()).thenReturn(own);
+        when(clan.getClanMember(anyInt())).thenReturn(alice);
+        when(clan.getClanMember("Alice")).thenReturn(alice);
+        when(member.hasAccess(ClanAccess.MODIFY_RANKS)).thenReturn(true);
+        when(alice.getObjectId()).thenReturn(TARGET);
+        when(clan.getRankPrivs(1)).thenReturn(ClanPrivileges.ALL);
+
+        run(new RequestPledgeSetMemberPowerGrade(), List.of("Alice", 1));
+
+        verify(alice, never()).setPowerGrade(anyInt());
     }
 
     @Test
