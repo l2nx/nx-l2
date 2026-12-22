@@ -705,6 +705,10 @@ public class FortSiege implements Siegable {
             }
         }
 
+        return WorldPartition.writeBehind().move(() -> payAndRegister(player, clan, checkConditions));
+    }
+
+    private int payAndRegister(Player player, Clan clan, boolean checkConditions) {
         // The first attacker pays before registering, so a fee that cannot be taken registers nothing.
         final boolean paid = checkConditions && attackerClans.isEmpty();
         if (paid && !Items.charge(ItemProcessType.FEE, player, Inventory.ADENA_ID, 250000, null)) {
@@ -722,6 +726,8 @@ public class FortSiege implements Siegable {
 
         if (attackerClans.size() == 1) {
             startAutoTask(true);
+            // Without the date a restart drops the registration.
+            WorldPartition.writeBehind().join(fort.getPersistentId());
         }
 
         return 4; // Players clan is successfully registered to siege.

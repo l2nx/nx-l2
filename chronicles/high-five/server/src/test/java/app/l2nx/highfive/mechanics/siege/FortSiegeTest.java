@@ -14,6 +14,9 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.engine.core.identity.EntityIds;
+import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
+import app.l2nx.engine.core.persistence.aggregate.WriteBehind;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.actor.Npc;
@@ -21,9 +24,11 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.item.HeldItems;
 import app.l2nx.highfive.managers.FortManager;
+import app.l2nx.highfive.managers.FortSiegeAggregate;
 import app.l2nx.highfive.managers.FortSiegeManager;
 import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.partition.WorldPartition;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Calendar;
@@ -31,6 +36,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Set;
 import java.util.TimeZone;
+import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -131,6 +137,30 @@ class FortSiegeTest {
             assertThat(adenaLeft()).isZero();
             assertThat(WorldLoopExtension.callInPass(() -> siege.getAttackerClan(CLAN_ID)))
                     .isNotNull();
+        }
+
+        /** A stop of the server between the two would leave a clan that has paid and is not registered. */
+        @Test
+        void addAttacker_shouldSaveTheFeeWithTheRegistrationAndTheDate() {
+            final UUID siegeId = AggregateIds.named(FortSiegeAggregate.TYPE, FORT_ID);
+            final UUID fortId = EntityIds.next();
+            when(fort.getPersistentId()).thenReturn(fortId);
+            when(fortSieges.saveSiegeClan(FORT_ID, CLAN_ID)).thenAnswer(_ -> {
+                WorldPartition.writeBehind().join(siegeId);
+                return true;
+            });
+
+            final List<Boolean> actual = WorldLoopExtension.callInPass(() -> {
+                siege.addAttacker(player, true);
+                final WriteBehind saving = WorldPartition.writeBehind();
+                return List.of(
+                        saving.isLinked(
+                                items.registry().findId(player.getObjectId()).orElseThrow()),
+                        saving.isLinked(siegeId),
+                        saving.isLinked(fortId));
+            });
+
+            assertThat(actual).containsExactly(true, true, true);
         }
     }
 

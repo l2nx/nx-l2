@@ -37,6 +37,7 @@ import app.l2nx.highfive.mechanics.siege.SiegeClanType;
 import app.l2nx.highfive.mechanics.siege.clanhalls.SiegableHall;
 import app.l2nx.highfive.mechanics.siege.clanhalls.SiegeStatus;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.siege.model.FlagWarAttacker;
 import app.l2nx.highfive.scripts.conquerablehalls.BanditStronghold.BanditStronghold;
 import app.l2nx.highfive.scripts.conquerablehalls.WildBeastReserve.WildBeastReserve;
@@ -329,6 +330,9 @@ class FlagWarTest {
         final FlagWar siege = warOf(War.BANDITS, FIRST);
         exists(SECOND);
         when(hall.isRegistering()).thenReturn(true);
+        final UUID hallId = new UUID(0, 1);
+        when(hall.getPersistentId()).thenReturn(hallId);
+        final List<Boolean> savedTogether = new ArrayList<>();
         final List<String> actual;
         try (HeldItems items = new HeldItems()) {
             final Player leader = items.player(80, 20, 1_000);
@@ -338,14 +342,17 @@ class FlagWarTest {
             actual = WorldLoopExtension.callInPass(() -> {
                 final String poor = siege.onEvent("Register wFee", null, leader);
                 items.hold(leader.getInventory(), items.adena(), 200_000);
-                return List.of(
-                        poor,
-                        siege.onEvent("Register wFee", null, leader),
-                        siege.onEvent("Register wFee", null, leader));
+                final String registered = siege.onEvent("Register wFee", null, leader);
+                savedTogether.add(WorldPartition.writeBehind()
+                        .isLinked(items.registry().findId(leader.getObjectId()).orElseThrow()));
+                savedTogether.add(WorldPartition.writeBehind().isLinked(hallId));
+                return List.of(poor, registered, siege.onEvent("Register wFee", null, leader));
             });
         }
 
         assertThat(actual).containsExactly("35437-08.htm", "35437-17.htm", "35437-05.htm");
+        // A stop of the server between the two would leave a clan that has paid and is not registered.
+        assertThat(savedTogether).containsExactly(true, true);
         assertThat(WorldLoopExtension.callInPass(siege::getAttackerCount)).isEqualTo(2);
     }
 
