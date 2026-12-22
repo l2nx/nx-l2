@@ -323,21 +323,6 @@ class DisconnectionTest {
         }
 
         @Test
-        void storeAndDelete_shouldKeepAPlayerNeverLoadedForASelectionInMemory_whenItsSaveFails() {
-            registerChanged();
-            writeFailures = 1;
-            WorldLoopExtension.runInPass(() -> Disconnection.of(player).storeAndDelete());
-            WorldLoopExtension.runInPass(() -> {});
-
-            assertThat(loaded()).isTrue();
-
-            WorldLoopExtension.passAfter(FIRST_PAUSE);
-            WorldLoopExtension.runInPass(() -> {});
-
-            assertThat(loaded()).isFalse();
-        }
-
-        @Test
         void storeAndDelete_shouldKeepOneRetryChain_whenThePlayerLogsOutAgainWhileItsSaveIsRetried() {
             registerChanged();
             writeFailures = Integer.MAX_VALUE;

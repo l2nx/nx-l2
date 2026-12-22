@@ -142,6 +142,10 @@ one save point.
 - **Settled:** a character is settled once it has entered the world or left memory. Between the build and world
   entry the player owns its rows but is not in the world, where the loop writers look, so they wait for the settled
   state, not for the build ([#206](https://github.com/l2nx/nx-l2/issues/206)).
+- **Every character in memory is in `LoadedCharacters`,** whichever way it came there: selected, just created, or put into the world by the server
+  itself at the start (offline traders and offline play) ([#437](https://github.com/l2nx/nx-l2/issues/437)). It stays there until its last save has committed. A selection waits for that, and the
+  outcome of a value transaction finds the player there once it has left the world. `CharacterLoader` registers all three, and an ArchUnit
+  rule (`LoadedCharacterArchitectureTest`) lets nobody else create a `Player`.
 - **Pending marks** are checked in the mutating operations of the item containers, so every path that uses, drops,
   sells, destroys, equips or moves an item is covered, scripts included.
 - **Awaited stacks:** a stackable template the target has no stack of at reservation is reserved too; a stack of it

@@ -108,7 +108,7 @@ public class OfflineTraderTable {
                         continue;
                     }
 
-                    player = characterLoader.build(stored);
+                    player = characterLoader.restore(stored);
                     player.setOnlineStatus(true, false);
                     player.setOfflineStartTime(time);
 

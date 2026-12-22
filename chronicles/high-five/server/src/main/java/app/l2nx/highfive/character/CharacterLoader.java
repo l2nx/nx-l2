@@ -164,10 +164,22 @@ public class CharacterLoader {
                         .build())
                 .build();
         WorldPartition.writeBehind().register(parts.aggregate(stored, created));
+        WorldPartition.loadedCharacters().loaded(created.getCharacterId(), created);
+    }
+
+    /**
+     * Builds a character the server puts into the world itself, for the task that spawns it. It counts as loaded like a
+     * selected one: a later selection waits for its last save, and a value transaction still finds it out of the world.
+     */
+    public Player restore(StoredCharacter stored) {
+        final Player player = build(stored);
+        WorldPartition.loadedCharacters().loaded(stored.characterId(), player);
+        WorldPartition.loadedCharacters().entered(stored.characterId(), player);
+        return player;
     }
 
     /** Builds the player and registers it for write-behind; its release unregisters it. */
-    public Player build(StoredCharacter stored) {
+    Player build(StoredCharacter stored) {
         final StoredCharacter current = withExistingRelations(stored);
         final Player player = Player.load(current);
         WorldPartition.writeBehind().register(parts.aggregate(current, player));
