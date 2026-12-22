@@ -57,21 +57,21 @@ public class QuestLog implements PlayerLifecycle {
     }
 
     public static void show(Player player) {
-        player.tell(new QuestLogShown(startedBy(player).stream()
-                .map(quest -> stateOf(player, quest.getName()))
-                .map(QuestLog::entryOf)
-                .toList()));
+        final List<QuestLogShown.Entry> quests = new ArrayList<>();
+        for (QuestState state : QuestStates.KEY.get(player).getByQuest().values()) {
+            final Quest quest = state.isStarted() ? state.getQuest() : null;
+            if (quest != null && isQuest(quest)) {
+                quests.add(QuestLogShown.Entry.builder()
+                        .questId(quest.getId())
+                        .step(state.getCond())
+                        .stepsDoneMask(state.getStepsDoneMask())
+                        .build());
+            }
+        }
+        player.tell(new QuestLogShown(quests));
     }
 
-    private static QuestLogShown.Entry entryOf(QuestState state) {
-        return QuestLogShown.Entry.builder()
-                .questId(state.getQuest().getId())
-                .step(state.getCond())
-                .stepsDone(state.getStepsDone())
-                .build();
-    }
-
-    /** Nothing happens for a quest the player does not have. */
+    /** A quest the player never started is left alone; for one that is completed the log is told again. */
     public static void abandon(Player player, int questId) {
         final Quest quest = ScriptManager.getInstance().getQuest(questId);
         final QuestState state = quest == null ? null : stateOf(player, quest.getName());

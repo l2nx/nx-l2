@@ -21,7 +21,12 @@ client asks.
 
 A player SHALL be able to abandon a started quest. Its quest items are taken and its progress is forgotten, so it can be started again.
 
-#### Scenario: A quest the player does not have
+#### Scenario: A quest the player never started
 
-- **WHEN** the client asks to abandon a quest that is not in the log, or a number no quest has
+- **WHEN** the client asks to abandon a quest the player never started, or a number no quest has
 - **THEN** nothing happens
+
+#### Scenario: A completed quest
+
+- **WHEN** the client asks to abandon a quest that is completed
+- **THEN** it stays completed

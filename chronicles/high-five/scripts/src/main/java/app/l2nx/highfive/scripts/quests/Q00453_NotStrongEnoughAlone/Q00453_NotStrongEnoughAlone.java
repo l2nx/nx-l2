@@ -33,7 +33,7 @@ import app.l2nx.highfive.quest.view.QuestKillsShown;
 import app.l2nx.highfive.scripts.quests.Q10282_ToTheSeedOfAnnihilation.Q10282_ToTheSeedOfAnnihilation;
 import app.l2nx.highfive.util.ArrayUtil;
 import app.l2nx.highfive.util.LocationUtil;
-import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -70,7 +70,7 @@ public class Q00453_NotStrongEnoughAlone extends Quest {
 
         int npcId = npc.getId();
         if (LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, npc, player, false)) {
-            final List<QuestKillsShown.Kills> kills = new ArrayList<>();
+            List<QuestKillsShown.Kills> kills = List.of();
             if (ArrayUtil.contains(MONSTER1, npcId) && qs.isCond(2)) {
                 if (npcId == MONSTER1[4]) {
                     npcId = MONSTER1[0];
@@ -89,10 +89,7 @@ public class Q00453_NotStrongEnoughAlone extends Quest {
                 }
 
                 checkProgress(qs, 15, MONSTER1[0], MONSTER1[1], MONSTER1[2], MONSTER1[3]);
-                kills.add(new QuestKillsShown.Kills(MONSTER1[0], qs.getInt(String.valueOf(MONSTER1[0]))));
-                kills.add(new QuestKillsShown.Kills(MONSTER1[1], qs.getInt(String.valueOf(MONSTER1[1]))));
-                kills.add(new QuestKillsShown.Kills(MONSTER1[2], qs.getInt(String.valueOf(MONSTER1[2]))));
-                kills.add(new QuestKillsShown.Kills(MONSTER1[3], qs.getInt(String.valueOf(MONSTER1[3]))));
+                kills = killsOf(qs, MONSTER1, 4);
             } else if (ArrayUtil.contains(MONSTER2, npcId) && qs.isCond(3)) {
                 if (npcId == MONSTER2[3]) {
                     npcId = MONSTER2[0];
@@ -109,9 +106,7 @@ public class Q00453_NotStrongEnoughAlone extends Quest {
                 }
 
                 checkProgress(qs, 20, MONSTER2[0], MONSTER2[1], MONSTER2[2]);
-                kills.add(new QuestKillsShown.Kills(MONSTER2[0], qs.getInt(String.valueOf(MONSTER2[0]))));
-                kills.add(new QuestKillsShown.Kills(MONSTER2[1], qs.getInt(String.valueOf(MONSTER2[1]))));
-                kills.add(new QuestKillsShown.Kills(MONSTER2[2], qs.getInt(String.valueOf(MONSTER2[2]))));
+                kills = killsOf(qs, MONSTER2, 3);
             } else if (ArrayUtil.contains(MONSTER3, npcId) && qs.isCond(4)) {
                 if (npcId == MONSTER3[3]) {
                     npcId = MONSTER3[0];
@@ -128,12 +123,10 @@ public class Q00453_NotStrongEnoughAlone extends Quest {
                 }
 
                 checkProgress(qs, 20, MONSTER3[0], MONSTER3[1], MONSTER3[2]);
-                kills.add(new QuestKillsShown.Kills(MONSTER3[0], qs.getInt(String.valueOf(MONSTER3[0]))));
-                kills.add(new QuestKillsShown.Kills(MONSTER3[1], qs.getInt(String.valueOf(MONSTER3[1]))));
-                kills.add(new QuestKillsShown.Kills(MONSTER3[2], qs.getInt(String.valueOf(MONSTER3[2]))));
+                kills = killsOf(qs, MONSTER3, 3);
             }
 
-            player.tell(new QuestKillsShown(getId(), kills));
+            player.tell(QuestKillsShown.builder().questId(getId()).kills(kills).build());
         }
     }
 
@@ -171,6 +164,16 @@ public class Q00453_NotStrongEnoughAlone extends Quest {
         } else {
             increaseKill(player, npc);
         }
+    }
+
+    /** The first {@code kinds} of the list are shown, the others count for them. */
+    private static List<QuestKillsShown.Kills> killsOf(QuestState qs, int[] npcIds, int kinds) {
+        return Arrays.stream(npcIds, 0, kinds)
+                .mapToObj(npcId -> QuestKillsShown.Kills.builder()
+                        .npcId(npcId)
+                        .count(qs.getInt(String.valueOf(npcId)))
+                        .build())
+                .toList();
     }
 
     @Override

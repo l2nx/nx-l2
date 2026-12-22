@@ -160,6 +160,18 @@ class QuestLogTest {
             verify(player, times(2)).tell(new QuestLogShown(List.of()));
         }
 
+        @Test
+        void abandon_shouldKeepACompletedQuest() {
+            WorldLoopExtension.runInPass(() -> {
+                load(row(TUTORIAL, "<state>", "Completed"));
+                QuestLog.open(player);
+
+                QuestLog.abandon(player, 255);
+
+                assertThat(QuestLog.stateOf(player, TUTORIAL).isCompleted()).isTrue();
+            });
+        }
+
         @ParameterizedTest
         @ValueSource(ints = {255, 256, -1})
         void abandon_shouldDoNothing_forAQuestThePlayerDoesNotHave(int questId) {

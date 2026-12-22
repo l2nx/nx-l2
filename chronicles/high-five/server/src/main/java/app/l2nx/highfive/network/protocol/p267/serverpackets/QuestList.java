@@ -71,7 +71,7 @@ public class QuestList extends ServerPacket {
             buffer.writeInt(quest.questId());
             // TODO: a mask has the highest bit set and is never above 0, so the client is not told of skipped steps
             // (#493).
-            buffer.writeInt(quest.stepsDone() > 0 ? quest.stepsDone() : quest.step());
+            buffer.writeInt(quest.stepsDoneMask() > 0 ? quest.stepsDoneMask() : quest.step());
         }
         buffer.writeBytes(new byte[128]);
     }

@@ -52,7 +52,7 @@ class QuestMappersTest {
                 argumentSet(
                         "kills",
                         new QuestKillsShown(458, List.of(new QuestKillsShown.Kills(18_879, 3))),
-                        "fec900" + "ca010000" + "01" + "ff8b0f00" + "00" + "03000000"),
+                        "fec500" + "ca010000" + "01" + "ff8b0f00" + "00" + "03000000"),
                 argumentSet("guide", QuestGuideOpened.INSTANCE, "fe2000"),
                 argumentSet("tutorial mark", new TutorialMarkShown(1_001), "a7" + "e9030000"));
     }

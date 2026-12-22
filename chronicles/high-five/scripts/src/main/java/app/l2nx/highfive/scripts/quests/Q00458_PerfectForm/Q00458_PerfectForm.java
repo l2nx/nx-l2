@@ -28,8 +28,7 @@ import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.QuestType;
 import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.quest.view.QuestKillsShown;
-import java.util.ArrayList;
-import java.util.List;
+import java.util.stream.Stream;
 
 /**
  * Perfect Form (458)
@@ -217,14 +216,21 @@ public class Q00458_PerfectForm extends Quest {
                     playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
                 }
 
-                final List<QuestKillsShown.Kills> kills = new ArrayList<>();
-                kills.add(new QuestKillsShown.Kills(18879, qs.getInt("18879")));
-                kills.add(new QuestKillsShown.Kills(18886, qs.getInt("18886")));
-                kills.add(new QuestKillsShown.Kills(18893, qs.getInt("18893")));
-                kills.add(new QuestKillsShown.Kills(18900, qs.getInt("18900")));
-                player.tell(new QuestKillsShown(getId(), kills));
+                player.tell(QuestKillsShown.builder()
+                        .questId(getId())
+                        .kills(Stream.of(18879, 18886, 18893, 18900)
+                                .map(id -> killsOf(qs, id))
+                                .toList())
+                        .build());
             }
         }
+    }
+
+    private static QuestKillsShown.Kills killsOf(QuestState qs, int npcId) {
+        return QuestKillsShown.Kills.builder()
+                .npcId(npcId)
+                .count(qs.getInt(Integer.toString(npcId)))
+                .build();
     }
 
     @Override

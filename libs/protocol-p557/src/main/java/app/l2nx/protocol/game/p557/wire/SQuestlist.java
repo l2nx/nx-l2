@@ -6,6 +6,7 @@ package app.l2nx.protocol.game.p557.wire;
 
 import io.netty.buffer.ByteBuf;
 import java.util.List;
+import lombok.Builder;
 
 /** @param quests the state of each is its step, or with the highest bit set a mask of the steps that were done */
 public record SQuestlist(List<Quest> quests) implements WirePacket {
@@ -13,6 +14,7 @@ public record SQuestlist(List<Quest> quests) implements WirePacket {
         quests = List.copyOf(quests);
     }
 
+    @Builder(toBuilder = true)
     public record Quest(int id, int state) {}
 
     @Override

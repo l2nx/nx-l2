@@ -16,7 +16,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
-/** No capture has these frames: the layouts are those the client is known to read. */
+/** Not confirmed by a client: no capture has these frames, and the layouts come from servers of protocols near 557. */
 class QuestPacketsTest {
     @ParameterizedTest(name = "{argumentSetName}")
     @MethodSource("frames")
@@ -39,6 +39,7 @@ class QuestPacketsTest {
                         new SExQuestNpcLogList(458, List.of(new SExQuestNpcLogList.Kills(18_879, 3))),
                         "fec900" + "ca010000" + "01" + "ff8b0f00" + "00" + "03000000"),
                 argumentSet("guide", SExShowQuestInfo.INSTANCE, "fe2000"),
-                argumentSet("tutorial mark", new SShowTutorialMark(1_001), "a7" + "00" + "e9030000"));
+                argumentSet("tutorial mark", new SShowTutorialMark(1_001), "a7" + "00" + "e9030000"),
+                argumentSet("abandon", new CDestroyQuest(255), "63" + "ff000000"));
     }
 }

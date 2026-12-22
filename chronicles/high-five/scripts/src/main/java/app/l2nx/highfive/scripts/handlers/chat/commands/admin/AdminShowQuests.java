@@ -326,6 +326,14 @@ public class AdminShowQuests implements IAdminCommandHandler {
         }
     }
 
+    private static void showLog(Player target, QuestState changed) {
+        QuestLog.show(target);
+        target.tell(QuestMarked.builder()
+                .questId(changed.getQuest().getId())
+                .step(changed.getCond())
+                .build());
+    }
+
     private static String displayed(String value) {
         return value == null ? "" : value;
     }
@@ -342,8 +350,7 @@ public class AdminShowQuests implements IAdminCommandHandler {
                 case "DELETE": {
                     qs.exitQuest(true);
                     QuestLog.remove(target, qs.getQuestName());
-                    QuestLog.show(target);
-                    target.tell(new QuestMarked(qs.getQuest().getId(), qs.getCond()));
+                    showLog(target, qs);
                     break;
                 }
                 case "CREATE": {
@@ -352,8 +359,7 @@ public class AdminShowQuests implements IAdminCommandHandler {
                             .newQuestState(target);
                     qs.setState(State.STARTED);
                     qs.setCond(1);
-                    QuestLog.show(target);
-                    target.tell(new QuestMarked(qs.getQuest().getId(), qs.getCond()));
+                    showLog(target, qs);
                     val[0] = qs.getQuest().getName();
                     break;
                 }
@@ -362,8 +368,7 @@ public class AdminShowQuests implements IAdminCommandHandler {
                             .getQuest(Integer.parseInt(val[0]))
                             .newQuestState(target);
                     qs.exitQuest(false);
-                    QuestLog.show(target);
-                    target.tell(new QuestMarked(qs.getQuest().getId(), qs.getCond()));
+                    showLog(target, qs);
                     val[0] = qs.getQuest().getName();
                     break;
                 }
@@ -375,8 +380,7 @@ public class AdminShowQuests implements IAdminCommandHandler {
                 qs.set(val[1], val[2]);
             }
 
-            QuestLog.show(target);
-            target.tell(new QuestMarked(qs.getQuest().getId(), qs.getCond()));
+            showLog(target, qs);
         }
 
         actor.sendMessage("");

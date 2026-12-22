@@ -15,9 +15,9 @@ public record QuestLogShown(List<Entry> quests) implements ViewEvent {
     }
 
     /**
-     * @param stepsDone 0 when no step was skipped; else a bit for each step the player did, the lowest for the first, and the highest bit
+     * @param stepsDoneMask 0 when no step was skipped, however many are done; else a bit for each step the player did, the lowest for the first, and the highest bit
      *     set
      */
     @Builder(toBuilder = true)
-    public record Entry(int questId, int step, int stepsDone) {}
+    public record Entry(int questId, int step, int stepsDoneMask) {}
 }

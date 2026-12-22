@@ -6,7 +6,9 @@ package app.l2nx.protocol.game.p557.wire;
 
 import io.netty.buffer.ByteBuf;
 import java.util.List;
+import lombok.Builder;
 
+@Builder(toBuilder = true)
 public record SExQuestNpcLogList(int questId, List<Kills> kills) implements WirePacket {
     private static final int NPC_ID_OFFSET = 1_000_000;
 
@@ -14,6 +16,7 @@ public record SExQuestNpcLogList(int questId, List<Kills> kills) implements Wire
         kills = List.copyOf(kills);
     }
 
+    @Builder(toBuilder = true)
     public record Kills(int npcId, int count) {}
 
     @Override

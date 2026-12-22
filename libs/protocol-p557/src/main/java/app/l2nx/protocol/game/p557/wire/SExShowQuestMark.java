@@ -5,7 +5,9 @@
 package app.l2nx.protocol.game.p557.wire;
 
 import io.netty.buffer.ByteBuf;
+import lombok.Builder;
 
+@Builder(toBuilder = true)
 public record SExShowQuestMark(int questId, int step) implements WirePacket {
     @Override
     public void write(ByteBuf out) {

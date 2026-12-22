@@ -326,7 +326,7 @@ public class QuestState {
 
         final Quest q = getQuest();
         if (!q.isCustomQuest() && (cond > 0)) {
-            player.tell(new QuestMarked(q.getId(), cond));
+            player.tell(QuestMarked.builder().questId(q.getId()).step(cond).build());
         }
     }
 
@@ -609,7 +609,7 @@ public class QuestState {
     }
 
     /** @return 0 when no step was skipped, else the mask {@link #setCond(int, int)} keeps */
-    public int getStepsDone() {
+    public int getStepsDoneMask() {
         return getInt("__compltdStateFlags");
     }
 

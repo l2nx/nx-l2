@@ -13,9 +13,10 @@
 ## Impact
 
 - **Players:** a 557 client gets the log. For High Five every byte stays.
-- **Code:** `QuestState` and five scripts send no quest packets any more.
+- **Code:** `QuestState`, the entry into the world and six scripts send no quest packets any more.
 
 ## Out of scope
 
 - Steps that were skipped are still not shown to a High Five client (#493).
+- The window in which a GM looks at the quests of another player.
 - The clicks on the tutorial mark, and the quest system 557 has of its own.
