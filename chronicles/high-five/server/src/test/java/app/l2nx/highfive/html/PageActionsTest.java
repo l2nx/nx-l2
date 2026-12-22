@@ -62,6 +62,22 @@ class PageActionsTest {
         assertThat(actual).isNull();
     }
 
+    @Test
+    void playerText_shouldNotTurnAWordOfAFormIntoAnInput() {
+        WorldLoopExtension.runInPass(() -> {
+            HtmlUtil.sendCBHtml(
+                    player,
+                    "<html><body>" + HtmlUtil.playerText("var=Notice for all ")
+                            + "<MultiEdit var =\"Content\" width=610><button action=\"Write Notice Set _ Content"
+                            + " Content Content\"></body></html>");
+
+            assertThat(DialogWindows.admitsForm(player, "Notice", "Set", "_", "a", "b", "c"))
+                    .isTrue();
+            assertThat(DialogWindows.admitsForm(player, "Other", "Set", "_", "a", "b", "c"))
+                    .isFalse();
+        });
+    }
+
     // The lower case of the capital I with a dot is two characters.
     @Test
     void aPage_shouldOfferItsAction_whenANameBeforeItGrowsInLowerCase() {

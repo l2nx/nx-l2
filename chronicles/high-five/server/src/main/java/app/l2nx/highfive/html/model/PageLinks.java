@@ -38,8 +38,9 @@ public final class PageLinks {
     private static final Pattern LINK = Pattern.compile("=\"(bypass|link) ([^\"]*)\"", Pattern.CASE_INSENSITIVE);
     private static final Pattern FORM =
             Pattern.compile("action\\s*=\\s*\"write\\s+([^\"]*)\"", Pattern.CASE_INSENSITIVE);
-    private static final Pattern INPUT_NAME =
-            Pattern.compile("\\bvar\\s*=\\s*\"?([^\"\\s>]+)", Pattern.CASE_INSENSITIVE);
+    // Inside the tag of an input only: text of a player on the page may read "var=Name" too.
+    private static final Pattern INPUT_NAME = Pattern.compile(
+            "<(?:edit|multiedit|combobox)\\b[^>]*?\\bvar\\s*=\\s*\"?([^\"\\s>]+)", Pattern.CASE_INSENSITIVE);
 
     private final Map<String, OfferedLink> links;
     private final List<OfferedLink> linksWithInput;

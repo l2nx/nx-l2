@@ -170,7 +170,7 @@ public class CommunityBoardHandler implements IHandler<IParseBoardHandler, Strin
                 cmd = "_bbsloc";
                 break;
             }
-            case "Notice": {
+            case "Clan", "Notice": {
                 cmd = "_bbsclan";
                 break;
             }
@@ -180,7 +180,7 @@ public class CommunityBoardHandler implements IHandler<IParseBoardHandler, Strin
             }
             default: {
                 separateAndSend(
-                        "<html><body><br><br><center>The command: " + url
+                        "<html><body><br><br><center>The command: " + HtmlUtil.playerText(url)
                                 + " is not implemented yet.</center><br><br></body></html>",
                         player);
                 return;

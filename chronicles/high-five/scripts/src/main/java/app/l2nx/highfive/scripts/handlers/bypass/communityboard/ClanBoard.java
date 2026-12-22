@@ -27,9 +27,11 @@ import app.l2nx.highfive.handler.IWriteBoardHandler;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.util.HtmlUtil;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Objects;
 import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 
 /**
  * Clan board.
@@ -38,6 +40,11 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 public class ClanBoard implements IWriteBoardHandler {
     private static final String[] COMMANDS = {"_bbsclan", "_bbsclan_list", "_bbsclan_clanhome"};
+    private static final int CLANS_PER_PAGE = 14;
+    private static final int PAGES_AROUND = 5;
+    private static final int MAX_FOUND = 20;
+    private static final String FIND = "Find";
+    private static final String BY_LEADER = "Ruler";
 
     @Override
     public String[] getCommandList() {
@@ -169,14 +176,49 @@ public class ClanBoard implements IWriteBoardHandler {
         }
     }
 
-    private void clanList(Player player, int indexValue) {
-        int index = indexValue;
-        if (index < 1) {
-            index = 1;
+    private void clanList(Player player, int askedPage) {
+        final List<Clan> clans = ClanTable.getInstance().getClans();
+        final int pages = Math.max(1, HtmlUtil.countPageNumber(clans.size(), CLANS_PER_PAGE));
+        final int page = Math.clamp(askedPage, 1, pages);
+
+        final StringBuilder html = new StringBuilder(8192);
+        appendListHeader(html, player);
+        clans.stream()
+                .skip((long) CLANS_PER_PAGE * (page - 1))
+                .limit(CLANS_PER_PAGE)
+                .forEach(clan -> appendClan(html, clan));
+        appendPages(html, page, pages);
+        appendSearch(html);
+        CommunityBoardHandler.separateAndSend(html.toString(), player);
+    }
+
+    private void findClans(Player player, String text, boolean byLeader) {
+        final String wanted = StringUtils.trimToNull(text);
+        if (wanted == null) {
+            clanList(player, 1);
+            return;
         }
 
-        // header
-        final StringBuilder html = new StringBuilder(2048);
+        final List<Clan> found = ClanTable.getInstance().getClans().stream()
+                .filter(clan ->
+                        StringUtils.containsIgnoreCase(byLeader ? clan.getLeaderName() : clan.getName(), wanted))
+                .limit(MAX_FOUND)
+                .toList();
+
+        final StringBuilder html = new StringBuilder(8192);
+        appendListHeader(html, player);
+        if (found.isEmpty()) {
+            html.append("<br><center>No clan was found.</center><br>");
+        }
+        found.forEach(clan -> appendClan(html, clan));
+        if (found.size() == MAX_FOUND) {
+            html.append("<br><center>The search shows at most " + MAX_FOUND + " clans.</center><br>");
+        }
+        appendSearch(html);
+        CommunityBoardHandler.separateAndSend(html.toString(), player);
+    }
+
+    private static void appendListHeader(StringBuilder html, Player player) {
         html.append("<html><body><br><br><center><br1><br1><table border=0 cellspacing=0 cellpadding=0><tr><td"
                 + " FIXWIDTH=15>&nbsp;</td><td width=610 height=30 align=left><a action=\"bypass"
                 + " _bbshome\">HOME</a> &nbsp;&gt;<a action=\"bypass _bbsclan_clanlist\"> CLAN COMMUNITY"
@@ -190,83 +232,62 @@ public class ClanBoard implements IWriteBoardHandler {
                 + " align=center>CLAN LEADER</td><td FIXWIDTH=100 align=center>CLAN LEVEL</td><td FIXWIDTH=100"
                 + " align=center>CLAN MEMBERS</td><td FIXWIDTH=5></td></tr></table><img src=\"L2UI.Squareblank\""
                 + " width=\"1\" height=\"5\">");
-        int i = 0;
-        for (Clan cl : ClanTable.getInstance().getClans()) {
-            if (i > ((index + 1) * 7)) {
-                break;
-            }
+    }
 
-            if (i++ >= ((index - 1) * 7)) {
-                html.append("<img src=\"L2UI.SquareBlank\" width=\"610\" height=\"3\"><table border=0 cellspacing=0"
-                        + " cellpadding=0 width=610><tr> <td FIXWIDTH=5></td><td FIXWIDTH=200 align=center><a"
-                        + " action=\"bypass _bbsclan_clanhome;");
-                html.append(cl.getId());
-                html.append("\">");
-                html.append(cl.getName());
-                html.append("</a></td><td FIXWIDTH=200 align=center>");
-                html.append(Objects.toString(cl.getLeaderName(), ""));
-                html.append("</td><td FIXWIDTH=100 align=center>");
-                html.append(cl.getLevel());
-                html.append("</td><td FIXWIDTH=100 align=center>");
-                html.append(cl.getMembersCount());
-                html.append("</td><td FIXWIDTH=5></td></tr><tr><td height=5></td></tr></table><img"
-                        + " src=\"L2UI.SquareBlank\" width=\"610\" height=\"3\"><img src=\"L2UI.SquareGray\""
-                        + " width=\"610\" height=\"1\">");
-            }
-        }
+    private static void appendClan(StringBuilder html, Clan clan) {
+        html.append("<img src=\"L2UI.SquareBlank\" width=\"610\" height=\"3\"><table border=0 cellspacing=0"
+                + " cellpadding=0 width=610><tr> <td FIXWIDTH=5></td><td FIXWIDTH=200 align=center><a"
+                + " action=\"bypass _bbsclan_clanhome;");
+        html.append(clan.getId());
+        html.append("\">");
+        html.append(clan.getName());
+        html.append("</a></td><td FIXWIDTH=200 align=center>");
+        html.append(Objects.toString(clan.getLeaderName(), ""));
+        html.append("</td><td FIXWIDTH=100 align=center>");
+        html.append(clan.getLevel());
+        html.append("</td><td FIXWIDTH=100 align=center>");
+        html.append(clan.getMembersCount());
+        html.append("</td><td FIXWIDTH=5></td></tr><tr><td height=5></td></tr></table><img"
+                + " src=\"L2UI.SquareBlank\" width=\"610\" height=\"3\"><img src=\"L2UI.SquareGray\""
+                + " width=\"610\" height=\"1\">");
+    }
 
+    private static void appendPages(StringBuilder html, int page, int pages) {
         html.append("<img src=\"L2UI.SquareBlank\" width=\"610\" height=\"2\"><table cellpadding=0 cellspacing=2"
                 + " border=0><tr>");
-        if (index == 1) {
-            html.append(
-                    "<td><button action=\"\" back=\"l2ui_ch3.prev1_down\" fore=\"l2ui_ch3.prev1\" width=16 height=16"
-                            + " ></td>");
-        } else {
-            html.append("<td><button action=\"_bbsclan_clanlist;");
-            html.append(index - 1);
-            html.append("\" back=\"l2ui_ch3.prev1_down\" fore=\"l2ui_ch3.prev1\" width=16 height=16 ></td>");
-        }
-
-        i = 0;
-        int nbp = ClanTable.getInstance().getClanCount() / 8;
-        if ((nbp * 8) != ClanTable.getInstance().getClanCount()) {
-            nbp++;
-        }
-
-        for (i = 1; i <= nbp; i++) {
-            if (i == index) {
-                html.append("<td> ");
-                html.append(i);
-                html.append(" </td>");
+        appendArrow(html, "prev1", page - 1, page > 1);
+        for (int i = Math.max(1, page - PAGES_AROUND); i <= Math.min(pages, page + PAGES_AROUND); i++) {
+            if (i == page) {
+                html.append("<td> ").append(i).append(" </td>");
             } else {
-                html.append("<td><a action=\"bypass _bbsclan_clanlist;");
-                html.append(i);
-                html.append("\"> ");
-                html.append(i);
-                html.append(" </a></td>");
+                html.append("<td><a action=\"bypass _bbsclan_clanlist;")
+                        .append(i)
+                        .append("\"> ")
+                        .append(i)
+                        .append(" </a></td>");
             }
         }
+        appendArrow(html, "next1", page + 1, page < pages);
+        html.append("</tr></table>");
+    }
 
-        if (index == nbp) {
-            html.append(
-                    "<td><button action=\"\" back=\"l2ui_ch3.next1_down\" fore=\"l2ui_ch3.next1\" width=16 height=16"
-                            + " ></td>");
-        } else {
-            html.append("<td><button action=\"bypass _bbsclan_clanlist;");
-            html.append(index + 1);
-            html.append("\" back=\"l2ui_ch3.next1_down\" fore=\"l2ui_ch3.next1\" width=16 height=16 ></td>");
-        }
-        html.append(
-                "</tr></table><table border=0 cellspacing=0 cellpadding=0><tr><td width=610><img src=\"sek.cbui141\""
-                        + " width=\"610\" height=\"1\"></td></tr></table><table border=0><tr><td><combobox width=65"
-                        + " var=keyword list=\"Name;Ruler\"></td><td><edit var = \"Search\" width=130 height=11"
-                        + " length=\"16\"></td>"
-                        +
-                        // TODO: search (Write in BBS)
-                        "<td><button value=\"&$420;\" action=\"Write 5 -1 0 Search keyword keyword\""
-                        + " back=\"l2ui_ch3.smallbutton2_down\" width=65 height=20 fore=\"l2ui_ch3.smallbutton2\"> </td>"
-                        + " </tr></table><br><br></center></body></html>");
-        CommunityBoardHandler.separateAndSend(html.toString(), player);
+    private static void appendArrow(StringBuilder html, String image, int page, boolean works) {
+        html.append("<td><button action=\"")
+                .append(works ? "bypass _bbsclan_clanlist;" + page : "")
+                .append("\" back=\"l2ui_ch3.")
+                .append(image)
+                .append("_down\" fore=\"l2ui_ch3.")
+                .append(image)
+                .append("\" width=16 height=16 ></td>");
+    }
+
+    private static void appendSearch(StringBuilder html) {
+        html.append("<table border=0 cellspacing=0 cellpadding=0><tr><td width=610><img src=\"sek.cbui141\""
+                + " width=\"610\" height=\"1\"></td></tr></table><table border=0><tr><td><combobox width=65"
+                + " var=keyword list=\"Name;" + BY_LEADER + "\"></td><td><edit var = \"Search\" width=130 height=11"
+                + " length=\"16\"></td><td><button value=\"&$420;\" action=\"Write Clan " + FIND
+                + " _ Search keyword keyword\" back=\"l2ui_ch3.smallbutton2_down\" width=65 height=20"
+                + " fore=\"l2ui_ch3.smallbutton2\"> </td> </tr></table><br><br></center></body></html>");
     }
 
     private void clanHome(Player player) {
@@ -297,13 +318,7 @@ public class ClanBoard implements IWriteBoardHandler {
                                 String.valueOf(clanId),
                                 "\"> &amp;$802; </a></td></tr></table><table border=0 cellspacing=0 cellpadding=0"
                                         + " width=610 bgcolor=434343><tr><td height=10></td></tr><tr><td"
-                                        + " fixWIDTH=5></td><td fixwidth=600><a action=\"bypass _bbsclan_clanhome;",
-                                String.valueOf(clanId),
-                                ";announce\">[CLAN ANNOUNCEMENT]</a> <a action=\"bypass _bbsclan_clanhome;",
-                                String.valueOf(clanId),
-                                ";cbb\">[CLAN BULLETIN BOARD]</a><a action=\"bypass _bbsclan_clanhome;",
-                                String.valueOf(clanId),
-                                ";cmail\">[CLAN MAIL]</a>&nbsp;&nbsp;<a action=\"bypass _bbsclan_clannotice_edit;",
+                                        + " fixWIDTH=5></td><td fixwidth=600><a action=\"bypass _bbsclan_clannotice_edit;",
                                 String.valueOf(clanId),
                                 ";cnotice\">[CLAN NOTICE]</a>&nbsp;&nbsp;</td><td fixWIDTH=5></td></tr><tr><td"
                                         + " height=10></td></tr></table><table border=0 cellspacing=0 cellpadding=0"
@@ -350,8 +365,12 @@ public class ClanBoard implements IWriteBoardHandler {
     @Override
     public boolean writeCommunityBoardCommand(
             Player player, String arg1, String arg2, String arg3, String arg4, String arg5) {
-        // the only Write bypass that comes to this handler is "Write Notice Set _ Content Content Content";
-        // arg1 = Set, arg2 = _
+        // "Write Clan Find _ Search keyword keyword" or "Write Notice Set _ Content Content Content"
+        if (arg1.equals(FIND)) {
+            findClans(player, arg3, BY_LEADER.equals(arg4));
+            return true;
+        }
+
         final Clan clan = player.getClan();
         if ((clan != null) && player.isClanLeader()) {
             clan.setNotice(arg3);
