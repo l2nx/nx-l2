@@ -8,6 +8,7 @@ import static app.l2nx.database.JdbcTimes.utc;
 
 import com.github.f4b6a3.uuid.UuidCreator;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -26,6 +27,8 @@ public class AccountRepository {
         FROM accounts
         WHERE login = ?\
         """;
+    private static final String SELECT_BANNED =
+            "SELECT id FROM accounts WHERE id IN (:ids) AND (access_level < 0 OR banned_until > :now)";
     private static final String INSERT_ACCOUNT = """
         INSERT INTO accounts (id, login, password, last_active_at, last_ip)
         VALUES (?, ?, ?, ?, ?::inet)\
@@ -68,6 +71,16 @@ public class AccountRepository {
                         .lastIp(rs.getString("last_ip"))
                         .build())
                 .optional();
+    }
+
+    /** @return those of the accounts that {@link #findAccountInfo} would read with a negative access level now */
+    public List<UUID> findBanned(Collection<UUID> ids, Instant now) {
+        return jdbcClient
+                .sql(SELECT_BANNED)
+                .param("ids", ids)
+                .param("now", utc(now))
+                .query(UUID.class)
+                .list();
     }
 
     public UUID create(String login, String passwordHash, Instant lastActive, String lastIp) {

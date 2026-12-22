@@ -38,6 +38,7 @@ import app.l2nx.login.session.model.LoginResult;
 import app.l2nx.login.session.model.ScrambledKeyPair;
 import app.l2nx.login.session.model.SessionKey;
 import app.l2nx.network.config.NetworkProperties;
+import app.l2nx.protocol.login.c621.serverpackets.reason.AccountKickedReason;
 import java.security.GeneralSecurityException;
 import java.security.KeyPairGenerator;
 import java.security.SecureRandom;
@@ -142,6 +143,29 @@ public class LoginController {
         return removed;
     }
 
+    /**
+     * Must run both after a ban is stored and after an account reaches a game server, so that a ban and an entry that
+     * cross are caught in either order.
+     */
+    public void endSessionsOfBanned(Collection<UUID> accountIds) {
+        repository.findBanned(accountIds, Instant.now()).forEach(this::endSessions);
+    }
+
+    private void endSessions(UUID accountId) {
+        final LoginClient client = loginServerClients.get(accountId);
+        if ((client != null) && removeAuthedLoginClientIfCurrent(client)) {
+            client.close(AccountKickedReason.REASON_PERMANENTLY_BANNED);
+        }
+        // Every server: two may hold the account, and an entry under way is not listed yet; others answer that it left.
+        for (GameServerInfo gameServer :
+                gameServerTable.getRegisteredGameServers().values()) {
+            final GameServerLink link = gameServer.getGameServerLink();
+            if (link != null) {
+                link.kickPlayer(accountId);
+            }
+        }
+    }
+
     public LoginClient getAuthedClient(UUID accountId) {
         return loginServerClients.get(accountId);
     }
@@ -183,6 +207,19 @@ public class LoginController {
                     if (isAccountInAnyGameServer(info.id())) {
                         removeAuthedLoginClientIfCurrent(client);
                         return LoginResult.ALREADY_ON_GS;
+                    }
+                    // A ban stored after the account was read, but before the entry existed, had nothing to end.
+                    try {
+                        if (!repository
+                                .findBanned(List.of(info.id()), Instant.now())
+                                .isEmpty()) {
+                            removeAuthedLoginClientIfCurrent(client);
+                            return LoginResult.ACCOUNT_BANNED;
+                        }
+                    } catch (DataAccessException e) {
+                        removeAuthedLoginClientIfCurrent(client);
+                        log.error("Could not check in account {} from {}.", info.login(), address, e);
+                        return LoginResult.SYSTEM_ERROR;
                     }
                     // A close before the entry existed had nothing to remove.
                     if (!client.isConnected()) {

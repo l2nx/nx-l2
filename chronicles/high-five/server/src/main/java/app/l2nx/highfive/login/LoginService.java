@@ -120,6 +120,11 @@ public class LoginService {
         }
     }
 
+    /** Frees nothing here: a client that entered since the caller found none keeps the account. */
+    public void reportAbsent(UUID accountId) {
+        port.accountLeft(accountId);
+    }
+
     /**
      * Frees only what this client still holds: a kick or a newer session of the same account may have taken it,
      * so AccountLeft goes out at most once per session.

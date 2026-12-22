@@ -761,6 +761,10 @@ service GsLink {
     it again. The address ban a `SetBannedUntil` carries is kept in memory until the same end, applies only while
     that end is ahead, and an address already banned keeps the later expiry; an address that is not an IP literal
     skips only the address ban;
+  - **A stored ban ends the account's open sessions:** after either command, if the account is banned now, the login
+    server closes its login session and sends `KickAccount` to every linked game server. The same check runs once a
+    login opened its session and once a game server reports accounts (`AccountsEntered`, `Register`), so a ban stored
+    in between, or while that game server's link was down, still ends them;
   - **The game server's outbox:** it writes each such command to `login_commands` in the transaction of the game
     record it belongs to (a punishment and its end; a lone kick-ban or a second-password ban in a transaction of its
     own) and sends it after the commit; it sends every row it still holds right after `Register` on each new stream,

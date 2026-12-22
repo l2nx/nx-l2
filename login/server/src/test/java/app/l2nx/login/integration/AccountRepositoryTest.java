@@ -86,6 +86,22 @@ class AccountRepositoryTest extends RepositoryTest {
     }
 
     @Nested
+    class FindBanned {
+        @ParameterizedTest(name = "access level {0}, ban ends {1} s from now -> {2}")
+        @CsvSource({"0, , false", "-1, , true", "0, 1, true", "0, 0, false", "-1, -1, true"})
+        void findBanned_shouldReadTheLevelAndTheBanEnd(int accessLevel, Long banEndOffset, boolean expected) {
+            final UUID id = insertAccount(uniqueLogin(), PASSWORD, accessLevel);
+            if (banEndOffset != null) {
+                repository.updateBannedUntil(id, NOW.plusSeconds(banEndOffset), NOW);
+            }
+
+            final List<UUID> actual = repository.findBanned(List.of(id, UUID.randomUUID()), NOW);
+
+            assertThat(actual).isEqualTo(expected ? List.of(id) : List.of());
+        }
+    }
+
+    @Nested
     class Create {
         @Test
         void create_shouldStoreAccountWithAccessLevelZero() {

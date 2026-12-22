@@ -208,7 +208,7 @@ public class GameServerLink implements StreamObserver<GameServerMessage> {
         switch (message.getMessageCase()) {
             case AUTHENTICATE -> authenticate(message.getAuthenticate());
             case ACCOUNTS_ENTERED ->
-                accountIds(message.getAccountsEntered().getAccountIdsList()).forEach(this::addAccountOnGameServer);
+                accountsEntered(accountIds(message.getAccountsEntered().getAccountIdsList()));
             case ACCOUNT_LEFT ->
                 removeAccountOnGameServer(uuid(message.getAccountLeft().getAccountId()));
             case CHANGE_ACCESS_LEVEL -> changeAccessLevel(message.getChangeAccessLevel());
@@ -313,6 +313,7 @@ public class GameServerLink implements StreamObserver<GameServerMessage> {
         }
         writer.send(
                 LoginServerMessage.newBuilder().setRegistrationResult(result).build());
+        endSessionsOfBanned(accountIds);
         log.info(
                 "Game server [{}] {} registered, chronicle {}, addresses {}.",
                 info.getId(),
@@ -383,8 +384,16 @@ public class GameServerLink implements StreamObserver<GameServerMessage> {
     }
 
     /** Idempotent: the accepted {@code Authenticate} already took the account and redeemed its login session. */
-    private void addAccountOnGameServer(UUID accountId) {
-        accountsOnGameServer.add(accountId);
+    private void accountsEntered(List<UUID> accountIds) {
+        accountsOnGameServer.addAll(accountIds);
+        endSessionsOfBanned(accountIds);
+    }
+
+    /** A ban stored before the game server had the account in game, or while this link was down, kicked no one there. */
+    private void endSessionsOfBanned(List<UUID> accountIds) {
+        if (!accountIds.isEmpty()) {
+            runOnDatabaseLane("a ban check", () -> loginController.endSessionsOfBanned(accountIds));
+        }
     }
 
     private void removeAccountOnGameServer(UUID accountId) {
@@ -458,6 +467,7 @@ public class GameServerLink implements StreamObserver<GameServerMessage> {
         final int serverId = getServerId();
         runOnDatabaseLane("an access level change", () -> {
             if (accountService.changeAccessLevel(accountId, level, issuedAt, serverId)) {
+                loginController.endSessionsOfBanned(List.of(accountId));
                 commandApplied(commandId);
             }
         });
@@ -484,6 +494,7 @@ public class GameServerLink implements StreamObserver<GameServerMessage> {
         final int serverId = getServerId();
         runOnDatabaseLane("a ban", () -> {
             if (accountService.setBannedUntil(accountId, bannedUntil, issuedAt, ip, onServer, serverId)) {
+                loginController.endSessionsOfBanned(List.of(accountId));
                 commandApplied(commandId);
             }
         });

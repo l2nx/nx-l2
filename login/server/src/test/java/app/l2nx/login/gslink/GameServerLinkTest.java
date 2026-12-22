@@ -11,6 +11,7 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.timeout;
@@ -54,6 +55,7 @@ import java.time.Instant;
 import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.AfterEach;
@@ -65,6 +67,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.InOrder;
 import org.springframework.scheduling.TaskScheduler;
 
 class GameServerLinkTest {
@@ -344,6 +347,31 @@ class GameServerLinkTest {
     @Nested
     class Accounts {
         @Test
+        void accountsEntered_shouldEndTheSessionsOfBannedAccounts_onceTheyAreOnTheServer() throws Exception {
+            final GameServerLink link = registered();
+            final CompletableFuture<Boolean> onServer = new CompletableFuture<>();
+            doAnswer(check -> onServer.complete(link.hasAccountOnGameServer(ACCOUNT)))
+                    .when(loginController)
+                    .endSessionsOfBanned(List.of(ACCOUNT));
+
+            link.onNext(accountsEntered(ACCOUNT));
+
+            assertThat(onServer.get(VERIFY_MILLIS, TimeUnit.MILLISECONDS)).isTrue();
+        }
+
+        @Test
+        void register_shouldEndTheSessionsOfAccountsBannedWhileTheLinkWasDown() throws Exception {
+            final GameServerMessage message = register(1, HEX_ID, false, "high-five");
+
+            link(true)
+                    .onNext(message.toBuilder()
+                            .setRegister(message.getRegister().toBuilder().addAccountIds(ACCOUNT.toString()))
+                            .build());
+
+            verify(loginController, timeout(VERIFY_MILLIS)).endSessionsOfBanned(List.of(ACCOUNT));
+        }
+
+        @Test
         void accountsEntered_shouldHoldTheAccount_once() throws Exception {
             final GameServerLink link = registered();
 
@@ -449,6 +477,21 @@ class GameServerLinkTest {
             link.onNext(changeAccessLevel(COMMAND, -1));
 
             assertThat(responses.next().getCommandApplied().getCommandId()).isEqualTo(COMMAND.toString());
+            verify(loginController).endSessionsOfBanned(List.of(ACCOUNT));
+        }
+
+        @Test
+        void setBannedUntil_shouldEndTheSessions_onceTheBanIsStored() throws Exception {
+            final GameServerLink link = registered();
+            when(accounts.setBannedUntil(ACCOUNT, BANNED_UNTIL, ISSUED_AT, null, false, 1))
+                    .thenReturn(true);
+
+            link.onNext(setBannedUntil(COMMAND, BANNED_UNTIL, null));
+
+            responses.next();
+            final InOrder order = inOrder(accounts, loginController);
+            order.verify(accounts).setBannedUntil(ACCOUNT, BANNED_UNTIL, ISSUED_AT, null, false, 1);
+            order.verify(loginController).endSessionsOfBanned(List.of(ACCOUNT));
         }
 
         @Test

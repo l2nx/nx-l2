@@ -64,13 +64,18 @@ class KickAccountHandler implements SessionCommandHandler<KickAccount> {
     @Override
     public void handleWithoutSession(KickAccount command) {
         final GameClient client = loginService.findClient(command.accountId());
+        if (client == null) {
+            loginService.reportAbsent(command.accountId());
+            return;
+        }
+
         try {
-            if ((client != null) && client.isDetached()) {
+            if (client.isDetached()) {
                 Disconnection.of(client).storeAndCloseWith(MessageShown.of(MessageKey.ACCOUNT_LOGGED_IN_ELSEWHERE));
                 ACCOUNTING_LOG.info("Kicked by login, {}", client);
             }
         } finally {
-            loginService.logout((client != null) ? client.getAccountName() : null, command.accountId());
+            loginService.logout(client.getAccountName(), command.accountId());
         }
     }
 }

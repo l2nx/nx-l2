@@ -28,6 +28,7 @@ import app.l2nx.login.network.LoginKeys;
 import app.l2nx.login.protocol.LoginVariant;
 import app.l2nx.login.session.model.LoginResult;
 import app.l2nx.network.config.NetworkProperties;
+import app.l2nx.protocol.login.c621.serverpackets.reason.AccountKickedReason;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.io.File;
 import java.time.Duration;
@@ -264,6 +265,55 @@ class LoginControllerTest {
     }
 
     @Nested
+    class EndSessionsOfBanned {
+        private final LoginClient client = mock(LoginClient.class);
+        private final GameServerLink link = mock(GameServerLink.class);
+
+        @BeforeEach
+        void setUp() {
+            when(client.getAccountId()).thenReturn(ACCOUNT_ID);
+            when(client.getAccount()).thenReturn("first");
+            gameServers.register(1, server(1, "high-five", link, true));
+        }
+
+        @Test
+        void endSessionsOfBanned_shouldEndTheLoginSession_whenTheAccountIsBanned() {
+            when(repository.findBanned(eq(List.of(ACCOUNT_ID)), any())).thenReturn(List.of(ACCOUNT_ID));
+            controller.loginServerClients.put(ACCOUNT_ID, client);
+
+            controller.endSessionsOfBanned(List.of(ACCOUNT_ID));
+
+            assertThat(controller.getAuthedClient(ACCOUNT_ID)).isNull();
+            verify(client).close(AccountKickedReason.REASON_PERMANENTLY_BANNED);
+        }
+
+        @Test
+        void endSessionsOfBanned_shouldKickOnEveryLinkedGameServer_whetherOrNotItListsTheAccount() {
+            when(repository.findBanned(eq(List.of(ACCOUNT_ID)), any())).thenReturn(List.of(ACCOUNT_ID));
+            when(link.hasAccountOnGameServer(ACCOUNT_ID)).thenReturn(true);
+            final GameServerLink other = mock(GameServerLink.class);
+            gameServers.register(2, server(2, "high-five", other, true));
+            gameServers.register(3, server(3, "high-five", null, false));
+
+            controller.endSessionsOfBanned(List.of(ACCOUNT_ID));
+
+            verify(link).kickPlayer(ACCOUNT_ID);
+            verify(other).kickPlayer(ACCOUNT_ID);
+        }
+
+        @Test
+        void endSessionsOfBanned_shouldEndNothing_whenTheBanWasLifted() {
+            when(link.hasAccountOnGameServer(ACCOUNT_ID)).thenReturn(true);
+            controller.loginServerClients.put(ACCOUNT_ID, client);
+
+            controller.endSessionsOfBanned(List.of(ACCOUNT_ID));
+
+            assertThat(controller.getAuthedClient(ACCOUNT_ID)).isSameAs(client);
+            verify(link, never()).kickPlayer(any());
+        }
+    }
+
+    @Nested
     class TryCheckinAccount {
         private final AccountInfo info = AccountInfo.builder()
                 .id(ACCOUNT_ID)
@@ -309,6 +359,27 @@ class LoginControllerTest {
             assertThat(actual).isEqualTo(LoginResult.ALREADY_ON_GS);
             assertThat(controller.getAuthedClient(ACCOUNT_ID)).isNull();
             assertThat(controller.getAuthedClientByLogin("first")).isNull();
+        }
+
+        @Test
+        void tryCheckinAccount_shouldRefuse_whenTheAccountWasBannedAfterItWasRead() {
+            when(repository.findBanned(eq(List.of(ACCOUNT_ID)), any())).thenReturn(List.of(ACCOUNT_ID));
+
+            final LoginResult actual = controller.tryCheckinAccount(loginClient(), "203.0.113.7", info);
+
+            assertThat(actual).isEqualTo(LoginResult.ACCOUNT_BANNED);
+            assertThat(controller.getAuthedClient(ACCOUNT_ID)).isNull();
+            assertThat(controller.getAuthedClientByLogin("first")).isNull();
+        }
+
+        @Test
+        void tryCheckinAccount_shouldLeaveNoEntry_whenTheBanCannotBeRead() {
+            when(repository.findBanned(any(), any())).thenThrow(new QueryTimeoutException("statement timeout"));
+
+            final LoginResult actual = controller.tryCheckinAccount(loginClient(), "203.0.113.7", info);
+
+            assertThat(actual).isEqualTo(LoginResult.SYSTEM_ERROR);
+            assertThat(controller.getAuthedClient(ACCOUNT_ID)).isNull();
         }
 
         @Test
