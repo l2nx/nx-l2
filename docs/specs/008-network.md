@@ -208,9 +208,8 @@ included, since selecting, creating and entering load and create world objects
   viewer of a protocol has the event mapped and serialized, the others queue a share of the same frames. Every connection copies the
   frame anyway ([#341](https://github.com/l2nx/nx-l2/issues/341)), so a private one would only add its serialization.
   - **The first word of a mapping's row says who shares** (§8 Adapters): `shared` for bytes that are the same for all, its
-    function does not see the viewer, and a `ServerPacket` it returns must not depend on its receiver either; `perViewer` for
-    a mapping called for each one (mail numbers), with `sharedWhen` where only the configuration of the server makes the
-    difference (messages by language).
+    function does not see the viewer; `perViewer` for a mapping called for each one (mail numbers), with `sharedByLanguage`
+    where viewers differ by their language only (texts of the server).
   - **An event gives 0 to n frames,** sent in order: own state takes up to five packets in 557, and each frame is encrypted on
     its own, so they cannot be one buffer.
 - **A legacy broadcast serializes once:** a packet sent to an audience serializes for its first recipient, every
@@ -245,7 +244,7 @@ included, since selecting, creating and entering load and create world objects
     changes its own group only, in place, and the
     port of that group is made again at the next broadcast, once however many came or went. An object that leaves the world drops its
     viewers as a whole, with one despawn per event loop. In a crowd of 2,000 over 24 event loops one player who leaves is looked
-    up in 2,000 groups of about 84 and copies nothing (computed). Rejected: all groups built at the next broadcast after a change, 24 times that. What differs per client (relation, NPC info, texts by language) stays an entry
+    up in 2,000 groups of about 84 and copies nothing (computed). Rejected: all groups built at the next broadcast after a change, 24 times that. What differs per client (relation, NPC info) stays an entry
     per connection, and so do broadcasts to a party, a clan or everybody online;
   - closing puts every batch into the queue of its event loop and wakes **one thread, which wakes the event loops** (`<loop>-waker`, one per
     world loop). Waking an event loop is a system call of about 13 µs; 24 of them after each pass took 13% of the world loop's time
@@ -552,8 +551,8 @@ Delivery 2a:
   client's text. Rejected: the High Five ids as they are; most are equal, some name another message.
   - **A key carries the name of the High Five message** and needs no line in the table of `p267`; only keys named otherwise have one. The table of `p557` lists every key,
     so a new key without an id there does not compile.
-  - **21 messages have no text in that client:** under their ids it states a rule of a later chronicle (a clan war from level 5) or speaks of something else. They go as our own words,
-    English, through `SendMessageLocalisationData`, so a server translates them like its other texts.
+  - **21 messages have no text in that client:** under their ids it states a rule of a later chronicle (a clan war from level 5) or speaks of something else. They go as our own words
+    (the bundle `p557` below).
   - **A few texts take other parameters there** (the item before its count, karma as a reputation below zero); the mapper arranges them, the event keeps the order of High Five.
   - **The event knows a number, not its width.** `p557` sends 64 bits always, `p267` 64 in the messages listed in `P267Messages` and 32 in the others, as it always has.
 - **The load bot enters the world in 2a:** it asks for the manor list and the key mapping as a stock client does,
@@ -563,7 +562,6 @@ Delivery 2a:
 - **An NPC line keeps its string id** where the 557 client has the same line under it, so the player reads it in the
   language of the client. Under 309 of the 5,915 ids the client has another line or none; those go as the English text
   with the parameters filled in. The list of ids is renewed by a script ([runbook](../runbooks/client-tables.md)).
-  `MultilingualSupport`, a translation on the server, does not apply: this client shows a string in its own language.
 
 Delivery 2b, agreed with E8, for both protocols:
 
@@ -765,6 +763,11 @@ Packets not yet moved to ports pass through the `p267` adapter as they are:
   `ServerTexts` puts them together for both protocols, `TextFiles` finds the language with Spring's `MessageSource` and reads every file when the world is loaded.
   - **Not `MessageFormat`:** it takes `{0}` and swallows a single apostrophe, which Ukrainian has in every few words, and it writes numbers with the separators of a language. The placeholders are those of the client's own strings.
   - **A name of an item, an NPC or a skill** comes from the datapack in English. A text without a translation is told in English; `LanguageFilesTest` keeps the files complete.
+  - **The language is the player's choice:** a window asks for it once, at the first entry; `.lang` opens it again. Closed without an answer, the default of the server is stored and nobody is asked twice.
+    `characters.language` holds the choice as it was made: which languages there are is a setting (`MultiLangAllowed`), so a language a server drops is read as the default and comes back with it.
+  - **What the client says in its own words is never replaced:** system messages, lines of NPCs, names of NPCs. The client has them in its language. Rejected: the Mobius tables that replaced them on the server
+    (`NpcNameLocalisation.xml` and the like). They had no data but a Greek sample, and one setting made every NPC and every message a frame per viewer. `SharedByLanguagesTest` holds this.
+  - **A text for a player is a key:** `ServerTextArchitectureTest` counts the calls of `sendMessage` outside the GM commands and only lets their number fall.
   - **The texts of `p557` for messages its client lacks** are the bundle `p557`, under the name of their `MessageKey`.
 - **Frames are shared by all who get the same bytes:** `frameVariant` of an adapter says what a viewer's frames depend on, nothing, the language, or the viewer alone. A text told to a crowd is written once for each language, not
   for each player.

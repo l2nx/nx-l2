@@ -26,6 +26,7 @@ import app.l2nx.highfive.config.custom.MultilingualSupportConfig;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IVoicedCommandHandler;
 import app.l2nx.highfive.html.HtmlDialog;
+import app.l2nx.highfive.html.LanguageWindow;
 import java.util.StringTokenizer;
 
 public class Lang implements IVoicedCommandHandler {
@@ -37,24 +38,17 @@ public class Lang implements IVoicedCommandHandler {
             return false;
         }
 
-        final HtmlDialog msg = new HtmlDialog();
         if (params == null) {
-            final StringBuilder html = new StringBuilder(100);
-            for (String lang : MultilingualSupportConfig.MULTILANG_ALLOWED) {
-                html.append("<button value=\"" + lang.toUpperCase() + "\" action=\"bypass -h voice .lang " + lang
-                        + "\" width=60 height=21 back=\"L2UI_ct1.button_df\" fore=\"L2UI_ct1.button_df\"><br>");
-            }
-
-            msg.setFile(activeChar, "data/html/mods/Lang/LanguageSelect.htm");
-            msg.replace("%list%", html.toString());
-            activeChar.showHtml(msg);
+            LanguageWindow.show(activeChar);
             return true;
         }
 
+        final HtmlDialog msg = new HtmlDialog();
         final StringTokenizer st = new StringTokenizer(params);
         if (st.hasMoreTokens()) {
             final String lang = st.nextToken().trim();
-            if (activeChar.setLang(lang)) {
+            if (MultilingualSupportConfig.has(lang)) {
+                activeChar.setLang(lang);
                 msg.setFile(activeChar, "data/html/mods/Lang/Ok.htm");
                 activeChar.showHtml(msg);
                 return true;

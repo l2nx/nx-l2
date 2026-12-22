@@ -97,7 +97,8 @@ CREATE TABLE characters (
     noble                       boolean NOT NULL DEFAULT false,
     in_seven_signs_dungeon      boolean NOT NULL DEFAULT false,
     faction                     text CHECK (faction IN ('GOOD', 'EVIL')),
-    language                    text CHECK (language <> ''),
+    -- Which languages there are is a setting of the server; this is only their form.
+    language                    text CHECK (language ~ '^[a-z]{2}$'),
     vitality_points             integer NOT NULL DEFAULT 0 CHECK (vitality_points >= 0),
     death_penalty_level         integer NOT NULL DEFAULT 0 CHECK (death_penalty_level >= 0),
     bookmark_slots              integer NOT NULL DEFAULT 0 CHECK (bookmark_slots >= 0),
