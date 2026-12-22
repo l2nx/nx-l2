@@ -37,7 +37,6 @@ import app.l2nx.highfive.entity.PlayerLifecycles;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
-import app.l2nx.highfive.entity.item.recipe.ManufactureItem;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.managers.AntiFeedManager;
 import app.l2nx.highfive.managers.IdManager;
@@ -47,6 +46,8 @@ import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.LeaveWorld;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerClose;
+import app.l2nx.highfive.recipe.WorkshopOffer;
+import app.l2nx.highfive.recipe.Workshops;
 import app.l2nx.highfive.repository.offline.OfflineTradeRepository;
 import app.l2nx.highfive.repository.offline.model.OfflineTrade;
 import app.l2nx.highfive.repository.offline.model.OfflineTradeItem;
@@ -151,12 +152,13 @@ public class OfflineTraderTable {
                             break;
                         }
                         case MANUFACTURE: {
-                            for (OfflineTradeItem item : items) {
-                                player.addManufactureItem(
-                                        new ManufactureItem(item.id().targetId(), item.price()));
-                            }
-
-                            player.setStoreName(trade.title());
+                            Workshops.setOffers(
+                                    player,
+                                    items.stream()
+                                            .map(item ->
+                                                    new WorkshopOffer(item.id().targetId(), item.price()))
+                                            .toList());
+                            Workshops.setTitle(player, trade.title());
                             break;
                         }
                         default: {

@@ -28,19 +28,22 @@ import app.l2nx.highfive.data.xml.RecipeData;
 import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
-import app.l2nx.highfive.entity.item.recipe.ManufactureItem;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.RecipeShopMsg;
 import app.l2nx.highfive.recipe.RecipeBooks;
+import app.l2nx.highfive.recipe.WorkshopOffer;
+import app.l2nx.highfive.recipe.Workshops;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
+import java.util.ArrayList;
+import java.util.List;
 
 public class RequestRecipeShopListSet extends ClientPacket {
     private static final int BATCH_LENGTH = 12;
 
-    private ManufactureItem[] items = null;
+    private List<WorkshopOffer> offers;
 
     @Override
     protected void readImpl() {
@@ -49,16 +52,16 @@ public class RequestRecipeShopListSet extends ClientPacket {
             return;
         }
 
-        items = new ManufactureItem[count];
+        offers = new ArrayList<>(count);
         for (int i = 0; i < count; i++) {
             final int id = readInt();
             final long cost = readLong();
             if ((cost < 0) || (RecipeData.getInstance().getRecipeList(id) == null)) {
-                items = null;
+                offers = null;
                 return;
             }
 
-            items[i] = new ManufactureItem(id, cost);
+            offers.add(new WorkshopOffer(id, cost));
         }
     }
 
@@ -69,7 +72,7 @@ public class RequestRecipeShopListSet extends ClientPacket {
             return;
         }
 
-        if (items == null) {
+        if (offers == null) {
             player.setPrivateStoreType(PrivateStoreType.NONE);
             player.broadcastUserInfo();
             return;
@@ -94,9 +97,8 @@ public class RequestRecipeShopListSet extends ClientPacket {
             return;
         }
 
-        player.clearManufactureItems();
-        for (ManufactureItem i : items) {
-            if (!RecipeBooks.holds(player, i.getRecipeId())) {
+        for (WorkshopOffer offer : offers) {
+            if (!RecipeBooks.holds(player, offer.recipeId())) {
                 PunishmentManager.handleIllegalPlayerAction(
                         player,
                         "Warning!! " + player + " of account " + player.getAccountName()
@@ -105,7 +107,7 @@ public class RequestRecipeShopListSet extends ClientPacket {
                 return;
             }
 
-            if (i.getCost() > PlayerConfig.MAX_ADENA) {
+            if (offer.price() > PlayerConfig.MAX_ADENA) {
                 PunishmentManager.handleIllegalPlayerAction(
                         player,
                         "Warning!! " + player + " of account " + player.getAccountName()
@@ -114,11 +116,9 @@ public class RequestRecipeShopListSet extends ClientPacket {
                         GeneralConfig.DEFAULT_PUNISH);
                 return;
             }
-
-            player.addManufactureItem(i);
         }
 
-        player.setStoreName(!player.hasManufactureShop() ? "" : player.getStoreName());
+        Workshops.setOffers(player, offers);
         player.setPrivateStoreType(PrivateStoreType.MANUFACTURE);
         player.sitDown();
         player.broadcastUserInfo();

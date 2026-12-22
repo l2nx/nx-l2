@@ -26,13 +26,15 @@ import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
-import app.l2nx.highfive.entity.item.recipe.ManufactureItem;
 import app.l2nx.highfive.entity.item.recipe.RecipeList;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
 import app.l2nx.highfive.mail.WorldMail;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.recipe.WorkshopOffer;
+import app.l2nx.highfive.recipe.Workshops;
 import app.l2nx.highfive.recipe.model.RecipeBook;
+import app.l2nx.highfive.recipe.model.Workshop;
 import app.l2nx.highfive.repository.item.ItemRepository;
 import app.l2nx.highfive.util.StatSet;
 import java.lang.reflect.Field;
@@ -90,8 +92,10 @@ class RecipeManagerTest {
         field.set(customer, customerInventory);
         when(crafter.getObjectId()).thenReturn(CRAFTER);
         when(crafter.getInventory()).thenReturn(crafterInventory);
-        WorldLoopExtension.runInPass(
-                () -> RecipeBook.KEY.attach(crafter, new RecipeBook(List.of(RECIPE_ID), Map.of())));
+        WorldLoopExtension.runInPass(() -> {
+            RecipeBook.KEY.attach(crafter, new RecipeBook(List.of(RECIPE_ID), Map.of()));
+            Workshop.KEY.attach(crafter, new Workshop(null, List.of()));
+        });
         when(crafter.getSkillLevel(anyInt())).thenReturn(5);
         when(customer.getObjectId()).thenReturn(CUSTOMER);
         when(customer.getInventory()).thenReturn(customerInventory);
@@ -184,9 +188,7 @@ class RecipeManagerTest {
         @Test
         void requestManufactureItem_shouldCreateNothing_whenThePriceWasRaisedAfterTheCustomerSawIt() {
             needs(1);
-            final ManufactureItem offer = mock(ManufactureItem.class);
-            when(offer.getCost()).thenReturn(10 * PRICE);
-            when(crafter.getManufactureItem(RECIPE_ID)).thenReturn(offer);
+            offer(10 * PRICE);
             final long[] actual = WorldLoopExtension.callInPass(() -> {
                 held(customerInventory, sword, 1);
                 held(customerInventory, adena, 20 * PRICE);
@@ -201,9 +203,7 @@ class RecipeManagerTest {
         void requestManufactureItem_shouldTakeNothingAndPayNothing_whenTheCustomerSpentThePriceDuringTheCreation() {
             PlayerConfig.ALT_GAME_CREATION = true;
             needs(1);
-            final ManufactureItem offer = mock(ManufactureItem.class);
-            when(offer.getCost()).thenReturn(PRICE);
-            when(crafter.getManufactureItem(RECIPE_ID)).thenReturn(offer);
+            offer(PRICE);
             final Item[] material = new Item[1];
             WorldLoopExtension.runInPass(() -> {
                 material[0] = held(customerInventory, sword, 1);
@@ -221,6 +221,10 @@ class RecipeManagerTest {
             assertThat(WorldLoopExtension.callInPass(customerInventory::getItems))
                     .contains(material[0]);
         }
+    }
+
+    private void offer(long price) {
+        WorldLoopExtension.runInPass(() -> Workshops.setOffers(crafter, List.of(new WorkshopOffer(RECIPE_ID, price))));
     }
 
     private void needs(int swords) {

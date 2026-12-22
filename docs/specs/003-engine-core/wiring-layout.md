@@ -126,8 +126,7 @@ app.l2nx.highfive
               can give, the experience bonus they bring, their rows; Nevit's Blessing and the hunting that earns it
   couple      the engagement and the marriage of two players, the stored couples
   duel        the part of a player in a duel; the duels are still in `managers` and `entity/actor/holders`
-  recipe      the recipe books of a player and their rows; crafting is still in `managers`, the workshops of players in
-              `entity/actor`
+  recipe      the recipe books and the private workshops of players, their rows; crafting is still in `managers`
   teleport    the bookmarks of a player (My Teleports) and their rows; gatekeepers and scrolls of escape are still in the scripts
   fishing     the cast line of a player, the wait for a bite and the fight with the fish; the static data of fish, rods and lures is
               still in `mechanics/fishing` and `data/xml`, the championship in `managers`

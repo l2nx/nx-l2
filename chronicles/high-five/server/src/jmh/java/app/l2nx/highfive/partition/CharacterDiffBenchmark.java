@@ -67,7 +67,6 @@ import app.l2nx.highfive.mechanics.skill.BuffInfo;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.SkillOperateType;
 import app.l2nx.highfive.network.protocol.p267.P267StatePackets;
-import app.l2nx.highfive.recipe.repository.CharacterRecipeShopRepository;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.replication.system.ReplicationMetrics;
 import app.l2nx.highfive.replication.system.ReplicationProperties;
@@ -390,7 +389,6 @@ public class CharacterDiffBenchmark {
                 .macros(macros(characterId))
                 .shortcuts(shortcuts)
                 .ofSlices(SavedRows.NONE)
-                .recipeShop(List.of())
                 .premiumItems(List.of())
                 .petItems(List.of())
                 .itemReuses(List.of())
@@ -534,7 +532,6 @@ public class CharacterDiffBenchmark {
                 mock(CharacterSkillSaveRepository.class),
                 List.of(),
                 mock(CharacterMacroRepository.class),
-                mock(CharacterRecipeShopRepository.class),
                 mock(CharacterQuestRepository.class),
                 mock(CharacterVariableRepository.class),
                 mock(CharacterContactRepository.class),

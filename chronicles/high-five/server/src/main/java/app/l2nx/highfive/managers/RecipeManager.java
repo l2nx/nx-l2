@@ -37,7 +37,6 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
-import app.l2nx.highfive.entity.item.recipe.ManufactureItem;
 import app.l2nx.highfive.entity.item.recipe.RecipeItemInfo;
 import app.l2nx.highfive.entity.item.recipe.RecipeList;
 import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
@@ -55,6 +54,8 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.recipe.RecipeBooks;
+import app.l2nx.highfive.recipe.WorkshopOffer;
+import app.l2nx.highfive.recipe.Workshops;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.objects.Reference2LongLinkedOpenHashMap;
@@ -96,9 +97,9 @@ public class RecipeManager {
         }
 
         // No punishment: the owner may have changed the store or destroyed the recipe since the customer opened it.
-        final ManufactureItem listed = manufacturer.getManufactureItem(recipeList.getId());
+        final WorkshopOffer listed = Workshops.offerOf(manufacturer, recipeList.getId());
         if ((listed == null)
-                || (listed.getCost() != shownPrice)
+                || (listed.price() != shownPrice)
                 || !RecipeBooks.holds(manufacturer, recipeList.getId())) {
             player.sendPacket(ActionFailed.STATIC_PACKET);
             return;
@@ -230,7 +231,7 @@ public class RecipeManager {
             }
 
             if (player != target) {
-                price = player.getManufactureItem(recipeList.getId()).getCost();
+                price = Workshops.offerOf(player, recipeList.getId()).price();
                 if (target.getAdena() < price) {
                     target.sendPacket(SystemMessageId.YOU_DO_NOT_HAVE_ENOUGH_ADENA);
                     abort();
