@@ -37,6 +37,7 @@ import app.l2nx.protocol.game.p557.wire.SShortcutRegister;
 import app.l2nx.protocol.game.p557.wire.SSkillCoolTime;
 import app.l2nx.protocol.game.p557.wire.SSkillList;
 import app.l2nx.protocol.game.p557.wire.Shortcut;
+import it.unimi.dsi.fastutil.ints.IntImmutableList;
 import java.time.Duration;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
@@ -212,7 +213,7 @@ class ShortcutAndSkillMappersTest {
 
     @Test
     void launch_shouldPackTheEnchantIntoTheLevel() {
-        assertThat(Rows.packet(new SkillMappers(skills).rows(), new CastLaunched(7, 3, 102, List.of(8, 9))))
+        assertThat(Rows.packet(new SkillMappers(skills).rows(), new CastLaunched(7, 3, 102, IntImmutableList.of(8, 9))))
                 .isEqualTo(new SMagicSkillLaunched(0, 7, 3, (1_002 << 16) | 37, List.of(8, 9)));
     }
 
