@@ -7,15 +7,12 @@ package app.l2nx.highfive.network.protocol.p267.serverpackets;
 import static app.l2nx.protocol.codec.test.GoldenBytes.written;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.data.xml.ExperienceData;
-import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
@@ -24,11 +21,10 @@ import app.l2nx.highfive.entity.actor.enums.player.MountType;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.managers.TerritoryWarManager;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.AbstractNpcInfo.NpcInfo;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.replication.view.NpcShown;
 import app.l2nx.highfive.vitality.Vitality;
 import app.l2nx.highfive.vitality.model.Recommendation;
-import app.l2nx.highfive.world.combat.Hostility;
 import app.l2nx.network.codec.PacketWriter;
 import app.l2nx.protocol.game.p267.serverpackets.GameServerOpcode;
 import app.l2nx.protocol.game.p267.serverpackets.head.CharInfoHead;
@@ -153,13 +149,6 @@ class InfoHeadsTest {
 
     @Nested
     class NpcInfoPacket {
-        private final MockedStatic<Hostility> hostility = mockStatic(Hostility.class);
-
-        @AfterEach
-        void tearDown() {
-            hostility.close();
-        }
-
         @Test
         void writeImpl_shouldGiveTheHeadItsFields() {
             final NpcTemplate template = mock(NpcTemplate.class);
@@ -171,13 +160,10 @@ class InfoHeadsTest {
             when(npc.getZ()).thenReturn(Z);
             when(npc.getTemplate()).thenReturn(template);
             when(npc.getTeam()).thenReturn(Team.NONE);
-            hostility
-                    .when(() -> Hostility.attacksOnClick(any(Creature.class), eq(npc)))
-                    .thenReturn(true);
             when(npc.isAlikeDead()).thenReturn(true);
 
             final NpcInfoHead actual =
-                    head(new NpcInfo(npc, mock(Player.class)), GameServerOpcode.NPC_INFO, NpcInfoHead::read);
+                    head(new NpcInfo(NpcShown.of(npc, true)), GameServerOpcode.NPC_INFO, NpcInfoHead::read);
 
             assertThat(actual)
                     .isEqualTo(NpcInfoHead.builder()
@@ -196,7 +182,7 @@ class InfoHeadsTest {
             final Npc npc = mock(Npc.class, RETURNS_DEEP_STUBS);
             when(npc.getTemplate()).thenReturn(mock(NpcTemplate.class));
             when(npc.getTeam()).thenReturn(Team.NONE);
-            final NpcInfo packet = new NpcInfo(npc, mock(Player.class));
+            final NpcInfo packet = new NpcInfo(NpcShown.of(npc, false));
             when(npc.getTitle()).thenReturn("");
             final String expected = hex(packet);
             when(npc.getTitle()).thenReturn(null);

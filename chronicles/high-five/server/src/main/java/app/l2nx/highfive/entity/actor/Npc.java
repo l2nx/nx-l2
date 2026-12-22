@@ -114,21 +114,21 @@ import app.l2nx.highfive.mechanics.variables.NpcVariables;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.AbstractNpcInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExChangeNpcState;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.FakePlayerInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.RecipeShopMsg;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerObjectInfo;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.replication.StateChange;
+import app.l2nx.highfive.replication.view.NpcShown;
 import app.l2nx.highfive.script.Lives;
 import app.l2nx.highfive.taskmanagers.DecayTaskManager;
 import app.l2nx.highfive.taskmanagers.ItemsAutoDestroyTaskManager;
 import app.l2nx.highfive.trade.PrivateStores;
 import app.l2nx.highfive.trade.view.StoreSignShown;
 import app.l2nx.highfive.world.combat.Disposition;
+import app.l2nx.highfive.world.combat.Hostility;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import java.io.File;
@@ -1268,12 +1268,28 @@ public class Npc extends Creature {
                         }
                     }
                 }
-            } else if (getRunSpeed() == 0) {
-                player.sendPacket(new ServerObjectInfo(this, player));
             } else {
-                player.sendPacket(new AbstractNpcInfo.NpcInfo(this, player));
+                player.tell(NpcShown.of(this, Hostility.attacksOnClick(player, this)));
             }
         }
+    }
+
+    /** The viewers are up to two groups, those whose click attacks it and the others, each with a frame of its own. */
+    @Override
+    public void broadcastInfo() {
+        WorldPartition.assertOwner();
+        if (fakePlayer) {
+            super.broadcastInfo();
+            return;
+        }
+        Audience.emit(
+                NpcShown.of(this, true),
+                attackers -> Audience.emit(
+                        NpcShown.of(this, false),
+                        others -> forEachViewer(viewer -> {
+                            final boolean attacks = Hostility.attacksOnClick(viewer, this);
+                            (attacks ? attackers : others).accept(viewer.getPort());
+                        })));
     }
 
     public void showNoTeachHtml(Player player) {

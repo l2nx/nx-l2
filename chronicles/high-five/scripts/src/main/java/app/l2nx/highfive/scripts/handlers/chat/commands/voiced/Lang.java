@@ -28,7 +28,6 @@ import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IVoicedCommandHandler;
 import app.l2nx.highfive.html.HtmlDialog;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.AbstractNpcInfo.NpcInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.DeleteObject;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.StringTokenizer;
@@ -70,7 +69,7 @@ public class Lang implements IVoicedCommandHandler {
                                 .schedule(
                                         () -> {
                                             if (activeChar.clientView().contains(obj)) {
-                                                activeChar.sendPacket(new NpcInfo(obj.asNpc(), activeChar));
+                                                obj.sendInfo(activeChar);
                                             }
                                         },
                                         1000,

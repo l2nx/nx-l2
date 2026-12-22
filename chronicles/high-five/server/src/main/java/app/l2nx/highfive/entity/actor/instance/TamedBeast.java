@@ -37,7 +37,6 @@ import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.mechanics.effects.EffectType;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.view.GestureShown;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.AbstractNpcInfo;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.world.combat.Hostility;
@@ -249,7 +248,7 @@ public class TamedBeast extends FeedableBeast {
             setTitle(owner.getName());
 
             setShowSummonAnimation(true);
-            broadcastPacket(new AbstractNpcInfo.NpcInfo(this, owner));
+            broadcastInfo();
             owner.addTrainedBeast(this);
 
             getAI().startFollow(this.owner, 100);

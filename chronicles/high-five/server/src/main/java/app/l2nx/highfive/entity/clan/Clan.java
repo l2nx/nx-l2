@@ -29,6 +29,7 @@ package app.l2nx.highfive.entity.clan;
 import static app.l2nx.highfive.repository.LegacyValues.epochMillisOrZero;
 import static app.l2nx.highfive.repository.LegacyValues.instantOrNull;
 import static app.l2nx.highfive.repository.LegacyValues.nullIfZero;
+import static app.l2nx.highfive.repository.LegacyValues.zeroIfNull;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
@@ -933,10 +934,6 @@ public class Clan {
 
     private static UUID idOrNull(int handle) {
         return handle <= 0 ? null : IdManager.getInstance().findId(handle).orElse(null);
-    }
-
-    private static int zeroIfNull(Integer value) {
-        return value == null ? 0 : value;
     }
 
     private void storeNotice(String noticeValue, boolean enabled) {
