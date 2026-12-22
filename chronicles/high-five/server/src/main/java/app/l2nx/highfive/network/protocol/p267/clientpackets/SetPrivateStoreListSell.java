@@ -27,6 +27,7 @@ import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.enchant.EnchantWindows;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
+import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.holders.TradeList;
@@ -136,6 +137,11 @@ public class SetPrivateStoreListSell extends ClientPacket {
 
         long totalCost = player.getAdena();
         for (Item i : items) {
+            // The list is shown as it is, so it holds only what the player has.
+            if (!player.validateItemManipulation(i.itemId, ItemProcessType.TRANSFER)) {
+                continue;
+            }
+
             if (!i.addToTradeList(tradeList)) {
                 player.sendPacket(SystemMessageId.YOU_HAVE_EXCEEDED_YOUR_OUT_OF_POCKET_ADENA_LIMIT);
                 return;
@@ -146,6 +152,12 @@ public class SetPrivateStoreListSell extends ClientPacket {
                 player.sendPacket(SystemMessageId.YOU_HAVE_EXCEEDED_YOUR_OUT_OF_POCKET_ADENA_LIMIT);
                 return;
             }
+        }
+
+        if (tradeList.getItemCount() == 0) {
+            player.sendPacket(new PrivateStoreManageListSell(player, packageSale));
+            player.sendPacket(ActionFailed.STATIC_PACKET);
+            return;
         }
 
         player.sitDown();
