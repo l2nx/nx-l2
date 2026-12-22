@@ -118,6 +118,7 @@ class LinkedMoveFlowsTest {
         PRIVATE_STORE_SELL,
         CLAN_WAREHOUSE_DEPOSIT,
         CLAN_WAREHOUSE_WITHDRAW,
+        CLAN_WAREHOUSE_PASS_ON,
         ITEM_AUCTION_BID
     }
 
@@ -291,6 +292,17 @@ class LinkedMoveFlowsTest {
                 warehouse.transferItem(
                         ItemProcessType.TRANSFER, stored.getObjectId(), PRICE / 2, sellerInventory, seller, null);
                 yield List.of(FIRST, CLAN_WAREHOUSE);
+            }
+            case CLAN_WAREHOUSE_PASS_ON -> {
+                final Item passedOn = held(sellerInventory, sword, 1);
+                register(seller, FIRST);
+                register(buyer, SECOND);
+                final ClanWarehouse warehouse = clanWarehouse();
+                sellerInventory.transferItem(
+                        ItemProcessType.TRANSFER, passedOn.getObjectId(), 1, warehouse, seller, null);
+                warehouse.transferItem(
+                        ItemProcessType.TRANSFER, passedOn.getObjectId(), 1, buyerInventory, buyer, null);
+                yield List.of(FIRST, SECOND);
             }
             case ITEM_AUCTION_BID -> {
                 held(buyerInventory, adena, PRICE);

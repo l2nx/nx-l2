@@ -178,9 +178,8 @@ public final class AggregatePart<K, R> {
             final Map<K, R> stored = new HashMap<>(written.inserts());
             stored.putAll(written.updates());
             movable.committed(Map.copyOf(stored), Set.copyOf(written.deletes().keySet()));
-            // A mark made after the diff stays for the next save, though its entity has no row yet: the save of the
-            // holder
-            // it came from may be about to insert one.
+            // A mark made after the diff stays for the next save, even without a row to delete:
+            // the save of its former holder may be about to insert one.
             movable.destroyed().removeAll(written.deletes().keySet());
             movable.destroyed().removeAll(written.unstored());
         }

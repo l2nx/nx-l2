@@ -1109,7 +1109,22 @@ public class Item extends WorldObject {
         if ((this.holder != null) && (holder != this.holder)) {
             releasedBy = this.holder;
         }
+        final boolean taken = (this.holder == null) && (holder != null);
         this.holder = holder;
+        if (taken && hasPersistentId()) {
+            saveWithRow(holder);
+        }
+    }
+
+    /** While a write of the row is linked or running, whoever takes the item is saved with it. */
+    private void saveWithRow(ItemHolding taker) {
+        if (taker.characterId() == null) {
+            return;
+        }
+        ItemManager.getInstance()
+                .unheldRow(this)
+                .filter(WorldPartition.writeBehind()::awaitsWrite)
+                .ifPresent(row -> WorldPartition.writeBehind().link(List.of(taker.characterId()), List.of(row)));
     }
 
     /** {@code null} while the item controls no pet that was ever kept. */

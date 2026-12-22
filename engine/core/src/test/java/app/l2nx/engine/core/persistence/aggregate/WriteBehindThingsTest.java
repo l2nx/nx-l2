@@ -14,6 +14,7 @@ import app.l2nx.engine.core.loop.LoopBinding;
 import io.micrometer.core.instrument.MockClock;
 import io.micrometer.core.instrument.simple.SimpleConfig;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -89,7 +90,7 @@ class WriteBehindThingsTest {
     }
 
     @Example
-    void save_shouldNotBringAThingBack_whoseFirstCommitHadNoAnswer_andWhichItsNextHolderUsed() {
+    void save_shouldMatchMemory_whenTheFormerHolderReconciles() {
         final Market market = new Market();
         market.create(0);
         market.pass(30_000);
@@ -102,7 +103,7 @@ class WriteBehindThingsTest {
     }
 
     @Example
-    void save_shouldNotBringAThingBack_whichItsNextHolderUsedBeforeItsFirstCommit() {
+    void save_shouldMatchMemory_whenTheNewHolderIsSavedFirst() {
         final Market market = new Market();
         market.create(0);
         market.create(1);
@@ -126,6 +127,10 @@ class WriteBehindThingsTest {
         final Arbitrary<Step> uses = Combinators.combine(things, Arbitraries.of(true, false))
                 .as((thing, sold) -> new Step((sold ? "sell " : "use ") + thing, market -> market.leave(thing, sold)));
         final Arbitrary<Step> returns = things.map(thing -> new Step("buy back " + thing, m -> m.buyBack(thing)));
+        final Arbitrary<Step> stores =
+                things.map(thing -> new Step("put " + thing + " in the store", market -> market.store(thing)));
+        final Arbitrary<Step> takes = Combinators.combine(things, holders)
+                .as((thing, by) -> new Step(by + " takes " + thing, market -> market.take(thing, by)));
         final Arbitrary<Step> writes = Combinators.combine(
                         Arbitraries.integers().between(0, 3), Arbitraries.of(Answer.class))
                 .as((job, answer) -> new Step("write " + job + ": " + answer, market -> market.write(job, answer)));
@@ -136,6 +141,8 @@ class WriteBehindThingsTest {
                         Tuple.of(10, gifts),
                         Tuple.of(8, uses),
                         Tuple.of(4, returns),
+                        Tuple.of(6, stores),
+                        Tuple.of(6, takes),
                         Tuple.of(16, writes),
                         Tuple.of(10, pauses))
                 .list()
@@ -160,6 +167,7 @@ class WriteBehindThingsTest {
 
     private static final class Market implements PlatformTransactionManager {
         private static final int HOLDERS = 3;
+        private static final UUID STORE = new UUID(9, 9);
 
         private final ManualGameClock clock =
                 new ManualGameClock(Instant.parse("2026-12-04T12:00:00Z"), ZoneOffset.UTC);
@@ -184,6 +192,9 @@ class WriteBehindThingsTest {
         private final Map<String, Long> versions = new HashMap<>();
         /** Who sold a thing that still exists. */
         private final Map<String, Holder> sold = new TreeMap<>();
+
+        /** Things nobody holds, as in the warehouse of a clan. */
+        private final Set<String> store = new TreeSet<>();
 
         private int created;
         private int failures;
@@ -212,6 +223,27 @@ class WriteBehindThingsTest {
             from.bag.remove("thing " + thing);
             holders.get(to).bag.add("thing " + thing);
             writeBehind.link(List.of(from.id, holders.get(to).id), List.of());
+        }
+
+        private void store(int thing) {
+            final Holder from = holderOf(thing);
+            if (from == null) {
+                return;
+            }
+            from.bag.remove("thing " + thing);
+            store.add("thing " + thing);
+            writeBehind.link(List.of(from.id), List.of(new StoredThing("thing " + thing, this)));
+        }
+
+        private void take(int thing, int by) {
+            if (!store.remove("thing " + thing)) {
+                return;
+            }
+            holders.get(by).bag.add("thing " + thing);
+            final StoredThing row = new StoredThing("thing " + thing, this);
+            if (writeBehind.awaitsWrite(row)) {
+                writeBehind.link(List.of(holders.get(by).id), List.of(row));
+            }
         }
 
         private void leave(int thing, boolean isSold) {
@@ -268,6 +300,7 @@ class WriteBehindThingsTest {
             settle();
             final Map<String, UUID> held = new TreeMap<>();
             holders.forEach(holder -> holder.bag.forEach(thing -> held.put(thing, holder.id)));
+            store.forEach(thing -> held.put(thing, STORE));
             final Map<String, UUID> inDatabase = new TreeMap<>();
             stored.forEach((thing, row) -> inDatabase.put(thing, row.owner()));
             assertThat(inDatabase).isEqualTo(held);
@@ -299,6 +332,51 @@ class WriteBehindThingsTest {
         @Override
         public void rollback(TransactionStatus status) {
             failures++;
+        }
+    }
+
+    /** As the row of an item without a holder. */
+    private record StoredThing(String thing, Market market) implements UnheldRow {
+        @Override
+        public UUID id() {
+            return UUID.nameUUIDFromBytes(thing.getBytes(StandardCharsets.UTF_8));
+        }
+
+        @Override
+        public Write freeze(boolean reconcile) {
+            final long version = market.versions.get(thing);
+            if (market.store.contains(thing)) {
+                return () -> {
+                    final Row stored = market.transaction.get(thing);
+                    if (!reconcile && (stored == null ? 0 : stored.version()) != version) {
+                        throw new OptimisticLockingFailureException(thing + " over " + stored);
+                    }
+                    final long next = (stored == null ? 0 : stored.version()) + 1;
+                    market.transaction.put(thing, new Row(thing, Market.STORE, next));
+                    return () -> market.versions.put(thing, next);
+                };
+            }
+            if (!reconcile || version != 0) {
+                return null;
+            }
+            return () -> {
+                final Row stored = market.transaction.get(thing);
+                return () -> {
+                    if (stored != null && market.versions.get(thing) == 0) {
+                        market.versions.put(thing, stored.version());
+                    }
+                };
+            };
+        }
+
+        @Override
+        public boolean equals(Object other) {
+            return (other instanceof StoredThing row) && row.thing.equals(thing);
+        }
+
+        @Override
+        public int hashCode() {
+            return thing.hashCode();
         }
     }
 
@@ -378,6 +456,7 @@ class WriteBehindThingsTest {
 
         private boolean exists(String thing) {
             return market.sold.containsKey(thing)
+                    || market.store.contains(thing)
                     || market.holders.stream().anyMatch(holder -> holder.bag.contains(thing));
         }
 
