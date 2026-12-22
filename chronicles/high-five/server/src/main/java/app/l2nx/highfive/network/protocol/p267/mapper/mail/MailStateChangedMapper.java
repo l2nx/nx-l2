@@ -9,7 +9,7 @@ import app.l2nx.engine.mail.view.MailChange;
 import app.l2nx.engine.mail.view.MailChangeType;
 import app.l2nx.engine.mail.view.MailStateChanged;
 import app.l2nx.highfive.network.GameClient;
-import app.l2nx.highfive.network.protocol.p267.P267MailNumbers;
+import app.l2nx.highfive.network.protocol.mail.MailNumbers;
 import app.l2nx.highfive.network.protocol.p267.mapper.OutboundMapper;
 import app.l2nx.protocol.game.p267.serverpackets.GameServerPacket;
 import app.l2nx.protocol.game.p267.serverpackets.PostState;
@@ -28,12 +28,12 @@ public final class MailStateChangedMapper implements OutboundMapper<MailStateCha
 
     @Override
     public GameServerPacket map(MailStateChanged event, GameClient viewer) {
-        final P267MailNumbers numbers = P267MailNumbers.of(viewer);
+        final MailNumbers numbers = MailNumbers.of(viewer);
         final List<SExChangePostState.Change> changes =
                 new ArrayList<>(event.changes().size());
         for (MailChange change : event.changes()) {
             final int number = numbers.known(change.mailId());
-            if (number != P267MailNumbers.NO_NUMBER) {
+            if (number != MailNumbers.NO_NUMBER) {
                 changes.add(new SExChangePostState.Change(number, state(change.type())));
             }
         }

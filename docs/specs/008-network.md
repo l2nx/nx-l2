@@ -553,7 +553,7 @@ Delivery 2a:
   client's text. Rejected: the High Five ids as they are; most are equal, some name another message.
   - **A key carries the name of the High Five message** and needs no line in the table of `p267`; only keys named otherwise have one. The table of `p557` lists every key,
     so a new key without an id there does not compile.
-  - **18 messages have no text in that client:** under their ids it states a rule of a later chronicle (a clan war from level 5) or speaks of something else. They go as our own words,
+  - **19 messages have no text in that client:** under their ids it states a rule of a later chronicle (a clan war from level 5) or speaks of something else. They go as our own words,
     English, through `SendMessageLocalisationData`, so a server translates them like its other texts.
   - **A few texts take other parameters there** (the item before its count, karma as a reputation below zero); the mapper arranges them, the event keeps the order of High Five.
   - **The event knows a number, not its width.** `p557` sends 64 bits always, `p267` 64 in the messages listed in `P267Messages` and 32 in the others, as it always has.
@@ -653,6 +653,13 @@ Scene and vitality, for `p557`: every event of the slices `message`, `vitality` 
 The window of a quest (`S_EX_NPC_QUEST_HTML_MESSAGE`) and of the tutorial (`S_TUTORIAL_SHOW_HTML`), for `p557`: `HtmlDialogShown` as in High Five, the tutorial with the
 kind of its window before the page. A click in the tutorial is `FollowTutorialLink` for both protocols: `C_TUTORIAL_LINK_HTML` (a number, then the link; also the button that closes
 the window) and `C_TUTORIAL_PASS_CMD_TO_SERVER`. No recorded session has any of the four.
+
+Mail and hennas, for `p557`: with them every view event has a mapper, and `P557AdapterCompletenessTest` keeps it so.
+
+- **Both boxes work both ways:** the eleven packets of mail the client sends are the commands High Five has. The numbers of the mails, the messages about them and the cut of long subjects
+  are shared by the protocols (`network/protocol/mail`), only layouts are each protocol's own.
+- **No layout here is checked against a recorded session or a real client.** Five of the server's packets have a record in l2-protocol, the others follow a server this client plays on.
+- **The windows of the henna merchant** are still High Five packets, so a 557 player sees the hennas but cannot draw one.
 
 Fishing and bookmarks, for `p557`:
 

@@ -25,20 +25,11 @@ public sealed interface SExQuestItemList extends WirePacket {
 
     /** @param page of the item list, which has the same body */
     record Page(SItemlist.Page page) implements SExQuestItemList {
-        private static final int OPCODE_BYTES = 1;
-
         @Override
         public void write(ByteBuf out) {
             out.writeByte(0xFE);
             out.writeShortLE(EX_OPCODE);
-            // An item writes itself only within its list, opcode included.
-            final ByteBuf list = out.alloc().buffer();
-            try {
-                page.write(list);
-                out.writeBytes(list.skipBytes(OPCODE_BYTES));
-            } finally {
-                list.release();
-            }
+            ItemList.writePage(out, page);
         }
     }
 }

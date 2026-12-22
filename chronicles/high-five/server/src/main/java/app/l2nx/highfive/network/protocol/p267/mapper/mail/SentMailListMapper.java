@@ -9,7 +9,8 @@ import app.l2nx.engine.mail.view.MailSummary;
 import app.l2nx.engine.mail.view.SentMailList;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.network.GameClient;
-import app.l2nx.highfive.network.protocol.p267.P267MailNumbers;
+import app.l2nx.highfive.network.protocol.mail.MailNumbers;
+import app.l2nx.highfive.network.protocol.mail.MailSubjects;
 import app.l2nx.highfive.network.protocol.p267.mapper.OutboundMapper;
 import app.l2nx.protocol.game.p267.serverpackets.GameServerPacket;
 import app.l2nx.protocol.game.p267.serverpackets.SExShowSentPostList;
@@ -27,7 +28,7 @@ public final class SentMailListMapper implements OutboundMapper<SentMailList> {
     @Override
     public GameServerPacket map(SentMailList event, GameClient viewer) {
         final List<MailSummary> summaries = event.mails();
-        final int[] numbers = P267MailNumbers.of(viewer)
+        final int[] numbers = MailNumbers.of(viewer)
                 .show(MailBox.SENT, summaries.stream().map(MailSummary::mailId).toList());
         final List<SExShowSentPostList.Mail> mails = new ArrayList<>(summaries.size());
         final int subjectChars = P267MailWire.listSubjectChars(summaries, P267MailWire.SENT_LIST_MAIL_BYTES);
@@ -35,7 +36,7 @@ public final class SentMailListMapper implements OutboundMapper<SentMailList> {
             final MailSummary mail = summaries.get(i);
             mails.add(SExShowSentPostList.Mail.builder()
                     .mailId(numbers[i])
-                    .subject(P267MailWire.listSubject(mail.subject(), subjectChars))
+                    .subject(MailSubjects.cut(mail.subject(), subjectChars))
                     .receiverName(mail.counterpartName())
                     .codPending(mail.codPending())
                     .expiresAt(P267MailWire.unixSeconds(mail.expiresAt()))
