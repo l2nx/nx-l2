@@ -23,7 +23,12 @@ import org.junit.jupiter.api.Test;
 class ActionMappersTest {
     private static final PlaceView PLACE = new Place(1, -2, 3, 4);
 
-    private record Place(int x, int y, int z, int heading) implements PlaceView {}
+    private record Place(int x, int y, int z, int heading) implements PlaceView {
+        @Override
+        public Integer vehicle() {
+            return null;
+        }
+    }
 
     @Test
     void cancelled_shouldBeActionFail() {

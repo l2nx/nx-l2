@@ -12,4 +12,7 @@ public interface PlaceView {
     int z();
 
     int heading();
+
+    /** The handle of the boat or airship it is on, {@code null} on foot. */
+    Integer vehicle();
 }
