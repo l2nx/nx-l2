@@ -30,6 +30,7 @@ import static app.l2nx.highfive.entity.itemcontainer.Inventory.ADENA_ID;
 import static app.l2nx.highfive.repository.LegacyValues.epochMillisOrZero;
 import static app.l2nx.highfive.repository.LegacyValues.instantOrNull;
 
+import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.engine.core.persistence.aggregate.CommitMode;
@@ -62,7 +63,6 @@ import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.auction.model.ClanHallAuctionRow;
 import app.l2nx.highfive.repository.auction.model.ClanHallBid;
-import com.github.f4b6a3.uuid.UuidCreator;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectLists;
@@ -448,7 +448,7 @@ public class ClanHallAuction {
 
     /** {@code penalty} withholds 10%. */
     private void returnItem(Clan clan, long quantity, boolean penalty) {
-        long amount = penalty ? withoutPenalty(quantity) : quantity;
+        final long amount = penalty ? withoutPenalty(quantity) : quantity;
         if (clan == null) {
             log.warn("Clan doesn't exist!");
             return;
@@ -460,37 +460,28 @@ public class ClanHallAuction {
             return;
         }
 
-        final long rest = amount - Math.min(amount, cwh.adenaRoom());
-        if (rest > 0) {
+        final long stored = Math.min(amount, cwh.adenaRoom());
+        if (stored < amount) {
             // The trace of the rest, should the server stop between this refund and its mail.
             log.info(
                     "Sale of clan hall {}: clan {} gets {} adena back into its warehouse and {} by mail to its leader",
                     id,
                     clan.getName(),
-                    amount - rest,
-                    rest);
-            mailToTheLeader(clan, rest, refundKey(clan, quantity, penalty));
-            amount -= rest;
+                    stored,
+                    amount - stored);
+            mailToTheLeader(clan, amount - stored);
         }
 
-        if (amount <= 0) {
-            return;
+        if (stored > 0) {
+            cwh.addItem(ItemProcessType.REFUND, ADENA_ID, stored, null, null);
         }
-
-        cwh.addItem(ItemProcessType.REFUND, ADENA_ID, amount, null, null);
     }
 
     private static long withoutPenalty(long bid) {
         return (long) (bid * 0.9);
     }
 
-    // One key for one refund: a mail that is sent again after a failure comes once.
-    private UUID refundKey(Clan clan, long quantity, boolean penalty) {
-        return UuidCreator.getNameBasedSha1(
-                persistentId, "refund " + endDate + " " + clan.getPersistentId() + " " + quantity + " " + penalty);
-    }
-
-    private void mailToTheLeader(Clan clan, long adena, UUID key) {
+    private void mailToTheLeader(Clan clan, long adena) {
         IdManager.getInstance()
                 .findId(clan.getLeaderId())
                 .ifPresentOrElse(
@@ -506,7 +497,7 @@ public class ClanHallAuction {
                                                 .itemTemplateId(ADENA_ID)
                                                 .count(adena)
                                                 .build()))
-                                        .idempotencyKey(key)
+                                        .idempotencyKey(EntityIds.next())
                                         .build()),
                         () -> logLost(clan, adena, "no leader"));
     }

@@ -134,7 +134,6 @@ class ClanHallAuctionAggregateWriteTest extends RepositoryTest {
     private Player bidder(UUID clanId) {
         final int handle = registry.handleOf(clanId);
         final ItemContainer warehouse = mock(ItemContainer.class);
-        when(warehouse.getAdena()).thenReturn(1_000_000L);
         when(warehouse.adenaRoom()).thenReturn(Long.MAX_VALUE);
         when(warehouse.destroyItemByItemId(any(), anyInt(), anyLong(), any(), any()))
                 .thenReturn(mock(Item.class));

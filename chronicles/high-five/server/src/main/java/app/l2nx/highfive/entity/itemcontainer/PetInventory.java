@@ -148,21 +148,15 @@ public class PetInventory extends Inventory {
             }
 
             for (Item item : items) {
-                if ((item.getId() == ADENA_ID) && !master.getInventory().hasRoomForAdena(item.getCount())) {
+                long count = item.getCount();
+                // The pet is gone after this, so of its adena the master gets what fits.
+                if ((item.getId() == ADENA_ID) && !master.getInventory().hasRoomForAdena(count)) {
+                    count = master.getInventory().adenaRoom();
                     master.sendPacket(SystemMessageId.YOU_HAVE_EXCEEDED_YOUR_OUT_OF_POCKET_ADENA_LIMIT);
                 }
 
                 owner.transferItem(
-                        ItemProcessType.TRANSFER,
-                        item.getObjectId(),
-                        // The pet is gone after this, so of its adena the master gets what fits.
-                        item.getId() == ADENA_ID
-                                ? Math.min(
-                                        item.getCount(), master.getInventory().adenaRoom())
-                                : item.getCount(),
-                        master.getInventory(),
-                        master,
-                        owner);
+                        ItemProcessType.TRANSFER, item.getObjectId(), count, master.getInventory(), master, owner);
             }
         }
     }

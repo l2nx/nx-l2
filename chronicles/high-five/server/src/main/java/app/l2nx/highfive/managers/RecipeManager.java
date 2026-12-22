@@ -332,7 +332,7 @@ public class RecipeManager {
                 return;
             }
 
-            if ((target != player) && !player.getInventory().hasRoomForAdena(price)) {
+            if (!player.getInventory().hasRoomForAdena(price)) {
                 player.sendPacket(SystemMessageId.YOU_HAVE_EXCEEDED_YOUR_OUT_OF_POCKET_ADENA_LIMIT);
                 target.sendMessage(player.getName() + " cannot hold that much adena.");
                 abort();

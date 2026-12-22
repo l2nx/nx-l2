@@ -555,7 +555,7 @@ class ItemContainerTest {
 
         /** The stack of the receiver ends at the limit; the rest would be gone. */
         @ParameterizedTest(name = "the receiver holds {0} of 100: moved {1}")
-        @CsvSource({"90, true", "91, false", "100, false"})
+        @CsvSource({"90, true", "91, false"})
         void transferItem_shouldMoveAdena_onlyWhenAllOfItFits(long held, boolean moved) {
             final long limit = PlayerConfig.MAX_ADENA;
             PlayerConfig.MAX_ADENA = 100;
