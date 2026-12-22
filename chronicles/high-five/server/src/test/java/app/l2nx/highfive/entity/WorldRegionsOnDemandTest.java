@@ -18,6 +18,7 @@ import app.l2nx.highfive.ai.Intention;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.instance.Defender;
 import app.l2nx.highfive.entity.actor.instance.Door;
 import app.l2nx.highfive.entity.actor.instance.Monster;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -139,6 +140,29 @@ class WorldRegionsOnDemandTest {
             assertThat(region.areNeighborsActive()).isTrue();
             assertThat(World.findRegion(X, Y, Z).getSurroundingRegions()).contains(region);
         });
+    }
+
+    /** Else it fights only whom it has been hit by. */
+    @Test
+    void enter_shouldWakeAGuardOfASiege_whenAPlayerSeesIt() {
+        final Defender guard = mock(Defender.class);
+        final CreatureAI ai = mock(CreatureAI.class);
+        when(ai.getIntention()).thenReturn(Intention.IDLE);
+        WorldLoopExtension.runInPass(() -> {
+            playerAt(X, Y, Z);
+            when(guard.getObjectId()).thenReturn(nextObjectId++);
+            when(guard.isSpawned()).thenReturn(true);
+            when(guard.isVisibleFor(any())).thenReturn(true);
+            when(guard.isCreature()).thenReturn(true);
+            when(guard.asCreature()).thenReturn(guard);
+            when(guard.getAI()).thenReturn(ai);
+            when(guard.getX()).thenReturn(X);
+            when(guard.getY()).thenReturn(Y);
+            when(guard.getZ()).thenReturn(Z);
+            enter(guard, World.regionAt(guard));
+        });
+
+        verify(ai).setIntentionActive();
     }
 
     @Test
