@@ -55,7 +55,7 @@ class WarehouseMappersTest {
         assertThat(bytes(new DepositShown(kind, 70, arrows)))
                 .startsWith("41" + head)
                 .endsWith(HANDLE);
-        assertThat(bytes(new WithdrawalShown(kind, 70, arrows)))
+        assertThat(bytes(new WithdrawalShown(kind, 70, 12, arrows)))
                 .startsWith("42" + head)
                 .endsWith(HANDLE);
     }
