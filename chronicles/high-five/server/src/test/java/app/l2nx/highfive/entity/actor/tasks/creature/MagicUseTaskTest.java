@@ -9,6 +9,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -18,6 +19,7 @@ import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.stat.CreatureStat;
 import app.l2nx.highfive.entity.actor.status.CreatureStatus;
+import app.l2nx.highfive.mechanics.skill.GroundPoint;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.util.ArrayList;
@@ -34,6 +36,7 @@ import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.mockito.MockedStatic;
 
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
@@ -154,6 +157,19 @@ class MagicUseTaskTest {
             when(caster.isInWorldWith(any())).thenReturn(!casterIsThere);
 
             land(phase);
+
+            verify(caster).abortCast();
+            verify(caster, never()).callSkill(any(), any());
+        }
+
+        @Test
+        void run_shouldAbortTheCast_whenItsPointOnTheGroundIsOutOfReach() {
+            when(caster.isSpawned()).thenReturn(true);
+            when(caster.isInWorldWith(any())).thenReturn(true);
+
+            try (MockedStatic<GroundPoint> point = mockStatic(GroundPoint.class)) {
+                land(2);
+            }
 
             verify(caster).abortCast();
             verify(caster, never()).callSkill(any(), any());

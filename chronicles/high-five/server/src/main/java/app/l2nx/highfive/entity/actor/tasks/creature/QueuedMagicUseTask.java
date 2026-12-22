@@ -20,7 +20,8 @@
 package app.l2nx.highfive.entity.actor.tasks.creature;
 
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.mechanics.skill.GroundPoint;
+import app.l2nx.highfive.mechanics.skill.holders.SkillUseHolder;
 
 /**
  * Task dedicated to qued magic use of character
@@ -28,21 +29,20 @@ import app.l2nx.highfive.mechanics.skill.Skill;
  */
 public class QueuedMagicUseTask implements Runnable {
     private final Player currPlayer;
-    private final Skill queuedSkill;
-    private final boolean ctrlPressed;
-    private final boolean shiftPressed;
+    private final SkillUseHolder queued;
 
-    public QueuedMagicUseTask(Player currPlayer, Skill queuedSkill, boolean isCtrlPressed, boolean isShiftPressed) {
+    public QueuedMagicUseTask(Player currPlayer, SkillUseHolder queued) {
         this.currPlayer = currPlayer;
-        this.queuedSkill = queuedSkill;
-        ctrlPressed = isCtrlPressed;
-        shiftPressed = isShiftPressed;
+        this.queued = queued;
     }
 
     @Override
     public void run() {
-        if (currPlayer != null) {
-            currPlayer.useMagic(queuedSkill, ctrlPressed, shiftPressed);
+        if (queued.getPoint() == null) {
+            currPlayer.useMagic(queued.getSkill(), queued.isCtrlPressed(), queued.isShiftPressed());
+        } else {
+            GroundPoint.cast(
+                    currPlayer, queued.getSkill(), queued.getPoint(), queued.isCtrlPressed(), queued.isShiftPressed());
         }
     }
 }

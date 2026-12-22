@@ -118,6 +118,7 @@ import app.l2nx.highfive.mechanics.skill.AbnormalVisualEffect;
 import app.l2nx.highfive.mechanics.skill.BuffInfo;
 import app.l2nx.highfive.mechanics.skill.CommonSkill;
 import app.l2nx.highfive.mechanics.skill.EffectScope;
+import app.l2nx.highfive.mechanics.skill.GroundPoint;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.SkillChannelized;
 import app.l2nx.highfive.mechanics.skill.SkillChannelizer;
@@ -1870,6 +1871,9 @@ public abstract class Creature extends WorldObject {
         if (target != this) {
             setHeading(LocationUtil.calculateHeadingFrom(this, target));
             broadcastPacket(new ExRotation(getObjectId(), getHeading()));
+        } else if ((skill.getTargetType() == TargetType.GROUND) && (this instanceof Player player)) {
+            setHeading(LocationUtil.calculateHeadingFrom(this, player.getCurrentSkillWorldPosition()));
+            broadcastPacket(new ExRotation(getObjectId(), getHeading()));
         }
 
         if (isPlayable()) {
@@ -1998,6 +2002,12 @@ public abstract class Creature extends WorldObject {
                     return false;
                 }
             }
+        }
+
+        if (!GroundPoint.isInReach(this, skill)) {
+            sendPacket(SystemMessageId.CANNOT_SEE_TARGET);
+            sendPacket(ActionFailed.STATIC_PACKET);
+            return false;
         }
 
         if (skill.isChanneling() && (skill.getChannelingSkillId() > 0) && !isInInstance()) {
@@ -4122,6 +4132,12 @@ public abstract class Creature extends WorldObject {
             return;
         }
 
+        if (!GroundPoint.isInReach(this, skill)) {
+            sendPacket(SystemMessageId.CANNOT_SEE_TARGET);
+            abortCast();
+            return;
+        }
+
         try {
             for (WorldObject tgt : targets) {
                 if (tgt.isPlayable()) {
@@ -4279,12 +4295,7 @@ public abstract class Creature extends WorldObject {
             if (queuedSkill != null) {
                 player.setQueuedSkill(null, false, false);
 
-                WorldPartition.loop()
-                        .execute(new QueuedMagicUseTask(
-                                player,
-                                queuedSkill.getSkill(),
-                                queuedSkill.isCtrlPressed(),
-                                queuedSkill.isShiftPressed()));
+                WorldPartition.loop().execute(new QueuedMagicUseTask(player, queuedSkill));
             }
         }
 
