@@ -81,12 +81,16 @@ The run fails, and still records the other quests, when a quest takes longer tha
 quest comes without `-Pquest.plans`. Read "links and timers not reached" in `summary.txt` before the rewrite: a page there is either dead in the old script, no page links to
 it, or it needs a test.
 
-The record plays talks, links and kills, and writes down pages, messages, items, progress, timers and spawns; sounds, gestures and lines on the screen it does not. Everything else needs a test with `ScriptPlay` (`server`, test fixtures):
+The record plays talks, links, kills, hits and skills cast at an NPC. It writes down pages, messages, sounds, items, progress, timers and spawns, and of the NPC what it says and casts, its death and that it is gone. Gestures and lines on the
+screen it does not. A hit is played at 100, 75, 35, 25 and 5 % of health, with each weapon among the items and each skill the old source asks for, and with one skill it does not ask for. A note in `summary.txt` names the NPCs no hit and
+no skill got an answer from.
+
+Not seen: a hit by a summon, what an NPC says that the script has just brought, an NPC that must have been brought by the script itself (the sagas), zones and ways. All of this needs a test with `ScriptPlay` (`server`, test fixtures):
 
 | Part | Test |
 | --- | --- |
-| hits | `play.attack(player, npc, bySummon)` |
-| casts, aggro range, end of a way | `ScriptPlay` cannot play them yet: add the method with the first test that needs it |
+| hits by a summon, hits on an NPC the script brought | `play.attack(player, npc, bySummon)` |
+| aggro range, end of a way | `ScriptPlay` cannot play them yet: add the method with the first test that needs it |
 | timers | `play.pass(Duration)`: what runs, and nothing after the owner is gone |
 | state of an NPC | a second NPC of the kind and a respawn begin fresh |
 | boss | entry, begin, idle, death, restart in each status |

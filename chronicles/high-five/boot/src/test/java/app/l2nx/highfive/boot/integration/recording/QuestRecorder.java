@@ -8,8 +8,11 @@ import app.l2nx.engine.core.clock.GameClock;
 import app.l2nx.highfive.boot.integration.recording.QuestMove.Kind;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.clock.FixedClockBinding;
+import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.data.xml.NpcData;
+import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.Location;
+import app.l2nx.highfive.entity.Onlookers;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Attackable;
@@ -19,6 +22,7 @@ import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.groups.PartyDistributionType;
+import app.l2nx.highfive.entity.item.Weapon;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.html.view.HtmlDialogShown;
 import app.l2nx.highfive.managers.IdManager;
@@ -26,11 +30,14 @@ import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.mechanics.events.holders.IBaseEvent;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcFirstTalk;
+import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcSkillSee;
+import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttackableAttack;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttackableKill;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestTimer;
 import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.mechanics.script.timers.TimerHolder;
+import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.replication.system.ReplicationMetrics;
 import app.l2nx.highfive.replication.system.ReplicationProperties;
@@ -95,6 +102,12 @@ final class QuestRecorder {
     private static final Duration LIMIT_OF_QUEST = Duration.ofHours(1);
     private static final ReplicationProperties REPLICATION =
             new ReplicationProperties(Duration.ofSeconds(1), Duration.ofSeconds(1), Duration.ofMillis(10));
+    private static final int FULL_HEALTH = 100;
+    // On both sides of each share of health the scripts ask for.
+    private static final List<Integer> HEALTH_IN_A_FIGHT = List.of(FULL_HEALTH, 75, 35, 25, 5);
+    private static final int LOW_HEALTH = 25;
+    // One no script asks for: Wind Strike.
+    private static final int OTHER_SKILL = 1177;
     private static final String NPC_CLASSES = "app.l2nx.highfive.entity.actor.instance.";
     private static final String RESTART_TIME = "restartTime";
 
@@ -170,22 +183,37 @@ final class QuestRecorder {
                 .followed(new HashSet<>())
                 .notes(new TreeSet<>())
                 .endless(new HashSet<>())
+                .unanswered(new TreeSet<>())
                 .build();
         final List<QuestMove> firstMoves = new ArrayList<>();
         plan.talks().forEach(npcId -> firstMoves.add(QuestMove.of(Kind.TALK, npcId)));
         plan.firstTalks().forEach(npcId -> firstMoves.add(QuestMove.of(Kind.FIRST_TALK, npcId)));
         plan.kills().forEach(npcId -> firstMoves.add(QuestMove.of(Kind.KILL, npcId)));
+        final List<List<QuestMove>> fights;
+        if (plan.hits() == null) {
+            recording.notes().add("the plan is older than hits and skills, none is played");
+            fights = List.of();
+        } else {
+            fights = fightsOf(plan);
+            recording.unanswered().addAll(plan.hits());
+            recording.unanswered().addAll(plan.casts());
+        }
         final Set<QuestStart> starts = QuestStart.allOf(plan);
         for (QuestStart start : starts) {
             firstMoves.forEach(move -> explore(recording, start.toString(), start.point(), move));
+            fights.forEach(fight -> fight(recording, start.toString(), start.point(), fight));
         }
         final List<QuestMove> movesInParty = plan.party() == PartyMoves.ALL
                 ? firstMoves
                 : firstMoves.stream().filter(move -> move.kind() == Kind.KILL).toList();
         for (QuestStart start : QuestStart.inPartyOf(plan)) {
             movesInParty.forEach(move -> explore(recording, start.toString(), start.point(), move));
+            fights.forEach(fight -> fight(recording, start.toString(), start.point(), fight));
         }
-        follow(recording, starts, firstMoves);
+        follow(recording, starts, firstMoves, fights);
+        if (!recording.unanswered().isEmpty()) {
+            recording.notes().add("no hit and no skill is answered by " + recording.unanswered());
+        }
 
         final SortedSet<String> notReached = new TreeSet<>(plan.events());
         notReached.removeAll(recording.followed());
@@ -196,7 +224,54 @@ final class QuestRecorder {
                 .build();
     }
 
-    private void follow(Recording recording, Set<QuestStart> starts, List<QuestMove> firstMoves) {
+    /** Bare-handed from full health down, and with each weapon and each skill the script may ask for. The kill comes last. */
+    private static List<List<QuestMove>> fightsOf(QuestPlan plan) {
+        final List<List<QuestMove>> fights = new ArrayList<>();
+        final Set<Integer> skills = new LinkedHashSet<>(plan.skills());
+        skills.add(OTHER_SKILL);
+        for (int npcId : plan.hits()) {
+            final QuestMove hit = QuestMove.hit(npcId, FULL_HEALTH);
+            fights.add(endedByKill(plan, HEALTH_IN_A_FIGHT.stream().map(health -> QuestMove.hit(npcId, health))));
+            for (int skillId : plan.skills().isEmpty() ? Set.<Integer>of() : skills) {
+                final QuestMove hitWithSkill = hit.withSkill(skillId);
+                fights.add(endedByKill(plan, Stream.of(hitWithSkill, hitWithSkill)));
+                fights.add(endedByKill(plan, Stream.of(QuestMove.cast(npcId, skillId, FULL_HEALTH), hit)));
+            }
+            weaponsOf(plan)
+                    .forEach(weaponId ->
+                            fights.add(endedByKill(plan, Stream.of(QuestMove.wield(npcId, weaponId), hit, hit))));
+        }
+        for (int npcId : plan.kills()) {
+            if (!plan.hits().contains(npcId)) {
+                weaponsOf(plan)
+                        .forEach(
+                                weaponId -> fights.add(endedByKill(plan, Stream.of(QuestMove.wield(npcId, weaponId)))));
+            }
+        }
+        for (int npcId : plan.casts()) {
+            for (int skillId : skills) {
+                fights.add(endedByKill(plan, Stream.of(QuestMove.cast(npcId, skillId, FULL_HEALTH))));
+                fights.add(endedByKill(plan, Stream.of(QuestMove.cast(npcId, skillId, LOW_HEALTH))));
+            }
+        }
+        return fights;
+    }
+
+    private static Stream<Integer> weaponsOf(QuestPlan plan) {
+        return plan.items().stream().filter(itemId -> ItemData.getInstance().getTemplate(itemId) instanceof Weapon);
+    }
+
+    private static List<QuestMove> endedByKill(QuestPlan plan, Stream<QuestMove> moves) {
+        final List<QuestMove> fight = new ArrayList<>(moves.toList());
+        final int npcId = fight.getLast().npcId();
+        if (plan.kills().contains(npcId)) {
+            fight.add(QuestMove.of(Kind.KILL, npcId));
+        }
+        return fight;
+    }
+
+    private void follow(
+            Recording recording, Set<QuestStart> starts, List<QuestMove> firstMoves, List<List<QuestMove>> fights) {
         final Set<QuestPoint> known = new HashSet<>();
         final Queue<QuestPoint> next = new ArrayDeque<>();
         for (QuestStart start : starts) {
@@ -208,13 +283,10 @@ final class QuestRecorder {
             while (!next.isEmpty() && (known.size() < MAX_POINTS)) {
                 final QuestPoint point = next.remove();
                 final String label = "reached " + textOf(point);
-                for (QuestMove move : firstMoves) {
-                    for (QuestPoint reached : explore(recording, label, point, move)) {
-                        if (known.add(reached)) {
-                            next.add(reached);
-                        }
-                    }
-                }
+                final Set<QuestPoint> reached = new LinkedHashSet<>();
+                firstMoves.forEach(move -> reached.addAll(explore(recording, label, point, move)));
+                fights.forEach(fight -> reached.addAll(fight(recording, label, point, fight)));
+                reached.stream().filter(known::add).forEach(next::add);
             }
         }
         if (!next.isEmpty()) {
@@ -237,13 +309,7 @@ final class QuestRecorder {
         paths.add(List.of(new Play(first, 0)));
         while (!paths.isEmpty()) {
             final List<Play> path = paths.remove();
-            final Map<String, Answer> answers = answersTo(recording, start, point, path);
-            recording
-                    .lines()
-                    .add(start + " | "
-                            + path.stream().map(play -> play.move().toString()).collect(Collectors.joining(" > "))
-                            + " | " + String.join(" || ", answers.keySet()));
-            for (Answer answer : answers.values()) {
+            for (Answer answer : recordedAnswersTo(recording, start, point, path)) {
                 if (answer.exception() != null) {
                     recording.notes().add(answer.exception());
                     continue;
@@ -264,6 +330,45 @@ final class QuestRecorder {
             }
         }
         return reached;
+    }
+
+    /** Hit by hit against the same NPC. Where a script draws, the fight goes on after the first answer. */
+    private Set<QuestPoint> fight(Recording recording, String start, QuestPoint point, List<QuestMove> moves) {
+        final Set<QuestPoint> reached = new LinkedHashSet<>();
+        final List<Play> path = new ArrayList<>();
+        for (QuestMove move : moves) {
+            path.add(new Play(move, 0));
+            if (move.kind() == Kind.WIELD) {
+                if (!point.items().containsKey(move.weaponId())) {
+                    return reached;
+                }
+                continue;
+            }
+            boolean goesOn = true;
+            for (Answer answer : recordedAnswersTo(recording, start, point, List.copyOf(path))) {
+                if (answer.exception() == null) {
+                    reached.add(answer.end());
+                } else {
+                    recording.notes().add(answer.exception());
+                }
+                final boolean first = answer.path().getLast().seed() == 0;
+                goesOn &= !first || ((answer.exception() == null) && !answer.npcGone());
+            }
+            if (!goesOn) {
+                return reached;
+            }
+        }
+        return reached;
+    }
+
+    private Collection<Answer> recordedAnswersTo(Recording recording, String start, QuestPoint point, List<Play> path) {
+        final Map<String, Answer> answers = answersTo(recording, start, point, path);
+        recording
+                .lines()
+                .add(start + " | "
+                        + path.stream().map(play -> play.move().toString()).collect(Collectors.joining(" > "))
+                        + " | " + String.join(" || ", answers.keySet()));
+        return answers.values();
     }
 
     /** The answers to the last move by their text; more than one when the script draws. */
@@ -305,6 +410,7 @@ final class QuestRecorder {
         final Party party = point.member() == null ? null : partyWithMember(quest, point.member(), player);
         final Npc npc = npcOf(path.getFirst().move().npcId());
         npc.setXYZInvisible(player.getX(), player.getY(), player.getZ());
+        Onlookers.add(npc, player);
         final Set<Object> timers = timersOf(quest);
         try {
             for (Play play : path.subList(0, path.size() - 1)) {
@@ -360,6 +466,9 @@ final class QuestRecorder {
         final SortedMap<Integer, Integer> npcs = npcsOf(arrived(recording.world()));
         final Play last = path.getLast();
         random = generator(quest.getName() + start + last);
+        final int value = npc.getScriptValue();
+        final String progressBefore = progressOf(character.point(quest));
+        npc.setLastSkillCast(null);
         final List<HtmlDialogShown> shown = new ArrayList<>();
         String exception = null;
         try {
@@ -398,6 +507,14 @@ final class QuestRecorder {
                 parts.add("spawn " + npcId + " x" + more);
             }
         });
+        if ((last.move().kind() == Kind.HIT) || (last.move().kind() == Kind.CAST)) {
+            addNpc(parts, npc);
+            // A new value of the NPC is no answer to compare, a rewritten script keeps it elsewhere. It shows at the
+            // kill.
+            if ((npc.getScriptValue() != value) || (gainsOfMember == null && !parts.equals(List.of(progressBefore)))) {
+                recording.unanswered().remove(last.move().npcId());
+            }
+        }
         if (exception != null) {
             parts.add("exception " + exception);
         }
@@ -411,6 +528,7 @@ final class QuestRecorder {
                 .events(events)
                 .end(end)
                 .drew(drew)
+                .npcGone(npc.isDead() || npc.isDecayed())
                 .exception(exception)
                 .build();
     }
@@ -477,6 +595,8 @@ final class QuestRecorder {
             case KILL -> {
                 // Of an NPC that is no monster no kill is ever announced.
                 if (npc instanceof Attackable target) {
+                    final Weapon weapon = player.getActiveWeaponItem();
+                    npc.setKillingBlowWeapon(weapon == null ? 0 : weapon.getId());
                     fire(
                             quest,
                             npc,
@@ -486,9 +606,52 @@ final class QuestRecorder {
                                     .build());
                 }
             }
+            case WIELD -> player.getInventory().equipItem(player.getInventory().getItemByItemId(move.weaponId()));
+            case HIT -> {
+                final Skill skill = move.skillId() == null ? null : skillOf(move);
+                npc.setCurrentHp(npc.getMaxHp() * move.health() / 100.0);
+                // A skill without damage brings no hit of its own: a script learns of it with the next hit.
+                if (skill != null) {
+                    player.setLastSkillCast(skill);
+                }
+                // It fights back, and a script may let it cast at its target.
+                npc.setTarget(player);
+                if (npc instanceof Attackable target) {
+                    fire(
+                            quest,
+                            npc,
+                            OnAttackableAttack.builder()
+                                    .attacker(player)
+                                    .target(target)
+                                    .damage(1)
+                                    .skill(skill)
+                                    .build());
+                }
+            }
+            case CAST -> {
+                npc.setCurrentHp(npc.getMaxHp() * move.health() / 100.0);
+                player.setLastSkillCast(skillOf(move));
+                fire(quest, npc, new OnNpcSkillSee(npc, player, skillOf(move), List.of(npc), false));
+            }
         }
         if (isNew) {
             failOnANewFailure(quest.getName());
+        }
+    }
+
+    private static Skill skillOf(QuestMove move) {
+        return SkillData.getInstance().getSkill(move.skillId(), 1);
+    }
+
+    private static void addNpc(List<String> parts, Npc npc) {
+        if (npc.getLastSkillCast() != null) {
+            parts.add("npc casts " + npc.getLastSkillCast().getId());
+        }
+        if (npc.isDead()) {
+            parts.add("npc dies");
+        }
+        if (npc.isDecayed()) {
+            parts.add("npc is gone");
         }
     }
 
@@ -728,7 +891,10 @@ final class QuestRecorder {
         }
     }
 
-    /** @param endless the kills, each with the progress it was made at, whose hunt has no end */
+    /**
+     * @param endless the kills, each with the progress it was made at, whose hunt has no end
+     * @param unanswered the NPCs that tell the script of hits or skills, and to none of them it has done anything yet
+     */
     @Builder(toBuilder = true)
     private record Recording(
             Quest quest,
@@ -737,7 +903,8 @@ final class QuestRecorder {
             SortedSet<String> lines,
             Set<String> followed,
             SortedSet<String> notes,
-            Set<String> endless) {}
+            Set<String> endless,
+            SortedSet<Integer> unanswered) {}
 
     /**
      * @param end where the character is then
@@ -753,6 +920,7 @@ final class QuestRecorder {
             String after,
             Set<String> events,
             boolean drew,
+            boolean npcGone,
             String exception) {}
 
     /**

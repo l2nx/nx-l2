@@ -22,6 +22,9 @@ import lombok.Builder;
  * @param levels to begin the quest at, besides the highest
  * @param classes to play besides the usual one
  * @param others the quests it asks about, {@code null} in a plan written before they were played
+ * @param hits the NPCs that tell the script of a hit, {@code null} in a plan written before hits were played, as the next two
+ * @param casts the NPCs that tell it of a skill cast near them
+ * @param skills the skills it asks for
  * @param party {@code null} for a script that never looks at a party, and in a plan written before one was played
  * @param events the links and timers the old source names, to tell which of them no case reached
  */
@@ -36,6 +39,9 @@ record QuestPlan(
         SortedSet<Integer> talks,
         SortedSet<Integer> firstTalks,
         SortedSet<Integer> kills,
+        SortedSet<Integer> hits,
+        SortedSet<Integer> casts,
+        SortedSet<Integer> skills,
         PartyMoves party,
         SortedSet<String> events) {
     QuestPlan {
@@ -60,6 +66,9 @@ record QuestPlan(
                 .talks(talks)
                 .firstTalks(npcIds(quest, EventType.ON_NPC_FIRST_TALK))
                 .kills(npcIds(quest, EventType.ON_ATTACKABLE_KILL))
+                .hits(npcIds(quest, EventType.ON_ATTACKABLE_ATTACK))
+                .casts(npcIds(quest, EventType.ON_NPC_SKILL_SEE))
+                .skills(sources.skills())
                 .party(sources.party())
                 .events(sources.events())
                 .build();

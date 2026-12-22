@@ -8,6 +8,8 @@ import app.l2nx.engine.core.session.SessionState;
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.engine.core.session.outbound.LegacyPacket;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
+import app.l2nx.highfive.chat.NpcLine;
+import app.l2nx.highfive.chat.view.NpcSpoke;
 import app.l2nx.highfive.html.view.HtmlDialogShown;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.SoundPlayed;
@@ -34,6 +36,7 @@ final class RecordingClient extends GameClient {
                 case HtmlDialogShown page -> pages.add(page);
                 case MessageShown message -> messages.merge(message.key() + " " + message.params(), 1, Integer::sum);
                 case SoundPlayed sound -> messages.merge("sound " + sound.file(), 1, Integer::sum);
+                case NpcSpoke speech -> messages.merge("says " + textOf(speech.line()), 1, Integer::sum);
                 default -> {}
             }
         }
@@ -52,6 +55,13 @@ final class RecordingClient extends GameClient {
 
     RecordingClient() {
         super(withoutNetwork());
+    }
+
+    private static String textOf(NpcLine line) {
+        return switch (line) {
+            case NpcLine.Text text -> text.text();
+            case NpcLine.Localized localized -> localized.string().getName() + " " + localized.parameters();
+        };
     }
 
     static GameConnection withoutNetwork() {
