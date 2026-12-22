@@ -143,9 +143,11 @@ is not asked where the player stands, so the server remembers it.
   not count: that can be a monster.
 - **What the packet names has to be what this NPC offers:** a bid goes to the auction of the auctioneer who opened the window, a clan registers for the siege of the castle or
   hall whose messenger or chamberlain it talks to, whatever the packet names.
+- **A trainer teaches only what it opened a list of:** each kind of skills (class, fishing, clan, subunit and so on) is a service of its own. A merchant lets a player
+  try on only the goods of its own lists.
 - **A service stays open after it is used,** since a player uses it many times. A teleport and leaving the world end it.
 - **A game master needs no NPC.** That exception exists in this one place.
-- A refusal is one line in the log with the service, and the player is told to talk to the NPC again. The packets are under the flood limit of transactions, asked first.
+- A refusal is one line in the log with the service, and the player is told to talk to the NPC again. A flood limit is asked first: of transactions, for skills of player actions.
 - **No number means "do not check".** A way to a service that has no NPC gets a name of its own, as the shops of the community board have (`BoardAccess`, [016](016-community-board.md) D7).
 - `NpcServiceArchitectureTest` lists every packet the NPCs and the handlers of their links send: a new window there is not accepted without its service, and a service not without a packet
   that asks for it. Elsewhere a class may not name a packet it did not name before (`LegacyRouteRules`).

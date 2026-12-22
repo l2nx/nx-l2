@@ -78,12 +78,10 @@ public class AvantGarde extends Script {
     public void onAcquireSkill(Npc npc, Player player, Skill skill, AcquireSkillType type) {
         switch (type) {
             case TRANSFORM: {
-                NpcServices.open(player, NpcService.SKILL_LEARNING, npc);
                 showTransformSkillList(player);
                 break;
             }
             case SUBCLASS: {
-                NpcServices.open(player, NpcService.SKILL_LEARNING, npc);
                 showSubClassSkillList(player);
                 break;
             }
@@ -108,7 +106,7 @@ public class AvantGarde extends Script {
             }
             case "LearnTransformationSkill": {
                 if (RequestAcquireSkill.canTransform(player)) {
-                    NpcServices.open(player, NpcService.SKILL_LEARNING, npc);
+                    NpcServices.open(player, NpcService.TRANSFORM_SKILLS, npc);
                     showTransformSkillList(player);
                 } else {
                     htmltext = "32323-03.html";
@@ -140,7 +138,7 @@ public class AvantGarde extends Script {
                     }
 
                     if (hasItems) {
-                        NpcServices.open(player, NpcService.SKILL_LEARNING, npc);
+                        NpcServices.open(player, NpcService.SUBCLASS_SKILLS, npc);
                         showSubClassSkillList(player);
                     } else {
                         htmltext = "32323-08.html";

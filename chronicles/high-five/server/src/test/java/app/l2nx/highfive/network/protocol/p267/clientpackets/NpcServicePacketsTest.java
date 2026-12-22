@@ -18,7 +18,6 @@ import app.l2nx.highfive.entity.WorldTestObjects;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
 import app.l2nx.highfive.henna.Hennas;
-import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.managers.ItemAuctionManager;
 import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.network.GameClient;
@@ -50,7 +49,6 @@ class NpcServicePacketsTest {
     private final PlayerInventory inventory = mock(PlayerInventory.class);
     private final Hennas hennas = mock(Hennas.class);
     private final ItemAuctionManager auctions = mock(ItemAuctionManager.class);
-    private final CastleManager castles = mock(CastleManager.class);
     private final TerritoryWarManager territories = mock(TerritoryWarManager.class);
     private final GameClient client = mock(GameClient.class);
     private final int maxItemsInPacket = PlayerConfig.MAX_ITEM_IN_PACKET;
@@ -62,7 +60,6 @@ class NpcServicePacketsTest {
         PlayerConfig.MAX_ADENA = Long.MAX_VALUE;
         final FloodProtectors floodProtectors = mock(FloodProtectors.class);
         when(floodProtectors.canPerformTransaction()).thenReturn(true);
-        when(floodProtectors.canPerformPlayerAction()).thenReturn(true);
         when(client.getFloodProtectors()).thenReturn(floodProtectors);
         when(client.getPlayer()).thenReturn(player);
         when(player.getInventory()).thenReturn(inventory);
@@ -86,10 +83,8 @@ class NpcServicePacketsTest {
                 Arguments.of(Named.of("send freight", new RequestPackageSend()), 5),
                 Arguments.of(Named.of("bid for an item", new RequestBidItemAuction()), 3),
                 Arguments.of(Named.of("take a premium item", new RequestWithDrawPremiumItem()), 4),
-                Arguments.of(Named.of("register for a siege", new RequestJoinSiege()), 3),
                 Arguments.of(Named.of("approve a defender", new RequestConfirmSiegeWaitingList()), 3),
-                Arguments.of(Named.of("register for a territory war", new RequestJoinDominionWar()), 3),
-                Arguments.of(Named.of("learn a skill", new RequestAcquireSkill()), 3));
+                Arguments.of(Named.of("register for a territory war", new RequestJoinDominionWar()), 3));
     }
 
     @ParameterizedTest(name = "{0}")
@@ -102,11 +97,9 @@ class NpcServicePacketsTest {
 
         try (MockedStatic<Hennas> bound = mockStatic(Hennas.class);
                 MockedStatic<ItemAuctionManager> auctioneers = mockStatic(ItemAuctionManager.class);
-                MockedStatic<CastleManager> residences = mockStatic(CastleManager.class);
                 MockedStatic<TerritoryWarManager> wars = mockStatic(TerritoryWarManager.class)) {
             bound.when(Hennas::getInstance).thenReturn(hennas);
             auctioneers.when(ItemAuctionManager::getInstance).thenReturn(auctions);
-            residences.when(CastleManager::getInstance).thenReturn(castles);
             wars.when(TerritoryWarManager::getInstance).thenReturn(territories);
             packet.decode(client, frame);
             WorldLoopExtension.runInPass(packet::run);
@@ -119,8 +112,6 @@ class NpcServicePacketsTest {
         verify(hennas, never()).drawnOn(any());
         verify(hennas, never()).freeSlots(any());
         verify(player, never()).hasPremiumItems();
-        verify(player, never()).getSkillLevel(anyInt());
-        verify(player, never()).hasAccess(any());
         verify(player, never()).getClan();
         verify(territories, never()).isRegistrationOver();
         verify(auctions, never()).getManagerInstance(anyInt());

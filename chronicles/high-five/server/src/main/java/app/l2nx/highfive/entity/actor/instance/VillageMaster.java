@@ -277,7 +277,7 @@ public class VillageMaster extends Folk {
                 player.broadcastSkillPacket(new MagicSkillLaunched(player, 5103, 1), player);
             }
         } else if (actualCommand.equalsIgnoreCase("learn_clan_skills")) {
-            NpcServices.open(player, NpcService.SKILL_LEARNING, this);
+            NpcServices.open(player, NpcService.CLAN_SKILLS, this);
             showPledgeSkillList(player);
         } else if (command.startsWith("Subclass")) {
             if (player.isCastingNow() || player.isAllSkillsDisabled()) {

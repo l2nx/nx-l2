@@ -67,8 +67,7 @@ public class RequestJoinSiege extends ClientPacket {
                 : NpcServices.admits(
                         player,
                         NpcService.HALL_SIEGE_REGISTRATION,
-                        npc -> (npc.getConquerableHall() != null)
-                                && (npc.getConquerableHall().getId() == castleId));
+                        npc -> npc.getConquerableHall().getId() == castleId);
         if (!opened) {
             return;
         }
