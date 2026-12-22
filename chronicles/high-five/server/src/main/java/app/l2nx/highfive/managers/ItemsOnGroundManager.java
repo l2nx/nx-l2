@@ -114,15 +114,20 @@ public class ItemsOnGroundManager {
                     ? ClockBridge.wallMillis()
                     : row.protectedItem() ? PROTECTED : epochMillisOrZero(row.droppedAt());
             final int handle = IdManager.getInstance().handleOf(row.id());
-            // An item never held by a character has no row of its own. The ground row is the newer one of the two: the
-            // character's save of what it dropped may be missing after a crash.
-            final Item item = itemRow == null ? new Item(handle, itemTemplate) : Item.restoreStored(0, handle, itemRow);
-            World.addObject(item);
-
-            if (item.isStackable()) {
-                item.setCount(row.count());
+            final Item item;
+            if (itemRow == null) {
+                // Never held by a character.
+                item = new Item(handle, itemTemplate);
+                if (item.isStackable()) {
+                    item.setCount(row.count());
+                }
+                item.setEnchantLevel(row.enchantLevel());
+            } else {
+                // Its own row was saved together with whoever dropped it, the ground row with nobody: after a crash
+                // the count and the enchant level of the item are those its last holder paid for.
+                item = Item.restoreStored(0, handle, itemRow);
             }
-            item.setEnchantLevel(row.enchantLevel());
+            World.addObject(item);
 
             item.setXYZ(row.x(), row.y(), row.z());
             item.setWorldRegion(World.getRegion(item));

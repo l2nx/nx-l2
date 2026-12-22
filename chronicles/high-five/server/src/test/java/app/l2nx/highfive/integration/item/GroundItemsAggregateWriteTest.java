@@ -224,10 +224,10 @@ class GroundItemsAggregateWriteTest extends RepositoryTest {
         }
 
         @Test
-        void load_shouldTakeTheEnchantLevelOfTheGround_whenACrashKeptAnOlderOneInTheRowOfTheItem() {
+        void load_shouldTakeTheCountAndTheEnchantLevelOfTheItem_whenACrashKeptOlderOnesOnTheGround() {
             final UUID dropped = insertGroundItem();
             insertItemRow(dropped, null, ItemLocation.VOID);
-            JDBC.sql("UPDATE items SET enchant_level = 5 WHERE id = ?")
+            JDBC.sql("UPDATE items SET count = 40, enchant_level = 7 WHERE id = ?")
                     .param(dropped)
                     .update();
 
@@ -235,7 +235,24 @@ class GroundItemsAggregateWriteTest extends RepositoryTest {
 
             WorldLoopExtension.runInPass(() -> {
                 final Item actual = (Item) World.findObject(registry.handleOf(dropped));
-                assertThat(actual.getEnchantLevel()).isZero();
+                assertThat(actual.getCount()).isEqualTo(40);
+                assertThat(actual.getEnchantLevel()).isEqualTo(7);
+            });
+        }
+
+        @Test
+        void load_shouldTakeTheCountAndTheEnchantLevelOfTheGround_whenNoCharacterEverHeldTheItem() {
+            final UUID dropped = insertGroundItem();
+            JDBC.sql("UPDATE ground_items SET count = 40, enchant_level = 3 WHERE id = ?")
+                    .param(dropped)
+                    .update();
+
+            restart();
+
+            WorldLoopExtension.runInPass(() -> {
+                final Item actual = (Item) World.findObject(registry.handleOf(dropped));
+                assertThat(actual.getCount()).isEqualTo(40);
+                assertThat(actual.getEnchantLevel()).isEqualTo(3);
             });
         }
 
