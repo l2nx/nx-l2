@@ -12,6 +12,7 @@ import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
+import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.sql.Connection;
 import java.util.ArrayList;
@@ -121,7 +122,8 @@ class AggregateWriterTest {
         // Stand in for an aggregate's tables: the restricting foreign key fails a save that writes out of order.
         new JdbcTemplate(dataSource).execute("""
             CREATE TABLE parent (id uuid PRIMARY KEY);
-            CREATE TABLE child (id uuid PRIMARY KEY, parent_id uuid NOT NULL REFERENCES parent ON DELETE RESTRICT);
+            CREATE TABLE child (id uuid PRIMARY KEY, parent_id uuid NOT NULL REFERENCES parent ON DELETE RESTRICT,
+                CONSTRAINT child_is_not_its_parent CHECK (id <> parent_id));
             CREATE TABLE late (id uuid PRIMARY KEY, value int NOT NULL);
             CREATE FUNCTION wait_at_commit() RETURNS trigger LANGUAGE plpgsql AS $$
             BEGIN
@@ -461,6 +463,83 @@ class AggregateWriterTest {
     }
 
     @Nested
+    class Refused {
+        private final List<RowChanges<?, ?>> bad = List.of(
+                RowChanges.of(Map.of(), Map.of(parentId, new ParentRow(parentId))),
+                RowChanges.of(Map.of(), Map.of(parentId, new ChildRow(parentId, parentId))));
+
+        private void repeat(ChildRow child) throws Exception {
+            final CompletableFuture<SaveOutcome> outcome = new CompletableFuture<>();
+            writer.reconcile(
+                    aggregate(new ChildWriter()),
+                    List.of(
+                            new AggregatePart.Frozen<>(Map.of(parentId, new ParentRow(parentId)), Set.of()),
+                            new AggregatePart.Frozen<>(Map.of(child.id(), child), Set.of())),
+                    CommitMode.PERIODIC,
+                    Runnable::run,
+                    (actual, changes) -> outcome.complete(actual));
+            outcome.get(10, TimeUnit.SECONDS);
+        }
+
+        @Test
+        void refused_shouldNameTheConstraint_onlyWhenARepeatedSaveBreaksIt() throws Exception {
+            assertThat(write(aggregate(new ChildWriter()), bad)).isInstanceOf(SaveOutcome.Failed.class);
+            assertThat(registry.find(AggregateWriter.REFUSED).counter())
+                    .as("the first save may have failed for a commit whose answer was lost")
+                    .isNull();
+
+            repeat(new ChildRow(parentId, parentId));
+
+            assertThat(registry.get(AggregateWriter.REFUSED)
+                            .tags("table", "child", "constraint", "child_is_not_its_parent")
+                            .counter()
+                            .count())
+                    .isOne();
+        }
+
+        @ParameterizedTest(name = "repeated {0}")
+        @CsvSource({"false, 0", "true, 1"})
+        void refused_shouldCountARowNobodyHolds_whenItsGroupFailedBefore(boolean repeated, int expected)
+                throws Exception {
+            final CompletableFuture<SaveOutcome> outcome = new CompletableFuture<>();
+
+            writer.writeLinked(
+                    List.of(),
+                    Map.of(childId, () -> {
+                        JDBC.update("INSERT INTO parent (id) VALUES (?)", parentId);
+                        JDBC.update("INSERT INTO child (id, parent_id) VALUES (?, ?)", parentId, parentId);
+                        return () -> {};
+                    }),
+                    repeated,
+                    Runnable::run,
+                    written -> outcome.complete(written.outcome()));
+
+            assertThat(outcome.get(10, TimeUnit.SECONDS)).isInstanceOf(SaveOutcome.Failed.class);
+            assertThat(registry.find(AggregateWriter.REFUSED).counters().stream()
+                            .mapToDouble(Counter::count)
+                            .sum())
+                    .isEqualTo(expected);
+        }
+
+        @Test
+        void refused_shouldNotCount_whenARepeatedSaveFailsForAnotherReason() throws Exception {
+            final CompletableFuture<SaveOutcome> outcome = new CompletableFuture<>();
+
+            writer.reconcile(
+                    aggregate(childWriter(rows -> JDBC.execute("SELECT pg_terminate_backend(pg_backend_pid())"))),
+                    List.of(
+                            new AggregatePart.Frozen<>(Map.of(parentId, new ParentRow(parentId)), Set.of()),
+                            new AggregatePart.Frozen<>(Map.of(childId, new ChildRow(childId, parentId)), Set.of())),
+                    CommitMode.PERIODIC,
+                    Runnable::run,
+                    (actual, changes) -> outcome.complete(actual));
+
+            assertThat(outcome.get(10, TimeUnit.SECONDS)).isInstanceOf(SaveOutcome.Failed.class);
+            assertThat(registry.find(AggregateWriter.REFUSED).counter()).isNull();
+        }
+    }
+
+    @Nested
     class WriteLinked {
         private final UUID otherId = EntityIds.next();
 
@@ -480,6 +559,7 @@ class AggregateWriterTest {
             writer.writeLinked(
                     members(),
                     Map.of(EntityIds.next(), unheld),
+                    false,
                     Runnable::run,
                     written -> outcome.complete(written.outcome()));
             return outcome.get(10, TimeUnit.SECONDS);

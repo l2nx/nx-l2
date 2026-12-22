@@ -457,7 +457,8 @@ flowchart TB
 - **Meters** (Micrometer, tag `aggregate` = type): `l2nx.persistence.save` (timer of the transaction, tag
   `outcome`), `l2nx.persistence.rows` (counter, tag `op` = `upsert` | `delete`), `l2nx.persistence.diff` (timer of the
   diff on the loop) and `l2nx.persistence.unsaved.age` (gauge: age of the oldest change not yet committed, the
-  signal that saves fail).
+  signal that saves fail). `l2nx.persistence.refused` (counter, tags `table` and `constraint`) counts repeated saves the
+  database refused for a value in them (SQLState class 22 or 23): no retry helps, the check before memory is missing.
 - **No JDBC on a partition thread.** A synchronous query on a loop thread is a defect. The ArchUnit rule
   `NO_JDBC_ON_LOOP_THREADS` (`LoopSideJdbcRules`, `chronicles/high-five/boot`) lets game code call the database only
   inside a lambda, which an off-loop runner takes (`BackgroundQueries`, a part writer or reader, a value transaction,

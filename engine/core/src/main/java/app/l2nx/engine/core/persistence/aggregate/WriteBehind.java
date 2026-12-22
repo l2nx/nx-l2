@@ -259,15 +259,17 @@ public final class WriteBehind implements AggregateHolds {
             return;
         }
         markDirty(members);
-        writer.writeLinked(members.stream().map(LinkedMember::toWrite).toList(), Map.of(), loop::execute, written -> {
-            if (tookCommit(members, written)) {
-                held.run();
-                return;
-            }
-            aggregateIds.forEach(this::reconcileNext);
-            end(aggregateIds);
-            refused.run();
-        });
+        final boolean repeated = members.stream().anyMatch(member -> member.frozen() != null);
+        writer.writeLinked(
+                members.stream().map(LinkedMember::toWrite).toList(), Map.of(), repeated, loop::execute, written -> {
+                    if (tookCommit(members, written)) {
+                        held.run();
+                        return;
+                    }
+                    aggregateIds.forEach(this::reconcileNext);
+                    end(aggregateIds);
+                    refused.run();
+                });
     }
 
     // Memory that did not take the commit is reconciled; an exception would leave the aggregates in flight for ever.
@@ -519,6 +521,7 @@ public final class WriteBehind implements AggregateHolds {
         writer.writeLinked(
                 members.stream().map(LinkedMember::toWrite).toList(),
                 unheld,
+                group.reconcile,
                 loop::execute,
                 written -> finishLinked(group, members, written));
     }
