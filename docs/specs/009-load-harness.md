@@ -437,21 +437,25 @@ and checks that no crash loses or doubles one ([spec 003, persistence §4.3](003
   an audit trigger, which changes the timing of what is tested.
 - **The laws:** items that do not stack are the seeded ones, each once, with their enchant level, attributes and pet;
   of each stackable template there is as much as was seeded. Adena only falls, in each commit by the fee of what the commit adds: 1,000
-  for a freight line, exactly; at least 30 for a warehouse line and always a multiple of it, since a line put in and taken out between two
-  saves leaves only its fee. Such fees without a line may add up to five lines in a run. No item
+  for a freight line and 100 plus 1,000 an item for a mail, exactly; at least 30 for a warehouse line and always a multiple of it, since a line put in and taken out between two
+  saves leaves only its fee. Such fees without a line may add up to five lines in a run. A mail holds items
+  exactly until it is settled. No item
   has a place on the ground while somebody holds it. What a start removes from the ground on purpose leaves the seed as well.
 - **The kills** (`destroyForcibly`) show what the stream cannot: the server starts on the state left behind, everybody logs
   in, and the bag of every character and the ground on the wire equal the rows. A client is told of a move before its save, so the
-  `Journal` of what the clients saw allows a lost move only if it is younger than the save window plus 5 s. A freight is told after its
-  commit, so none that was told may be missing. After the last start the warehouses and the freight on the wire equal their rows too.
+  `Journal` of what the clients saw allows a lost move only if it is younger than the save window plus 5 s. A freight and a mail are told after their
+  commit, so none that was told may be missing, however recent, and every mail a bot sends is answered: sent or refused. After the last start the
+  warehouses, the freight and the mailboxes on the wire equal their rows too.
 - **The bots** (`CrashBot`) exchange, drop, pick up, use a pet, put into and take out of their own and their clan's warehouse,
-  and send freight to the second character of their account. Warehouses open through the dialogs, as the server accepts no link it has not shown. Every item that does not stack has a template of its own, pet collars aside, so
+  send freight to the second character of their account, and mail each other, with and without payment on delivery: a mail is received, returned or
+  cancelled. Warehouses open through the dialogs, as the server accepts no link it has not shown. Every item that does not stack has a template of its own, pet collars aside, so
   the wire, the journal and the database know it by one number. A round in which one of these ways was never taken fails, the one with late answers aside.
 - **Once with the ground not saved, once saved** (`SaveDroppedItem`). On a saved ground every dropped item must have its place in the same
   commit: the next start deletes a dropped item without one. Before the place became a part of the item
   ([#381](https://github.com/l2nx/nx-l2/issues/381)) one kill cost seven items this way.
-- **One round with answers that do not come** ([#350](https://github.com/l2nx/nx-l2/issues/350)): every 12 s the commit of a dropped part of a stack takes 6 s, while the
-  server waits 3 s for an answer (`socketTimeout`). It takes the save for failed and goes on, and the database commits it later. A deferred
+- **One round with answers that do not come** ([#350](https://github.com/l2nx/nx-l2/issues/350)): every 12 s the commit of a dropped part of a stack takes 6 s, and so does one of a value transaction, while the
+  server waits 3 s for an answer (`socketTimeout`). It takes the save for failed and goes on, and the database commits it later; the outcome of a mail is unknown
+  until its key is looked up. A mail to a mailbox that a late one still locks fails and is refused. A deferred
   constraint trigger in the test database holds the commit (`LateCommits`). Rejected: a proxy that cuts the connection, which loses the answer
   but cannot make the commit last, and lasting is what brings used-up items back. The bots of this round stand still, drop a part of
   a stack and take it back: their character is as it was, so the save tried again has nothing to write and only the fix makes it wait.
@@ -463,11 +467,13 @@ and checks that no crash loses or doubles one ([spec 003, persistence §4.3](003
   of [#40](https://github.com/l2nx/nx-l2/issues/40), in the days of a separate ground row, items lay on the ground and in a bag after the start. Without the
   fix of [#350](https://github.com/l2nx/nx-l2/issues/350) six seeds of six fail: what a player dropped and took back comes back by the late
   commit, or is missing from the stored bag. Without
-  the move that links a character with its clan's warehouse the laws break at the first deposit.
+  the move that links a character with its clan's warehouse the laws break at the first deposit. Without the save before a value transaction
+  ([#434](https://github.com/l2nx/nx-l2/issues/434)) a mail takes adena that is not its fee, and with an unknown outcome taken for a failure the
+  sender's bag still shows what the mail has.
 - **Where it runs:** the job `crash` (about 8 minutes) on `main`, `gate/train*` and by hand. `check` leaves it out.
 - **The packets of the bots are numbers in the test,** an exception from §1: the wire library has no records for items, trade and pets of
   High Five, and the protocol is not developed further.
-- **A green run says nothing about a way no bot takes.** Not covered: private stores, mail, logout after a move; items with
+- **A green run says nothing about a way no bot takes.** Not covered: private stores, logout after a move, a mail to somebody just coming in or leaving; items with
   an augmentation, pets with saved effects; whatever uses up, creates or changes an item (shops, crafting, enchanting, fees, quests, drops of
   monsters, manor, bids), loss on death, GM commands, purges and the deletion of a character; a crash of PostgreSQL.
   Open steps: [#335](https://github.com/l2nx/nx-l2/issues/335), then [#416](https://github.com/l2nx/nx-l2/issues/416).
