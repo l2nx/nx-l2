@@ -124,7 +124,7 @@ public class RequestSetCastleSiegeTime extends ClientPacket {
                     Calendar.YEAR,
                     Calendar.MONTH,
                     Calendar.DAY_OF_MONTH,
-                    Calendar.HOUR,
+                    Calendar.HOUR_OF_DAY,
                     Calendar.MINUTE,
                     Calendar.SECOND)) {
                 return true;
