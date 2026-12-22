@@ -38,17 +38,17 @@ class FenceTest {
         void sendDespawn_shouldTakeEveryPartBackFromEveryViewer() {
             final List<RecordingPort> viewers = List.of(new RecordingPort(), new RecordingPort());
 
-            final Fence fence = WorldLoopExtension.callInPass(() -> {
+            final int fence = WorldLoopExtension.callInPass(() -> {
                 final Fence built = new Fence(0, 0, "fence", 100, 100, 3, null);
                 built.sendDespawn(viewers::forEach);
-                return built;
+                return built.getObjectId();
             });
 
             assertThat(viewers)
                     .allSatisfy(viewer -> assertThat(viewer.events())
                             .hasSize(3)
                             .doesNotHaveDuplicates()
-                            .startsWith(new Despawned(fence.getObjectId())));
+                            .startsWith(new Despawned(fence)));
         }
     }
 }
