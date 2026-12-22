@@ -700,16 +700,14 @@ class CharacterLoopJdbcTest extends RepositoryTest {
         }
 
         private UUID drop(Player dropper, int itemTemplateId, long count) {
-            final Item dropped = WorldLoopExtension.callInPass(() -> dropper.dropItem(
+            final Item dropped = WorldLoopExtension.callInPass(() -> GroundItems.put(
                     ItemProcessType.DROP,
-                    dropper.getInventory().getItemByItemId(itemTemplateId).getObjectId(),
+                    dropper,
+                    dropper.getInventory().getItemByItemId(itemTemplateId),
                     count,
                     10,
                     20,
-                    30,
-                    null,
-                    false,
-                    false));
+                    30));
             return idOf(dropped);
         }
 
@@ -793,7 +791,7 @@ class CharacterLoopJdbcTest extends RepositoryTest {
     private void dropItem(Player player) {
         WorldLoopExtension.runInPass(() -> {
             final Item stone = player.getInventory().getItemByItemId(STONE_ID);
-            player.dropItem(ItemProcessType.DROP, stone.getObjectId(), 1, 0, 0, 0, null, false, false);
+            GroundItems.put(ItemProcessType.DROP, player, stone, 1, 0, 0, 0);
         });
     }
 

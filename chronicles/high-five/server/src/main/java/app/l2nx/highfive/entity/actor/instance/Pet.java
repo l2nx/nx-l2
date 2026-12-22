@@ -467,36 +467,6 @@ public class Pet extends Summon {
         }
     }
 
-    public void dropAllItems() {
-        WorldPartition.assertOwner();
-        try {
-            for (Item item : inventory.getItems()) {
-                dropItemHere(item);
-            }
-        } catch (Exception e) {
-            log.warn("Pet Drop Error: {}", e.getMessage(), e);
-        }
-    }
-
-    public void dropItemHere(Item item, boolean protect) {
-        WorldPartition.assertOwner();
-        final Item dropit =
-                inventory.dropItem(ItemProcessType.DROP, item.getObjectId(), item.getCount(), getOwner(), this);
-        if (dropit != null) {
-            if (protect) {
-                dropit.getDropProtection().protect(getOwner());
-            }
-
-            log.trace("Item id to drop: {} amount: {}", dropit.getId(), dropit.getCount());
-            dropit.dropMe(this, getX(), getY(), getZ() + 100);
-        }
-    }
-
-    public void dropItemHere(Item dropit) {
-        WorldPartition.assertOwner();
-        dropItemHere(dropit, false);
-    }
-
     private static Pet restore(Item control, NpcTemplate template, Player owner) {
         final PetEntity row = control.getPet();
         if (row == null) {
