@@ -22,6 +22,7 @@ import app.l2nx.highfive.entity.actor.instance.Monster;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.GroundItem;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.loot.Aftermath;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.protocol.p267.P267Adapter;
 import app.l2nx.highfive.network.protocol.p267.P267StatePackets;
@@ -106,6 +107,7 @@ public final class RecordedFight {
                 () -> 0,
                 server.getBean(P267StatePackets.class));
         final StateReplication ofTheServer = Replication.swap(replication);
+        final Aftermath groundOfTheServer = Aftermath.swap(new Aftermath(() -> 0));
         final SceneClock clock = new SceneClock();
         final List<String> transcript = new ArrayList<>();
         try {
@@ -123,6 +125,7 @@ public final class RecordedFight {
             });
         } finally {
             Replication.swap(ofTheServer);
+            Aftermath.swap(groundOfTheServer);
         }
         return transcript;
     }

@@ -21,6 +21,7 @@ import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.groups.PartyDistributionType;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.html.view.HtmlDialogShown;
+import app.l2nx.highfive.loot.Aftermath;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.managers.ScriptManager;
@@ -289,10 +290,12 @@ final class QuestRecorder {
     private Answer answerTo(Recording recording, String start, QuestPoint point, List<Play> path) {
         final StateReplication ofTheWorld = Replication.swap(
                 new StateReplication(REPLICATION, replicationMetrics, System::nanoTime, (creature, changes) -> {}));
+        final Aftermath groundOfTheWorld = Aftermath.swap(new Aftermath(() -> 0));
         try {
             return playedAnswerTo(recording, start, point, path);
         } finally {
             Replication.swap(ofTheWorld);
+            Aftermath.swap(groundOfTheWorld);
         }
     }
 

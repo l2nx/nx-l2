@@ -11,6 +11,7 @@ import app.l2nx.highfive.WorldLoader;
 import app.l2nx.highfive.WorldShutdown;
 import app.l2nx.highfive.entity.PlayerLifecycles;
 import app.l2nx.highfive.entity.World;
+import app.l2nx.highfive.loot.Aftermath;
 import app.l2nx.highfive.managers.ItemsOnGroundManager;
 import java.time.Duration;
 import java.util.List;
@@ -44,6 +45,7 @@ class WorldLifecycle implements SmartLifecycle {
     private final WorldLoader loader;
     private final WorldShutdown shutdown;
     private final OnlinePlayersGauge onlinePlayers;
+    private final Aftermath aftermath;
     private final ItemsOnGroundManager groundItems;
     private final List<WorldSystem> systems;
     private volatile boolean running;
@@ -113,6 +115,7 @@ class WorldLifecycle implements SmartLifecycle {
 
     // Before the saves, which are the last ones: the disconnects that follow save nobody again.
     private void leaveAll() {
+        aftermath.finish();
         groundItems.saveAll();
         World.getPlayers().forEach(PlayerLifecycles.current()::leaving);
     }

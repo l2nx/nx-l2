@@ -57,6 +57,7 @@ import app.l2nx.highfive.entity.item.type.ActionType;
 import app.l2nx.highfive.entity.itemcontainer.PetInventory;
 import app.l2nx.highfive.entity.zone.ZoneRegion;
 import app.l2nx.highfive.geo.Geo;
+import app.l2nx.highfive.loot.Aftermath;
 import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.effects.EffectType;
@@ -454,6 +455,8 @@ public abstract class Summon extends Playable {
 
     public void unSummon(Player owner) {
         WorldPartition.assertOwner();
+        // A pet has its part of the owner's experience.
+        Aftermath.settle(owner);
         if (isSpawned() && !isDead()) {
             getAI().stopFollow();
             if (owner != null) {

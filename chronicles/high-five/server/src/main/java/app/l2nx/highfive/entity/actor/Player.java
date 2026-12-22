@@ -188,6 +188,7 @@ import app.l2nx.highfive.inventory.view.GroupReuseShown;
 import app.l2nx.highfive.inventory.view.StorageLimitsShown;
 import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.loot.Aftermath;
 import app.l2nx.highfive.loot.DeathDrops;
 import app.l2nx.highfive.managers.AntiFeedManager;
 import app.l2nx.highfive.managers.CastleManager;
@@ -5674,6 +5675,7 @@ public class Player extends Playable {
     /** On an exception the player is reverted to the base class. */
     public boolean modifySubClass(int classIndex, int newClassId) {
         WorldPartition.assertOwner();
+        Aftermath.settle(this);
         final SubClassHolder subClass = subClasses.get(classIndex);
         if (subClass == null) {
             return false;
@@ -5744,6 +5746,8 @@ public class Player extends Playable {
         changingClass = true;
 
         try {
+            // Its experience was earned by the class that is active still.
+            Aftermath.settle(this);
             if (transformation != null) {
                 return false;
             }

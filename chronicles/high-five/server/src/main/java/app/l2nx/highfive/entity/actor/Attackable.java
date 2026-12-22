@@ -60,6 +60,8 @@ import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.entity.item.instance.GroundItem;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.loot.Aftermath;
+import app.l2nx.highfive.loot.GroundItems;
 import app.l2nx.highfive.loot.Loot;
 import app.l2nx.highfive.managers.CursedWeaponsManager;
 import app.l2nx.highfive.managers.EventDropManager;
@@ -649,19 +651,12 @@ public class Attackable extends Npc {
                 }
 
                 if (!attacker.isDead()) {
-                    long addExp = Math.round(attacker.calcStat(Stat.EXPSP_RATE, exp, null, null));
-                    int addSp = (int) attacker.calcStat(Stat.EXPSP_RATE, sp, null, null);
-
-                    if (attacker.hasPremiumStatus()) {
-                        addExp *= PremiumSystemConfig.PREMIUM_RATE_XP;
-                        addSp *= PremiumSystemConfig.PREMIUM_RATE_SP;
-                    }
-
-                    attacker.addExpAndSp(addExp, addSp, death.useVitalityRate());
-                    if ((addExp > 0) && death.useVitalityRate()) {
-                        Vitality.applyKill(attacker, getVitalityPoints(attacker.getLevel(), damage, death.maxHp()));
-                        PcCafePointsManager.getInstance().givePcCafePoint(attacker, exp);
-                    }
+                    final double expShare = exp;
+                    final double spShare = sp;
+                    final float vitalityPoints = getVitalityPoints(attacker.getLevel(), damage, death.maxHp());
+                    Aftermath.add(
+                            attacker,
+                            () -> payShare(attacker, expShare, spShare, vitalityPoints, death.useVitalityRate()));
                 }
             }
         } else {
@@ -738,6 +733,23 @@ public class Attackable extends Npc {
                 attackerParty.distributeXpAndSp(
                         exp, sp, rewardedMembers, partyLvl, partyDmg, this, death.maxHp(), death.useVitalityRate());
             }
+        }
+    }
+
+    private static void payShare(
+            Player attacker, double exp, double sp, float vitalityPoints, boolean useVitalityRate) {
+        long addExp = Math.round(attacker.calcStat(Stat.EXPSP_RATE, exp, null, null));
+        int addSp = (int) attacker.calcStat(Stat.EXPSP_RATE, sp, null, null);
+
+        if (attacker.hasPremiumStatus()) {
+            addExp *= PremiumSystemConfig.PREMIUM_RATE_XP;
+            addSp *= PremiumSystemConfig.PREMIUM_RATE_SP;
+        }
+
+        attacker.addExpAndSp(addExp, addSp, useVitalityRate);
+        if ((addExp > 0) && useVitalityRate) {
+            Vitality.applyKill(attacker, vitalityPoints);
+            PcCafePointsManager.getInstance().givePcCafePoint(attacker, exp);
         }
     }
 
@@ -1210,7 +1222,7 @@ public class Attackable extends Npc {
                         || (item.hasExImmediateEffect() && PlayerConfig.AUTO_LOOT_HERBS)) {
                     Loot.autoLoot(player, drop.getId(), drop.getCount(), this);
                 } else {
-                    dropItem(player, drop);
+                    GroundItems.dropInPortions(this, player, drop.getId(), drop.getCount());
                 }
 
                 if (raid && !raidMinion && (drop.getCount() > 0)) {

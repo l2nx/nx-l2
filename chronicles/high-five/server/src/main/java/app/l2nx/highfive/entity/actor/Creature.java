@@ -88,6 +88,7 @@ import app.l2nx.highfive.entity.zone.ZoneRegion;
 import app.l2nx.highfive.entity.zone.type.WaterZone;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.interfaces.ILocational;
+import app.l2nx.highfive.loot.Aftermath;
 import app.l2nx.highfive.managers.CaptchaManager;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.InstanceManager;
@@ -1470,6 +1471,10 @@ public abstract class Creature extends WorldObject {
      */
     public final boolean doDie(Creature killer) {
         WorldPartition.assertOwner();
+        if (isPlayable()) {
+            // The penalty of this death would take the experience of an earlier kill.
+            Aftermath.settle(controller());
+        }
         return die(killer);
     }
 

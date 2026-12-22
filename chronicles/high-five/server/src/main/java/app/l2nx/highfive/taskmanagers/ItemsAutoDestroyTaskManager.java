@@ -25,16 +25,29 @@ package app.l2nx.highfive.taskmanagers;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GeneralConfig;
-import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.instance.GroundItem;
+import app.l2nx.highfive.loot.Aftermath;
 import app.l2nx.highfive.partition.WorldPartition;
 import it.unimi.dsi.fastutil.objects.ObjectLinkedOpenHashSet;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
 @SingleWriter
 public class ItemsAutoDestroyTaskManager implements Runnable {
-    private final ObjectLinkedOpenHashSet<GroundItem> items = new ObjectLinkedOpenHashSet<>();
+    /** @param own of the item itself, 0 for that of the settings, which may be reloaded while it lies there */
+    private record Lifetime(boolean herb, int own) {
+        /** @return 0 when the settings leave such an item where it lies */
+        long millis() {
+            final long usual =
+                    herb ? GeneralConfig.HERB_AUTO_DESTROY_TIME : GeneralConfig.AUTODESTROY_ITEM_AFTER * 1000L;
+            return (usual > 0) && (own > 0) ? own : usual;
+        }
+    }
+
+    /** Of those with one lifetime the first has lain longest. */
+    private final Map<Lifetime, ObjectLinkedOpenHashSet<GroundItem>> items = new LinkedHashMap<>();
 
     protected ItemsAutoDestroyTaskManager() {
         WorldPartition.loop().scheduleAtFixedRate(this, 5000, 5000, TimeUnit.MILLISECONDS);
@@ -43,50 +56,36 @@ public class ItemsAutoDestroyTaskManager implements Runnable {
     @Override
     public void run() {
         WorldPartition.assertOwner();
-        if (items.isEmpty()) {
-            return;
-        }
-
-        final long currentTime = ClockBridge.wallMillis();
-        try (ScratchBuffers.Snapshot<GroundItem> dropped = ScratchBuffers.snapshot(items)) {
-            for (GroundItem ground : dropped) {
-                if (items.contains(ground)) {
-                    destroyIfExpired(ground, currentTime);
+        final long now = ClockBridge.wallMillis();
+        items.forEach((lifetime, lying) -> {
+            final long millis = lifetime.millis();
+            if (millis <= 0) {
+                lying.clear();
+            }
+            while (!lying.isEmpty() && ((now - lying.first().droppedAt()) > millis)) {
+                final GroundItem ground = lying.removeFirst();
+                if (ground.droppedAt() != 0) {
+                    Aftermath.add(ground::decayMe);
                 }
             }
-        }
+        });
     }
 
-    private void destroyIfExpired(GroundItem ground, long currentTime) {
-        final ItemTemplate template = ground.item().getTemplate();
-        final long usualTime = usualTime(template);
-        // The settings may have been reloaded since it was added.
-        if ((ground.droppedAt() == 0) || !ground.isSpawned() || (usualTime == 0)) {
-            items.remove(ground);
-            return;
-        }
-
-        final long time = template.getAutoDestroyTime() > 0 ? template.getAutoDestroyTime() : usualTime;
-        if ((currentTime - ground.droppedAt()) > time) {
-            items.remove(ground);
-            ground.decayMe();
-        }
-    }
-
-    /** @return 0 when the settings leave such an item where it lies */
-    private static long usualTime(ItemTemplate template) {
-        return template.hasExImmediateEffect()
-                ? GeneralConfig.HERB_AUTO_DESTROY_TIME
-                : GeneralConfig.AUTODESTROY_ITEM_AFTER * 1000L;
-    }
-
-    /** Unless the settings leave the item where it lies. */
+    /** Just laid down. Stays where it lies when the settings say so. */
     public void add(GroundItem ground) {
         WorldPartition.assertOwner();
-        if ((usualTime(ground.item().getTemplate()) > 0)
-                && !GeneralConfig.LIST_PROTECTED_ITEMS.contains(ground.getId())) {
-            items.add(ground);
+        final ItemTemplate template = ground.item().getTemplate();
+        final Lifetime lifetime = new Lifetime(template.hasExImmediateEffect(), template.getAutoDestroyTime());
+        if ((lifetime.millis() > 0) && !GeneralConfig.LIST_PROTECTED_ITEMS.contains(ground.getId())) {
+            items.computeIfAbsent(lifetime, _ -> new ObjectLinkedOpenHashSet<>())
+                    .add(ground);
         }
+    }
+
+    /** It lies there no more. */
+    public void remove(GroundItem ground) {
+        WorldPartition.assertOwner();
+        items.values().forEach(lying -> lying.remove(ground));
     }
 
     public static ItemsAutoDestroyTaskManager getInstance() {

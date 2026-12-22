@@ -32,6 +32,7 @@ import app.l2nx.highfive.entity.PlayerLifecycle;
 import app.l2nx.highfive.entity.PlayerLifecycles;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.loot.Aftermath;
 import app.l2nx.highfive.managers.ItemsOnGroundManager;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Clock;
@@ -76,6 +77,7 @@ class WorldLifecycleTest {
     private final WorldLoader loader = mock(WorldLoader.class);
     private final WorldShutdown shutdown = mock(WorldShutdown.class);
     private final OnlinePlayersGauge onlinePlayers = new OnlinePlayersGauge(registry);
+    private final Aftermath aftermath = mock(Aftermath.class);
     private final ItemsOnGroundManager groundItems = mock(ItemsOnGroundManager.class);
     private final WorldSystem system = mock(WorldSystem.class);
     // Writes run at once on the calling thread and reach no database: an aggregate gets a writer of its own.
@@ -86,8 +88,8 @@ class WorldLifecycleTest {
             loop,
             WorldLoopExtension.NO_WINDOW,
             registry));
-    private final WorldLifecycle lifecycle =
-            new WorldLifecycle(runtime, loader, shutdown, onlinePlayers, groundItems, List.of(system, writeBehind));
+    private final WorldLifecycle lifecycle = new WorldLifecycle(
+            runtime, loader, shutdown, onlinePlayers, aftermath, groundItems, List.of(system, writeBehind));
 
     private Loop previous;
 
@@ -213,7 +215,13 @@ class WorldLifecycleTest {
             final CountDownLatch hung = new CountDownLatch(1);
             try {
                 final WorldLifecycle world = new WorldLifecycle(
-                        impatient, loader, shutdown, onlinePlayers, groundItems, List.of(system, writeBehind));
+                        impatient,
+                        loader,
+                        shutdown,
+                        onlinePlayers,
+                        aftermath,
+                        groundItems,
+                        List.of(system, writeBehind));
                 world.start();
                 WorldPartition.offer(() -> {
                     hung.countDown();
@@ -249,7 +257,13 @@ class WorldLifecycleTest {
                     .run();
             try {
                 final WorldLifecycle world = new WorldLifecycle(
-                        impatient, loader, shutdown, onlinePlayers, groundItems, List.of(system, writeBehind));
+                        impatient,
+                        loader,
+                        shutdown,
+                        onlinePlayers,
+                        aftermath,
+                        groundItems,
+                        List.of(system, writeBehind));
                 world.start();
 
                 world.stop();
@@ -427,6 +441,7 @@ class WorldLifecycleTest {
                     loader,
                     shutdown,
                     onlinePlayers,
+                    aftermath,
                     groundItems,
                     List.of(new PlayerLifecycles(List.of(slice)), writeBehind));
             final Player player = mock(Player.class);
@@ -435,6 +450,9 @@ class WorldLifecycleTest {
             when(player.controller()).thenReturn(player);
             final RowWriter writer = new RowWriter(0);
             final List<String> steps = new ArrayList<>();
+            doAnswer(invocation -> steps.add("the rest of the loot is laid"))
+                    .when(aftermath)
+                    .finish();
             doAnswer(invocation -> steps.add("ground after " + writer.written.size() + " rows"))
                     .when(groundItems)
                     .saveAll();
@@ -462,7 +480,12 @@ class WorldLifecycleTest {
                 }
                 withSlice.stop();
 
-                assertThat(steps).containsExactly("ground after 0 rows", "left after 0 rows", "shut down after 1 rows");
+                assertThat(steps)
+                        .containsExactly(
+                                "the rest of the loot is laid",
+                                "ground after 0 rows",
+                                "left after 0 rows",
+                                "shut down after 1 rows");
             } finally {
                 new PlayerLifecycles(List.of()).install(null);
             }

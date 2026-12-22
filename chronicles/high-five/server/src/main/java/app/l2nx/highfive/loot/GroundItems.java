@@ -80,9 +80,11 @@ public final class GroundItems {
     static void createAtTheFeet(Player owner, ItemTemplate template, long count, WorldObject from) {
         final long each = template.isStackable() ? count : 1;
         for (long put = 0; put < count; put += each) {
-            final Item item = ItemManager.createItem(ItemProcessType.DROP, template.getId(), each, owner, from);
-            item.setEnchantLevel(template.getDefaultEnchantLevel());
-            layAtTheFeet(item, owner).getDropProtection().protect(owner);
+            Aftermath.add(owner, () -> {
+                final Item item = ItemManager.createItem(ItemProcessType.DROP, template.getId(), each, owner, from);
+                item.setEnchantLevel(template.getDefaultEnchantLevel());
+                layAtTheFeet(item, owner).getDropProtection().protect(owner);
+            });
         }
         tellDropped(owner, template.getId());
     }
@@ -114,52 +116,80 @@ public final class GroundItems {
      * @return the last one of several, {@code null} when there is no such item
      */
     public static GroundItem drop(Npc npc, Creature killer, int itemTemplateId, long count) {
+        GroundItem laid = null;
+        final Looter looter = looterOf(npc, killer, itemTemplateId);
+        for (long left = pieces(npc, itemTemplateId, count); left > 0; left--) {
+            laid = dropPiece(npc, killer, looter, itemTemplateId, count);
+        }
+        return laid;
+    }
+
+    /** As {@link #drop}, but what the pass has no time for lies there later. */
+    public static void dropInPortions(Npc npc, Creature killer, int itemTemplateId, long count) {
+        final Looter looter = looterOf(npc, killer, itemTemplateId);
+        for (long left = pieces(npc, itemTemplateId, count); left > 0; left--) {
+            Aftermath.add(() -> dropPiece(npc, killer, looter, itemTemplateId, count));
+        }
+    }
+
+    private static long pieces(Npc npc, int itemTemplateId, long count) {
         final ItemTemplate template = ItemData.getInstance().getTemplate(itemTemplateId);
         if (template == null) {
             log.error("There is no item {} for {} to drop", itemTemplateId, npc);
-            return null;
+            return 0;
         }
         final boolean apart = !template.isStackable() && GeneralConfig.MULTIPLE_ITEM_DROP;
-        GroundItem laid = null;
-        for (long i = 0; i < (apart ? count : Math.min(count, 1)); i++) {
-            laid = dropAt(
-                    npc,
-                    killer,
-                    itemTemplateId,
-                    count,
-                    npc.getX() + scatter(NPC_SCATTER),
-                    npc.getY() + scatter(NPC_SCATTER),
-                    npc.getZ() + ABOVE_THE_GROUND);
-            if (killer != null) {
-                laid.getDropProtection().protect(killer);
-            }
-            ItemsAutoDestroyTaskManager.getInstance().add(laid);
+        return apart ? count : Math.min(count, 1);
+    }
+
+    private static GroundItem dropPiece(Npc npc, Creature killer, Looter looter, int itemTemplateId, long count) {
+        final GroundItem laid = dropAt(
+                npc,
+                killer,
+                looter,
+                itemTemplateId,
+                count,
+                npc.getX() + scatter(NPC_SCATTER),
+                npc.getY() + scatter(NPC_SCATTER),
+                npc.getZ() + ABOVE_THE_GROUND);
+        if (killer != null) {
+            laid.getDropProtection().protect(killer);
         }
+        ItemsAutoDestroyTaskManager.getInstance().add(laid);
         return laid;
     }
 
     /** At a place of its own, without the protection and the auto destroy of {@link #drop}. */
     public static GroundItem dropAt(Npc npc, Creature killer, int itemTemplateId, long count, int x, int y, int z) {
+        return dropAt(npc, killer, looterOf(npc, killer, itemTemplateId), itemTemplateId, count, x, y, z);
+    }
+
+    private static GroundItem dropAt(
+            Npc npc, Creature killer, Looter looter, int itemTemplateId, long count, int x, int y, int z) {
         final Item item = ItemManager.createItem(ItemProcessType.LOOT, itemTemplateId, count, killer, npc);
         final GroundItem laid = GroundItem.lay(item, npc, x, y, z);
-        leaveToLooter(laid, npc, killer);
+        if (looter != null) {
+            laid.leaveToLooter(looter.handle(), looter.aloneMillis());
+        }
         return laid;
     }
 
-    private static void leaveToLooter(GroundItem laid, Npc npc, Creature killer) {
-        if (PlayerConfig.AUTO_LOOT_ITEM_IDS.contains(laid.getId())) {
-            return;
+    private record Looter(int handle, long aloneMillis) {}
+
+    /** @return {@code null} when everybody may take it at once */
+    private static Looter looterOf(Npc npc, Creature killer, int itemTemplateId) {
+        if (PlayerConfig.AUTO_LOOT_ITEM_IDS.contains(itemTemplateId)) {
+            return null;
         }
         if ((npc instanceof Attackable raid) && raid.isRaid()) {
             final CommandChannel channel = raid.getFirstCommandChannelAttacked();
-            if ((channel != null) && !PlayerConfig.AUTO_LOOT_RAIDS) {
-                laid.leaveToLooter(channel.getLeaderObjectId(), PlayerConfig.LOOT_RAIDS_PRIVILEGE_INTERVAL);
-            }
-        } else if ((killer != null)
-                && (!PlayerConfig.AUTO_LOOT
-                        || ((npc instanceof EventMonster monster) && monster.eventDropOnGround()))) {
-            laid.leaveToLooter(killer.getObjectId(), LOOTER_ALONE_MILLIS);
+            return (channel != null) && !PlayerConfig.AUTO_LOOT_RAIDS
+                    ? new Looter(channel.getLeaderObjectId(), PlayerConfig.LOOT_RAIDS_PRIVILEGE_INTERVAL)
+                    : null;
         }
+        final boolean leftToTheKiller = (killer != null)
+                && (!PlayerConfig.AUTO_LOOT || ((npc instanceof EventMonster monster) && monster.eventDropOnGround()));
+        return leftToTheKiller ? new Looter(killer.getObjectId(), LOOTER_ALONE_MILLIS) : null;
     }
 
     /**

@@ -43,6 +43,7 @@ import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.loot.Aftermath;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.TextKey;
@@ -756,6 +757,7 @@ public final class RebirthManager {
         player.setRebirthCount(newCount);
 
         try {
+            Aftermath.settle(player);
             final long currentExp = player.getExp();
             final long targetExp = ExperienceData.getInstance().getExpForLevel(1);
             if (currentExp > targetExp) {
