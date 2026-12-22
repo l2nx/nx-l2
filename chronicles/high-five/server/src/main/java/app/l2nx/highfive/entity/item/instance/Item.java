@@ -390,14 +390,11 @@ public class Item extends WorldObject {
         World.removeVisibleObject(this, oldregion);
         setWorldRegion(null);
 
-        if (creature.isPlayer()) {
+        if (creature instanceof Player player) {
             if (EventDispatcher.getInstance().hasListener(EventType.ON_PLAYER_ITEM_PICKUP, getTemplate())) {
-                EventDispatcher.getInstance()
-                        .notifyEventAsync(new OnPlayerItemPickup(creature.controller(), this), getTemplate());
-            } else if (EventDispatcher.getInstance()
-                    .hasListener(EventType.ON_PLAYER_ITEM_PICKUP, creature.controller())) {
-                EventDispatcher.getInstance()
-                        .notifyEventAsync(new OnPlayerItemPickup(creature.controller(), this), creature.controller());
+                EventDispatcher.getInstance().notifyEventAsync(new OnPlayerItemPickup(player, this), getTemplate());
+            } else if (EventDispatcher.getInstance().hasListener(EventType.ON_PLAYER_ITEM_PICKUP, player)) {
+                EventDispatcher.getInstance().notifyEventAsync(new OnPlayerItemPickup(player, this), player);
             }
         }
     }
@@ -1268,14 +1265,14 @@ public class Item extends WorldObject {
         holder = null;
         final Player keeper = dropper == null
                 ? null
-                : dropper.isPlayer()
-                        ? dropper.controller()
+                : (dropper instanceof Player player)
+                        ? player
                         : dropper.isSummon() ? dropper.asSummon().getOwner() : null;
         if (keeper != null) {
             holder = keeper.getItemHolding();
             holder.dropped(this);
         }
-        if ((dropper != null) && dropper.isPlayer()) {
+        if (dropper instanceof Player) {
             owner = null;
         }
     }

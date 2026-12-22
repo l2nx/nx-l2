@@ -839,7 +839,7 @@ public class EffectList {
         ExOlympiadSpelledInfo os = null;
         boolean isSummon = false;
 
-        if (owner.isPlayer()) {
+        if (owner instanceof Player player) {
             if (!partyOnly) {
                 asu = new AbnormalStatusUpdate();
             }
@@ -847,8 +847,6 @@ public class EffectList {
             if (owner.isInParty()) {
                 ps = new PartySpelled(owner);
             }
-
-            final Player player = owner.controller();
             if (player.isInOlympiadMode() && player.isOlympiadStart()) {
                 os = new ExOlympiadSpelledInfo(player);
             }
@@ -989,8 +987,8 @@ public class EffectList {
     private void computeEffectFlags() {
         final boolean chatWasBlocked = isAffected(EffectFlag.CHAT_BLOCKED);
         effectFlags = flagsOf(buffs) | flagsOf(triggered) | flagsOf(debuffs) | flagsOf(dances) | flagsOf(toggles);
-        if ((chatWasBlocked != isAffected(EffectFlag.CHAT_BLOCKED)) && owner.isPlayer()) {
-            owner.controller().refreshStatusIcons();
+        if ((chatWasBlocked != isAffected(EffectFlag.CHAT_BLOCKED)) && (owner instanceof Player player)) {
+            player.refreshStatusIcons();
         }
     }
 

@@ -65,11 +65,11 @@ public class FestivalMonster extends Monster {
     public void doItemDrop(Creature lastAttacker) {
         WorldPartition.assertOwner();
         Player killingChar = null;
-        if (!lastAttacker.isPlayer()) {
+        if (!(lastAttacker instanceof Player player)) {
             return;
         }
 
-        killingChar = lastAttacker.controller();
+        killingChar = player;
         final Party associatedParty = killingChar.getParty();
         if (associatedParty == null) {
             return;

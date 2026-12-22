@@ -4220,8 +4220,7 @@ public class Player extends Playable {
             return;
         }
 
-        if (target.isPlayer()) {
-            final Player temp = target.controller();
+        if (target instanceof Player temp) {
             sendPacket(ActionFailed.STATIC_PACKET);
 
             if ((temp.getPrivateStoreType() == PrivateStoreType.SELL)
@@ -4589,8 +4588,7 @@ public class Player extends Playable {
         WorldPartition.assertOwner();
         WorldObject newTarget = worldObject;
         if (newTarget != null) {
-            final boolean isInParty =
-                    newTarget.isPlayer() && isInParty() && party.containsPlayer(newTarget.controller());
+            final boolean isInParty = (newTarget instanceof Player other) && isInParty() && party.containsPlayer(other);
 
             // Prevents /target exploiting.
             if (!isInParty && (Math.abs(newTarget.getZ() - getZ()) > 3000)) {
@@ -9980,9 +9978,9 @@ public class Player extends Playable {
     public void sendDamageMessage(Creature target, int damage, boolean mcrit, boolean pcrit, boolean miss) {
         WorldPartition.assertOwner();
         if (miss) {
-            if (target.isPlayer()) {
+            if (target instanceof Player player) {
                 final SystemMessage sm = new SystemMessage(SystemMessageId.C1_HAS_EVADED_C2_S_ATTACK);
-                sm.addPcName(target.controller());
+                sm.addPcName(player);
                 sm.addString(getName());
                 target.sendPacket(sm);
             }
@@ -10004,9 +10002,9 @@ public class Player extends Playable {
         }
 
         if (isInOlympiadMode()
-                && target.isPlayer()
-                && target.controller().isInOlympiadMode()
-                && (target.controller().getOlympiadGameId() == getOlympiadGameId())) {
+                && (target instanceof Player targetPlayer)
+                && targetPlayer.isInOlympiadMode()
+                && (targetPlayer.getOlympiadGameId() == getOlympiadGameId())) {
             OlympiadGameManager.getInstance().notifyCompetitorDamage(this, damage);
         }
 

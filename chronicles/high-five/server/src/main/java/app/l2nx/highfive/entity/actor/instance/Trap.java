@@ -142,14 +142,14 @@ public class Trap extends Npc {
             return true;
         }
 
-        if (creature.isPlayer()) {
-            if (creature.controller().inObserverMode()) {
+        if (creature instanceof Player player) {
+            if (player.inObserverMode()) {
                 return false;
             }
 
             if (owner.isInOlympiadMode()
-                    && creature.controller().isInOlympiadMode()
-                    && (creature.controller().getOlympiadSide() != owner.getOlympiadSide())) {
+                    && player.isInOlympiadMode()
+                    && (player.getOlympiadSide() != owner.getOlympiadSide())) {
                 return false;
             }
         }
@@ -281,9 +281,9 @@ public class Trap extends Npc {
         }
 
         if (owner.isInOlympiadMode()
-                && target.isPlayer()
-                && target.controller().isInOlympiadMode()
-                && (target.controller().getOlympiadGameId() == owner.getOlympiadGameId())) {
+                && (target instanceof Player player)
+                && player.isInOlympiadMode()
+                && (player.getOlympiadGameId() == owner.getOlympiadGameId())) {
             OlympiadGameManager.getInstance().notifyCompetitorDamage(getOwner(), damage);
         }
 

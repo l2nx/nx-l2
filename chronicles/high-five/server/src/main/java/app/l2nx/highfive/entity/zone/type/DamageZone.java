@@ -155,9 +155,8 @@ public class DamageZone extends ZoneType {
             try (Snapshot<Creature> inside = ScratchBuffers.empty()) {
                 collectCharactersInside(inside);
                 for (Creature character : inside) {
-                    if (character.isPlayer() && !character.isDead()) {
+                    if ((character instanceof Player player) && !character.isDead()) {
                         if (siege) {
-                            final Player player = character.controller();
                             if ((player != null) && player.isInSiege() && (player.getSiegeState() == 2)) {
                                 continue;
                             }

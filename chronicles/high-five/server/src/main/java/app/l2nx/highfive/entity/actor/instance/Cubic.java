@@ -355,7 +355,7 @@ public class Cubic {
                     }
 
                     if (partyEnemy != null) {
-                        if (ownerTarget.isPlayer() && partyEnemy.containsPlayer(ownerTarget.controller())) {
+                        if ((ownerTarget instanceof Player player) && partyEnemy.containsPlayer(player)) {
                             this.target = ownerTarget.asCreature();
                         }
                         return;
@@ -504,8 +504,7 @@ public class Cubic {
 
             applyCubicEffects(skill, target);
 
-            if (target.isPlayer()) {
-                final Player player = target.controller();
+            if (target instanceof Player player) {
                 if (player.isInDuel() && skill.hasNegativeEffect() && (owner.getDuelId() == player.getDuelId())) {
                     DuelManager.getInstance().onBuff(player, skill);
                 }
@@ -590,8 +589,7 @@ public class Cubic {
                     && Formulas.calcCubicSkillSuccess(this, target, skill, Formulas.SHIELD_DEFENSE_FAILED)) {
                 applyCubicEffects(skill, target);
 
-                if (target.isPlayer()) {
-                    final Player player = target.controller();
+                if (target instanceof Player player) {
                     if (player.isInDuel() && skill.hasNegativeEffect() && (owner.getDuelId() == player.getDuelId())) {
                         DuelManager.getInstance().onBuff(player, skill);
                     }

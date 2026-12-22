@@ -746,9 +746,9 @@ public abstract class Summon extends Playable {
             }
 
             if (owner.isInOlympiadMode()
-                    && target.isPlayer()
-                    && target.controller().isInOlympiadMode()
-                    && (target.controller().getOlympiadGameId() == owner.getOlympiadGameId())) {
+                    && (target instanceof Player targetPlayer)
+                    && targetPlayer.isInOlympiadMode()
+                    && (targetPlayer.getOlympiadGameId() == owner.getOlympiadGameId())) {
                 OlympiadGameManager.getInstance().notifyCompetitorDamage(getOwner(), damage);
             }
 

@@ -58,8 +58,7 @@ final class WornStats {
             addItem(modifiers, owner, rightHand);
         }
 
-        final Player player = owner.controller();
-        if (owner.isPlayer()) {
+        if (owner instanceof Player player) {
             replaceBareDefence(modifiers, player, inventory);
             addArmorSet(modifiers, player);
         } else if (owner.isPet() && !inventory.isPaperdollSlotEmpty(Inventory.PAPERDOLL_NECK)) {

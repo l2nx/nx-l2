@@ -27,6 +27,7 @@ import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.xml.ExperienceData;
 import app.l2nx.highfive.data.xml.PetDataTable;
 import app.l2nx.highfive.entity.actor.Playable;
+import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.Weapon;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.entity.zone.type.SwampZone;
@@ -164,8 +165,11 @@ public class PlayableStat extends CreatureStat {
         }
 
         final Playable playable = getActiveChar();
-        if (!levelIncreased && playable.isPlayer() && !playable.isGM() && PlayerConfig.DECREASE_SKILL_LEVEL) {
-            playable.controller().checkPlayerSkills();
+        if (!levelIncreased
+                && (playable instanceof Player player)
+                && !playable.isGM()
+                && PlayerConfig.DECREASE_SKILL_LEVEL) {
+            player.checkPlayerSkills();
         }
 
         if (!levelIncreased) {

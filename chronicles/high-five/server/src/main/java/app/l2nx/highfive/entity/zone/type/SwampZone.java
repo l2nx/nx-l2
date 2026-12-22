@@ -96,12 +96,12 @@ public class SwampZone extends ZoneType {
         }
 
         creature.setInsideZone(ZoneId.SWAMP, true);
-        if (creature.isPlayer()) {
+        if (creature instanceof Player creaturePlayer) {
             if (eventId > 0) {
                 creature.sendPacket(new OnEventTrigger(eventId, true));
             }
 
-            creature.controller().broadcastUserInfo();
+            creaturePlayer.broadcastUserInfo();
         }
     }
 
@@ -109,13 +109,13 @@ public class SwampZone extends ZoneType {
     protected void onExit(Creature creature) {
         if (creature.isInsideZone(ZoneId.SWAMP)) {
             creature.setInsideZone(ZoneId.SWAMP, false);
-            if (creature.isPlayer()) {
+            if (creature instanceof Player player) {
                 if (eventId > 0) {
                     creature.sendPacket(new OnEventTrigger(eventId, false));
                 }
 
                 if (!creature.isTeleporting()) {
-                    creature.controller().broadcastUserInfo();
+                    player.broadcastUserInfo();
                 }
             }
         }

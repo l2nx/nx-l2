@@ -750,8 +750,7 @@ public abstract class Creature extends WorldObject {
     /** Does not remove the object from the World's object map and sends no packets to players. */
     public void onDecay() {
         WorldPartition.assertOwner();
-        if (PlayerConfig.DISCONNECT_AFTER_DEATH && isPlayer()) {
-            final Player player = controller();
+        if (PlayerConfig.DISCONNECT_AFTER_DEATH && (this instanceof Player player)) {
             if (player.isOnline()) {
                 Disconnection.of(player)
                         .storeAndDeleteWith(new SystemMessage(SendMessageLocalisationData.getLocalisation(
@@ -926,8 +925,7 @@ public abstract class Creature extends WorldObject {
                 Replication.markChanged(this, StateChange.SPEED);
             }
 
-            if (isPlayer()) {
-                final Player player = controller();
+            if (this instanceof Player player) {
                 player.updateUserInfo();
 
                 final Summon summon = player.getSummon();
@@ -949,7 +947,7 @@ public abstract class Creature extends WorldObject {
 
     public void teleToLocation(int xValue, int yValue, int zValue, int headingValue, int instanceId, int randomOffset) {
         WorldPartition.assertOwner();
-        if (isPlayer() && !controller().isOnline()) {
+        if ((this instanceof Player self) && !self.isOnline()) {
             return;
         }
 
@@ -1008,8 +1006,7 @@ public abstract class Creature extends WorldObject {
             setHeading(heading);
         }
 
-        if (isPlayer()) {
-            final Player player = controller();
+        if (this instanceof Player player) {
             final GameClient client = player.getClient();
             if ((client != null) && client.isDetached()) {
                 onTeleported();
@@ -1352,8 +1349,8 @@ public abstract class Creature extends WorldObject {
                             target.setCurrentCp(0);
                         }
                     } else if (player.isHero()
-                            && target.isPlayer()
-                            && target.controller().isCursedWeaponEquipped()) {
+                            && (target instanceof Player targetPlayer)
+                            && targetPlayer.isCursedWeaponEquipped()) {
                         target.setCurrentCp(0);
                     }
                 }
@@ -1536,7 +1533,9 @@ public abstract class Creature extends WorldObject {
                         continue;
                     }
 
-                    if (obj.isPet() && isPlayer() && (obj.asPet().getOwner() == controller())) {
+                    if (obj.isPet()
+                            && (this instanceof Player player)
+                            && (obj.asPet().getOwner() == player)) {
                         continue;
                     }
 
@@ -1666,7 +1665,7 @@ public abstract class Creature extends WorldObject {
         switch (skill.getTargetType()) {
             case AREA_SUMMON: // We need it to correct facing
             {
-                target = isPlayer() ? controller().getSummon() : null;
+                target = (this instanceof Player player) ? player.getSummon() : null;
                 break;
             }
             case AURA:
@@ -1870,7 +1869,7 @@ public abstract class Creature extends WorldObject {
                 return;
             }
 
-            if (isPlayer() && !controller().getInventory().spendTalisman(skill)) {
+            if ((this instanceof Player player) && !player.getInventory().spendTalisman(skill)) {
                 abortCast();
                 return;
             }
@@ -1993,8 +1992,8 @@ public abstract class Creature extends WorldObject {
         if (skill.isChanneling() && (skill.getChannelingSkillId() > 0) && !isInInstance()) {
             final ZoneRegion zoneRegion = ZoneManager.getInstance().getRegion(this);
             boolean canCast = true;
-            if ((skill.getTargetType() == TargetType.GROUND) && isPlayer()) {
-                final Location wp = controller().getCurrentSkillWorldPosition();
+            if ((skill.getTargetType() == TargetType.GROUND) && (this instanceof Player player)) {
+                final Location wp = player.getCurrentSkillWorldPosition();
                 if (!zoneRegion.checkEffectRangeInsidePeaceZone(skill, wp.getX(), wp.getY(), wp.getZ())) {
                     canCast = false;
                 }
@@ -2547,8 +2546,8 @@ public abstract class Creature extends WorldObject {
             broadcastPacket(new ChangeMoveType(this));
         }
 
-        if (isPlayer()) {
-            controller().broadcastUserInfo();
+        if (this instanceof Player player) {
+            player.broadcastUserInfo();
         } else if (isSummon()) {
             asSummon().updateAndBroadcastStatus();
         } else if (isNpc()) {
@@ -2661,11 +2660,10 @@ public abstract class Creature extends WorldObject {
 
     public void startFakeDeath() {
         WorldPartition.assertOwner();
-        if (!isPlayer()) {
+        if (!(this instanceof Player player)) {
             return;
         }
-
-        controller().setFakeDeath(true);
+        player.setFakeDeath(true);
 
         abortAttack();
         abortCast();
@@ -2742,8 +2740,7 @@ public abstract class Creature extends WorldObject {
         }
 
         // recentFakeDeath grants a grace period against mobs only.
-        if (isPlayer()) {
-            final Player player = controller();
+        if (this instanceof Player player) {
             player.setFakeDeath(false);
             player.setRecentFakeDeath(true);
         }
@@ -3301,7 +3298,7 @@ public abstract class Creature extends WorldObject {
         move.disregardingGeodata = (region == null) || !region.areNeighborsActive();
         move.onGeodataPathIndex = -1;
         if (!move.disregardingGeodata && !flying && !isInWater && !isVehicle() && !cursorKeyMovement) {
-            final boolean isInVehicle = isPlayer() && (controller().getVehicle() != null);
+            final boolean isInVehicle = (this instanceof Player player) && (player.getVehicle() != null);
             if (isInVehicle) {
                 move.disregardingGeodata = true;
             }
@@ -3618,8 +3615,7 @@ public abstract class Creature extends WorldObject {
             damage = 0; // prevents messing up drop calculation
         }
 
-        if (target.isPlayer()) {
-            final Player enemy = target.controller();
+        if (target instanceof Player enemy) {
             enemy.getAI().clientStartAutoAttack();
         }
 
@@ -3817,8 +3813,8 @@ public abstract class Creature extends WorldObject {
 
         if (TerritoryWarManager.getInstance().canPlayerWithWardBeKilledInPeaceZone()
                 && TerritoryWarManager.getInstance().isTWInProgress()
-                && target.isPlayer()
-                && target.controller().isCombatFlagEquipped()) {
+                && (target instanceof Player targetPlayer)
+                && targetPlayer.isCombatFlagEquipped()) {
             return false;
         }
 
@@ -4024,8 +4020,8 @@ public abstract class Creature extends WorldObject {
                     }
 
                     if (skill.hasNegativeEffect()) {
-                        if (isPlayer()) {
-                            if (target.asCreature().isInsidePeaceZone(controller())) {
+                        if (this instanceof Player player) {
+                            if (target.asCreature().isInsidePeaceZone(player)) {
                                 skipPeaceZone++;
                                 continue;
                             }
@@ -4135,8 +4131,7 @@ public abstract class Creature extends WorldObject {
                 sendPacket(su);
             }
 
-            if (isPlayer()) {
-                final Player player = controller();
+            if (this instanceof Player player) {
                 if (skill.getChargeConsumeCount() > 0) {
                     player.decreaseCharges(skill.getChargeConsumeCount());
                 }
@@ -4199,11 +4194,11 @@ public abstract class Creature extends WorldObject {
                 && (this.target == target)
                 && this.target.isCreature()
                 && Hostility.mayAttack(target)
-                && (!isPlayer() || !controller().isAutoPlaying())) {
+                && !((this instanceof Player player) && player.isAutoPlaying())) {
             final Intention nextIntention = getAI().getNextIntention();
             if (nextIntention != Intention.MOVE_TO) {
-                if (isPlayer()) {
-                    final SkillUseHolder currSkill = controller().getCurrentSkill();
+                if (this instanceof Player player) {
+                    final SkillUseHolder currSkill = player.getCurrentSkill();
                     if ((currSkill == null) || !currSkill.isShiftPressed()) {
                         WorldPartition.loop()
                                 .schedule(
@@ -4236,8 +4231,7 @@ public abstract class Creature extends WorldObject {
 
         notifyQuestEventSkillFinished(skill, target);
 
-        if (isPlayer()) {
-            final Player player = controller();
+        if (this instanceof Player player) {
             final SkillUseHolder queuedSkill = player.getQueuedSkill();
             player.setCurrentSkill(null, false, false);
             if (queuedSkill != null) {
@@ -4273,8 +4267,8 @@ public abstract class Creature extends WorldObject {
             // Block RaidBoss from receiving heals/buffs from players (and their pet/summon).
             if (GrandBossConfig.DISABLE_RAIDBOSS_HEAL_FROM_PLAYERS
                     || GrandBossConfig.DISABLE_RAIDBOSS_BUFF_FROM_PLAYERS) {
-                final Player actingPlayer = isPlayer()
-                        ? controller()
+                final Player actingPlayer = (this instanceof Player self)
+                        ? self
                         : (isSummon() ? asSummon().getOwner() : (isPet() ? asPet().getOwner() : null));
                 if (actingPlayer != null) {
                     final boolean isHealSkill = skill.hasEffectType(
@@ -4390,8 +4384,8 @@ public abstract class Creature extends WorldObject {
                     && skill.hasNegativeEffect()
                     && (PvpConfig.FLAG_PLAYER_ON_RAID_ATTACK || PvpConfig.FLAG_PLAYER_ON_CHAMPION_ATTACK)) {
                 final Player actingPlayer;
-                if (isPlayer()) {
-                    actingPlayer = controller();
+                if (this instanceof Player self) {
+                    actingPlayer = self;
                 } else if (PvpConfig.FLAG_PLAYER_ON_SUMMON_PET_RAID_CHAMPION_ATTACK && (isSummon() || isPet())) {
                     actingPlayer = isSummon() ? asSummon().getOwner() : asPet().getOwner();
                 } else {
@@ -4419,8 +4413,8 @@ public abstract class Creature extends WorldObject {
                         if (skill.getEffectPoint() <= 0) {
                             if ((target.isPlayable() || target.isTrap()) && skill.hasNegativeEffect()) {
                                 if (!target.equals(this)) {
-                                    if (target.isPlayer()) {
-                                        target.controller().getAI().clientStartAutoAttack();
+                                    if (target instanceof Player targetPlayer) {
+                                        targetPlayer.getAI().clientStartAutoAttack();
                                     } else if (target.isSummon()
                                             && target.asCreature().hasAI()) {
                                         final Player owner = target.asSummon().getOwner();
@@ -4457,10 +4451,9 @@ public abstract class Creature extends WorldObject {
                                 target.asCreature().getAI().notifyActionAttacked(this);
                             }
                         } else {
-                            if (target.isPlayer()) {
-                                if (!(target.equals(this) || target.equals(player))
-                                        && ((target.controller().getPvpFlag() > 0)
-                                                || (target.controller().getKarma() > 0))) {
+                            if (target instanceof Player other) {
+                                if (!(other.equals(this) || other.equals(player))
+                                        && ((other.getPvpFlag() > 0) || (other.getKarma() > 0))) {
                                     player.updatePvPStatus();
                                 }
                             } else if (target.isAttackable()) {
@@ -4899,9 +4892,9 @@ public abstract class Creature extends WorldObject {
 
     public void sendDamageMessage(Creature target, int damage, boolean mcrit, boolean pcrit, boolean miss) {
         WorldPartition.assertOwner();
-        if (miss && target.isPlayer()) {
+        if (miss && (target instanceof Player player)) {
             final SystemMessage sm = new SystemMessage(SystemMessageId.C1_HAS_EVADED_C2_S_ATTACK);
-            sm.addPcName(target.controller());
+            sm.addPcName(player);
             sm.addString(getName());
             target.sendPacket(sm);
         }
@@ -5057,7 +5050,10 @@ public abstract class Creature extends WorldObject {
             return;
         }
 
-        if (isPlayer() && controller().isFakeDeath() && PlayerConfig.FAKE_DEATH_DAMAGE_STAND && (damage > 0)) {
+        if ((this instanceof Player player)
+                && player.isFakeDeath()
+                && PlayerConfig.FAKE_DEATH_DAMAGE_STAND
+                && (damage > 0)) {
             stopFakeDeath(true);
         }
 

@@ -26,6 +26,7 @@ import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
+import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.type.WeaponType;
 import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.conditions.ConditionGameChance;
@@ -327,13 +328,12 @@ public class Weapon extends ItemTemplate {
         onMagicSkill.activateSkill(caster, Collections.singletonList(target));
 
         // Notify quests of a skill use.
-        if (caster.isPlayer()) {
+        if (caster instanceof Player player) {
             final List<WorldObject> targets = Collections.singletonList(target);
             World.forEachVisibleObjectInRange(caster, Npc.class, 1000, npc -> {
                 if (EventDispatcher.getInstance().hasListener(EventType.ON_NPC_SKILL_SEE, npc)) {
                     EventDispatcher.getInstance()
-                            .notifyEventAsync(
-                                    new OnNpcSkillSee(npc, caster.controller(), onMagicSkill, targets, false), npc);
+                            .notifyEventAsync(new OnNpcSkillSee(npc, player, onMagicSkill, targets, false), npc);
                 }
             });
         }

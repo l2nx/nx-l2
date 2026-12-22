@@ -273,10 +273,8 @@ class InventoryTest {
     class Equip {
         @Test
         void setPaperdollItem_shouldRefreshThePlayer_whenTheEquipmentChanges() {
-            final Doll doll = new Doll();
             final Player player = mock(Player.class);
-            when(doll.owner.isPlayer()).thenReturn(true);
-            when(doll.owner.controller()).thenReturn(player);
+            final Doll doll = new Doll(player);
 
             WorldLoopExtension.runInPass(() -> {
                 final Item item = item(shield);
@@ -349,9 +347,14 @@ class InventoryTest {
     }
 
     private static final class Doll extends Inventory {
-        private final Creature owner = mock(Creature.class);
+        private final Creature owner;
 
         private Doll() {
+            this(mock(Creature.class));
+        }
+
+        private Doll(Creature owner) {
+            this.owner = owner;
             when(owner.getStats()).thenReturn(new Stats());
         }
 

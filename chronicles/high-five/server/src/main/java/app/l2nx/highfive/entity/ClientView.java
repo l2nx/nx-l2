@@ -88,8 +88,8 @@ public final class ClientView {
         }
 
         object.removeViewer(viewer);
-        if (object.isPlayer()) {
-            object.controller().removeKnownRelation(viewer.getObjectId());
+        if (object instanceof Player player) {
+            player.removeKnownRelation(viewer.getObjectId());
         }
         return true;
     }

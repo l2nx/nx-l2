@@ -205,11 +205,9 @@ public abstract class Inventory extends ItemContainer {
 
         @Override
         public void notifyUnequiped(int slot, Item item, Inventory inventory) {
-            if (!inventory.getOwner().isPlayer()) {
+            if (!(inventory.getOwner() instanceof Player player)) {
                 return;
             }
-
-            final Player player = inventory.getOwner().controller();
             Skill enchant4Skill;
             Skill itemSkill;
             final ItemTemplate it = item.getTemplate();
@@ -299,11 +297,9 @@ public abstract class Inventory extends ItemContainer {
 
         @Override
         public void notifyEquiped(int slot, Item item, Inventory inventory) {
-            if (!inventory.getOwner().isPlayer()) {
+            if (!(inventory.getOwner() instanceof Player player)) {
                 return;
             }
-
-            final Player player = inventory.getOwner().controller();
             Skill enchant4Skill;
             Skill itemSkill;
             final ItemTemplate it = item.getTemplate();
@@ -372,11 +368,9 @@ public abstract class Inventory extends ItemContainer {
 
         @Override
         public void notifyEquiped(int slot, Item item, Inventory inventory) {
-            if (!inventory.getOwner().isPlayer()) {
+            if (!(inventory.getOwner() instanceof Player player)) {
                 return;
             }
-
-            final Player player = inventory.getOwner().controller();
 
             final Item chestItem = inventory.getPaperdollItem(PAPERDOLL_CHEST);
             if (chestItem == null) {
@@ -463,11 +457,9 @@ public abstract class Inventory extends ItemContainer {
 
         @Override
         public void notifyUnequiped(int slot, Item item, Inventory inventory) {
-            if (!inventory.getOwner().isPlayer()) {
+            if (!(inventory.getOwner() instanceof Player player)) {
                 return;
             }
-
-            final Player player = inventory.getOwner().controller();
             boolean remove = false;
             Skill itemSkill;
             List<SkillHolder> skills = null;
@@ -813,8 +805,8 @@ public abstract class Inventory extends ItemContainer {
             }
 
             final Creature wearer = getOwner();
-            if ((wearer != null) && wearer.isPlayer()) {
-                wearer.controller().broadcastUserInfo();
+            if (wearer instanceof Player player) {
+                player.broadcastUserInfo();
             }
         }
 
@@ -849,8 +841,8 @@ public abstract class Inventory extends ItemContainer {
         final ChangeRecorder recorder = newRecorder();
         try {
             unEquipItemInSlot(slot);
-            if (getOwner().isPlayer()) {
-                getOwner().controller().refreshExpertisePenalty();
+            if (getOwner() instanceof Player player) {
+                player.refreshExpertisePenalty();
             }
         } finally {
             removePaperdollListener(recorder);
@@ -868,8 +860,8 @@ public abstract class Inventory extends ItemContainer {
         final int pdollSlot = BodyPart.getPaperdollIndex(bodyPart);
         if (pdollSlot >= 0) {
             final Item old = setPaperdollItem(pdollSlot, null);
-            if ((old != null) && getOwner().isPlayer()) {
-                getOwner().controller().refreshExpertisePenalty();
+            if ((old != null) && (getOwner() instanceof Player player)) {
+                player.refreshExpertisePenalty();
             }
 
             return old;
@@ -899,12 +891,10 @@ public abstract class Inventory extends ItemContainer {
             return;
         }
 
-        if (getOwner().isPlayer()) {
-            if (getOwner().controller().isInStoreMode()) {
+        if (getOwner() instanceof Player player) {
+            if (player.isInStoreMode()) {
                 return;
             }
-
-            final Player player = getOwner().controller();
             if (!player.isGM() && !player.isHero() && item.isHeroItem()) {
                 return;
             }
@@ -1137,8 +1127,7 @@ public abstract class Inventory extends ItemContainer {
             return;
         }
 
-        if (getOwner().isPlayer()) {
-            final Player player = getOwner().controller();
+        if (getOwner() instanceof Player player) {
             if (!player.isGM() && !player.isHero() && item.isHeroItem()) {
                 item.setItemLocation(ItemLocation.INVENTORY);
             }

@@ -110,8 +110,7 @@ public class TerritoryWard extends Attackable {
             return false;
         }
 
-        if (killer.isPlayer()) {
-            final Player player = killer.controller();
+        if (killer instanceof Player player) {
             if ((player.getSiegeSide() > 0) && !player.isCombatFlagEquipped()) {
                 player.addItem(ItemProcessType.PICKUP, getId() - 23012, 1, null, false);
             } else {

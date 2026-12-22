@@ -642,8 +642,7 @@ public abstract class WorldObject extends ListenersContainer implements IPositio
 
         final Instance oldI = InstanceManager.getInstance().getInstance(oldInstanceId);
 
-        if (isPlayer()) {
-            final Player player = controller();
+        if (this instanceof Player player) {
             if ((oldInstanceId > 0) && (oldI != null)) {
                 oldI.removePlayer(objectId);
                 if (oldI.isShowTimer()) {
@@ -669,9 +668,9 @@ public abstract class WorldObject extends ListenersContainer implements IPositio
         }
 
         location.setInstanceId(instanceId);
-        if (isPlayer() && controller().hasSummon()) {
+        if ((this instanceof Player self) && self.hasSummon()) {
             // Before the views change, so the owner keeps seeing it.
-            controller().getSummon().setInstanceId(instanceId);
+            self.getSummon().setInstanceId(instanceId);
         }
         World.hideUnseen(this);
     }

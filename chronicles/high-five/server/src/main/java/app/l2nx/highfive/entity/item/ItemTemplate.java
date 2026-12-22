@@ -27,6 +27,7 @@ import app.l2nx.highfive.config.OlympiadConfig;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.enums.BodyPart;
 import app.l2nx.highfive.entity.item.enums.ItemGrade;
 import app.l2nx.highfive.entity.item.holders.Elementals;
@@ -573,9 +574,7 @@ public abstract class ItemTemplate extends ListenersContainer {
         }
 
         // Don't allow hero equipment and restricted items during Olympiad.
-        if ((isOlyRestrictedItem() || heroItem)
-                && creature.isPlayer()
-                && creature.controller().isInOlympiadMode()) {
+        if ((isOlyRestrictedItem() || heroItem) && (creature instanceof Player player) && player.isInOlympiadMode()) {
             if (isEquipable()) {
                 creature.sendPacket(SystemMessageId.YOU_CANNOT_EQUIP_THAT_ITEM_IN_A_GRAND_OLYMPIAD_MATCH);
             } else {

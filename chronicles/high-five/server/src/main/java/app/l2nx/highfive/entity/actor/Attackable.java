@@ -827,7 +827,7 @@ public class Attackable extends Npc {
     /** Hate multiplier from the AI parameters SetHateGroup, SetHateOccupation and SetHateRace. */
     public double getHateRatio(Creature attacker) {
         WorldPartition.assertOwner();
-        if (!attacker.isPlayer()) {
+        if (!(attacker instanceof Player player)) {
             return 1;
         }
 
@@ -836,7 +836,6 @@ public class Attackable extends Npc {
             return 1;
         }
 
-        final Player player = attacker.controller();
         int ratio = 0;
         final CategoryType group = params.getEnum("SetHateGroup", CategoryType.class, null);
         if ((group != null) && player.isInCategory(group)) {
@@ -1107,8 +1106,7 @@ public class Attackable extends Npc {
             return 0;
         }
 
-        if (ai.getAttacker().isPlayer()) {
-            final Player act = ai.getAttacker().controller();
+        if (ai.getAttacker() instanceof Player act) {
             if (act.isInvisible() || act.isInvul() || act.isSpawnProtected()) {
                 aggroList.remove(target);
                 return 0;

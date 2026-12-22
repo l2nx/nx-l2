@@ -26,6 +26,7 @@ import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.ScratchBuffers.IntSnapshot;
 import app.l2nx.highfive.entity.ScratchBuffers.Snapshot;
 import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.entity.zone.ZoneType;
@@ -137,23 +138,23 @@ public class EffectZone extends ZoneType {
                     .scheduleAtFixedRate(new ApplySkill(), initialDelay, reuse, TimeUnit.MILLISECONDS);
         }
 
-        if (creature.isPlayer()) {
+        if (creature instanceof Player player) {
             creature.setInsideZone(ZoneId.ALTERED, true);
             if (showDangerIcon) {
                 creature.setInsideZone(ZoneId.DANGER_AREA, true);
-                creature.sendPacket(new EtcStatusUpdate(creature.controller()));
+                creature.sendPacket(new EtcStatusUpdate(player));
             }
         }
     }
 
     @Override
     protected void onExit(Creature creature) {
-        if (creature.isPlayer()) {
+        if (creature instanceof Player player) {
             creature.setInsideZone(ZoneId.ALTERED, false);
             if (showDangerIcon) {
                 creature.setInsideZone(ZoneId.DANGER_AREA, false);
                 if (!creature.isInsideZone(ZoneId.DANGER_AREA)) {
-                    creature.sendPacket(new EtcStatusUpdate(creature.controller()));
+                    creature.sendPacket(new EtcStatusUpdate(player));
                 }
             }
 
