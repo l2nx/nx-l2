@@ -161,6 +161,7 @@ import app.l2nx.highfive.mechanics.olympiad.Olympiad;
 import app.l2nx.highfive.mechanics.sevensigns.SevenSigns;
 import app.l2nx.highfive.mechanics.sevensigns.SevenSignsFestival;
 import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.network.protocol.text.TextFiles;
 import app.l2nx.highfive.script.ScriptLoader;
 import app.l2nx.highfive.scripting.ScriptEngine;
 import app.l2nx.highfive.taskmanagers.GameTimeTaskManager;
@@ -186,6 +187,7 @@ public class WorldLoader {
     private final ServerExit serverExit;
     private final MeterRegistry meterRegistry;
     private final ScriptLoader scripts;
+    private final TextFiles texts;
 
     public void load() {
         startTime = ClockBridge.gameMillis();
@@ -211,6 +213,7 @@ public class WorldLoader {
         GlobalVariablesManager.getInstance().restoreMe();
 
         printSection("Data");
+        texts.load();
         CategoryData.getInstance();
         CubicData.getInstance();
         DynamicExpRateData.getInstance();

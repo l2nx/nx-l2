@@ -20,6 +20,7 @@ import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.CursedWeaponsManager;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.session.GameContexts;
 import app.l2nx.highfive.trade.PrivateStores;
 import org.springframework.stereotype.Component;
@@ -41,7 +42,7 @@ class DestroyItemHandler implements ContextCommandHandler<Player, DestroyItem> {
             return;
         }
         if (!player.getClient().getFloodProtectors().canPerformTransaction()) {
-            player.sendMessage("You are destroying items too fast.");
+            player.tell(ServerText.DESTROYING_TOO_FAST);
             return;
         }
         if (Exchanges.isBusy(player) || PrivateStores.isOpen(player)) {
@@ -60,7 +61,7 @@ class DestroyItemHandler implements ContextCommandHandler<Player, DestroyItem> {
             return;
         }
         if (!player.getInventory().canManipulateWithItemId(item.getId())) {
-            player.sendMessage("You cannot use this item.");
+            player.tell(ServerText.CANNOT_USE_ITEM);
             return;
         }
         if (item.getTemplate().isPetItem() && isPetOut(player, item)) {

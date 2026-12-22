@@ -28,7 +28,9 @@ import app.l2nx.highfive.exchange.view.ExchangeAsked;
 import app.l2nx.highfive.exchange.view.ExchangeClosed;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.MessageParam;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.session.GameContexts;
 import app.l2nx.highfive.util.FloodProtectors;
@@ -80,7 +82,6 @@ class ExchangeRequestTest {
         when(limits.admits(PacketLimit.QUESTION)).thenReturn(true);
         world.when(() -> World.getPlayer(ASKED)).thenReturn(asked);
         refusals.when(() -> ExchangeRefusals.about(any(), any())).thenCallRealMethod();
-        refusals.when(() -> ExchangeRefusals.text(any(), any())).thenReturn(REFUSAL);
     }
 
     @AfterEach
@@ -168,7 +169,7 @@ class ExchangeRequestTest {
 
             ask();
 
-            assertRefusedWith(REFUSAL);
+            assertRefusedWith(ServerTextShown.of(ServerText.TRADE_PARTNER_REFUSES_TRADES));
         }
 
         @Test

@@ -145,6 +145,18 @@ class GameClientAdapterTest {
         }
 
         @Test
+        void emit_shouldSerializeOncePerLanguage_whenTheProtocolTellsTheViewersApartByIt() {
+            when(shared.frameVariant(any(), any())).thenReturn("ru", "en", "ru", "en", "ru");
+            final List<ClientPort> viewers =
+                    Stream.generate(() -> viewer(shared)).limit(5).toList();
+
+            Audience.emit(new StubAdapter.Shown(1), viewers::forEach);
+
+            assertThat(received()).hasSize(5);
+            verify(shared, times(2)).serialize(any(), any(), any());
+        }
+
+        @Test
         void emit_shouldCountNothing_whenTheClientGetsNoFrame() {
             doReturn(List.of()).when(shared).serialize(any(), any(), any());
 
@@ -193,7 +205,7 @@ class GameClientAdapterTest {
 
         @Test
         void emit_shouldSerializeForEachMember_whenTheProtocolSaysTheBytesDiffer() {
-            when(shared.sharesFrames(any())).thenReturn(false);
+            when(shared.frameVariant(any(), any())).thenReturn(null);
             final ClientPort group = group(2);
 
             inPass(() -> Audience.emit(new StubAdapter.Shown(1), send -> send.accept(group)));
@@ -218,7 +230,7 @@ class GameClientAdapterTest {
 
         @Test
         void emit_shouldSerializeForEachViewer_whenTheProtocolSaysTheBytesDiffer() {
-            when(shared.sharesFrames(any())).thenReturn(false);
+            when(shared.frameVariant(any(), any())).thenReturn(null);
             final List<ClientPort> viewers = List.of(viewer(shared), viewer(shared));
 
             Audience.emit(new StubAdapter.Shown(1), viewers::forEach);

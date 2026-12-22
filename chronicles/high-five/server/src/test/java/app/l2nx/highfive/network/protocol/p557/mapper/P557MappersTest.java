@@ -69,13 +69,13 @@ class P557MappersTest {
         }
 
         @Test
-        void sharesFrames_shouldFollowTheRow() {
+        void frameVariant_shouldFollowTheRow() {
             assertThat(table(shared(Shown.class, event -> SServerClose.INSTANCE))
-                            .sharesFrames(new Shown()))
-                    .isTrue();
+                            .frameVariant(new Shown(), null))
+                    .isNotNull();
             assertThat(table(perViewer(Shown.class, (event, viewer) -> SServerClose.INSTANCE))
-                            .sharesFrames(new Shown()))
-                    .isFalse();
+                            .frameVariant(new Shown(), null))
+                    .isNull();
         }
 
         @Test

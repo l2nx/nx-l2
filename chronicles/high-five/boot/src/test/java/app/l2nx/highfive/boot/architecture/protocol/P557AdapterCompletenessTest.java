@@ -12,6 +12,7 @@ import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.network.protocol.p557.P557Adapter;
 import app.l2nx.highfive.network.protocol.p557.mapper.P557Mappers;
+import app.l2nx.highfive.network.protocol.text.ServerTexts;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.domain.JavaModifier;
@@ -41,6 +42,7 @@ class P557AdapterCompletenessTest {
     private static P557Adapter adapter() {
         try (AnnotationConfigApplicationContext context = new AnnotationConfigApplicationContext()) {
             context.register(ExperienceData.class, ItemData.class, SkillData.class, P557Adapter.class);
+            context.registerBean(ServerTexts.class, () -> new ServerTexts(null, null, null, null));
             context.scan(P557Mappers.class.getPackageName());
             context.refresh();
             return context.getBean(P557Adapter.class);

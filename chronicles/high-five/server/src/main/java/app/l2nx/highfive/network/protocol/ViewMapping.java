@@ -9,6 +9,7 @@ import app.l2nx.highfive.network.GameClient;
 import java.util.function.BiFunction;
 import java.util.function.BooleanSupplier;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 
@@ -19,10 +20,11 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
 public final class ViewMapping<E extends ViewEvent> {
     private static final int DEFAULT_SIZE_HINT = 64;
+    private static final Object SAME_FOR_ALL = new Object();
 
     private final Class<E> event;
     private final BiFunction<? super E, GameClient, ?> packet;
-    private final BooleanSupplier shared;
+    private final BiFunction<? super E, GameClient, ?> variant;
     private final int sizeHint;
 
     /**
@@ -30,31 +32,44 @@ public final class ViewMapping<E extends ViewEvent> {
      * depends on its receiver.
      */
     public static <E extends ViewEvent> ViewMapping<E> shared(Class<E> event, Function<? super E, ?> packet) {
-        return new ViewMapping<>(event, (shown, viewer) -> packet.apply(shown), () -> true, DEFAULT_SIZE_HINT);
+        return new ViewMapping<>(
+                event, (shown, viewer) -> packet.apply(shown), (_, _) -> SAME_FOR_ALL, DEFAULT_SIZE_HINT);
     }
 
     /** Mapped and serialized again for each viewer. */
     public static <E extends ViewEvent> ViewMapping<E> perViewer(
             Class<E> event, BiFunction<? super E, GameClient, ?> packet) {
-        return new ViewMapping<>(event, packet, () -> false, DEFAULT_SIZE_HINT);
+        return new ViewMapping<>(event, packet, (_, _) -> null, DEFAULT_SIZE_HINT);
     }
 
     /** For bytes that depend on the viewer only as the server is configured now. */
     public ViewMapping<E> sharedWhen(BooleanSupplier condition) {
-        return new ViewMapping<>(event, packet, condition, sizeHint);
+        return new ViewMapping<>(event, packet, (_, _) -> condition.getAsBoolean() ? SAME_FOR_ALL : null, sizeHint);
+    }
+
+    /** For bytes that depend on the viewer only by its language. */
+    public ViewMapping<E> sharedByLanguage() {
+        return sharedByLanguageWhen(_ -> true);
+    }
+
+    /** As {@link #sharedByLanguage}, for these events only: the others are the same for every viewer. */
+    public ViewMapping<E> sharedByLanguageWhen(Predicate<? super E> translated) {
+        return new ViewMapping<>(
+                event, packet, (shown, viewer) -> translated.test(shown) ? viewer.language() : SAME_FOR_ALL, sizeHint);
     }
 
     /** For a frame that is usually larger than the default buffer. */
     public ViewMapping<E> sizeHint(int bytes) {
-        return new ViewMapping<>(event, packet, shared, bytes);
+        return new ViewMapping<>(event, packet, variant, bytes);
     }
 
     public Class<E> event() {
         return event;
     }
 
-    public boolean isShared() {
-        return shared.getAsBoolean();
+    /** @return equal for viewers who get the same bytes, {@code null} when they are for this viewer alone */
+    public Object variant(ViewEvent shown, GameClient viewer) {
+        return variant.apply(event.cast(shown), viewer);
     }
 
     public int sizeHint() {

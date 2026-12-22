@@ -17,9 +17,14 @@ import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.MessageParam;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.ServerTextShown;
+import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.network.protocol.Rows;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.network.protocol.text.ServerTexts;
 import app.l2nx.protocol.game.p267.serverpackets.SSystemMsg;
 import app.l2nx.protocol.game.p267.serverpackets.SystemMessageParam;
 import io.netty.buffer.ByteBuf;
@@ -37,6 +42,35 @@ import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
 
 class MessageMappersTest {
+    @Nested
+    class ServerTextMapping {
+        @Test
+        void text_shouldBeTheSameForEveryoneWhoReadsTheLanguage() {
+            final ServerTexts texts = mock(ServerTexts.class);
+            when(texts.text(ServerText.TRADING_TOO_FAST, List.of(), "es")).thenReturn("Rápido");
+            final GameClient viewer = mock(GameClient.class);
+            when(viewer.language()).thenReturn("es");
+            final ServerTextShown event = ServerTextShown.of(ServerText.TRADING_TOO_FAST);
+            final P267Mappers mappers = new P267Mappers(
+                    List.of(),
+                    List.of(new MessageMappers(
+                            new MessageShownMapper(mock(NpcData.class), mock(SkillData.class), mock(ItemData.class)),
+                            texts)));
+
+            assertThat(mappers.frameVariant(event, viewer)).isEqualTo("es");
+            assertThat(Rows.packet(
+                            new MessageMappers(
+                                            new MessageShownMapper(
+                                                    mock(NpcData.class), mock(SkillData.class), mock(ItemData.class)),
+                                            texts)
+                                    .rows(),
+                            event,
+                            viewer))
+                    .isEqualTo(new SSystemMsg(
+                            SystemMessageId.S1_2.getId(), List.of(new SystemMessageParam.Text("Rápido"))));
+        }
+    }
+
     @Nested
     class MessageShownMapping {
         private final MessageShownMapper mapper =

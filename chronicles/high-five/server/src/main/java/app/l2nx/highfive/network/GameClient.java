@@ -29,6 +29,7 @@ import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.character.view.CharacterSummary;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.custom.MultilingualSupportConfig;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.data.xml.SecondaryAuthData;
@@ -119,6 +120,13 @@ public class GameClient {
 
     @Getter
     private volatile int[][] trace;
+
+    /** The one its player reads, the server's default while there is no player. */
+    public String language() {
+        final Player reader = player;
+        final String chosen = (reader == null) ? null : reader.getLang();
+        return (chosen == null) ? MultilingualSupportConfig.MULTILANG_DEFAULT : chosen;
+    }
 
     public GameClient(GameConnection connection) {
         this.connection = connection;

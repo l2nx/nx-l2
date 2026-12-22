@@ -61,13 +61,14 @@ public final class GameClientAdapter implements ClientPort {
     /** Kept by the broadcast; {@code null} when each client of this protocol gets frames of its own. */
     List<ByteBuf> sharedFrames(Broadcast broadcast) {
         final GameProtocolAdapter adapter = connection.adapter();
-        List<ByteBuf> frames = broadcast.frames(adapter);
+        final Object variant = (adapter == null) ? null : adapter.frameVariant(broadcast.event(), connection.client());
+        if (variant == null) {
+            return null;
+        }
+        List<ByteBuf> frames = broadcast.frames(adapter, variant);
         if (frames == null) {
-            if ((adapter == null) || !adapter.sharesFrames(broadcast.event())) {
-                return null;
-            }
             frames = serialize(broadcast.event());
-            broadcast.keep(adapter, frames);
+            broadcast.keep(adapter, variant, frames);
         }
         return frames;
     }

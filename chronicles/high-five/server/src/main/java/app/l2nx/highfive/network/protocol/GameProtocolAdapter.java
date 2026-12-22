@@ -37,8 +37,13 @@ public interface GameProtocolAdapter {
     /** In sending order; empty when this client gets nothing for the event. */
     List<ByteBuf> serialize(ViewEvent event, GameClient viewer, ByteBufAllocator alloc);
 
-    /** Whether every client of this protocol gets the same frames for the event. */
-    boolean sharesFrames(ViewEvent event);
+    /**
+     * What decides which frames a viewer gets for the event: viewers of this protocol with an equal answer get the same
+     * ones.
+     *
+     * @return {@code null} when the frames are for this viewer alone
+     */
+    Object frameVariant(ViewEvent event, GameClient viewer);
 
     /** Whether every client of this protocol gets the same frame of the packet, which {@code serializeLegacy} then shares. */
     boolean sharesLegacy(LegacyPacket packet);
