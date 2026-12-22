@@ -14,15 +14,18 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.ai.CreatureAI;
+import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.transform.Transform;
 import app.l2nx.highfive.geo.Geo;
+import app.l2nx.highfive.mechanics.effects.EffectType;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.targets.TargetType;
 import app.l2nx.highfive.skill.CastPoint;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.parallel.ResourceLock;
 import org.mockito.MockedStatic;
 
 class UseSkillHandlerTest {
@@ -105,6 +108,35 @@ class UseSkillHandlerTest {
     @Test
     void handle_shouldRefuseASkillThePlayerHasNot() {
         new UseSkillHandler().handle(player, new UseSkill(7, null, false, false));
+
+        verify(player).tell(ActionCancelled.INSTANCE);
+        verify(player, never()).useMagic(any(), anyBoolean(), anyBoolean());
+    }
+
+    @Test
+    void handle_shouldAnswerARiderWhoPressesAToggle() {
+        when(skill.isToggle()).thenReturn(true);
+        when(player.isMounted()).thenReturn(true);
+
+        new UseSkillHandler().handle(player, new UseSkill(SKILL_ID, null, false, false));
+
+        verify(player).tell(ActionCancelled.INSTANCE);
+        verify(player, never()).useMagic(any(), anyBoolean(), anyBoolean());
+    }
+
+    @Test
+    @ResourceLock("PlayerConfig")
+    void handle_shouldAnswerAPlayerWithKarmaWhoMayNotTeleport() {
+        final boolean allowed = PlayerConfig.ALT_GAME_KARMA_PLAYER_CAN_TELEPORT;
+        PlayerConfig.ALT_GAME_KARMA_PLAYER_CAN_TELEPORT = false;
+        try {
+            when(player.getKarma()).thenReturn(1);
+            when(skill.hasEffectType(EffectType.TELEPORT)).thenReturn(true);
+
+            new UseSkillHandler().handle(player, new UseSkill(SKILL_ID, null, false, false));
+        } finally {
+            PlayerConfig.ALT_GAME_KARMA_PLAYER_CAN_TELEPORT = allowed;
+        }
 
         verify(player).tell(ActionCancelled.INSTANCE);
         verify(player, never()).useMagic(any(), anyBoolean(), anyBoolean());

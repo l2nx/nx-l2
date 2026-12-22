@@ -118,11 +118,13 @@ class UseSkillHandler implements ContextCommandHandler<Player, UseSkill> {
         if (!PlayerConfig.ALT_GAME_KARMA_PLAYER_CAN_TELEPORT
                 && (player.getKarma() > 0)
                 && skill.hasEffectType(EffectType.TELEPORT)) {
+            player.tell(ActionCancelled.INSTANCE);
             return false;
         }
 
         // Players mounted on pets cannot use any toggle skills.
         if (skill.isToggle() && player.isMounted()) {
+            player.tell(ActionCancelled.INSTANCE);
             return false;
         }
 
