@@ -461,6 +461,9 @@ and checks that no crash loses or doubles one ([spec 003, persistence §4.3](003
   missing of it tells the number of crafts, and the same commit must have the other materials gone, the arrows there and, while goods are only sold, the price
   with the crafter. It leaves and is restored like the traders, and the round with late answers waits for an order in the restored workshop. Not covered: arrows that go to
   somebody else than the customer, a craft that may fail, a masterwork, crafting for oneself, and `AltGameCreation`, which is off by default.
+- **Who leaves in the moment an item has moved** is back at once and must have exactly the bag its client saw last, in each round without late answers: after it gave
+  an item and after it got one, on whatever way; both partners of an exchange; after it bought part of a stack in a store and after it put part of one into the warehouse of its clan; and a character that a second client takes over right after an exchange. A mail is sent to one who is leaving and
+  to one whose character is being loaded, and its item can be taken. Who sent freight goes over to the other character of the account and finds it there.
 - **Two pets die with items** before the bots of the first round begin: a game master, a client of its own, kills them, and their owners log out at once. One
   owner is back while the body lies there, empties the pet, has it raised and calls it again; the other one comes when the body is gone, and the collar with it. Both must have
   exactly what they had before, on the client and in the database, the second one all of it in the bag and without the collar. A body lies for a minute instead of a day. Not covered: a body that goes while its owner is there.
@@ -470,13 +473,13 @@ and checks that no crash loses or doubles one ([spec 003, persistence §4.3](003
 - **One round with answers that do not come** ([#350](https://github.com/l2nx/nx-l2/issues/350)): every 12 s the commit of a dropped part of a stack takes 6 s, and so does one of a value transaction, while the
   server waits 3 s for an answer (`socketTimeout`). It takes the save for failed and goes on, and the database commits it later; the outcome of a mail is unknown
   until its key is looked up. A mail to a mailbox that a late one still locks fails and is refused.
-  In the same round one sale of a restored trader commits late, and its owner logs in at that moment: the load has to wait for the last save. No owner who comes back in this round may wait longer than
+  In the same round one sale of a restored trader commits late, and its owner logs in at that moment: the load has to wait for the last save. Once the commit of an exchange lasts so long that two more saves of both fail as well, and one of the two leaves and is back meanwhile. While that save fails, two others of its group each exchange with somebody else: all of it has to commit together. No owner who comes back in this round may wait longer than
   32 s, room for four tries of a save at the longest pause. A deferred
   constraint trigger in the test database holds the commit (`LateCommits`). Rejected: a proxy that cuts the connection, which loses the answer
   but cannot make the commit last, and lasting is what brings used-up items back. The bots of this round stand still, drop a part of
   a stack and take it back: their character is as it was, so the save tried again has nothing to write and only the fix makes it wait.
   Before this kill they stop, and once all is saved every bag must equal its rows.
-- **A seed repeats what the bots try, not how the threads meet** (`-Pcrash.seed`), so a failure may not come back. A failed run
+- **A seed repeats what the bots try, not how the threads meet** (`-Pcrash.seed`), so a failure may not come back. `-Pcrash.round=late-commits` plays only the round of that name, to work on one step. A failed run
   keeps the commits, the server logs and the journal as the artifact `crash-run`.
 - **It can fail:** without the fix of [#328](https://github.com/l2nx/nx-l2/issues/328) the laws break one commit before the dropped stack
   leaves `items`, and without the fix
@@ -491,8 +494,8 @@ and checks that no crash loses or doubles one ([spec 003, persistence §4.3](003
 - **Where it runs:** the job `crash` (about 9 minutes) on `main`, `gate/train*` and by hand. `check` leaves it out.
 - **The packets of the bots are numbers in the test,** an exception from §1: the wire library has no records for items, trade and pets of
   High Five, and the protocol is not developed further.
-- **A green run says nothing about a way no bot takes.** Not covered: workshops, logout after a move, a mail to somebody just coming in or leaving; items with
-  an augmentation, pets with saved effects; whatever uses up, creates or changes an item (shops, crafting, enchanting, fees, quests, drops of
+- **A green run says nothing about a way no bot takes.** Not covered: items with
+  an augmentation, pets with saved effects; whatever uses up, creates or changes an item (shops, crafting other than in a workshop, enchanting, fees, quests, drops of
   monsters, manor, bids), loss on death, GM commands, purges and the deletion of a character; a crash of PostgreSQL.
   Open steps: [#335](https://github.com/l2nx/nx-l2/issues/335), then [#416](https://github.com/l2nx/nx-l2/issues/416).
 

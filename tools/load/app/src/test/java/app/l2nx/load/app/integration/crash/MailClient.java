@@ -27,8 +27,13 @@ class MailClient extends TownClient {
     private static final int EXTENDED = 0xFE;
     private static final int SYSTEM_MESSAGE = 0x62;
 
+    /** The sender trades, keeps a store, or is being saved. */
+    static final int SENDER_BUSY = 2971;
+
+    private static final int RECEIVER_BUSY = 2977;
+
     /** System error, exchange in progress, item not to be mailed, not enough adena for the fee. */
-    private static final Set<Integer> REFUSALS = Set.of(399, 2971, 2974, 2975);
+    private static final Set<Integer> REFUSALS = Set.of(399, SENDER_BUSY, 2974, 2975);
 
     private static final Map<Integer, Duty> SETTLED = Map.of(3010, Duty.RETURN_MAIL, 3011, Duty.CANCEL_MAIL);
 
@@ -81,8 +86,11 @@ class MailClient extends TownClient {
     /** Called on the event loop when the server says that a mail was returned or cancelled. */
     protected void mailSettled(Duty duty) {}
 
+    /** Called on the event loop when the server refuses the items of a mail to one who trades or is being saved. */
+    protected void receiverBusy() {}
+
     /** Called on the event loop when the server says that the mail is not sent. */
-    protected void mailRefused() {}
+    protected void mailRefused(int message) {}
 
     @Override
     protected void received(int opcode, ByteBuf body) {
@@ -91,7 +99,9 @@ class MailClient extends TownClient {
         if (opcode == SYSTEM_MESSAGE) {
             final int message = own.readIntLE();
             if (REFUSALS.contains(message)) {
-                mailRefused();
+                mailRefused(message);
+            } else if (message == RECEIVER_BUSY) {
+                receiverBusy();
             } else if (SETTLED.containsKey(message)) {
                 mailSettled(SETTLED.get(message));
             }
