@@ -1225,7 +1225,10 @@ public abstract class Creature extends WorldObject {
 
                     sendPacket(ActionFailed.STATIC_PACKET);
                     return;
-                } else if (target.isInsidePeaceZone(player)) {
+                } else if (target.isInsidePeaceZone(player)
+                        || (isSummon()
+                                && isInsidePeaceZone(this, target)
+                                && !player.getAccessLevel().allowPeaceAttack())) {
                     getAI().setIntentionActive();
                     sendPacket(ActionFailed.STATIC_PACKET);
                     return;
