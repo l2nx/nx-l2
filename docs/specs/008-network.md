@@ -393,8 +393,8 @@ and is rejected the same way when it is missing; the legacy list shrinks as pack
   - **What a row needs more than an expression for** is a private method of the table. A mapper is a class of its own when it
     keeps data, needs a bean or is a subject by itself (the list of characters, the look of a character, items); its row
     names it. A table of over 300 lines gives its largest mapper away.
-  - **Rejected: a class per event.** Two of three were twenty lines around one constructor call, and nothing showed
-    which of them serialize for each viewer. **Rejected: one table per protocol:** every slice would edit it.
+  - **Rejected: a class per event.** Two of three were twenty lines around one constructor call, and a mapper that need
+    not serialize for each viewer did so unless its author chose the other interface. **Rejected: one table per protocol:** every slice would edit it.
   - TODO: the older mappers, beans of the type `OutboundMapper`, move into the tables slice by slice; the interface goes with the last.
 - **A `p267` mapper may return an existing legacy packet class** instead of a wire record: `p267` only has to keep the
   features of ported slices until `p557` replaces it, and is not redesigned for that. `P267Mappers` writes all three
