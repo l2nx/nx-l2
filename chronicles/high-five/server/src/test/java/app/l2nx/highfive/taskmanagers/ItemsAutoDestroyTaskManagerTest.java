@@ -11,6 +11,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Creature;
@@ -60,12 +61,13 @@ class ItemsAutoDestroyTaskManagerTest {
     @Nested
     class Run {
         @Test
-        void run_shouldDestroyEveryExpiredItem_whenADestroyDropsAnother() {
+        void run_shouldDestroyWhatHasExpired_whenADestroyDropsAnother() {
             final ItemsAutoDestroyTaskManager manager = WorldLoopExtension.callInPass(ItemsAutoDestroyTaskManager::new);
             final GroundItem first = droppedLongAgo();
             final GroundItem second = droppedLongAgo();
             final GroundItem dropped = droppedLongAgo();
             when(first.decayMe()).thenAnswer(_ -> {
+                when(dropped.droppedAt()).thenReturn(ClockBridge.wallMillis());
                 manager.add(dropped);
                 return true;
             });
@@ -80,6 +82,7 @@ class ItemsAutoDestroyTaskManagerTest {
             verify(second).decayMe();
             verify(dropped, never()).decayMe();
 
+            WorldLoopExtension.passAfter(Duration.ofSeconds(2));
             WorldLoopExtension.runInPass(manager::run);
 
             verify(dropped).decayMe();
@@ -91,6 +94,20 @@ class ItemsAutoDestroyTaskManagerTest {
             final GroundItem ground = droppedLongAgo();
             WorldLoopExtension.runInPass(() -> manager.add(ground));
             GeneralConfig.AUTODESTROY_ITEM_AFTER = 0;
+
+            WorldLoopExtension.runInPass(manager::run);
+
+            verify(ground, never()).decayMe();
+        }
+
+        @Test
+        void run_shouldNotTouchAnItem_whenItHasBeenTakenAway() {
+            final ItemsAutoDestroyTaskManager manager = WorldLoopExtension.callInPass(ItemsAutoDestroyTaskManager::new);
+            final GroundItem ground = droppedLongAgo();
+            WorldLoopExtension.runInPass(() -> {
+                manager.add(ground);
+                manager.remove(ground);
+            });
 
             WorldLoopExtension.runInPass(manager::run);
 

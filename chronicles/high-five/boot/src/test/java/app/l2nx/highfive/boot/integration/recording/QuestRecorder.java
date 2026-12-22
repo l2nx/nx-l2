@@ -38,6 +38,7 @@ import app.l2nx.highfive.mechanics.script.QuestTimer;
 import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.mechanics.script.timers.TimerHolder;
 import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.replication.system.ReplicationMetrics;
 import app.l2nx.highfive.replication.system.ReplicationProperties;
@@ -396,10 +397,12 @@ final class QuestRecorder {
     private Answer answerTo(Recording recording, String start, QuestPoint point, List<Play> path) {
         final StateReplication ofTheWorld = Replication.swap(
                 new StateReplication(REPLICATION, replicationMetrics, System::nanoTime, (creature, changes) -> {}));
+        final MassWork workOfTheWorld = MassWork.swap(new MassWork(() -> 0));
         try {
             return playedAnswerTo(recording, start, point, path);
         } finally {
             Replication.swap(ofTheWorld);
+            MassWork.swap(workOfTheWorld);
         }
     }
 

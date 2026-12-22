@@ -34,6 +34,7 @@ import app.l2nx.highfive.replication.view.GroundItemFell;
 import app.l2nx.highfive.replication.view.GroundItemShown;
 import app.l2nx.highfive.replication.view.GroundItemTaken;
 import app.l2nx.highfive.repository.item.model.GroundPlace;
+import app.l2nx.highfive.taskmanagers.ItemsAutoDestroyTaskManager;
 
 /** An {@link Item} that lies in the world, under the handle of the item: the client knows both as one. */
 @SingleWriter
@@ -190,6 +191,7 @@ public final class GroundItem extends WorldObject {
 
         World.removeVisibleObject(this, region);
         setWorldRegion(null);
+        ItemsAutoDestroyTaskManager.getInstance().remove(this);
         exchange(this, item);
         if (item.isKeptOnGround()) {
             forgetThePlace();
@@ -221,6 +223,7 @@ public final class GroundItem extends WorldObject {
         if (!isSpawned()) {
             return false;
         }
+        ItemsAutoDestroyTaskManager.getInstance().remove(this);
         final ItemHolding holder = item.getHolder();
         if (holder != null) {
             holder.destroyed(item);

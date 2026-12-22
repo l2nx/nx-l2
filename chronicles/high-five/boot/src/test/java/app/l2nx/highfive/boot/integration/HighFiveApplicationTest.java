@@ -75,6 +75,7 @@ import app.l2nx.highfive.network.protocol.GameProtocolRegistry;
 import app.l2nx.highfive.network.protocol.p267.P267Adapter;
 import app.l2nx.highfive.network.protocol.p557.P557Adapter;
 import app.l2nx.highfive.network.protocol.text.TextFiles;
+import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.script.ScriptLoader;
 import app.l2nx.highfive.script.ScriptState;
@@ -114,6 +115,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -842,6 +844,31 @@ class HighFiveApplicationTest extends BootSmokeTest {
 
                         assertThat(player.expLostByDeath()).isZero();
                     })));
+        }
+
+        /** The penalty of the death would take it. */
+        @Test
+        void doDie_shouldFirstGiveWhatAnEarlierKillHasBrought() {
+            final List<Boolean> deadWhenPaid = new ArrayList<>();
+            StatCalculation.onLoop(() -> RecordedFight.stage(
+                    context,
+                    StatScenario::player,
+                    1,
+                    fight -> fight.act(() -> {
+                        final Player player = fight.player("dead", PlayerClass.WARRIOR, 1);
+                        final AtomicLong nanos = new AtomicLong();
+                        final MassWork previous = MassWork.swap(new MassWork(() -> nanos.addAndGet(1_000_000_000)));
+                        try {
+                            MassWork.run(MassWork.Kind.LOOT, () -> {});
+                            MassWork.run(MassWork.Kind.LOOT, player, () -> deadWhenPaid.add(player.isDead()));
+
+                            player.doDie(null);
+                        } finally {
+                            MassWork.swap(previous);
+                        }
+                    })));
+
+            assertThat(deadWhenPaid).containsExactly(false);
         }
 
         /** Returns what the client gets from the arrival on. */
