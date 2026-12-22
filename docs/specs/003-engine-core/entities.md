@@ -528,10 +528,10 @@ Between steps 1 and 3 no thread owns the object except through the message, so t
 
 ## 7. Scripts
 
-- **Scripts receive a `ScriptContext`:** a facade over the beans they need (data registries, services, spawn, timers,
-  messaging). They are not beans, do not see Spring, and do not call `getInstance()`
+- **A script gets the services it uses through its constructor** ([spec 015](../015-script-api.md)): spawns, timers, items,
+  speech and so on. Scripts are not beans, do not see Spring, and do not call `getInstance()`
   ([#5](https://github.com/l2nx/nx-l2/issues/5) requires a script API that does not need a Spring context).
 - **Script callbacks run on the partition thread** of the entity concerned, or on their home service for global
-  listeners. `startQuestTimer` becomes a partition deadline.
+  listeners. A timer of a script is a partition deadline and ends with the life of its owner.
 - **Script state is partition- or service-confined.** Static mutable fields shared across partitions are not
   allowed in migrated scripts.

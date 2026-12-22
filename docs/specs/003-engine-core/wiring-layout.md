@@ -11,7 +11,7 @@ shutdown order: [spec 002](../002-spring-boot-runtime.md).
   - systems (combat, casting, effects, movement, AI, regeneration);
   - global services and partition runtime, the wire-handle allocator, persistence services;
   - handler registries (commands, protocol adapters, admin commands, effect handlers);
-  - the `ScriptContext` implementation.
+  - the services scripts take through their constructor ([spec 015](../015-script-api.md)).
 - **Plain objects, never beans:** entities (`Player`, `Npc`, `Item`, ...), their components, partition state,
   events, commands and messages. The engine creates them; they get collaborators from the systems that handle them,
   not through injection. No prototype-scoped beans on the hot path.
@@ -20,7 +20,8 @@ shutdown order: [spec 002](../002-spring-boot-runtime.md).
   `@Bean` methods keep their method name. A component whose bean name is visible outside, such as a health indicator,
   states the name.
 - **`getInstance()` singletons become beans** as their subsystem is migrated; callers receive the bean through their
-  constructor. Scripts reach beans only through `ScriptContext`.
+  constructor. A script of the new API gets the services it uses the same way
+  ([spec 015](../015-script-api.md)).
 
 ## 2. Spring inside partitions
 
@@ -113,7 +114,7 @@ app.l2nx.highfive
               replication phase, an event for all who see a creature (the root bridge `Replication` for legacy callers);
               `ClientView` itself lies in `entity`, where
               `World` and `WorldObject` keep it without opening it to other packages
-  message     system message keys and parameters, the `MessageShown` view event
+  message     system message keys and parameters, the `MessageShown` view event; sounds, camera, gestures and earthquakes
   action      the `ActionCancelled` view event
   enchant     the windows of an enchant scroll and an attribute stone; the rules of enchanting are still in the packets
   henna       the hennas of all classes of a player, their rows and what they add to the base stats; the static data is still in `data/xml`
@@ -130,6 +131,16 @@ app.l2nx.highfive
   manor       the list of castles with a manor; the rest is still in `managers`
   html        dialogs: `HtmlDialog`, filled in and opened by `Player.showHtml`, their view events; `DialogWindows`, what
               the open pages offer, the `FollowLink` command and the action types with their handlers
+  script      scripts that implement `Script` ([spec 015](../015-script-api.md)): how they are found, created and
+              registered, what they react to at NPCs, their timers, state and output; the old scripts are still in
+              `mechanics/script`
+  quest       the quest scope of a script, the quest list of an NPC and the talk about one quest, for old scripts too;
+              the progress is still kept in `mechanics/script/QuestState`
+  reflection  the reflection scope of a script and the entry into an instance, for old scripts too; the instances are still in
+              `entity/instancezone` and `managers/InstanceManager`
+  event       the event scope of a script; period, spawns and drops are still in `mechanics/script/LongTimeEvent`
+  item  party  raidboss
+              what scripts call: `Items`, `Parties`, `GrandBosses`; the rest of these modules is still in `entity` and `managers`
   sevensigns  the sky of the Seven Signs and its view event; the rest is still in `mechanics/sevensigns`
   partition   the world partition: world load and shutdown hook, `WorldSystem` (how a slice installs its periodic
               systems into the world loop), the static bridges of legacy code to the world loop and to background tasks
@@ -137,9 +148,10 @@ app.l2nx.highfive
   geo         the static bridge `Geo` of legacy code to `engine/geo` and the doors and fences the engine asks for; not
               a migrated slice
   world       the simulation core: kinds, stats, effects, skills, casting, combat, movement, ai, space
-              ([entities.md §1.4](entities.md#14-one-module-for-the-core)); `view`, the read-only views mappers get
-  item  trade  auction
-  clan  party  siege  olympiad  quest  reflection  ...
+              ([entities.md §1.4](entities.md#14-one-module-for-the-core)); `view`, the read-only views mappers get;
+              so far the services scripts call to move, spawn and kill creatures and to let NPCs cast and act
+  trade  auction
+  clan  siege  olympiad  ...
 ```
 
 - **`world` is one module and not a slice per system:** its parts need each other, and its packages follow the directions of
@@ -174,11 +186,11 @@ dependencies (`allowedDependencies`).
 
 | Module                                                                          | Takes in                                                                                                                                                                                                        | May also depend on, inside its layer                                     |
 | ------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| `message`                                                                       | message, action (the answer to a refused action), radar, scene, event, screen text, sound                                                                                                                       | -                                                                        |
+| `message`                                                                       | message, action (the answer to a refused action), radar, scene, event, sound                                                                                                                                    | -                                                                        |
 | `world`                                                                         | kinds, vitals, stats, effects, skill, casting, combat, movement, ai, class and level of `Player`, space, visibility, spawn, zone, transformation, vehicle movement, the hooks scripts answer, `PlayerLifecycle` | its packages: [entities.md §1.4](entities.md#14-one-module-for-the-core) |
 | `html`                                                                          | html, typed dialog actions, tutorial window                                                                                                                                                                     | -                                                                        |
-| `chat`                                                                          | chat, announcement, NPC speech (`Npc.say` leaves the kind)                                                                                                                                                      | -                                                                        |
-| `script`                                                                        | how a script registers, its links, timers and state (spec 015); the hooks themselves stay in `world`; quests, reflections and events bring their scopes                                                         | `html`                                                                   |
+| `chat`                                                                          | chat, announcement, NPC speech, on the screen too                                                                                                                                                               | -                                                                        |
+| `script`                                                                        | how a script registers, its links, timers and state (spec 015); the hooks themselves stay in `world`; quests, reflections and events bring their scopes                                                         | `html`, `chat`                                                           |
 | `item`                                                                          | item, `GroundItem`, warehouse, appearance, containers, value moves, equipment bonuses                                                                                                                           | -                                                                        |
 | `party`                                                                         | party, matching rooms, command channel, sharing of rewards and loot after a kill                                                                                                                                | `item`                                                                   |
 | `clan`                                                                          | clan, alliance, crests, clan skills, clan warehouse rules                                                                                                                                                       | `item`                                                                   |
@@ -200,7 +212,7 @@ dependencies (`allowedDependencies`).
 | `siege`                                                                         | siege, territorywar, siege guards                                                                                                                                                                               | -                                                                        |
 | `sevensigns`                                                                    | sevensigns, festival                                                                                                                                                                                            | -                                                                        |
 | `olympiad`                                                                      | olympiad, hero, observers                                                                                                                                                                                       | -                                                                        |
-| `minigame`                                                                      | minigame and custom events                                                                                                                                                                                      | -                                                                        |
+| `minigame`                                                                      | minigame, custom events, events with a period (`event`)                                                                                                                                                         | -                                                                        |
 | `vehicle`                                                                       | boats, airships as a feature: routes, tickets, docking                                                                                                                                                          | -                                                                        |
 | `admin`                                                                         | GM commands                                                                                                                                                                                                     | everything                                                               |
 | `ban`                                                                           | ban, bot reports, captcha                                                                                                                                                                                       | `admin` no, everything below yes                                         |

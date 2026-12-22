@@ -176,4 +176,4 @@ not by returning to shared-pool threading.
 - Time dilation for overloaded partitions: [#20](https://github.com/l2nx/nx-l2/issues/20).
 - Parallel open world if one partition exceeds its budget: [#21](https://github.com/l2nx/nx-l2/issues/21).
 - Replication and client wire in a separate process (edge gateway): [#4](https://github.com/l2nx/nx-l2/issues/4).
-- Stable script API for other emulators, which `ScriptContext` prepares: [#5](https://github.com/l2nx/nx-l2/issues/5).
+- Stable script API for other emulators, which [spec 015](../015-script-api.md) prepares: [#5](https://github.com/l2nx/nx-l2/issues/5).

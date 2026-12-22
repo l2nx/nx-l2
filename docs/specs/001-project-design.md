@@ -279,7 +279,8 @@ How the server finds scripts (`server` cannot depend on `scripts`, so discovery 
 - **`ScriptEngine` scans `app.l2nx.highfive.scripts` with ClassGraph** and calls the
   `public static void main(String[])` of each top-level class, sorted by name, as Mobius did after compiling.
   `handlers.MasterHandler` and `handlers.EffectMasterHandler` run first. A script is named relative to that package
-  (`quests.QuestMasterHandler`).
+  (`quests.QuestMasterHandler`). Scripts of the new API ([spec 015](015-script-api.md)) have no `main`: the scan finds
+  them by their type and `ScriptLoader` creates them.
 - **`config/Scripts.xml` keeps its meaning:** an excluded folder or file name matches a package segment or a
   simple class name; `include` inside an excluded folder re-admits a class.
 - **Script data stays on disk** in `datapack/data/scripts/<path>/`, the path Mobius used, so `HtmCache` and the

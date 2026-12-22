@@ -201,7 +201,7 @@ later, together with the module that owns them.
   persistence bean) through its bridge.
 - **Scripts own no SQL.** The tables used by scripts (transmogrification, birthdays, community board, conquerable
   halls, admin commands) get repositories and an owning bean in the server module; scripts call that bean through
-  its bridge, and through `ScriptContext` once it exists.
+  its bridge, and a script of the new API through its constructor.
 - **Writes that belong together run in one transaction:** a write inside one repository (the DELETE + INSERT pairs
   of skills, effects and shortcuts) is a `@Transactional` repository method; a write across repositories (a
   character save with its subclasses) runs in the owning bean's `TransactionTemplate`. In-memory changes that follow
