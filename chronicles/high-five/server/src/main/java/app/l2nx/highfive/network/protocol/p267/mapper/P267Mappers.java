@@ -4,6 +4,8 @@
  */
 package app.l2nx.highfive.network.protocol.p267.mapper;
 
+import static app.l2nx.highfive.network.protocol.ViewMapping.perViewer;
+
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.character.view.CharacterNameChecked;
 import app.l2nx.highfive.character.view.StartingClassesShown;
@@ -11,6 +13,7 @@ import app.l2nx.highfive.character.view.WorldEntered;
 import app.l2nx.highfive.login.view.Authenticated;
 import app.l2nx.highfive.manor.view.ManorCastlesListed;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.network.protocol.ViewMapping;
 import app.l2nx.highfive.network.protocol.p267.P267Adapter;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.network.protocol.p267.wire.WirePacket;
@@ -24,6 +27,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -38,10 +43,25 @@ public final class P267Mappers {
             ManorCastlesListed.class,
             WorldEntered.class);
 
-    private final Map<Class<? extends ViewEvent>, OutboundMapper<?>> byType;
+    private final Map<Class<? extends ViewEvent>, ViewMapping<?>> byType;
+
+    // TODO: the mappers that are classes of their own go once every slice has its table.
+    @Autowired
+    P267Mappers(List<OutboundMapper<?>> mappers, List<P267Table> tables) {
+        byType = Stream.concat(
+                        mappers.stream().<ViewMapping<?>>map(P267Mappers::row),
+                        tables.stream().flatMap(table -> table.rows().stream()))
+                .collect(Collectors.toUnmodifiableMap(ViewMapping::event, Function.identity()));
+    }
 
     public P267Mappers(List<OutboundMapper<?>> mappers) {
-        byType = mappers.stream().collect(Collectors.toUnmodifiableMap(OutboundMapper::eventType, Function.identity()));
+        this(mappers, List.of());
+    }
+
+    private static <E extends ViewEvent> ViewMapping<E> row(OutboundMapper<E> mapper) {
+        return perViewer(mapper.eventType(), mapper::map)
+                .sharedWhen(mapper::sharesFrames)
+                .sizeHint(mapper.sizeHint());
     }
 
     public Set<Class<? extends ViewEvent>> mapped() {
@@ -53,21 +73,20 @@ public final class P267Mappers {
     }
 
     public boolean sharesFrames(ViewEvent event) {
-        final OutboundMapper<?> mapper = byType.get(event.getClass());
-        return (mapper != null) && mapper.sharesFrames();
+        final ViewMapping<?> mapping = byType.get(event.getClass());
+        return (mapping != null) && mapping.isShared();
     }
 
-    @SuppressWarnings("unchecked")
     public List<ByteBuf> serialize(ViewEvent event, GameClient viewer, ByteBufAllocator alloc) {
-        final OutboundMapper<ViewEvent> mapper = (OutboundMapper<ViewEvent>) byType.get(event.getClass());
-        if (mapper == null) {
+        final ViewMapping<?> mapping = byType.get(event.getClass());
+        if (mapping == null) {
             if (!DROPPED.contains(event.getClass())) {
                 viewer.connection().metrics().unsupportedOutbound(P267Adapter.ID, event.getClass());
             }
             return List.of();
         }
         // Mapped before allocating, so a viewer whose client gets nothing costs no buffer.
-        final Object packet = mapper.map(event, viewer);
+        final Object packet = mapping.map(event, viewer);
         if (packet == null) {
             return List.of();
         }
@@ -75,11 +94,13 @@ public final class P267Mappers {
             final ByteBuf frame = existing.serialize(viewer, alloc);
             return frame == null ? List.of() : List.of(frame);
         }
-        return List.of(Frames.write(alloc, mapper.sizeHint(), frame -> {
+        return List.of(Frames.write(alloc, mapping.sizeHint(), frame -> {
             switch (packet) {
                 case GameServerPacket record -> record.write(frame);
                 case WirePacket record -> record.write(frame);
-                default -> throw new IllegalStateException(mapper.getClass().getName() + " returned " + packet);
+                default ->
+                    throw new IllegalStateException(
+                            "Not a packet for " + mapping.event().getName() + ": " + packet);
             }
             return true;
         }));

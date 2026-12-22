@@ -7,7 +7,9 @@ package app.l2nx.highfive.boot.architecture.protocol;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import app.l2nx.engine.core.session.outbound.ViewEvent;
-import app.l2nx.highfive.network.protocol.p557.mapper.OutboundMapper;
+import app.l2nx.highfive.data.xml.ExperienceData;
+import app.l2nx.highfive.network.protocol.p557.P557Adapter;
+import app.l2nx.highfive.network.protocol.p557.mapper.P557Mappers;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.domain.JavaModifier;
@@ -16,7 +18,7 @@ import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchTest;
 import java.util.Set;
 import java.util.stream.Collectors;
-import org.springframework.core.ResolvableType;
+import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 
 @AnalyzeClasses(
         packages = {"app.l2nx.highfive", "app.l2nx.engine"},
@@ -47,18 +49,23 @@ class P557AdapterCompletenessTest {
 
     @ArchTest
     static void everyViewEvent_shouldHaveAMapperOrBePending(JavaClasses classes) {
-        final Set<String> mapped = concrete(classes, OutboundMapper.class).stream()
-                .map(mapper -> ResolvableType.forClass(mapper.reflect())
-                        .as(OutboundMapper.class)
-                        .resolveGeneric(0)
-                        .getSimpleName())
-                .collect(Collectors.toSet());
+        final Set<String> mapped =
+                adapter().mappedEvents().stream().map(Class::getSimpleName).collect(Collectors.toSet());
         final Set<String> unmapped = concrete(classes, ViewEvent.class).stream()
                 .map(JavaClass::getSimpleName)
                 .filter(event -> !mapped.contains(event))
                 .collect(Collectors.toSet());
 
         assertThat(unmapped).isEqualTo(PENDING);
+    }
+
+    private static P557Adapter adapter() {
+        try (AnnotationConfigApplicationContext context = new AnnotationConfigApplicationContext()) {
+            context.register(ExperienceData.class, P557Adapter.class);
+            context.scan(P557Mappers.class.getPackageName());
+            context.refresh();
+            return context.getBean(P557Adapter.class);
+        }
     }
 
     private static Set<JavaClass> concrete(JavaClasses classes, Class<?> marker) {

@@ -21,6 +21,7 @@ import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufAllocator;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -90,10 +91,13 @@ public final class P557Adapter implements GameProtocolAdapter {
         return mappers.serialize(event, viewer, alloc);
     }
 
-    /** No mapper sees the viewer yet. */
     @Override
     public boolean sharesFrames(ViewEvent event) {
-        return true;
+        return mappers.sharesFrames(event);
+    }
+
+    public Set<Class<? extends ViewEvent>> mappedEvents() {
+        return mappers.mapped();
     }
 
     /** Legacy packets write High Five bytes, which this client would misread: none is ever sent. */
