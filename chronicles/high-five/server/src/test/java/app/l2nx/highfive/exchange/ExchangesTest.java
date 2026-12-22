@@ -269,14 +269,23 @@ class ExchangesTest {
         }
 
         @Test
-        void isBusy_shouldHoldForAnOpenExchangeAndForAQuestion() {
+        void isBusy_shouldHoldForAnOpenExchangeAndForARequest() {
             assertThat(isBusy(seller)).isTrue();
 
             WorldLoopExtension.runInPass(() -> Exchanges.cancel(seller.player));
             assertThat(isBusy(seller)).isFalse();
 
-            when(seller.player.isProcessingRequest()).thenReturn(true);
+            when(seller.player.isRequestRunning()).thenReturn(true);
             assertThat(isBusy(seller)).isTrue();
+        }
+
+        // Or anybody could keep a player from their own items by inviting them.
+        @Test
+        void isBusy_shouldNotHoldForAnInvitation() {
+            WorldLoopExtension.runInPass(() -> Exchanges.cancel(seller.player));
+            when(seller.player.isProcessingRequest()).thenReturn(true);
+
+            assertThat(isBusy(seller)).isFalse();
         }
     }
 

@@ -48,6 +48,14 @@ public class RequestExAcceptJoinMPCC extends ClientPacket {
                 return;
             }
 
+            player.setActiveRequester(null);
+            requestor.onTransactionResponse();
+
+            // Either party may be gone since the invitation.
+            if ((response == 1) && (!requestor.isInParty() || !player.isInParty())) {
+                return;
+            }
+
             if (response == 1) {
                 boolean newCc = false;
                 if (!requestor.getParty().isInCommandChannel()) {
@@ -65,9 +73,6 @@ public class RequestExAcceptJoinMPCC extends ClientPacket {
             } else {
                 requestor.sendMessage("The player declined to join your Command Channel.");
             }
-
-            player.setActiveRequester(null);
-            requestor.onTransactionResponse();
         }
     }
 }

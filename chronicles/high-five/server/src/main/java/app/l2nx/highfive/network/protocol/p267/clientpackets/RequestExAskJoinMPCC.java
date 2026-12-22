@@ -28,6 +28,7 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExAskJoinMPCC;
+import app.l2nx.highfive.request.PlayerRequests;
 
 /**
  * Format: (ch) S<br>
@@ -140,18 +141,15 @@ public class RequestExAskJoinMPCC extends ClientPacket {
 
         // Get the target's party leader, and do whole actions on him.
         final Player targetLeader = target.getParty().getLeader();
-        MessageShownBuilder sm;
-        if (!targetLeader.isProcessingRequest()) {
-            requestor.onTransactionRequest(targetLeader, RequestKind.COMMAND_CHANNEL);
-            sm = MessageShown.builder(MessageKey.C1_IS_INVITING_YOU_TO_A_COMMAND_CHANNEL_DO_YOU_ACCEPT);
-            sm.text(requestor.getName());
-            targetLeader.tell(sm.build());
-            targetLeader.sendPacket(new ExAskJoinMPCC(requestor.getName()));
-            requestor.sendMessage("You invited " + targetLeader.getName() + " to your Command Channel.");
-        } else {
-            sm = MessageShown.builder(MessageKey.C1_IS_ON_ANOTHER_TASK_PLEASE_TRY_AGAIN_LATER);
-            sm.text(targetLeader.getName());
-            requestor.tell(sm.build());
+        if (!PlayerRequests.mayAsk(requestor, targetLeader)) {
+            return;
         }
+
+        requestor.onTransactionRequest(targetLeader, RequestKind.COMMAND_CHANNEL);
+        targetLeader.tell(MessageShown.builder(MessageKey.C1_IS_INVITING_YOU_TO_A_COMMAND_CHANNEL_DO_YOU_ACCEPT)
+                .text(requestor.getName())
+                .build());
+        targetLeader.sendPacket(new ExAskJoinMPCC(requestor.getName()));
+        requestor.sendMessage("You invited " + targetLeader.getName() + " to your Command Channel.");
     }
 }
