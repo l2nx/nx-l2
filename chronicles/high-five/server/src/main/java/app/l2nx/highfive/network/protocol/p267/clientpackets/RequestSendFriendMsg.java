@@ -51,6 +51,11 @@ public class RequestSendFriendMsg extends ClientPacket {
             return;
         }
 
+        if (player.isChatBanned() || (GeneralConfig.JAIL_DISABLE_CHAT && player.isJailed() && !player.isGM())) {
+            player.sendPacket(SystemMessageId.CHATTING_IS_CURRENTLY_PROHIBITED);
+            return;
+        }
+
         final Player targetPlayer = World.getPlayer(receiver);
         if ((targetPlayer == null) || !targetPlayer.isFriend(player.getObjectId())) {
             player.sendPacket(SystemMessageId.THAT_PLAYER_IS_NOT_ONLINE);

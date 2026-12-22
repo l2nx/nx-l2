@@ -43,7 +43,11 @@ public class RequestExMPCCShowPartyMembersInfo extends ClientPacket {
         }
 
         final Player target = World.getPlayer(partyLeaderId);
-        if ((target != null) && (target.getParty() != null)) {
+        if ((target != null)
+                && (target.getParty() != null)
+                && (player.getParty() != null)
+                && player.getParty().isInCommandChannel()
+                && (player.getParty().getCommandChannel() == target.getParty().getCommandChannel())) {
             player.sendPacket(new ExMPCCShowPartyMemberInfo(target.getParty()));
         }
     }
