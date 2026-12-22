@@ -17,7 +17,9 @@ import app.l2nx.highfive.world.combat.Relations;
 import it.unimi.dsi.fastutil.objects.ReferenceLinkedOpenHashSet;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /** Tells a client what the players and summons it sees are to its own player. */
@@ -72,14 +74,35 @@ public final class RelationUpdates {
         }
     }
 
+    /** What one is to several viewers. */
+    private record Answer(Relations relations, boolean attackable) {
+        private static Answer of(Playable shown, Player viewer) {
+            return new Answer(Relations.of(shown.controller(), viewer), Hostility.attacksOnClick(viewer, shown));
+        }
+    }
+
     /** With the looks of a player to all its viewers; whoever waits for its turn after {@link #changed} is told then, all at once. */
     public static void tellViewersIfChanged(Player shown) {
         WorldPartition.assertOwner();
+        final List<Player> viewers = new ArrayList<>();
         shown.forEachViewer(viewer -> {
             if (viewer.changedState(Receivers.RELATIONS).isEmpty()) {
-                tellIfChanged(shown, viewer);
+                viewers.add(viewer);
             }
         });
+        tellIfChanged(shown, viewers);
+    }
+
+    public static void tellIfChanged(Player shown, Collection<Player> viewers) {
+        WorldPartition.assertOwner();
+        final Map<Answer, List<Player>> told = new LinkedHashMap<>();
+        for (Player viewer : viewers) {
+            final Answer answer = Answer.of(shown, viewer);
+            if (viewer.clientView().learnRelation(shown, answer.relations(), answer.attackable())) {
+                told.computeIfAbsent(answer, _ -> new ArrayList<>()).add(viewer);
+            }
+        }
+        tellWithSummon(shown, told);
     }
 
     /** Karma and the PvP flag are not compared: who changes them calls {@link #tellViewers}. */
@@ -94,7 +117,13 @@ public final class RelationUpdates {
 
     public static void tellViewers(Player shown) {
         WorldPartition.assertOwner();
-        shown.forEachViewer(viewer -> tell(shown, viewer));
+        final Map<Answer, List<Player>> told = new LinkedHashMap<>();
+        shown.forEachViewer(viewer -> {
+            final Answer answer = Answer.of(shown, viewer);
+            viewer.clientView().learnRelation(shown, answer.relations(), answer.attackable());
+            told.computeIfAbsent(answer, _ -> new ArrayList<>()).add(viewer);
+        });
+        tellWithSummon(shown, told);
     }
 
     public static void tell(Player shown, Player viewer) {
@@ -108,6 +137,28 @@ public final class RelationUpdates {
     public static void tell(Summon shown, Player viewer) {
         WorldPartition.assertOwner();
         send(shown, viewer, Relations.of(shown.getOwner(), viewer), Hostility.attacksOnClick(viewer, shown));
+    }
+
+    /** After each look of it: the 557 client takes the relation of a summon from there, and a look for all has none. */
+    public static void tell(Summon shown, Collection<Player> viewers) {
+        WorldPartition.assertOwner();
+        if (shown.getOwner() == null) {
+            return;
+        }
+        final Map<Answer, List<Player>> told = new LinkedHashMap<>();
+        viewers.forEach(viewer -> told.computeIfAbsent(Answer.of(shown, viewer), _ -> new ArrayList<>())
+                .add(viewer));
+        told.forEach((answer, to) -> Replication.tell(to, shownAs(shown, answer.relations(), answer.attackable())));
+    }
+
+    /** One frame for all who get the same answer: thousands of viewers are a handful of friends, enemies and strangers. */
+    private static void tellWithSummon(Player shown, Map<Answer, List<Player>> told) {
+        told.forEach((answer, to) -> {
+            Replication.tell(to, shownAs(shown, answer.relations(), answer.attackable()));
+            if (shown.hasSummon()) {
+                Replication.tell(to, shownAs(shown.getSummon(), answer.relations(), answer.attackable()));
+            }
+        });
     }
 
     private static void tell(Player shown, Player viewer, Relations relations, boolean attackable) {

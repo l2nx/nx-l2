@@ -167,11 +167,6 @@ public abstract class Summon extends Playable {
         setFollowStatus(true);
         showSummoned();
         RelationUpdates.tell(this, owner);
-        forEachViewer(player -> {
-            if (player != owner) {
-                RelationUpdates.tell(this, player);
-            }
-        });
         PartyWindows.tellOthersOfASummon(this, PartySummonShown::new);
 
         setShowSummonAnimation(false);
@@ -840,6 +835,7 @@ public abstract class Summon extends Playable {
             }
         });
         Replication.tellByClick(this, viewers, attackable -> SummonShown.of(this, attackable, false));
+        RelationUpdates.tell(this, viewers);
     }
 
     public boolean isHungry() {
@@ -876,6 +872,7 @@ public abstract class Summon extends Playable {
             }
         }
         Replication.tellByClick(this, others, attackable -> SummonShown.of(this, attackable, true));
+        RelationUpdates.tell(this, others);
     }
 
     @Override
