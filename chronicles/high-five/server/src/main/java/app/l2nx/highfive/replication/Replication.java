@@ -5,11 +5,14 @@
 package app.l2nx.highfive.replication;
 
 import app.l2nx.engine.core.session.outbound.Audience;
+import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
+import app.l2nx.highfive.entity.Crowd;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.system.StateReplication;
+import java.util.function.Consumer;
 
 /** Bridge of legacy code to the replication phase of the running world. World loop only. */
 public final class Replication {
@@ -51,14 +54,28 @@ public final class Replication {
             if (creature instanceof Player player) {
                 send.accept(player.getPort());
             }
-            creature.forEachViewerPort(send);
+            toViewers(creature, event.crowdKind(), send);
         });
     }
 
     /** {@link #emit} without the player itself. */
     public static <E extends ViewEvent & CrowdEvent> void emitToViewers(Creature creature, E event) {
         WorldPartition.assertOwner();
-        Audience.emit(event, creature::forEachViewerPort);
+        Audience.emit(event, send -> toViewers(creature, event.crowdKind(), send));
+    }
+
+    /** The one place where the rule of a kind is applied: in a crowd some of it goes only to those who see the player whole. */
+    public static void toViewers(Creature creature, CrowdEvent.Kind kind, Consumer<ClientPort> send) {
+        WorldPartition.assertOwner();
+        final Crowd crowd = creature.crowd();
+        if (crowd == null || kind.farViewers() == FarViewers.AT_ONCE) {
+            creature.forEachViewerPort(send);
+            return;
+        }
+        if (kind.farViewers() == FarViewers.LATER) {
+            crowd.appearanceSentToWhole();
+        }
+        crowd.forEachWholePort(send);
     }
 
     private static StateReplication current() {

@@ -59,6 +59,38 @@ class CrowdTest {
     }
 
     @Test
+    void appearanceSentToAll_shouldLeaveNobodyBehind() {
+        inPass(() -> {
+            viewers.crowd().showWholeTo(List.of(near));
+            viewers.crowd().appearanceSentToWhole();
+
+            viewers.crowd().appearanceSentToAll();
+
+            assertThat(viewers.crowd().catchUp(far)).isFalse();
+        });
+    }
+
+    @Test
+    void changeShape_shouldBeTrueForATransformationAndAMount_notForTheSameShapeAgain() {
+        inPass(() -> {
+            final Player shown = mock(Player.class);
+            viewers.crowd().changeShape(shown);
+            assertThat(viewers.crowd().changeShape(shown)).isFalse();
+
+            when(shown.getTransformationDisplayId()).thenReturn(5);
+            assertThat(viewers.crowd().changeShape(shown)).as("transformed").isTrue();
+
+            when(shown.getMountNpcId()).thenReturn(12_526);
+            assertThat(viewers.crowd().changeShape(shown)).as("mounted").isTrue();
+        });
+    }
+
+    @Test
+    void forEachWholePort_shouldReachEverybody_beforeTheFirstChoice() {
+        inPass(() -> assertThat(wholePorts()).containsExactlyInAnyOrder(near.getPort(), far.getPort()));
+    }
+
+    @Test
     void forEachWholePort_shouldReachOnlyTheChosen() {
         inPass(() -> {
             viewers.crowd().showWholeTo(List.of(near));

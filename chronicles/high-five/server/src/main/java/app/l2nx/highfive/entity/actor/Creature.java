@@ -825,7 +825,7 @@ public abstract class Creature extends WorldObject {
     /** Takes only a packet that names its kind, so what a crowd gets of it is decided, never forgotten. */
     public <P extends ServerPacket & CrowdEvent> void broadcastPacket(P packet) {
         WorldPartition.assertOwner();
-        packet.sendToPorts(this::forEachViewerPort);
+        packet.sendToPorts(send -> Replication.toViewers(this, packet.crowdKind(), send));
     }
 
     public <P extends ServerPacket & CrowdEvent> void broadcastSkillPacket(P packet, WorldObject target) {
