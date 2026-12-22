@@ -23,14 +23,9 @@
 package app.l2nx.highfive.util;
 
 import java.awt.image.BufferedImage;
-import java.io.File;
-import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
-import javax.imageio.ImageIO;
-import lombok.extern.slf4j.Slf4j;
 
-@Slf4j
 public class DDSConverter {
 
     protected static class Color {
@@ -80,39 +75,6 @@ public class DDSConverter {
     }
 
     public static ByteBuffer convertToDDS(BufferedImage bufferedimage) {
-        if (bufferedimage == null) {
-            return null;
-        }
-
-        if (bufferedimage.getColorModel().hasAlpha()) {
-            return convertToDxt3(bufferedimage);
-        }
-
-        return convertToDxt1NoTransparency(bufferedimage);
-    }
-
-    public static ByteBuffer convertToDDS(File file) {
-        if (file == null) {
-            String s = "nullValue.FileIsNull";
-            log.error("{}", s, new IllegalArgumentException(s));
-            new IllegalArgumentException(s);
-            return null;
-        }
-
-        if (!file.exists() || !file.canRead()) {
-            String s1 = "DDSConverter.NoFileOrNoPermission";
-            log.error("{}", s1, new IllegalArgumentException(s1));
-            new IllegalArgumentException(s1);
-            return null;
-        }
-
-        BufferedImage bufferedimage = null;
-        try {
-            bufferedimage = ImageIO.read(file);
-        } catch (IOException e) {
-            log.warn("Error while reading Image that needs to be DDSConverted: ", e);
-        }
-
         if (bufferedimage == null) {
             return null;
         }
