@@ -20,3 +20,12 @@ Finished one-time specs are kept in [archive/](archive/).
 | 013 | L2NX adapter host   | 2026-12-21 | [013-l2nx-adapter.md](specs/013-l2nx-adapter.md)               |
 | 014 | dialog actions      | 2026-12-22 | [014-dialog-actions.md](specs/014-dialog-actions.md)           |
 | 016 | community board     | 2026-12-22 | [016-community-board.md](specs/016-community-board.md)         |
+
+## OpenSpec capabilities
+
+New behaviour is specified in [OpenSpec](https://github.com/Fission-AI/OpenSpec): what holds now in `openspec/specs/<capability>/spec.md`, work in progress in `openspec/changes/`.
+The numbered specs above move there when a task touches their feature.
+
+| Capability          | What it covers                                                                                                                                                                                             | State                                                                                                     |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `client-view-crowd` | What a client is not told about a player that very many clients see at once. Which objects a client knows and how often a changed state is sent stays in 003, [replication](specs/003-engine-core/replication.md). | [change nx-l2-456](../openspec/changes/nx-l2-456-client-view-crowd/proposal.md), approved, not built yet |
