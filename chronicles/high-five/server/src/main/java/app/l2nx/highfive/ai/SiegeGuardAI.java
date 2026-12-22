@@ -69,7 +69,6 @@ public class SiegeGuardAI extends CreatureAI implements Runnable {
 
     private final Defender guard;
     private final SelfAnalysis selfAnalysis = new SelfAnalysis();
-    private final int sightRange;
 
     private ScheduledFuture<?> aiTask;
     private int attackTimeout = Integer.MAX_VALUE;
@@ -83,12 +82,16 @@ public class SiegeGuardAI extends CreatureAI implements Runnable {
         super(guard);
         this.guard = guard;
         selfAnalysis.init();
-        sightRange = guard.getPhysicalAttackRange();
     }
 
     @Override
     public void run() {
         notifyActionThink();
+    }
+
+    /** An archer shoots farther than the range within which others look for enemies. */
+    private int sightRange() {
+        return Math.max(guard.getAggroRange(), guard.getPhysicalAttackRange());
     }
 
     boolean attacksOnSight(Playable target) {
@@ -196,7 +199,7 @@ public class SiegeGuardAI extends CreatureAI implements Runnable {
             return;
         }
 
-        World.forEachVisibleObjectInRange(guard, Playable.class, sightRange, target -> {
+        World.forEachVisibleObjectInRange(guard, Playable.class, sightRange(), target -> {
             // The hate first: the other check ends in a line of sight.
             if ((guard.getHating(target) == 0) && attacksOnSight(target)) {
                 guard.addDamageHate(target, 0, 1);

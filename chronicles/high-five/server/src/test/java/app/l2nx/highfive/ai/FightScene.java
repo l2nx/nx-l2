@@ -392,6 +392,13 @@ final class FightScene {
                 MockedStatic<Hostility> hostility = mockStatic(Hostility.class)) {
             world.when(() -> World.getFirstVisibleObjectInRange(any(), any(), anyInt(), any()))
                     .thenAnswer(call -> firstOf(call.getArgument(1), call.getArgument(2), call.getArgument(3)));
+            world.when(() -> World.forEachVisibleObjectInRange(any(), any(), anyInt(), any()))
+                    .thenAnswer(call -> {
+                        if (enemy.getX() <= call.<Integer>getArgument(2)) {
+                            call.<Consumer<WorldObject>>getArgument(3).accept(enemy);
+                        }
+                        return null;
+                    });
             hostility
                     .when(() -> Hostility.attacksOnClick(any(), any()))
                     .thenAnswer(call -> !untouchable || (call.getArgument(1) != enemy));

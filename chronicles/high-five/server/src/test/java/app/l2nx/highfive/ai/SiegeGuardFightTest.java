@@ -7,6 +7,8 @@ package app.l2nx.highfive.ai;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.clock.ClockBridgeExtension;
@@ -28,6 +30,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.springframework.test.util.ReflectionTestUtils;
 
 /** What a guard of a castle, a fort or a hall does in a turn of a fight. */
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
@@ -137,6 +140,27 @@ class SiegeGuardFightTest {
         when(guard.spares(any())).thenReturn(true);
 
         assertThat(ordersOf(s -> s.enemyAt(50))).isEqualTo("forget enemy, go idle");
+    }
+
+    @ParameterizedTest(name = "looks {0} far, hits {1} far, somebody at {2}")
+    @CsvSource({"450, 40, 450, true", "450, 40, 451, false", "450, 1100, 1100, true", "450, 1100, 1101, false"})
+    void thinkActive_shouldNoticeWhomItSeesOrReaches(int looks, int hits, int distance, boolean expected) {
+        final FightScene scene = new FightScene(guard).enemyAt(distance).like(m -> {
+            when(m.getAggroRange()).thenReturn(looks);
+            when(m.getPhysicalAttackRange()).thenReturn(hits);
+            when(m.getMostHated()).thenReturn(null);
+        });
+        final Player player = (Player) scene.enemy();
+        when(player.controller()).thenReturn(player);
+
+        scene.play(s -> {
+            final GuardAI ai = new GuardAI(guard, s);
+            ReflectionTestUtils.setField(ai, "globalAggro", 0);
+            ai.intention = Intention.ACTIVE;
+            ai.notifyActionThink();
+        });
+
+        verify(guard, times(expected ? 1 : 0)).addDamageHate(player, 0, 1);
     }
 
     @ParameterizedTest(name = "dead {0}, spared {1}")
