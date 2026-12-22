@@ -12,6 +12,11 @@ recorded in the spec with its reason, not a silent choice.
 
 ## Invariants
 
+- **The world never stands still.** This is what the rewrite is for: no pass of the world loop takes longer than 50 ms
+  (`pass-budget`), with 2,500 players in one place as well. Work that grows with the crowd (a teleport of many, the start
+  and the end of a siege, a view that fills, a broadcast about everybody) goes in portions with a budget of their own.
+  A longer pass is a bug, whatever caused it and however rare it is. Design:
+  [spec 003, execution §8](docs/specs/003-engine-core/execution.md#8-budget-and-metrics).
 - **Game code never reads the system clock or a global random generator.** Legacy code uses
   `app.l2nx.highfive.clock.ClockBridge` (game time vs wall-clock time per mechanic); an ArchUnit test in
   `chronicles/high-five/boot` enforces it. Design: [spec 003, execution](docs/specs/003-engine-core/execution.md).
