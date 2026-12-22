@@ -1,0 +1,3 @@
+allprojects { tasks.withType(Test).configureEach { t -> if (t.name == 'measureFights') {
+  t.jvmArgs '-XX:TLABSize=32k', '-XX:-ResizeTLAB', '-XX:StartFlightRecording=filename=' + System.getenv('JFR_FILE') + ',settings=/tmp/alloc.jfc,maxsize=2g'
+} } }
