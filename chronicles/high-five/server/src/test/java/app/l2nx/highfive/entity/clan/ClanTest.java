@@ -9,6 +9,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
@@ -33,6 +34,7 @@ import app.l2nx.highfive.entity.actor.enums.player.Sex;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.ItemManager;
 import app.l2nx.highfive.managers.PlayerPersistenceManager;
+import app.l2nx.highfive.managers.SiegeManager;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
@@ -579,6 +581,32 @@ class ClanTest {
             assertThat(actual).isEqualTo(PRIVILEGES);
             verify(ofRank).updateUserInfo();
             verify(otherRank, never()).updateUserInfo();
+        }
+    }
+
+    @Nested
+    class SetNewLeader {
+        @Test
+        void setNewLeader_shouldKeepThePrivilegesOfTheRank_whenTheNewLeaderHadThem() {
+            final Clan restored = restoredClan(10, 10, 20);
+            final Player newLeader = online(restored, 20);
+            doCallRealMethod().when(newLeader).setClanPrivileges(any());
+            doCallRealMethod().when(newLeader).getClanPrivileges();
+            final int allPrivileges = WorldLoopExtension.callInPass(ClanPrivileges::getCompleteMask);
+
+            final List<Integer> actual = WorldLoopExtension.callInPass(() -> {
+                restored.setRankPrivs(6, PRIVILEGES);
+                newLeader.setClanPrivileges(restored.getRankPrivs(6));
+                try (MockedStatic<SiegeManager> sieges = mockStatic(SiegeManager.class)) {
+                    sieges.when(SiegeManager::getInstance).thenReturn(mock(SiegeManager.class));
+                    restored.setNewLeader(restored.getClanMember(20));
+                }
+                return List.of(
+                        newLeader.getClanPrivileges().getMask(),
+                        restored.getRankPrivs(6).getMask());
+            });
+
+            assertThat(actual).containsExactly(allPrivileges, PRIVILEGES);
         }
     }
 
