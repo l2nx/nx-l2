@@ -61,7 +61,7 @@ public class CastleSiegeManager extends Script {
         } else if (isInSiege(npc)) {
             htmltext = "CastleSiegeManager-02.html";
         } else if (npc.getConquerableHall() != null) {
-            NpcServices.open(player, NpcService.SIEGE_REGISTRATION, npc);
+            NpcServices.open(player, NpcService.HALL_SIEGE_REGISTRATION, npc);
             npc.getConquerableHall().showSiegeInfo(player);
         } else {
             NpcServices.open(player, NpcService.SIEGE_REGISTRATION, npc);

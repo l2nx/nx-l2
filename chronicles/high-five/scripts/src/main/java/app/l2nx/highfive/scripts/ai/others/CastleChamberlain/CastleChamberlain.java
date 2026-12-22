@@ -1034,6 +1034,7 @@ public class CastleChamberlain extends Script {
             }
             case "list_territory_clans": {
                 if (isOwner(player, npc) && player.hasAccess(ClanAccess.CASTLE_SIEGE)) {
+                    NpcServices.open(player, NpcService.TERRITORY_WAR_REGISTRATION, npc);
                     player.sendPacket(new ExShowDominionRegistry(castle.getResidenceId(), player));
                 } else {
                     htmltext = "chamberlain-21.html";

@@ -26,6 +26,8 @@ import app.l2nx.highfive.entity.clan.ClanAccess;
 import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowDominionRegistry;
+import app.l2nx.highfive.npcservice.NpcService;
+import app.l2nx.highfive.npcservice.NpcServices;
 
 /**
  * @author Gigiikun
@@ -49,6 +51,19 @@ public class RequestJoinDominionWar extends ClientPacket {
             return;
         }
 
+        if (!getClient().getFloodProtectors().canPerformTransaction()) {
+            player.sendMessage("You are doing that too fast.");
+            return;
+        }
+
+        final int castleId = territoryId - 80;
+        if (!NpcServices.admits(
+                player,
+                NpcService.TERRITORY_WAR_REGISTRATION,
+                npc -> npc.getCastle().getResidenceId() == castleId)) {
+            return;
+        }
+
         if (TerritoryWarManager.getInstance().isRegistrationOver()) {
             player.sendPacket(
                     SystemMessageId
@@ -57,7 +72,6 @@ public class RequestJoinDominionWar extends ClientPacket {
         }
 
         final Clan clan = player.getClan();
-        final int castleId = territoryId - 80;
         if ((clan != null)
                 && (TerritoryWarManager.getInstance().getTerritory(castleId).getOwnerClan() == clan)) {
             player.sendPacket(
