@@ -339,6 +339,23 @@ class CharacterRepositoryTest extends RepositoryTest {
     @Nested
     class RemoveFromClan {
         @Test
+        void removeFromClan_shouldKeepTheTitleOfANoble_andAPenaltyThatRuns() {
+            final UUID member = insertCharacter();
+            setColumn(member, "clan_id", insertClan());
+            setColumn(member, "noble", true);
+            setColumn(member, "title", "Baron");
+            setColumn(member, "clan_create_penalty_ends_at", JdbcTimes.utc(NOW.plusSeconds(60)));
+
+            TRANSACTIONS.executeWithoutResult(
+                    status -> repository.removeFromClan(registry.handleOf(member), null, null));
+
+            assertThat(character(member))
+                    .containsEntry("clan_id", null)
+                    .containsEntry("title", "Baron")
+                    .containsEntry("clan_create_penalty_ends_at", JdbcTimes.utc(NOW.plusSeconds(60)));
+        }
+
+        @Test
         void removeFromClan_shouldClearMembershipAndAcademyLinks() {
             final UUID clanId = insertClan();
             final UUID member = insertCharacter();

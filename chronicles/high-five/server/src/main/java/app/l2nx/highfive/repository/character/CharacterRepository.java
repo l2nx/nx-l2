@@ -96,7 +96,8 @@ public class CharacterRepository {
         """;
     private static final String REMOVE_FROM_CLAN = """
         UPDATE characters
-        SET clan_id = NULL, title = NULL, clan_join_penalty_ends_at = ?, clan_create_penalty_ends_at = ?,
+        SET clan_id = NULL, title = CASE WHEN noble THEN title END, clan_join_penalty_ends_at = ?,
+            clan_create_penalty_ends_at = COALESCE(?, clan_create_penalty_ends_at),
             wants_peace = false, pledge_type = 0, academy_join_level = NULL,
             apprentice_id = NULL, sponsor_id = NULL
         WHERE id = ?\
@@ -337,7 +338,7 @@ public class CharacterRepository {
      * of the members it sponsored or was sponsored by.
      *
      * @param joinPenaltyEndsAt {@code null} for no penalty
-     * @param createPenaltyEndsAt {@code null} for no penalty
+     * @param createPenaltyEndsAt {@code null} for no new penalty: one that runs goes on
      */
     @Transactional
     public void removeFromClan(int objectId, Instant joinPenaltyEndsAt, Instant createPenaltyEndsAt) {
