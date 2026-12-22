@@ -26,6 +26,7 @@ import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
+import app.l2nx.highfive.entity.item.instance.GroundItem;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.ItemManager;
@@ -40,7 +41,7 @@ public class CombatFlag {
     private Player player = null;
     private int playerObjectId = 0;
     private Item item = null;
-    private Item combatFlagInstance;
+    private GroundItem lying;
 
     private final Location location;
     private final int itemId;
@@ -59,16 +60,19 @@ public class CombatFlag {
         return playerObjectId;
     }
 
-    public Item getCombatFlagInstance() {
+    public GroundItem lying() {
         WorldPartition.assertOwner();
-        return combatFlagInstance;
+        return lying;
     }
 
     public void spawnMe() {
         WorldPartition.assertOwner();
-        // Init the dropped ItemInstance and add it in the world as a visible object at the position where mob was last.
-        combatFlagInstance = ItemManager.createItem(ItemProcessType.QUEST, itemId, 1, null, null);
-        combatFlagInstance.dropMe(null, location.getX(), location.getY(), location.getZ());
+        lying = GroundItem.lay(
+                ItemManager.createItem(ItemProcessType.QUEST, itemId, 1, null, null),
+                null,
+                location.getX(),
+                location.getY(),
+                location.getZ());
     }
 
     public void unSpawnMe() {
@@ -77,8 +81,8 @@ public class CombatFlag {
             dropIt();
         }
 
-        if (combatFlagInstance != null) {
-            combatFlagInstance.decayMe();
+        if (lying != null) {
+            lying.decayMe();
         }
     }
 
@@ -87,7 +91,7 @@ public class CombatFlag {
         // Player holding it data.
         this.player = player;
         playerObjectId = this.player.getObjectId();
-        combatFlagInstance = null;
+        lying = null;
 
         // Equip with the weapon.
         this.item = item;

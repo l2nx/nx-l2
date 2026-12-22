@@ -30,6 +30,7 @@ import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
+import app.l2nx.highfive.entity.item.instance.GroundItem;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
 import app.l2nx.highfive.handler.IItemHandler;
@@ -193,7 +194,11 @@ public class AdminCreateItem implements IAdminCommandHandler {
                 numval = 1;
             }
 
-            final Item item = (Item) World.findObject(idval);
+            final Item item = GroundItem.itemOf(World.findObject(idval));
+            if (item == null) {
+                activeChar.sendSysMessage("There is no such item.");
+                return false;
+            }
             final int ownerId = item.getOwnerId();
             if (ownerId > 0) {
                 final Player player = World.getPlayer(ownerId);
@@ -222,7 +227,11 @@ public class AdminCreateItem implements IAdminCommandHandler {
         } else if (command.startsWith("admin_use_item")) {
             final String val = command.substring(15);
             final int idval = Integer.parseInt(val);
-            final Item item = (Item) World.findObject(idval);
+            final Item item = GroundItem.itemOf(World.findObject(idval));
+            if (item == null) {
+                activeChar.sendSysMessage("There is no such item.");
+                return false;
+            }
             final int ownerId = item.getOwnerId();
             if (ownerId > 0) {
                 final Player player = World.getPlayer(ownerId);

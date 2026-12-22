@@ -27,7 +27,7 @@ import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.entity.actor.instance.Pet;
-import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.entity.item.instance.GroundItem;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.loot.GroundItems;
 import app.l2nx.highfive.mechanics.skill.Skill;
@@ -155,9 +155,9 @@ public class SummonAI extends PlayableAI implements Runnable {
 
         final WorldObject target = getTarget();
         setIntentionIdle();
-        if ((actor instanceof Pet pet) && (target instanceof Item item)) {
+        if ((actor instanceof Pet pet) && (target instanceof GroundItem ground)) {
             final boolean follow = pet.getFollowStatus();
-            GroundItems.take(pet, item);
+            GroundItems.take(pet, ground);
             if (follow) {
                 pet.followOwner();
             }

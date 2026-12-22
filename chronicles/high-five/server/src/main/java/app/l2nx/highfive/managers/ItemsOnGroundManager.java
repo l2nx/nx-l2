@@ -23,14 +23,12 @@
  */
 package app.l2nx.highfive.managers;
 
-import static app.l2nx.highfive.repository.LegacyValues.epochMillisOrZero;
-
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.engine.core.loop.StartupPass;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GeneralConfig;
-import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.item.ItemTemplate;
+import app.l2nx.highfive.entity.item.instance.GroundItem;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.item.ItemRepository;
@@ -55,14 +53,12 @@ import org.springframework.stereotype.Component;
 public class ItemsOnGroundManager {
     static final long SAVED_AFTER_MILLIS = 30_000;
     private static final long CHECK_MILLIS = 5_000;
-    /** The drop time of an item that auto-destroy leaves alone. */
-    private static final long EXEMPT = -1;
 
     // Not volatile: the bean exists before the world loop starts, and the loop's inbox hand-off publishes it.
     private static ItemsOnGroundManager instance;
 
     // Without a holder and not written yet, with the game time of the drop, the oldest first.
-    private final Object2LongLinkedOpenHashMap<Item> fresh = new Object2LongLinkedOpenHashMap<>();
+    private final Object2LongLinkedOpenHashMap<GroundItem> fresh = new Object2LongLinkedOpenHashMap<>();
 
     private final ItemRepository itemRepository;
 
@@ -88,45 +84,43 @@ public class ItemsOnGroundManager {
                 continue;
             }
 
-            World.addObject(item);
-            final GroundPlace place = unprotected(row.ground(), item.getTemplate());
-            final long dropTime = place.protectedItem() ? EXEMPT : epochMillisOrZero(place.droppedAt());
-            item.restoreOnGround(place, dropTime);
+            final GroundItem ground = GroundItem.restore(item, withTimeStartedAnew(row.ground(), item.getTemplate()));
             count++;
 
-            if (!GeneralConfig.LIST_PROTECTED_ITEMS.contains(item.getId())
-                    && (dropTime > EXEMPT)
-                    && (GeneralConfig.AUTODESTROY_ITEM_AFTER > 0)) {
-                ItemsAutoDestroyTaskManager.getInstance().addItem(item);
+            if (!ground.isSparedByAutoDestroy()) {
+                ItemsAutoDestroyTaskManager.getInstance().add(ground);
             }
         }
 
         log.info("Loaded {} items.", count);
     }
 
-    /** Player drops saved while DestroyPlayerDroppedItem was off fall to auto-destroy once it is on. */
-    private static GroundPlace unprotected(GroundPlace place, ItemTemplate template) {
-        final boolean destroyed = GeneralConfig.DESTROY_DROPPED_PLAYER_ITEM
-                && place.protectedItem()
-                && (GeneralConfig.DESTROY_EQUIPABLE_PLAYER_ITEM || !template.isEquipable());
-        return destroyed
-                ? place.toBuilder()
+    /**
+     * The time until auto destroy begins anew at each start. Player drops saved while DestroyPlayerDroppedItem was off
+     * fall to it once it is on.
+     */
+    private static GroundPlace withTimeStartedAnew(GroundPlace place, ItemTemplate template) {
+        final boolean spared = place.protectedItem()
+                && !(GeneralConfig.DESTROY_DROPPED_PLAYER_ITEM
+                        && (GeneralConfig.DESTROY_EQUIPABLE_PLAYER_ITEM || !template.isEquipable()));
+        return spared
+                ? place
+                : place.toBuilder()
                         .protectedItem(false)
                         .droppedAt(ClockBridge.wallClock().instant())
-                        .build()
-                : place;
+                        .build();
     }
 
     /** An item no loaded character holds came to lie on the ground. */
-    public void dropped(Item item) {
+    public void dropped(GroundItem ground) {
         WorldPartition.assertOwner();
-        fresh.put(item, WorldPartition.loop().gameNow());
+        fresh.put(ground, WorldPartition.loop().gameNow());
     }
 
     /** It was picked up or destroyed. */
-    public void left(Item item) {
+    public void left(GroundItem ground) {
         WorldPartition.assertOwner();
-        fresh.removeLong(item);
+        fresh.removeLong(ground);
     }
 
     private void saveLain() {
@@ -143,9 +137,9 @@ public class ItemsOnGroundManager {
     private void saveDroppedBefore(long gameMillis) {
         WorldPartition.writeBehind().move(() -> {
             while (!fresh.isEmpty() && (fresh.getLong(fresh.firstKey()) <= gameMillis)) {
-                final Item item = fresh.firstKey();
+                final GroundItem ground = fresh.firstKey();
                 fresh.removeFirstLong();
-                item.saveUnheld();
+                ground.item().saveUnheld();
             }
         });
     }

@@ -25,6 +25,7 @@ import app.l2nx.highfive.entity.actor.appearance.PlayerAppearance;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.groups.PartyDistributionType;
 import app.l2nx.highfive.entity.item.EtcItem;
+import app.l2nx.highfive.entity.item.instance.GroundItem;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.itemcontainer.ItemContainer;
 import app.l2nx.highfive.geo.Geo;
@@ -104,7 +105,7 @@ final class LootScene implements AutoCloseable {
 
     @Override
     public void close() {
-        WorldLoopExtension.runInPass(() -> onTheGround().forEach(Item::decayMe));
+        WorldLoopExtension.runInPass(() -> onTheGround().forEach(GroundItem::decayMe));
         usePickUpRules();
         bridges.forEach(MockedStatic::close);
         held.close();
@@ -118,10 +119,13 @@ final class LootScene implements AutoCloseable {
     /** Where the items of the template are and how many, then what was told, in its order. */
     String outcome(int itemTemplateId, ItemContainer bag) {
         final List<String> places = new ArrayList<>();
-        final List<Item> lying =
+        final List<GroundItem> lying =
                 onTheGround().filter(item -> item.getId() == itemTemplateId).toList();
         if (!lying.isEmpty()) {
-            places.add("ground " + lying.stream().mapToLong(Item::getCount).sum()
+            places.add("ground "
+                    + lying.stream()
+                            .mapToLong(ground -> ground.item().getCount())
+                            .sum()
                     + (lying.stream().allMatch(item -> item.getDropProtection().isProtected()) ? " protected" : ""));
         }
         addCount(places, "bag", bag, itemTemplateId);
@@ -133,11 +137,10 @@ final class LootScene implements AutoCloseable {
                 .stripTrailing();
     }
 
-    static Stream<Item> onTheGround() {
+    static Stream<GroundItem> onTheGround() {
         return World.getVisibleObjects().stream()
-                .filter(Item.class::isInstance)
-                .map(Item.class::cast)
-                .filter(Item::isSpawned);
+                .filter(GroundItem.class::isInstance)
+                .map(GroundItem.class::cast);
     }
 
     private static void addCount(List<String> places, String place, ItemContainer container, int itemTemplateId) {

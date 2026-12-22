@@ -400,7 +400,6 @@ public class CursedWeaponsManager implements CharacterRowHolder, PickUpRule {
         for (CursedWeapon cw : cursedWeapons.values()) {
             if (cw.isActivated() && (player.getObjectId() == cw.getPlayerId())) {
                 cw.setPlayer(player);
-                cw.setItem(player.getInventory().getItemByItemId(cw.getItemId()));
                 cw.giveSkill();
                 player.setCursedWeaponEquippedId(cw.getItemId());
 

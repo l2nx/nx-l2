@@ -27,7 +27,7 @@ import app.l2nx.highfive.data.xml.IXmlReader;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
-import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.entity.item.instance.GroundItem;
 import app.l2nx.highfive.entity.zone.ZoneForm;
 import app.l2nx.highfive.entity.zone.ZoneRegion;
 import app.l2nx.highfive.entity.zone.ZoneRespawn;
@@ -108,7 +108,7 @@ public class ZoneManager implements IXmlReader {
     private final Map<String, NpcSpawnTerritory> spawnTerritories = new LinkedHashMap<>();
     // Ids for zones the datapack gives none.
     private int lastDynamicId = LAST_STATIC_ID;
-    private List<Item> debugItems;
+    private List<GroundItem> debugItems;
 
     private final ZoneRegion[][] zoneRegions = new ZoneRegion[(World.WORLD_X_MAX >> SHIFT_BY) + OFFSET_X + 1]
             [(World.WORLD_Y_MAX >> SHIFT_BY) + OFFSET_Y + 1];
@@ -760,7 +760,7 @@ public class ZoneManager implements IXmlReader {
         return zone;
     }
 
-    public void addDebugItem(Item item) {
+    public void addDebugItem(GroundItem item) {
         WorldPartition.assertOwner();
         if (debugItems == null) {
             debugItems = new ArrayList<>();
@@ -775,10 +775,8 @@ public class ZoneManager implements IXmlReader {
     public void clearDebugItems() {
         WorldPartition.assertOwner();
         if (debugItems != null) {
-            for (Item item : debugItems) {
-                if (item != null) {
-                    item.decayMe();
-                }
+            for (GroundItem item : debugItems) {
+                item.decayMe();
             }
 
             debugItems.clear();

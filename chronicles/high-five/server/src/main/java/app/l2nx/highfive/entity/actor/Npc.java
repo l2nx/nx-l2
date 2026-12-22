@@ -72,19 +72,19 @@ import app.l2nx.highfive.entity.actor.status.NpcStatus;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.Weapon;
-import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.enums.ShotType;
 import app.l2nx.highfive.entity.item.holders.ItemHolder;
+import app.l2nx.highfive.entity.item.instance.GroundItem;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.entity.zone.type.TownZone;
 import app.l2nx.highfive.handler.BypassHandler;
 import app.l2nx.highfive.handler.IBypassHandler;
 import app.l2nx.highfive.html.HtmlDialog;
+import app.l2nx.highfive.loot.GroundItems;
 import app.l2nx.highfive.managers.CHSiegeManager;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.managers.FortManager;
-import app.l2nx.highfive.managers.ItemManager;
 import app.l2nx.highfive.managers.RaidBossSpawnManager;
 import app.l2nx.highfive.managers.TownManager;
 import app.l2nx.highfive.managers.WalkingManager;
@@ -122,7 +122,6 @@ import app.l2nx.highfive.replication.view.NpcShown;
 import app.l2nx.highfive.script.Lives;
 import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
 import app.l2nx.highfive.taskmanagers.DecayTaskManager;
-import app.l2nx.highfive.taskmanagers.ItemsAutoDestroyTaskManager;
 import app.l2nx.highfive.trade.PrivateStores;
 import app.l2nx.highfive.trade.view.StoreSignShown;
 import app.l2nx.highfive.world.combat.Disposition;
@@ -147,7 +146,6 @@ import org.slf4j.LoggerFactory;
 @SingleWriter
 public class Npc extends Creature {
     public static final int INTERACTION_DISTANCE = 250;
-    public static final int RANDOM_ITEM_DROP_LIMIT = 70;
     /** Ids of NPCs that see creatures through the OnCreatureSee event. */
     private static final IntOpenHashSet CREATURE_SEE_IDS = new IntOpenHashSet();
 
@@ -1537,52 +1535,12 @@ public class Npc extends Creature {
                 (int) (getX() + (radius * Math.cos(angle))), (int) (getY() + (radius * Math.sin(angle))), getZ());
     }
 
-    public Item dropItem(Creature creature, int itemId, long itemCount) {
+    public GroundItem dropItem(Creature creature, int itemId, long itemCount) {
         WorldPartition.assertOwner();
-        Item item = null;
-        for (int i = 0; i < itemCount; i++) {
-            if (ItemData.getInstance().getTemplate(itemId) == null) {
-                log.error("Item doesn't exist so cannot be dropped. Item ID: {} Quest: {}", itemId, getName());
-                return null;
-            }
-
-            item = ItemManager.createItem(ItemProcessType.LOOT, itemId, itemCount, creature, this);
-            if (item == null) {
-                return null;
-            }
-
-            if (creature != null) {
-                item.getDropProtection().protect(creature);
-            }
-
-            final int newX =
-                    (getX() + ClockBridge.random().nextInt((RANDOM_ITEM_DROP_LIMIT * 2) + 1)) - RANDOM_ITEM_DROP_LIMIT;
-            final int newY =
-                    (getY() + ClockBridge.random().nextInt((RANDOM_ITEM_DROP_LIMIT * 2) + 1)) - RANDOM_ITEM_DROP_LIMIT;
-            final int newZ = getZ() + 20;
-
-            item.dropMe(this, newX, newY, newZ);
-
-            if (!GeneralConfig.LIST_PROTECTED_ITEMS.contains(itemId)
-                    && (((GeneralConfig.AUTODESTROY_ITEM_AFTER > 0)
-                                    && !item.getTemplate().hasExImmediateEffect())
-                            || ((GeneralConfig.HERB_AUTO_DESTROY_TIME > 0)
-                                    && item.getTemplate().hasExImmediateEffect()))) {
-                ItemsAutoDestroyTaskManager.getInstance().addItem(item);
-            }
-
-            item.setProtected(false);
-
-            // If stackable, end loop as entire count is included in 1 instance of item.
-            if (item.isStackable() || !GeneralConfig.MULTIPLE_ITEM_DROP) {
-                break;
-            }
-        }
-
-        return item;
+        return GroundItems.drop(this, creature, itemId, itemCount);
     }
 
-    public Item dropItem(Creature creature, ItemHolder item) {
+    public GroundItem dropItem(Creature creature, ItemHolder item) {
         WorldPartition.assertOwner();
         return dropItem(creature, item.getId(), item.getCount());
     }
