@@ -5,10 +5,10 @@
 package app.l2nx.highfive.network.protocol.p267.mapper;
 
 import static app.l2nx.highfive.network.protocol.ViewMapping.perViewer;
+import static app.l2nx.highfive.network.protocol.ViewMapping.shared;
 
 import app.l2nx.highfive.chat.view.ScreenLineShown;
 import app.l2nx.highfive.chat.view.ScreenTextShown;
-import app.l2nx.highfive.config.custom.MultilingualSupportConfig;
 import app.l2nx.highfive.network.protocol.ViewMapping;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowScreenMessage;
 import app.l2nx.highfive.network.protocol.text.ServerTexts;
@@ -30,8 +30,6 @@ final class ChatMappers implements P267Table {
                                 (event, viewer) -> new ExShowScreenMessage(
                                         event.line(texts.text(event.key(), event.params(), viewer.language()))))
                         .sharedByLanguage(),
-                // The packet puts the line into the language of its receiver.
-                perViewer(ScreenLineShown.class, (event, viewer) -> new ExShowScreenMessage(event))
-                        .sharedWhen(() -> !MultilingualSupportConfig.MULTILANG_ENABLE));
+                shared(ScreenLineShown.class, ExShowScreenMessage::new));
     }
 }

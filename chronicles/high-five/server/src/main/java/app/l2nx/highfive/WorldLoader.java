@@ -27,7 +27,6 @@ import app.l2nx.boot.ServerExit;
 import app.l2nx.engine.geo.classic.ClassicGeoEngine;
 import app.l2nx.engine.geo.classic.geodata.Geodata;
 import app.l2nx.highfive.cache.HtmCache;
-import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.ConfigLoader;
 import app.l2nx.highfive.config.DevelopmentConfig;
@@ -35,7 +34,6 @@ import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.GeoEngineConfig;
 import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.config.custom.FakePlayersConfig;
-import app.l2nx.highfive.config.custom.MultilingualSupportConfig;
 import app.l2nx.highfive.config.custom.OfflinePlayConfig;
 import app.l2nx.highfive.config.custom.OfflineTradeConfig;
 import app.l2nx.highfive.config.custom.PremiumSystemConfig;
@@ -85,7 +83,6 @@ import app.l2nx.highfive.data.xml.LevelUpCrystalData;
 import app.l2nx.highfive.data.xml.MapRegionData;
 import app.l2nx.highfive.data.xml.MultisellData;
 import app.l2nx.highfive.data.xml.NpcData;
-import app.l2nx.highfive.data.xml.NpcNameLocalisationData;
 import app.l2nx.highfive.data.xml.OptionData;
 import app.l2nx.highfive.data.xml.PetDataTable;
 import app.l2nx.highfive.data.xml.PetSkillData;
@@ -93,7 +90,6 @@ import app.l2nx.highfive.data.xml.PlayerTemplateData;
 import app.l2nx.highfive.data.xml.PrimeShopData;
 import app.l2nx.highfive.data.xml.RecipeData;
 import app.l2nx.highfive.data.xml.SecondaryAuthData;
-import app.l2nx.highfive.data.xml.SendMessageLocalisationData;
 import app.l2nx.highfive.data.xml.SiegeScheduleData;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.data.xml.SkillLearnData;
@@ -160,7 +156,6 @@ import app.l2nx.highfive.mechanics.olympiad.Hero;
 import app.l2nx.highfive.mechanics.olympiad.Olympiad;
 import app.l2nx.highfive.mechanics.sevensigns.SevenSigns;
 import app.l2nx.highfive.mechanics.sevensigns.SevenSignsFestival;
-import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.text.TextFiles;
 import app.l2nx.highfive.script.ScriptLoader;
 import app.l2nx.highfive.scripting.ScriptEngine;
@@ -327,13 +322,6 @@ public class WorldLoader {
 
         if (SellBuffsConfig.SELLBUFF_ENABLED) {
             SellBuffsManager.getInstance();
-        }
-
-        if (MultilingualSupportConfig.MULTILANG_ENABLE) {
-            SystemMessageId.loadLocalisations();
-            NpcStringId.loadLocalisations();
-            SendMessageLocalisationData.getInstance();
-            NpcNameLocalisationData.getInstance();
         }
 
         printSection("Scripts");

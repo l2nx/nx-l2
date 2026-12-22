@@ -9,13 +9,7 @@ import app.l2nx.highfive.network.GameClient;
 
 /** Does not see the viewer, so an event for many is mapped and serialized once. */
 public interface SharedMapper<E extends ViewEvent> extends OutboundMapper<E> {
-    /** Never a {@code ServerPacket} that depends on its receiver. */
     Object map(E event);
-
-    @Override
-    default boolean sharesFrames() {
-        return true;
-    }
 
     @Override
     default Object map(E event, GameClient viewer) {

@@ -5,6 +5,7 @@
 package app.l2nx.highfive.network.protocol.p267.mapper;
 
 import static app.l2nx.highfive.network.protocol.ViewMapping.perViewer;
+import static app.l2nx.highfive.network.protocol.ViewMapping.shared;
 
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.character.view.CharacterNameChecked;
@@ -60,9 +61,10 @@ public final class P267Mappers {
     }
 
     private static <E extends ViewEvent> ViewMapping<E> row(OutboundMapper<E> mapper) {
-        return perViewer(mapper.eventType(), mapper::map)
-                .sharedWhen(mapper::sharesFrames)
-                .sizeHint(mapper.sizeHint());
+        final ViewMapping<E> row = mapper instanceof SharedMapper<E> shared
+                ? shared(shared.eventType(), shared::map)
+                : perViewer(mapper.eventType(), mapper::map);
+        return row.sizeHint(mapper.sizeHint());
     }
 
     public Set<Class<? extends ViewEvent>> mapped() {

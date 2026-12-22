@@ -23,7 +23,6 @@
 package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 
 import app.l2nx.highfive.cache.HtmCache;
-import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.config.ConfigLoader;
 import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.data.GmListTable;
@@ -31,12 +30,10 @@ import app.l2nx.highfive.data.sql.CharacterAccessTable;
 import app.l2nx.highfive.data.xml.AdminData;
 import app.l2nx.highfive.data.xml.BuyListData;
 import app.l2nx.highfive.data.xml.MultisellData;
-import app.l2nx.highfive.data.xml.NpcNameLocalisationData;
-import app.l2nx.highfive.data.xml.SendMessageLocalisationData;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
 import app.l2nx.highfive.html.HtmlDialog;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.network.protocol.text.TextFiles;
 import java.io.File;
 import java.util.Arrays;
 import java.util.List;
@@ -108,10 +105,7 @@ public class AdminReload implements IAdminCommandHandler {
                     break;
                 }
                 case "localisations": {
-                    SystemMessageId.loadLocalisations();
-                    NpcStringId.loadLocalisations();
-                    SendMessageLocalisationData.getInstance().load();
-                    NpcNameLocalisationData.getInstance().load();
+                    TextFiles.getInstance().load();
                     GmListTable.getInstance()
                             .broadcastMessageToGMs(activeChar.getName() + ": Reloaded Localisation data.");
                     break;

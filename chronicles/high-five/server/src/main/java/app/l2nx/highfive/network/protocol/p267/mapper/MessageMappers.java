@@ -82,7 +82,7 @@ final class MessageMappers implements P267Table {
 
     private Object text(ServerTextShown event, GameClient viewer) {
         final String text = texts.text(event.key(), event.params(), viewer.language());
-        return messages.map(MessageShown.of(MessageKey.PLAIN_TEXT, new MessageParam.Text(text)), viewer);
+        return messages.map(MessageShown.of(MessageKey.PLAIN_TEXT, new MessageParam.Text(text)));
     }
 
     private static RadarControl radar(RadarChanged event) {
