@@ -22,7 +22,6 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.ClanMember;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.network.codec.PacketWriter;
@@ -33,14 +32,6 @@ public class PledgeShowMemberListAdd extends ServerPacket {
     private final int classId;
     private final int isOnline;
     private final int pledgeType;
-
-    public PledgeShowMemberListAdd(Player player) {
-        name = player.getName();
-        level = player.getLevel();
-        classId = player.getPlayerClass().getId();
-        isOnline = (player.isOnline() ? player.getObjectId() : 0);
-        pledgeType = player.getPledgeType();
-    }
 
     public PledgeShowMemberListAdd(ClanMember cm) {
         name = cm.getName();

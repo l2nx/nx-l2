@@ -245,7 +245,6 @@ public class PlayerStat extends PlayableStat {
 
         final Clan clan = player.getClan();
         if (clan != null) {
-            clan.updateClanMember(player);
             clan.broadcastToOnlineMembers(new PledgeShowMemberListUpdate(player));
         }
 

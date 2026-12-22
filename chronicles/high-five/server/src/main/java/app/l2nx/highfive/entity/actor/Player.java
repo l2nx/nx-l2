@@ -43,6 +43,7 @@ import app.l2nx.highfive.character.PlayTimes;
 import app.l2nx.highfive.character.StoredCharacter;
 import app.l2nx.highfive.chat.ChatService;
 import app.l2nx.highfive.chat.ChatType;
+import app.l2nx.highfive.clan.ClanMemberships;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.clock.GameTime;
 import app.l2nx.highfive.config.FeatureConfig;
@@ -598,21 +599,13 @@ public class Player extends Playable {
 
     private Clan clan;
 
-    private int apprentice = 0;
-
-    private int sponsor = 0;
-
     private long clanJoinExpiryTime;
 
     private long clanCreateExpiryTime;
 
-    private int powerGrade = 0;
-
     private ClanPrivileges clanPrivileges = new ClanPrivileges();
 
     private int pledgeClass = 0;
-
-    private int pledgeType = 0;
 
     private int lvlJoinedAcademy = 0;
 
@@ -1314,26 +1307,6 @@ public class Player extends Playable {
         return clan;
     }
 
-    public int getApprentice() {
-        WorldPartition.assertOwner();
-        return apprentice;
-    }
-
-    public void setApprentice(int apprentice) {
-        WorldPartition.assertOwner();
-        this.apprentice = apprentice;
-    }
-
-    public int getSponsor() {
-        WorldPartition.assertOwner();
-        return sponsor;
-    }
-
-    public void setSponsor(int sponsor) {
-        WorldPartition.assertOwner();
-        this.sponsor = sponsor;
-    }
-
     public long getClanJoinExpiryTime() {
         WorldPartition.assertOwner();
         return clanJoinExpiryTime;
@@ -1354,16 +1327,6 @@ public class Player extends Playable {
         this.clanCreateExpiryTime = clanCreateExpiryTime;
     }
 
-    public int getPowerGrade() {
-        WorldPartition.assertOwner();
-        return powerGrade;
-    }
-
-    public void setPowerGrade(int powerGrade) {
-        WorldPartition.assertOwner();
-        this.powerGrade = powerGrade;
-    }
-
     public ClanPrivileges getClanPrivileges() {
         WorldPartition.assertOwner();
         return clanPrivileges;
@@ -1372,16 +1335,6 @@ public class Player extends Playable {
     public int getPledgeClass() {
         WorldPartition.assertOwner();
         return pledgeClass;
-    }
-
-    public int getPledgeType() {
-        WorldPartition.assertOwner();
-        return pledgeType;
-    }
-
-    public void setPledgeType(int pledgeType) {
-        WorldPartition.assertOwner();
-        this.pledgeType = pledgeType;
     }
 
     public void setLvlJoinedAcademy(int lvlJoinedAcademy) {
@@ -1831,8 +1784,8 @@ public class Player extends Playable {
         }
 
         if ((getClan() != null) && (target.getClan() != null)) {
-            if ((target.getPledgeType() != Clan.SUBUNIT_ACADEMY)
-                    && (getPledgeType() != Clan.SUBUNIT_ACADEMY)
+            if ((ClanMemberships.subunitOf(target) != Clan.SUBUNIT_ACADEMY)
+                    && (ClanMemberships.subunitOf(this) != Clan.SUBUNIT_ACADEMY)
                     && target.getClan().isAtWarWith(getClan().getId())) {
                 result |= RelationChanged.RELATION_1SIDED_WAR;
                 if (getClan().isAtWarWith(target.getClan().getId())) {
@@ -4373,8 +4326,8 @@ public class Player extends Playable {
                     && (getClan() != null)
                     && getClan().isAtWarWith(killedPlayer.getClanId())
                     && killedPlayer.getClan().isAtWarWith(getClanId())
-                    && (killedPlayer.getPledgeType() != Clan.SUBUNIT_ACADEMY)
-                    && (getPledgeType() != Clan.SUBUNIT_ACADEMY)) {
+                    && (ClanMemberships.subunitOf(killedPlayer) != Clan.SUBUNIT_ACADEMY)
+                    && (ClanMemberships.subunitOf(this) != Clan.SUBUNIT_ACADEMY)) {
                 // 'Both way war' -> 'PvP Kill'.
                 increasePvpKills(target);
                 return;
@@ -4746,11 +4699,7 @@ public class Player extends Playable {
             setTitle(null);
             clanId = 0;
             clanPrivileges = new ClanPrivileges();
-            pledgeType = 0;
-            powerGrade = 0;
             lvlJoinedAcademy = 0;
-            apprentice = 0;
-            sponsor = 0;
             activeWarehouse = null;
             return;
         }
@@ -5321,11 +5270,11 @@ public class Player extends Playable {
                 .effectsSavedAtGameMs(storesRunningEffects(savedAt) ? savedAt : null)
                 .clanId(storedIdOrNull(clanId))
                 .clanPrivileges(clanPrivileges.getMask())
-                .pledgeType(pledgeType)
-                .powerGrade(positiveOrNull(powerGrade))
+                .pledgeType(ClanMemberships.subunitOf(this))
+                .powerGrade(positiveOrNull(ClanMemberships.rankOf(this)))
                 .academyJoinLevel(positiveOrNull(lvlJoinedAcademy))
-                .apprenticeId(storedIdOrNull(apprentice))
-                .sponsorId(storedIdOrNull(sponsor))
+                .apprenticeId(storedIdOrNull(ClanMemberships.apprenticeIdOf(this)))
+                .sponsorId(storedIdOrNull(ClanMemberships.sponsorIdOf(this)))
                 .wantsPeace(wantsPeace == 1)
                 .clanJoinPenaltyEndsAt(instantOrNull(clanJoinExpiryTime))
                 .clanCreatePenaltyEndsAt(instantOrNull(clanCreateExpiryTime))
@@ -5418,8 +5367,6 @@ public class Player extends Playable {
         }
 
         player.setPcCafePoints(character.pcCafePoints());
-        player.setPowerGrade(nullToZero(character.powerGrade()));
-        player.setPledgeType(character.pledgeType());
         player.setDeleteTimer(epochMillisOrZero(character.deleteAt()));
         player.setTitle(character.title());
         player.setAccessLevel(character.accessLevel());
@@ -5452,8 +5399,6 @@ public class Player extends Playable {
             player.activeClass = activeClassId;
         }
 
-        player.setApprentice(handleOrZero(character.apprenticeId()));
-        player.setSponsor(handleOrZero(character.sponsorId()));
         player.setLvlJoinedAcademy(nullToZero(character.academyJoinLevel()));
         player.setIn7sDungeon(character.inSevenSignsDungeon());
         CursedWeaponsManager.getInstance().checkPlayer(player);
@@ -5483,14 +5428,9 @@ public class Player extends Playable {
             player.setClan(clan);
             if ((clan != null) && clan.isMember(objectId)) {
                 if (clan.getLeaderId() != player.getObjectId()) {
-                    if (player.getPowerGrade() == 0) {
-                        player.setPowerGrade(5);
-                    }
-
-                    player.setClanPrivileges(clan.getRankPrivs(player.getPowerGrade()));
+                    player.setClanPrivileges(clan.getRankPrivs(ClanMemberships.rankOf(player)));
                 } else {
                     player.getClanPrivileges().enableAll();
-                    player.setPowerGrade(1);
                 }
 
                 player.setPledgeClass(ClanMember.calculatePledgeClass(player));
@@ -8426,11 +8366,9 @@ public class Player extends Playable {
             }
         });
         PlayerLifecycles.guarded("clan member", this, () -> {
-            if (clan != null) {
-                final ClanMember clanMember = clan.getClanMember(getObjectId());
-                if (clanMember != null) {
-                    clanMember.setPlayer(null);
-                }
+            final ClanMember clanMember = ClanMemberships.memberOf(this);
+            if (clanMember != null) {
+                clanMember.setPlayer(null);
             }
         });
 

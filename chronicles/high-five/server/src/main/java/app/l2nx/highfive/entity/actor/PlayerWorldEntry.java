@@ -32,6 +32,7 @@ import app.l2nx.highfive.character.StoredCharacter;
 import app.l2nx.highfive.character.view.WorldEntered;
 import app.l2nx.highfive.chat.ChatService;
 import app.l2nx.highfive.chat.ChatType;
+import app.l2nx.highfive.clan.ClanMemberships;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.PlayerConfig;
@@ -718,15 +719,15 @@ public final class PlayerWorldEntry {
     }
 
     private static void notifySponsorOrApprentice(Player player) {
-        if (player.getSponsor() != 0) {
-            final Player sponsor = World.getPlayer(player.getSponsor());
+        if (ClanMemberships.sponsorIdOf(player) != 0) {
+            final Player sponsor = World.getPlayer(ClanMemberships.sponsorIdOf(player));
             if (sponsor != null) {
                 final SystemMessage msg = new SystemMessage(SystemMessageId.YOUR_APPRENTICE_S1_HAS_LOGGED_IN);
                 msg.addString(player.getName());
                 sponsor.sendPacket(msg);
             }
-        } else if (player.getApprentice() != 0) {
-            final Player apprentice = World.getPlayer(player.getApprentice());
+        } else if (ClanMemberships.apprenticeIdOf(player) != 0) {
+            final Player apprentice = World.getPlayer(ClanMemberships.apprenticeIdOf(player));
             if (apprentice != null) {
                 final SystemMessage msg = new SystemMessage(SystemMessageId.YOUR_SPONSOR_C1_HAS_LOGGED_IN);
                 msg.addString(player.getName());

@@ -732,24 +732,26 @@ public class ClanTable {
                         objectId, instantOrNull(joinPenaltyEndsAt), instantOrNull(createPenaltyEndsAt)));
     }
 
-    public void changeMemberPledgeType(int objectId, int pledgeType, Consumer<Player> inWorld) {
+    /** The row of an offline member; an online one is saved with the player, who asks the member. */
+    public void changeMemberPledgeType(int objectId, int pledgeType) {
         WorldPartition.assertOwner();
         persistence.applyToCharacter(
-                objectId, inWorld, id -> characterRepository.updatePledgeType(objectId, pledgeType));
+                objectId, _ -> {}, id -> characterRepository.updatePledgeType(objectId, pledgeType));
     }
 
-    public void changeMemberPowerGrade(int objectId, int powerGrade, Consumer<Player> inWorld) {
+    /** As {@link #changeMemberPledgeType}. */
+    public void changeMemberPowerGrade(int objectId, int powerGrade) {
         WorldPartition.assertOwner();
         persistence.applyToCharacter(
-                objectId, inWorld, id -> characterRepository.updatePowerGrade(objectId, powerGrade));
+                objectId, _ -> {}, id -> characterRepository.updatePowerGrade(objectId, powerGrade));
     }
 
-    public void changeMemberApprenticeAndSponsor(
-            int objectId, int apprenticeId, int sponsorId, Consumer<Player> inWorld) {
+    /** As {@link #changeMemberPledgeType}. */
+    public void changeMemberApprenticeAndSponsor(int objectId, int apprenticeId, int sponsorId) {
         WorldPartition.assertOwner();
         persistence.applyToCharacter(
                 objectId,
-                inWorld,
+                _ -> {},
                 id -> characterRepository.updateApprenticeAndSponsor(objectId, apprenticeId, sponsorId));
     }
 

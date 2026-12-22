@@ -22,6 +22,7 @@ import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
+import app.l2nx.highfive.clan.ClanMemberships;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.data.sql.CharSummonTable;
 import app.l2nx.highfive.data.sql.ClanTable;
@@ -172,6 +173,7 @@ class ClanTest {
         final Player player = mock(Player.class);
         when(player.getObjectId()).thenReturn(objectId);
         when(player.isOnline()).thenReturn(true);
+        when(player.getClan()).thenReturn(clan);
         WorldLoopExtension.runInPass(() -> clan.getClanMember(objectId).setPlayer(player));
         return player;
     }
@@ -574,11 +576,10 @@ class ClanTest {
             final Player ofRank = online(restored, 10);
             final Player otherRank = online(restored, 20);
             final ClanPrivileges ofRankPrivileges = new ClanPrivileges();
-            when(ofRank.getPowerGrade()).thenReturn(5);
             when(ofRank.getClanPrivileges()).thenReturn(ofRankPrivileges);
-            when(otherRank.getPowerGrade()).thenReturn(6);
 
             final int actual = WorldLoopExtension.callInPass(() -> {
+                restored.getClanMember(10).setPowerGrade(5);
                 restored.setRankPrivs(5, PRIVILEGES);
                 return ofRankPrivileges.getMask();
             });
@@ -603,13 +604,6 @@ class ClanTest {
                             memberRow(30).toBuilder().pledgeType(unit).build()))
                     .build());
             final Player online = online(restored, 20);
-            when(online.getPledgeType()).thenReturn(unit);
-            doAnswer(_ -> {
-                        when(online.getPledgeType()).thenReturn(0);
-                        return null;
-                    })
-                    .when(online)
-                    .setClan(null);
             doAnswer(call -> {
                         final int objectId = call.getArgument(0);
                         if (objectId == 20) {
@@ -629,6 +623,54 @@ class ClanTest {
 
             verify(online).setClanJoinExpiryTime(expected);
             verify(characters).removeFromClan(30, expected == 0 ? null : Instant.ofEpochMilli(expected), null);
+        }
+
+        @Test
+        void removeClanMember_shouldTakeTheSkillsOfTheOwnSubunit_fromALeavingPlayer() {
+            final Clan restored = restoredClan(stored(10)
+                    .subPledges(List.of(SubPledgeRow.builder()
+                            .id(new SubPledgeRow.Key(registry.idOf(RESTORED_ID), Clan.SUBUNIT_ROYAL1))
+                            .name("Guard")
+                            .build()))
+                    .members(List.of(
+                            memberRow(10),
+                            memberRow(20).toBuilder()
+                                    .pledgeType(Clan.SUBUNIT_ROYAL1)
+                                    .build()))
+                    .build());
+            final Player leaving = online(restored, 20);
+            final Skill ofTheSubunit = mock(Skill.class);
+            when(ofTheSubunit.getId()).thenReturn(611);
+            doAnswer(call -> {
+                        call.<Consumer<Player>>getArgument(1).accept(leaving);
+                        return null;
+                    })
+                    .when(persistence)
+                    .applyToCharacter(anyInt(), any(), any());
+
+            WorldLoopExtension.runInPass(() -> {
+                restored.addNewSkill(ofTheSubunit, Clan.SUBUNIT_ROYAL1);
+                restored.removeClanMember(20, 0);
+            });
+
+            verify(leaving).removeSkill(ofTheSubunit, false);
+        }
+    }
+
+    @Nested
+    class AddClanMember {
+        @Test
+        void addClanMember_shouldGiveTheLastRank_inTheAcademy() {
+            final Player joining = mock(Player.class);
+            when(joining.getObjectId()).thenReturn(40);
+            when(joining.getClan()).thenReturn(clan);
+
+            final List<Integer> actual = WorldLoopExtension.callInPass(() -> {
+                clan.addClanMember(joining, Clan.SUBUNIT_ACADEMY);
+                return List.of(ClanMemberships.subunitOf(joining), ClanMemberships.rankOf(joining));
+            });
+
+            assertThat(actual).containsExactly(Clan.SUBUNIT_ACADEMY, 9);
         }
     }
 

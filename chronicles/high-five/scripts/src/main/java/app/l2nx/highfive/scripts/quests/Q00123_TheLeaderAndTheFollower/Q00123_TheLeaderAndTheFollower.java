@@ -19,6 +19,7 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00123_TheLeaderAndTheFollower;
 
+import app.l2nx.highfive.clan.ClanMemberships;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Npc;
@@ -76,8 +77,8 @@ public class Q00123_TheLeaderAndTheFollower extends Quest {
         String htmltext = null;
 
         // Manage Sponsor's quest events.
-        if (player.getApprentice() > 0) {
-            final Player apprentice = World.getPlayer(player.getApprentice());
+        if (ClanMemberships.apprenticeIdOf(player) > 0) {
+            final Player apprentice = World.getPlayer(ClanMemberships.apprenticeIdOf(player));
             if (apprentice == null) {
                 return htmltext;
             }
@@ -204,8 +205,8 @@ public class Q00123_TheLeaderAndTheFollower extends Quest {
                     break;
                 }
                 case PICOT_ARANEID: {
-                    if (qs.isMemoState(4) && (killer.getSponsor() > 0)) {
-                        final Player c0 = World.getPlayer(killer.getSponsor());
+                    if (qs.isMemoState(4) && (ClanMemberships.sponsorIdOf(killer) > 0)) {
+                        final Player c0 = World.getPlayer(ClanMemberships.sponsorIdOf(killer));
                         if ((c0 != null)
                                 && LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, npc, c0, true)
                                 && giveItemRandomly(killer, npc, PICOT_ARANEIDS_LEG, 1, 8, 7, true)) {
@@ -230,8 +231,8 @@ public class Q00123_TheLeaderAndTheFollower extends Quest {
                 } else if ((q118 != null) && q118.isCompleted()) {
                     htmltext = "31961-02a.html";
                 } else if ((player.getLevel() >= MIN_LEVEL)
-                        && (player.getPledgeType() == -1)
-                        && (player.getSponsor() > 0)) {
+                        && (ClanMemberships.subunitOf(player) == -1)
+                        && (ClanMemberships.sponsorIdOf(player) > 0)) {
                     htmltext = "31961-01.htm";
                 } else {
                     htmltext = "31961-02.htm";
@@ -246,7 +247,7 @@ public class Q00123_TheLeaderAndTheFollower extends Quest {
                         htmltext = "31961-05.html";
                     }
                 } else if (qs.isMemoState(2)) {
-                    if (player.getSponsor() == 0) {
+                    if (ClanMemberships.sponsorIdOf(player) == 0) {
                         if (qs.getMemoStateEx(1) == 1) {
                             htmltext = "31961-06a.html";
                         } else if (qs.getMemoStateEx(1) == 2) {
@@ -255,7 +256,7 @@ public class Q00123_TheLeaderAndTheFollower extends Quest {
                             htmltext = "31961-06c.html";
                         }
                     } else {
-                        final Player c0 = World.getPlayer(player.getSponsor());
+                        final Player c0 = World.getPlayer(ClanMemberships.sponsorIdOf(player));
                         if ((c0 != null) && LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, npc, c0, true)) {
                             htmltext = "31961-07.html";
                         } else {

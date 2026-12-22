@@ -5082,11 +5082,6 @@ public abstract class Creature extends WorldObject {
         return false;
     }
 
-    public int getPledgeType() {
-        WorldPartition.assertOwner();
-        return 0;
-    }
-
     public int getAllyId() {
         WorldPartition.assertOwner();
         return 0;

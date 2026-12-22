@@ -75,21 +75,8 @@ public class RequestPledgeSetAcademyMaster extends ClientPacket {
         final Player sponsor = sponsorMember.getPlayer();
         SystemMessage sm = null;
         if (set == 0) {
-            // test: do we get the current sponsor & apprentice from this packet or no?
-            if (apprentice != null) {
-                apprentice.setSponsor(0);
-            } else {
-                apprenticeMember.setApprenticeAndSponsor(0, 0);
-            }
-
-            if (sponsor != null) {
-                sponsor.setApprentice(0);
-            } else {
-                sponsorMember.setApprenticeAndSponsor(0, 0);
-            }
-
-            apprenticeMember.saveApprenticeAndSponsor(0, 0);
-            sponsorMember.saveApprenticeAndSponsor(0, 0);
+            apprenticeMember.setApprenticeAndSponsor(0, 0);
+            sponsorMember.setApprenticeAndSponsor(0, 0);
             sm = new SystemMessage(SystemMessageId.S2_CLAN_MEMBER_C1_S_APPRENTICE_HAS_BEEN_REMOVED);
         } else {
             if ((apprenticeMember.getSponsor() != 0)
@@ -101,20 +88,8 @@ public class RequestPledgeSetAcademyMaster extends ClientPacket {
                 return;
             }
 
-            if (apprentice != null) {
-                apprentice.setSponsor(sponsorMember.getObjectId());
-            } else {
-                apprenticeMember.setApprenticeAndSponsor(0, sponsorMember.getObjectId());
-            }
-
-            if (sponsor != null) {
-                sponsor.setApprentice(apprenticeMember.getObjectId());
-            } else {
-                sponsorMember.setApprenticeAndSponsor(apprenticeMember.getObjectId(), 0);
-            }
-
-            apprenticeMember.saveApprenticeAndSponsor(0, sponsorMember.getObjectId());
-            sponsorMember.saveApprenticeAndSponsor(apprenticeMember.getObjectId(), 0);
+            apprenticeMember.setApprenticeAndSponsor(0, sponsorMember.getObjectId());
+            sponsorMember.setApprenticeAndSponsor(apprenticeMember.getObjectId(), 0);
             sm = new SystemMessage(SystemMessageId.S2_HAS_BEEN_DESIGNATED_AS_THE_APPRENTICE_OF_CLAN_MEMBER_S1);
         }
 
