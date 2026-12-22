@@ -39,6 +39,11 @@ public final class Replication {
         current().sendStatus(creature);
     }
 
+    /** Sends what waits of the inventory at once. */
+    public static void sendInventory(Player player) {
+        current().sendNow(player, StateChange.INVENTORY);
+    }
+
     /** Sends the event to everybody whose client has the creature; a player has itself. */
     public static <E extends ViewEvent & CrowdEvent> void emit(Creature creature, E event) {
         WorldPartition.assertOwner();

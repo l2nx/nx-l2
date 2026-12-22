@@ -306,6 +306,7 @@ public class Item extends WorldObject {
 
     public void setCustomType1(int customType1) {
         WorldPartition.assertOwner();
+        willDiffer();
         this.customType1 = customType1;
     }
 
@@ -316,6 +317,7 @@ public class Item extends WorldObject {
 
     public void setCustomType2(int customType2) {
         WorldPartition.assertOwner();
+        willDiffer();
         this.customType2 = customType2;
     }
 
@@ -490,6 +492,7 @@ public class Item extends WorldObject {
             removeSkillsFromOwner();
         }
 
+        willDiffer();
         itemLocation = loc;
         locationSlot = locData;
 
@@ -504,6 +507,7 @@ public class Item extends WorldObject {
             return;
         }
 
+        willDiffer();
         this.count = count >= -1 ? count : 0;
     }
 
@@ -826,6 +830,7 @@ public class Item extends WorldObject {
         }
 
         clearEnchantStats();
+        willDiffer();
         enchantLevel = newLevel;
         applyEnchantStats();
         final Player wearer = isEquipped() ? getOwner() : null;
@@ -846,6 +851,7 @@ public class Item extends WorldObject {
             return false;
         }
 
+        willDiffer();
         this.augmentation = augmentation;
 
         return true;
@@ -853,6 +859,7 @@ public class Item extends WorldObject {
 
     public void removeAugmentation() {
         WorldPartition.assertOwner();
+        willDiffer();
         augmentation = null;
     }
 
@@ -951,6 +958,7 @@ public class Item extends WorldObject {
 
     public void setElementAttr(byte element, int value) {
         WorldPartition.assertOwner();
+        willDiffer();
         applyAttribute(element, value);
     }
 
@@ -971,6 +979,7 @@ public class Item extends WorldObject {
             }
         }
 
+        willDiffer();
         elementals = array;
     }
 
@@ -990,6 +999,7 @@ public class Item extends WorldObject {
             return;
         }
 
+        willDiffer();
         if ((mana - count) >= 0) {
             mana -= count;
         } else {
@@ -1163,6 +1173,13 @@ public class Item extends WorldObject {
             releasedBy = this.holder;
         }
         this.holder = holder;
+    }
+
+    // Before every change of what a client sees of the item.
+    private void willDiffer() {
+        if (holder != null) {
+            holder.beforeChange(this);
+        }
     }
 
     /** {@code null} while the item controls no pet that was ever kept. */

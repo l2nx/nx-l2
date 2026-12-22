@@ -143,7 +143,7 @@ class CharacterPartsTest {
     void bindMemory() {
         when(player.getMacros()).thenReturn(macros);
         when(player.characterRow()).thenReturn(memoryOf(CHARACTER));
-        when(player.getItemHolding()).thenReturn(new ItemHolding(() -> null));
+        when(player.getItemHolding()).thenReturn(new ItemHolding(() -> null, _ -> {}));
     }
 
     @SuppressWarnings("unchecked")

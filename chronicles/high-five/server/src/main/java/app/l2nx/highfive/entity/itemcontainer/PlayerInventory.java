@@ -38,6 +38,11 @@ import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.instance.ItemHolding;
+import app.l2nx.highfive.item.InventoryChanges;
+import app.l2nx.highfive.item.ItemViews;
+import app.l2nx.highfive.item.view.InventoryChanged;
+import app.l2nx.highfive.item.view.InventoryShown;
+import app.l2nx.highfive.item.view.InventoryTotals;
 import app.l2nx.highfive.mechanics.events.EventDispatcher;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.inventory.OnPlayerItemAdd;
@@ -49,17 +54,24 @@ import app.l2nx.highfive.network.holders.TradeList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.InventoryUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.replication.Replication;
+import app.l2nx.highfive.replication.StateChange;
 import app.l2nx.highfive.repository.item.model.ItemEntity;
 import app.l2nx.highfive.util.ArrayUtil;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectLists;
 import it.unimi.dsi.fastutil.objects.Reference2LongMap;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
 @SingleWriter
 public class PlayerInventory extends Inventory {
+
+    private static final int SHOW_LATER_MS = 250;
 
     private final Player owner;
 
@@ -68,6 +80,15 @@ public class PlayerInventory extends Inventory {
     private Item ancientAdenaInstance;
 
     private int questItemSize;
+
+    private final InventoryChanges changes = new InventoryChanges();
+
+    // Since the entry into the world.
+    private boolean watched;
+
+    // The next time the client is told, it gets everything, and with "opens" its window opens.
+    private boolean shows;
+    private boolean opens;
 
     private int[] blockItems = null;
 
@@ -558,8 +579,110 @@ public class PlayerInventory extends Inventory {
         return item;
     }
 
+    /** What is stored of the item changes: the client is told in the replication phase. */
+    public void willDiffer(Item item) {
+        WorldPartition.assertOwner();
+        if (watched && holds(item)) {
+            changes.willDiffer(item);
+            mark();
+        }
+    }
+
+    /** Puts the item where the client shows it already. */
+    public void arrange(Item item, int slot) {
+        WorldPartition.assertOwner();
+        final boolean noted = changes.isNoted(item);
+        item.setItemLocation(ItemLocation.INVENTORY, slot, false);
+        if (!noted) {
+            changes.forget(item);
+        }
+    }
+
+    /** The entry into the world: the client gets all items at once, and from here on every change. */
+    public void showFirst() {
+        WorldPartition.assertOwner();
+        watched = true;
+        show(false);
+        tellNow();
+    }
+
+    /** The client gets all items in the replication phase; before the entry into the world, which shows them, nothing. */
+    public void show(boolean opensWindow) {
+        WorldPartition.assertOwner();
+        if (!watched) {
+            return;
+        }
+        shows = true;
+        opens |= opensWindow;
+        mark();
+    }
+
+    /** All items again once the client is done with a window whose end loses changes. */
+    public void showLater() {
+        WorldPartition.assertOwner();
+        WorldPartition.loop().schedule(() -> show(false), SHOW_LATER_MS, TimeUnit.MILLISECONDS);
+    }
+
+    /** Ahead of a window that counts by what the client shows; else the replication phase tells it. */
+    public void tellNow() {
+        WorldPartition.assertOwner();
+        if (watched) {
+            Replication.sendInventory(owner);
+        }
+    }
+
+    private void mark() {
+        Replication.markChanged(owner, StateChange.INVENTORY);
+    }
+
+    /** Tells the client what it does not show yet. */
+    public void tellClient() {
+        WorldPartition.assertOwner();
+        final boolean all = shows;
+        // Until the events are out, a failure leaves the client behind: the next time it gets everything.
+        shows = true;
+        final List<InventoryChanged.Change> taken = changes.take(this::getItemIncludingPending);
+        // Ahead of the full list as well, which carries no load in High Five.
+        if (!taken.isEmpty()) {
+            owner.getPort().emit(new InventoryChanged(owner.getObjectId(), taken, totals()));
+        }
+        if (all) {
+            owner.getPort().emit(everything());
+        }
+        shows = false;
+        opens = false;
+    }
+
+    private InventoryShown everything() {
+        final List<Item> items = new ArrayList<>();
+        collectItemsIncludingPending(items, _ -> true);
+        return new InventoryShown(
+                owner.getObjectId(), items.stream().map(ItemViews::of).toList(), totals(), opens, block());
+    }
+
+    private InventoryTotals totals() {
+        return InventoryTotals.builder()
+                .load(getTotalWeight())
+                .maxLoad(owner.getMaxLoad())
+                .usedSlots(getNonQuestSize())
+                .adena(getAdenaIncludingPending())
+                .build();
+    }
+
+    private InventoryShown.Block block() {
+        return hasInventoryBlock()
+                ? new InventoryShown.Block(
+                        blockMode == 1, Arrays.stream(blockItems).boxed().toList())
+                : null;
+    }
+
     @Override
     protected void addItem(Item item) {
+        if (watched && !holds(item)) {
+            changes.comes(item);
+            mark();
+        }
+
         // A re-added item replaces its own entry, so it must not count twice.
         if (item.isQuestItem() && !holds(item)) {
             questItemSize++;
@@ -575,6 +698,11 @@ public class PlayerInventory extends Inventory {
 
     @Override
     protected boolean removeItem(Item item) {
+        if (watched && holds(item)) {
+            changes.leaves(item);
+            mark();
+        }
+
         owner.removeItemFromShortcut(item.getObjectId());
 
         EnchantWindows.takeOut(owner, item.getObjectId());
@@ -599,6 +727,7 @@ public class PlayerInventory extends Inventory {
     @Override
     protected void clearItems() {
         super.clearItems();
+        changes.forgetAll();
         adenaInstance = null;
         ancientAdenaInstance = null;
         questItemSize = 0;
@@ -738,7 +867,7 @@ public class PlayerInventory extends Inventory {
         setInventoryBlock(new int[] {(ItemData.getInstance().getArraySize() + 2)}, 1);
     }
 
-    /** Takes a worn item off and shows that at once. */
+    /** Takes a worn item off, and what cannot stay without it. */
     public void takeOff(Item worn) {
         WorldPartition.assertOwner();
         final InventoryUpdate takenOff = new InventoryUpdate();

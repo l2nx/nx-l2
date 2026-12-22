@@ -547,7 +547,8 @@ public class Player extends Playable {
 
     private final PlayerWarehouse warehouse = new PlayerWarehouse(this);
 
-    private final ItemHolding itemHolding = new ItemHolding(() -> characterId);
+    private final ItemHolding itemHolding =
+            new ItemHolding(() -> characterId, item -> getInventory().willDiffer(item));
     // Stored under the master: the pet inventory takes them at a summon and gives them back when the pet leaves.
     private final List<Item> keptPetItems = new ArrayList<>();
 

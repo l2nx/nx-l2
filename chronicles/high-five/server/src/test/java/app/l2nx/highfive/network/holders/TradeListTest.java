@@ -277,8 +277,8 @@ class TradeListTest {
                     .destroyItemByItemId(eq(ItemProcessType.BUY), eq(Inventory.ADENA_ID), anyLong(), any(), any());
             final UUID playerId = EntityIds.next();
             final UUID ownerId = EntityIds.next();
-            when(player.getItemHolding()).thenReturn(new ItemHolding(() -> playerId));
-            when(owner.getItemHolding()).thenReturn(new ItemHolding(() -> ownerId));
+            when(player.getItemHolding()).thenReturn(new ItemHolding(() -> playerId, _ -> {}));
+            when(owner.getItemHolding()).thenReturn(new ItemHolding(() -> ownerId, _ -> {}));
 
             final boolean linked = WorldLoopExtension.callInPass(() -> {
                 World.addObject(owner);

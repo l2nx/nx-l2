@@ -69,7 +69,7 @@ class ItemsPartTest {
     private final EtcItem template = new EtcItem(new StatSet(Map.of("item_id", ITEM_ID, "name", "x")));
     private final UUID characterId = EntityIds.next();
     private final int characterHandle = registry.handleOf(characterId);
-    private final ItemHolding holding = new ItemHolding(() -> null);
+    private final ItemHolding holding = new ItemHolding(() -> null, _ -> {});
     private final List<Item> owned = new ArrayList<>();
     private final ItemsPart items = new ItemsPart(characterId, () -> List.copyOf(owned), holding, registry);
 
@@ -259,7 +259,7 @@ class ItemsPartTest {
                 owned.add(sword);
                 final UUID swordId = registry.idOf(sword.getObjectId());
                 final AggregatePart<UUID, ItemEntity> giver = part(List.of(row(sword)));
-                final ItemHolding receiverHolding = new ItemHolding(() -> null);
+                final ItemHolding receiverHolding = new ItemHolding(() -> null, _ -> {});
                 final AggregatePart<UUID, ItemEntity> receiver = new ItemsPart(
                                 EntityIds.next(), List::of, receiverHolding, registry)
                         .part(List.of(), new NoWrites(), held -> Map.of());
@@ -290,7 +290,7 @@ class ItemsPartTest {
                 final AggregatePart<UUID, ItemEntity> part = part(List.of(row(sword)));
                 owned.remove(sword);
 
-                sword.setHolder(new ItemHolding(() -> null));
+                sword.setHolder(new ItemHolding(() -> null, _ -> {}));
 
                 return new Diffed(registry.idOf(sword.getObjectId()), part.changes());
             });
@@ -313,7 +313,7 @@ class ItemsPartTest {
                 final RowChanges<UUID, ItemEntity> onTheGround = part.changes();
 
                 sword.setSpawned(false);
-                sword.setHolder(new ItemHolding(() -> null));
+                sword.setHolder(new ItemHolding(() -> null, _ -> {}));
 
                 return List.of(onTheGround, part.changes());
             });
