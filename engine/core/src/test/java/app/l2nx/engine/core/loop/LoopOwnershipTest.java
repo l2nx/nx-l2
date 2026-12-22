@@ -54,6 +54,10 @@ class LoopOwnershipTest {
         loop.checkOwner();
     }
 
+    private void assertOwner() {
+        loop.checkOwner();
+    }
+
     @Nested
     class CheckOwner {
         @Test
@@ -125,6 +129,17 @@ class LoopOwnershipTest {
         void checkOwner_shouldLogEachSite_whenTwoSitesViolateWithinAMinute() {
             assertThatThrownBy(() -> loop.checkOwner()).isInstanceOf(IllegalStateException.class);
             assertThatThrownBy(() -> loop.checkOwner()).isInstanceOf(IllegalStateException.class);
+
+            assertThat(violationLogs()).isEqualTo(2);
+        }
+
+        @Test
+        void checkOwner_shouldLogEachCaller_whenTwoViolateThroughOneBridgeWithinAMinute() {
+            assertThatThrownBy(() -> assertOwner())
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining(LoopOwnershipTest.class.getName() + "$CheckOwner.lambda$")
+                    .hasMessageNotContaining("LoopOwnershipTest.assertOwner");
+            assertThatThrownBy(() -> assertOwner()).isInstanceOf(IllegalStateException.class);
 
             assertThat(violationLogs()).isEqualTo(2);
         }
