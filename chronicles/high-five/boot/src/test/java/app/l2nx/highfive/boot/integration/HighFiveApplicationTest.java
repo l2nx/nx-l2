@@ -108,6 +108,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BiConsumer;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.regex.Pattern;
@@ -781,6 +782,35 @@ class HighFiveApplicationTest extends BootSmokeTest {
             }
 
             assertThat(hadTheBuff).containsExactly(true, false);
+        }
+
+        @Test
+        void onTeleported_shouldRaiseThePlayer_whenItWasResurrectedOnTheWay() {
+            moveTheDead(player -> {
+                player.doRevive();
+                assertThat(player.isDead()).isTrue();
+
+                player.onTeleported();
+                assertThat(player.isDead()).isFalse();
+            });
+        }
+
+        @Test
+        void onTeleported_shouldShowTheWindowOfTheDeathAgain_whenThePlayerIsStillDead() {
+            assertThat(moveTheDead(Player::onTeleported)).anyMatch(line -> line.contains("moved gets 00<moved>01"));
+        }
+
+        /** Returns what the client gets from the arrival on. */
+        private List<String> moveTheDead(Consumer<Player> onTheWay) {
+            return StatCalculation.onLoop(() -> RecordedFight.stage(context, StatScenario::player, 1, fight -> {
+                fight.act(() -> {
+                    final Player player = fight.player("moved", PlayerClass.WARRIOR, 1);
+                    player.doDie(null);
+                    player.teleToLocation(200, 1, 0);
+                });
+                fight.record();
+                fight.act(() -> onTheWay.accept(fight.creature("moved")));
+            }));
         }
 
         private static Party partyOf(UCTeam team) {

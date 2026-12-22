@@ -31,8 +31,6 @@ import lombok.extern.slf4j.Slf4j;
  */
 @Slf4j
 public enum ServerPackets {
-    DIE(0x00),
-    REVIVE(0x01),
     ATTACK_OUTOF_RANGE(0x02),
     ATTACKIN_COOL_TIME(0x03),
     ATTACK_DEAD_TARGET(0x04),

@@ -1007,7 +1007,7 @@ public class CreatureAI extends AbstractAI {
      * <b><u>Actions</u>:</b>
      * <ul>
      * <li>Stop an AI Follow Task</li>
-     * <li>Kill the actor client side by sending Server->Client packet AutoAttackStop, StopMove/StopRotation, Die (broadcast)</li>
+     * <li>Kill the actor client side by sending Server->Client packet AutoAttackStop, StopMove/StopRotation and DeathShown (broadcast)</li>
      * </ul>
      */
     @Override
@@ -1023,8 +1023,6 @@ public class CreatureAI extends AbstractAI {
             actor.asNpc().setDisplayEffect(0);
         }
 
-        // Kill the actor client side by sending Server->Client packet AutoAttackStop, StopMove/StopRotation, Die
-        // (broadcast).
         clientNotifyDead();
 
         if (!actor.isPlayable() && !actor.isFakePlayer()) {

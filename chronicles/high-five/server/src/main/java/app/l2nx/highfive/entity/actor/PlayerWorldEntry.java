@@ -40,6 +40,7 @@ import app.l2nx.highfive.chat.view.ScreenLineShown;
 import app.l2nx.highfive.chat.view.ScreenTextShown;
 import app.l2nx.highfive.clan.ClanMemberships;
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.combat.RestartPoints;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.RatesConfig;
@@ -107,7 +108,6 @@ import app.l2nx.highfive.movement.view.Turned;
 import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.holders.ClientHardwareInfoHolder;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.Die;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExNotifyPremiumItem;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowContactList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExStorageMaxCount;
@@ -480,7 +480,7 @@ public final class PlayerWorldEntry {
 
         if (player.isAlikeDead()) {
             // No broadcast needed since the player will already spawn dead to others.
-            player.sendPacket(new Die(player));
+            player.getPort().emit(RestartPoints.offer(player));
         }
 
         player.onPlayerEnter();

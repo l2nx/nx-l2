@@ -31,6 +31,7 @@ import app.l2nx.highfive.character.command.SelectCharacter;
 import app.l2nx.highfive.character.command.UseAction;
 import app.l2nx.highfive.chat.command.SendChat;
 import app.l2nx.highfive.chat.command.StopSnooping;
+import app.l2nx.highfive.combat.command.ReturnToRestartPoint;
 import app.l2nx.highfive.exchange.command.AnswerExchange;
 import app.l2nx.highfive.exchange.command.AskForExchange;
 import app.l2nx.highfive.exchange.command.ConfirmExchange;
@@ -55,6 +56,7 @@ import app.l2nx.highfive.network.protocol.OpcodeTable.RouteKind;
 import app.l2nx.highfive.network.protocol.p557.decoder.ActionDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.CharacterDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.ChatDecoders;
+import app.l2nx.highfive.network.protocol.p557.decoder.CombatDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.ExchangeDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.HtmlDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.InventoryDecoders;
@@ -197,6 +199,8 @@ final class P557Inbound {
         table.command(ICON_ACTION, UseAction.class, ActionDecoders::use);
         table.exCommand(ANSWER_COUPLE_ACTION, AnswerCoupleGesture.class, ActionDecoders::answerCouple);
         table.command(GameClientOpcode.TARGET_UNSELECTED.opcode(), ClearTarget.class, ActionDecoders::targetUnselected);
+        table.command(
+                GameClientOpcode.RESTART_POINT.opcode(), ReturnToRestartPoint.class, CombatDecoders::restartPoint);
         table.command(QUEST_LIST, ShowQuestLog.class, QuestDecoders::questList);
         table.command(CDestroyQuest.OPCODE, AbandonQuest.class, QuestDecoders::destroy);
         table.command(CShortcutReg.OPCODE, PlaceShortcut.class, ShortcutDecoders::register);

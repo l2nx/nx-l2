@@ -4,7 +4,8 @@
 
 - [x] 1.1 `measureFights` on the booted server with a real character and two clients: a blow with a sword, the same with soulshots, with dual swords, a bow and a pole on three, a monster's blow on a player, a cast on one target and at all around. Time
       and bytes. Not JMH: it starts a JVM for each measurement, which here is a server with its database, and without the server a character is made of mocks.
-- [ ] 1.2 Two versions in turns in one job, the first round thrown away: what the measurement can tell apart, by comparing dfb70a9af with itself.
+- [x] 1.2 Two versions in turns in one job, the first pair thrown away. The same code against itself in 30 pairs: every blow together -0.4 % ± 1.9, every cast together +2.2 % ± 2.4, a single scene ± 2 to 9 %, bytes within 1 %. Six
+      pairs are too few (± 8 to 14 % for a scene). A change is judged by the two totals; a single scene only by its bytes and by a jump over 15 %.
 - [x] 1.3 Recorded fights on the booted server, fixed seed, golden file for attacker, target and stranger: every way to strike, a kill, a death, a resurrection, a cast finished and a cast cancelled.
 - [x] 1.4 The places where the order breaks silently: the target dies, and leaves, between the swing and the landing; a master dies with a pet out; a death in a duel and in the olympiad; a cast interrupted by a stun.
 
@@ -14,9 +15,9 @@ The order is the one in which a player of protocol 557 is stuck. Every delivery 
 
 - [x] 2.1 Before anything moves, a commit of its own: `CreatureDied` right after the creature is marked dead, items still in the bag and effects still on. Tests: fishing, Kratei's Cube and Underground Coliseum end as before,
       also when the killer dies in the same pass; a listener that throws cuts off neither the other listeners nor the steps of the death. `docs/specs/003-engine-core/entities.md` says so.
-- [ ] 2.2 `Death`: common steps, exp loss; what falls out of the bag is a call to a class of the loot slice, made only without a cursed weapon or a flag; `DeathShown`, `Revived`; `sendStatus` before both.
-- [ ] 2.3 `ReturnToRestartPoint` against what was offered; a test for a point not offered, one no longer allowed, and a siege attacker who waits.
-- [ ] 2.4 `DeathShown`, `Revived` and `ReturnToRestartPoint` for the client of protocol 557.
+- [ ] 2.2 `Death`: common steps, exp loss; what falls out of the bag is a call to a class of the loot slice, made only without a cursed weapon or a flag; the rest of `Player.die`.
+- [x] 2.3 `ReturnToRestartPoint` against what was offered; a test for a point not offered, one no longer allowed, and a siege attacker who waits.
+- [x] 2.4 `DeathShown`, `Revived` and `ReturnToRestartPoint` for both protocols; `sendStatus` before the first two.
 
 ## 3. Hit (delivery 1b)
 

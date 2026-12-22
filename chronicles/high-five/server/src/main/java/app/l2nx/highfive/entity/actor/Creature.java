@@ -30,6 +30,7 @@ import app.l2nx.highfive.ai.CreatureAI;
 import app.l2nx.highfive.ai.Intention;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.clock.GameTime;
+import app.l2nx.highfive.combat.view.Revived;
 import app.l2nx.highfive.config.GrandBossConfig;
 import app.l2nx.highfive.config.NpcConfig;
 import app.l2nx.highfive.config.PlayerConfig;
@@ -153,7 +154,6 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.FlyToLocation;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillCanceled;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillLaunched;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.Revive;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SetupGauge;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate;
@@ -2372,7 +2372,7 @@ public abstract class Creature extends WorldObject {
             }
 
             Replication.sendStatus(this);
-            broadcastPacket(new Revive(this));
+            Replication.emit(this, new Revived(getObjectId()));
             ZoneManager.getInstance().getRegion(this).onRevive(this);
         } else {
             setIsPendingRevive(true);
@@ -2731,9 +2731,9 @@ public abstract class Creature extends WorldObject {
 
         Replication.emit(this, PostureChanged.of(this, Posture.GETS_UP));
 
-        // TODO: drop this Revive when remote clients stop showing a moving fake-death player fall again after getting
+        // TODO: drop this Revived when remote clients stop showing a moving fake-death player fall again after getting
         // up.
-        broadcastPacket(new Revive(this));
+        Replication.emit(this, new Revived(getObjectId()));
     }
 
     public void stopStunning(boolean removeEffects) {

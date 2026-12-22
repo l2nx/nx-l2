@@ -89,7 +89,6 @@ public enum ClientPackets {
     REQUEST_FRIEND_LIST(0x79, RequestFriendList::new),
     REQUEST_FRIEND_DEL(0x7A, RequestFriendDel::new),
     REQUEST_ACQUIRE_SKILL(0x7C, RequestAcquireSkill::new),
-    REQUEST_RESTART_POINT(0x7D, RequestRestartPoint::new),
     REQUEST_GM_COMMAND(0x7E, RequestGMCommand::new),
     REQUEST_PARTY_MATCH_CONFIG(0x7F, RequestPartyMatchConfig::new),
     REQUEST_PARTY_MATCH_LIST(0x80, RequestPartyMatchList::new),

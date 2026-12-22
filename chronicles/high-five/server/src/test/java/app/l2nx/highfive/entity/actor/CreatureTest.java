@@ -22,10 +22,14 @@ import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.engine.core.loop.timer.TimeBase;
 import app.l2nx.engine.core.loop.timer.TimerQueue;
+import app.l2nx.engine.core.session.outbound.Broadcast;
 import app.l2nx.engine.core.session.outbound.ClientPort;
+import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.ai.PlayerAI;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
+import app.l2nx.highfive.combat.view.DeathShown;
+import app.l2nx.highfive.combat.view.Revived;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature.MoveData;
@@ -43,11 +47,9 @@ import app.l2nx.highfive.mechanics.events.listeners.FunctionEventListener;
 import app.l2nx.highfive.mechanics.events.returns.TerminateReturn;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.SkillOperateType;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.partition.DomainEvents;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
-import app.l2nx.highfive.replication.CrowdEvent;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.replication.StateChange;
 import app.l2nx.highfive.util.StatSet;
@@ -363,7 +365,9 @@ class CreatureTest {
             final Player attacker = mock(Player.class);
             final ClientPort port = mock(ClientPort.class);
             when(attacker.getPort()).thenReturn(port);
-            doAnswer(_ -> sent.add("state")).when(port).emitShared(any());
+            doAnswer(call -> sent.add(nameOf(call.<Broadcast>getArgument(0).event())))
+                    .when(port)
+                    .emitShared(any());
             return WorldLoopExtension.callInPass(() -> {
                 final Creature creature = new TestAttackable() {
                     @Override
@@ -372,13 +376,19 @@ class CreatureTest {
                     }
 
                     @Override
-                    public <P extends ServerPacket & CrowdEvent> void broadcastPacket(P packet) {
-                        sent.add(packet.getClass().getSimpleName());
+                    public void forEachViewerPort(Consumer<ClientPort> send) {
+                        send.accept(port);
                     }
                 };
                 creature.addStatusListener(attacker);
                 return creature;
             });
+        }
+
+        private static String nameOf(ViewEvent event) {
+            return event instanceof DeathShown || event instanceof Revived
+                    ? event.getClass().getSimpleName()
+                    : "state";
         }
 
         @Test
@@ -395,7 +405,7 @@ class CreatureTest {
                 creature.getAI().notifyActionDeath();
             });
 
-            assertThat(sent).startsWith("state", "Die").containsOnlyOnce("state");
+            assertThat(sent).startsWith("state", "DeathShown").containsOnlyOnce("state");
         }
 
         @Test
@@ -415,7 +425,7 @@ class CreatureTest {
                 });
             }
 
-            assertThat(sent).startsWith("state", "Revive").containsOnlyOnce("state");
+            assertThat(sent).startsWith("state", "Revived").containsOnlyOnce("state");
         }
     }
 
