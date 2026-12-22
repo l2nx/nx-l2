@@ -38,6 +38,7 @@ import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.entity.zone.ZoneType;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.RaidBossSpawnManager;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.script.Script;
@@ -639,7 +640,7 @@ public class TullyWorkshop extends Script {
                 if (!alreadyHaveItem && !rewardedContraptions.contains(npc.getObjectId())) {
                     final int idx = postMortemSpawn.indexOf(npc);
                     if ((idx > -1) && (idx < 5)) {
-                        player.addItem(ItemProcessType.QUEST, REWARDS[idx], 1, npc, true);
+                        Items.grant(ItemProcessType.QUEST, player, REWARDS[idx], 1, npc);
                         rewardedContraptions.add(npc.getObjectId());
                         if (idx != 0) {
                             npc.deleteMe();

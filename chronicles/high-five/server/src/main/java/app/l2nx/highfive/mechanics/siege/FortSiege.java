@@ -708,7 +708,7 @@ public class FortSiege implements Siegable {
         saveSiegeClan(clan);
         if (getAttackerClan(clan.getId()) == null) {
             if (paid) {
-                player.addAdena(ItemProcessType.REFUND, 250000, null, true);
+                Items.grant(ItemProcessType.REFUND, player, Inventory.ADENA_ID, 250000, null);
             }
 
             return 3;

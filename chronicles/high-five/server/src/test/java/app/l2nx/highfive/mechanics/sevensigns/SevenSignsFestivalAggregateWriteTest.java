@@ -19,7 +19,10 @@ import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.itemcontainer.Inventory;
+import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
 import app.l2nx.highfive.integration.repository.RepositoryTest;
+import app.l2nx.highfive.item.HeldItems;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -71,6 +74,7 @@ class SevenSignsFestivalAggregateWriteTest extends RepositoryTest {
             DATA.template());
     private final List<SaveOutcome> outcomes = new ArrayList<>();
     private final List<MockedStatic<?>> bridges = new ArrayList<>();
+    private final HeldItems items = new HeldItems();
 
     private int member;
 
@@ -108,6 +112,7 @@ class SevenSignsFestivalAggregateWriteTest extends RepositoryTest {
     @AfterEach
     void releaseBridges() {
         bridges.forEach(MockedStatic::close);
+        items.close();
     }
 
     private <T> void bind(Class<T> type, MockedStatic.Verification getInstance, T instance) {
@@ -132,6 +137,8 @@ class SevenSignsFestivalAggregateWriteTest extends RepositoryTest {
         final Player claimant = mock(Player.class);
         when(claimant.getObjectId()).thenReturn(member);
         when(claimant.getCharacterId()).thenReturn(registry.assignId(member));
+        when(claimant.getInventory()).thenReturn(mock(PlayerInventory.class));
+        items.template(Inventory.ANCIENT_ADENA_ID, "is_stackable", true);
         festival.distribAccumulatedBonus(claimant, mock(Npc.class));
     }
 

@@ -25,6 +25,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.zone.ZoneType;
 import app.l2nx.highfive.item.ItemTransfers;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
@@ -72,7 +73,7 @@ public class Q00636_TruthBeyond extends Quest {
         if (creature.isPlayer()) {
             final Player player = creature.asPlayer();
             if (ItemTransfers.take(ItemProcessType.FEE, player, VISITOR_MARK, 1, player)) {
-                player.addItem(ItemProcessType.QUEST, FADED_MARK, 1, player, true);
+                Items.grant(ItemProcessType.QUEST, player, FADED_MARK, 1, player);
             }
         }
     }

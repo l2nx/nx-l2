@@ -40,6 +40,7 @@ import app.l2nx.highfive.entity.instancezone.InstanceWorld;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.html.HtmlDialog;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.message.MessageKey;
@@ -989,7 +990,7 @@ public class RimKamaloka extends Script {
             if ((player != null) && player.isOnline()) {
                 player.sendMessage("Grade:" + world.getGrade());
                 for (int i = 0; i < reward.length; i += 2) {
-                    player.addItem(ItemProcessType.REWARD, reward[i], reward[i + 1], npc, true);
+                    Items.grant(ItemProcessType.REWARD, player, reward[i], reward[i + 1], npc);
                 }
             }
         }

@@ -42,6 +42,7 @@ import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.item.ItemTransfers;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
@@ -684,9 +685,7 @@ public final class RebirthManager {
             player.sendSkillList();
 
             if (refundAmount > 0) {
-                player.addItem(
-                        ItemProcessType.REFUND, RebirthConfig.REBIRTH_REWARD_ITEM_ID, refundAmount, player, true);
-                player.sendMessage("Refunded " + refundAmount + " rebirth token(s).");
+                Items.grant(ItemProcessType.REFUND, player, RebirthConfig.REBIRTH_REWARD_ITEM_ID, refundAmount, player);
             } else {
                 player.sendMessage("Skill removed. Refund mode " + RebirthConfig.REBIRTH_SKILL_REFUND_MODE
                         + " returned no tokens.");
@@ -906,13 +905,12 @@ public final class RebirthManager {
             return;
         }
 
-        player.addItem(
+        Items.grant(
                 ItemProcessType.REWARD,
+                player,
                 RebirthConfig.REBIRTH_REWARD_ITEM_ID,
                 RebirthConfig.REBIRTH_REWARD_ITEM_AMOUNT,
-                player,
-                true);
-        player.sendMessage("You received " + RebirthConfig.REBIRTH_REWARD_ITEM_AMOUNT + " rebirth token(s).");
+                player);
     }
 
     private void displayCongrats(Player player, int rebirthCount) {

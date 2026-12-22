@@ -472,9 +472,7 @@ public class ClanHallAuction {
             mailToTheLeader(clan, amount - stored);
         }
 
-        if (stored > 0) {
-            cwh.addItem(ItemProcessType.REFUND, ADENA_ID, stored, null, null);
-        }
+        ItemTransfers.give(ItemProcessType.REFUND, cwh, ADENA_ID, stored, null, null);
     }
 
     private static long withoutPenalty(long bid) {

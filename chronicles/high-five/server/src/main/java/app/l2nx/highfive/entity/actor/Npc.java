@@ -45,7 +45,6 @@ import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.config.custom.FakePlayersConfig;
 import app.l2nx.highfive.config.custom.PrivateStoreRangeConfig;
 import app.l2nx.highfive.config.custom.PvpAnnounceConfig;
-import app.l2nx.highfive.config.custom.PvpRewardItemConfig;
 import app.l2nx.highfive.data.xml.DynamicExpRateData;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.data.xml.NpcData;
@@ -78,7 +77,6 @@ import app.l2nx.highfive.entity.item.enums.ShotType;
 import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.spawns.Spawn;
-import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.entity.zone.type.TownZone;
 import app.l2nx.highfive.handler.BypassHandler;
 import app.l2nx.highfive.handler.IBypassHandler;
@@ -1060,18 +1058,7 @@ public class Npc extends Creature {
                     player.broadcastUserInfo();
                     player.checkItemRestriction();
 
-                    if (PvpRewardItemConfig.REWARD_PK_ITEM) {
-                        if (!(PvpRewardItemConfig.DISABLE_REWARDS_IN_INSTANCES && (getInstanceId() != 0))
-                                && //
-                                !(PvpRewardItemConfig.DISABLE_REWARDS_IN_PVP_ZONES && isInsideZone(ZoneId.PVP))) {
-                            player.addItem(
-                                    ItemProcessType.REWARD,
-                                    PvpRewardItemConfig.REWARD_PK_ITEM_ID,
-                                    PvpRewardItemConfig.REWARD_PK_ITEM_AMOUNT,
-                                    this,
-                                    PvpRewardItemConfig.REWARD_PK_ITEM_MESSAGE);
-                        }
-                    }
+                    KillRewards.give(player, this, true);
 
                     if (PvpAnnounceConfig.ANNOUNCE_PK_PVP && !player.isGM()) {
                         final String msg = PvpAnnounceConfig.ANNOUNCE_PK_MSG
@@ -1090,18 +1077,7 @@ public class Npc extends Creature {
                 player.setPvpKills(player.getPvpKills() + 1);
                 player.broadcastUserInfo();
 
-                if (PvpRewardItemConfig.REWARD_PVP_ITEM) {
-                    if (!(PvpRewardItemConfig.DISABLE_REWARDS_IN_INSTANCES && (getInstanceId() != 0))
-                            && //
-                            !(PvpRewardItemConfig.DISABLE_REWARDS_IN_PVP_ZONES && isInsideZone(ZoneId.PVP))) {
-                        player.addItem(
-                                ItemProcessType.REWARD,
-                                PvpRewardItemConfig.REWARD_PVP_ITEM_ID,
-                                PvpRewardItemConfig.REWARD_PVP_ITEM_AMOUNT,
-                                this,
-                                PvpRewardItemConfig.REWARD_PVP_ITEM_MESSAGE);
-                    }
-                }
+                KillRewards.give(player, this, false);
 
                 if (PvpAnnounceConfig.ANNOUNCE_PK_PVP && !player.isGM()) {
                     final String msg = PvpAnnounceConfig.ANNOUNCE_PVP_MSG

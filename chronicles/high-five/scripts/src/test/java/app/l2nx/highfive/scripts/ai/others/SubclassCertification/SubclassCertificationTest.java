@@ -15,6 +15,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
@@ -53,6 +54,7 @@ class SubclassCertificationTest {
                     .thenReturn(book);
             final Player player = mock(Player.class);
             when(player.getInventory()).thenReturn(inventory);
+            when(player.getPort()).thenReturn(ClientPort.DETACHED);
             when(player.getLevel()).thenReturn(65);
             when(player.getClassIndex()).thenReturn(1);
             final SubclassCertification script = mock(SubclassCertification.class, CALLS_REAL_METHODS);

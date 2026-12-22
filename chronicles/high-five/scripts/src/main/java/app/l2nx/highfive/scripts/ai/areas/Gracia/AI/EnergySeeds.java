@@ -35,6 +35,7 @@ import app.l2nx.highfive.entity.actor.instance.Monster;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.zone.ZoneType;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.SeedOfDestructionManager;
 import app.l2nx.highfive.managers.SeedOfInfinityManager;
 import app.l2nx.highfive.managers.ZoneManager;
@@ -378,10 +379,10 @@ public class EnergySeeds extends Script {
 
                 if (getRandom(100) < 33) {
                     caster.tell(MessageKey.YOUR_COLLECTION_HAS_SUCCEEDED);
-                    caster.addItem(ItemProcessType.REWARD, itemId, getRandom(RATE + 1, 2 * RATE), null, true);
+                    Items.grant(ItemProcessType.REWARD, caster, itemId, getRandom(RATE + 1, 2 * RATE), null);
                 } else {
                     caster.tell(MessageKey.YOUR_COLLECTION_HAS_SUCCEEDED);
-                    caster.addItem(ItemProcessType.REWARD, itemId, getRandom(1, RATE), null, true);
+                    Items.grant(ItemProcessType.REWARD, caster, itemId, getRandom(1, RATE), null);
                 }
 
                 seedCollectEvent(caster, npc, spawn.seedId);

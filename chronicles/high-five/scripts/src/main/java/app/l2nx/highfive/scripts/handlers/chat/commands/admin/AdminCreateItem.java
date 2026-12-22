@@ -169,9 +169,7 @@ public class AdminCreateItem implements IAdminCommandHandler {
                         && onlinePlayer.isOnline()
                         && ((onlinePlayer.getClient() != null)
                                 && !onlinePlayer.getClient().isDetached())) {
-                    onlinePlayer
-                            .getInventory()
-                            .addItem(ItemProcessType.REWARD, idval, numval, onlinePlayer, activeChar);
+                    ItemTransfers.give(ItemProcessType.REWARD, onlinePlayer, idval, numval, activeChar);
                     onlinePlayer.sendMessage(
                             "Admin spawned " + numval + " " + template.getName() + " in your inventory.");
                     counter++;
@@ -284,7 +282,7 @@ public class AdminCreateItem implements IAdminCommandHandler {
             return;
         }
 
-        target.getInventory().addItem(ItemProcessType.REWARD, id, num, target, activeChar);
+        ItemTransfers.give(ItemProcessType.REWARD, target, id, num, activeChar);
         if (activeChar != target) {
             target.sendMessage("Admin spawned " + num + " " + template.getName() + " in your inventory.");
         }
@@ -306,7 +304,7 @@ public class AdminCreateItem implements IAdminCommandHandler {
             return;
         }
 
-        final Item item = target.getInventory().addItem(ItemProcessType.REWARD, id, num, target, activeChar);
+        final Item item = ItemTransfers.give(ItemProcessType.REWARD, target, id, num, activeChar);
         if ((item != null) && item.isEnchantable() && (enchant > 0)) {
             item.setEnchantLevel(
                     PlayerConfig.OVER_ENCHANT_PROTECTION ? Math.min(enchant, getMaxEnchant(item)) : enchant);

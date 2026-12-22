@@ -28,6 +28,7 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.html.HtmlDialog;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.mechanics.script.Event;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.skill.AbnormalType;
@@ -375,7 +376,7 @@ public class Race extends Event {
 
     private void winRace(Player player) {
         final int[] reward = rewards[getRandom(rewards.length - 1)];
-        player.addItem(ItemProcessType.REWARD, reward[0], reward[1], npc, true);
+        Items.grant(ItemProcessType.REWARD, player, reward[0], reward[1], npc);
         World.broadcastToAllOnlinePlayers(player.getName() + " is a winner!");
         eventStop();
     }

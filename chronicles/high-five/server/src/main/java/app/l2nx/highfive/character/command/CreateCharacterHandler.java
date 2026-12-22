@@ -57,6 +57,8 @@ import app.l2nx.highfive.entity.actor.templates.PlayerTemplate;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.holders.InitialEquipment;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.entity.itemcontainer.Inventory;
+import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.PlayerPersistenceManager;
 import app.l2nx.highfive.mechanics.skill.LearnedSkills;
@@ -240,9 +242,7 @@ class CreateCharacterHandler implements ContextCommandHandler<GameClient, Create
     private void initNewChar(GameClient client, Player newChar) {
         World.addObject(newChar);
 
-        if (PlayerConfig.STARTING_ADENA > 0) {
-            newChar.addAdena(ItemProcessType.REWARD, PlayerConfig.STARTING_ADENA, null, false);
-        }
+        ItemTransfers.give(ItemProcessType.REWARD, newChar, Inventory.ADENA_ID, PlayerConfig.STARTING_ADENA, null);
 
         final PlayerTemplate template = newChar.getTemplate();
         if (StartingLocationConfig.CUSTOM_STARTING_LOC) {
@@ -276,17 +276,9 @@ class CreateCharacterHandler implements ContextCommandHandler<GameClient, Create
                 InitialEquipmentData.getInstance().getClassEquipment(newChar.getPlayerClass());
         if (classEquipment != null) {
             for (InitialEquipment equipment : classEquipment) {
-                final Item item = newChar.getInventory()
-                        .addItem(ItemProcessType.REWARD, equipment.getId(), equipment.getCount(), newChar, null);
-                if (item == null) {
-                    log.warn(
-                            "Could not create item during player creation: itemId {}, amount {}.",
-                            equipment.getId(),
-                            equipment.getCount());
-                    continue;
-                }
-
-                if (item.isEquipable() && equipment.isEquipped()) {
+                final Item item = ItemTransfers.give(
+                        ItemProcessType.REWARD, newChar, equipment.getId(), equipment.getCount(), null);
+                if ((item != null) && item.isEquipable() && equipment.isEquipped()) {
                     newChar.getInventory().equipItem(item);
                 }
             }

@@ -7,9 +7,6 @@ package app.l2nx.highfive.entity.item.auction;
 import static app.l2nx.highfive.entity.WorldTestObjects.player;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.anyBoolean;
-import static org.mockito.ArgumentMatchers.anyLong;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
@@ -95,6 +92,10 @@ class ItemAuctionTest {
     void releaseTheItems() {
         PlayerConfig.MAX_ADENA = maxAdena;
         items.close();
+    }
+
+    private long adenaOfTheFirst() {
+        return WorldLoopExtension.callInPass(first.getInventory()::getAdena);
     }
 
     private ItemAuction startedAuction() {
@@ -273,8 +274,7 @@ class ItemAuctionTest {
             });
 
             assertThat(actual).isNull();
-            assertThat(WorldLoopExtension.callInPass(first.getInventory()::getAdena))
-                    .isEqualTo(HELD);
+            assertThat(adenaOfTheFirst()).isEqualTo(HELD);
         }
     }
 
@@ -292,7 +292,7 @@ class ItemAuctionTest {
             });
 
             assertThat(actual).containsExactly(true, true);
-            verify(first).addAdena(ItemProcessType.REFUND, 200, first, true);
+            assertThat(adenaOfTheFirst()).isEqualTo(HELD);
         }
 
         @Test
@@ -309,15 +309,20 @@ class ItemAuctionTest {
             });
 
             assertThat(actual).containsExactly(false, 200L);
-            verify(first, never()).addAdena(eq(ItemProcessType.REFUND), anyLong(), eq(first), anyBoolean());
+            assertThat(adenaOfTheFirst()).isEqualTo(HELD - 200);
         }
 
         @Test
         void cancelBid_shouldRefundInTheMoveThatWritesTheCanceledBid() {
             final List<Boolean> refundedInMove = new ArrayList<>();
-            doAnswer(_ -> refundedInMove.add(WorldPartition.writeBehind().isMoving()))
-                    .when(first)
-                    .addAdena(eq(ItemProcessType.REFUND), anyLong(), eq(first), anyBoolean());
+            final PlayerInventory purse = spy(first.getInventory());
+            when(first.getInventory()).thenReturn(purse);
+            doAnswer(call -> {
+                        refundedInMove.add(WorldPartition.writeBehind().isMoving());
+                        return call.callRealMethod();
+                    })
+                    .when(purse)
+                    .addItem(ItemProcessType.REFUND, Inventory.ADENA_ID, 200, first, first);
 
             inWorld(() -> {
                 final ItemAuction auction = startedAuction();
@@ -338,7 +343,7 @@ class ItemAuctionTest {
             });
 
             assertThat(actual).containsExactly(true, 200L);
-            verify(first, never()).addAdena(eq(ItemProcessType.REFUND), anyLong(), eq(first), anyBoolean());
+            assertThat(adenaOfTheFirst()).isEqualTo(HELD - 200);
         }
     }
 
