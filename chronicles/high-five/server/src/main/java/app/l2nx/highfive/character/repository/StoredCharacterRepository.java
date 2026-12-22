@@ -11,7 +11,6 @@ import app.l2nx.highfive.config.custom.TransmogConfig;
 import app.l2nx.highfive.entity.PlayerTable;
 import app.l2nx.highfive.entity.SavedRows;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
-import app.l2nx.highfive.recipe.repository.CharacterRecipeRepository;
 import app.l2nx.highfive.repository.account.AccountVariableRepository;
 import app.l2nx.highfive.repository.account.model.AccountVariable;
 import app.l2nx.highfive.repository.character.CharacterInstanceTimeRepository;
@@ -78,7 +77,6 @@ public class StoredCharacterRepository {
     private final CharacterMacroRepository macros;
     private final CharacterShortcutRepository shortcuts;
     private final List<PlayerTable<?, ?>> tables;
-    private final CharacterRecipeRepository recipes;
     private final CharacterRecipeShopRepository recipeShop;
     private final CharacterPremiumItemRepository premiumItems;
     private final CharacterItemReuseRepository itemReuses;
@@ -134,7 +132,6 @@ public class StoredCharacterRepository {
                         shortcuts.findAllByCharacterId(characterId),
                         row -> row.id().classIndex()))
                 .ofSlices(SavedRows.read(tables, characterId))
-                .recipes(recipes.findAllByCharacterId(characterId))
                 .recipeShop(
                         PlayerConfig.STORE_RECIPE_SHOPLIST ? recipeShop.findAllByCharacterId(characterId) : List.of())
                 .premiumItems(premiumItems.findAllByCharacterId(characterId))

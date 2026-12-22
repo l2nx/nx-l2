@@ -86,7 +86,6 @@ import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.data.xml.NpcNameLocalisationData;
 import app.l2nx.highfive.data.xml.PetDataTable;
 import app.l2nx.highfive.data.xml.PlayerTemplateData;
-import app.l2nx.highfive.data.xml.RecipeData;
 import app.l2nx.highfive.data.xml.SendMessageLocalisationData;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.data.xml.SkillTreeData;
@@ -174,7 +173,6 @@ import app.l2nx.highfive.entity.item.holders.PremiumItem;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.instance.ItemHolding;
 import app.l2nx.highfive.entity.item.recipe.ManufactureItem;
-import app.l2nx.highfive.entity.item.recipe.RecipeList;
 import app.l2nx.highfive.entity.item.type.ActionType;
 import app.l2nx.highfive.entity.item.type.ArmorType;
 import app.l2nx.highfive.entity.item.type.EtcItemType;
@@ -327,7 +325,6 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ValidateLocation;
 import app.l2nx.highfive.npcservice.NpcServices;
 import app.l2nx.highfive.partition.LoadedGameAccounts;
 import app.l2nx.highfive.partition.WorldPartition;
-import app.l2nx.highfive.recipe.repository.CharacterRecipe;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.replication.StateChange;
 import app.l2nx.highfive.repository.character.model.CharacterEntity;
@@ -541,10 +538,6 @@ public class Player extends Playable {
 
     private final Int2ObjectLinkedOpenHashMap<Skill> transformSkills = new Int2ObjectLinkedOpenHashMap<>();
 
-    private final Int2ObjectLinkedOpenHashMap<RecipeList> dwarvenRecipeBook = new Int2ObjectLinkedOpenHashMap<>();
-
-    private final Int2ObjectLinkedOpenHashMap<RecipeList> commonRecipeBook = new Int2ObjectLinkedOpenHashMap<>();
-
     private final Int2ObjectLinkedOpenHashMap<PremiumItem> premiumItemList = new Int2ObjectLinkedOpenHashMap<>();
 
     private boolean sitting;
@@ -699,9 +692,6 @@ public class Player extends Playable {
 
     // The saves not yet applied: the classes not active, and the active class until the world entry applies its own.
     private final Map<Integer, List<CharacterSkillSave>> classSkillSaves = new HashMap<>();
-
-    // The classes not active; the active class holds its dwarven recipes in dwarvenRecipeBook.
-    private final Map<Integer, List<Integer>> classDwarvenRecipeIds = new HashMap<>();
 
     private final Map<Integer, CharacterSummon> storedServitors = new HashMap<>();
 
@@ -2050,76 +2040,6 @@ public class Player extends Playable {
         return privateStoreType != PrivateStoreType.NONE;
     }
 
-    public Collection<RecipeList> getCommonRecipeBook() {
-        WorldPartition.assertOwner();
-        return ObjectLists.unmodifiable(new ObjectArrayList<>(commonRecipeBook.values()));
-    }
-
-    public Collection<RecipeList> getDwarvenRecipeBook() {
-        WorldPartition.assertOwner();
-        return ObjectLists.unmodifiable(new ObjectArrayList<>(dwarvenRecipeBook.values()));
-    }
-
-    public int getCommonRecipeCount() {
-        WorldPartition.assertOwner();
-        return commonRecipeBook.size();
-    }
-
-    public int getDwarvenRecipeCount() {
-        WorldPartition.assertOwner();
-        return dwarvenRecipeBook.size();
-    }
-
-    public void registerCommonRecipeList(RecipeList recipe) {
-        WorldPartition.assertOwner();
-        commonRecipeBook.put(recipe.getId(), recipe);
-    }
-
-    public void registerDwarvenRecipeList(RecipeList recipe) {
-        WorldPartition.assertOwner();
-        dwarvenRecipeBook.put(recipe.getId(), recipe);
-    }
-
-    public boolean hasRecipeList(int recipeId) {
-        WorldPartition.assertOwner();
-        return dwarvenRecipeBook.containsKey(recipeId) || commonRecipeBook.containsKey(recipeId);
-    }
-
-    public void unregisterRecipeList(int recipeId) {
-        WorldPartition.assertOwner();
-        if ((dwarvenRecipeBook.remove(recipeId) == null) && (commonRecipeBook.remove(recipeId) == null)) {
-            log.warn("Attempted to remove unknown RecipeList: {}", recipeId);
-        }
-
-        for (Shortcut sc : shortcuts.getAllShortcuts()) {
-            if ((sc != null) && (sc.getId() == recipeId) && (sc.getType() == ShortcutType.RECIPE)) {
-                deleteShortcut(sc.getSlot(), sc.getPage());
-            }
-        }
-    }
-
-    /** @return the common recipes under class index 0, the dwarven ones under the class that learned them */
-    public List<CharacterRecipe> recipeRows() {
-        WorldPartition.assertOwner();
-        final List<CharacterRecipe> rows = new ArrayList<>();
-        commonRecipeBook.keySet().forEach(recipeId -> rows.add(recipeRow(0, recipeId, false)));
-        dwarvenRecipeBook.keySet().forEach(recipeId -> rows.add(recipeRow(classIndex, recipeId, true)));
-        classDwarvenRecipeIds.forEach(
-                (index, recipeIds) -> recipeIds.forEach(recipeId -> rows.add(recipeRow(index, recipeId, true))));
-        return rows;
-    }
-
-    private CharacterRecipe recipeRow(int index, int recipeId, boolean dwarven) {
-        return CharacterRecipe.builder()
-                .id(CharacterRecipe.Key.builder()
-                        .characterId(characterId)
-                        .classIndex(index)
-                        .recipeId(recipeId)
-                        .build())
-                .dwarven(dwarven)
-                .build();
-    }
-
     public QuestState getQuestState(String quest) {
         WorldPartition.assertOwner();
         return quests.get(quest);
@@ -2356,26 +2276,6 @@ public class Player extends Playable {
             lastCompassZone = ExSetCompassZoneCode.GENERALZONE;
             sendPacket(new ExSetCompassZoneCode(ExSetCompassZoneCode.GENERALZONE));
         }
-    }
-
-    public boolean hasDwarvenCraft() {
-        WorldPartition.assertOwner();
-        return getSkillLevel(CommonSkill.CREATE_DWARVEN.getId()) >= 1;
-    }
-
-    public int getDwarvenCraft() {
-        WorldPartition.assertOwner();
-        return getSkillLevel(CommonSkill.CREATE_DWARVEN.getId());
-    }
-
-    public boolean hasCommonCraft() {
-        WorldPartition.assertOwner();
-        return getSkillLevel(CommonSkill.CREATE_COMMON.getId()) >= 1;
-    }
-
-    public int getCommonCraft() {
-        WorldPartition.assertOwner();
-        return getSkillLevel(CommonSkill.CREATE_COMMON.getId());
     }
 
     public void setPkKills(int pkKills) {
@@ -5948,15 +5848,6 @@ public class Player extends Playable {
                 shortcuts.keepClass(index, rows);
             }
         });
-
-        for (CharacterRecipe recipe : stored.recipes()) {
-            if (recipe.dwarven() && (recipe.id().classIndex() != classIndex)) {
-                classDwarvenRecipeIds
-                        .computeIfAbsent(recipe.id().classIndex(), _ -> new ArrayList<>())
-                        .add(recipe.id().recipeId());
-            }
-        }
-        restoreRecipeBook(stored.recipes());
     }
 
     public List<CharacterSkill> skillRows() {
@@ -6229,26 +6120,6 @@ public class Player extends Playable {
             subClass.setClassIndex(row.id().classIndex());
 
             subClasses.put(subClass.getClassIndex(), subClass);
-        }
-    }
-
-    private void restoreRecipeBook(List<CharacterRecipe> stored) {
-        dwarvenRecipeBook.clear();
-        for (CharacterRecipe recipe : stored) {
-            if (!recipe.dwarven()) {
-                registerCommonRecipeList(
-                        RecipeData.getInstance().getRecipeList(recipe.id().recipeId()));
-            } else if (recipe.id().classIndex() == classIndex) {
-                registerDwarvenRecipeList(
-                        RecipeData.getInstance().getRecipeList(recipe.id().recipeId()));
-            }
-        }
-    }
-
-    private void restoreDwarvenRecipeBook(List<Integer> recipeIds) {
-        dwarvenRecipeBook.clear();
-        for (int recipeId : recipeIds) {
-            registerDwarvenRecipeList(RecipeData.getInstance().getRecipeList(recipeId));
         }
     }
 
@@ -7999,7 +7870,6 @@ public class Player extends Playable {
         return addSubClass(newClassId, classIndex);
     }
 
-    // The dwarven recipes stay with the class index, as the legacy subclass delete kept their rows.
     private void forgetClassRows(int index) {
         classSkills.remove(index);
         classSkillSaves.remove(index);
@@ -8125,8 +7995,6 @@ public class Player extends Playable {
             stopAllEffectsNotStayOnSubclassChange();
             getEffectList().stopAllToggles();
             stopCubics();
-            restoreDwarvenRecipeBook(classDwarvenRecipeIds.getOrDefault(classIndex, List.of()));
-            classDwarvenRecipeIds.remove(classIndex);
 
             restoreDeathPenaltyBuffLevel();
 
@@ -8182,8 +8050,6 @@ public class Player extends Playable {
         if (leftSkillSaves != null) {
             classSkillSaves.put(leftClassIndex, leftSkillSaves);
         }
-
-        classDwarvenRecipeIds.put(leftClassIndex, List.copyOf(dwarvenRecipeBook.keySet()));
     }
 
     public void stopWarnUserTakeBreak() {
@@ -8945,16 +8811,6 @@ public class Player extends Playable {
                         ? PlayerConfig.MAX_PVTSTOREBUY_SLOTS_DWARF
                         : PlayerConfig.MAX_PVTSTOREBUY_SLOTS_OTHER)
                 + (int) calcStat(Stat.P_BUY_LIM, 0, null, null);
-    }
-
-    public int getDwarfRecipeLimit() {
-        WorldPartition.assertOwner();
-        return PlayerConfig.DWARF_RECIPE_LIMIT + (int) calcStat(Stat.REC_D_LIM, 0, null, null);
-    }
-
-    public int getCommonRecipeLimit() {
-        WorldPartition.assertOwner();
-        return PlayerConfig.COMMON_RECIPE_LIMIT + (int) calcStat(Stat.REC_C_LIM, 0, null, null);
     }
 
     public void setCurrentSkill(Skill currentSkill, boolean ctrlPressed, boolean shiftPressed) {

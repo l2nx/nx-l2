@@ -25,8 +25,6 @@ import app.l2nx.highfive.entity.actor.holders.player.MacroList;
 import app.l2nx.highfive.entity.groups.PartyDistributionType;
 import app.l2nx.highfive.entity.item.instance.ItemHolding;
 import app.l2nx.highfive.partition.WorldLoopExtension;
-import app.l2nx.highfive.recipe.repository.CharacterRecipe;
-import app.l2nx.highfive.recipe.repository.CharacterRecipeRepository;
 import app.l2nx.highfive.repository.character.CharacterInstanceTimeRepository;
 import app.l2nx.highfive.repository.character.CharacterItemReuseRepository;
 import app.l2nx.highfive.repository.character.CharacterMacroRepository;
@@ -127,7 +125,6 @@ class CharacterPartsTest {
             mock(CharacterSkillSaveRepository.class),
             List.of(TABLE),
             mock(CharacterMacroRepository.class),
-            mock(CharacterRecipeRepository.class),
             mock(CharacterRecipeShopRepository.class),
             mock(CharacterQuestRepository.class),
             mock(CharacterVariableRepository.class),
@@ -184,7 +181,6 @@ class CharacterPartsTest {
                 .skillSaves(Map.of())
                 .ofSlices(SavedRows.NONE)
                 .macros(List.of())
-                .recipes(List.of())
                 .recipeShop(List.of())
                 .premiumItems(List.of())
                 .friends(List.of())
@@ -230,7 +226,6 @@ class CharacterPartsTest {
                             "character_skill_saves",
                             "rows_of_a_slice",
                             "character_macros",
-                            "character_recipes",
                             "character_recipe_shop_items",
                             "character_quests",
                             "character_variables",
@@ -435,8 +430,6 @@ class CharacterPartsTest {
             final CharacterSkill skillAdded = skill(0, 3);
             final CharacterSkillSave saveGone = save(0, 1068);
             final CharacterSkillSave saveAdded = save(1, 1068);
-            final CharacterRecipe recipeGone = recipe(0, 10);
-            final CharacterRecipe recipeAdded = recipe(0, 11);
             final CharacterRecipeShopItem shopGone = shopItem(10);
             final CharacterRecipeShopItem shopAdded = shopItem(11);
             final CharacterQuestVariable questGone = quest("Q00255_Tutorial");
@@ -493,14 +486,6 @@ class CharacterPartsTest {
                                     player -> when(TABLE.rows(player)).thenReturn(List.of("added")),
                             "gone",
                             "added"),
-                    Arguments.of(
-                            "character_recipes",
-                            (Consumer<StoredCharacter.StoredCharacterBuilder>)
-                                    stored -> stored.recipes(List.of(recipeGone)),
-                            (Consumer<Player>)
-                                    player -> when(player.recipeRows()).thenReturn(List.of(recipeAdded)),
-                            recipeGone,
-                            recipeAdded),
                     Arguments.of(
                             "character_recipe_shop_items",
                             (Consumer<StoredCharacter.StoredCharacterBuilder>)
@@ -738,16 +723,6 @@ class CharacterPartsTest {
                             .build())
                     .restoreType(SkillRestoreType.EFFECT)
                     .buffOrder(1)
-                    .build();
-        }
-
-        private static CharacterRecipe recipe(int classIndex, int recipeId) {
-            return CharacterRecipe.builder()
-                    .id(CharacterRecipe.Key.builder()
-                            .characterId(CHARACTER_ID)
-                            .classIndex(classIndex)
-                            .recipeId(recipeId)
-                            .build())
                     .build();
         }
 

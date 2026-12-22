@@ -29,6 +29,7 @@ import app.l2nx.highfive.entity.item.recipe.RecipeList;
 import app.l2nx.highfive.handler.IItemHandler;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.recipe.RecipeBooks;
 
 /**
  * @author Zoey76
@@ -57,47 +58,35 @@ public class Recipes implements IItemHandler {
             return false;
         }
 
-        if (player.hasRecipeList(rp.getId())) {
+        if (RecipeBooks.holds(player, rp.getId())) {
             player.sendPacket(SystemMessageId.THAT_RECIPE_IS_ALREADY_REGISTERED);
             return false;
         }
 
-        boolean canCraft = false;
-        boolean recipeLevel = false;
-        boolean recipeLimit = false;
-        if (rp.isDwarvenRecipe()) {
-            canCraft = player.hasDwarvenCraft();
-            recipeLevel = (rp.getLevel() > player.getDwarvenCraft());
-            recipeLimit = (player.getDwarvenRecipeCount() >= player.getDwarfRecipeLimit());
-        } else {
-            canCraft = player.hasCommonCraft();
-            recipeLevel = (rp.getLevel() > player.getCommonCraft());
-            recipeLimit = (player.getCommonRecipeCount() >= player.getCommonRecipeLimit());
-        }
-
-        if (!canCraft) {
+        final boolean dwarven = rp.isDwarvenRecipe();
+        final int craftLevel =
+                dwarven ? RecipeBooks.dwarvenCraftLevelOf(player) : RecipeBooks.commonCraftLevelOf(player);
+        if (craftLevel == 0) {
             player.sendPacket(
                     SystemMessageId.THE_RECIPE_CANNOT_BE_REGISTERED_YOU_DO_NOT_HAVE_THE_ABILITY_TO_CREATE_ITEMS);
             return false;
         }
 
-        if (recipeLevel) {
+        if (rp.getLevel() > craftLevel) {
             player.sendPacket(SystemMessageId.YOUR_CREATE_ITEM_LEVEL_IS_TOO_LOW_TO_REGISTER_THIS_RECIPE);
             return false;
         }
 
-        if (recipeLimit) {
+        final int limit = dwarven ? RecipeBooks.dwarvenLimitOf(player) : RecipeBooks.commonLimitOf(player);
+        final int known = (dwarven ? RecipeBooks.dwarvenOf(player) : RecipeBooks.commonOf(player)).size();
+        if (known >= limit) {
             final SystemMessage sm = new SystemMessage(SystemMessageId.UP_TO_S1_RECIPES_CAN_BE_REGISTERED);
-            sm.addInt(rp.isDwarvenRecipe() ? player.getDwarfRecipeLimit() : player.getCommonRecipeLimit());
+            sm.addInt(limit);
             player.sendPacket(sm);
             return false;
         }
 
-        if (rp.isDwarvenRecipe()) {
-            player.registerDwarvenRecipeList(rp);
-        } else {
-            player.registerCommonRecipeList(rp);
-        }
+        RecipeBooks.learn(player, rp);
 
         player.destroyItem(ItemProcessType.NONE, item.getObjectId(), 1, null, false);
         final SystemMessage sm = new SystemMessage(SystemMessageId.S1_HAS_BEEN_ADDED);

@@ -106,7 +106,6 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.FriendListExtended;
 import app.l2nx.highfive.partition.JdbcOnLoopProbe;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
-import app.l2nx.highfive.recipe.repository.CharacterRecipeRepository;
 import app.l2nx.highfive.repository.account.AccountPremiumRepository;
 import app.l2nx.highfive.repository.account.AccountVariableRepository;
 import app.l2nx.highfive.repository.character.CharacterInstanceTimeRepository;
@@ -997,7 +996,6 @@ class CharacterLoopJdbcTest extends RepositoryTest {
                 data.repository(CharacterSkillSaveRepository.class),
                 List.of(),
                 data.repository(CharacterMacroRepository.class),
-                data.repository(CharacterRecipeRepository.class),
                 data.repository(CharacterRecipeShopRepository.class),
                 data.repository(CharacterQuestRepository.class),
                 data.repository(CharacterVariableRepository.class),

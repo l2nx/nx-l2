@@ -32,6 +32,7 @@ import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
 import app.l2nx.highfive.mail.WorldMail;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.recipe.model.RecipeBook;
 import app.l2nx.highfive.repository.item.ItemRepository;
 import app.l2nx.highfive.util.StatSet;
 import java.lang.reflect.Field;
@@ -89,7 +90,8 @@ class RecipeManagerTest {
         field.set(customer, customerInventory);
         when(crafter.getObjectId()).thenReturn(CRAFTER);
         when(crafter.getInventory()).thenReturn(crafterInventory);
-        when(crafter.hasRecipeList(RECIPE_ID)).thenReturn(true);
+        WorldLoopExtension.runInPass(
+                () -> RecipeBook.KEY.attach(crafter, new RecipeBook(List.of(RECIPE_ID), Map.of())));
         when(crafter.getSkillLevel(anyInt())).thenReturn(5);
         when(customer.getObjectId()).thenReturn(CUSTOMER);
         when(customer.getInventory()).thenReturn(customerInventory);
