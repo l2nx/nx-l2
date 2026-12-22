@@ -41,19 +41,7 @@ public final class ClanSubunitManagement {
                             : MessageKey.THE_CONDITIONS_NECESSARY_TO_CREATE_A_MILITARY_UNIT_HAVE_NOT_BEEN_MET);
             return;
         }
-        if (!mayBeCalled(player, name)) {
-            return;
-        }
-        if (ClanTable.getInstance().getClans().stream()
-                .anyMatch(other -> other.getSubunits().findByName(name) != null)) {
-            player.tell(
-                    academy
-                            ? MessageShown.builder(MessageKey.S1_ALREADY_EXISTS)
-                                    .text(name)
-                                    .build()
-                            : MessageShown.of(
-                                    MessageKey
-                                            .ANOTHER_MILITARY_UNIT_IS_ALREADY_USING_THAT_NAME_PLEASE_ENTER_A_DIFFERENT_NAME));
+        if (!mayBeCalled(player, null, kind, name)) {
             return;
         }
         final ClanMember captain = academy ? null : clan.getClanMember(captainName);
@@ -100,7 +88,7 @@ public final class ClanSubunitManagement {
             player.tell(ServerText.SUBPLEDGE_DOES_NOT_EXIST);
             return;
         }
-        if (!mayBeCalled(player, name)) {
+        if (!mayBeCalled(player, subunit, type, name)) {
             return;
         }
         subunit.setName(name);
@@ -141,7 +129,8 @@ public final class ClanSubunitManagement {
         };
     }
 
-    private static boolean mayBeCalled(Player player, String name) {
+    /** @param renamed keeps its name to itself; {@code null} for a new subunit */
+    private static boolean mayBeCalled(Player player, ClanSubunit renamed, int type, String name) {
         if (!Names.isPlain(name)
                 || !ServerConfig.CLAN_NAME_TEMPLATE_PATTERN.matcher(name).matches()
                 || (name.length() < 2)) {
@@ -150,6 +139,19 @@ public final class ClanSubunitManagement {
         }
         if (name.length() > LONGEST_NAME) {
             player.tell(MessageKey.CLAN_NAME_S_LENGTH_IS_INCORRECT);
+            return false;
+        }
+        if (ClanTable.getInstance().getClans().stream()
+                .map(clan -> clan.getSubunits().findByName(name))
+                .anyMatch(other -> (other != null) && (other != renamed))) {
+            player.tell(
+                    type == Clan.SUBUNIT_ACADEMY
+                            ? MessageShown.builder(MessageKey.S1_ALREADY_EXISTS)
+                                    .text(name)
+                                    .build()
+                            : MessageShown.of(
+                                    MessageKey
+                                            .ANOTHER_MILITARY_UNIT_IS_ALREADY_USING_THAT_NAME_PLEASE_ENTER_A_DIFFERENT_NAME));
             return false;
         }
         return true;
