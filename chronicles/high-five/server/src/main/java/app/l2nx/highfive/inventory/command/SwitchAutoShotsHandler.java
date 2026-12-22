@@ -1,0 +1,116 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.inventory.command;
+
+import app.l2nx.engine.core.session.command.ContextCommandHandler;
+import app.l2nx.engine.core.session.command.ContextResolver;
+import app.l2nx.highfive.action.view.ActionCancelled;
+import app.l2nx.highfive.config.OlympiadConfig;
+import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.entity.item.type.ActionType;
+import app.l2nx.highfive.inventory.view.AutoShotsSwitched;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.session.GameContexts;
+import app.l2nx.highfive.trade.PrivateStores;
+import org.springframework.stereotype.Component;
+
+@Component
+class SwitchAutoShotsHandler implements ContextCommandHandler<Player, SwitchAutoShots> {
+    @Override
+    public ContextResolver<Player> context() {
+        return GameContexts.WORLD;
+    }
+
+    @Override
+    public void handle(Player player, SwitchAutoShots command) {
+        if (PrivateStores.isOpen(player) || (player.getActiveRequester() != null) || player.isDead()) {
+            player.tell(ActionCancelled.INSTANCE);
+            return;
+        }
+        final Item shots = player.getInventory().getItemByItemId(command.itemTemplateId());
+        if (shots == null) {
+            player.tell(ActionCancelled.INSTANCE);
+            return;
+        }
+        final ActionType kind = shots.getTemplate().getDefaultAction();
+        if (player.isInOlympiadMode()
+                && OlympiadConfig.OLYMPIAD_DISABLE_BLESSED_SPIRITSHOTS
+                && (kind == ActionType.SPIRITSHOT)
+                && shots.getEtcItem().isBlessed()) {
+            player.tell(MessageKey.YOU_CANNOT_USE_THAT_ITEM_IN_A_GRAND_OLYMPIAD_MATCH);
+            return;
+        }
+        if (!command.active()) {
+            turnOff(player, shots);
+            return;
+        }
+        if (!player.getInventory().canManipulateWithItemId(shots.getId())) {
+            player.sendMessage("Cannot use this item.");
+            return;
+        }
+        switch (kind) {
+            case SOULSHOT ->
+                activate(
+                        player,
+                        shots,
+                        MessageKey
+                                .THE_SOULSHOT_YOU_ARE_ATTEMPTING_TO_USE_DOES_NOT_MATCH_THE_GRADE_OF_YOUR_EQUIPPED_WEAPON);
+            case SPIRITSHOT -> activate(player, shots, MessageKey.YOUR_SPIRITSHOT_DOES_NOT_MATCH_THE_WEAPON_S_GRADE);
+            case SUMMON_SOULSHOT, SUMMON_SPIRITSHOT -> activateForSummon(player, shots, kind);
+            // A fishing shot is charged by hand; anything else is no shot.
+            default -> player.tell(ActionCancelled.INSTANCE);
+        }
+    }
+
+    /** Shots of another grade are turned on too: they start to work with a weapon of theirs. */
+    private static void activate(Player player, Item shots, MessageKey otherGrade) {
+        if ((player.getActiveWeaponItem() == player.getFistsWeaponItem())
+                || (shots.getTemplate().getCrystalType()
+                        != player.getActiveWeaponItem().getCrystalTypePlus())) {
+            player.tell(otherGrade);
+        }
+        player.addAutoSoulShot(shots.getId());
+        tellActivated(player, shots);
+        player.rechargeShots(true, true);
+    }
+
+    private static void activateForSummon(Player player, Item shots, ActionType kind) {
+        if (!player.hasSummon()) {
+            player.tell(
+                    MessageKey.YOU_DO_NOT_HAVE_A_SERVITOR_OR_PET_AND_THEREFORE_CANNOT_USE_THE_AUTOMATIC_USE_FUNCTION);
+            return;
+        }
+        final int perHit = (kind == ActionType.SUMMON_SOULSHOT)
+                ? player.getSummon().getSoulShotsPerHit()
+                : player.getSummon().getSpiritShotsPerHit();
+        if (perHit > shots.getCount()) {
+            player.tell(MessageKey.YOU_DON_T_HAVE_ENOUGH_SOULSHOTS_NEEDED_FOR_A_PET_SERVITOR);
+            return;
+        }
+        player.addAutoSoulShot(shots.getId());
+        tellActivated(player, shots);
+        player.rechargeShots(true, true);
+        player.getSummon().rechargeShots(true, true);
+    }
+
+    private static void tellActivated(Player player, Item shots) {
+        player.tell(new AutoShotsSwitched(shots.getId(), true));
+        player.tell(about(MessageKey.THE_AUTOMATIC_USE_OF_S1_HAS_BEEN_ACTIVATED, shots));
+    }
+
+    private static void turnOff(Player player, Item shots) {
+        // The client marks them as in use until it is told, even when they were not.
+        if (!player.removeAutoSoulShot(shots.getId())) {
+            player.tell(new AutoShotsSwitched(shots.getId(), false));
+        }
+        player.tell(about(MessageKey.THE_AUTOMATIC_USE_OF_S1_HAS_BEEN_DEACTIVATED, shots));
+    }
+
+    private static MessageShown about(MessageKey message, Item shots) {
+        return MessageShown.builder(message).item(shots.getId()).build();
+    }
+}

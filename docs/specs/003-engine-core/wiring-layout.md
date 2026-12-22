@@ -176,7 +176,7 @@ app.l2nx.highfive
 
 #### Modules
 
-The target of the migration: 44 modules in six layers. A module appears with its first delivery, and from then on Spring Modulith checks its
+The target of the migration: 45 modules in six layers. A module appears with its first delivery, and from then on Spring Modulith checks its
 dependencies (`allowedDependencies`).
 
 | Layer        | Modules                                                     |
@@ -193,6 +193,7 @@ dependencies (`allowedDependencies`).
 - **Upwards there are two ways:** a lower module publishes a fact, or asks a rule through an interface it owns and a higher module implements.
 - **Two modules that must call each other** first look for the direction with these two ways. They are one module only when the game itself makes them one thing.
 - **No module without a rule or a state of its own.** What only shows something on the screen belongs to `message`.
+- **`inventory` stands above `item`:** `item` holds what an item is and how it moves, `inventory` the commands of the player, which ask the exchange, the stores and fishing whether they may.
 - **`couple` stands apart from `friend`:** engagement and marriage have their own rules and their own table and share nothing with the friend list but the check that the two are friends.
 
 | Module                                                                          | Takes in                                                                                                                                                                                                        | May also depend on, inside its layer                                     |
@@ -219,6 +220,7 @@ dependencies (`allowedDependencies`).
 | `trade`                                                                         | privatestore, offline stores                                                                                                                                                                                    | `recipe`                                                                 |
 | `exchange`                                                                      | exchange (hand to hand)                                                                                                                                                                                         | -                                                                        |
 | `warehouse`                                                                     | the window of own warehouse, clan warehouse and freight                                                                                                                                                         | `exchange`, `clan`                                                       |
+| `inventory`                                                                     | what a player does with its own bag: list, take off, drop, destroy, shots in automatic use                                                                                                                      |
 | `premium`                                                                       | premium, itemmall, game points                                                                                                                                                                                  | -                                                                        |
 | `manor`                                                                         | manor                                                                                                                                                                                                           | -                                                                        |
 | `siege`                                                                         | siege, territorywar, siege guards                                                                                                                                                                               | -                                                                        |

@@ -48,6 +48,7 @@ public final class SliceLayoutRules {
             "enchant",
             "exchange",
             "henna",
+            "inventory",
             "minigame",
             "couple",
             "duel",

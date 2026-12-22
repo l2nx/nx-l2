@@ -35,12 +35,18 @@ import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.command.SendChat;
 import app.l2nx.highfive.chat.command.StopSnooping;
 import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.entity.item.enums.BodyPart;
 import app.l2nx.highfive.exchange.command.AnswerExchange;
 import app.l2nx.highfive.exchange.command.AskForExchange;
 import app.l2nx.highfive.exchange.command.ConfirmExchange;
 import app.l2nx.highfive.exchange.command.OfferItem;
 import app.l2nx.highfive.html.command.FollowLink;
 import app.l2nx.highfive.html.command.FollowTutorialLink;
+import app.l2nx.highfive.inventory.command.DestroyItem;
+import app.l2nx.highfive.inventory.command.DropItem;
+import app.l2nx.highfive.inventory.command.ShowInventory;
+import app.l2nx.highfive.inventory.command.SwitchAutoShots;
+import app.l2nx.highfive.inventory.command.TakeOffItem;
 import app.l2nx.highfive.login.command.Authenticate;
 import app.l2nx.highfive.manor.command.ListManorCastles;
 import app.l2nx.highfive.movement.MoveInput;
@@ -86,12 +92,16 @@ import app.l2nx.protocol.game.p557.wire.CCanNotMoveAnymore;
 import app.l2nx.protocol.game.p557.wire.CCharacterCreate;
 import app.l2nx.protocol.game.p557.wire.CCharacterDelete;
 import app.l2nx.protocol.game.p557.wire.CDelShortcut;
+import app.l2nx.protocol.game.p557.wire.CDestroyItem;
+import app.l2nx.protocol.game.p557.wire.CDropItem;
+import app.l2nx.protocol.game.p557.wire.CExAutoSoulshot;
 import app.l2nx.protocol.game.p557.wire.CExCharacterBack;
 import app.l2nx.protocol.game.p557.wire.CExCheckCharName;
 import app.l2nx.protocol.game.p557.wire.CExRequestPostItemList;
 import app.l2nx.protocol.game.p557.wire.CExRequestReceivedPostList;
 import app.l2nx.protocol.game.p557.wire.CExRequestSentPost;
 import app.l2nx.protocol.game.p557.wire.CExSaveUiSetting;
+import app.l2nx.protocol.game.p557.wire.CItemList;
 import app.l2nx.protocol.game.p557.wire.CLinkHtml;
 import app.l2nx.protocol.game.p557.wire.CMoveToLocation;
 import app.l2nx.protocol.game.p557.wire.CNewCharacter;
@@ -106,6 +116,7 @@ import app.l2nx.protocol.game.p557.wire.CTradeRequest;
 import app.l2nx.protocol.game.p557.wire.CTradeStart;
 import app.l2nx.protocol.game.p557.wire.CTutorialLinkHtml;
 import app.l2nx.protocol.game.p557.wire.CTutorialPassCmdToServer;
+import app.l2nx.protocol.game.p557.wire.CUnequipItem;
 import app.l2nx.protocol.game.p557.wire.CWarehouseDepositList;
 import app.l2nx.protocol.game.p557.wire.CWarehouseWithdrawList;
 import app.l2nx.protocol.game.p557.wire.WarehouseItem;
@@ -226,6 +237,12 @@ class P557AdapterTest {
                 command(
                         new FollowTutorialLink("link close"),
                         CTutorialLinkHtml.builder().window(1).link("close").build()::write),
+                command(new ShowInventory(), CItemList.INSTANCE::write),
+                command(new TakeOffItem(BodyPart.R_HAND), new CUnequipItem(0x80)::write),
+                command(new TakeOffItem(BodyPart.NONE), new CUnequipItem(5)::write),
+                command(new DropItem(7, 2, 10, 20, -30), new CDropItem(7, 2, 10, 20, -30)::write),
+                command(new DestroyItem(7, 2), new CDestroyItem(7, 2)::write),
+                command(new SwitchAutoShots(1463, true), new CExAutoSoulshot(1463, true, 0)::write),
                 command(new AskForExchange(7), new CTradeRequest(7)::write),
                 command(new AnswerExchange(true), new CTradeStart(true)::write),
                 command(new OfferItem(7, 2), new CTradeAdd(1, 7, 2)::write),
@@ -416,12 +433,11 @@ class P557AdapterTest {
 
     @Test
     void decode_shouldIgnoreAndCountAPacketWithoutACommand() {
-        final ByteBuf autoSoulshot = Unpooled.wrappedBuffer(HexFormat.of().parseHex("d00d00"));
+        final ByteBuf oust = Unpooled.wrappedBuffer(HexFormat.of().parseHex("d00800"));
 
-        assertThat(adapter.lookup(autoSoulshot).decoder().decode(autoSoulshot, connection))
-                .isSameAs(OpcodeTable.IGNORED);
+        assertThat(adapter.lookup(oust).decoder().decode(oust, connection)).isSameAs(OpcodeTable.IGNORED);
         assertThat(meters.get("l2nx.network.unsupported")
-                        .tags("protocol", "p557", "direction", "in", "type", "EX_AUTO_SOULSHOT")
+                        .tags("protocol", "p557", "direction", "in", "type", "0xD0:0x08")
                         .counter()
                         .count())
                 .isEqualTo(1);

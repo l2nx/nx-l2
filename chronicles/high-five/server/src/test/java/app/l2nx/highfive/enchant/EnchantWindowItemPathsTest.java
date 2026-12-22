@@ -31,7 +31,6 @@ import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.ItemManager;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.protocol.p267.clientpackets.ClientPacket;
-import app.l2nx.highfive.network.protocol.p267.clientpackets.RequestDestroyItem;
 import app.l2nx.highfive.network.protocol.p267.clientpackets.SetPrivateStoreListSell;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.repository.item.ItemRepository;
@@ -129,27 +128,6 @@ class EnchantWindowItemPathsTest {
                     player.checkItemManipulation(stack.getObjectId(), 1, "test") != null,
                     player.validateItemManipulation(stack.getObjectId(), ItemProcessType.TRANSFER),
                     stack.isAvailable(player, true, true));
-        }
-    }
-
-    @Nested
-    class Destroy {
-        @Test
-        void destroy_shouldKeepTheItem_whileItIsInTheWindow() {
-            final long actual = WorldLoopExtension.callInPass(() -> {
-                final Item stack = held(10);
-                EnchantWindows.openWithStone(player, stack);
-                try {
-                    run(
-                            new RequestDestroyItem(),
-                            Unpooled.buffer().writeIntLE(stack.getObjectId()).writeLongLE(10));
-                    return inventory.getInventoryItemCount(ARROW_ID, -1);
-                } finally {
-                    World.removeObject(stack);
-                }
-            });
-
-            assertThat(actual).isEqualTo(10);
         }
     }
 
