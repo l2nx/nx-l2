@@ -20,7 +20,6 @@ import app.l2nx.load.scenario.LoadScenario;
 import app.l2nx.load.scenario.model.ActionSchedule;
 import app.l2nx.load.scenario.model.MeasuredPhase;
 import java.time.Duration;
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.List;
@@ -98,15 +97,21 @@ public final class SeedLoadScenario implements LoadScenario {
     }
 
     static List<AdminCommand> commands(String characterName, CharacterKit kit) {
-        final List<AdminCommand> commands = new ArrayList<>(List.of(
+        return List.of(
                 new AdminCommand("target " + characterName),
                 new AdminCommand("set_level " + CharacterKit.LEVEL),
                 new AdminCommand("setclass " + kit.classId()),
                 new AdminCommand("give_all_skills"),
-                new AdminCommand("create_item " + kit.itemId() + " " + kit.itemCount())));
-        CharacterKit.SUPPLIES.forEach(
-                (item, count) -> commands.add(new AdminCommand("create_item " + item + " " + count)));
-        return commands;
+                createItem(kit.itemId(), kit.itemCount()),
+                createItem(CharacterKit.FEATHER_OF_BLESSING, CharacterKit.FEATHERS),
+                createItem(CharacterKit.LEATHER_BOOTS, 1),
+                createItem(CharacterKit.HASTE_POTION, 1_000),
+                createItem(CharacterKit.MANA_POTION, 10_000),
+                createItem(CharacterKit.SPIRIT_ORE, 10_000));
+    }
+
+    private static AdminCommand createItem(int itemTemplateId, long count) {
+        return new AdminCommand("create_item " + itemTemplateId + " " + count);
     }
 
     private final class Seeding implements LoadBehaviour {
