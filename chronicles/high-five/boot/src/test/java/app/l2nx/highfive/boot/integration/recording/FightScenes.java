@@ -38,6 +38,8 @@ public final class FightScenes {
     private static final int RESURRECTION = 1_016;
     private static final int POLEARM_MASTERY = 216;
     private static final int WOLF = 12_077;
+    private static final int TIMAK_ORC_ARCHER = 20_584;
+    private static final int ZENTA_LIZARDMAN_WARRIOR = 20_302;
     private static final int SWORD = 1;
     private static final int BOW = 13;
     private static final int POLE = 15;
@@ -61,6 +63,8 @@ public final class FightScenes {
         scenes.put("crossbow", fight -> swings(fight, 9_212, SOULSHOT_D, BOLT_D));
         scenes.put("bow without arrows", FightScenes::noArrows);
         scenes.put("pole among three", FightScenes::pole);
+        scenes.put("monster with a bow", fight -> struckBy(fight, TIMAK_ORC_ARCHER, 400));
+        scenes.put("monster with a spear", fight -> struckBy(fight, ZENTA_LIZARDMAN_WARRIOR, REACH));
         scenes.put("kill of a monster", FightScenes::kill);
         scenes.put("kill of a player", FightScenes::killOfAPlayer);
         scenes.put("death and return to town", FightScenes::death);
@@ -165,6 +169,19 @@ public final class FightScenes {
         }
     }
 
+    private static void struckBy(RecordedFight fight, int monster, int distance) {
+        fight.act(() -> {
+            warrior(fight);
+            stranger(fight);
+            fight.monster("monster", monster, distance);
+        });
+        fight.play(Duration.ofSeconds(1));
+        fight.record();
+        fight.act(() -> goForTheHero(fight));
+        fight.playUntil(() -> isHurt(hero(fight)));
+        fight.play(Duration.ofSeconds(3));
+    }
+
     private static void kill(RecordedFight fight) {
         fight.act(() -> {
             fight.equip(warrior(fight), SWORD);
@@ -216,11 +233,15 @@ public final class FightScenes {
     private static void attackedByTheMonster(RecordedFight fight) {
         fight.act(() -> {
             nearDeath(hero(fight));
-            final Monster monster = fight.creature("monster");
-            monster.addDamageHate(hero(fight), 0, 100);
-            monster.getAI().setIntentionAttack(hero(fight));
+            goForTheHero(fight);
         });
         fight.playUntil(() -> hero(fight).isDead());
+    }
+
+    private static void goForTheHero(RecordedFight fight) {
+        final Monster monster = fight.creature("monster");
+        monster.addDamageHate(hero(fight), 0, 100);
+        monster.getAI().setIntentionAttack(hero(fight));
     }
 
     private static void resurrection(RecordedFight fight) {

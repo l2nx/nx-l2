@@ -254,7 +254,11 @@ public final class RecordedFight {
     }
 
     public Monster monster(String name, int x) {
-        final Monster monster = new Monster(NpcData.getInstance().getTemplate(MONSTER));
+        return monster(name, MONSTER, x);
+    }
+
+    public Monster monster(String name, int template, int x) {
+        final Monster monster = new Monster(NpcData.getInstance().getTemplate(template));
         monster.setCurrentHpMp(monster.getMaxHp(), monster.getMaxMp());
         return place(name, monster, x);
     }
