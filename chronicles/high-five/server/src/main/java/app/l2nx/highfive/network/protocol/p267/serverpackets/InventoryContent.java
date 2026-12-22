@@ -44,4 +44,16 @@ public class InventoryContent extends AbstractItemPacket {
         }
         writeBlock(block, buffer);
     }
+
+    private static void writeBlock(InventoryShown.Block block, PacketWriter buffer) {
+        if (block == null) {
+            buffer.writeShort(0);
+            return;
+        }
+        buffer.writeShort(block.itemTemplateIds().size());
+        buffer.writeByte(block.allows() ? 1 : 0);
+        for (int itemTemplateId : block.itemTemplateIds()) {
+            buffer.writeInt(itemTemplateId);
+        }
+    }
 }
