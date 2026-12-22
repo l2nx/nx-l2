@@ -24,6 +24,7 @@ package app.l2nx.highfive.ai;
 
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.clock.GameTime;
+import app.l2nx.highfive.combat.RestartPoints;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.WorldRegion;
@@ -37,7 +38,6 @@ import app.l2nx.highfive.movement.view.MovementStarted;
 import app.l2nx.highfive.movement.view.MovementStopped;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.AutoAttackStart;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.AutoAttackStop;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.Die;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
 import app.l2nx.highfive.taskmanagers.CreatureFollowTaskManager;
@@ -304,7 +304,7 @@ public abstract class AbstractAI {
 
     protected void clientNotifyDead() {
         Replication.sendStatus(actor);
-        actor.broadcastPacket(new Die(actor));
+        Replication.emit(actor, RestartPoints.offer(actor));
 
         intention = Intention.IDLE;
         target = null;

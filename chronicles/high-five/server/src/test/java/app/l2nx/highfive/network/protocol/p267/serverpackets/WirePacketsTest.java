@@ -8,30 +8,17 @@ import static app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessag
 import static app.l2nx.protocol.codec.test.GoldenBytes.written;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
-import app.l2nx.highfive.data.holders.AccessLevel;
-import app.l2nx.highfive.data.xml.AdminData;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.clan.Clan;
-import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
-import app.l2nx.highfive.managers.CHSiegeManager;
-import app.l2nx.highfive.managers.CastleManager;
-import app.l2nx.highfive.managers.FortManager;
-import app.l2nx.highfive.managers.TerritoryWarManager;
-import app.l2nx.highfive.mechanics.olympiad.OlympiadManager;
 import app.l2nx.network.codec.PacketWriter;
 import app.l2nx.protocol.game.p267.serverpackets.SStatusUpdate;
 import app.l2nx.protocol.game.p267.serverpackets.SStatusUpdate.Attribute;
 import java.util.List;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-import org.mockito.MockedStatic;
 
 class WirePacketsTest {
     private static final int ID = 5;
@@ -100,63 +87,6 @@ class WirePacketsTest {
     }
 
     @Nested
-    class DiePacket {
-        private final AdminData admin = mock(AdminData.class);
-        private MockedStatic<AdminData> adminInstance;
-
-        @BeforeEach
-        void bindAdminData() {
-            adminInstance = mockStatic(AdminData.class);
-            adminInstance.when(AdminData::getInstance).thenReturn(admin);
-        }
-
-        @AfterEach
-        void releaseAdminData() {
-            adminInstance.close();
-        }
-
-        @Test
-        void writeImpl_shouldOfferNoPoint_whenTheDeadIsNoPlayer() {
-            when(attacker.canRevive()).thenReturn(true);
-            when(attacker.isSweepActive()).thenReturn(true);
-
-            assertThat(hex(new Die(attacker))).isEqualTo("00" + d(ID) + d(1) + d(0) + d(0) + d(0) + d(1) + d(0) + d(0));
-        }
-
-        @Test
-        void writeImpl_shouldOfferTheClanPoints_whenThePlayerHasAClan() {
-            final Clan clan = mock(Clan.class);
-            when(clan.getHideoutId()).thenReturn(1);
-            when(clan.getFortId()).thenReturn(1);
-            final PlayerInventory inventory = mock(PlayerInventory.class);
-            when(inventory.haveItemForSelfResurrection()).thenReturn(true);
-            final Player player = mock(Player.class);
-            when(player.isPlayer()).thenReturn(true);
-            when(player.controller()).thenReturn(player);
-            when(player.getObjectId()).thenReturn(ID);
-            when(player.getAccessLevel()).thenReturn(mock(AccessLevel.class));
-            when(player.getClan()).thenReturn(clan);
-            when(player.getInventory()).thenReturn(inventory);
-            when(player.canRevive()).thenReturn(true);
-
-            try (MockedStatic<OlympiadManager> olympiad = mockStatic(OlympiadManager.class);
-                    MockedStatic<CastleManager> castles = mockStatic(CastleManager.class);
-                    MockedStatic<FortManager> forts = mockStatic(FortManager.class);
-                    MockedStatic<CHSiegeManager> halls = mockStatic(CHSiegeManager.class);
-                    MockedStatic<TerritoryWarManager> territories = mockStatic(TerritoryWarManager.class)) {
-                olympiad.when(OlympiadManager::getInstance).thenReturn(mock(OlympiadManager.class));
-                castles.when(CastleManager::getInstance).thenReturn(mock(CastleManager.class));
-                forts.when(FortManager::getInstance).thenReturn(mock(FortManager.class));
-                halls.when(CHSiegeManager::getInstance).thenReturn(mock(CHSiegeManager.class));
-                territories.when(TerritoryWarManager::getInstance).thenReturn(mock(TerritoryWarManager.class));
-
-                assertThat(hex(new Die(player)))
-                        .isEqualTo("00" + d(ID) + d(1) + d(1) + d(0) + d(0) + d(0) + d(1) + d(1));
-            }
-        }
-    }
-
-    @Nested
     class StatusUpdatePacket {
         @Test
         void writeImpl_shouldEqualTheWireRecord() {
@@ -193,11 +123,6 @@ class WirePacketsTest {
         @Test
         void writeImpl_shouldWriteDeleteObjectAsDisappearing() {
             assertThat(hex(new DeleteObject(attacker))).isEqualTo("08" + d(ID) + d(1));
-        }
-
-        @Test
-        void writeImpl_shouldWriteRevive() {
-            assertThat(hex(new Revive(attacker))).isEqualTo("01" + d(ID));
         }
     }
 

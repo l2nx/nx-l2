@@ -1,7 +1,6 @@
 app.l2nx.highfive.Shutdown references app.l2nx.highfive.network.protocol.p267.serverpackets.ServerClose
 app.l2nx.highfive.ai.AbstractAI references app.l2nx.highfive.network.protocol.p267.serverpackets.AutoAttackStart
 app.l2nx.highfive.ai.AbstractAI references app.l2nx.highfive.network.protocol.p267.serverpackets.AutoAttackStop
-app.l2nx.highfive.ai.AbstractAI references app.l2nx.highfive.network.protocol.p267.serverpackets.Die
 app.l2nx.highfive.ai.AirShipAI references app.l2nx.highfive.network.protocol.p267.serverpackets.ExMoveToLocationAirShip
 app.l2nx.highfive.ai.AirShipAI references app.l2nx.highfive.network.protocol.p267.serverpackets.ExStopMoveAirShip
 app.l2nx.highfive.ai.BoatAI references app.l2nx.highfive.network.protocol.p267.serverpackets.VehicleDeparture
@@ -26,7 +25,6 @@ app.l2nx.highfive.entity.actor.Creature references app.l2nx.highfive.network.pro
 app.l2nx.highfive.entity.actor.Creature references app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillCanceled
 app.l2nx.highfive.entity.actor.Creature references app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillLaunched
 app.l2nx.highfive.entity.actor.Creature references app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse
-app.l2nx.highfive.entity.actor.Creature references app.l2nx.highfive.network.protocol.p267.serverpackets.Revive
 app.l2nx.highfive.entity.actor.Creature references app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket
 app.l2nx.highfive.entity.actor.Creature references app.l2nx.highfive.network.protocol.p267.serverpackets.SetupGauge
 app.l2nx.highfive.entity.actor.Creature references app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate
@@ -58,7 +56,6 @@ app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.proto
 app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate
 app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage
 app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.protocol.p267.serverpackets.ValidateLocation
-app.l2nx.highfive.entity.actor.PlayerWorldEntry references app.l2nx.highfive.network.protocol.p267.serverpackets.Die
 app.l2nx.highfive.entity.actor.PlayerWorldEntry references app.l2nx.highfive.network.protocol.p267.serverpackets.ExNotifyPremiumItem
 app.l2nx.highfive.entity.actor.PlayerWorldEntry references app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowContactList
 app.l2nx.highfive.entity.actor.PlayerWorldEntry references app.l2nx.highfive.network.protocol.p267.serverpackets.ExStorageMaxCount
@@ -315,7 +312,6 @@ app.l2nx.highfive.scripts.handlers.skill.effects.CallPc references app.l2nx.high
 app.l2nx.highfive.scripts.handlers.skill.effects.CallPc references app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage
 app.l2nx.highfive.scripts.handlers.skill.effects.EnemyCharge references app.l2nx.highfive.network.protocol.p267.serverpackets.FlyToLocation
 app.l2nx.highfive.scripts.handlers.skill.effects.EnemyCharge references app.l2nx.highfive.network.protocol.p267.serverpackets.ValidateLocation
-app.l2nx.highfive.scripts.handlers.skill.effects.FakeDeath references app.l2nx.highfive.network.protocol.p267.serverpackets.Revive
 app.l2nx.highfive.scripts.handlers.skill.effects.HealOverTime references app.l2nx.highfive.network.protocol.p267.serverpackets.ExRegenMax
 app.l2nx.highfive.scripts.handlers.skill.effects.Restoration references app.l2nx.highfive.network.protocol.p267.serverpackets.PetItemList
 app.l2nx.highfive.scripts.handlers.skill.effects.SoulEating references app.l2nx.highfive.network.protocol.p267.serverpackets.ExSpawnEmitter

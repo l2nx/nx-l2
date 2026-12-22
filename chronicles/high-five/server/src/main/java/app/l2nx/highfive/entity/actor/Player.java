@@ -51,6 +51,7 @@ import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.clan.ClanMemberships;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.clock.GameTime;
+import app.l2nx.highfive.combat.RestartPoints;
 import app.l2nx.highfive.config.FeatureConfig;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.PlayerConfig;
@@ -6845,6 +6846,7 @@ public class Player extends Playable {
         }
 
         broadcastInfo();
+        RestartPoints.arrive(this);
     }
 
     @Override
