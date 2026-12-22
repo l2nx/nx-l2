@@ -24,6 +24,7 @@ package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
 import static app.l2nx.highfive.entity.actor.Npc.INTERACTION_DISTANCE;
 
+import app.l2nx.highfive.communityboard.BoardAccess;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.custom.MerchantZeroSellPriceConfig;
@@ -49,7 +50,6 @@ import java.util.List;
  */
 public class RequestSellItem extends ClientPacket {
     private static final int BATCH_LENGTH = 16;
-    private static final int CUSTOM_CB_SELL_LIST = 423;
 
     private int listId;
     private List<UniqueItemHolder> items = null;
@@ -99,9 +99,14 @@ public class RequestSellItem extends ClientPacket {
             return;
         }
 
+        if ((listId == BoardAccess.SHOP_LIST) && !BoardAccess.admitsDeal(player)) {
+            player.sendPacket(ActionFailed.STATIC_PACKET);
+            return;
+        }
+
         final WorldObject target = player.getTarget();
         Creature merchant = null;
-        if (!player.isGM() && (listId != CUSTOM_CB_SELL_LIST)) {
+        if (!player.isGM() && (listId != BoardAccess.SHOP_LIST)) {
             if ((target == null)
                     || (!player.isInsideRadius3D(target, INTERACTION_DISTANCE))
                     || (player.getInstanceId() != target.getInstanceId())) {
@@ -117,7 +122,7 @@ public class RequestSellItem extends ClientPacket {
             }
         }
 
-        if ((merchant == null) && !player.isGM() && (listId != CUSTOM_CB_SELL_LIST)) {
+        if ((merchant == null) && !player.isGM() && (listId != BoardAccess.SHOP_LIST)) {
             player.sendPacket(ActionFailed.STATIC_PACKET);
             return;
         }

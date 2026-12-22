@@ -142,10 +142,8 @@ public class MultiSellChoose extends ClientPacket {
             return;
         }
 
-        // A list no NPC offers was opened from the community board, whose rules hold for each exchange too.
-        final String refusal = (list.getNpcObjectId() == 0) ? BoardAccess.refusal(player, true) : null;
-        if (refusal != null) {
-            player.sendMessage(refusal);
+        // A list no NPC offers was opened from the community board.
+        if ((list.getNpcObjectId() == 0) && !BoardAccess.admitsDeal(player)) {
             return;
         }
 

@@ -30,7 +30,7 @@ them. This slice holds what a player writes there: memos and favorites. Issue [#
   A clan forum, if it is ever built, starts from its own design.
 - **D6. A memo belongs to the account alone.** It does not name the character that wrote it, so deleting a character keeps the memos.
 - **D7. Who may use the board is asked for each deal,** not only when a page opens (`BoardAccess`): a shop opened from the board stays on the screen
-  when its player enters a fight, and each exchange of it asks again. The rules are those of `CommunityBoard.ini` (combat, karma, peace zone).
+  when its player enters a fight, and each exchange, purchase and sale asks again. With the shops of the board switched off its lists are refused. The rules are those of `CommunityBoard.ini` (combat, karma, peace zone).
 
 ## 3. Safety
 

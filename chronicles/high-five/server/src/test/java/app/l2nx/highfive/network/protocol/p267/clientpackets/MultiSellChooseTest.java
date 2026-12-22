@@ -69,6 +69,7 @@ import org.springframework.transaction.TransactionStatus;
 
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
+@ResourceLock("CommunityBoardConfig")
 @ResourceLock("GeneralConfig")
 @ResourceLock(WorldLoopExtension.LOCK)
 class MultiSellChooseTest {
@@ -99,6 +100,8 @@ class MultiSellChooseTest {
         when(entry.getEntryId()).thenReturn(ENTRY_ID);
         when(entry.isStackable()).thenReturn(true);
         when(entry.getProducts()).thenReturn(List.of());
+        final List<Ingredient> tokens = List.of(ingredient(TOKEN_ID, 5));
+        when(entry.getIngredients()).thenReturn(tokens);
         when(list.getListId()).thenReturn(LIST_ID);
         when(list.isNpcAllowed(-1)).thenReturn(true);
         when(list.getEntries()).thenReturn(List.of(entry));
@@ -128,8 +131,6 @@ class MultiSellChooseTest {
     class Exchange {
         @Test
         void run_shouldTakeTheIngredientsAndPayTheCastleTax_inOneMove() {
-            final List<Ingredient> ingredients = List.of(ingredient(TOKEN_ID, 5));
-            when(entry.getIngredients()).thenReturn(ingredients);
             when(entry.getTaxAmount()).thenReturn(30L);
             when(player.destroyItem(eq(ItemProcessType.FEE), eq(TOKEN_OBJECT_ID), eq(5L), any(), anyBoolean()))
                     .thenAnswer(_ -> {
@@ -206,8 +207,6 @@ class MultiSellChooseTest {
     class Reach {
         @BeforeEach
         void theListBelongsToOneNpc() {
-            final List<Ingredient> ingredients = List.of(ingredient(TOKEN_ID, 5));
-            when(entry.getIngredients()).thenReturn(ingredients);
             when(player.destroyItem(eq(ItemProcessType.FEE), eq(TOKEN_OBJECT_ID), eq(5L), any(), anyBoolean()))
                     .thenAnswer(_ -> actual.add("ingredients taken"));
             when(list.isNpcAllowed(-1)).thenReturn(false);
@@ -238,8 +237,6 @@ class MultiSellChooseTest {
     class Refusal {
         @Test
         void run_shouldExchangeNothingAndKeepTheWindow_whenThePlayerIsDead() {
-            final List<Ingredient> ingredients = List.of(ingredient(TOKEN_ID, 5));
-            when(entry.getIngredients()).thenReturn(ingredients);
             when(player.isAlikeDead()).thenReturn(true);
 
             WorldLoopExtension.runInPass(MultiSellChooseTest.this::choose);
@@ -251,15 +248,19 @@ class MultiSellChooseTest {
 
         @Test
         void run_shouldExchangeNothing_whenTheListIsOfTheBoardAndThePlayerFights() {
-            final List<Ingredient> ingredients = List.of(ingredient(TOKEN_ID, 5));
-            when(entry.getIngredients()).thenReturn(ingredients);
             when(list.getNpcObjectId()).thenReturn(0);
             when(player.isInCombat()).thenReturn(true);
+            final boolean board = CommunityBoardConfig.CUSTOM_CB_ENABLED;
+            final boolean shops = CommunityBoardConfig.COMMUNITYBOARD_ENABLE_MULTISELLS;
             final boolean combatDisabled = CommunityBoardConfig.COMMUNITYBOARD_COMBAT_DISABLED;
+            CommunityBoardConfig.CUSTOM_CB_ENABLED = true;
+            CommunityBoardConfig.COMMUNITYBOARD_ENABLE_MULTISELLS = true;
             CommunityBoardConfig.COMMUNITYBOARD_COMBAT_DISABLED = true;
             try {
                 WorldLoopExtension.runInPass(MultiSellChooseTest.this::choose);
             } finally {
+                CommunityBoardConfig.CUSTOM_CB_ENABLED = board;
+                CommunityBoardConfig.COMMUNITYBOARD_ENABLE_MULTISELLS = shops;
                 CommunityBoardConfig.COMMUNITYBOARD_COMBAT_DISABLED = combatDisabled;
             }
 

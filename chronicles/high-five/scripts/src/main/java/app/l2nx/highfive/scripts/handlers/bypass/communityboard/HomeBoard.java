@@ -163,8 +163,10 @@ public class HomeBoard implements IParseBoardHandler {
             WorldPartition.loop()
                     .schedule(
                             () -> {
-                                player.sendPacket(
-                                        new BuyList(BuyListData.getInstance().getBuyList(423), player.getAdena(), 0));
+                                player.sendPacket(new BuyList(
+                                        BuyListData.getInstance().getBuyList(BoardAccess.SHOP_LIST),
+                                        player.getAdena(),
+                                        0));
                                 player.sendPacket(new ExBuySellList(player, false));
                             },
                             100,

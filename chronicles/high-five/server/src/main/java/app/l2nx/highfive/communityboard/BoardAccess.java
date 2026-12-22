@@ -32,7 +32,27 @@ import app.l2nx.highfive.entity.zone.ZoneId;
 
 /** When a player may use the community board, by the settings of the server. */
 public final class BoardAccess {
+    /** The buy list of the board. No NPC offers it, so no distance protects it. */
+    public static final int SHOP_LIST = 423;
+
     private BoardAccess() {}
+
+    /** Asked at each deal with a shop of the board, since its window stays open; a player who may not is told why. */
+    public static boolean admitsDeal(Player player) {
+        if (player.isGM()) {
+            return true;
+        }
+
+        if (!CommunityBoardConfig.CUSTOM_CB_ENABLED || !CommunityBoardConfig.COMMUNITYBOARD_ENABLE_MULTISELLS) {
+            return false;
+        }
+
+        final String refusal = refusal(player, true);
+        if (refusal != null) {
+            player.sendMessage(refusal);
+        }
+        return refusal == null;
+    }
 
     /**
      * @param service whether the board sells or does something, not only shows a page
