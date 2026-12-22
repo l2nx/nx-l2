@@ -2755,6 +2755,9 @@ public class Player extends Playable {
             return false;
         }
 
+        // Also when nobody killed it: a resurrection gives back what this death has cost, not an earlier one.
+        setExpBeforeDeath(0);
+
         if (isMounted()) {
             stopFeed();
         }
@@ -2805,8 +2808,6 @@ public class Player extends Playable {
             }
 
             broadcastStatusUpdate();
-
-            setExpBeforeDeath(0);
 
             if (isCursedWeaponEquipped()) {
                 CursedWeaponsManager.getInstance().drop(cursedWeaponEquippedId, killer);
@@ -3097,7 +3098,7 @@ public class Player extends Playable {
     public void restoreExp(double restorePercent) {
         WorldPartition.assertOwner();
         if (expBeforeDeath > 0) {
-            getStat().addExp(Math.round(((expBeforeDeath - getExp()) * restorePercent) / 100));
+            getStat().addExp(Math.round((expLostByDeath() * restorePercent) / 100));
             setExpBeforeDeath(0);
         }
     }

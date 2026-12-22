@@ -806,6 +806,22 @@ class HighFiveApplicationTest extends BootSmokeTest {
             assertThat(moveTheDead(Player::onTeleported)).anyMatch(line -> line.contains("moved gets 00<moved>01"));
         }
 
+        @Test
+        void doDie_shouldForgetTheExperienceOfAnEarlierDeath_whenNobodyKilledThePlayer() {
+            StatCalculation.onLoop(() -> RecordedFight.stage(
+                    context,
+                    StatScenario::player,
+                    1,
+                    fight -> fight.act(() -> {
+                        final Player player = fight.player("dead", PlayerClass.WARRIOR, 1);
+                        player.setExpBeforeDeath(player.getExp() + 1_000);
+
+                        player.doDie(null);
+
+                        assertThat(player.expLostByDeath()).isZero();
+                    })));
+        }
+
         /** Returns what the client gets from the arrival on. */
         private List<String> moveTheDead(Consumer<Player> onTheWay) {
             return StatCalculation.onLoop(() -> RecordedFight.stage(context, StatScenario::player, 1, fight -> {
