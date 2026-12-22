@@ -10,6 +10,7 @@ import app.l2nx.load.bot.LoadBotView;
 import app.l2nx.load.bot.intent.Intent;
 import app.l2nx.load.bot.intent.IntentKind;
 import app.l2nx.load.bot.intent.MoveTo;
+import app.l2nx.load.bot.intent.ResurrectInPlace;
 import app.l2nx.load.bot.intent.Say;
 import app.l2nx.load.bot.model.Position;
 import app.l2nx.load.scenario.LoadBehaviour;
@@ -34,7 +35,7 @@ public final class RoamLoadScenario implements LoadScenario {
     static final String SAY_TEXT = "Roaming around";
 
     private static final Set<IntentKind> REQUIRES =
-            Collections.unmodifiableSet(EnumSet.of(IntentKind.MOVE_TO, IntentKind.SAY));
+            Collections.unmodifiableSet(EnumSet.of(IntentKind.MOVE_TO, IntentKind.SAY, IntentKind.RESURRECT_IN_PLACE));
     private static final ActionSchedule SCHEDULE = ActionSchedule.builder()
             .interval(ACTION_INTERVAL)
             .jitter(ACTION_JITTER)
@@ -68,6 +69,10 @@ public final class RoamLoadScenario implements LoadScenario {
 
         @Override
         public Intent next(LoadBotView bot, RandomGenerator random) {
+            // The monsters of the place kill whoever does not fight back.
+            if (bot.dead()) {
+                return bot.waiting(IntentKind.RESURRECT_IN_PLACE) ? null : new ResurrectInPlace();
+            }
             if (random.nextDouble() < SAY_SHARE) {
                 return new Say(SAY_TEXT);
             }

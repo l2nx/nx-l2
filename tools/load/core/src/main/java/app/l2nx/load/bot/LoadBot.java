@@ -70,8 +70,8 @@ public final class LoadBot implements LoadBotView {
     private static final long GOLDEN_GAMMA = 0x9E3779B97F4A7C15L;
 
     // What a dead load bot was doing has no answer to come: the death ends these intents, not the server's silence.
-    private static final Set<IntentKind> ENDED_BY_DEATH = Collections.unmodifiableSet(
-            EnumSet.of(IntentKind.MOVE_TO, IntentKind.SAY, IntentKind.ATTACK, IntentKind.USE_SKILL, IntentKind.USE_ITEM));
+    private static final Set<IntentKind> ENDED_BY_DEATH = Collections.unmodifiableSet(EnumSet.of(
+            IntentKind.MOVE_TO, IntentKind.SAY, IntentKind.ATTACK, IntentKind.USE_SKILL, IntentKind.USE_ITEM));
 
     private final LoadBotIdentity identity;
     private final EventLoop loop;

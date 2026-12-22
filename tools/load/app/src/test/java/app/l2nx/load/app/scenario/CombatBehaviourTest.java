@@ -269,7 +269,8 @@ class CombatBehaviourTest {
         @Test
         void next_shouldFightOnTheSpot_afterAResurrectionInPlace() {
             bot.dead = true;
-            final CombatBehaviour behaviour = new CombatBehaviour(HOME, SKILL, MONSTERS, List.of(), new ResurrectInPlace());
+            final CombatBehaviour behaviour =
+                    new CombatBehaviour(HOME, SKILL, MONSTERS, List.of(), new ResurrectInPlace());
             assertThat(behaviour.next(bot, random)).isEqualTo(new ResurrectInPlace());
             bot.dead = false;
             bot.position = HOME.toBuilder().x(1_200).build();

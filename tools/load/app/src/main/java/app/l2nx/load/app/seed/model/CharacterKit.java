@@ -43,7 +43,16 @@ public record CharacterKit(
 
     /** What every load bot carries, by item template. */
     public static final Map<Integer, Integer> SUPPLIES = Map.of(
-            FEATHER_OF_BLESSING, FEATHERS, LEATHER_BOOTS, 1, HASTE_POTION, 1_000, MANA_POTION, 10_000, SPIRIT_ORE, 10_000);
+            FEATHER_OF_BLESSING,
+            FEATHERS,
+            LEATHER_BOOTS,
+            1,
+            HASTE_POTION,
+            1_000,
+            MANA_POTION,
+            10_000,
+            SPIRIT_ORE,
+            10_000);
 
     private static final int HUMAN = 0;
 
