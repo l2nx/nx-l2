@@ -76,7 +76,14 @@ public final class RoamLoadScenario implements LoadScenario {
             if (random.nextDouble() < SAY_SHARE) {
                 return new Say(SAY_TEXT);
             }
-            return new MoveTo(walks.get(random.nextInt(walks.size())));
+            return new MoveTo(anotherPlace(bot.position(), random));
+        }
+
+        /** The server answers an order to the place a character stands on with a stop, so it would count as a timeout. */
+        private Position anotherPlace(Position here, RandomGenerator random) {
+            final int drawn = random.nextInt(walks.size());
+            final Position place = walks.get(drawn);
+            return place.x() == here.x() && place.y() == here.y() ? walks.get((drawn + 1) % walks.size()) : place;
         }
     }
 }
