@@ -20,6 +20,7 @@ import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.Weapon;
 import app.l2nx.highfive.entity.item.type.ActionType;
 import app.l2nx.highfive.inventory.view.AutoShotsSwitched;
+import app.l2nx.highfive.inventory.view.GroupReuseShown;
 import app.l2nx.highfive.item.view.InventoryChanged;
 import app.l2nx.highfive.item.view.InventoryChanged.Change;
 import app.l2nx.highfive.item.view.InventoryChanged.Kind;
@@ -37,6 +38,8 @@ import app.l2nx.protocol.game.p557.wire.AutoShotKind;
 import app.l2nx.protocol.game.p557.wire.SExAdenaInvenCount;
 import app.l2nx.protocol.game.p557.wire.SExAutoSoulshot;
 import app.l2nx.protocol.game.p557.wire.SExQuestItemList;
+import app.l2nx.protocol.game.p557.wire.SExUseSharedGroupItem;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -134,6 +137,14 @@ class InventoryMappersTest {
                         update(ChangeType.REMOVED, inTheBag(0)),
                         ADENA,
                         WEIGHT));
+    }
+
+    @Test
+    void groupReuse_shouldCountInSeconds() {
+        final GroupReuseShown event = new GroupReuseShown(1539, 8, Duration.ofMillis(9_900), Duration.ofSeconds(15));
+
+        assertThat(Rows.packet(new InventoryMappers(items, new P557Items(items)).rows(), event))
+                .isEqualTo(new SExUseSharedGroupItem(1539, 8, 9, 15));
     }
 
     @ParameterizedTest(name = "{0}")

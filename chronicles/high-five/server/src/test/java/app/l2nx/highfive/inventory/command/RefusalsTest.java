@@ -6,10 +6,13 @@ package app.l2nx.highfive.inventory.command;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.mockingDetails;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.config.GeneralConfig;
@@ -23,10 +26,14 @@ import app.l2nx.highfive.entity.item.enums.BodyPart;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.type.ActionType;
+import app.l2nx.highfive.entity.item.type.EtcItemType;
+import app.l2nx.highfive.entity.item.type.WeaponType;
 import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
+import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.exchange.Exchanges;
 import app.l2nx.highfive.fishing.Angling;
 import app.l2nx.highfive.managers.CursedWeaponsManager;
+import app.l2nx.highfive.managers.FortSiegeManager;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -70,6 +77,8 @@ class RefusalsTest {
     private final MockedStatic<Angling> angling = mockStatic(Angling.class);
     private final MockedStatic<PunishmentManager> punishments = mockStatic(PunishmentManager.class);
     private final MockedStatic<CursedWeaponsManager> cursed = mockStatic(CursedWeaponsManager.class);
+    private final MockedStatic<FortSiegeManager> fortSieges = mockStatic(FortSiegeManager.class);
+    private final FortSiegeManager forts = mock(FortSiegeManager.class);
     private final boolean discarding = GeneralConfig.ALLOW_DISCARDITEM;
 
     /** Everything is allowed, so that the one refusal of a case is what stops the command. */
@@ -81,6 +90,7 @@ class RefusalsTest {
         when(client.getFloodProtectors()).thenReturn(limits);
         when(limits.admits(any())).thenReturn(true);
         when(limits.canDropItem()).thenReturn(true);
+        when(limits.canUseItem()).thenReturn(true);
         when(limits.canPerformTransaction()).thenReturn(true);
         final AccessLevel access = mock(AccessLevel.class);
         when(access.allowTransaction()).thenReturn(true);
@@ -102,12 +112,15 @@ class RefusalsTest {
         when(item.getTemplate()).thenReturn(template);
         when(item.getWeaponItem()).thenReturn(mock(Weapon.class));
         when(template.getDefaultAction()).thenReturn(ActionType.SOULSHOT);
+        when(template.checkCondition(any(), any(), anyBoolean())).thenReturn(true);
+        fortSieges.when(FortSiegeManager::getInstance).thenReturn(forts);
     }
 
     @AfterEach
     void releaseStatics() {
         GeneralConfig.ALLOW_DISCARDITEM = discarding;
-        List.of(exchanges, stores, windows, angling, punishments, cursed).forEach(MockedStatic::close);
+        List.of(exchanges, stores, windows, angling, punishments, cursed, fortSieges)
+                .forEach(MockedStatic::close);
     }
 
     static Stream<Named<Consumer<RefusalsTest>>> list() {
@@ -256,6 +269,78 @@ class RefusalsTest {
     @MethodSource("autoShots")
     void autoShots_shouldAnswer(Consumer<RefusalsTest> refusal) {
         assertAnswered(refusal, () -> new SwitchAutoShotsHandler().handle(player, new SwitchAutoShots(ITEM_ID, true)));
+    }
+
+    static Stream<Named<Consumer<RefusalsTest>>> use() {
+        return Stream.of(
+                refusal("too fast", it -> when(it.limits.canUseItem()).thenReturn(false)),
+                refusal(
+                        "in jail",
+                        it -> when(it.player.isInsideZone(ZoneId.JAIL)).thenReturn(true)),
+                refusal(
+                        "no such item",
+                        it -> when(it.inventory.getItemByObjectId(HANDLE)).thenReturn(null)),
+                refusal(
+                        "in an exchange",
+                        it -> it.exchanges
+                                .when(() -> Exchanges.isOpen(it.player))
+                                .thenReturn(true)),
+                refusal(
+                        "in a store",
+                        it -> it.stores
+                                .when(() -> PrivateStores.isOpen(it.player))
+                                .thenReturn(true)),
+                refusal("a quest item", it -> when(it.template.getType2()).thenReturn(ItemTemplate.TYPE2_QUEST)),
+                refusal("paralysed", it -> when(it.player.isParalyzed()).thenReturn(true)),
+                refusal(
+                        "blocked",
+                        it -> when(it.inventory.canManipulateWithItemId(ITEM_ID))
+                                .thenReturn(false)),
+                refusal(
+                        "a condition without a message",
+                        it -> when(it.template.checkCondition(any(), any(), anyBoolean()))
+                                .thenReturn(false)),
+                refusal(
+                        "fishing",
+                        it -> it.angling
+                                .when(() -> Angling.isFishing(it.player))
+                                .thenReturn(true)),
+                refusal("not ready again", it -> {
+                    when(it.item.getReuseDelay()).thenReturn(5_000);
+                    when(it.player.getItemRemainingReuseTime(HANDLE)).thenReturn(4_000L);
+                }),
+                refusal("nothing it is for", _ -> {}),
+                refusal("to put on in a cast", it -> {
+                    when(it.item.isEquipable()).thenReturn(true);
+                    when(it.player.isCastingNow()).thenReturn(true);
+                }),
+                refusal("a combat flag to put on", it -> {
+                    when(it.item.isEquipable()).thenReturn(true);
+                    when(it.forts.isCombat(ITEM_ID)).thenReturn(true);
+                }),
+                refusal("to put on while holding a combat flag", it -> {
+                    when(it.item.isEquipable()).thenReturn(true);
+                    when(it.player.isCombatFlagEquipped()).thenReturn(true);
+                }),
+                refusal("a weapon while riding", it -> {
+                    when(it.item.isEquipable()).thenReturn(true);
+                    when(it.template.getBodyPart()).thenReturn(BodyPart.R_HAND);
+                    when(it.player.isMounted()).thenReturn(true);
+                }),
+                refusal("a lure on the hook already", it -> {
+                    final Weapon rod = mock(Weapon.class);
+                    when(rod.getItemType()).thenReturn(WeaponType.FISHINGROD);
+                    when(it.player.getActiveWeaponItem()).thenReturn(rod);
+                    when(it.item.getItemType()).thenReturn(EtcItemType.LURE);
+                    when(it.item.isEquipped()).thenReturn(true);
+                }));
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("use")
+    void use_shouldAnswer(Consumer<RefusalsTest> refusal) {
+        assertAnswered(refusal, () -> new UseItemHandler().handle(player, new UseItem(HANDLE, false)));
+        verify(player, never()).useEquippableItem(any(), anyBoolean());
     }
 
     private static Named<Consumer<RefusalsTest>> refusal(String name, Consumer<RefusalsTest> setUp) {

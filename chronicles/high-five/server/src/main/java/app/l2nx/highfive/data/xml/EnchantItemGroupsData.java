@@ -26,6 +26,7 @@ import app.l2nx.highfive.entity.item.enchant.EnchantItemGroup;
 import app.l2nx.highfive.entity.item.enchant.EnchantRateItem;
 import app.l2nx.highfive.entity.item.enchant.EnchantScrollGroup;
 import app.l2nx.highfive.entity.item.enums.BodyPart;
+import app.l2nx.highfive.entity.item.instance.Item;
 import java.io.File;
 import java.util.Collections;
 import java.util.HashMap;
@@ -210,6 +211,18 @@ public class EnchantItemGroupsData implements IXmlReader {
      */
     public EnchantScrollGroup getScrollGroup(int id) {
         return scrollGroups.get(id);
+    }
+
+    /** Whether the item is enchanted above the limit of its kind. */
+    public boolean isOverEnchanted(Item item) {
+        if (!item.isEquipable()) {
+            return false;
+        }
+
+        final boolean accessory = item.getTemplate().getType2() == ItemTemplate.TYPE2_ACCESSORY;
+        return (item.isWeapon() && (item.getEnchantLevel() > maxWeaponEnchant))
+                || (accessory && (item.getEnchantLevel() > maxAccessoryEnchant))
+                || (item.isArmor() && !accessory && (item.getEnchantLevel() > maxArmorEnchant));
     }
 
     public static EnchantItemGroupsData getInstance() {

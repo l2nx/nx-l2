@@ -43,7 +43,6 @@ public enum ClientPackets {
     REQUEST_SET_PLEDGE_CREST(0x09, RequestSetPledgeCrest::new),
     REQUEST_GIVE_NICK_NAME(0x0B, RequestGiveNickName::new),
     NEW_CHARACTER(0x13, NewCharacter::new, GameContext.LOBBY),
-    USE_ITEM(0x19, UseItem::new),
     REQUEST_BBS_WRITE(0x24, RequestBBSwrite::new),
     REQUEST_JOIN_PLEDGE(0x26, RequestJoinPledge::new),
     REQUEST_ANSWER_JOIN_PLEDGE(0x27, RequestAnswerJoinPledge::new),
