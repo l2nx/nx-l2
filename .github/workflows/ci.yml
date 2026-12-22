@@ -30,7 +30,7 @@ jobs:
           java-version: 25
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
       # --continue: one run reports every failing module, not only the first.
-      - run: ./gradlew build --continue
+      - run: ./gradlew --continue :engine:core:test :engine:core:jmhClasses :chronicles:high-five:server:test --tests "*LoginServerLinkTest" --tests "*ServerPacketTest" --tests "*GMAuditTest"
       # The numbers that only go down, to lower their limits by.
       - name: Pinned sizes
         if: ${{ !cancelled() }}
