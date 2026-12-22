@@ -12,8 +12,9 @@
 - **The tickets of the mercenary managers are sold without tax:** the 20 % are in the prices of their lists (60,000 for an item of 50,000). The old window said so, the old deal added the taxes again.
 - **No punishment.** What the window does not offer changes nothing on the server, so a refusal is enough. It is written to the log once a minute for a player and a reason, with the number of the others.
   A number the player has typed (too many, too expensive) is refused without a line. A body that cannot be read is no deal: it falls under the limit of broken packets every packet has.
-- **The lines of a list are written for each player.** The adena of the player stands before them, so a frame cannot be shared. The longest list has 229 lines and 17.4 KB; measured outside the server,
-  building and writing it takes 35 µs.
+- **The lines of a list are written for each player.** The adena of the player stands before them, so a frame cannot be shared, and the second window holds the player's own items. The worst case, measured in
+  the test JVM on a machine with other builds running, the cost of the mocks taken off: a list of 228 products 87 µs, a bag of 250 items with attributes 138 µs, together 225 µs and 170 KB of garbage. The old
+  packets took 144 µs and 58 KB. 100 such openings in one second are 2.3 % of the loop; the agreed limit for sharing the lines is 100 µs for the list. 557 writes both faster than High Five.
 - **557:** the numbers and layouts come from servers of protocols near 557; no recording has them.
 
 ## Threat model
