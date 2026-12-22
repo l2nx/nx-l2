@@ -19,6 +19,7 @@ import app.l2nx.engine.core.partition.PartitionRuntime;
 import app.l2nx.engine.core.session.SessionFactory;
 import app.l2nx.engine.core.session.command.CommandDispatcher;
 import app.l2nx.highfive.GameServer;
+import app.l2nx.highfive.OpenGamePort;
 import app.l2nx.highfive.Shutdown;
 import app.l2nx.highfive.WorldLoader;
 import app.l2nx.highfive.WorldShutdown;
@@ -88,6 +89,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.availability.AvailabilityChangeEvent;
 import org.springframework.boot.availability.AvailabilityState;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.boot.context.event.ApplicationStartedEvent;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
 import org.springframework.boot.test.context.TestConfiguration;
@@ -99,9 +101,9 @@ import org.springframework.context.SmartLifecycle;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
+import org.springframework.context.event.EventListener;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.springframework.test.util.TestSocketUtils;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -724,6 +726,12 @@ class HighFiveApplicationTest extends BootSmokeTest {
     static class LifecycleOrder {
         static final List<String> EVENTS = new CopyOnWriteArrayList<>();
 
+        @EventListener
+        void rememberTheOpenPort(ApplicationStartedEvent started) {
+            ServerConfig.PORT_GAME =
+                    OpenGamePort.of(started.getApplicationContext().getBean(GameServer.class));
+        }
+
         @Bean
         @Primary
         WorldLoader recordingWorldLoader(ServerExit serverExit, MeterRegistry meterRegistry) {
@@ -731,8 +739,9 @@ class HighFiveApplicationTest extends BootSmokeTest {
                 @Override
                 public void load() {
                     super.load();
-                    // The port opens after the world loads; 7777 may be taken by another server on this machine.
-                    ServerConfig.PORT_GAME = TestSocketUtils.findAvailableTcpPort();
+                    // The port opens after the world loads. The system picks it: 7777 may be taken by another server on
+                    // this machine, and a port found free here may be taken until then.
+                    ServerConfig.PORT_GAME = 0;
                     EVENTS.add("load on " + Thread.currentThread().getName());
                 }
             };
