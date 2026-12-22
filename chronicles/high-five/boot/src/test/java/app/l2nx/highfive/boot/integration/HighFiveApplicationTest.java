@@ -25,6 +25,7 @@ import app.l2nx.highfive.OpenGamePort;
 import app.l2nx.highfive.Shutdown;
 import app.l2nx.highfive.WorldLoader;
 import app.l2nx.highfive.WorldShutdown;
+import app.l2nx.highfive.boot.architecture.time.FileReadRules;
 import app.l2nx.highfive.boot.integration.recording.FightScenes;
 import app.l2nx.highfive.boot.integration.recording.FightSpeeds;
 import app.l2nx.highfive.boot.integration.recording.RecordedFight;
@@ -82,6 +83,9 @@ import app.l2nx.highfive.session.SessionKey;
 import app.l2nx.highfive.world.combat.CreatureDied;
 import app.l2nx.network.config.NetworkProperties;
 import app.l2nx.protocol.codec.crypt.GameXorCipher;
+import com.tngtech.archunit.core.domain.JavaClasses;
+import com.tngtech.archunit.core.importer.ClassFileImporter;
+import com.tngtech.archunit.core.importer.ImportOption;
 import com.zaxxer.hikari.HikariDataSource;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.netty.buffer.ByteBuf;
@@ -91,6 +95,7 @@ import java.io.DataInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.lang.management.ManagementFactory;
 import java.net.Socket;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
@@ -102,8 +107,10 @@ import java.util.ArrayList;
 import java.util.DoubleSummaryStatistics;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -115,6 +122,8 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
+import javax.management.JMException;
+import javax.management.ObjectName;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -225,6 +234,19 @@ class HighFiveApplicationTest extends BootSmokeTest {
                 assertThat(key[0]).isEqualTo((byte) 0x2E);
                 assertThat(key[1]).as("protocol accepted").isEqualTo((byte) 1);
             }
+        }
+
+        /** One made later would read its file while the world runs and waits. */
+        @Test
+        void start_shouldMakeEverySingletonThatReadsAFile() {
+            final JavaClasses game = new ClassFileImporter()
+                    .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
+                    .importPackages("app.l2nx.highfive");
+
+            assertThat(FileReadRules.singletonsReadingAFile(game))
+                    .hasSizeGreaterThan(20)
+                    .filteredOn(type -> !LifecycleOrder.CLASSES_IN_USE.contains(type))
+                    .isEmpty();
         }
 
         @Test
@@ -1142,6 +1164,24 @@ class HighFiveApplicationTest extends BootSmokeTest {
     @TestConfiguration(proxyBeanMethods = false)
     static class LifecycleOrder {
         static final List<String> EVENTS = new CopyOnWriteArrayList<>();
+        /** Of classes with an object when the server has just started. */
+        static final Set<String> CLASSES_IN_USE = ConcurrentHashMap.newKeySet();
+
+        @EventListener
+        void rememberTheClassesInUse(ApplicationStartedEvent started) throws JMException {
+            final String histogram = (String) ManagementFactory.getPlatformMBeanServer()
+                    .invoke(
+                            new ObjectName("com.sun.management:type=DiagnosticCommand"),
+                            "gcClassHistogram",
+                            new Object[] {null},
+                            new String[] {String[].class.getName()});
+            // Rank, objects, bytes, class and its module.
+            histogram
+                    .lines()
+                    .map(line -> line.trim().split("\\s+"))
+                    .filter(columns -> columns.length > 3)
+                    .forEach(columns -> CLASSES_IN_USE.add(columns[3]));
+        }
 
         @EventListener
         void rememberTheOpenPort(ApplicationStartedEvent started) {

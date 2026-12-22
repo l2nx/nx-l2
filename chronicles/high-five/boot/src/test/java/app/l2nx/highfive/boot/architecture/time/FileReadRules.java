@@ -10,17 +10,19 @@ import com.tngtech.archunit.base.DescribedPredicate;
 import com.tngtech.archunit.core.domain.JavaAccess;
 import com.tngtech.archunit.core.domain.JavaCall;
 import com.tngtech.archunit.core.domain.JavaClass;
+import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.domain.JavaCodeUnit;
 import com.tngtech.archunit.core.domain.JavaConstructor;
 import com.tngtech.archunit.core.domain.JavaModifier;
 import com.tngtech.archunit.lang.ArchRule;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
 
 /** The disk is read while the world loads, and never while it runs: everybody would wait for it. */
-final class FileReadRules {
+public final class FileReadRules {
     private static final Set<String> FILE_TYPES = Set.of(
             "java.io.FileInputStream",
             "java.io.FileOutputStream",
@@ -60,7 +62,7 @@ final class FileReadRules {
 
     /**
      * A constructor counts as part of the load: the data of a singleton is read in it, and {@code WorldLoader} makes
-     * every one of them. A private method counts as what calls it; a
+     * every one of them, which the boot test checks ({@link #singletonsReadingAFile}). A private method counts as what calls it; a
      * {@code parse} method is a step of the load, and who begins one is checked in its place.
      */
     static ArchRule noFileWhileTheWorldRuns(String gamePackage, Map<String, String> exceptions) {
@@ -73,6 +75,33 @@ final class FileReadRules {
                         call -> reachesAFile(call) && !isPartOfTheLoad(call.getOrigin(), exceptions, new HashSet<>())))
                 .because("the whole world waits for the disk")
                 .allowEmptyShould(true);
+    }
+
+    /**
+     * The singletons that read a file as they are made: the rule takes that for the load, which is true only when the
+     * load has made them.
+     */
+    public static List<String> singletonsReadingAFile(JavaClasses game) {
+        return game.stream()
+                .filter(type -> type.tryGetMethod("getInstance").isPresent())
+                .filter(type -> type.getConstructors().stream()
+                        .anyMatch(constructor -> readsAFile(constructor, new HashSet<>())))
+                .map(JavaClass::getName)
+                .sorted()
+                .toList();
+    }
+
+    private static boolean readsAFile(JavaCodeUnit unit, Set<JavaCodeUnit> seen) {
+        return seen.add(unit)
+                && unit.getCallsFromSelf().stream()
+                        .anyMatch(call -> reachesAFile(call)
+                                || (call.getTargetOwner().equals(unit.getOwner())
+                                        && call.getTarget()
+                                                .resolveMember()
+                                                .filter(JavaCodeUnit.class::isInstance)
+                                                .map(JavaCodeUnit.class::cast)
+                                                .filter(called -> readsAFile(called, seen))
+                                                .isPresent()));
     }
 
     private static boolean reachesAFile(JavaCall<?> call) {
