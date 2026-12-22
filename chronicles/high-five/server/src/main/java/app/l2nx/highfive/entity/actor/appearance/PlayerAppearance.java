@@ -28,6 +28,8 @@ import app.l2nx.highfive.partition.WorldPartition;
 
 @SingleWriter
 public class PlayerAppearance {
+    private static final int MAX_COLOR = 0xFFFFFF;
+
     public static final int DEFAULT_TITLE_COLOR = 0xECF9A2;
 
     private Player owner;
@@ -156,7 +158,7 @@ public class PlayerAppearance {
 
     public void setTitleColor(int titleColor) {
         WorldPartition.assertOwner();
-        if (titleColor < 0) {
+        if ((titleColor < 0) || (titleColor > MAX_COLOR)) {
             return;
         }
 

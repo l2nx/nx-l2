@@ -244,16 +244,7 @@ public class SchemeBuffer extends Npc {
                 return;
             }
 
-            final String normalized = schemeName
-                    .replace(" ", "")
-                    .replace(".", "")
-                    .replace(",", "")
-                    .replace("-", "")
-                    .replace("+", "")
-                    .replace("!", "")
-                    .replace("?", "");
-            // Only letters whose equality the key of the table and the database see alike.
-            if (!normalized.matches("[0-9A-Za-zА-Яа-яЁё]+")) {
+            if (!isSchemeName(schemeName)) {
                 player.sendMessage("Please use plain alphanumeric characters.");
                 return;
             }
@@ -883,5 +874,10 @@ public class SchemeBuffer extends Npc {
             }
         }
         return count;
+    }
+
+    /** Besides punctuation only letters whose equality the key of the table and the database see alike, at least one. */
+    static boolean isSchemeName(String name) {
+        return name.replaceAll("[ .,+!?-]", "").matches("[0-9A-Za-zА-Яа-яЁё]+");
     }
 }

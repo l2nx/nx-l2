@@ -159,8 +159,7 @@ public class AdminCreateItem implements IAdminCommandHandler {
                 return false;
             }
 
-            if ((numval > 10) && !template.isStackable()) {
-                activeChar.sendSysMessage("This item does not stack - Creation aborted.");
+            if (!isCreatable(activeChar, template, numval)) {
                 return false;
             }
 
@@ -252,6 +251,21 @@ public class AdminCreateItem implements IAdminCommandHandler {
         return ADMIN_COMMANDS;
     }
 
+    /** Tells the GM why not. */
+    private static boolean isCreatable(Player activeChar, ItemTemplate template, long count) {
+        if (count < 1) {
+            activeChar.sendSysMessage("The count must be at least 1.");
+            return false;
+        }
+
+        if ((count > 10) && !template.isStackable()) {
+            activeChar.sendSysMessage("This item does not stack - Creation aborted.");
+            return false;
+        }
+
+        return true;
+    }
+
     private void createItem(Player activeChar, Player target, int id, long num) {
         final ItemTemplate template = ItemData.getInstance().getTemplate(id);
         if (template == null) {
@@ -259,8 +273,7 @@ public class AdminCreateItem implements IAdminCommandHandler {
             return;
         }
 
-        if ((num > 10) && !template.isStackable()) {
-            activeChar.sendSysMessage("This item does not stack - Creation aborted.");
+        if (!isCreatable(activeChar, template, num)) {
             return;
         }
 
@@ -282,8 +295,7 @@ public class AdminCreateItem implements IAdminCommandHandler {
             return;
         }
 
-        if ((num > 10) && !template.isStackable()) {
-            activeChar.sendSysMessage("This item does not stack - Creation aborted.");
+        if (!isCreatable(activeChar, template, num)) {
             return;
         }
 
