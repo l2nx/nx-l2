@@ -1226,7 +1226,6 @@ public class Item extends WorldObject {
         storePlace(kept);
         if (keeper != null) {
             holder = keeper.getItemHolding();
-            holder.dropped(this);
         } else if (kept) {
             ItemsOnGroundManager.getInstance().dropped(this);
         }
