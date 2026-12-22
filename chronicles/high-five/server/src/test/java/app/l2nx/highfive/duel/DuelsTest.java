@@ -89,7 +89,7 @@ class DuelsTest {
             WorldLoopExtension.runInPass(() -> {
                 Duels.begin(one, 1);
                 Duels.defeat(one);
-                Duels.end(one);
+                Duels.end(one, 1);
 
                 assertThat(Duels.isEngaged(one)).isFalse();
             });
@@ -99,11 +99,21 @@ class DuelsTest {
         }
 
         @Test
+        void end_shouldLeaveThePlayerInTheOwnDuel_whenAnotherOneEnds() {
+            WorldLoopExtension.runInPass(() -> {
+                Duels.begin(one, 1);
+                Duels.end(one, 2);
+
+                assertThat(Duels.isFighting(one)).isTrue();
+            });
+        }
+
+        @Test
         void end_shouldLeaveTheSkillsOfAWinnerAlone() {
             WorldLoopExtension.runInPass(() -> {
                 Duels.begin(one, 1);
                 Duels.win(one);
-                Duels.end(one);
+                Duels.end(one, 1);
             });
 
             verify(one, never()).enableAllSkills();
