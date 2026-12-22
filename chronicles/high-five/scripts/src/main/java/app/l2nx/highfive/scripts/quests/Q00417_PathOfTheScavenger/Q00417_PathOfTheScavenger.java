@@ -27,6 +27,7 @@ import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.view.GestureShown;
+import app.l2nx.highfive.skill.Casts;
 import app.l2nx.highfive.util.LocationUtil;
 
 /**
@@ -346,10 +347,10 @@ public class Q00417_PathOfTheScavenger extends Quest {
                     }
 
                     // TODO: This should be skill parameter and not last skill casted.
-                    if ((attacker.getLastSkillCast() != null)
-                            && (attacker.getLastSkillCast().getId() == SPOIL)) {
+                    if ((Casts.lastSkillOf(attacker) != null)
+                            && (Casts.lastSkillOf(attacker).getId() == SPOIL)) {
                         npc.setScriptValue(2);
-                        attacker.setLastSkillCast(null); // Reset last skill cast.
+                        Casts.forgetTheLastSkill(attacker);
                     }
                     break;
                 }

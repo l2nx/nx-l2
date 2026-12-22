@@ -212,4 +212,22 @@ class PlayerAITest {
             verify(player, never()).doAttack(any());
         }
     }
+
+    /** The end of a cast is told a moment later, and the end of a swing may come before that. */
+    @Test
+    void notifyActionReadyToAct_shouldNotCastASecondTime_forOneIntention() {
+        final Skill skill = mock(Skill.class);
+        when(player.asCreature()).thenReturn(player);
+        when(player.getTemplate()).thenReturn(mock(PlayerTemplate.class));
+        when(player.isInsideRadius2D(any(ILocational.class), anyInt())).thenReturn(true);
+
+        WorldLoopExtension.runInPass(() -> {
+            ai.setIntentionCast(skill, player);
+            ai.notifyActionReadyToAct();
+        });
+        verify(player).doCast(skill);
+
+        WorldLoopExtension.runInPass(() -> ai.setIntentionCast(skill, player));
+        verify(player, times(2)).doCast(skill);
+    }
 }

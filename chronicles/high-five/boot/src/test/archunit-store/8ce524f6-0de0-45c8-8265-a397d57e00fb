@@ -16,7 +16,6 @@ app.l2nx.highfive.entity.World references app.l2nx.highfive.network.protocol.p26
 app.l2nx.highfive.entity.WorldObject references app.l2nx.highfive.network.protocol.p267.serverpackets.ExSendUIEvent
 app.l2nx.highfive.entity.WorldObject references app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket
 app.l2nx.highfive.entity.actor.Creature references app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket
-app.l2nx.highfive.entity.actor.Creature references app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate
 app.l2nx.highfive.entity.actor.Npc references app.l2nx.highfive.network.protocol.p267.serverpackets.ExChangeNpcState
 app.l2nx.highfive.entity.actor.Npc references app.l2nx.highfive.network.protocol.p267.serverpackets.FakePlayerInfo
 app.l2nx.highfive.entity.actor.Npc references app.l2nx.highfive.network.protocol.p267.serverpackets.RecipeShopMsg

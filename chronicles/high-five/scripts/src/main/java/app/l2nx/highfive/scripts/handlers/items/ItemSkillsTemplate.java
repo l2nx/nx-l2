@@ -117,6 +117,11 @@ public class ItemSkillsTemplate implements IItemHandler {
             return false;
         }
 
+        if (isCastBeside(item, skill) && !isInstant(skill) && playable.isCastingSimultaneouslyNow()) {
+            playable.tell(ActionCancelled.INSTANCE);
+            return false;
+        }
+
         if (takenHere) {
             // A skill in the queue would run after the item was kept, one that is refused would waste it.
             if (!isCastBeside(item, skill) && playable.isCastingNow()) {

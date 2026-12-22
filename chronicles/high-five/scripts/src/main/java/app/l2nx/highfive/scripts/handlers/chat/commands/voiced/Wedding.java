@@ -23,7 +23,6 @@
  */
 package app.l2nx.highfive.scripts.handlers.chat.commands.voiced;
 
-import app.l2nx.highfive.clock.GameTime;
 import app.l2nx.highfive.config.custom.WeddingConfig;
 import app.l2nx.highfive.couple.CoupleManager;
 import app.l2nx.highfive.couple.Couples;
@@ -52,6 +51,7 @@ import app.l2nx.highfive.question.Question;
 import app.l2nx.highfive.question.Questions;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.scripts.ScriptText;
+import app.l2nx.highfive.skill.Casts;
 import app.l2nx.highfive.skill.Cooldowns;
 import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
 import java.time.Duration;
@@ -380,8 +380,7 @@ public class Wedding implements IVoicedCommandHandler {
 
         final EscapeFinalizer ef = new EscapeFinalizer(activeChar, partner.getLocation(), partner.isIn7sDungeon());
 
-        activeChar.setSkillCast(WorldPartition.loop().schedule(ef, teleportTimer, TimeUnit.MILLISECONDS));
-        activeChar.forceIsCasting(GameTime.ticks() + (teleportTimer / GameTime.MILLIS_IN_TICK));
+        Casts.hold(activeChar, teleportTimer, ef);
 
         return true;
     }
@@ -404,6 +403,7 @@ public class Wedding implements IVoicedCommandHandler {
                 return;
             }
 
+            Cooldowns.turnSkillsOn(player);
             if ((SiegeManager.getInstance().getSiege(partnerLoc) != null)
                     && SiegeManager.getInstance().getSiege(partnerLoc).isInProgress()) {
                 player.tell(ScriptText.PARTNER_IN_SIEGE);
@@ -411,8 +411,6 @@ public class Wedding implements IVoicedCommandHandler {
             }
 
             player.setIn7sDungeon(to7sDungeon);
-            Cooldowns.turnSkillsOn(player);
-            player.setCastingNow(false);
 
             try {
                 player.teleToLocation(partnerLoc);
