@@ -10,6 +10,7 @@ import static org.assertj.core.api.Assertions.within;
 import app.l2nx.database.PostgresDatabase;
 import app.l2nx.load.app.LoadApplication;
 import app.l2nx.load.app.LoadProperties;
+import app.l2nx.load.app.integration.client.TutorialClient;
 import app.l2nx.load.app.integration.database.LoadPostgres;
 import app.l2nx.load.app.integration.server.LocalServers;
 import app.l2nx.load.app.scenario.CrowdPvpLoadScenario;
@@ -21,11 +22,15 @@ import app.l2nx.load.app.seed.model.CharacterPlan;
 import app.l2nx.load.bot.intent.IntentKind;
 import app.l2nx.load.bot.model.LoadBotState;
 import app.l2nx.load.bot.model.Position;
+import app.l2nx.load.protocol.c621.C621Settings;
 import app.l2nx.load.protocol.p267.P267Protocol;
 import app.l2nx.load.protocol.p557.P557Protocol;
 import app.l2nx.load.report.ReportWriter;
 import app.l2nx.load.report.model.RunSummary;
+import io.netty.channel.EventLoopGroup;
+import io.netty.channel.MultiThreadIoEventLoopGroup;
 import java.io.IOException;
+import java.net.InetSocketAddress;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -70,6 +75,7 @@ import org.testcontainers.utility.DockerImageName;
 class ScenarioRunTest {
     private static final String PROMETHEUS_IMAGE = "prom/prometheus:v3.13.5";
     private static final Duration SCRAPE_TIMEOUT = Duration.ofSeconds(30);
+    private static final Duration TUTORIAL_TIMEOUT = Duration.ofSeconds(30);
     private static final int BOTS = 20;
 
     private static final double MAX_TIMEOUT_SHARE = 0.05;
@@ -157,6 +163,36 @@ class ScenarioRunTest {
         assertThat(p557.reachedFinalState()).as("selected a character").isEqualTo(BOTS);
         assertThat(p557.stoppedShare()).as("stopped").isZero();
         assertThat(p557.rejectedShare()).as("rejected").isZero();
+
+        assertTutorialAnswersClicks();
+    }
+
+    private void assertTutorialAnswersClicks() throws IOException, InterruptedException {
+        // The profile of the seed creates the account of a player who comes for the first time.
+        servers.startLogin("tutorial", "load,load-seed");
+        servers.startGame("tutorial", "load");
+        final P557Protocol protocol = new P557Protocol(C621Settings.builder()
+                .login(new InetSocketAddress("127.0.0.1", servers.loginPort()))
+                .serverId(servers.serverId())
+                .connectTimeout(Duration.ofSeconds(5))
+                .build());
+        try (EventLoopGroup group = new MultiThreadIoEventLoopGroup(1, protocol.ioHandlerFactory());
+                TutorialClient client = new TutorialClient(group.next(), "newcomer")) {
+            client.enter(protocol);
+            assertThat(client.answer(TUTORIAL_TIMEOUT)).as("the first page").contains("link tutorial_close_2");
+
+            client.click("tutorial_close_2");
+            assertThat(client.answer(TUTORIAL_TIMEOUT)).as("the second page").contains("Exit the Tutorial");
+
+            // Again and again: the server drops a click that comes too soon after the last one.
+            String answer = null;
+            for (int clicks = 0; (answer == null) && (clicks < 10); clicks++) {
+                client.click("close");
+                answer = client.answer(Duration.ofSeconds(1));
+            }
+            assertThat(answer).as("the answer to the close button").isEqualTo(TutorialClient.CLOSED);
+        }
+        stopServers();
     }
 
     private static void assertFought(RunSummary actual) {

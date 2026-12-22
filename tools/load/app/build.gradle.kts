@@ -26,6 +26,7 @@ dependencies {
     testImplementation(testFixtures(project(":libs:database")))
     testImplementation(libs.testcontainers)
     testImplementation(libs.l2.protocol.game.p267.packet)
+    testImplementation(project(":libs:protocol-p557"))
 }
 
 application {

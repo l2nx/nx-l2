@@ -10,6 +10,7 @@ import app.l2nx.load.bot.intent.CreateCharacter;
 import app.l2nx.load.bot.intent.EnterWorld;
 import app.l2nx.load.bot.intent.Logout;
 import app.l2nx.load.bot.intent.SelectCharacter;
+import app.l2nx.load.protocol.c621.GameFrames;
 import app.l2nx.load.protocol.c621.GameTicket;
 import app.l2nx.load.protocol.c621.RecordingListener;
 import app.l2nx.network.bootstrap.L2Pipeline;
@@ -56,7 +57,7 @@ class GameExchangeTest {
             .build();
 
     private final RecordingListener listener = new RecordingListener();
-    private final GameExchange exchange = new GameExchange(TICKET, listener);
+    private final GameExchange exchange = new GameExchange(TICKET, listener, GameFrames.NONE);
     private final GameFrameCipher serverCipher = GameFrameCipher.server();
     private final EmbeddedChannel server = new EmbeddedChannel();
     private final EmbeddedChannel client = new EmbeddedChannel();

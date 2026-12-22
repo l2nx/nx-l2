@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 L2NX contributors
  * SPDX-License-Identifier: Apache-2.0
  */
-package app.l2nx.load.protocol.p267.game;
+package app.l2nx.load.protocol.c621;
 
 import io.netty.buffer.ByteBuf;
 import java.util.function.Consumer;
