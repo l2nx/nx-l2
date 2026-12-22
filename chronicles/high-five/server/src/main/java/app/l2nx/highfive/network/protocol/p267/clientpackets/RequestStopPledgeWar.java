@@ -47,7 +47,7 @@ public class RequestStopPledgeWar extends ClientPacket {
         }
 
         // The end and the start of a war resend the member list to both clans.
-        if (!getClient().getFloodProtectors().canPerformTransaction()) {
+        if (!getClient().getFloodProtectors().canPerformClanAction()) {
             player.sendMessage("You are doing that too fast.");
             return;
         }

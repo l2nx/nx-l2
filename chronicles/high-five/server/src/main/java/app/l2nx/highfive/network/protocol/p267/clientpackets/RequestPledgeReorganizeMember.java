@@ -54,7 +54,7 @@ public class RequestPledgeReorganizeMember extends ClientPacket {
         }
 
         // The change resends the member list to the whole clan.
-        if (!getClient().getFloodProtectors().canPerformTransaction()) {
+        if (!getClient().getFloodProtectors().canPerformClanAction()) {
             player.sendMessage("You are doing that too fast.");
             return;
         }

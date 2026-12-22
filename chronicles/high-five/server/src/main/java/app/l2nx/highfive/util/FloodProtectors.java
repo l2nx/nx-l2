@@ -44,6 +44,7 @@ public class FloodProtectors {
     private final FloodProtectorAction characterSelect;
     private final FloodProtectorAction itemAuction;
     private final FloodProtectorAction playerAction;
+    private final FloodProtectorAction clanAction;
 
     /**
      * Creates new instance of FloodProtectors.
@@ -64,6 +65,7 @@ public class FloodProtectors {
         characterSelect = new FloodProtectorAction(client, FloodProtectorConfig.FLOOD_PROTECTOR_CHARACTER_SELECT);
         itemAuction = new FloodProtectorAction(client, FloodProtectorConfig.FLOOD_PROTECTOR_ITEM_AUCTION);
         playerAction = new FloodProtectorAction(client, FloodProtectorConfig.FLOOD_PROTECTOR_PLAYER_ACTION);
+        clanAction = new FloodProtectorAction(client, FloodProtectorConfig.FLOOD_PROTECTOR_CLAN_ACTION);
     }
 
     public boolean canUseItem() {
@@ -120,5 +122,9 @@ public class FloodProtectors {
 
     public boolean canPerformPlayerAction() {
         return playerAction.canPerformAction();
+    }
+
+    public boolean canPerformClanAction() {
+        return clanAction.canPerformAction();
     }
 }

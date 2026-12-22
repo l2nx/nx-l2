@@ -74,7 +74,7 @@ class ClanWarEndTest {
         final GameClient client = mock(GameClient.class);
         when(client.getPlayer()).thenReturn(leader);
         final FloodProtectors floodProtectors = mock(FloodProtectors.class);
-        when(floodProtectors.canPerformTransaction()).thenReturn(true);
+        when(floodProtectors.canPerformClanAction()).thenReturn(true);
         when(client.getFloodProtectors()).thenReturn(floodProtectors);
         final ByteBuf frame = Unpooled.buffer();
         frame.writeCharSequence("Wolves", StandardCharsets.UTF_16LE);

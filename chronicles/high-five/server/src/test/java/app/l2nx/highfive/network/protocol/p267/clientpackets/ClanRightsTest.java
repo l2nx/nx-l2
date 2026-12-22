@@ -88,7 +88,7 @@ class ClanRightsTest {
     @BeforeEach
     void memberOfAGrownClan() {
         PlayerConfig.ALT_MAX_NUM_OF_CLANS_IN_ALLY = 3;
-        when(floodProtectors.canPerformTransaction()).thenReturn(true);
+        when(floodProtectors.canPerformClanAction()).thenReturn(true);
         when(member.getClan()).thenReturn(clan);
         when(member.getClanId()).thenReturn(CLAN);
         when(member.getAllyId()).thenReturn(CLAN);
@@ -240,7 +240,7 @@ class ClanRightsTest {
     @ParameterizedTest(name = "{0}: {1}")
     @MethodSource("packetsThatResendTheMemberList")
     void run_shouldChangeNothing_whenSentTooFast(ClanAccess right, ClientPacket packet, List<Object> fields) {
-        when(floodProtectors.canPerformTransaction()).thenReturn(false);
+        when(floodProtectors.canPerformClanAction()).thenReturn(false);
         when(clan.isAtWarWith(ENEMY)).thenReturn(!(packet instanceof RequestStartPledgeWar));
         when(member.hasAccess(right)).thenReturn(true);
 

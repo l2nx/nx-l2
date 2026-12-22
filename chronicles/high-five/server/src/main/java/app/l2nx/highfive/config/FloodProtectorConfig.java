@@ -47,6 +47,7 @@ public class FloodProtectorConfig {
     public static FloodProtectorSettings FLOOD_PROTECTOR_CHARACTER_SELECT;
     public static FloodProtectorSettings FLOOD_PROTECTOR_ITEM_AUCTION;
     public static FloodProtectorSettings FLOOD_PROTECTOR_PLAYER_ACTION;
+    public static FloodProtectorSettings FLOOD_PROTECTOR_CLAN_ACTION;
 
     public static void load() {
         final ConfigReader config = new ConfigReader(FLOOD_PROTECTOR_CONFIG_FILE);
@@ -64,6 +65,7 @@ public class FloodProtectorConfig {
         FLOOD_PROTECTOR_CHARACTER_SELECT = new FloodProtectorSettings("CharacterSelectFloodProtector");
         FLOOD_PROTECTOR_ITEM_AUCTION = new FloodProtectorSettings("ItemAuctionFloodProtector");
         FLOOD_PROTECTOR_PLAYER_ACTION = new FloodProtectorSettings("PlayerActionFloodProtector");
+        FLOOD_PROTECTOR_CLAN_ACTION = new FloodProtectorSettings("ClanActionFloodProtector");
         loadFloodProtectorConfigs(config);
     }
 
@@ -86,6 +88,7 @@ public class FloodProtectorConfig {
         loadFloodProtectorConfig(configs, FLOOD_PROTECTOR_CHARACTER_SELECT, "CharacterSelect", 30);
         loadFloodProtectorConfig(configs, FLOOD_PROTECTOR_ITEM_AUCTION, "ItemAuction", 9);
         loadFloodProtectorConfig(configs, FLOOD_PROTECTOR_PLAYER_ACTION, "PlayerAction", 3);
+        loadFloodProtectorConfig(configs, FLOOD_PROTECTOR_CLAN_ACTION, "ClanAction", 10);
     }
 
     /**
