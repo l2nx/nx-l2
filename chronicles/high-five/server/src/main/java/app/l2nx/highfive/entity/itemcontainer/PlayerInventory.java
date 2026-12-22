@@ -27,7 +27,6 @@
 package app.l2nx.highfive.entity.itemcontainer;
 
 import app.l2nx.engine.core.loop.SingleWriter;
-import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.enchant.EnchantWindows;
@@ -612,27 +611,26 @@ public class PlayerInventory extends Inventory {
     /** Tells the client what it does not show yet. */
     public void tellClient() {
         WorldPartition.assertOwner();
-        final ViewEvent event = shows ? shown() : changed();
-        // Until the event is out, a failure leaves the client behind: the next time it gets everything.
+        final List<InventoryChanged.Change> taken = changes.take(this::getItemIncludingPending);
+        final boolean all = shows;
+        // Until the events are out, a failure leaves the client behind: the next time it gets everything.
         shows = true;
-        if (event != null) {
-            owner.getPort().emit(event);
+        // Ahead of the full list as well, which carries no load in High Five.
+        if (!taken.isEmpty()) {
+            owner.getPort().emit(new InventoryChanged(owner.getObjectId(), taken, totals()));
+        }
+        if (all) {
+            owner.getPort().emit(everything());
         }
         shows = false;
         opens = false;
     }
 
-    private InventoryShown shown() {
+    private InventoryShown everything() {
         final List<Item> items = new ArrayList<>();
         collectItemsIncludingPending(items, _ -> true);
-        changes.forgetAll();
         return new InventoryShown(
                 owner.getObjectId(), items.stream().map(ItemViews::of).toList(), totals(), opens, block());
-    }
-
-    private InventoryChanged changed() {
-        final List<InventoryChanged.Change> taken = changes.take(this::getItemIncludingPending);
-        return taken.isEmpty() ? null : new InventoryChanged(owner.getObjectId(), taken, totals());
     }
 
     private InventoryTotals totals() {
