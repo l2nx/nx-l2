@@ -29,6 +29,7 @@ package app.l2nx.highfive.scripts.conquerablehalls.WildBeastReserve;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.ai.SpecialSiegeGuardAI;
 import app.l2nx.highfive.cache.HtmCache;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.data.sql.ClanHallTable;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.data.xml.NpcData;
@@ -62,7 +63,9 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
+import java.util.Set;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -159,6 +162,11 @@ public class WildBeastReserve extends ClanHallSiegeEngine {
                 }
             } else if ((clan == null) || !player.isClanLeader()) {
                 htmltext = "35627-03.htm";
+            } else if (clan.getDissolvingExpiryTime() > ClockBridge.wallMillis()) {
+                player.sendPacket(
+                        SystemMessageId
+                                .YOUR_CLAN_MAY_NOT_REGISTER_TO_PARTICIPATE_IN_A_SIEGE_WHILE_UNDER_A_GRACE_PERIOD_OF_THE_CLAN_S_DISSOLUTION);
+                return null;
             } else if (getAttackerCount() >= 5) {
                 htmltext = "35627-04.htm";
             } else if (checkIsAttacker(clan)) {
@@ -334,55 +342,64 @@ public class WildBeastReserve extends ClanHallSiegeEngine {
                 }
             }
 
-            final List<Integer> clanIds = new ArrayList<>(WildBeastReserve.data.keySet());
-            if (firstPhase) {
-                if (((clanIds.size() == 1) && (hall.getOwnerId() <= 0))
-                        || (WildBeastReserve.data.get(clanIds.get(0)).npc == 0)) {
-                    missionAccomplished = true;
-                    cancelSiegeTask();
-                    endSiege();
-                } else if ((WildBeastReserve.data.size() == 2) && (hall.getOwnerId() > 0)) {
-                    cancelSiegeTask();
-                    firstPhase = false;
-                    hall.getSiegeZone().setActive(false);
-                    for (int doorId : INNER_DOORS_TO_OPEN) {
-                        hall.openCloseDoor(doorId, true);
+            goOnWithTheRest();
+        }
+    }
+
+    /** A clan is out: the last one wins, and the last challenger meets the owner. */
+    private void goOnWithTheRest() {
+        final List<Integer> clanIds = new ArrayList<>(WildBeastReserve.data.keySet());
+        if (clanIds.isEmpty()) {
+            return;
+        }
+
+        if (firstPhase) {
+            if (((clanIds.size() == 1) && (hall.getOwnerId() <= 0))
+                    || (WildBeastReserve.data.get(clanIds.get(0)).npc == 0)) {
+                missionAccomplished = true;
+                cancelSiegeTask();
+                endSiege();
+            } else if ((WildBeastReserve.data.size() == 2) && (hall.getOwnerId() > 0)) {
+                cancelSiegeTask();
+                firstPhase = false;
+                hall.getSiegeZone().setActive(false);
+                for (int doorId : INNER_DOORS_TO_OPEN) {
+                    hall.openCloseDoor(doorId, true);
+                }
+
+                try (Snapshot<ClanData> clans = ScratchBuffers.snapshot(WildBeastReserve.data.values())) {
+                    for (ClanData data : clans) {
+                        doUnSpawns(data);
                     }
+                }
 
-                    try (Snapshot<ClanData> clans = ScratchBuffers.snapshot(WildBeastReserve.data.values())) {
-                        for (ClanData data : clans) {
-                            doUnSpawns(data);
-                        }
-                    }
+                WorldPartition.loop()
+                        .schedule(
+                                () -> {
+                                    for (int doorId : INNER_DOORS_TO_OPEN) {
+                                        hall.openCloseDoor(doorId, false);
+                                    }
 
-                    WorldPartition.loop()
-                            .schedule(
-                                    () -> {
-                                        for (int doorId : INNER_DOORS_TO_OPEN) {
-                                            hall.openCloseDoor(doorId, false);
-                                        }
-
-                                        try (Snapshot<Integer> clanIdsToSpawn =
-                                                ScratchBuffers.snapshot(WildBeastReserve.data.keySet())) {
-                                            for (int clanId : clanIdsToSpawn) {
-                                                final ClanData clanData = WildBeastReserve.data.get(clanId);
-                                                if (clanData != null) {
-                                                    doSpawns(clanId, clanData);
-                                                }
+                                    try (Snapshot<Integer> clanIdsToSpawn =
+                                            ScratchBuffers.snapshot(WildBeastReserve.data.keySet())) {
+                                        for (int clanId : clanIdsToSpawn) {
+                                            final ClanData clanData = WildBeastReserve.data.get(clanId);
+                                            if (clanData != null) {
+                                                doSpawns(clanId, clanData);
                                             }
                                         }
+                                    }
 
-                                        hall.getSiegeZone().setActive(true);
-                                    },
-                                    300000,
-                                    TimeUnit.MILLISECONDS);
-                }
-            } else {
-                missionAccomplished = true;
-                winner = ClanTable.getInstance().getClan(clanIds.get(0));
-                removeParticipant(clanIds.get(0), false);
-                endSiege();
+                                    hall.getSiegeZone().setActive(true);
+                                },
+                                300000,
+                                TimeUnit.MILLISECONDS);
             }
+        } else {
+            missionAccomplished = true;
+            winner = ClanTable.getInstance().getClan(clanIds.get(0));
+            removeParticipant(clanIds.get(0), false);
+            endSiege();
         }
     }
 
@@ -545,11 +562,11 @@ public class WildBeastReserve extends ClanHallSiegeEngine {
                 throw new NullPointerException();
             }
 
-            int index = 0;
-            if (firstPhase) {
-                index = data.flag - FLAG_RED;
+            final int index;
+            if (clanId == hall.getOwnerId()) {
+                index = 5;
             } else {
-                index = clanId == hall.getOwnerId() ? 5 : 6;
+                index = firstPhase ? data.flag - FLAG_RED : 6;
             }
 
             final Location loc = FLAG_COORDS[index];
@@ -585,9 +602,36 @@ public class WildBeastReserve extends ClanHallSiegeEngine {
         addAttacker(sc);
 
         final ClanData data = new ClanData();
-        data.flag = ROYAL_FLAG + WildBeastReserve.data.size();
+        data.flag = clanId == hall.getOwnerId() ? ROYAL_FLAG : freeFlag();
         data.players.add(clan.getLeaderId());
         WildBeastReserve.data.put(clanId, data);
+    }
+
+    @Override
+    public void removeAttacker(int clanId) {
+        super.removeAttacker(clanId);
+        final boolean fights = hall.isInSiege() && data.containsKey(clanId);
+        removeParticipant(clanId, fights);
+        if (fights) {
+            goOnWithTheRest();
+        }
+    }
+
+    @Override
+    public void clearAttackers() {
+        super.clearAttackers();
+        data.clear();
+    }
+
+    /** Not by the number of clans: one that was dissolved leaves a gap, and two clans cannot share a flag. */
+    private static int freeFlag() {
+        final Set<Integer> taken =
+                WildBeastReserve.data.values().stream().map(clan -> clan.flag).collect(Collectors.toSet());
+        int flag = FLAG_RED;
+        while (taken.contains(flag)) {
+            flag++;
+        }
+        return flag;
     }
 
     private void doUnSpawns(ClanData data) {
