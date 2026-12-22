@@ -4,8 +4,6 @@
  */
 package app.l2nx.highfive.shortcut;
 
-import app.l2nx.highfive.entity.actor.enums.player.ShortcutType;
-import app.l2nx.highfive.entity.actor.holders.player.Shortcut;
 import lombok.Builder;
 
 /**

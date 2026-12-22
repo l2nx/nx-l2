@@ -4,9 +4,9 @@
  */
 package app.l2nx.highfive.network.protocol.p557.decoder;
 
-import app.l2nx.highfive.entity.actor.enums.player.ShortcutType;
 import app.l2nx.highfive.network.GameConnection;
 import app.l2nx.highfive.network.protocol.p557.P557SkillLevel;
+import app.l2nx.highfive.shortcut.ShortcutType;
 import app.l2nx.highfive.shortcut.ShownShortcut;
 import app.l2nx.highfive.shortcut.command.PlaceShortcut;
 import app.l2nx.highfive.shortcut.command.RemoveShortcut;
