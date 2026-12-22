@@ -20,56 +20,28 @@
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.quest.view.QuestKillsShown;
 import app.l2nx.network.codec.PacketWriter;
-import java.util.ArrayList;
-import java.util.List;
-import lombok.Getter;
+import lombok.RequiredArgsConstructor;
 
 /**
  * @author UnAfraid
  */
+@RequiredArgsConstructor
 public class ExQuestNpcLogList extends ServerPacket {
-    private final int questId;
-    private final List<NpcHolder> npcs = new ArrayList<>();
+    private static final int NPC_ID_OFFSET = 1_000_000;
 
-    public ExQuestNpcLogList(int questId) {
-        this.questId = questId;
-    }
-
-    public void addNpc(int npcId, int count) {
-        npcs.add(new NpcHolder(npcId, 0, count));
-    }
-
-    public void addNpc(int npcId, int unknown, int count) {
-        npcs.add(new NpcHolder(npcId, unknown, count));
-    }
+    private final QuestKillsShown event;
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.EX_QUEST_NPC_LOG_LIST.writeId(this, buffer);
-        buffer.writeInt(questId);
-        buffer.writeByte(npcs.size());
-        for (NpcHolder holder : npcs) {
-            buffer.writeInt((holder.getNpcId() + 1000000));
-            buffer.writeByte(holder.getUnknown());
-            buffer.writeInt(holder.getCount());
-        }
-    }
-
-    private class NpcHolder {
-        @Getter
-        private final int npcId;
-
-        @Getter
-        private final int unknown;
-
-        @Getter
-        private final int count;
-
-        public NpcHolder(int npcId, int unknown, int count) {
-            this.npcId = npcId;
-            this.unknown = unknown;
-            this.count = count;
+        buffer.writeInt(event.questId());
+        buffer.writeByte(event.kills().size());
+        for (QuestKillsShown.Kills kind : event.kills()) {
+            buffer.writeInt(kind.npcId() + NPC_ID_OFFSET);
+            buffer.writeByte(0);
+            buffer.writeInt(kind.count());
         }
     }
 }

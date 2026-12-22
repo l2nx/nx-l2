@@ -7,10 +7,15 @@ package app.l2nx.highfive.quest;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.entity.SavedRows;
 import app.l2nx.highfive.entity.actor.Player;
@@ -22,6 +27,8 @@ import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.quest.repository.CharacterQuestRepository;
 import app.l2nx.highfive.quest.repository.CharacterQuestVariable;
 import app.l2nx.highfive.quest.repository.QuestTable;
+import app.l2nx.highfive.quest.view.QuestLogShown;
+import app.l2nx.highfive.quest.view.QuestMarked;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
@@ -32,6 +39,9 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.InOrder;
 import org.mockito.MockedStatic;
 
 @ExtendWith(WorldLoopExtension.class)
@@ -70,6 +80,7 @@ class QuestLogTest {
                 .thenAnswer(_ -> QuestLog.stateOf(player, TUTORIAL));
         final ScriptManager manager = mock(ScriptManager.class);
         when(manager.getScript(TUTORIAL)).thenReturn(tutorial);
+        when(manager.getQuest(255)).thenReturn(tutorial);
         managers = mockStatic(ScriptManager.class);
         managers.when(ScriptManager::getInstance).thenReturn(manager);
     }
@@ -98,6 +109,80 @@ class QuestLogTest {
                 assertThat(actual.isCond(2)).isTrue();
                 assertThat(QuestLog.startedBy(player)).containsExactly(tutorial);
             });
+        }
+    }
+
+    @Nested
+    class Show {
+        @Test
+        void show_shouldTellTheStartedQuests_withTheirSteps() {
+            WorldLoopExtension.runInPass(() -> {
+                load(row(TUTORIAL, "<state>", "Started"), row(TUTORIAL, "cond", "2"));
+                QuestLog.open(player);
+
+                QuestLog.show(player);
+            });
+
+            verify(player).tell(new QuestLogShown(List.of(new QuestLogShown.Entry(255, 2, 0))));
+        }
+
+        @Test
+        void step_shouldTellTheLogAndMarkTheQuest_withTheStepsDone_whenOneIsSkipped() {
+            final int steps1And4 = 0x80000009;
+            WorldLoopExtension.runInPass(() -> {
+                load(row(TUTORIAL, "<state>", "Started"), row(TUTORIAL, "cond", "1"));
+                QuestLog.open(player);
+
+                QuestLog.stateOf(player, TUTORIAL).setCond(4);
+            });
+
+            final InOrder order = inOrder(player);
+            order.verify(player).tell(new QuestLogShown(List.of(new QuestLogShown.Entry(255, 4, steps1And4))));
+            order.verify(player).tell(new QuestMarked(255, 4));
+        }
+    }
+
+    @Nested
+    class Abandon {
+        @Test
+        void abandon_shouldForgetTheQuest_andTellTheLog() {
+            WorldLoopExtension.runInPass(() -> {
+                load(row(TUTORIAL, "<state>", "Started"), row(TUTORIAL, "cond", "2"));
+                QuestLog.open(player);
+
+                QuestLog.abandon(player, 255);
+
+                assertThat(QuestLog.has(player, TUTORIAL)).isFalse();
+            });
+
+            verify(tutorial).removeRegisteredQuestItems(player);
+            // Once by the exit of the quest, once as the answer to the client.
+            verify(player, times(2)).tell(new QuestLogShown(List.of()));
+        }
+
+        @Test
+        void abandon_shouldKeepACompletedQuest() {
+            WorldLoopExtension.runInPass(() -> {
+                load(row(TUTORIAL, "<state>", "Completed"));
+                QuestLog.open(player);
+
+                QuestLog.abandon(player, 255);
+
+                assertThat(QuestLog.stateOf(player, TUTORIAL).isCompleted()).isTrue();
+            });
+        }
+
+        @ParameterizedTest
+        @ValueSource(ints = {255, 256, -1})
+        void abandon_shouldDoNothing_forAQuestThePlayerDoesNotHave(int questId) {
+            WorldLoopExtension.runInPass(() -> {
+                load();
+                QuestLog.open(player);
+
+                QuestLog.abandon(player, questId);
+            });
+
+            verify(player, never()).tell(any(ViewEvent.class));
         }
     }
 
