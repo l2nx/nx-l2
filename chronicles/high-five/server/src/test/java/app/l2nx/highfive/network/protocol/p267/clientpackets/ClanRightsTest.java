@@ -8,27 +8,33 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.mockingDetails;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.entity.World;
+import app.l2nx.highfive.entity.WorldTestObjects;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.holders.player.BlockList;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.clan.ClanAccess;
+import app.l2nx.highfive.entity.clan.ClanMember;
+import app.l2nx.highfive.entity.clan.ClanPrivileges;
 import app.l2nx.highfive.entity.groups.CommandChannel;
 import app.l2nx.highfive.entity.groups.Party;
+import app.l2nx.highfive.entity.groups.PartyDistributionType;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.network.holders.RequestPartner;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -41,50 +47,80 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.MockedStatic;
 
 /**
- * An ordinary member asks for what only an officer or a leader may do. Each case checks that the right was asked for, so a
- * packet refused for another reason does not pass, and that nothing changed.
+ * Every packet that changes a clan, an alliance, a party or a command channel, sent twice: without the right it changes
+ * nothing, and with the right, which is the only difference, it does.
  */
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
+@ResourceLock("PlayerConfig")
 @ResourceLock(WorldLoopExtension.LOCK)
 class ClanRightsTest {
     private static final int CLAN = 268_439_070;
     private static final int ENEMY = 268_439_071;
     private static final int TARGET = 268_439_072;
 
-    private final Player member = mock(Player.class);
-    private final Player target = mock(Player.class);
+    private final Player member = WorldTestObjects.player(268_439_073);
+    private final Player target = WorldTestObjects.player(TARGET);
     private final Clan clan = mock(Clan.class);
     private final Clan enemy = mock(Clan.class);
+    private final ClanMember clanMember = mock(ClanMember.class);
     private final ClanTable clans = mock(ClanTable.class);
     private final Party party = mock(Party.class);
     private final Party targetParty = mock(Party.class);
     private final CommandChannel channel = mock(CommandChannel.class);
+    private final int maxClansInAlly = PlayerConfig.ALT_MAX_NUM_OF_CLANS_IN_ALLY;
 
-    /** Everything but the right is there: a grown clan at war, an alliance, a party in a command channel. */
+    /** Everything but the right is there. */
     @BeforeEach
     void memberOfAGrownClan() {
+        PlayerConfig.ALT_MAX_NUM_OF_CLANS_IN_ALLY = 3;
         when(member.getClan()).thenReturn(clan);
         when(member.getClanId()).thenReturn(CLAN);
         when(member.getAllyId()).thenReturn(CLAN);
         when(member.getName()).thenReturn("Alice");
+        final RequestPartner requests = mock(RequestPartner.class);
+        when(requests.setRequest(any(), any())).thenReturn(true);
+        when(member.getRequest()).thenReturn(requests);
+        when(target.getName()).thenReturn("Bob");
+        when(target.getLevel()).thenReturn(85);
+        when(target.getClan()).thenReturn(enemy);
+        when(target.isClanLeader()).thenReturn(true);
+        when(target.isVisibleFor(member)).thenReturn(true);
+        when(target.getClient()).thenReturn(mock(GameClient.class));
+        when(target.getBlockList()).thenReturn(mock(BlockList.class));
+
         when(clan.getId()).thenReturn(CLAN);
         when(clan.getAllyId()).thenReturn(CLAN);
+        when(clan.getAllyName()).thenReturn("Union");
         when(clan.getLevel()).thenReturn(11);
         when(clan.getMembersCount()).thenReturn(100);
-        when(clan.isAtWarWith(ENEMY)).thenReturn(true);
+        when(clan.getMaxNrOfMembers(anyInt())).thenReturn(40);
+        when(clan.getLeaderId()).thenReturn(1);
+        when(clan.getCrestId()).thenReturn(1);
+        when(clan.getCrestLargeId()).thenReturn(1);
+        when(clan.getAllyCrestId()).thenReturn(1);
+        when(clan.getClanMember(anyString())).thenReturn(clanMember);
+        when(clan.getRankPrivs(anyInt())).thenReturn(mock(ClanPrivileges.class));
         when(clan.checkClanJoinCondition(any(), any(), anyInt())).thenCallRealMethod();
         when(clan.checkAllyJoinCondition(any(), any())).thenCallRealMethod();
+        when(clanMember.getName()).thenReturn("Bob");
+        when(clanMember.getPlayer()).thenReturn(target);
         when(enemy.getId()).thenReturn(ENEMY);
+        when(enemy.getLevel()).thenReturn(11);
+        when(enemy.getMembersCount()).thenReturn(100);
         when(clans.getClan(CLAN)).thenReturn(clan);
         when(clans.getClanByName(anyString())).thenReturn(enemy);
 
         when(member.isInParty()).thenReturn(true);
         when(member.getParty()).thenReturn(party);
-        when(party.isInCommandChannel()).thenReturn(true);
-        when(party.getCommandChannel()).thenReturn(channel);
-        when(target.isInParty()).thenReturn(true);
-        when(target.getParty()).thenReturn(targetParty);
+        when(party.getDistributionType()).thenReturn(PartyDistributionType.FINDERS_KEEPERS);
+        when(party.getPlayerByName("Bob")).thenReturn(target);
+        when(party.containsPlayer(target)).thenReturn(true);
+    }
+
+    @AfterEach
+    void restore() {
+        PlayerConfig.ALT_MAX_NUM_OF_CLANS_IN_ALLY = maxClansInAlly;
     }
 
     static Stream<Arguments> packetsOfARight() {
@@ -94,7 +130,7 @@ class ClanRightsTest {
                 Arguments.of(
                         ClanAccess.MODIFY_RANKS,
                         named(new RequestPledgeReorganizeMember()),
-                        List.of(1, "Bob", 0, "Carol")),
+                        List.of(1, "Bob", 100, "Carol")),
                 Arguments.of(ClanAccess.MODIFY_RANKS, named(new RequestPledgeSetMemberPowerGrade()), List.of("Bob", 1)),
                 Arguments.of(
                         ClanAccess.DISMISS_MENTEE,
@@ -110,12 +146,10 @@ class ClanRightsTest {
 
     @ParameterizedTest(name = "{0}: {1}")
     @MethodSource("packetsOfARight")
-    void run_shouldChangeNothing_whenTheMemberLacksTheRight(
-            ClanAccess right, ClientPacket packet, List<Object> fields) {
-        run(packet, fields);
+    void run_shouldChangeTheClan_onlyWithTheRight(ClanAccess right, ClientPacket packet, List<Object> fields) {
+        when(clan.isAtWarWith(ENEMY)).thenReturn(!(packet instanceof RequestStartPledgeWar));
 
-        verify(member).hasAccess(right);
-        assertThat(changes()).isEmpty();
+        runWithoutAndWith(() -> when(member.hasAccess(right)).thenReturn(true), packet, fields);
     }
 
     static Stream<Arguments> packetsOfTheClanLeader() {
@@ -130,15 +164,17 @@ class ClanRightsTest {
 
     @ParameterizedTest(name = "{0}")
     @MethodSource("packetsOfTheClanLeader")
-    void run_shouldChangeNothing_whenTheMemberDoesNotLeadTheClan(ClientPacket packet, List<Object> fields) {
-        run(packet, fields);
+    void run_shouldChangeTheClan_onlyForItsLeader(ClientPacket packet, List<Object> fields) {
+        when(enemy.getAllyId()).thenReturn(CLAN);
+        // The clan that leads an alliance cannot leave it.
+        when(clan.getAllyId()).thenReturn(packet instanceof AllyLeave ? ENEMY : CLAN);
 
-        verify(member).isClanLeader();
-        assertThat(changes()).isEmpty();
+        runWithoutAndWith(() -> when(member.isClanLeader()).thenReturn(true), packet, fields);
     }
 
     static Stream<Arguments> packetsOfThePartyLeader() {
         return Stream.of(
+                Arguments.of(named(new RequestJoinParty()), List.of("Bob", 1)),
                 Arguments.of(named(new RequestOustPartyMember()), List.of("Bob")),
                 Arguments.of(named(new RequestChangePartyLeader()), List.of("Bob")),
                 Arguments.of(named(new RequestPartyLootModification()), List.of(1)));
@@ -146,11 +182,8 @@ class ClanRightsTest {
 
     @ParameterizedTest(name = "{0}")
     @MethodSource("packetsOfThePartyLeader")
-    void run_shouldChangeNothing_whenTheMemberDoesNotLeadTheParty(ClientPacket packet, List<Object> fields) {
-        run(packet, fields);
-
-        verify(party).isLeader(member);
-        assertThat(changes()).isEmpty();
+    void run_shouldChangeTheParty_onlyForItsLeader(ClientPacket packet, List<Object> fields) {
+        runWithoutAndWith(() -> when(party.isLeader(member)).thenReturn(true), packet, fields);
     }
 
     static Stream<Arguments> packetsOfTheChannelLeader() {
@@ -162,16 +195,28 @@ class ClanRightsTest {
     /** The member leads a party of the channel, which is not enough. */
     @ParameterizedTest(name = "{0}")
     @MethodSource("packetsOfTheChannelLeader")
-    void run_shouldChangeNothing_whenAnotherPartyLeadsTheChannel(ClientPacket packet, List<Object> fields) {
+    void run_shouldChangeTheChannel_onlyForItsLeader(ClientPacket packet, List<Object> fields) {
+        when(member.isClanLeader()).thenReturn(true);
         when(party.getLeader()).thenReturn(member);
+        when(party.isInCommandChannel()).thenReturn(true);
+        when(party.getCommandChannel()).thenReturn(channel);
         when(channel.getLeader()).thenReturn(mock(Player.class));
+        when(target.isInParty()).thenReturn(true);
+        when(target.getParty()).thenReturn(targetParty);
+        when(targetParty.getLeader()).thenReturn(target);
         when(targetParty.isInCommandChannel()).thenReturn(packet instanceof RequestExOustFromMPCC);
         when(targetParty.getCommandChannel()).thenReturn(channel);
 
-        run(packet, fields);
+        runWithoutAndWith(() -> when(channel.getLeader()).thenReturn(member), packet, fields);
+    }
 
-        verify(channel, atLeastOnce()).getLeader();
-        assertThat(changes()).isEmpty();
+    private void runWithoutAndWith(Runnable right, ClientPacket packet, List<Object> fields) {
+        run(packet, fields);
+        assertThat(changes()).as("without the right").isEmpty();
+
+        right.run();
+        run(packet, fields);
+        assertThat(changes()).as("with the right").isNotEmpty();
     }
 
     private static Named<ClientPacket> named(ClientPacket packet) {
@@ -204,7 +249,7 @@ class ClanRightsTest {
     }
 
     private List<String> changes() {
-        return Stream.of(clan, enemy, clans, party, targetParty, channel, target)
+        return Stream.of(clan, enemy, clanMember, clans, party, targetParty, channel, target)
                 .flatMap(mock -> mockingDetails(mock).getInvocations().stream())
                 .map(call -> call.getMethod().getName())
                 .filter(name -> !name.matches("(get|is|has|check|contains)[A-Z].*"))
