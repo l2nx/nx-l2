@@ -22,6 +22,9 @@ public record InventoryShown(List<ItemView> items, boolean opens, Block block) i
     public record Block(boolean allows, List<Integer> itemTemplateIds) {
         public Block {
             itemTemplateIds = List.copyOf(itemTemplateIds);
+            if (itemTemplateIds.isEmpty()) {
+                throw new IllegalArgumentException("A block without items is no block");
+            }
         }
     }
 }
