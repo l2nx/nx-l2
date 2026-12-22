@@ -220,6 +220,18 @@ public final class ItemTransfers {
         return to.addItem(process, item, actor, reference);
     }
 
+    /**
+     * Out of the bag into nobody's hands, as onto the ground.
+     *
+     * @return what has left: the item, or a new one for a part of its stack; {@code null} when it is not in the bag
+     */
+    public static Item takeOut(ItemProcessType process, Player player, Item item, long count, Object reference) {
+        WorldPartition.assertOwner();
+        return item == null
+                ? null
+                : player.getInventory().dropItem(process, item.getObjectId(), count, player, reference);
+    }
+
     // The client shows no new stack of adena from an update alone.
     private static void showAFirstStack(ItemContainer container) {
         if ((container instanceof PlayerInventory inventory) && (inventory.getAdenaIncludingPending() == 0)) {

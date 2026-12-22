@@ -39,6 +39,7 @@ import app.l2nx.highfive.entity.groups.PartyMessageType;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.item.ItemTransfers;
+import app.l2nx.highfive.loot.GroundItems;
 import app.l2nx.highfive.managers.CursedWeaponsManager;
 import app.l2nx.highfive.mechanics.skill.CommonSkill;
 import app.l2nx.highfive.mechanics.skill.Skill;
@@ -344,7 +345,7 @@ public class CursedWeapon {
             World.broadcastToAllOnlinePlayers(eq);
         } else {
             item = this.player.getInventory().getItemByItemId(itemId);
-            this.player.dropItem(ItemProcessType.DEATH, item, killer, true);
+            GroundItems.putAtTheFeet(ItemProcessType.DEATH, this.player, item, killer);
             this.player.setKarma(playerKarma);
             this.player.setPkKills(playerPkKills);
             this.player.setCursedWeaponEquippedId(0);
@@ -461,13 +462,6 @@ public class CursedWeapon {
 
     public void activate(Player player, Item item) {
         WorldPartition.assertOwner();
-        if (player.isMounted() && !player.dismount()) {
-            // TODO: replace with the official system message when it is verified
-            player.tell(MessageKey.YOU_HAVE_FAILED_TO_PICK_UP_S1);
-            player.dropItem(ItemProcessType.DROP, item, null, true);
-            return;
-        }
-
         activated = true;
 
         this.player = player;

@@ -5,14 +5,11 @@
 package app.l2nx.highfive.inventory.command;
 
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -25,6 +22,7 @@ import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
 import app.l2nx.highfive.exchange.Exchanges;
 import app.l2nx.highfive.fishing.Angling;
+import app.l2nx.highfive.loot.GroundItems;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.MessageKey;
@@ -54,6 +52,7 @@ class DropItemHandlerTest {
     private final MockedStatic<PrivateStores> stores = mockStatic(PrivateStores.class);
     private final MockedStatic<Angling> angling = mockStatic(Angling.class);
     private final MockedStatic<PunishmentManager> punishments = mockStatic(PunishmentManager.class);
+    private final MockedStatic<GroundItems> ground = mockStatic(GroundItems.class);
     private final PlayerInventory inventory = mock(PlayerInventory.class);
     private final Player player = mock(Player.class);
     private final Item arrows = mock(Item.class);
@@ -86,14 +85,14 @@ class DropItemHandlerTest {
     @AfterEach
     void releaseStatics() {
         GeneralConfig.ALLOW_DISCARDITEM = discarding;
-        List.of(exchanges, stores, angling, punishments).forEach(MockedStatic::close);
+        List.of(exchanges, stores, angling, punishments, ground).forEach(MockedStatic::close);
     }
 
     @Test
     void handle_shouldDropTheItemWhereThePlayerPutsIt() {
         drop(4);
 
-        verify(player).dropItem(ItemProcessType.DROP, HANDLE, 4, 1, 2, 3, null, false, false);
+        ground.verify(() -> GroundItems.put(ItemProcessType.DROP, player, arrows, 4, 1, 2, 3));
     }
 
     @Test
@@ -139,8 +138,7 @@ class DropItemHandlerTest {
     }
 
     private void assertNothingDropped() {
-        verify(player, never())
-                .dropItem(any(), anyInt(), anyLong(), anyInt(), anyInt(), anyInt(), any(), anyBoolean(), anyBoolean());
+        ground.verifyNoInteractions();
     }
 
     private void drop(long count) {

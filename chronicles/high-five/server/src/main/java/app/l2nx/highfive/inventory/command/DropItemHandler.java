@@ -20,6 +20,7 @@ import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.exchange.Exchanges;
 import app.l2nx.highfive.fishing.Angling;
 import app.l2nx.highfive.inventory.Casts;
+import app.l2nx.highfive.loot.GroundItems;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.MessageKey;
@@ -69,16 +70,8 @@ class DropItemHandler implements ContextCommandHandler<Player, DropItem> {
         if (item.isEquipped()) {
             takeOff(player, item);
         }
-        final Item dropped = player.dropItem(
-                ItemProcessType.DROP,
-                command.itemHandle(),
-                command.count(),
-                command.x(),
-                command.y(),
-                command.z(),
-                null,
-                false,
-                false);
+        final Item dropped = GroundItems.put(
+                ItemProcessType.DROP, player, item, command.count(), command.x(), command.y(), command.z());
         if (dropped == null) {
             player.tell(ActionCancelled.INSTANCE);
             return;

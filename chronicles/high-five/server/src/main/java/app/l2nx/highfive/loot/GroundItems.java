@@ -9,6 +9,7 @@ import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.entity.WorldObject;
+import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Playable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Pet;
@@ -45,25 +46,46 @@ public final class GroundItems {
 
     private GroundItems() {}
 
+    /** @return what lies there now, {@code null} when the item is not in the bag of the owner */
+    public static Item put(ItemProcessType process, Player owner, Item item, long count, int x, int y, int z) {
+        final Item put = ItemTransfers.takeOut(process, owner, item, count, null);
+        if (put != null) {
+            lay(put, owner, x, y, z);
+        }
+        return put;
+    }
+
+    /** What a player loses falls down beside them, for anybody to take. */
+    public static void putAtTheFeet(ItemProcessType process, Player owner, Item item, Creature cause) {
+        final Item put = ItemTransfers.takeOut(process, owner, item, item == null ? 0 : item.getCount(), cause);
+        if (put != null) {
+            layAtTheFeet(put, owner);
+            tellDropped(owner, put.getId());
+        }
+    }
+
     /** For what the bag has no room for: it never was in it. The others may not take it at once. */
     static void createAtTheFeet(Player owner, ItemTemplate template, long count, WorldObject from) {
         final long each = template.isStackable() ? count : 1;
         for (long put = 0; put < count; put += each) {
             final Item item = ItemManager.createItem(ItemProcessType.DROP, template.getId(), each, owner, from);
             item.setEnchantLevel(template.getDefaultEnchantLevel());
-            putAtTheFeet(item, owner);
+            layAtTheFeet(item, owner);
             item.getDropProtection().protect(owner);
         }
+        tellDropped(owner, template.getId());
+    }
+
+    private static void tellDropped(Player owner, int itemTemplateId) {
         owner.getPort()
-                .emit(MessageShown.of(MessageKey.YOU_HAVE_DROPPED_S1, new MessageParam.ItemTemplate(template.getId())));
+                .emit(MessageShown.of(MessageKey.YOU_HAVE_DROPPED_S1, new MessageParam.ItemTemplate(itemTemplateId)));
     }
 
-    /** The item has left the bag. */
-    public static void putAtTheFeet(Item item, Player owner) {
-        put(item, owner, owner.getX() + scatter(), owner.getY() + scatter(), owner.getZ() + ABOVE_THE_GROUND);
+    private static void layAtTheFeet(Item item, Player owner) {
+        lay(item, owner, owner.getX() + scatter(), owner.getY() + scatter(), owner.getZ() + ABOVE_THE_GROUND);
     }
 
-    public static void put(Item item, Player owner, int x, int y, int z) {
+    private static void lay(Item item, Player owner, int x, int y, int z) {
         item.dropMe(owner, x, y, z);
         final boolean mayBeDestroyed = GeneralConfig.DESTROY_DROPPED_PLAYER_ITEM
                 && (!item.isEquipable() || GeneralConfig.DESTROY_EQUIPABLE_PLAYER_ITEM);
