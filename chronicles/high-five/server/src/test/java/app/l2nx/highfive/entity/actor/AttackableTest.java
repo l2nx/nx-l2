@@ -8,15 +8,21 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
+import app.l2nx.highfive.ai.CreatureAI;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.entity.WorldRegion;
 import app.l2nx.highfive.entity.actor.holders.npc.AbsorberInfo;
 import app.l2nx.highfive.entity.actor.holders.npc.AggroInfo;
 import app.l2nx.highfive.managers.IdManager;
+import app.l2nx.highfive.managers.WalkingManager;
+import app.l2nx.highfive.mechanics.events.EventDispatcher;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.time.Clock;
 import java.time.Duration;
@@ -36,6 +42,9 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.MockedStatic;
+import org.springframework.test.util.ReflectionTestUtils;
 
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
 @Execution(ExecutionMode.SAME_THREAD)
@@ -186,6 +195,32 @@ class AttackableTest {
             });
 
             assertThat(actual).containsExactly(false, false);
+        }
+    }
+
+    @Nested
+    class OnSpawn {
+        @ParameterizedTest(name = "a player in the next region: {0}")
+        @ValueSource(booleans = {true, false})
+        void onSpawn_shouldLetItThink_whenAPlayerSeesItFromTheNextRegion(boolean playerIsNear) {
+            final CreatureAI ai = mock(CreatureAI.class);
+
+            try (MockedStatic<WalkingManager> walking = mockStatic(WalkingManager.class);
+                    MockedStatic<EventDispatcher> events = mockStatic(EventDispatcher.class)) {
+                walking.when(WalkingManager::getInstance).thenReturn(mock(WalkingManager.class));
+                events.when(EventDispatcher::getInstance).thenReturn(mock(EventDispatcher.class));
+                WorldLoopExtension.runInPass(() -> {
+                    final WorldRegion region = region();
+                    if (playerIsNear) {
+                        region.incrementActiveNeighbors();
+                    }
+                    final TestAttackable attackable = spawnedIn(region, new TestAttackable());
+                    ReflectionTestUtils.setField(attackable, "ai", ai);
+                    attackable.onSpawn();
+                });
+            }
+
+            verify(ai, times(playerIsNear ? 0 : 1)).stopAITask();
         }
     }
 

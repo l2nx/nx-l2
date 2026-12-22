@@ -1451,7 +1451,9 @@ public class Attackable extends Npc {
 
             getAI().setIntentionActive();
 
-            if (!isInActiveRegion()) {
+            // A player in the next region sees it already, and nobody would wake it again when he comes in.
+            final WorldRegion region = getWorldRegion();
+            if ((region == null) || !region.areNeighborsActive()) {
                 getAI().stopAITask();
             }
         }
