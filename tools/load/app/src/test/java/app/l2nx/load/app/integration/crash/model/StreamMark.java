@@ -16,6 +16,8 @@ public enum StreamMark {
     GOODS_ONLY_SOLD,
     /** One pet dies whose master will not be there when the body goes: its collar goes with the body, and nothing else. */
     COLLAR_GOES,
+    /** From now on the database takes the enchant level it refused; one item with it is in the game. */
+    REFUSED_VALUE_TAKEN,
     /** The server has loaded the world and nobody has logged in yet. */
     STARTED
 }

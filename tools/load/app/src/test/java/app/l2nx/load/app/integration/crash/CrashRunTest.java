@@ -96,7 +96,11 @@ class CrashRunTest {
                     .lateCommits(true)
                     .goodsOnlySold(true)
                     .build(),
-            Round.builder().name("ground-saved").groundSaved(true).build());
+            Round.builder()
+                    .name("ground-saved")
+                    .groundSaved(true)
+                    .refusedValue(true)
+                    .build());
 
     private static final Round LAST =
             Round.builder().name("last").groundSaved(true).build();
@@ -154,6 +158,14 @@ class CrashRunTest {
     private static final Pattern FAILED_SAVE =
             Pattern.compile(".*(Save of .* failed and was rolled back|Could not save .* on logout; it stays loaded).*");
     private static final Pattern ROLLED_BACK_SAVE = Pattern.compile(".* Save of character .* was rolled back.*");
+    private static final String REFUSING_CONSTRAINT = "refused_by_the_crash_test";
+    /** Each value of the line, or another refusal in the same save would go unseen. */
+    private static final Pattern REFUSED_VALUE = Pattern.compile(
+            ".*The database refuses values; [^\\[]*\\[(Refusal\\[owner=[^,]+, table=[^,]+, key=[^,]+, constraint="
+                    + REFUSING_CONSTRAINT + ", values=enchantLevel=" + SeededItems.REFUSED_ENCHANT_LEVEL
+                    + "](, )?)+]");
+
+    private static final Pattern LOG_LINE = Pattern.compile("^\\d{4}-\\d{2}-\\d{2}T.*");
     private static final Pattern THREAD = Pattern.compile("\\[game-server] \\[([^]]+)]");
     private static final String LOST_ANSWER = " has an unknown outcome";
     /** A mail waits for the mailbox of a late one until the server gives up; it is sure not to have committed. */
@@ -438,6 +450,9 @@ class CrashRunTest {
             comeBackWhileSavesFail(connection, loop, bots, journal, duties, round);
             LateCommits.start(connection);
         }
+        if (round.refusedValue()) {
+            tradeWhatTheDatabaseRefuses(connection, loop, bots, journal, duties, round);
+        }
         final Set<String> awaited = new HashSet<>(restored);
         if (!restored.isEmpty()) {
             final Map<String, Map<Integer, Long>> asRestored = storedGoods(connection);
@@ -551,6 +566,8 @@ class CrashRunTest {
         assertThat(contradictions).as("moves that are not explained").isEmpty();
         if (round.lateCommits()) {
             assertOnlyLostCommits(round.name());
+        } else if (round.refusedValue()) {
+            assertOnlyRefusedValues(round.name());
         } else {
             assertNoErrors(round.name());
         }
@@ -787,6 +804,131 @@ class CrashRunTest {
                             .get();
                 },
                 List::isEmpty);
+    }
+
+    /**
+     * An item with a value the database refuses goes from hand to hand. Only that value is not saved: who had it, who has it
+     * and who trades with them have in the database what they have in the bag. The owner can leave and come back, and once
+     * the database takes the value the next save writes it.
+     */
+    private void tradeWhatTheDatabaseRefuses(
+            Connection connection, EventLoop loop, List<CrashBot> bots, Journal journal, Duties duties, Round round)
+            throws Exception {
+        execute(
+                connection,
+                "ALTER TABLE game.items ADD CONSTRAINT %s CHECK (enchant_level <> %d)"
+                        .formatted(REFUSING_CONSTRAINT, SeededItems.REFUSED_ENCHANT_LEVEL));
+        final List<CrashBot> traders = atRestWithAnItem(loop, bots, 3);
+        final CrashBot leaving = traders.get(1);
+        final int lost = tradeRefused(connection, loop, traders, round);
+        loop.submit(leaving::leaveNow).sync();
+        await(leaving.account() + " has left", () -> leaving.stopped().isDone());
+        final CrashBot back = returnWithBag(connection, loop, leaving, () -> {});
+        assertThat(back.bag().values().stream()
+                        .filter(item -> item.templateId() == lost)
+                        .map(HeldItem::enchantLevel))
+                .as("the level %s has back with item %d", back.account(), lost)
+                .containsExactly(storedEnchantLevel(connection, lost));
+        playAgain(loop, bots, back, journal, duties, round);
+        loop.submit(() -> List.of(traders.get(0), traders.get(2)).forEach(CrashBot::wakeUp))
+                .sync();
+
+        final List<CrashBot> again = atRestWithAnItem(loop, bots, 3);
+        final int weapon = tradeRefused(connection, loop, again, round);
+        assertThat(storedEnchantLevel(connection, weapon))
+                .as("the stored enchant level of item %d", weapon)
+                .isNotEqualTo(SeededItems.REFUSED_ENCHANT_LEVEL);
+        CommitStream.mark(connection, StreamMark.REFUSED_VALUE_TAKEN);
+        execute(connection, "ALTER TABLE game.items DROP CONSTRAINT " + REFUSING_CONSTRAINT);
+        await(
+                "the refused value is saved",
+                () -> storedEnchantLevel(connection, weapon) == SeededItems.REFUSED_ENCHANT_LEVEL);
+        assertItemLaws(connection);
+        loop.submit(() -> again.forEach(CrashBot::wakeUp)).sync();
+    }
+
+    /** @return the template of the weapon, which the second one has now */
+    private int tradeRefused(Connection connection, EventLoop loop, List<CrashBot> traders, Round round)
+            throws Exception {
+        final CrashBot giver = traders.get(0);
+        final CrashBot owner = traders.get(1);
+        final CrashBot third = traders.get(2);
+        final Path serverLog = evidence.resolve("game-" + round.name() + ".log");
+        final int refusedBefore = refusals(serverLog);
+        final int weapon = enchantForRefusal(loop, giver);
+        loop.submit(() -> giver.offerNext(weapon)).sync();
+        exchange(loop, giver, owner);
+        assertThat(has(owner, weapon))
+                .as("%s has got the weapon", owner.account())
+                .isTrue();
+        exchange(loop, third, giver);
+        await(
+                "the last save of " + giver.account() + ", " + owner.account() + " and " + third.account(),
+                () -> unsaved(connection, traders),
+                List::isEmpty);
+        await("the database has refused the value", () -> refusals(serverLog) > refusedBefore);
+        assertItemLaws(connection);
+        return weapon;
+    }
+
+    private static int refusals(Path serverLog) throws IOException {
+        try (Stream<String> lines = Files.lines(serverLog, StandardCharsets.ISO_8859_1)) {
+            return (int)
+                    lines.filter(line -> REFUSED_VALUE.matcher(line).matches()).count();
+        }
+    }
+
+    private static int storedEnchantLevel(Connection connection, int templateId) throws SQLException {
+        return (int) count(connection, "SELECT enchant_level FROM game.items WHERE item_template_id = " + templateId);
+    }
+
+    /** @return the template of a weapon in the bag of the bot, enchanted to what the database refuses */
+    private int enchantForRefusal(EventLoop loop, CrashBot bot) throws Exception {
+        HeldItem weapon = null;
+        for (HeldItem candidate : List.copyOf(bot.bag().values())) {
+            if (items.wholeTemplates().contains(candidate.templateId())) {
+                loop.submit(() -> {
+                            bot.forgetMessages();
+                            bot.use(candidate);
+                        })
+                        .sync();
+                TimeUnit.MILLISECONDS.sleep(DIALOG_PAUSE.toMillis());
+                weapon = bot.bag().get(candidate.objectId());
+                if (weapon.equipped()) {
+                    break;
+                }
+            }
+        }
+        assertThat(weapon).as("a weapon of %s", bot.account()).isNotNull();
+        final String said = loop.submit(bot::stateAndMessages).get();
+        assertThat(weapon.equipped())
+                .as("%s has a weapon in its hand, %s", weapon, said)
+                .isTrue();
+        final HeldItem equipped = weapon;
+        final GameMaster gameMaster = new GameMaster(loop);
+        gameMaster
+                .enter(protocol(servers.loginPort(), servers.serverId()))
+                .get(ENTRY_TIMEOUT.toSeconds(), TimeUnit.SECONDS);
+        TimeUnit.MILLISECONDS.sleep(SETTLE.toMillis());
+        gameMaster.enchantWeapon(bot.objectId(), SeededItems.REFUSED_ENCHANT_LEVEL);
+        await(
+                "the weapon of " + bot.account() + " is enchanted",
+                () -> bot.bag().get(equipped.objectId()).enchantLevel() == SeededItems.REFUSED_ENCHANT_LEVEL);
+        leave(gameMaster);
+        loop.submit(() -> bot.use(equipped)).sync();
+        await(
+                bot.account() + " has put the weapon back",
+                () -> !bot.bag().get(equipped.objectId()).equipped());
+        return equipped.templateId();
+    }
+
+    /** Whose rows are not what its client sees. */
+    private static List<String> unsaved(Connection connection, List<CrashBot> bots) throws SQLException {
+        final Map<String, Map<Integer, Long>> stored = storedCounts(connection, "INVENTORY", "PAPERDOLL");
+        return bots.stream()
+                .filter(bot -> !counts(bot.bag()).equals(stored.get(bot.account())))
+                .map(CrashBot::account)
+                .toList();
     }
 
     /** The order in which {@code AggregateWriter} locks them. */
@@ -1570,6 +1712,31 @@ class CrashRunTest {
             }
         }
         return templates;
+    }
+
+    /** Every error is about the one value, down to the cause of a save that failed. */
+    private void assertOnlyRefusedValues(String phase) throws IOException {
+        final List<String> others = new ArrayList<>();
+        String error = null;
+        boolean explained = true;
+        for (String line :
+                Files.readAllLines(evidence.resolve("game-" + phase + ".log"), StandardCharsets.ISO_8859_1)) {
+            if (LOG_LINE.matcher(line).matches()) {
+                if (!explained) {
+                    others.add(error);
+                }
+                error = line;
+                explained = !ERROR_LINE.matcher(line).matches()
+                        || REFUSED_VALUE.matcher(line).matches();
+            } else {
+                explained |=
+                        FAILED_SAVE.matcher(error == null ? "" : error).matches() && line.contains(REFUSING_CONSTRAINT);
+            }
+        }
+        if (!explained) {
+            others.add(error);
+        }
+        assertThat(others).as("errors of the game server in %s", phase).isEmpty();
     }
 
     private void assertNoErrors(String phase) throws IOException {

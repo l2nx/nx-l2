@@ -54,6 +54,9 @@ final class SeededItems {
             .build();
 
     private static final int ENCHANT_LEVELS = 4;
+    /** None of the seeded ones; for a while the test database refuses it. */
+    static final int REFUSED_ENCHANT_LEVEL = 7;
+
     private static final int ATTRIBUTE_STEP = 5;
 
     private static final Pattern WEAPON =
