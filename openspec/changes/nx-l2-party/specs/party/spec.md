@@ -6,12 +6,12 @@ A party of up to nine players: how it begins, who may join and leave, who leads 
 
 ### Requirement: The answer obeys the rules of the invitation
 
-The server SHALL ask for the same conditions when an invited player accepts as when the invitation is sent. When one of them does not hold any more, nobody joins, and both are told why.
+The server SHALL ask for the same conditions when an invited player accepts as when the invitation is sent. When one of them does not hold any more, nobody joins: the inviter is told why, and the invited player that the invitation is no longer valid.
 
 #### Scenario: Something has changed since
 
 - **WHEN** a player accepts an invitation while one of the two is where none may join a party
-- **THEN** nobody joins, and both get the reason
+- **THEN** nobody joins, the inviter gets the reason, and the invited player learns that the invitation is no longer valid
 
 #### Scenario: The last place
 

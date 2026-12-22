@@ -221,7 +221,8 @@ class PartyInvitationTest {
             WorldLoopExtension.runInPass(() -> party.setLeader(second));
             answers(PartyAnswer.ACCEPTED);
 
-            verify(bob).tell(MessageShown.of(MessageKey.ONLY_THE_LEADER_CAN_GIVE_OUT_INVITATIONS));
+            verify(leader).tell(MessageShown.of(MessageKey.ONLY_THE_LEADER_CAN_GIVE_OUT_INVITATIONS));
+            verify(bob).sendMessage("The invitation is no longer valid.");
             assertThat(bob.getParty()).isNull();
         }
 
