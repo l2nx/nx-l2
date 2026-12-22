@@ -24,6 +24,7 @@ import lombok.Builder;
  * What the character is and has when a case begins.
  *
  * @param memoState {@code null} when the script set none yet
+ * @param completed the other quests it is done with: all the quest asks about, or none
  * @param items the quest items it holds many of
  * @param holds the name of that choice of items
  */
@@ -34,6 +35,7 @@ record QuestStart(
         byte state,
         int step,
         Integer memoState,
+        Set<String> completed,
         SortedSet<Integer> items,
         String holds) {
     static final PlayerClass USUAL_CLASS = PlayerClass.DUELIST;
@@ -54,11 +56,16 @@ record QuestStart(
                 .playerClass(USUAL_CLASS)
                 .level(HIGHEST_LEVEL)
                 .state(State.CREATED)
+                .completed(Set.of())
                 .items(new TreeSet<>())
                 .holds(NOTHING)
                 .build();
         final Set<QuestStart> starts = new LinkedHashSet<>();
         addCreated(starts, plan, created);
+        if (!plan.others().isEmpty()) {
+            addCreated(
+                    starts, plan, created.toBuilder().completed(plan.others()).build());
+        }
         addStarted(starts, plan, created.toBuilder().state(State.STARTED).build());
         starts.add(created.toBuilder().state(State.COMPLETED).build());
         return starts;
@@ -134,6 +141,7 @@ record QuestStart(
                 .playerClass(playerClass)
                 .level(level)
                 .state(state == State.CREATED ? null : state)
+                .completed(completed)
                 .variables(variables)
                 .items(NOTHING.equals(holds) ? new TreeMap<>() : manyOf(items))
                 .build();
@@ -160,6 +168,9 @@ record QuestStart(
         }
         if (memoState != null) {
             parts.add("memo " + memoState);
+        }
+        if (!completed.isEmpty()) {
+            parts.add("others done");
         }
         parts.add("holds " + holds);
         if (playerClass != USUAL_CLASS) {
