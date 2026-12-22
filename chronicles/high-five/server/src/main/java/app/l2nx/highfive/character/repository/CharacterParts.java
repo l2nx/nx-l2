@@ -14,6 +14,7 @@ import app.l2nx.highfive.config.custom.TransmogConfig;
 import app.l2nx.highfive.entity.PlayerTable;
 import app.l2nx.highfive.entity.SavedRows;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.mechanics.skill.LearnedSkills;
 import app.l2nx.highfive.repository.character.CharacterItemReuseRepository;
 import app.l2nx.highfive.repository.character.CharacterMacroRepository;
 import app.l2nx.highfive.repository.character.CharacterPremiumItemRepository;
@@ -113,12 +114,14 @@ public class CharacterParts {
                         player::subclassRows,
                         CharacterSubclass::id,
                         () -> subclasses.findAllByCharacterId(characterId)),
-                part(
+                AggregatePart.keyed(
                         "character_skills",
                         byClass(stored.skills()),
-                        player::skillRows,
+                        () -> LearnedSkills.rows(player),
                         CharacterSkill::id,
-                        () -> skills.findAllByCharacterId(characterId)),
+                        new TemplatePartWriter<>(template),
+                        () -> skills.findAllByCharacterId(characterId),
+                        () -> LearnedSkills.state(player)),
                 part(
                         "character_skill_saves",
                         byClass(stored.skillSaves()),

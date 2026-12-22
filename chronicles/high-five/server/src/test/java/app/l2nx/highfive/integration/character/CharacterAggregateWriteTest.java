@@ -73,6 +73,7 @@ import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.ItemManager;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.options.Augmentation;
+import app.l2nx.highfive.mechanics.skill.LearnedSkills;
 import app.l2nx.highfive.mechanics.variables.ItemVariables;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -155,6 +156,7 @@ import java.util.Optional;
 import java.util.Queue;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -220,6 +222,7 @@ class CharacterAggregateWriteTest extends RepositoryTest {
     void heldItems() {
         new IdManager(registry);
         when(player.getItemHolding()).thenReturn(holding);
+        WorldLoopExtension.runInPass(() -> LearnedSkills.load(player, Map.of()));
     }
 
     private CharacterParts parts(PlayerTable<?, ?>... tables) {
@@ -325,7 +328,6 @@ class CharacterAggregateWriteTest extends RepositoryTest {
             when(player.getMacros()).thenReturn(macros);
             when(player.characterRow()).thenReturn(character);
             when(player.subclassRows()).thenReturn(subclasses);
-            when(player.skillRows()).thenReturn(skills);
             when(player.skillSaveRows()).thenReturn(saves);
             final WriteBehind writeBehind = new WriteBehind(
                     new AggregateWriter(
@@ -349,6 +351,10 @@ class CharacterAggregateWriteTest extends RepositoryTest {
                 held.setLeftToGive(9);
                 held.setBonusMillisLeft(1_800_000);
                 Recommendation.KEY.attach(player, held);
+                LearnedSkills.load(
+                        player,
+                        skills.stream()
+                                .collect(Collectors.groupingBy(row -> row.id().classIndex())));
                 RecipeBook.KEY.attach(player, new RecipeBook(List.of(), Map.of(1, List.of(11))));
                 Bookmarks.startWith(player, 3);
                 SavedBookmarks.KEY.get(player).getById().put(1, new Bookmark(1, 1, 2, 3, 4, null, "Gate"));

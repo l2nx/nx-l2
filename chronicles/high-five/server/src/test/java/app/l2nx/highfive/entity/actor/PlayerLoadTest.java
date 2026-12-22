@@ -83,6 +83,7 @@ import app.l2nx.highfive.mechanics.sevensigns.SevenSignsFestival;
 import app.l2nx.highfive.mechanics.skill.AbnormalType;
 import app.l2nx.highfive.mechanics.skill.BuffInfo;
 import app.l2nx.highfive.mechanics.skill.EffectScope;
+import app.l2nx.highfive.mechanics.skill.LearnedSkills;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.StoredEffect;
 import app.l2nx.highfive.mechanics.stats.Modifier;
@@ -382,7 +383,7 @@ class PlayerLoadTest {
                 player.addSkill(enchanted, true);
                 player.addSkill(removed, true);
                 player.removeSkill(removed);
-                return player.skillRows();
+                return LearnedSkills.rows(player);
             });
 
             assertThat(actual).containsExactly(skillRow(0, 3, 2));
