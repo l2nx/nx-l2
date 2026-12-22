@@ -25,6 +25,7 @@ package app.l2nx.highfive.ai;
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.clock.GameTime;
+import app.l2nx.highfive.combat.view.AttackStanceChanged;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.WorldRegion;
@@ -44,8 +45,8 @@ import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcMoveFinished;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.MessageKey;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.AutoAttackStop;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
 import app.l2nx.highfive.util.LocationUtil;
 import java.util.ArrayList;
@@ -565,8 +566,7 @@ public class CreatureAI extends AbstractAI {
             return;
         }
 
-        // Stop the actor auto-attack client side by sending Server->Client packet AutoAttackStop (broadcast).
-        actor.broadcastPacket(new AutoAttackStop(actor.getObjectId()));
+        Replication.emit(actor, AttackStanceChanged.over(actor));
         if (AttackStanceTaskManager.getInstance().hasAttackStanceTask(actor)) {
             AttackStanceTaskManager.getInstance().removeAttackStanceTask(actor);
         }
@@ -590,8 +590,7 @@ public class CreatureAI extends AbstractAI {
             return;
         }
 
-        // Stop the actor auto-attack client side by sending Server->Client packet AutoAttackStop (broadcast).
-        actor.broadcastPacket(new AutoAttackStop(actor.getObjectId()));
+        Replication.emit(actor, AttackStanceChanged.over(actor));
         if (AttackStanceTaskManager.getInstance().hasAttackStanceTask(actor)) {
             AttackStanceTaskManager.getInstance().removeAttackStanceTask(actor);
         }
@@ -624,8 +623,7 @@ public class CreatureAI extends AbstractAI {
             return;
         }
 
-        // Stop the actor auto-attack client side by sending Server->Client packet AutoAttackStop (broadcast).
-        actor.broadcastPacket(new AutoAttackStop(actor.getObjectId()));
+        Replication.emit(actor, AttackStanceChanged.over(actor));
         if (AttackStanceTaskManager.getInstance().hasAttackStanceTask(actor)) {
             AttackStanceTaskManager.getInstance().removeAttackStanceTask(actor);
         }
@@ -989,7 +987,7 @@ public class CreatureAI extends AbstractAI {
         stopFollow();
 
         if (!AttackStanceTaskManager.getInstance().hasAttackStanceTask(actor)) {
-            actor.broadcastPacket(new AutoAttackStop(actor.getObjectId()));
+            Replication.emit(actor, AttackStanceChanged.over(actor));
         }
 
         // Launch actions corresponding to the Action Think.
