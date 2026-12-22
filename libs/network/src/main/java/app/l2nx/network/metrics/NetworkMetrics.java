@@ -15,6 +15,7 @@ import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.Gauge;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Tags;
+import io.micrometer.core.instrument.binder.BaseUnits;
 import io.micrometer.core.instrument.binder.netty4.NettyAllocatorMetrics;
 import io.micrometer.core.instrument.binder.netty4.NettyEventExecutorMetrics;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
@@ -27,6 +28,7 @@ import java.util.EnumMap;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
@@ -230,10 +232,20 @@ public final class NetworkMetrics {
         return handoffs.computeIfAbsent(
                 executor,
                 e -> Counter.builder("l2nx.network.outbound.handoffs")
-                        .description("Outbound drains handed to an event loop")
+                        .description("Tasks with outbound frames handed to an event loop")
                         .tag("group", "io")
                         .tag("name", threadName(e))
                         .register(registry));
+    }
+
+    /** Called once per event loop and sending loop, on the sending loop. */
+    public void backlog(EventExecutor executor, AtomicLong bytes) {
+        Gauge.builder("l2nx.network.outbound.backlog", bytes, AtomicLong::get)
+                .description("Outbound bytes a loop has handed to an event loop that has not spread them yet")
+                .baseUnit(BaseUnits.BYTES)
+                .tag("group", "io")
+                .tag("name", threadName(executor))
+                .register(registry);
     }
 
     private record Unsupported(String protocol, String type) {}

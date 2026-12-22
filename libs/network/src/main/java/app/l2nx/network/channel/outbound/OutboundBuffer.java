@@ -61,10 +61,11 @@ final class OutboundBuffer {
      * Only reads the frame, by absolute index: the caller keeps its reference, and event loops may append one shared
      * frame concurrently.
      *
+     * @return whether the buffer was full and has left
      * @throws IllegalArgumentException when the frame has no header room or outgrows the length field; the buffered
      *     frames stay intact
      */
-    void append(ByteBuf frame) {
+    boolean append(ByteBuf frame) {
         assert ctx.executor().inEventLoop();
         if (open == null) {
             open = ctx.alloc().buffer(capacity);
@@ -81,9 +82,11 @@ final class OutboundBuffer {
             open.setIndex(0, start);
             throw e;
         }
-        if (open.readableBytes() >= FULL) {
-            write(ticker.nanoTime(), FlushTrigger.FULL);
+        if (open.readableBytes() < FULL) {
+            return false;
         }
+        write(ticker.nanoTime(), FlushTrigger.FULL);
+        return true;
     }
 
     void flush() {

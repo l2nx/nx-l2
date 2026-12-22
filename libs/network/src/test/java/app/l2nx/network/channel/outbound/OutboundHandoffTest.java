@@ -31,9 +31,9 @@ class OutboundHandoffTest {
         @Test
         void wake_shouldWakeEachRecordedEventLoopOnce() {
             handoff.open();
-            handoff.defer(first);
-            handoff.defer(second);
-            handoff.defer(first);
+            TestHandoffs.defer(handoff, first);
+            TestHandoffs.defer(handoff, second);
+            TestHandoffs.defer(handoff, first);
 
             handoff.wake();
 
@@ -44,7 +44,7 @@ class OutboundHandoffTest {
         @Test
         void wake_shouldForgetTheEventLoops_whenWokenOnce() {
             handoff.open();
-            handoff.defer(first);
+            TestHandoffs.defer(handoff, first);
 
             handoff.wake();
             handoff.wake();
@@ -57,8 +57,8 @@ class OutboundHandoffTest {
             final WakeFailure failure = new WakeFailure();
             first.failExecuteWith(failure);
             handoff.open();
-            handoff.defer(first);
-            handoff.defer(second);
+            TestHandoffs.defer(handoff, first);
+            TestHandoffs.defer(handoff, second);
 
             assertThatThrownBy(handoff::wake).isSameAs(failure);
             assertThat(second.immediate()).isEqualTo(1);
@@ -69,8 +69,8 @@ class OutboundHandoffTest {
         void wake_shouldWakeTheOthers_whenOneEventLoopRejects() {
             first.reject();
             handoff.open();
-            handoff.defer(first);
-            handoff.defer(second);
+            TestHandoffs.defer(handoff, first);
+            TestHandoffs.defer(handoff, second);
 
             assertThatCode(handoff::wake).doesNotThrowAnyException();
             assertThat(second.immediate()).isEqualTo(1);
