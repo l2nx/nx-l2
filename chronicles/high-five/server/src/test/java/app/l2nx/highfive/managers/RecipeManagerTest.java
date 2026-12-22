@@ -37,6 +37,7 @@ import app.l2nx.highfive.recipe.Workshops;
 import app.l2nx.highfive.recipe.model.RecipeBook;
 import app.l2nx.highfive.recipe.model.Workshop;
 import java.time.Duration;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
@@ -71,6 +72,7 @@ class RecipeManagerTest {
     private PlayerInventory customerInventory;
     private final RecipeList recipeList = mock(RecipeList.class);
     private MockedStatic<RecipeData> recipeData;
+    private final boolean masterwork = PlayerConfig.CRAFT_MASTERWORK;
     private boolean craftingEnabled;
     private long maxAdena;
     private boolean altGameCreation;
@@ -98,7 +100,6 @@ class RecipeManagerTest {
         when(recipeList.getSuccessRate()).thenReturn(100);
         when(recipeList.getItemId()).thenReturn(PRODUCT_ID);
         when(recipeList.getCount()).thenReturn(1);
-        when(recipeList.getRareItemId()).thenReturn(-1);
         when(recipeList.isDwarvenRecipe()).thenReturn(true);
         when(recipeList.getStatUse()).thenReturn(new RecipeStatHolder[0]);
         when(recipeList.getAltStatChange()).thenReturn(new RecipeStatHolder[0]);
@@ -113,6 +114,8 @@ class RecipeManagerTest {
         maxAdena = PlayerConfig.MAX_ADENA;
         PlayerConfig.MAX_ADENA = 1_000_000;
         PlayerConfig.IS_CRAFTING_ENABLED = true;
+        // As the server ships.
+        PlayerConfig.CRAFT_MASTERWORK = true;
         PlayerConfig.ALT_GAME_CREATION = false;
     }
 
@@ -121,6 +124,7 @@ class RecipeManagerTest {
         recipeData.close();
         items.close();
         PlayerConfig.IS_CRAFTING_ENABLED = craftingEnabled;
+        PlayerConfig.CRAFT_MASTERWORK = masterwork;
         PlayerConfig.MAX_ADENA = maxAdena;
         PlayerConfig.ALT_GAME_CREATION = altGameCreation;
     }
@@ -159,6 +163,46 @@ class RecipeManagerTest {
         }
     }
 
+    /** Each of the datapack: a recipe the server cannot turn into a deal would fail at its first craft. */
+    @Test
+    void requestMakeItem_shouldUseUpTheMaterialsOfEveryRecipe() {
+        recipeData.when(RecipeData::getInstance).thenCallRealMethod();
+        final RecipeData recipes = RecipeData.getInstance();
+        final List<RecipeList> all = Arrays.stream(recipes.getAllItemIds())
+                .mapToObj(recipes::getRecipeByItemId)
+                .toList();
+
+        assertThat(all).hasSizeGreaterThan(900);
+        for (RecipeList recipe : all) {
+            WorldLoopExtension.runInPass(() -> craft(recipe));
+        }
+    }
+
+    private void craft(RecipeList recipe) {
+        final Player maker = items.player(100, 100, 1000);
+        RecipeBook.KEY.attach(maker, new RecipeBook(List.of(recipe.getId()), Map.of()));
+        when(maker.getSkillLevel(anyInt())).thenReturn(10);
+        when(maker.getCurrentMp()).thenReturn(1_000_000.0);
+        when(maker.getCurrentHp()).thenReturn(1_000_000.0);
+        items.template(recipe.getItemId());
+        if (recipe.hasRareProduct()) {
+            items.template(recipe.getRareItemId());
+        }
+        for (RecipeHolder material : recipe.getRecipes()) {
+            final EtcItem template = items.template(material.itemId(), "is_stackable", true);
+            items.hold(maker.getInventory(), template, material.quantity());
+        }
+
+        RecipeManager.getInstance().requestMakeItem(maker, recipe.getId());
+
+        for (RecipeHolder material : recipe.getRecipes()) {
+            assertThat(maker.getInventory().getInventoryItemCount(material.itemId(), -1))
+                    .as("material %s of recipe %s", material.itemId(), recipe.getId())
+                    .isZero();
+        }
+        items.forgetTheItems();
+    }
+
     /** Whether there is room is asked before the lots are drawn, else a full inventory would let a player try again. */
     @Nested
     class NoRoom {
@@ -167,14 +211,9 @@ class RecipeManagerTest {
             needs(1);
             when(recipeList.getRareItemId()).thenReturn(RARE_ID);
             when(recipeList.getRareCount()).thenReturn(1);
+            when(recipeList.hasRareProduct()).thenReturn(true);
             items.template(RARE_ID, "weight", 1001);
-            final boolean masterwork = PlayerConfig.CRAFT_MASTERWORK;
-            PlayerConfig.CRAFT_MASTERWORK = true;
-            try {
-                assertThat(make()).containsExactly(SWORD_ID);
-            } finally {
-                PlayerConfig.CRAFT_MASTERWORK = masterwork;
-            }
+            assertThat(make()).containsExactly(SWORD_ID);
         }
 
         @Test

@@ -200,8 +200,6 @@ public class RecipeManager {
                     : CommonSkill.CREATE_COMMON.getId();
             skillLevel = player.getSkillLevel(skillId);
             skill = player.getKnownSkill(skillId);
-            player.setCrafting(true);
-
             if (player.isAlikeDead()) {
                 player.sendPacket(ActionFailed.STATIC_PACKET);
                 abort();
@@ -553,8 +551,8 @@ public class RecipeManager {
         }
 
         private boolean canBeRare() {
-            final int rareItemId = recipeList.getRareItemId();
-            return (rareItemId != -1) && ((rareItemId == recipeList.getItemId()) || PlayerConfig.CRAFT_MASTERWORK);
+            return recipeList.hasRareProduct()
+                    && ((recipeList.getRareItemId() == recipeList.getItemId()) || PlayerConfig.CRAFT_MASTERWORK);
         }
 
         private boolean isRareDrawn() {

@@ -35,7 +35,9 @@ class StaticDataSchemaTest {
         "data/ClanHalls.xml, data/xsd/ClanHalls.xsd",
         "data/SiegableClanHalls.xml, data/xsd/SiegableClanHalls.xsd",
         "data/Territories.xml, data/xsd/Territories.xsd",
-        "data/zones/fishing.xml, data/xsd/zones.xsd"
+        "data/zones/fishing.xml, data/xsd/zones.xsd",
+        "data/PrimeShop.xml, data/xsd/PrimeShop.xsd",
+        "data/Recipes.xml, data/xsd/Recipes.xsd"
     })
     void validate_shouldAcceptDatapackFile(String xml, String xsd) throws Exception {
         assertValid(new File(xml), xsd);
@@ -47,8 +49,22 @@ class StaticDataSchemaTest {
         assertValid(xml, "data/xsd/items.xsd");
     }
 
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("multisellFiles")
+    void validate_shouldAcceptMultisellFile(File xml) throws Exception {
+        assertValid(xml, "data/xsd/multisell.xsd");
+    }
+
     static Stream<File> itemFiles() throws IOException {
-        try (Stream<Path> files = Files.walk(Path.of("data/stats/items"))) {
+        return xmlFilesOf("data/stats/items");
+    }
+
+    static Stream<File> multisellFiles() throws IOException {
+        return xmlFilesOf("data/multisell");
+    }
+
+    private static Stream<File> xmlFilesOf(String directory) throws IOException {
+        try (Stream<Path> files = Files.walk(Path.of(directory))) {
             return files.filter(file -> file.toString().endsWith(".xml")).sorted().map(Path::toFile).toList().stream();
         }
     }

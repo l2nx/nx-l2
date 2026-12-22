@@ -112,6 +112,10 @@ public class RecipeList {
         dwarvenRecipe = set.getBoolean("isDwarvenRecipe");
     }
 
+    public boolean hasRareProduct() {
+        return rarity > 0;
+    }
+
     /**
      * Add a RecipeHolder to the RecipeList (add a line Item-Quantity needed to the Recipe).
      * @param recipe
