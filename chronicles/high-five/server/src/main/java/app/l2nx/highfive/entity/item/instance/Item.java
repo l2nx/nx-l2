@@ -99,6 +99,7 @@ import app.l2nx.highfive.repository.item.model.ItemElemental;
 import app.l2nx.highfive.repository.item.model.ItemEntity;
 import app.l2nx.highfive.repository.item.model.ItemRow;
 import app.l2nx.highfive.repository.pet.model.PetEntity;
+import app.l2nx.highfive.skill.Casts;
 import app.l2nx.highfive.taskmanagers.ItemLifeTimeTaskManager;
 import app.l2nx.highfive.taskmanagers.ItemManaTaskManager;
 import app.l2nx.highfive.util.GMAudit;
@@ -773,12 +774,7 @@ public class Item extends WorldObject {
                 && (!player.hasSummon() || (getObjectId() != player.getSummon().getControlObjectId()))
                 && !EnchantWindows.holds(player, getObjectId())
                 && (allowAdena || (id != ADENA_ID))
-                && (!player.isCastingNow()
-                        || (player.getCurrentSkill() == null)
-                        || (player.getCurrentSkill().getSkill().getItemConsumeId() != id))
-                && (!player.isCastingSimultaneouslyNow()
-                        || (player.getLastSimultaneousSkillCast() == null)
-                        || (player.getLastSimultaneousSkillCast().getItemConsumeId() != id))
+                && !Casts.areUsingUp(player, id)
                 && (allowNonTradeable
                         || (isTradeable()
                                 && (!((template.getItemType() == EtcItemType.PET_COLLAR)

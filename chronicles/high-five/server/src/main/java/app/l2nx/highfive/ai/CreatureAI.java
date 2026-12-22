@@ -45,13 +45,12 @@ import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcMoveFinished;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.MessageKey;
-import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
+import app.l2nx.highfive.skill.Casts;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
 import app.l2nx.highfive.util.LocationUtil;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.TimeUnit;
 
 /**
  * This class manages AI of Creature.<br>
@@ -296,7 +295,6 @@ public class CreatureAI extends AbstractAI {
         try {
             if ((getIntention() == Intention.REST) && skill.isMagic()) {
                 clientActionFailed();
-                actor.setCastingNow(false);
                 return;
             }
 
@@ -314,16 +312,12 @@ public class CreatureAI extends AbstractAI {
             }
 
             if (delay > 0) {
-                WorldPartition.loop()
-                        .schedule(
-                                () -> {
-                                    if (actor.isAttackingNow()) {
-                                        actor.abortAttack();
-                                    }
-                                    changeIntentionToCast(skill, target);
-                                },
-                                delay,
-                                TimeUnit.MILLISECONDS);
+                Casts.waitFor(actor, skill, delay, () -> {
+                    if (actor.isAttackingNow()) {
+                        actor.abortAttack();
+                    }
+                    changeIntentionToCast(skill, target);
+                });
             } else {
                 changeIntentionToCast(skill, target);
             }
