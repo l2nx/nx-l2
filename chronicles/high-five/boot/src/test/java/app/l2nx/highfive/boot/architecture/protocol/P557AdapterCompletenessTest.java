@@ -8,6 +8,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.data.xml.ExperienceData;
+import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.network.protocol.p557.P557Adapter;
 import app.l2nx.highfive.network.protocol.p557.mapper.P557Mappers;
@@ -46,8 +47,6 @@ class P557AdapterCompletenessTest {
             "FishFought",
             "FishHooked",
             "HennasShown",
-            "InventoryChanged",
-            "InventoryShown",
             "LineCast",
             "LineReeledIn",
             "MusicPlayed",
@@ -74,7 +73,7 @@ class P557AdapterCompletenessTest {
 
     private static P557Adapter adapter() {
         try (AnnotationConfigApplicationContext context = new AnnotationConfigApplicationContext()) {
-            context.register(ExperienceData.class, SkillData.class, P557Adapter.class);
+            context.register(ExperienceData.class, ItemData.class, SkillData.class, P557Adapter.class);
             context.scan(P557Mappers.class.getPackageName());
             context.refresh();
             return context.getBean(P557Adapter.class);
