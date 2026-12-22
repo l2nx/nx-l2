@@ -81,8 +81,6 @@ class ItemsTest {
         field.setAccessible(true);
         field.set(player, inventory);
         when(player.getInventory()).thenReturn(inventory);
-        when(player.destroyItem(any(), any(Item.class), anyLong(), any(), anyBoolean()))
-                .thenCallRealMethod();
         itemData = mockStatic(ItemData.class);
         final ItemData templates = mock(ItemData.class);
         when(templates.getTemplate(RING_ID)).thenReturn(ring);

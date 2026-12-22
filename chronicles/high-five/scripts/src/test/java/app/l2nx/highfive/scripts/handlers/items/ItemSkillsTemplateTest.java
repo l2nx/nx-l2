@@ -20,6 +20,7 @@ import static org.mockito.Mockito.when;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.type.ActionType;
+import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -40,12 +41,16 @@ class ItemSkillsTemplateTest {
 
     private final Player player = mock(Player.class, RETURNS_DEEP_STUBS);
     private final Item item = mock(Item.class, RETURNS_DEEP_STUBS);
+    private final PlayerInventory bag = mock(PlayerInventory.class);
 
     @BeforeEach
     void playerHoldsAPotion() {
         when(player.isPlayer()).thenReturn(true);
-        when(player.destroyItem(any(), anyInt(), anyLong(), any(), anyBoolean()))
-                .thenReturn(true);
+        when(player.asPlayer()).thenReturn(player);
+        when(player.getInventory()).thenReturn(bag);
+        when(bag.getItemByObjectId(anyInt())).thenReturn(item);
+        when(bag.destroyItem(any(), eq(item), anyLong(), any(), any())).thenReturn(item);
+        when(item.getCount()).thenReturn(5L);
         when(item.isPotion()).thenReturn(true);
         when(item.getTemplate().getDefaultAction()).thenReturn(ActionType.SKILL_REDUCE);
         when(item.getTemplate().hasImmediateEffect()).thenReturn(true);
@@ -64,7 +69,7 @@ class ItemSkillsTemplateTest {
         use();
 
         verify(player, times(asked)).useMagic(skill, false, false);
-        verify(player, times(taken)).destroyItem(any(), anyInt(), eq(1L), any(), anyBoolean());
+        verify(bag, times(taken)).destroyItem(any(), eq(item), eq(1L), any(), any());
     }
 
     @Test
@@ -77,7 +82,7 @@ class ItemSkillsTemplateTest {
 
         verify(player).doSimultaneousCast(might);
         verify(player).doSimultaneousCast(haste);
-        verify(player).destroyItem(any(), anyInt(), eq(1L), any(), anyBoolean());
+        verify(bag).destroyItem(any(), eq(item), eq(1L), any(), any());
     }
 
     /** Else the first buff would be free, as often as the player drinks. */
@@ -92,7 +97,7 @@ class ItemSkillsTemplateTest {
 
         verify(player, never()).doSimultaneousCast(any());
         verify(player, never()).useMagic(any(), anyBoolean(), anyBoolean());
-        verify(player, never()).destroyItem(any(), anyInt(), anyLong(), any(), anyBoolean());
+        verify(bag, never()).destroyItem(any(), any(Item.class), anyLong(), any(), any());
     }
 
     private boolean use() {

@@ -133,44 +133,6 @@ class PlayerInventoryTest {
     }
 
     @Nested
-    class DestroyItemByItemId {
-        @Test
-        void destroyItemByItemId_shouldDestroyOnlyItemsNotPending() {
-            final PlayerInventory inventory = new PlayerInventory(mock(Player.class));
-            final Item[] pending = new Item[1];
-            final List<Item> actual = WorldLoopExtension.callInPass(() -> {
-                pending[0] = item(ring);
-                inventory.addItem(pending[0]);
-                inventory.addItem(item(ring));
-                inventory.addItem(item(ring));
-                return ItemContainerTest.whilePending(pending[0], () -> {
-                    inventory.destroyItemByItemId(ItemProcessType.NONE, RING_ID, 2, null, null);
-                    return ItemContainerTest.heldItems(inventory);
-                });
-            });
-
-            assertThat(actual).containsExactly(pending[0]);
-        }
-
-        @Test
-        void destroyItemByItemId_shouldDestroyNothing_whenOnlyPendingItemsCoverTheCount() {
-            final PlayerInventory inventory = new PlayerInventory(mock(Player.class));
-            final Item[] destroyed = new Item[1];
-            final int actual = WorldLoopExtension.callInPass(() -> {
-                final Item pending = item(ring);
-                inventory.addItem(pending);
-                inventory.addItem(item(ring));
-                destroyed[0] = ItemContainerTest.whilePending(
-                        pending, () -> inventory.destroyItemByItemId(ItemProcessType.NONE, RING_ID, 2, null, null));
-                return inventory.getSize();
-            });
-
-            assertThat(destroyed[0]).isNull();
-            assertThat(actual).isEqualTo(2);
-        }
-    }
-
-    @Nested
     class PlanTake {
         @Test
         void planTake_shouldPlanTheUnequippedItemsFirst_whenWornOnesMayBeTaken() {

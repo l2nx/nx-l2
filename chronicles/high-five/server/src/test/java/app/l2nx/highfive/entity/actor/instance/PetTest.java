@@ -7,6 +7,7 @@ package app.l2nx.highfive.entity.actor.instance;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.same;
 import static org.mockito.Mockito.doAnswer;
@@ -112,6 +113,8 @@ class PetTest {
         new CharSummonTable(pets, mock(CharacterSummonRepository.class));
         when(master.getObjectId()).thenReturn(MASTER_HANDLE);
         when(master.getInventory()).thenReturn(masterInventory);
+        when(masterInventory.destroyItem(any(), any(Item.class), anyLong(), any(), any()))
+                .thenAnswer(call -> call.getArgument(1));
         when(master.getName()).thenReturn("Master");
     }
 
@@ -237,14 +240,13 @@ class PetTest {
             final UUID masterId = EntityIds.next();
             when(master.getCharacterId()).thenReturn(masterId);
             WorldLoopExtension.runInPass(() -> WorldPartition.loadedCharacters().loaded(masterId, master));
+            when(masterInventory.getItemByObjectId(anyInt())).thenReturn(control);
             try {
-                final int controlHandle = WorldLoopExtension.callInPass(control::getObjectId);
 
                 final Item held = decay();
 
                 verify(masterInventory).addItem(any(), same(held), any(), any());
-                verify(masterInventory)
-                        .destroyItem(eq(ItemProcessType.DESTROY), eq(controlHandle), eq(1L), any(), any());
+                verify(masterInventory).destroyItem(eq(ItemProcessType.DESTROY), same(control), eq(1L), any(), any());
                 verifyNoInteractions(persistence);
             } finally {
                 WorldLoopExtension.runInPass(
@@ -263,14 +265,15 @@ class PetTest {
             when(master.getFreight()).thenReturn(mock(PlayerFreight.class));
             when(master.takePetItems()).thenReturn(List.of(held));
 
-            final int handle = WorldLoopExtension.callInPass(() -> {
+            WorldLoopExtension.runInPass(() -> {
                 final int renewed = registry.renewHandle(control.getPersistentId());
+                when(masterInventory.getItemByObjectId(renewed)).thenReturn(control);
+                when(masterInventory.getItemByObjectId(control.getObjectId())).thenReturn(control);
                 inWorld.getValue().accept(master);
                 World.removeObject(held);
-                return renewed;
             });
 
-            verify(master).destroyItem(ItemProcessType.DESTROY, handle, 1, null, true);
+            verify(masterInventory).destroyItem(ItemProcessType.DESTROY, control, 1, master, null);
             verify(masterInventory).addItem(any(), same(held), any(), any());
             verify(master).setPetInvItems(false);
         }

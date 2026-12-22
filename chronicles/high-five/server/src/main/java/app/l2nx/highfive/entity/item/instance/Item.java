@@ -64,6 +64,7 @@ import app.l2nx.highfive.entity.item.type.EtcItemType;
 import app.l2nx.highfive.entity.item.type.ItemType;
 import app.l2nx.highfive.entity.itemcontainer.ItemContainer;
 import app.l2nx.highfive.geo.Geo;
+import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.managers.CursedWeaponsManager;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.ItemManager;
@@ -1401,11 +1402,9 @@ public class Item extends WorldObject {
             player.broadcastUserInfo();
         }
 
-        if (row.location() != ItemLocation.WAREHOUSE) {
-            player.getInventory().destroyItem(ItemProcessType.DESTROY, this, player, null);
-        } else {
-            player.getWarehouse().destroyItem(ItemProcessType.DESTROY, this, player, null);
-        }
+        final ItemContainer holder =
+                row.location() == ItemLocation.WAREHOUSE ? player.getWarehouse() : player.getInventory();
+        ItemTransfers.take(ItemProcessType.DESTROY, holder, this, getCount(), player, null);
     }
 
     public void scheduleLifeTimeTask() {

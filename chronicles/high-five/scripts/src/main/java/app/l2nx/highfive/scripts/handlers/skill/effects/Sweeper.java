@@ -66,7 +66,7 @@ public class Sweeper extends AbstractEffect {
                 if (player.isInParty()) {
                     player.getParty().distributeItem(player, item, true, monster);
                 } else {
-                    player.addItem(ItemProcessType.SWEEP, item, effected, true);
+                    player.addItem(ItemProcessType.SWEEP, item.getId(), item.getCount(), effected, true);
                 }
             }
         }

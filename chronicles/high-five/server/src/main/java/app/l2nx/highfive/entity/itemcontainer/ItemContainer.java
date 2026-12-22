@@ -456,12 +456,6 @@ public abstract class ItemContainer {
         return item;
     }
 
-    public Item destroyItem(ItemProcessType process, int objectId, long count, Player actor, Object reference) {
-        WorldPartition.assertOwner();
-        final Item item = byObjectId.get(objectId);
-        return item == null ? null : destroyItem(process, item, count, actor, reference);
-    }
-
     public Item destroyItemByItemId(ItemProcessType process, int itemId, long count, Player actor, Object reference) {
         WorldPartition.assertOwner();
         final Item item = findByItemId(itemId, null, false);

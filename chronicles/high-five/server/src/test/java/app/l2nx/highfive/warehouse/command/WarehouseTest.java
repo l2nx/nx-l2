@@ -6,7 +6,6 @@ package app.l2nx.highfive.warehouse.command;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -168,10 +167,6 @@ class WarehouseTest {
         when(player.hasAccess(ClanAccess.ACCESS_WAREHOUSE)).thenReturn(true);
         when(player.checkItemManipulation(anyInt(), anyLong(), anyString())).thenCallRealMethod();
         when(player.getAdena()).thenAnswer(_ -> inventory.getAdena());
-        when(player.reduceAdena(any(), anyLong(), any(), anyBoolean()))
-                .thenAnswer(call -> inventory.destroyItemByItemId(
-                                call.getArgument(0), Inventory.ADENA_ID, call.<Long>getArgument(1), null, null)
-                        != null);
     }
 
     private <T> void bind(Class<T> type, MockedStatic.Verification accessor, T instance) {
