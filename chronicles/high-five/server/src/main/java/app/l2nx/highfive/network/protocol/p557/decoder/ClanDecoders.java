@@ -8,6 +8,8 @@ import app.l2nx.highfive.clan.command.AnswerClanInvitation;
 import app.l2nx.highfive.clan.command.AskClanName;
 import app.l2nx.highfive.clan.command.AskCrest;
 import app.l2nx.highfive.clan.command.ChangeSponsor;
+import app.l2nx.highfive.clan.command.DeclareWar;
+import app.l2nx.highfive.clan.command.EndWar;
 import app.l2nx.highfive.clan.command.ExchangeMembers;
 import app.l2nx.highfive.clan.command.ExpelFromClan;
 import app.l2nx.highfive.clan.command.InviteToClan;
@@ -18,6 +20,7 @@ import app.l2nx.highfive.clan.command.ShowClan;
 import app.l2nx.highfive.clan.command.ShowMember;
 import app.l2nx.highfive.clan.command.ShowMemberRank;
 import app.l2nx.highfive.clan.command.ShowRanks;
+import app.l2nx.highfive.clan.command.ShowWars;
 import app.l2nx.highfive.clan.command.UploadCrest;
 import app.l2nx.highfive.entity.clan.enums.CrestType;
 import app.l2nx.highfive.network.GameConnection;
@@ -29,11 +32,14 @@ import app.l2nx.protocol.game.p557.wire.CExSetAcademyMaster;
 import app.l2nx.protocol.game.p557.wire.CExSetPledgePowerGrade;
 import app.l2nx.protocol.game.p557.wire.CExViewPledgeMemberInfo;
 import app.l2nx.protocol.game.p557.wire.CExViewPledgePower;
+import app.l2nx.protocol.game.p557.wire.CExViewPledgeWarlist;
 import app.l2nx.protocol.game.p557.wire.CJoinPledge;
 import app.l2nx.protocol.game.p557.wire.CManagePledgePower;
 import app.l2nx.protocol.game.p557.wire.COustPledgeMember;
 import app.l2nx.protocol.game.p557.wire.CPledgeCrest;
 import app.l2nx.protocol.game.p557.wire.CPledgeInfo;
+import app.l2nx.protocol.game.p557.wire.CStartPledgeWar;
+import app.l2nx.protocol.game.p557.wire.CStopPledgeWar;
 import io.netty.buffer.ByteBuf;
 
 public final class ClanDecoders {
@@ -113,6 +119,18 @@ public final class ClanDecoders {
     public static Object sponsor(ByteBuf frame, GameConnection connection) {
         final CExSetAcademyMaster packet = CExSetAcademyMaster.decode(frame);
         return new ChangeSponsor(packet.set() != 0, packet.memberName(), packet.otherName());
+    }
+
+    public static Object declareWar(ByteBuf frame, GameConnection connection) {
+        return new DeclareWar(CStartPledgeWar.decode(frame).clanName());
+    }
+
+    public static Object stopWar(ByteBuf frame, GameConnection connection) {
+        return new EndWar(CStopPledgeWar.decode(frame).clanName(), false);
+    }
+
+    public static Object wars(ByteBuf frame, GameConnection connection) {
+        return new ShowWars(CExViewPledgeWarlist.decode(frame).tab() != 0);
     }
 
     private static UploadCrest upload(String packet, CrestType type, ByteBuf frame) {

@@ -49,7 +49,6 @@ public enum ExClientPackets {
     REQUEST_WITHDRAW_PARTY_ROOM(0x0B, RequestWithdrawPartyRoom::new),
     REQUEST_EX_ENCHANT_SKILL_INFO(0x0E, RequestExEnchantSkillInfo::new),
     REQUEST_EX_ENCHANT_SKILL(0x0F, RequestExEnchantSkill::new),
-    REQUEST_PLEDGE_WAR_LIST(0x17, RequestPledgeWarList::new),
     REQUEST_EX_FISH_RANKING(0x18, RequestExFishRanking::new),
     REQUEST_PCCAFE_COUPON_USE(0x19, null),
     REQUEST_SERVER_LOGIN(0x1A, null),

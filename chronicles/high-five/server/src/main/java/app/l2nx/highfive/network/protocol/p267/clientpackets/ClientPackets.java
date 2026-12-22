@@ -37,11 +37,8 @@ import lombok.extern.slf4j.Slf4j;
  */
 @Slf4j
 public enum ClientPackets {
-    REQUEST_START_PLEDGE_WAR(0x03, RequestStartPledgeWar::new),
     REQUEST_REPLY_START_PLEDGE(0x04, null),
-    REQUEST_STOP_PLEDGE_WAR(0x05, RequestStopPledgeWar::new),
     REQUEST_REPLY_STOP_PLEDGE_WAR(0x06, null),
-    REQUEST_SURRENDER_PLEDGE_WAR(0x07, RequestSurrenderPledgeWar::new),
     REQUEST_REPLY_SURRENDER_PLEDGE_WAR(0x08, null),
     REQUEST_GIVE_NICK_NAME(0x0B, RequestGiveNickName::new),
     NEW_CHARACTER(0x13, NewCharacter::new, GameContext.LOBBY),

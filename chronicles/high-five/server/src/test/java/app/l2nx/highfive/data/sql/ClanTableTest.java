@@ -18,6 +18,7 @@ import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
+import app.l2nx.highfive.clan.ClanWindows;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.data.holders.ClanHallTemplate;
 import app.l2nx.highfive.data.xml.ClanHallData;
@@ -208,7 +209,10 @@ class ClanTableTest {
                 return fought;
             });
 
-            destroy();
+            try (MockedStatic<ClanWindows> windows = mockStatic(ClanWindows.class)) {
+                destroy();
+                windows.verify(() -> ClanWindows.tellChanged(other));
+            }
             final List<Boolean> actual = WorldLoopExtension.callInPass(() -> {
                 return List.of(other.isAtWarWith(CLAN_ID), other.isAtWarAttacker(CLAN_ID), other.isAtWar());
             });

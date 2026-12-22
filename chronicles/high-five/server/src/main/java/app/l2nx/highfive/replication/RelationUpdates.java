@@ -42,10 +42,16 @@ public final class RelationUpdates {
         WorldPartition.assertOwner();
         final Set<Player> told = new ReferenceLinkedOpenHashSet<>(members);
         told.addAll(World.viewersOf(members));
-        told.forEach(viewer -> Replication.markChanged(viewer, StateChange.RELATIONS));
+        changedFor(told);
+    }
+
+    /** As {@link #changed}, for what only these players can see changed: the enemies of a clan are nothing to others. */
+    public static void changedFor(Collection<Player> viewers) {
+        WorldPartition.assertOwner();
+        viewers.forEach(viewer -> Replication.markChanged(viewer, StateChange.RELATIONS));
         // Not in this pass: the siege is still about to change its zones. Whoever attacks its target by an old answer
         // gets karma for it.
-        WorldPartition.loop().execute(() -> told.forEach(RelationUpdates::tellOfItsTarget));
+        WorldPartition.loop().execute(() -> viewers.forEach(RelationUpdates::tellOfItsTarget));
     }
 
     /** The answer may still wait for its turn since a siege began, and a click is about to use it. */

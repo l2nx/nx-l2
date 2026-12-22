@@ -520,8 +520,12 @@ public class ClanTable {
         AirShipManager.getInstance().releaseClan(clanId);
         // The war rows of the clan go with its row; the clans it fought forget the wars too.
         for (Clan other : clans.values()) {
-            other.deleteEnemyClan(clanId);
             other.deleteAttackerClan(clanId);
+            if (other.isAtWarWith(clanId)) {
+                other.deleteEnemyClan(clanId);
+                // Its window marks a clan at war.
+                ClanWindows.tellChanged(other);
+            }
         }
 
         whenSaved(clan, ScheduledRetry.pauses(), () -> deleteRow(clanId, clan.getPersistentId()));
@@ -612,47 +616,6 @@ public class ClanTable {
         }
 
         return false;
-    }
-
-    public void storeClanWars(int clanId1, int clanId2) {
-        WorldPartition.assertOwner();
-        final Clan clan1 = getClan(clanId1);
-        final Clan clan2 = getClan(clanId2);
-
-        clan1.setEnemyClan(clan2);
-        clan2.setAttackerClan(clan1);
-        clan1.broadcastClanStatus();
-        clan2.broadcastClanStatus();
-
-        MessageShownBuilder msg = MessageShown.builder(
-                MessageKey
-                        .A_CLAN_WAR_HAS_BEEN_DECLARED_AGAINST_THE_CLAN_S1_IF_YOU_ARE_KILLED_DURING_THE_CLAN_WAR_BY_MEMBERS_OF_THE_OPPOSING_CLAN_YOU_WILL_ONLY_LOSE_A_QUARTER_OF_THE_NORMAL_EXPERIENCE_FROM_DEATH);
-        msg.text(clan2.getName());
-        clan1.broadcastToOnlineMembers(msg.build());
-
-        msg = MessageShown.builder(MessageKey.S1_HAS_DECLARED_A_CLAN_WAR);
-        msg.text(clan1.getName());
-        clan2.broadcastToOnlineMembers(msg.build());
-    }
-
-    public void deleteClanWars(int clanId1, int clanId2) {
-        WorldPartition.assertOwner();
-        final Clan clan1 = getClan(clanId1);
-        final Clan clan2 = getClan(clanId2);
-
-        clan1.deleteEnemyClan(clan2);
-        clan2.deleteAttackerClan(clan1);
-        clan2.deleteEnemyClan(clan1);
-        clan1.deleteAttackerClan(clan2);
-        clan1.broadcastClanStatus();
-        clan2.broadcastClanStatus();
-
-        MessageShownBuilder msg = MessageShown.builder(MessageKey.THE_WAR_AGAINST_S1_CLAN_HAS_BEEN_STOPPED);
-        msg.text(clan2.getName());
-        clan1.broadcastToOnlineMembers(msg.build());
-        msg = MessageShown.builder(MessageKey.THE_CLAN_S1_HAS_DECIDED_TO_STOP_THE_WAR);
-        msg.text(clan1.getName());
-        clan2.broadcastToOnlineMembers(msg.build());
     }
 
     private void restoreClanWars(List<ClanWar> wars) {

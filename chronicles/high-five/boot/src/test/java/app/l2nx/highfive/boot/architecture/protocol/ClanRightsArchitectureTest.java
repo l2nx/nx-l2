@@ -6,6 +6,7 @@ package app.l2nx.highfive.boot.architecture.protocol;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import app.l2nx.highfive.clan.ClanWars;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.clan.ClanMember;
@@ -35,7 +36,7 @@ import java.util.stream.Stream;
 class ClanRightsArchitectureTest {
     private static final Set<Class<?>> GROUPS = Set.of(AbstractPlayerGroup.class, Party.class, CommandChannel.class);
     private static final Set<Class<?>> ROOMS = Set.of(PartyMatchRoom.class, PartyMatchRoomList.class);
-    private static final Set<Class<?>> CLANS = Set.of(Clan.class, ClanMember.class, ClanTable.class);
+    private static final Set<Class<?>> CLANS = Set.of(Clan.class, ClanMember.class, ClanTable.class, ClanWars.class);
 
     /** Whatever is not named like a question counts as a change. */
     private static final String QUESTION =
@@ -54,6 +55,8 @@ class ClanRightsArchitectureTest {
     @ArchTest
     static void everyPacketThatChangesAClanOrAGroup_shouldAskForTheRight(JavaClasses classes) {
         final Set<String> unasked = classes.stream()
+                // Whoever calls these asks.
+                .filter(packet -> CLANS.stream().noneMatch(packet::isEquivalentTo))
                 .filter(packet -> calls(packet).anyMatch(ClanRightsArchitectureTest::changes))
                 .filter(packet -> calls(packet).noneMatch(ClanRightsArchitectureTest::asksForARight))
                 .map(JavaClass::getSimpleName)

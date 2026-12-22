@@ -120,7 +120,7 @@ clan_skills | CHECK ((skill_level >= 1)) | server
 clan_skills | UNIQUE (clan_id, skill_id, pledge_type) NULLS NOT DISTINCT | server
 clan_subpledges | CHECK ((name <> ''::text)) | client app.l2nx.highfive.util.NamesTest#isPlain_shouldRefuseEverythingElse
 clan_subpledges | CHECK ((pledge_type = ANY (ARRAY['-1'::integer, 100, 200, 1001, 1002, 2001, 2002]))) | server
-clan_wars | CHECK ((clan_id <> enemy_clan_id)) | client app.l2nx.highfive.network.protocol.p267.clientpackets.ClanRightsTest#run_shouldDeclareNoWar_onTheOwnClan
+clan_wars | CHECK ((clan_id <> enemy_clan_id)) | client app.l2nx.highfive.clan.command.ClanWarCommandsTest#declaration_shouldBeRefused_whenItIsDeclaredAlready_orAgainstTheOwnClan
 clans | CHECK (((ally_clan_id IS NULL) OR (ally_name IS NOT NULL))) | server
 clans | CHECK (((ally_penalty_ends_at IS NULL) = (ally_penalty_type IS NULL))) | server
 clans | CHECK (((ally_penalty_type >= 1) AND (ally_penalty_type <= 4))) | server
