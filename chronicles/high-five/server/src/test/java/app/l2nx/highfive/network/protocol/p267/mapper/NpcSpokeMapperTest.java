@@ -18,6 +18,7 @@ import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.network.protocol.ViewMapping;
 import app.l2nx.highfive.network.protocol.p267.wire.SNpcSay;
 import app.l2nx.protocol.game.p267.ChatChannel;
 import java.util.List;
@@ -87,11 +88,13 @@ class NpcSpokeMapperTest {
     void sharesFrames_shouldBeTrueOnlyWhileEverybodyReadsOneLanguage(boolean enabled) {
         final MessageShownMapper messages =
                 new MessageShownMapper(mock(NpcData.class), mock(SkillData.class), mock(ItemData.class));
+        final ViewMapping<?> screenLine = new ChatMappers().rows().getFirst();
         final boolean multilang = MultilingualSupportConfig.MULTILANG_ENABLE;
         MultilingualSupportConfig.MULTILANG_ENABLE = enabled;
         try {
             assertThat(mapper.sharesFrames()).isEqualTo(!enabled);
             assertThat(messages.sharesFrames()).isEqualTo(!enabled);
+            assertThat(screenLine.isShared()).isEqualTo(!enabled);
         } finally {
             MultilingualSupportConfig.MULTILANG_ENABLE = multilang;
         }

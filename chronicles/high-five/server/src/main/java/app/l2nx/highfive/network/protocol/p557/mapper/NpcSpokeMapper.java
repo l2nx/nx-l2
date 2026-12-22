@@ -30,16 +30,8 @@ public final class NpcSpokeMapper implements OutboundMapper<NpcSpoke> {
                         ? packet.stringId(line.string().getId())
                                 .parameters(line.parameters())
                                 .build()
-                        : packet.text(text(line)).build();
+                        : packet.text(P557NpcStrings.english(line)).build();
         };
-    }
-
-    private static String text(NpcLine.Localized line) {
-        String text = line.string().getText();
-        for (int i = 0; i < line.parameters().size(); i++) {
-            text = text.replace("$s" + (i + 1), line.parameters().get(i));
-        }
-        return text;
     }
 
     @Override

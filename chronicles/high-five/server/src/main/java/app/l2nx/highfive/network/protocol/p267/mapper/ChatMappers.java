@@ -4,27 +4,27 @@
  */
 package app.l2nx.highfive.network.protocol.p267.mapper;
 
+import static app.l2nx.highfive.network.protocol.ViewMapping.perViewer;
+
 import app.l2nx.highfive.chat.view.ScreenLineShown;
 import app.l2nx.highfive.config.custom.MultilingualSupportConfig;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.network.protocol.ViewMapping;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowScreenMessage;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
+import java.util.List;
 import org.springframework.stereotype.Component;
 
 @Component
-public final class ScreenLineShownMapper implements OutboundMapper<ScreenLineShown> {
+final class ChatMappers implements P267Table {
     @Override
-    public Class<ScreenLineShown> eventType() {
-        return ScreenLineShown.class;
+    public List<ViewMapping<?>> rows() {
+        return List.of(
+                // The packet puts the line into the language of its receiver.
+                perViewer(ScreenLineShown.class, ChatMappers::screenLine)
+                        .sharedWhen(() -> !MultilingualSupportConfig.MULTILANG_ENABLE));
     }
 
-    @Override
-    public boolean sharesFrames() {
-        return !MultilingualSupportConfig.MULTILANG_ENABLE;
-    }
-
-    @Override
-    public ServerPacket map(ScreenLineShown event, GameClient viewer) {
+    private static ExShowScreenMessage screenLine(ScreenLineShown event, GameClient viewer) {
         return new ExShowScreenMessage(
                 event.line().string(),
                 ExShowScreenMessage.TOP_CENTER,

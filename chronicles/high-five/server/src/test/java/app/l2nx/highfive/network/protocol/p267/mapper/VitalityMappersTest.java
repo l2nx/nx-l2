@@ -24,12 +24,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
 class VitalityMappersTest {
-    private static final P267Mappers MAPPERS = new P267Mappers(List.of(
-            new NevitBlessingShownMapper(),
-            new NevitHuntShownMapper(),
-            new NevitPointsShownMapper(),
-            new RecommendationsShownMapper(),
-            new VitalityShownMapper()));
+    private static final P267Mappers MAPPERS = new P267Mappers(List.of(), List.of(new VitalityMappers()));
 
     @Test
     void vitality_shouldBeItsPoints() {
