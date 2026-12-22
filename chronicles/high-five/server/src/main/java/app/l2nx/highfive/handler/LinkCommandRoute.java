@@ -35,6 +35,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.html.ClientCommand;
 import app.l2nx.highfive.html.ClientCommand.AnswerCaptcha;
+import app.l2nx.highfive.html.ClientCommand.OpenBoard;
 import app.l2nx.highfive.html.ClientCommand.OpenCaptcha;
 import app.l2nx.highfive.html.ClientCommand.SelectManorMenu;
 import app.l2nx.highfive.html.ClientCommand.ShowHeroDiary;
@@ -69,11 +70,6 @@ class LinkCommandRoute implements UntypedLinks {
 
     /** @return {@code false} when the client builds no such command */
     private static boolean run(Player player, String link) {
-        if (CommunityBoardHandler.TABS.contains(link)) {
-            CommunityBoardHandler.getInstance().handleParseCommand(link, player);
-            return true;
-        }
-
         switch (ClientCommand.parse(link)) {
             case null -> {
                 return false;
@@ -97,6 +93,7 @@ class LinkCommandRoute implements UntypedLinks {
                 }
             }
             case SelectManorMenu menu -> selectManorMenu(player, menu);
+            case OpenBoard(String board) -> CommunityBoardHandler.getInstance().handleParseCommand(board, player);
             case OpenCaptcha() -> CaptchaManager.getInstance().open(player);
             case AnswerCaptcha(String code) -> CaptchaManager.getInstance().answer(player, code);
         }

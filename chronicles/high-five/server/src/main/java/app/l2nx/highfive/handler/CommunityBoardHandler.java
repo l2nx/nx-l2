@@ -22,6 +22,7 @@ package app.l2nx.highfive.handler;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.html.ClientCommand;
 import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -39,7 +40,8 @@ import lombok.extern.slf4j.Slf4j;
 @SingleWriter
 public class CommunityBoardHandler implements IHandler<IParseBoardHandler, String> {
     /**
-     * The links of the board's own buttons, in the client's slot order. The client follows them with no page open.
+     * What the board packet names for the buttons of the window, in the client's slot order; the client has a text of
+     * its own for some of them ({@link ClientCommand.OpenBoard}).
      */
     public static final List<String> TABS = List.of(
             "_bbshome", // top
