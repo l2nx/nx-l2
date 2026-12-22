@@ -22,6 +22,7 @@ import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
 import app.l2nx.highfive.managers.ItemAuctionManager;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
@@ -237,6 +238,14 @@ class ItemAuctionTest {
 
     @Nested
     class CancelBid {
+        private final PlayerInventory purse = mock(PlayerInventory.class);
+
+        @BeforeEach
+        void thePlayerHasRoom() {
+            when(purse.hasRoomForAdena(anyLong())).thenReturn(true);
+            when(first.getInventory()).thenReturn(purse);
+        }
+
         @Test
         void cancelBid_shouldRefundTheBid_whenItIsNotTheHighest() {
             final List<Object> actual = inWorld(() -> {
@@ -250,6 +259,21 @@ class ItemAuctionTest {
 
             assertThat(actual).containsExactly(true, true);
             verify(first).addAdena(ItemProcessType.REFUND, 200, first, true);
+        }
+
+        @Test
+        void cancelBid_shouldKeepTheBid_whenThePlayerCannotTakeAllOfItBack() {
+            when(purse.hasRoomForAdena(200)).thenReturn(false);
+            final List<Object> actual = inWorld(() -> {
+                final ItemAuction auction = startedAuction();
+                auction.registerBid(first, 200);
+                auction.registerBid(second, 300);
+                auction.cancelBid(first);
+                return List.of(auction.getBidFor(first.getObjectId()).isCanceled(), auction.getLastBid(first));
+            });
+
+            assertThat(actual).containsExactly(false, 200L);
+            verify(first, never()).addAdena(eq(ItemProcessType.REFUND), anyLong(), eq(first), anyBoolean());
         }
 
         @Test
