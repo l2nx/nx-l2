@@ -26,6 +26,7 @@ public final class P267Messages {
         table.put(
                 MessageKey.CANNOT_MOVE_WHILE_SPEAKING_TO_NPC,
                 SystemMessageId.YOU_CANNOT_MOVE_WHILE_SPEAKING_TO_AN_NPC_ONE_MOMENT_PLEASE);
+        table.put(MessageKey.PLAIN_TEXT, SystemMessageId.S1_2);
         table.put(MessageKey.CANNOT_RESTART_IN_COMBAT, SystemMessageId.YOU_CANNOT_RESTART_WHILE_IN_COMBAT);
         table.put(MessageKey.CANNOT_LOGOUT_IN_COMBAT, SystemMessageId.YOU_CANNOT_EXIT_THE_GAME_WHILE_IN_COMBAT);
         table.put(MessageKey.OBSERVERS_CANNOT_PARTICIPATE, SystemMessageId.OBSERVERS_CANNOT_PARTICIPATE);

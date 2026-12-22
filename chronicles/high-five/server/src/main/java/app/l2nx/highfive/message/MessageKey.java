@@ -6,6 +6,8 @@ package app.l2nx.highfive.message;
 
 /** Messages game code shows; each protocol adapter maps a key to its client's message. */
 public enum MessageKey {
+    /** {@code Text}: a line the server wrote itself, for which the client has no text. */
+    PLAIN_TEXT,
     CANNOT_MOVE_TOO_ENCUMBERED,
     CANNOT_MOVE_WHILE_SPEAKING_TO_NPC,
     CANNOT_RESTART_IN_COMBAT,
