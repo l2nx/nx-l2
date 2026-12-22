@@ -3080,13 +3080,13 @@ public abstract class Creature extends WorldObject {
             super.setXYZ(
                     move.xDestination,
                     move.yDestination,
-                    onGround ? Geo.height(move.xDestination, move.yDestination, zPrev) : move.zDestination);
+                    onGround ? Routes.comeDown(asPlayer(), move.xDestination, move.yDestination) : move.zDestination);
         } else {
             final double distFraction = walked / delta;
             move.xAccurate += dx * distFraction;
             move.yAccurate += dy * distFraction;
             move.zAccurate = onGround
-                    ? Geo.height((int) move.xAccurate, (int) move.yAccurate, zPrev)
+                    ? Routes.comeDown(asPlayer(), (int) move.xAccurate, (int) move.yAccurate)
                     : move.zAccurate + (dz * distFraction);
             final int newZ = (int) Math.round(move.zAccurate);
 
@@ -3355,9 +3355,12 @@ public abstract class Creature extends WorldObject {
                         && !isInVehicle
                         && (distance < 3000)) {
                     final Location destination = Geo.reachable(curX, curY, curZ, x, y, z, getInstanceId());
+                    // Into water it goes to the depth it was sent to, not to the bottom.
+                    final boolean intoWater =
+                            isDestinationInWater && (destination.getX() == x) && (destination.getY() == y);
+                    z = intoWater ? Math.max(z, destination.getZ()) : destination.getZ();
                     x = destination.getX();
                     y = destination.getY();
-                    z = destination.getZ();
                     dx = x - curX;
                     dy = y - curY;
                     dz = z - curZ;

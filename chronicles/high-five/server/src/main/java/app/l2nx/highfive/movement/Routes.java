@@ -12,7 +12,10 @@ import app.l2nx.highfive.entity.WorldRegion;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Door;
+import app.l2nx.highfive.entity.zone.ZoneId;
+import app.l2nx.highfive.entity.zone.type.WaterZone;
 import app.l2nx.highfive.geo.Geo;
+import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.movement.model.LastPathSearch;
 import app.l2nx.highfive.movement.model.WayAround;
 import java.util.ArrayList;
@@ -92,6 +95,27 @@ public final class Routes {
         final double left = Math.hypot(dx, dy);
         final double part = left == 0 ? 0 : Math.min(1, creature.getStat().getMoveSpeed() / 10 / left);
         return new GeoPoint(creature.getX() + (int) (dx * part), creature.getY() + (int) (dy * part), creature.getZ());
+    }
+
+    /**
+     * The height of a step on a way that nothing planned: that of the ground, onto which a player may fall and be hurt, or
+     * the one it has when the ground lies under water.
+     */
+    public static int comeDown(Player player, int x, int y) {
+        final int z = player.getZ();
+        final int ground = Geo.height(x, y, z);
+        if (ground >= z) {
+            return ground;
+        }
+
+        final WaterZone water = player.isInsideZone(ZoneId.CASTLE)
+                ? null
+                : ZoneManager.getInstance().getZone(x, y, ground, WaterZone.class);
+        if (water != null) {
+            return Math.max(ground, Math.min(z, water.getWaterZ()));
+        }
+        player.isFalling(ground);
+        return ground;
     }
 
     /** Whether a closed door or a fence stands before a place next to the creature. */
