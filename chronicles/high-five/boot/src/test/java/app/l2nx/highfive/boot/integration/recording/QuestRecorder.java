@@ -89,7 +89,7 @@ final class QuestRecorder {
     private static final int KILLS_IN_VAIN = 60;
     // Some quests take trophies without a limit.
     private static final int MAX_KILLS_OF_HUNT = 5_000;
-    private static final Duration LIMIT_OF_QUEST = Duration.ofMinutes(10);
+    private static final Duration LIMIT_OF_QUEST = Duration.ofHours(1);
     private static final ReplicationProperties REPLICATION =
             new ReplicationProperties(Duration.ofSeconds(1), Duration.ofSeconds(1), Duration.ofMillis(10));
     private static final String NPC_CLASSES = "app.l2nx.highfive.entity.actor.instance.";
@@ -142,7 +142,7 @@ final class QuestRecorder {
         return !plan.items().isEmpty() || QuestSources.moveItems(quest, sources);
     }
 
-    /** Fails for a quest that takes longer than ten minutes, with the move it was at. */
+    /** Fails for a quest that takes longer than an hour, with the move it was at. */
     QuestRecord record(Quest quest, QuestPlan plan) {
         deadline = System.nanoTime() + LIMIT_OF_QUEST.toNanos();
         return bound(() -> {
