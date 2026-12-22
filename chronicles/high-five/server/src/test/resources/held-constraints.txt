@@ -9,7 +9,7 @@ character_key_mappings | CHECK ((client_format <> ''::text)) | server
 character_macros | CHECK ((acronym <> ''::text)) | client app.l2nx.highfive.shortcut.MacrosTest#rows_shouldHoldNoEmptyText
 character_macros | CHECK ((commands <> ''::text)) | client app.l2nx.highfive.shortcut.MacrosTest#rows_shouldHoldNoEmptyText
 character_macros | CHECK ((description <> ''::text)) | client app.l2nx.highfive.shortcut.MacrosTest#rows_shouldHoldNoEmptyText
-character_macros | CHECK ((name <> ''::text)) | client app.l2nx.highfive.network.protocol.p267.clientpackets.BadClientValuesTest#macro_shouldBeRefused_withoutAName
+character_macros | CHECK ((name <> ''::text)) | client app.l2nx.highfive.shortcut.command.SaveMacroHandlerTest#handle_shouldRefuse
 character_offline_play_party_members | CHECK ((character_id <> leader_character_id)) | server
 character_offline_play_party_members | CHECK ((distribution_type = ANY (ARRAY['FINDERS_KEEPERS'::text, 'RANDOM'::text, 'RANDOM_INCLUDING_SPOIL'::text, 'BY_TURN'::text, 'BY_TURN_INCLUDING_SPOIL'::text]))) | enum app.l2nx.highfive.entity.groups.PartyDistributionType
 character_offline_play_settings | CHECK (((entry_type = 'CUSTOM_AUTO_POTION_SYSTEM'::text) = (target_id IS NULL))) | server
