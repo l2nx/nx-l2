@@ -22,24 +22,28 @@ import java.util.stream.Collectors;
  * stackable template keeps its seeded sum; templates not seeded are not counted. No held item has a place on the
  * ground, and on a saved ground every dropped item has one.
  *
- * <p>Adena only falls, by the fee of what the commit adds: exactly for a freight, at least for warehouses. A line put into
+ * <p>Adena only falls, by the fee of what the commit adds: exactly for a freight or a mail, at least for warehouses. A line put into
  * a warehouse and taken out again between two saves leaves its fee and no trace of the item.
  */
 final class ItemLaws {
     static final int WAREHOUSE_FEE = 30;
     static final int FREIGHT_FEE = 1_000;
+    static final int MAIL_FEE = 100;
+    static final int ATTACHMENT_FEE = 1_000;
 
     private static final String ITEMS = "game.items";
     private static final String AUGMENTATIONS = "game.item_augmentations";
     private static final String ELEMENTS = "game.item_elementals";
     private static final String PETS = "game.pets";
     private static final String GROUND = "game.ground_items";
+    private static final String MAILS = "game.mails";
     private static final Map<String, List<String>> PRIMARY_KEYS = Map.of(
             ITEMS, List.of("id"),
             AUGMENTATIONS, List.of("item_id"),
             ELEMENTS, List.of("item_id", "element"),
             PETS, List.of("item_id"),
-            GROUND, List.of("item_id"));
+            GROUND, List.of("item_id"),
+            MAILS, List.of("id"));
 
     private static final String TRANSACTIONS = "game.value_transactions";
     private static final String LEDGER = "game.value_ledger";
@@ -101,6 +105,7 @@ final class ItemLaws {
             broken.addAll(brokenFee(commit, warehouseLines));
             broken.addAll(brokenTotals());
             broken.addAll(heldAndOnTheGround());
+            broken.addAll(mailsWithoutTheirItems());
         }
         if (commit.marks().contains(StreamMark.STARTED)) {
             starting = false;
@@ -221,20 +226,47 @@ final class ItemLaws {
         final long now = totals(items()).getOrDefault(adena, 0L);
         final long fee = before - now;
         totals.put(adena, now);
-        if (commit.changes().stream().anyMatch(change -> change.table().equals(TRANSACTIONS))) {
-            final long lines = commit.changes().stream()
-                    .filter(change -> change.table().equals(LEDGER)
-                            && change.columns().get("holder_type").equals("FREIGHT"))
-                    .count();
-            return fee == lines * FREIGHT_FEE
+        final Optional<String> transaction = commit.changes().stream()
+                .filter(change -> change.table().equals(TRANSACTIONS))
+                .map(change -> change.columns().get("type"))
+                .findFirst();
+        if (transaction.isPresent()) {
+            final long price = switch (transaction.get()) {
+                case "FREIGHT_SEND" -> lines(commit, "FREIGHT") * FREIGHT_FEE;
+                case "MAIL_SEND" -> MAIL_FEE + lines(commit, "MAIL") * ATTACHMENT_FEE;
+                default -> 0;
+            };
+            return fee == price
                     ? List.of()
-                    : List.of("freight took %d adena, not %d".formatted(fee, lines * FREIGHT_FEE));
+                    : List.of("%s took %d adena, not %d".formatted(transaction.get(), fee, price));
         }
         final long shown = (long) warehouseLines * WAREHOUSE_FEE;
         feesWithoutALine += fee - shown;
         return fee % WAREHOUSE_FEE == 0 && fee >= shown
                 ? List.of()
                 : List.of("%d warehouse lines took %d adena".formatted(warehouseLines, fee));
+    }
+
+    private static long lines(Commit commit, String holderType) {
+        return commit.changes().stream()
+                .filter(change -> change.table().equals(LEDGER)
+                        && change.columns().get("holder_type").equals(holderType))
+                .count();
+    }
+
+    /** A mail holds items until it is settled, and none afterwards. */
+    private List<String> mailsWithoutTheirItems() {
+        final Set<String> full = tables.get(ITEMS).values().stream()
+                .filter(row -> row.get("location").equals("MAIL"))
+                .map(row -> row.get("mail_id"))
+                .collect(Collectors.toSet());
+        final Set<String> attached = tables.get(MAILS).values().stream()
+                .filter(row -> row.get("attachments").equals("ATTACHED"))
+                .map(row -> row.get("id"))
+                .collect(Collectors.toSet());
+        return full.equals(attached)
+                ? List.of()
+                : List.of("mails with items %s, mails that say so %s".formatted(full, attached));
     }
 
     private List<String> brokenTotals() {

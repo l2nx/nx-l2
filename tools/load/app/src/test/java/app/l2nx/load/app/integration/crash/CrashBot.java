@@ -8,6 +8,8 @@ import app.l2nx.load.app.integration.client.GroundItem;
 import app.l2nx.load.app.integration.client.HeldItem;
 import app.l2nx.load.app.integration.crash.model.Holder;
 import app.l2nx.load.app.integration.crash.model.Holder.Place;
+import app.l2nx.load.app.integration.crash.model.Letter;
+import app.l2nx.protocol.game.p267.clientpackets.CExSendPost;
 import io.netty.buffer.ByteBuf;
 import io.netty.channel.EventLoop;
 import java.util.ArrayDeque;
@@ -20,9 +22,10 @@ import java.util.Set;
 import java.util.SplittableRandom;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
 
 /** All bots of a run share one event loop: {@link Journal} is not thread-safe. */
-final class CrashBot extends TownClient {
+final class CrashBot extends MailClient {
     private static final int USE_ITEM = 0x19;
     private static final int TRADE_REQUEST = 0x1A;
     private static final int ADD_TRADE_ITEM = 0x1B;
@@ -48,8 +51,12 @@ final class CrashBot extends TownClient {
     private static final int MIN_PAUSE_MS = 100;
     private static final int MAX_PAUSE_MS = 300;
     private static final int MAX_PET_ITEMS = 10;
-    /** The bot does nothing until its deposit is answered: an item that leaves the bag meanwhile is in the warehouse. */
-    private static final int DEPOSIT_TURNS = 50;
+    /** The bot does nothing until its deposit or mail is answered: an item that leaves the bag meanwhile went there. */
+    private static final int ANSWER_TURNS = 50;
+    /** Longer than a mail whose answer was lost takes to be looked up. */
+    private static final int LATE_ANSWER_TURNS = 200;
+
+    private static final int MAX_PAYMENT = 1_000;
     /** Longer than the save window: the drop is then the only thing its save writes. */
     private static final int STILL_TURNS = 15;
     /** Longer than a lost save takes to be retried: acting sooner would give the retry something to write. */
@@ -75,7 +82,11 @@ final class CrashBot extends TownClient {
     // What is left of a visit to the warehouse keeper or the freight merchant.
     private final Deque<Runnable> errand = new ArrayDeque<>();
     private Deposit deposit;
-    private int depositTurns;
+    /** The template of the item in the mail being sent, 0 when none is. */
+    private int mailed;
+
+    private int unansweredTurns;
+    private int mailsWithoutAnswer;
     private int freightReceiver;
     private long freightAsked;
     private long freightTold;
@@ -114,10 +125,12 @@ final class CrashBot extends TownClient {
         if (!playing || stopped().isDone()) {
             return;
         }
-        if (deposit != null) {
-            depositTurns++;
-            if (depositTurns > DEPOSIT_TURNS) {
+        if (deposit != null || mailed != 0) {
+            unansweredTurns++;
+            if (unansweredTurns > (takesBack ? LATE_ANSWER_TURNS : ANSWER_TURNS)) {
+                mailsWithoutAnswer += mailed == 0 ? 0 : 1;
                 deposit = null;
+                mailed = 0;
             }
         } else if (takeBack != null) {
             takeBack();
@@ -131,13 +144,14 @@ final class CrashBot extends TownClient {
         } else if (!errand.isEmpty()) {
             errand.poll().run();
         } else {
-            switch (random.nextInt(takesBack ? 10 : 13)) {
+            switch (random.nextInt(takesBack ? 12 : 15)) {
                 case 0, 1, 2, 3 -> requestTrade();
                 case 4, 5 -> dropOne();
                 case 6, 7 -> pickUpOne();
-                case 10 -> visit(Window.DEPOSIT, Window.WITHDRAW, warehouse);
-                case 11 -> visit(Window.CLAN_DEPOSIT, Window.CLAN_WITHDRAW, clanWarehouse);
-                case 12 -> visitFreightMerchant();
+                case 10, 11 -> useMail();
+                case 12 -> visit(Window.DEPOSIT, Window.WITHDRAW, warehouse);
+                case 13 -> visit(Window.CLAN_DEPOSIT, Window.CLAN_WITHDRAW, clanWarehouse);
+                case 14 -> visitFreightMerchant();
                 default -> usePet();
             }
         }
@@ -250,7 +264,7 @@ final class CrashBot extends TownClient {
         final HeldItem stack = random.nextBoolean() ? stack(bag()) : null;
         requested(item.templateId(), to);
         deposit = new Deposit(item.templateId(), to);
-        depositTurns = 0;
+        unansweredTurns = 0;
         write(out -> {
             out.writeByte(DEPOSIT).writeIntLE(stack == null ? 1 : 2);
             out.writeIntLE(item.objectId()).writeLongLE(1);
@@ -269,6 +283,81 @@ final class CrashBot extends TownClient {
                     .writeIntLE(item.objectId())
                     .writeLongLE(someOf(item)));
         }
+    }
+
+    private void useMail() {
+        switch (random.nextInt(4)) {
+            case 0 -> {
+                askForSent();
+                errand.add(() -> pick(sent(), this::takeBack));
+            }
+            case 1, 2 -> {
+                askForReceived();
+                errand.add(() -> pick(received(), letter -> {
+                    if (letter.returnable() && random.nextInt(4) == 0) {
+                        sendBack(letter);
+                    } else {
+                        takeItems(letter);
+                    }
+                }));
+            }
+            default -> sendMail();
+        }
+    }
+
+    private void pick(List<Letter> letters, Consumer<Letter> action) {
+        if (letters != null && !letters.isEmpty()) {
+            final Letter letter = letters.get(random.nextInt(letters.size()));
+            requested(letter.templateId(), self);
+            action.accept(letter);
+        }
+    }
+
+    private void sendMail() {
+        final HeldItem item = whole(bag());
+        if (item == null) {
+            return;
+        }
+        final List<CExSendPost.Attachment> attachments = new ArrayList<>();
+        attachments.add(new CExSendPost.Attachment(item.objectId(), 1));
+        final HeldItem stack = random.nextBoolean() ? stack(bag()) : null;
+        if (stack != null) {
+            attachments.add(new CExSendPost.Attachment(stack.objectId(), someOf(stack)));
+        }
+        final boolean paid = random.nextBoolean();
+        requested(item.templateId(), Holder.MAIL);
+        mailed = item.templateId();
+        unansweredTurns = 0;
+        sendMail(CExSendPost.builder()
+                .receiverName(others.get(random.nextInt(others.size())).account())
+                .cashOnDelivery(paid)
+                .subject(String.valueOf(item.templateId()))
+                .body("")
+                .attachments(attachments)
+                .codAdena(paid ? random.nextLong(1, MAX_PAYMENT) : 0)
+                .build());
+    }
+
+    @Override
+    protected void mailSent() {
+        // When the answer is late, the receiver may have taken the item already.
+        journal.moved(mailed, self, Holder.MAIL);
+        mailed = 0;
+    }
+
+    @Override
+    protected void mailRefused() {
+        mailed = 0;
+    }
+
+    /** Called on the event loop. Mails the server neither sent nor refused, as far as the client was told. */
+    int mailsWithoutAnswer() {
+        return mailsWithoutAnswer;
+    }
+
+    /** Called on the event loop. */
+    boolean waitsForMail() {
+        return mailed != 0;
     }
 
     private void visitFreightMerchant() {

@@ -13,6 +13,7 @@ import app.l2nx.load.app.integration.client.HeldItem;
 import app.l2nx.load.app.integration.crash.TownClient.Window;
 import app.l2nx.load.app.integration.crash.model.Holder;
 import app.l2nx.load.app.integration.crash.model.Holder.Place;
+import app.l2nx.load.app.integration.crash.model.Letter;
 import app.l2nx.load.app.integration.crash.model.Round;
 import app.l2nx.load.app.integration.crash.model.StreamMark;
 import app.l2nx.load.app.integration.server.LocalServers;
@@ -92,6 +93,14 @@ class CrashRunTest {
 
     private static final Pattern ERROR_LINE = Pattern.compile("^\\S+ +ERROR .*");
     private static final Pattern FAILED_SAVE = Pattern.compile(".*Save of .* failed and was rolled back.*");
+    private static final String LOST_ANSWER = " has an unknown outcome";
+    /** A mail waits for the mailbox of a late one until the server gives up; it is sure not to have committed. */
+    private static final Pattern FAILED_MAIL =
+            Pattern.compile(".*Value transaction MAIL_\\w+ \\S+ failed and was rolled back.*");
+    /** Spring's own line about a transaction whose connection broke before its commit. */
+    private static final Pattern LOST_CONNECTION =
+            Pattern.compile(".*Application exception overridden by rollback exception.*");
+
     /** Spring's own line about the same save. */
     private static final Pattern LOST_COMMIT = Pattern.compile(".*Commit exception overridden by rollback exception.*");
 
@@ -166,6 +175,7 @@ class CrashRunTest {
         assertShelvesShown(connection, bots, Window.WITHDRAW, "WAREHOUSE", CrashBot::account);
         assertShelvesShown(
                 connection, bots, Window.CLAN_WITHDRAW, "CLANWH", bot -> clanOf(names.indexOf(bot.account())));
+        assertMailShown(connection, bots);
         for (CrashBot bot : bots) {
             leave(bot);
         }
@@ -261,6 +271,7 @@ class CrashRunTest {
         }
         final List<String> options = new ArrayList<>();
         options.add("--l2nx.persistence.write-behind-interval=" + SAVE_WINDOW.toSeconds() + "s");
+        options.add("--l2nx.mail.send-interval=0s");
         if (round.lateCommits()) {
             options.add("--spring.datasource.hikari.data-source-properties.socketTimeout="
                     + LateCommits.PATIENCE.toSeconds());
@@ -289,6 +300,11 @@ class CrashRunTest {
             loop.submit(() -> bots.forEach(CrashBot::stopPlaying)).sync();
             TimeUnit.MILLISECONDS.sleep(LATE_SAVES.toMillis());
             assertBagsStored(connection, bots);
+            assertThat(loop.submit(() ->
+                                    bots.stream().filter(CrashBot::waitsForMail).count())
+                            .get())
+                    .as("mails still without an answer")
+                    .isZero();
         }
 
         final Instant killedAt = Instant.now();
@@ -305,6 +321,12 @@ class CrashRunTest {
                         .collect(Collectors.toMap(bot -> receiverOf(bot.account()), CrashBot::freightTold)))
                 .get();
         assertFreightStored(connection, freightBefore, freightTold);
+        assertThat(loop.submit(() -> bots.stream()
+                                .mapToInt(CrashBot::mailsWithoutAnswer)
+                                .sum())
+                        .get())
+                .as("mails neither sent nor refused")
+                .isZero();
         log.info("Round {}: {}", round.name(), moves);
         Files.write(
                 evidence.resolve("journal-" + round.name() + ".txt"),
@@ -327,7 +349,9 @@ class CrashRunTest {
                             "BAG to WAREHOUSE",
                             "WAREHOUSE to BAG",
                             "BAG to CLAN_WAREHOUSE",
-                            "CLAN_WAREHOUSE to BAG");
+                            "CLAN_WAREHOUSE to BAG",
+                            "BAG to MAIL",
+                            "MAIL to BAG");
             assertThat(freightTold.values()).as("freight sent").anyMatch(count -> count > 0);
         }
     }
@@ -374,6 +398,31 @@ class CrashRunTest {
         return storedCounts(connection, "FREIGHT").entrySet().stream()
                 .collect(Collectors.toMap(
                         Map.Entry::getKey, owned -> owned.getValue().get(SeededItems.FREIGHT)));
+    }
+
+    private static void assertMailShown(Connection connection, List<CrashBot> bots) throws Exception {
+        final Map<String, List<Integer>> stored = new HashMap<>();
+        try (Statement statement = connection.createStatement();
+                ResultSet row = statement.executeQuery(
+                        "SELECT receiver_name, subject FROM game.mails WHERE attachments = 'ATTACHED'")) {
+            while (row.next()) {
+                stored.computeIfAbsent(row.getString(1), _ -> new ArrayList<>()).add(Integer.valueOf(row.getString(2)));
+            }
+        }
+        assertThat(stored).as("mails with items").isNotEmpty();
+        for (CrashBot bot : bots) {
+            bot.askForReceived();
+        }
+        for (CrashBot bot : bots) {
+            final Instant deadline = Instant.now().plus(DIALOG_TIMEOUT);
+            while (bot.received() == null && Instant.now().isBefore(deadline)) {
+                TimeUnit.MILLISECONDS.sleep(50);
+            }
+            assertThat(bot.received())
+                    .as("the mailbox of %s", bot.account())
+                    .extracting(Letter::templateId)
+                    .containsExactlyInAnyOrderElementsOf(stored.getOrDefault(bot.account(), List.of()));
+        }
     }
 
     private void assertFreightShown(Connection connection, EventLoop loop) throws Exception {
@@ -465,6 +514,7 @@ class CrashRunTest {
             case "INVENTORY", "PAPERDOLL" -> new Holder(Place.BAG, owner);
             case "WAREHOUSE" -> new Holder(Place.WAREHOUSE, owner);
             case "CLANWH" -> new Holder(Place.CLAN_WAREHOUSE, owner);
+            case "MAIL" -> Holder.MAIL;
             default -> throw new IllegalStateException("No bot puts an item into " + location);
         };
     }
@@ -517,10 +567,19 @@ class CrashRunTest {
         assertThat(errors.get(true)).as("late commits in %s", phase).isNotEmpty();
         assertThat(errors.get(false))
                 .as("errors of the game server in %s", phase)
-                .allMatch(line -> FAILED_SAVE.matcher(line).matches());
+                .allMatch(line -> Stream.of(FAILED_SAVE, FAILED_MAIL, LOST_CONNECTION)
+                        .anyMatch(expected -> expected.matcher(line).matches()));
+        assertThat(count(errors.get(false), FAILED_MAIL))
+                .as("mails that failed with their connection intact in %s", phase)
+                .isLessThanOrEqualTo(count(errors.get(false), LOST_CONNECTION));
         assertThat(evidence.resolve("game-" + phase + ".log"))
                 .content(StandardCharsets.ISO_8859_1)
+                .contains(LOST_ANSWER)
                 .doesNotContain("DuplicateKeyException");
+    }
+
+    private static long count(List<String> lines, Pattern pattern) {
+        return lines.stream().filter(line -> pattern.matcher(line).matches()).count();
     }
 
     private List<String> errors(String phase) throws IOException {

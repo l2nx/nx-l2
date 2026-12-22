@@ -1,0 +1,112 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.load.app.integration.crash;
+
+import app.l2nx.load.app.integration.crash.model.Letter;
+import app.l2nx.load.bot.intent.CreateCharacter;
+import app.l2nx.protocol.game.p267.clientpackets.CExCancelSendPost;
+import app.l2nx.protocol.game.p267.clientpackets.CExReceivePost;
+import app.l2nx.protocol.game.p267.clientpackets.CExRejectPost;
+import app.l2nx.protocol.game.p267.clientpackets.CExRequestReceivedPostList;
+import app.l2nx.protocol.game.p267.clientpackets.CExRequestSentPostList;
+import app.l2nx.protocol.game.p267.clientpackets.CExSendPost;
+import app.l2nx.protocol.game.p267.serverpackets.GameServerExOpcode;
+import app.l2nx.protocol.game.p267.serverpackets.SExShowReceivedPostList;
+import app.l2nx.protocol.game.p267.serverpackets.SExShowSentPostList;
+import io.netty.buffer.ByteBuf;
+import io.netty.channel.EventLoop;
+import java.util.List;
+import java.util.Set;
+
+/** A client that uses the mailbox. */
+class MailClient extends TownClient {
+    private static final int EXTENDED = 0xFE;
+    private static final int SYSTEM_MESSAGE = 0x62;
+
+    /** System error, exchange in progress, item not to be mailed, not enough adena for the fee. */
+    private static final Set<Integer> REFUSALS = Set.of(399, 2971, 2974, 2975);
+
+    private volatile List<Letter> received;
+    private volatile List<Letter> sent;
+
+    MailClient(EventLoop loop, String account, CreateCharacter newCharacter, int slot) {
+        super(loop, account, newCharacter, slot);
+    }
+
+    void askForReceived() {
+        received = null;
+        write(CExRequestReceivedPostList.INSTANCE::encode);
+    }
+
+    void askForSent() {
+        sent = null;
+        write(CExRequestSentPostList.INSTANCE::encode);
+    }
+
+    /** The received mails with items; {@code null} until the server has answered. */
+    List<Letter> received() {
+        return received;
+    }
+
+    /** The sent mails nobody has taken the items of; {@code null} until the server has answered. */
+    List<Letter> sent() {
+        return sent;
+    }
+
+    void sendMail(CExSendPost mail) {
+        write(mail::encode);
+    }
+
+    void takeItems(Letter letter) {
+        write(new CExReceivePost(letter.number())::encode);
+    }
+
+    void sendBack(Letter letter) {
+        write(new CExRejectPost(letter.number())::encode);
+    }
+
+    void takeBack(Letter letter) {
+        write(new CExCancelSendPost(letter.number())::encode);
+    }
+
+    /** Called on the event loop when the server says that the mail is sent. */
+    protected void mailSent() {}
+
+    /** Called on the event loop when the server says that the mail is not sent. */
+    protected void mailRefused() {}
+
+    @Override
+    protected void received(int opcode, ByteBuf body) {
+        final ByteBuf own = body.slice();
+        super.received(opcode, body);
+        if (opcode == SYSTEM_MESSAGE && REFUSALS.contains(own.readIntLE())) {
+            mailRefused();
+        }
+        if (opcode != EXTENDED) {
+            return;
+        }
+        final int extended = own.readUnsignedShortLE();
+        if (extended == GameServerExOpcode.EX_REPLY_WRITE_POST.opcode()) {
+            mailSent();
+        } else if (extended == GameServerExOpcode.EX_SHOW_RECEIVED_POST_LIST.opcode()) {
+            received = SExShowReceivedPostList.read(own).mails().stream()
+                    .filter(SExShowReceivedPostList.Mail::withItems)
+                    .map(mail -> Letter.builder()
+                            .number(mail.mailId())
+                            .templateId(Integer.parseInt(mail.subject()))
+                            .returnable(mail.returnable())
+                            .build())
+                    .toList();
+        } else if (extended == GameServerExOpcode.EX_SHOW_SENT_POST_LIST.opcode()) {
+            sent = SExShowSentPostList.read(own).mails().stream()
+                    .filter(SExShowSentPostList.Mail::withItems)
+                    .map(mail -> Letter.builder()
+                            .number(mail.mailId())
+                            .templateId(Integer.parseInt(mail.subject()))
+                            .build())
+                    .toList();
+        }
+    }
+}

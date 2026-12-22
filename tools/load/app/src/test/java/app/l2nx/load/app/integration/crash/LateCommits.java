@@ -29,13 +29,15 @@ final class LateCommits {
             // A sequence, because its value changes at once and for all, not with the transaction.
             statement.execute("""
                 CREATE SCHEMA crash_test;
-                CREATE SEQUENCE crash_test.next_late_commit;
+                CREATE SEQUENCE crash_test.next_late_drop;
+                CREATE SEQUENCE crash_test.next_late_value_transaction;
                 CREATE FUNCTION crash_test.wait_at_commit() RETURNS trigger LANGUAGE plpgsql AS $$
                 DECLARE
                     moment bigint := extract(epoch FROM clock_timestamp());
+                    due regclass := TG_ARGV[0];
                 BEGIN
-                    IF moment >= (SELECT last_value FROM crash_test.next_late_commit) THEN
-                        PERFORM setval('crash_test.next_late_commit', moment + %d);
+                    IF moment >= coalesce(pg_sequence_last_value(due), 1) THEN
+                        PERFORM setval(due, moment + %d);
                         PERFORM pg_sleep(%d);
                     END IF;
                     RETURN NULL;
@@ -43,7 +45,10 @@ final class LateCommits {
                 $$;
                 CREATE CONSTRAINT TRIGGER late_commit AFTER INSERT ON game.items
                     DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN (NEW.location = 'VOID')
-                    EXECUTE FUNCTION crash_test.wait_at_commit()
+                    EXECUTE FUNCTION crash_test.wait_at_commit('crash_test.next_late_drop');
+                CREATE CONSTRAINT TRIGGER late_commit AFTER INSERT ON game.value_transactions
+                    DEFERRABLE INITIALLY DEFERRED FOR EACH ROW
+                    EXECUTE FUNCTION crash_test.wait_at_commit('crash_test.next_late_value_transaction')
                 """.formatted(BETWEEN.toSeconds(), COMMIT.toSeconds()));
         }
         stop(connection);
@@ -59,7 +64,10 @@ final class LateCommits {
 
     private static void nextAt(Connection connection, long epochSecond) throws SQLException {
         try (Statement statement = connection.createStatement()) {
-            statement.execute("SELECT setval('crash_test.next_late_commit', " + epochSecond + ")");
+            statement.execute("""
+                SELECT setval('crash_test.next_late_drop', %1$d),
+                    setval('crash_test.next_late_value_transaction', %1$d)
+                """.formatted(epochSecond));
         }
     }
 }

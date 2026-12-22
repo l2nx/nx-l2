@@ -9,12 +9,15 @@ import lombok.Builder;
 @Builder(toBuilder = true)
 public record Holder(Place place, String owner) {
     public static final Holder GROUND = new Holder(Place.GROUND, null);
+    /** Whichever mailbox shows it. */
+    public static final Holder MAIL = new Holder(Place.MAIL, null);
 
     public enum Place {
         BAG,
         PET,
         WAREHOUSE,
         CLAN_WAREHOUSE,
-        GROUND
+        GROUND,
+        MAIL
     }
 }

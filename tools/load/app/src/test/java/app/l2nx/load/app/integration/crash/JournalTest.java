@@ -64,6 +64,26 @@ class JournalTest {
         }
 
         @Test
+        void contradictions_shouldBeFound_whenAMoveIntoAMailIsLost_howeverRecent() {
+            pass(10);
+            journal.moved(SWORD, FIRST, Holder.MAIL);
+            pass(1);
+
+            assertThat(contradictions(Holder.MAIL)).isEmpty();
+            assertThat(contradictions(FIRST)).hasSize(1);
+        }
+
+        @Test
+        void contradictions_shouldBeFound_whenAMoveOutOfAMailIsLost_howeverRecent() {
+            journal.moved(SWORD, FIRST, Holder.MAIL);
+            pass(10);
+            journal.seen(SWORD, SECOND);
+            pass(1);
+
+            assertThat(contradictions(Holder.MAIL)).hasSize(1);
+        }
+
+        @Test
         void contradictions_shouldBeEmpty_whenTheClientWasNotToldYet() {
             pass(10);
             journal.requested(SWORD, SECOND);

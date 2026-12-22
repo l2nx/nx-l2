@@ -19,6 +19,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 class ItemLawsTest {
@@ -48,7 +49,7 @@ class ItemLawsTest {
         void violation_shouldBeEmpty_whenBothSidesCommitTogether() {
             commit(arrows("arrows of A", 70), arrows("arrows of B", 80));
             commit(arrows("arrows of A", 150), delete("items", "arrows of B"));
-            commit(item(Kind.UPDATE, "sword", "MAIL", SWORD, 1, 3));
+            commit(mail(Kind.INSERT, "ATTACHED"), inMail("sword"));
 
             assertThat(laws.violation()).isEmpty();
         }
@@ -116,7 +117,32 @@ class ItemLawsTest {
             commit(freight(10_000));
 
             assertThat(laws.violation())
-                    .hasValueSatisfying(actual -> assertThat(actual).contains("freight took 0 adena, not 1000"));
+                    .hasValueSatisfying(actual -> assertThat(actual).contains("FREIGHT_SEND took 0 adena, not 1000"));
+        }
+
+        @ParameterizedTest(name = "{0} adena left: {1}")
+        @CsvSource({"8900, true", "10000, false", "9900, false", "7900, false"})
+        void violation_shouldBeEmpty_onlyWhenAMailTakesItsFee(long adenaLeft, boolean lawful) {
+            commit(
+                    mail(Kind.INSERT, "ATTACHED"),
+                    inMail("sword"),
+                    adena(adenaLeft),
+                    change("value_transactions", Kind.INSERT, "type", "MAIL_SEND"),
+                    change("value_ledger", Kind.INSERT, "holder_type", "INVENTORY"),
+                    change("value_ledger", Kind.INSERT, "holder_type", "MAIL"));
+
+            assertThat(laws.violation().isEmpty()).isEqualTo(lawful);
+        }
+
+        @Test
+        void violation_shouldBeFound_whenAnItemComesOutOfAMailForAFee() {
+            commit(
+                    item(Kind.UPDATE, "sword", "INVENTORY", SWORD, 1, 3),
+                    adena(9_900),
+                    change("value_transactions", Kind.INSERT, "type", "MAIL_RECEIVE"));
+
+            assertThat(laws.violation())
+                    .hasValueSatisfying(actual -> assertThat(actual).contains("MAIL_RECEIVE took 100 adena, not 0"));
         }
 
         private RowChange[] freight(long adenaLeft) {
@@ -285,6 +311,36 @@ class ItemLawsTest {
             commit(delete("items", "sword"));
             commit(StreamMark.STARTED);
         }
+    }
+
+    @Nested
+    class Mails {
+        @Test
+        void violation_shouldBeFound_whenASettledMailKeepsItsItem() {
+            commit(mail(Kind.INSERT, "RECEIVED"), inMail("sword"));
+
+            assertThat(laws.violation())
+                    .hasValueSatisfying(actual -> assertThat(actual).contains("mails with items"));
+        }
+
+        @Test
+        void violation_shouldBeFound_whenAMailLosesItsItemUnsettled() {
+            commit(mail(Kind.INSERT, "ATTACHED"));
+
+            assertThat(laws.violation())
+                    .hasValueSatisfying(actual -> assertThat(actual).contains("mails with items"));
+        }
+    }
+
+    private static RowChange mail(Kind kind, String attachments) {
+        return change("mails", kind, "id", "mail", "attachments", attachments);
+    }
+
+    private static RowChange inMail(String id) {
+        final RowChange item = item(Kind.UPDATE, id, "MAIL", SWORD, 1, 3);
+        final Map<String, String> columns = new HashMap<>(item.columns());
+        columns.put("mail_id", "mail");
+        return item.toBuilder().columns(columns).build();
     }
 
     private void commit(RowChange... changes) {

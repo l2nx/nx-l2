@@ -38,6 +38,13 @@ final class Journal {
         }
     }
 
+    /** Like {@link #seen}, unless the item has gone on meanwhile. */
+    void moved(int templateId, Holder from, Holder to) {
+        if (seen.containsKey(templateId) && last(templateId).holder().equals(from)) {
+            add(seen, templateId, to);
+        }
+    }
+
     /** The server may make a requested move and die before telling the client. */
     void requested(int templateId, Holder holder) {
         add(requested, templateId, holder);
@@ -82,15 +89,22 @@ final class Journal {
 
     private boolean isExplained(int templateId, Holder stored, Instant oldestLost) {
         final List<Entry> entries = seen.get(templateId);
-        for (int index = 0; index < entries.size(); index++) {
-            final boolean nothingOldLost =
-                    index == entries.size() - 1 || !entries.get(index + 1).at().isBefore(oldestLost);
-            if (nothingOldLost && entries.get(index).holder().equals(stored)) {
+        for (int index = entries.size() - 1; index >= 0; index--) {
+            if (entries.get(index).holder().equals(stored)) {
                 return true;
+            }
+            if (index > 0 && (entries.get(index).at().isBefore(oldestLost) || isMailed(entries, index))) {
+                break;
             }
         }
         return requested.getOrDefault(templateId, List.of()).stream()
                 .anyMatch(entry -> entry.holder().equals(stored) && !entry.at().isBefore(oldestLost));
+    }
+
+    /** What goes into a mail or comes out of one is committed before the client is told. */
+    private static boolean isMailed(List<Entry> entries, int index) {
+        return entries.get(index).holder().equals(Holder.MAIL)
+                || entries.get(index - 1).holder().equals(Holder.MAIL);
     }
 
     private Entry last(int templateId) {
