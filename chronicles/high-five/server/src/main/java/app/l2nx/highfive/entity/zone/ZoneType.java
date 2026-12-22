@@ -37,6 +37,7 @@ import app.l2nx.highfive.mechanics.events.ListenersContainer;
 import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureZoneEnter;
 import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureZoneExit;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
+import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
@@ -493,11 +494,7 @@ public abstract class ZoneType extends ListenersContainer {
         // A teleport takes the player out of this zone, so the walk runs over a copy.
         try (Snapshot<Player> players = ScratchBuffers.empty()) {
             collectPlayers(players);
-            for (Player player : players) {
-                if (player.isOnline()) {
-                    player.teleToLocation(TeleportWhereType.TOWN);
-                }
-            }
+            MassWork.forEach(players, this::isCharacterInZone, player -> player.teleToLocation(TeleportWhereType.TOWN));
         }
     }
 }

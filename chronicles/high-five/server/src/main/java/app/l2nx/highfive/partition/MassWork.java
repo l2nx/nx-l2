@@ -1,0 +1,234 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.partition;
+
+import app.l2nx.engine.core.loop.Loop;
+import app.l2nx.highfive.entity.actor.Player;
+import java.time.Duration;
+import java.util.ArrayDeque;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Queue;
+import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
+import java.util.function.LongSupplier;
+import java.util.function.Predicate;
+import lombok.extern.slf4j.Slf4j;
+
+/**
+ * What thousands may do or suffer at the same moment: arrive, be thrown out of a castle, leave the game. A piece of it runs at once while
+ * all such work of the interval has taken less than its share, otherwise after what waits already. So one player notices nothing, and
+ * the world does not stand still for a crowd.
+ */
+@Slf4j
+public final class MassWork {
+    /** Each has a queue of its own, and they take turns: a castle that is emptied does not hold up a traveller. */
+    public enum Kind {
+        /** One player on its own: arrives, goes to a village, leaves the game. */
+        PLAYER,
+        /** Many at the word of the server: out of a siege, a zone, an instance, and what follows them. */
+        CROWD,
+        /** A PvP flag or karma that others are told of. */
+        FLAG,
+        /** What a boss leaves. */
+        LOOT
+    }
+
+    static final Duration INTERVAL = Duration.ofMillis(25);
+
+    /** Of an interval, for all of it together: a fifth of the loop, and a small part of what the timers of a pass may take. */
+    static final Duration SHARE = Duration.ofMillis(5);
+
+    private static final int LONG_QUEUE = 100;
+
+    // Not volatile: written in the startup pass of the world loop and read only on that loop.
+    private static MassWork installed;
+
+    private final LongSupplier nanoClock;
+    private final List<Queue<Piece>> queues = Arrays.stream(Kind.values())
+            .<Queue<Piece>>map(_ -> new ArrayDeque<>())
+            .toList();
+    private int turn;
+    private long intervalUntil = Long.MIN_VALUE;
+    private long spentNanos;
+    private boolean running;
+    private boolean wakeUpDue;
+    private boolean stopping;
+
+    /** @param of who gets something by it, {@code null} for nobody */
+    private record Piece(Player of, Runnable work) {}
+
+    /** @param nanoClock measures the share */
+    public MassWork(LongSupplier nanoClock) {
+        this.nanoClock = nanoClock;
+    }
+
+    // Public for the world loop fixture, which lives in another package.
+    public static MassWork swap(MassWork next) {
+        final MassWork previous = installed;
+        installed = next;
+        return previous;
+    }
+
+    /**
+     * Pieces of a kind run in the order they came, so one that has to wait for others comes after them. A failure is logged and never reaches the
+     * caller: it would only while there is no crowd.
+     */
+    public static void run(Kind kind, Runnable piece) {
+        WorldPartition.assertOwner();
+        installed.add(kind, new Piece(null, piece));
+    }
+
+    /** As {@link #run(Kind, Runnable)}, but never later than {@link #finish(Player)}. */
+    public static void run(Kind kind, Player of, Runnable piece) {
+        WorldPartition.assertOwner();
+        installed.add(kind, new Piece(of, piece));
+    }
+
+    /**
+     * Gives the player what is due before something that would cost it: its death, its leaving.
+     *
+     * @param of {@code null} for nobody
+     */
+    public static void finish(Player of) {
+        WorldPartition.assertOwner();
+        if (of == null) {
+            return;
+        }
+        for (Queue<Piece> queue : installed.queues) {
+            final List<Piece> own =
+                    queue.stream().filter(piece -> piece.of() == of).toList();
+            queue.removeIf(piece -> piece.of() == of);
+            own.forEach(MassWork::runOne);
+        }
+    }
+
+    /** All of it, and whatever comes from now on at once: a server that stops has no timers left. */
+    public static void finish() {
+        WorldPartition.assertOwner();
+        installed.stopping = true;
+        Piece next;
+        while ((next = installed.next()) != null) {
+            runOne(next);
+        }
+    }
+
+    /**
+     * One piece of {@link Kind#CROWD} for each player.
+     *
+     * @param stillDue asked when its turn comes: it may have left the place meanwhile, or the game
+     */
+    public static void forEach(Iterable<Player> players, Predicate<Player> stillDue, Consumer<Player> piece) {
+        WorldPartition.assertOwner();
+        for (Player player : players) {
+            run(Kind.CROWD, () -> {
+                if (player.isOnline() && stillDue.test(player)) {
+                    piece.accept(player);
+                }
+            });
+        }
+    }
+
+    /** So many players wait to arrive that each should leave to others what they can do in turns. */
+    public static boolean isLong() {
+        WorldPartition.assertOwner();
+        return installed.queues.get(Kind.PLAYER.ordinal()).size() >= LONG_QUEUE;
+    }
+
+    private void add(Kind kind, Piece piece) {
+        if (stopping) {
+            runOne(piece);
+            return;
+        }
+        // Those that wait do not run here: the caller may be in the middle of anything.
+        final Queue<Piece> queue = queues.get(kind.ordinal());
+        if (running || !queue.isEmpty() || !hasTime()) {
+            queue.add(piece);
+            wakeUp();
+            return;
+        }
+        running = true;
+        try {
+            runTimed(piece);
+            // What it has asked for itself: without a crowd all of it is done when the caller goes on.
+            while (!queue.isEmpty() && hasTime()) {
+                runTimed(queue.poll());
+            }
+        } finally {
+            running = false;
+            wakeUp();
+        }
+    }
+
+    private void runTimed(Piece piece) {
+        final long start = nanoClock.getAsLong();
+        try {
+            runOne(piece);
+        } finally {
+            spentNanos += nanoClock.getAsLong() - start;
+        }
+    }
+
+    private boolean hasTime() {
+        final long now = WorldPartition.loop().gameNow();
+        if (now >= intervalUntil) {
+            intervalUntil = now + INTERVAL.toMillis();
+            spentNanos = 0;
+        }
+        return spentNanos < SHARE.toNanos();
+    }
+
+    private void runWaiting() {
+        wakeUpDue = false;
+        running = true;
+        try {
+            while (anyWaits() && hasTime()) {
+                runTimed(next());
+            }
+        } finally {
+            running = false;
+            wakeUp();
+        }
+    }
+
+    private boolean anyWaits() {
+        for (Queue<Piece> queue : queues) {
+            if (!queue.isEmpty()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** @return the first of the kind whose turn it is, {@code null} when nothing waits */
+    private Piece next() {
+        for (int i = 0; i < queues.size(); i++) {
+            turn = (turn + 1) % queues.size();
+            final Piece piece = queues.get(turn).poll();
+            if (piece != null) {
+                return piece;
+            }
+        }
+        return null;
+    }
+
+    private static void runOne(Piece piece) {
+        try {
+            piece.work().run();
+        } catch (RuntimeException | StackOverflowError | LinkageError e) {
+            log.error("A piece of mass work failed", e);
+        }
+    }
+
+    private void wakeUp() {
+        if (wakeUpDue || !anyWaits()) {
+            return;
+        }
+        wakeUpDue = true;
+        final Loop loop = WorldPartition.loop();
+        final long delay = hasTime() ? 0 : intervalUntil - loop.gameNow();
+        loop.schedule(this::runWaiting, delay, TimeUnit.MILLISECONDS);
+    }
+}

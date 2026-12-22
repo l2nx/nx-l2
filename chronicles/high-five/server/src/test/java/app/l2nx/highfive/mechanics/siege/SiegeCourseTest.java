@@ -7,6 +7,8 @@ package app.l2nx.highfive.mechanics.siege;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
@@ -27,20 +29,25 @@ import app.l2nx.highfive.entity.zone.type.SiegeZone;
 import app.l2nx.highfive.managers.MercTicketManager;
 import app.l2nx.highfive.managers.SiegeManager;
 import app.l2nx.highfive.mechanics.events.EventDispatcher;
+import app.l2nx.highfive.partition.BusyMassWork;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectLists;
 import java.util.ArrayList;
 import java.util.Calendar;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
+import org.mockito.InOrder;
 import org.mockito.MockedStatic;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -65,6 +72,7 @@ class SiegeCourseTest {
     private final Player stranger = mock(Player.class);
     private final List<MockedStatic<?>> bridges = new ArrayList<>();
 
+    private final Set<Player> inside = new HashSet<>();
     private Siege siege;
 
     @BeforeEach
@@ -90,6 +98,12 @@ class SiegeCourseTest {
         when(castle.getSiegeDate()).thenReturn(Calendar.getInstance());
         when(sieges.getSiegeClans(CASTLE_ID)).thenReturn(Map.of(ATTACKER, SiegeClanType.ATTACKER));
         when(owner.getClanId()).thenReturn(OWNER);
+        for (Player player : List.of(owner, observer, stranger)) {
+            when(player.isOnline()).thenReturn(true);
+        }
+        inside.addAll(List.of(owner, observer, stranger));
+        when(zone.isCharacterInZone(any())).thenAnswer(call -> inside.contains(call.<Player>getArgument(0)));
+        doAnswer(call -> inside.remove(stranger)).when(stranger).teleToLocation(any(TeleportWhereType.class));
         when(observer.inObserverMode()).thenReturn(true);
         when(zone.getPlayersInside())
                 .thenReturn(ObjectLists.unmodifiable(ObjectArrayList.of(owner, observer, stranger)));
@@ -124,9 +138,96 @@ class SiegeCourseTest {
         verifyOnlyTheStrangerWasSentAway(1);
     }
 
+    @Nested
+    class AmongOtherCrowds {
+        private BusyMassWork others;
+
+        @BeforeEach
+        void takeTheShare() {
+            others = new BusyMassWork();
+        }
+
+        @AfterEach
+        void giveItBack() {
+            others.close();
+        }
+
+        @Test
+        void startSiege_shouldWaitUntilTheLastEnemyIsOut() {
+            WorldLoopExtension.runInPass(siege::startSiege);
+            verify(stranger, never()).teleToLocation(any(TeleportWhereType.class));
+            verify(zone, never()).setActive(true);
+
+            others.end();
+
+            final InOrder order = inOrder(stranger, zone);
+            order.verify(stranger).teleToLocation(TeleportWhereType.TOWN);
+            order.verify(zone).setActive(true);
+            verify(guardSpawn).init();
+            verifyOnlyTheStrangerWasSentAway(1);
+        }
+
+        @Test
+        void startSiege_shouldBegin_whenTheEnemyLeavesTheGameMeanwhile() {
+            WorldLoopExtension.runInPass(siege::startSiege);
+            when(stranger.isOnline()).thenReturn(false);
+
+            others.end();
+
+            verify(stranger, never()).teleToLocation(any(TeleportWhereType.class));
+            verify(zone).setActive(true);
+        }
+
+        @Test
+        void startSiege_shouldSendAwayWhoDiesMeanwhile() {
+            WorldLoopExtension.runInPass(siege::startSiege);
+            when(stranger.isDead()).thenReturn(true);
+
+            others.end();
+
+            verifyOnlyTheStrangerWasSentAway(1);
+        }
+
+        @Test
+        void endSiege_shouldLeaveNothingOfTheSiege_whenAGmStopsItBeforeTheLastEnemyIsOut() {
+            WorldLoopExtension.runInPass(() -> {
+                siege.startSiege();
+                siege.endSiege();
+                siege.endSiege();
+            });
+
+            others.end();
+
+            assertThat(siege.inProgress).isFalse();
+            verify(castle).updateClansReputation(OWNER);
+            final InOrder order = inOrder(zone);
+            order.verify(zone).setActive(true);
+            order.verify(zone).setActive(false);
+            verify(guard).deleteMe();
+        }
+
+        @Test
+        void startSiege_shouldBeginAgain_afterASiegeThatEndedInPortions() {
+            WorldLoopExtension.runInPass(siege::startSiege);
+            others.end();
+            WorldLoopExtension.runInPass(siege::endSiege);
+            others.end();
+
+            WorldLoopExtension.runInPass(() -> {
+                siege.startAutoTask();
+                siege.startSiege();
+            });
+            others.end();
+
+            assertThat(siege.inProgress).isTrue();
+            verify(zone, times(2)).setActive(true);
+        }
+    }
+
     @Test
     void endSiege_shouldLeaveNothingOfTheSiege_whenTheOwnerIsInTheZone() {
         WorldLoopExtension.runInPass(siege::startSiege);
+        inside.add(stranger);
 
         WorldLoopExtension.runInPass(siege::endSiege);
 

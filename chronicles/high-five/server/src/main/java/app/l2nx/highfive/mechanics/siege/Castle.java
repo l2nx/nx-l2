@@ -263,7 +263,8 @@ public class Castle extends AbstractResidence {
 
     public void engrave(Clan clan, WorldObject target) {
         WorldPartition.assertOwner();
-        if (!artefacts.contains(target)) {
+        // The winner of a siege that ends has been announced.
+        if (!artefacts.contains(target) || getSiege().isEnding()) {
             return;
         }
 

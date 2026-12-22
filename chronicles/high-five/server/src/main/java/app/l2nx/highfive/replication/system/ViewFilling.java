@@ -31,6 +31,7 @@ import lombok.extern.slf4j.Slf4j;
 public final class ViewFilling {
     private static final int LEAST_IN_A_TURN = 25;
     private static final int LOOK_BYTES_AT_FIRST = 500;
+    private static final int LOOK_NANOS_AT_FIRST = 2_500;
 
     private final double bytesPerInterval;
     private final long unsentLimit;
@@ -40,6 +41,7 @@ public final class ViewFilling {
     private final ReferenceLinkedOpenHashSet<Player> waiting = new ReferenceLinkedOpenHashSet<>();
     // As the last interval had it: it differs by protocol and by what the characters wear.
     private double bytesPerLook = LOOK_BYTES_AT_FIRST;
+    private double nanosPerLook = LOOK_NANOS_AT_FIRST;
     private long restsUntil = Long.MIN_VALUE;
     private boolean wakeUpDue;
 
@@ -78,12 +80,13 @@ public final class ViewFilling {
 
     private void fill(Loop world) {
         final long start = nanoClock.getAsLong();
-        final int most = (int) Math.max(1, bytesPerInterval / bytesPerLook);
+        final long budget = Math.min(budgetNanos, world.passNanosLeft());
+        final int most = (int) Math.max(1, Math.min(bytesPerInterval / bytesPerLook, budget / nanosPerLook));
         final int turn = Math.clamp(most / waiting.size(), LEAST_IN_A_TURN, ClientView.MOST_AT_ONCE);
         final Map<Playable, List<Player>> shown = new Reference2ReferenceLinkedOpenHashMap<>();
         int looks = 0;
         for (Player viewer : List.copyOf(waiting)) {
-            if (looks >= most || (looks > 0 && nanoClock.getAsLong() - start >= budgetNanos)) {
+            if (looks >= most || (looks > 0 && nanoClock.getAsLong() - start >= budget)) {
                 break;
             }
             waiting.remove(viewer);
@@ -100,8 +103,10 @@ public final class ViewFilling {
         final long before = handoff.sentBytes();
         shown.forEach(ViewFilling::show);
         final long sent = handoff.sentBytes() - before;
-        if (sent > 0) {
+        final long spent = nanoClock.getAsLong() - start;
+        if (sent > 0 && spent > 0) {
             bytesPerLook = (double) sent / looks;
+            nanosPerLook = (double) spent / looks;
         }
     }
 

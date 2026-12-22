@@ -34,6 +34,8 @@ import app.l2nx.highfive.mechanics.siege.clanhalls.SiegableHall;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.minigame.UndergroundColiseum;
+import app.l2nx.highfive.partition.MassWork;
+import app.l2nx.highfive.partition.MassWork.Kind;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.Arrays;
 import java.util.EnumSet;
@@ -108,7 +110,7 @@ public final class RestartPoints {
         final Castle castle = CastleManager.getInstance().getCastle(player);
         // Who may not go there learns it at once and not after the delay.
         if (!isAttacked(castle, player.getClan()) || !mayGo(player, point)) {
-            go(player, point);
+            goInTurn(player, point);
             return;
         }
         final Choice earlier = CHOICE.get(player);
@@ -133,10 +135,17 @@ public final class RestartPoints {
             return;
         }
         CHOICE.detach(player);
-        // Somebody may have resurrected the player meanwhile.
-        if (waits(player)) {
-            go(player, choice.point);
-        }
+        goInTurn(player, choice.point);
+    }
+
+    /** After a lost fight hundreds choose at the same moment. */
+    private static void goInTurn(Player player, RestartPoint point) {
+        MassWork.run(Kind.PLAYER, () -> {
+            // Resurrected, gone already or out of the game before its turn.
+            if (player.isOnline() && waits(player)) {
+                go(player, point);
+            }
+        });
     }
 
     /** The server moves the dead too, out of a siege or an instance. Who was raised on the way gets up now. */

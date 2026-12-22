@@ -308,6 +308,12 @@ public class Loop {
         return hasQueuedWork() ? Long.MIN_VALUE : nextDeadlineAt();
     }
 
+    /** Of the budget of the running pass, below zero once it is spent: what may wait for the next pass asks here. */
+    public long passNanosLeft() {
+        checkOwner();
+        return passBudgetNanos - (metrics.monotonicTime() - runningPassStartNanos);
+    }
+
     /** Any thread: monotonic start of the running pass or hook; {@code 0} between them and in a startup pass. */
     long runningPassStartNanos() {
         return runningPassStartNanos;

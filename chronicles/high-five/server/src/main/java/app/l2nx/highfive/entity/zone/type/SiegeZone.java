@@ -48,6 +48,7 @@ import app.l2nx.highfive.mechanics.siege.Siegable;
 import app.l2nx.highfive.mechanics.skill.BuffInfo;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.WorldPartition;
 import lombok.extern.slf4j.Slf4j;
 
@@ -273,13 +274,10 @@ public class SiegeZone extends ZoneType {
         WorldPartition.assertOwner();
         try (Snapshot<Player> players = ScratchBuffers.empty()) {
             collectPlayersInside(players);
-            for (Player temp : players) {
-                if (temp.getClanId() == owningClanId) {
-                    continue;
-                }
-
-                temp.teleToLocation(TeleportWhereType.TOWN);
-            }
+            MassWork.forEach(
+                    players,
+                    player -> isCharacterInZone(player) && player.getClanId() != owningClanId,
+                    player -> player.teleToLocation(TeleportWhereType.TOWN));
         }
     }
 }

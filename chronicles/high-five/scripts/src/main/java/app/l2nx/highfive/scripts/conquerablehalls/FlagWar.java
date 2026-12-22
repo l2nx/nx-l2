@@ -52,6 +52,8 @@ import app.l2nx.highfive.mechanics.siege.SiegeClan;
 import app.l2nx.highfive.mechanics.siege.SiegeClanType;
 import app.l2nx.highfive.mechanics.siege.clanhalls.ClanHallSiegeEngine;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.partition.MassWork;
+import app.l2nx.highfive.partition.MassWork.Kind;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.siege.model.FlagWarAttacker;
 import app.l2nx.highfive.repository.siege.model.FlagWarAttackerMember;
@@ -360,7 +362,11 @@ public abstract class FlagWar extends ClanHallSiegeEngine {
             return;
         }
         hall.getZone().banishNonParticipants(this);
-        super.startSiege();
+        MassWork.run(Kind.CROWD, () -> {
+            if (!hall.isInSiege()) {
+                super.startSiege();
+            }
+        });
     }
 
     @Override

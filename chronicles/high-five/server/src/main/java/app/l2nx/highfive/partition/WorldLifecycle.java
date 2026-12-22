@@ -105,6 +105,8 @@ class WorldLifecycle implements SmartLifecycle {
      * come only after every commit, since a party member leaving changes the rows of the others.
      */
     private void saveAllThen(Runnable afterAllCommitted) {
+        // Before the wait: a lost connection among it begins a save.
+        MassWork.finish();
         whenNoneInFlight(WorldPartition.inFlightAggregates(), () -> {
             leaveAll();
             WorldPartition.writeBehind().saveAll(afterAllCommitted);
@@ -155,6 +157,7 @@ class WorldLifecycle implements SmartLifecycle {
     // any disconnect changes memory.
     private void shutDownInHook() {
         if (!worldShutDown) {
+            MassWork.finish();
             leaveAll();
             WorldPartition.writeBehind().startLastSaves();
             shutDownWorld();

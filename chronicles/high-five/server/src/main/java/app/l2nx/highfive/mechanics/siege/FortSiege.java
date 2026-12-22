@@ -43,6 +43,7 @@ import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.spawns.Spawn;
+import app.l2nx.highfive.entity.zone.type.SiegeZone;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.FortManager;
 import app.l2nx.highfive.managers.FortSiegeGuardManager;
@@ -54,6 +55,8 @@ import app.l2nx.highfive.mechanics.events.holders.sieges.fort.OnFortSiegeFinish;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
+import app.l2nx.highfive.partition.MassWork;
+import app.l2nx.highfive.partition.MassWork.Kind;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.RelationUpdates;
 import java.util.ArrayList;
@@ -64,6 +67,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Predicate;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
@@ -236,6 +240,9 @@ public class FortSiege implements Siegable {
     protected final Fort fort;
 
     boolean inProgress = false;
+    // Those inside are on their way out.
+    private boolean beginning;
+    private boolean ending;
 
     private FortSiegeGuardManager siegeGuardManager;
     ScheduledFuture<?> siegeEnd = null;
@@ -257,8 +264,14 @@ public class FortSiege implements Siegable {
         if (!inProgress) {
             return;
         }
+        if (beginning) {
+            // First it has to be there.
+            MassWork.run(Kind.CROWD, this::endSiege);
+            return;
+        }
 
         inProgress = false; // Flag so that siege instance can be started.
+        ending = true;
         removeFlags(); // Removes all flags. Note: Remove flag before teleporting players.
         unSpawnFlags();
 
@@ -266,6 +279,11 @@ public class FortSiege implements Siegable {
 
         final int ownerId = fort.getOwnerClan() != null ? fort.getOwnerClan().getId() : -1;
         fort.getZone().banishForeigners(ownerId);
+        MassWork.run(Kind.CROWD, this::finish);
+    }
+
+    private void finish() {
+        ending = false;
         fort.getZone().setActive(false);
         fort.getZone().updateZoneStatusForCharactersInside();
         fort.getZone().setSiegeInstance(null);
@@ -310,7 +328,7 @@ public class FortSiege implements Siegable {
     @Override
     public void startSiege() {
         WorldPartition.assertOwner();
-        if (inProgress) {
+        if (inProgress || ending) {
             return;
         }
 
@@ -326,9 +344,24 @@ public class FortSiege implements Siegable {
         }
 
         inProgress = true; // Flag so that same siege instance cannot be started again.
+        beginning = true;
         loadSiegeClan();
         updatePlayerSiegeStateFlags(false);
         teleportPlayer(FortTeleportWhoType.Attacker, TeleportWhereType.TOWN); // Teleport to the closest town.
+        MassWork.run(Kind.CROWD, () -> beginWithoutEnemies(Siege.MOST_ROUNDS));
+    }
+
+    /** As at a castle: who walks in while the others are sent away goes too. */
+    private void beginWithoutEnemies(int rounds) {
+        if (rounds > 0 && teleportPlayer(FortTeleportWhoType.Attacker, TeleportWhereType.TOWN)) {
+            MassWork.run(Kind.CROWD, () -> beginWithoutEnemies(rounds - 1));
+        } else {
+            begin();
+        }
+    }
+
+    private void begin() {
+        beginning = false;
         fort.despawnNpcCommanders(); // Despawn NPC commanders
         spawnCommanders(); // Spawn commanders
         fort.resetDoors(); // Spawn door
@@ -847,7 +880,8 @@ public class FortSiege implements Siegable {
      * @param teleportWho
      * @param teleportWhere
      */
-    public void teleportPlayer(FortTeleportWhoType teleportWho, TeleportWhereType teleportWhere) {
+    /** @return whether there is anybody to send away */
+    public boolean teleportPlayer(FortTeleportWhoType teleportWho, TeleportWhereType teleportWhere) {
         WorldPartition.assertOwner();
         List<Player> players;
         switch (teleportWho) {
@@ -864,13 +898,11 @@ public class FortSiege implements Siegable {
             }
         }
 
-        for (Player player : players) {
-            if (player.isGM() || player.isJailed()) {
-                continue;
-            }
-
-            player.teleToLocation(teleportWhere);
-        }
+        final SiegeZone zone = fort.getZone();
+        final Predicate<Player> isSentAway =
+                player -> zone.isCharacterInZone(player) && !player.isGM() && !player.isJailed();
+        MassWork.forEach(players, isSentAway, player -> player.teleToLocation(teleportWhere));
+        return players.stream().anyMatch(isSentAway);
     }
 
     /**

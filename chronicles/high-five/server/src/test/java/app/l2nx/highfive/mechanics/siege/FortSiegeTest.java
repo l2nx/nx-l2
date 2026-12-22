@@ -7,7 +7,10 @@ package app.l2nx.highfive.mechanics.siege;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
@@ -16,14 +19,23 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.enums.player.TeleportWhereType;
+import app.l2nx.highfive.entity.actor.instance.StaticObject;
 import app.l2nx.highfive.entity.clan.Clan;
+import app.l2nx.highfive.entity.zone.type.SiegeZone;
 import app.l2nx.highfive.item.HeldItems;
 import app.l2nx.highfive.managers.FortManager;
 import app.l2nx.highfive.managers.FortSiegeManager;
 import app.l2nx.highfive.managers.TerritoryWarManager;
+import app.l2nx.highfive.mechanics.events.EventDispatcher;
+import app.l2nx.highfive.partition.BusyMassWork;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.replication.ChangedState;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+import it.unimi.dsi.fastutil.objects.ObjectLists;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Calendar;
@@ -39,6 +51,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
+import org.mockito.InOrder;
 import org.mockito.MockedStatic;
 
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
@@ -187,6 +200,66 @@ class FortSiegeTest {
             assertThatThrownBy(() -> WorldLoopExtension.runInPass(
                             () -> siege.getAttackerClans().clear()))
                     .isInstanceOf(UnsupportedOperationException.class);
+        }
+    }
+
+    @Nested
+    class Course {
+        private final SiegeZone zone = mock(SiegeZone.class);
+        private final Player attacker = mock(Player.class);
+
+        @BeforeEach
+        void setUp() {
+            final ClanTable clans = mock(ClanTable.class);
+            bind(ClanTable.class, ClanTable::getInstance, clans);
+            bind(EventDispatcher.class, EventDispatcher::getInstance, mock(EventDispatcher.class));
+            final Clan clan = player.getClan();
+            when(clans.getClan(CLAN_ID)).thenReturn(clan);
+            when(fortSieges.saveSiegeClan(FORT_ID, CLAN_ID)).thenReturn(true);
+            when(fortSieges.findSiegeClanIds(FORT_ID)).thenReturn(List.of(CLAN_ID));
+            when(attacker.isOnline()).thenReturn(true);
+            when(attacker.isInSiege()).thenReturn(true);
+            when(attacker.changedState(any())).thenReturn(new ChangedState());
+            when(clan.getOnlineMembers(anyInt())).thenReturn(List.of(attacker));
+            when(attacker.getClan()).thenReturn(clan);
+            when(zone.getPlayersInside()).thenReturn(ObjectLists.unmodifiable(ObjectArrayList.of(attacker)));
+            final boolean[] inside = {true};
+            when(zone.isCharacterInZone(any())).thenAnswer(_ -> inside[0]);
+            doAnswer(_ -> inside[0] = false).when(attacker).teleToLocation(any(TeleportWhereType.class));
+            when(fort.getZone()).thenReturn(zone);
+            when(fort.getName()).thenReturn("fort");
+            when(fort.getFlagPole()).thenReturn(mock(StaticObject.class));
+            WorldLoopExtension.runInPass(() -> siege.addAttacker(player, false));
+        }
+
+        @Test
+        void siege_shouldBeginAndEnd() {
+            WorldLoopExtension.runInPass(siege::startSiege);
+            verify(attacker).teleToLocation(TeleportWhereType.TOWN);
+            verify(zone).setActive(true);
+
+            WorldLoopExtension.runInPass(siege::endSiege);
+            verify(zone).setActive(false);
+            verify(zone).setSiegeInstance(null);
+        }
+
+        @Test
+        void siege_shouldEndAfterItHasBegun_whenItIsStoppedBeforeTheAttackersAreOut() {
+            try (BusyMassWork others = new BusyMassWork()) {
+                WorldLoopExtension.runInPass(() -> {
+                    siege.startSiege();
+                    siege.endSiege();
+                });
+                verify(zone, never()).setActive(anyBoolean());
+
+                others.end();
+            }
+
+            assertThat(WorldLoopExtension.callInPass(siege::isInProgress)).isFalse();
+            final InOrder order = inOrder(attacker, zone);
+            order.verify(attacker).teleToLocation(TeleportWhereType.TOWN);
+            order.verify(zone).setActive(true);
+            order.verify(zone).setActive(false);
         }
     }
 }
