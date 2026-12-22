@@ -23,6 +23,7 @@
 package app.l2nx.highfive.entity.actor.instance;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.data.xml.SkillData;
@@ -36,7 +37,6 @@ import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.mechanics.effects.EffectType;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.AbstractNpcInfo;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SocialAction;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.world.combat.Hostility;
@@ -485,7 +485,7 @@ public class TamedBeast extends FeedableBeast {
             if (Hostility.attacksOnClick(player, this) && (Math.abs(player.getZ() - getZ()) < 100)) {
                 player.getAI().setIntentionAttack(this);
             } else {
-                player.sendPacket(ActionFailed.STATIC_PACKET);
+                player.getPort().emit(ActionCancelled.INSTANCE);
             }
         }
     }

@@ -23,6 +23,7 @@
 package app.l2nx.highfive.entity.actor.instance;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
@@ -31,7 +32,6 @@ import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.world.combat.Disposition;
@@ -151,7 +151,7 @@ public class TerritoryWard extends Attackable {
             if (Hostility.attacksOnClick(player, this) && (Math.abs(player.getZ() - getZ()) < 100)) {
                 player.getAI().setIntentionAttack(this);
             } else {
-                player.sendPacket(ActionFailed.STATIC_PACKET);
+                player.getPort().emit(ActionCancelled.INSTANCE);
             }
         }
     }

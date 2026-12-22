@@ -23,11 +23,11 @@
 package app.l2nx.highfive.entity.actor.instance;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.partition.WorldPartition;
 
 @SingleWriter
@@ -40,7 +40,7 @@ public class TerrainObject extends Npc {
     @Override
     public void onAction(Player player, boolean interact) {
         WorldPartition.assertOwner();
-        player.sendPacket(ActionFailed.STATIC_PACKET);
+        player.getPort().emit(ActionCancelled.INSTANCE);
     }
 
     @Override
@@ -49,7 +49,7 @@ public class TerrainObject extends Npc {
         if (player.isGM()) {
             super.onActionShift(player);
         } else {
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.getPort().emit(ActionCancelled.INSTANCE);
         }
     }
 }

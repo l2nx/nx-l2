@@ -4,17 +4,21 @@
  */
 package app.l2nx.highfive.network.protocol.p557;
 
+import app.l2nx.highfive.action.command.ClearTarget;
+import app.l2nx.highfive.action.command.ClickObject;
 import app.l2nx.highfive.character.command.CheckCharacterName;
 import app.l2nx.highfive.character.command.CreateCharacter;
 import app.l2nx.highfive.character.command.DeleteCharacter;
 import app.l2nx.highfive.character.command.EnterWorld;
 import app.l2nx.highfive.character.command.ListCharacters;
 import app.l2nx.highfive.character.command.ListStartingClasses;
+import app.l2nx.highfive.character.command.Logout;
 import app.l2nx.highfive.character.command.Restart;
 import app.l2nx.highfive.character.command.RestoreCharacter;
 import app.l2nx.highfive.character.command.SelectCharacter;
 import app.l2nx.highfive.chat.command.SendChat;
 import app.l2nx.highfive.chat.command.StopSnooping;
+import app.l2nx.highfive.html.command.FollowLink;
 import app.l2nx.highfive.login.command.Authenticate;
 import app.l2nx.highfive.manor.command.ListManorCastles;
 import app.l2nx.highfive.movement.command.CompleteTeleport;
@@ -24,8 +28,10 @@ import app.l2nx.highfive.movement.command.ReportPosition;
 import app.l2nx.highfive.network.protocol.InboundDecoder;
 import app.l2nx.highfive.network.protocol.OpcodeTable;
 import app.l2nx.highfive.network.protocol.OpcodeTable.RouteKind;
+import app.l2nx.highfive.network.protocol.p557.decoder.ActionDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.CharacterDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.ChatDecoders;
+import app.l2nx.highfive.network.protocol.p557.decoder.HtmlDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.LoginDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.MovementDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.WorldDecoders;
@@ -39,6 +45,7 @@ import app.l2nx.protocol.game.p557.wire.CCharacterDelete;
 import app.l2nx.protocol.game.p557.wire.CExCharacterBack;
 import app.l2nx.protocol.game.p557.wire.CExCheckCharName;
 import app.l2nx.protocol.game.p557.wire.CExSaveUiSetting;
+import app.l2nx.protocol.game.p557.wire.CLinkHtml;
 import app.l2nx.protocol.game.p557.wire.CMoveToLocation;
 import app.l2nx.protocol.game.p557.wire.CNewCharacter;
 import app.l2nx.protocol.game.p557.wire.CRestart;
@@ -86,8 +93,14 @@ final class P557Inbound {
                 GameClientOpcode.VALIDATE_POSITION.opcode(), ReportPosition.class, MovementDecoders::validatePosition);
         table.command(CCanNotMoveAnymore.OPCODE, MoveBlocked.class, MovementDecoders::canNotMoveAnymore);
         table.command(GameClientOpcode.APPEARING.opcode(), CompleteTeleport.class, MovementDecoders::appearing);
+        table.command(GameClientOpcode.LOGOUT.opcode(), Logout.class, CharacterDecoders::logout);
+        table.command(GameClientOpcode.ACTION.opcode(), ClickObject.class, ActionDecoders::action);
+        table.command(GameClientOpcode.TARGET_UNSELECTED.opcode(), ClearTarget.class, ActionDecoders::targetUnselected);
+        table.command(CLinkHtml.OPCODE, FollowLink.class, HtmlDecoders::linkHtml);
+        table.command(GameClientOpcode.PASS_CMD_TO_SERVER.opcode(), FollowLink.class, HtmlDecoders::passCmdToServer);
         // As for the High Five client; a key mapping is up to 8 KiB either way.
         table.extraCost(CSay2.OPCODE, 3);
+        table.extraCost(GameClientOpcode.PASS_CMD_TO_SERVER.opcode(), 3);
         table.extraCost(CMoveToLocation.OPCODE, 1);
         table.exExtraCost(CExSaveUiSetting.EX_OPCODE, 9);
         table.exExtraCost(GameClientExOpcode.EX_LOAD_UI_SETTING.opcode(), 9);

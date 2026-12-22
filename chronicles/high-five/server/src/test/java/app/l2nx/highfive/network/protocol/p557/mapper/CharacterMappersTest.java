@@ -10,7 +10,6 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.session.outbound.LegacyPacket;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
-import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.character.CreateFailure;
 import app.l2nx.highfive.character.DeleteFailure;
 import app.l2nx.highfive.character.view.CharacterCreateFailed;
@@ -66,7 +65,6 @@ import org.junit.jupiter.params.provider.MethodSource;
 @ResourceLock(ClockBridgeExtension.LOCK)
 class CharacterMappersTest {
     private static final P557Mappers MAPPERS = new P557Mappers(List.of(
-            new ActionCancelledMapper(),
             new AuthenticatedMapper(),
             new AuthenticationFailedMapper(),
             new CharacterCreatedMapper(),
@@ -95,7 +93,6 @@ class CharacterMappersTest {
         return Stream.of(
                 Arguments.of(Authenticated.INSTANCE, "0affffffff00000000"),
                 Arguments.of(AuthenticationFailed.INSTANCE, "0a0000000001000000"),
-                Arguments.of(ActionCancelled.INSTANCE, "1f00000000"),
                 Arguments.of(CharacterCreated.INSTANCE, "0f01000000"),
                 Arguments.of(new CharacterCreateFailed(CreateFailure.CREATION_FAILED), "1000000000"),
                 Arguments.of(new CharacterCreateFailed(CreateFailure.TOO_MANY_CHARACTERS), "1001000000"),

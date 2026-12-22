@@ -26,14 +26,15 @@ import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
 import app.l2nx.highfive.handler.IActionClickHandler;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
 
 public class TrapClick implements IActionClickHandler {
     @Override
     public boolean onAction(Player player, WorldObject target, boolean interact) {
         // Aggression target lock effect.
         if (player.isLockedTarget() && (player.getLockedTarget() != target)) {
-            player.sendPacket(SystemMessageId.FAILED_TO_CHANGE_ATTACK_TARGET);
+            player.getPort().emit(MessageShown.of(MessageKey.OTHER_TARGET_LOCKED));
             return false;
         }
 

@@ -34,6 +34,8 @@ import static app.l2nx.highfive.repository.LegacyValues.textOrNull;
 import app.l2nx.engine.core.clock.GameClock;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.engine.core.session.outbound.ClientPort;
+import app.l2nx.highfive.action.Targets;
+import app.l2nx.highfive.action.view.TargetCleared;
 import app.l2nx.highfive.ai.CreatureAI;
 import app.l2nx.highfive.ai.Intention;
 import app.l2nx.highfive.ai.PlayerAI;
@@ -255,8 +257,11 @@ import app.l2nx.highfive.mechanics.stats.Formulas;
 import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.mechanics.variables.AccountVariables;
 import app.l2nx.highfive.mechanics.variables.PlayerVariables;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.minigame.BlockChecker;
 import app.l2nx.highfive.movement.view.MovementStopped;
+import app.l2nx.highfive.movement.view.PositionCorrected;
 import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.SystemMessageId;
@@ -284,7 +289,6 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.InventoryUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ItemList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.LeaveWorld;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.MyTargetSelected;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.NicknameChanged;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ObservationMode;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ObservationReturn;
@@ -308,8 +312,6 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.SkillList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SocialAction;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.TargetSelected;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.TargetUnselected;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.TradeDone;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.TradeOtherDone;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.TradeStart;
@@ -3798,7 +3800,7 @@ public class Player extends Playable {
         if (oldTarget != null) {
             if (oldTarget.equals(newTarget)) {
                 if ((newTarget != null) && (newTarget.getObjectId() != getObjectId())) {
-                    sendPacket(new ValidateLocation(newTarget));
+                    getPort().emit(PositionCorrected.of(newTarget));
                 }
                 return;
             }
@@ -3806,28 +3808,16 @@ public class Player extends Playable {
             oldTarget.removeStatusListener(this);
         }
 
-        if ((newTarget != null) && newTarget.isCreature()) {
-            final Creature target = newTarget.asCreature();
-
-            if (newTarget.getObjectId() != getObjectId()) {
-                sendPacket(new ValidateLocation(target));
+        if (newTarget instanceof Creature target) {
+            if (target != this) {
+                getPort().emit(PositionCorrected.of(target));
             }
-
-            sendPacket(new MyTargetSelected(this, target));
-
             target.addStatusListener(this);
-
-            final StatusUpdate su = new StatusUpdate(target);
-            su.addAttribute(StatusUpdate.MAX_HP, target.getMaxHp());
-            su.addAttribute(StatusUpdate.CUR_HP, (int) target.getCurrentHp());
-            sendPacket(su);
-
-            new TargetSelected(getObjectId(), newTarget.getObjectId(), getX(), getY(), getZ())
-                    .sendToPorts(this::forEachViewerPort);
+            Targets.show(this, target);
         }
 
         if ((newTarget == null) && (getTarget() != null)) {
-            broadcastPacket(new TargetUnselected(this));
+            Replication.emit(this, TargetCleared.of(this));
         }
 
         super.setTarget(newTarget);
@@ -6163,7 +6153,7 @@ public class Player extends Playable {
 
         if (AttackStanceTaskManager.getInstance().hasAttackStanceTask(this)
                 && !(isGM() && GeneralConfig.GM_RESTART_FIGHTING)) {
-            sendPacket(SystemMessageId.YOU_CANNOT_EXIT_THE_GAME_WHILE_IN_COMBAT);
+            getPort().emit(MessageShown.of(MessageKey.CANNOT_LOGOUT_IN_COMBAT));
             return false;
         }
 

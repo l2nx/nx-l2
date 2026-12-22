@@ -9,7 +9,6 @@ import static org.junit.jupiter.params.provider.Arguments.argumentSet;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.data.xml.SkillData;
@@ -20,7 +19,6 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.MessageParam;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.protocol.game.p267.serverpackets.SActionFail;
 import app.l2nx.protocol.game.p267.serverpackets.SSystemMsg;
 import app.l2nx.protocol.game.p267.serverpackets.SystemMessageParam;
 import io.netty.buffer.ByteBuf;
@@ -37,23 +35,6 @@ import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
 
 class MessageMappersTest {
-    @Nested
-    class ActionCancelledMapping {
-        @Test
-        void map_shouldBeActionFailed() {
-            assertThat(new ActionCancelledMapper().map(ActionCancelled.INSTANCE))
-                    .isSameAs(SActionFail.INSTANCE);
-        }
-
-        @Test
-        void serialize_shouldWriteTheActionFailedOpcode() {
-            assertThat(payload(new P267Mappers(List.of(new ActionCancelledMapper()))
-                            .serialize(ActionCancelled.INSTANCE, null, UnpooledByteBufAllocator.DEFAULT)
-                            .getFirst()))
-                    .isEqualTo("1f");
-        }
-    }
-
     @Nested
     class MessageShownMapping {
         private final MessageShownMapper mapper =

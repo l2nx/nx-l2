@@ -22,6 +22,7 @@
  */
 package app.l2nx.highfive.scripts.handlers.actions.click;
 
+import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
@@ -29,8 +30,8 @@ import app.l2nx.highfive.handler.IActionClickHandler;
 import app.l2nx.highfive.mechanics.events.EventDispatcher;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerSummonTalk;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PetStatusShow;
 import app.l2nx.highfive.world.combat.Hostility;
 
@@ -39,14 +40,14 @@ public class SummonClick implements IActionClickHandler {
     public boolean onAction(Player player, WorldObject target, boolean interact) {
         // Aggression target lock effect.
         if (player.isLockedTarget() && (player.getLockedTarget() != target)) {
-            player.sendPacket(SystemMessageId.FAILED_TO_CHANGE_ATTACK_TARGET);
+            player.getPort().emit(MessageShown.of(MessageKey.OTHER_TARGET_LOCKED));
             return false;
         }
 
         if ((player == target.asSummon().getOwner()) && (player.getTarget() == target)) {
             player.sendPacket(new PetStatusShow(target.asSummon()));
             player.updateNotMoveUntil();
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.getPort().emit(ActionCancelled.INSTANCE);
 
             // Notify to scripts
             if (EventDispatcher.getInstance().hasListener(EventType.ON_PLAYER_SUMMON_TALK, target)) {
@@ -60,7 +61,7 @@ public class SummonClick implements IActionClickHandler {
                 player.onActionRequest();
             } else {
                 // This Action Failed packet avoids player getting stuck when clicking three or more times.
-                player.sendPacket(ActionFailed.STATIC_PACKET);
+                player.getPort().emit(ActionCancelled.INSTANCE);
                 if (target.asSummon().isInsideRadius2D(player, 150)) {
                     player.updateNotMoveUntil();
                 }

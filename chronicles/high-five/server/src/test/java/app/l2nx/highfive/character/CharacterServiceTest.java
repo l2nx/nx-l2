@@ -27,7 +27,9 @@ import app.l2nx.highfive.character.view.CharacterSummary;
 import app.l2nx.highfive.character.view.ServerClosed;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.data.sql.ClanTable;
+import app.l2nx.highfive.data.sql.OfflineTraderTable;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.mechanics.olympiad.OlympiadManager;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.OfflineRows;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -101,6 +103,38 @@ class CharacterServiceTest {
                 .lastAccess(lastAccess)
                 .paperdoll(List.of())
                 .build();
+    }
+
+    @Nested
+    class Leaving {
+        private final Player player = mock(Player.class);
+
+        @Test
+        void endActivities_shouldLeaveTheBossZoneAndTheOlympiad() {
+            final OlympiadManager olympiad = mock(OlympiadManager.class);
+            when(olympiad.isRegistered(player)).thenReturn(true);
+
+            try (MockedStatic<OlympiadManager> olympiads = mockStatic(OlympiadManager.class)) {
+                olympiads.when(OlympiadManager::getInstance).thenReturn(olympiad);
+                service.endActivities(player);
+            }
+
+            verify(player).removeFromBossZone();
+            verify(olympiad).unRegisterNoble(player);
+        }
+
+        @ParameterizedTest
+        @ValueSource(booleans = {true, false})
+        void enteredOfflineMode_shouldTellWhetherTheCharacterStays(boolean stays) {
+            final OfflineTraderTable traders = mock(OfflineTraderTable.class);
+            when(traders.enteredOfflineMode(player)).thenReturn(stays);
+
+            try (MockedStatic<OfflineTraderTable> offlineTraders = mockStatic(OfflineTraderTable.class)) {
+                offlineTraders.when(OfflineTraderTable::getInstance).thenReturn(traders);
+
+                assertThat(service.enteredOfflineMode(player)).isEqualTo(stays);
+            }
+        }
     }
 
     @Nested

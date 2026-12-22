@@ -6,7 +6,7 @@ package app.l2nx.highfive.action.view;
 
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 
-/** The client's pending action (a move, a restart request) was not accepted; the client stops waiting for it. */
+/** The client stops waiting for the answer to its action (a click, a move, a restart), whether it was carried out or refused. */
 public record ActionCancelled() implements ViewEvent {
     public static final ActionCancelled INSTANCE = new ActionCancelled();
 }

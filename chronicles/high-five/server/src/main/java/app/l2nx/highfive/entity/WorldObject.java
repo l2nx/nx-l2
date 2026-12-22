@@ -25,6 +25,7 @@ package app.l2nx.highfive.entity;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.engine.core.session.outbound.Audience;
 import app.l2nx.engine.core.session.outbound.ClientPort;
+import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Creature;
@@ -52,7 +53,6 @@ import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.mechanics.events.ListenersContainer;
 import app.l2nx.highfive.network.GameClientGroup.Lane;
 import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExSendUIEvent;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -220,7 +220,7 @@ public abstract class WorldObject extends ListenersContainer implements IPositio
             handler.onAction(player, this, interact);
         }
 
-        player.sendPacket(ActionFailed.STATIC_PACKET);
+        player.getPort().emit(ActionCancelled.INSTANCE);
     }
 
     public void onActionShift(Player player) {
@@ -230,12 +230,12 @@ public abstract class WorldObject extends ListenersContainer implements IPositio
             handler.onAction(player, this, true);
         }
 
-        player.sendPacket(ActionFailed.STATIC_PACKET);
+        player.getPort().emit(ActionCancelled.INSTANCE);
     }
 
     public void onForcedAttack(Player player) {
         WorldPartition.assertOwner();
-        player.sendPacket(ActionFailed.STATIC_PACKET);
+        player.getPort().emit(ActionCancelled.INSTANCE);
     }
 
     public void onSpawn() {

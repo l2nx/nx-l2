@@ -32,18 +32,10 @@ import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.character.CharacterService;
 import app.l2nx.highfive.character.view.RestartAnswered;
 import app.l2nx.highfive.config.GeneralConfig;
-import app.l2nx.highfive.data.sql.OfflineTraderTable;
-import app.l2nx.highfive.data.xml.MapRegionData;
 import app.l2nx.highfive.enchant.EnchantWindows;
-import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.enums.player.TeleportWhereType;
 import app.l2nx.highfive.entity.groups.Party;
-import app.l2nx.highfive.entity.instancezone.Instance;
-import app.l2nx.highfive.managers.InstanceManager;
-import app.l2nx.highfive.mechanics.olympiad.OlympiadManager;
 import app.l2nx.highfive.mechanics.sevensigns.SevenSignsFestival;
-import app.l2nx.highfive.mechanics.variables.PlayerVariables;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.network.Disconnection;
@@ -54,16 +46,12 @@ import app.l2nx.highfive.trade.PrivateStores;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 @Slf4j
 @Component
 @RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 class RestartHandler implements ContextCommandHandler<Player, Restart> {
-    private static final Logger ACCOUNTING_LOG = LoggerFactory.getLogger("accounting");
-
     private final CharacterService characters;
 
     @Override
@@ -115,20 +103,9 @@ class RestartHandler implements ContextCommandHandler<Player, Restart> {
             return;
         }
 
-        player.removeFromBossZone();
-
-        if (OlympiadManager.getInstance().isRegistered(player)) {
-            OlympiadManager.getInstance().unRegisterNoble(player);
-        }
-
-        if (!GeneralConfig.RESTORE_PLAYER_INSTANCE) {
-            leaveInstance(player);
-        }
-
         final GameClient client = player.getClient();
-        if (OfflineTraderTable.getInstance().enteredOfflineMode(player)) {
-            // The client is detached now: Mobius's answer and list were dropped unwritten.
-            ACCOUNTING_LOG.info("Entered offline mode, {}", client);
+        characters.endActivities(player);
+        if (characters.enteredOfflineMode(player)) {
             return;
         }
 
@@ -141,25 +118,5 @@ class RestartHandler implements ContextCommandHandler<Player, Restart> {
     private static void refuse(Player player) {
         player.getPort().emit(RestartAnswered.REFUSED);
         player.getPort().emit(ActionCancelled.INSTANCE);
-    }
-
-    private static void leaveInstance(Player player) {
-        final int instanceId = player.getInstanceId();
-        if (instanceId <= 0) {
-            return;
-        }
-        final Instance world = InstanceManager.getInstance().getInstance(instanceId);
-        if (world == null) {
-            return;
-        }
-        player.setInstanceId(0);
-        Location location = world.getExitLoc();
-        if (location == null) {
-            location = MapRegionData.getInstance().getTeleToLocation(player, TeleportWhereType.TOWN);
-        }
-
-        player.getVariables()
-                .set(PlayerVariables.RESTORE_LOCATION, location.getX() + ";" + location.getY() + ";" + location.getZ());
-        world.removePlayer(player.getObjectId());
     }
 }

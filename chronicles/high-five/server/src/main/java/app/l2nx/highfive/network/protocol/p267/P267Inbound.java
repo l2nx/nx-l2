@@ -15,10 +15,13 @@ import app.l2nx.engine.mail.command.OpenSentMail;
 import app.l2nx.engine.mail.command.ReceiveAttachments;
 import app.l2nx.engine.mail.command.ReturnMail;
 import app.l2nx.engine.mail.command.SendMail;
+import app.l2nx.highfive.action.command.ClearTarget;
+import app.l2nx.highfive.action.command.ClickObject;
 import app.l2nx.highfive.character.command.CreateCharacter;
 import app.l2nx.highfive.character.command.DeleteCharacter;
 import app.l2nx.highfive.character.command.EnterWorld;
 import app.l2nx.highfive.character.command.ListCharacters;
+import app.l2nx.highfive.character.command.Logout;
 import app.l2nx.highfive.character.command.Restart;
 import app.l2nx.highfive.character.command.RestoreCharacter;
 import app.l2nx.highfive.character.command.SelectCharacter;
@@ -44,6 +47,7 @@ import app.l2nx.highfive.network.protocol.p267.clientpackets.RequestDeleteBookMa
 import app.l2nx.highfive.network.protocol.p267.clientpackets.RequestModifyBookMarkSlot;
 import app.l2nx.highfive.network.protocol.p267.clientpackets.RequestSaveBookMarkSlot;
 import app.l2nx.highfive.network.protocol.p267.clientpackets.RequestTeleportBookMark;
+import app.l2nx.highfive.network.protocol.p267.decoder.ActionDecoders;
 import app.l2nx.highfive.network.protocol.p267.decoder.CharacterDecoders;
 import app.l2nx.highfive.network.protocol.p267.decoder.ChatDecoders;
 import app.l2nx.highfive.network.protocol.p267.decoder.HtmlDecoders;
@@ -69,8 +73,10 @@ public final class P267Inbound {
     static final int EX_PREFIX = 0xD0;
     private static final int NET_PING_ANSWER = 0xB1;
     // TODO: take the opcode and the record from l2-protocol (l2nx/nx-gs-adapter#93).
+    private static final int LOGOUT = 0x00;
     private static final int REQUEST_LINK_HTML = 0x22;
     private static final int REQUEST_BYPASS = 0x23;
+    private static final int REQUEST_TARGET_CANCEL = 0x48;
     private static final int REQUEST_GOTO_LOBBY = 0x36;
     private static final int BOOKMARK = 0x51;
     private static final int BOOKMARK_PACKETS = 6;
@@ -153,6 +159,7 @@ public final class P267Inbound {
                 RestoreCharacter.class,
                 CharacterDecoders::characterRestore);
         table.command(GameClientOpcode.RESTART.opcode(), Restart.class, CharacterDecoders::restart);
+        table.command(LOGOUT, Logout.class, CharacterDecoders::logout);
         table.command(GameClientOpcode.ENTER_WORLD.opcode(), EnterWorld.class, CharacterDecoders::enterWorld);
         table.command(GameClientOpcode.MOVE_TO_LOCATION.opcode(), MoveTo.class, MovementDecoders::moveToLocation);
         table.command(
@@ -162,6 +169,8 @@ public final class P267Inbound {
         table.command(GameClientOpcode.APPEARING.opcode(), CompleteTeleport.class, MovementDecoders::appearing);
         table.command(GameClientOpcode.SAY2.opcode(), SendChat.class, ChatDecoders::say2);
         table.command(CSnoopQuit.OPCODE, StopSnooping.class, ChatDecoders::snoopQuit);
+        table.command(GameClientOpcode.ACTION.opcode(), ClickObject.class, ActionDecoders::action);
+        table.command(REQUEST_TARGET_CANCEL, ClearTarget.class, ActionDecoders::targetCancel);
         table.command(REQUEST_LINK_HTML, FollowLink.class, HtmlDecoders::link);
         table.command(REQUEST_BYPASS, FollowLink.class, HtmlDecoders::bypass);
         table.exCommand(REQUEST_GOTO_LOBBY, ListCharacters.class, CharacterDecoders::gotoLobby);

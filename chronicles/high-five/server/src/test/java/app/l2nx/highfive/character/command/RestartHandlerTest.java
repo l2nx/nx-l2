@@ -18,10 +18,8 @@ import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.character.CharacterService;
 import app.l2nx.highfive.character.view.RestartAnswered;
-import app.l2nx.highfive.data.sql.OfflineTraderTable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
-import app.l2nx.highfive.mechanics.olympiad.OlympiadManager;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.network.Disconnection;
@@ -101,23 +99,19 @@ class RestartHandlerTest {
         @Test
         void handle_shouldAnswerAndShowTheList_whenThePlayerMayLeave() {
             when(player.canLogout()).thenReturn(true);
-            final OfflineTraderTable traders = mock(OfflineTraderTable.class);
-            final OlympiadManager olympiad = mock(OlympiadManager.class);
             final Disconnection disconnection = mock(Disconnection.class);
 
             try (MockedStatic<AttackStanceTaskManager> stance = mockStatic(AttackStanceTaskManager.class);
-                    MockedStatic<OfflineTraderTable> offline = mockStatic(OfflineTraderTable.class);
-                    MockedStatic<OlympiadManager> olympiads = mockStatic(OlympiadManager.class);
                     MockedStatic<Disconnection> disconnections = mockStatic(Disconnection.class)) {
                 stance.when(AttackStanceTaskManager::getInstance).thenReturn(stances);
-                offline.when(OfflineTraderTable::getInstance).thenReturn(traders);
-                olympiads.when(OlympiadManager::getInstance).thenReturn(olympiad);
                 disconnections.when(() -> Disconnection.of(client, player)).thenReturn(disconnection);
 
                 WorldLoopExtension.runInPass(() -> handler.handle(player, Restart.INSTANCE));
             }
 
             final InOrder order = inOrder(disconnection, clientPort, characters);
+            order.verify(characters).endActivities(player);
+            order.verify(characters).enteredOfflineMode(player);
             order.verify(disconnection).storeAndDelete();
             order.verify(clientPort).emit(RestartAnswered.ACCEPTED);
             order.verify(characters).showCharacterList(client);
@@ -127,21 +121,16 @@ class RestartHandlerTest {
         @Test
         void handle_shouldStopAfterTheOfflineHandOver_whenThePlayerEntersOfflineMode() {
             when(player.canLogout()).thenReturn(true);
-            final OfflineTraderTable traders = mock(OfflineTraderTable.class);
-            when(traders.enteredOfflineMode(player)).thenReturn(true);
-            final OlympiadManager olympiad = mock(OlympiadManager.class);
+            when(characters.enteredOfflineMode(player)).thenReturn(true);
 
-            try (MockedStatic<AttackStanceTaskManager> stance = mockStatic(AttackStanceTaskManager.class);
-                    MockedStatic<OfflineTraderTable> offline = mockStatic(OfflineTraderTable.class);
-                    MockedStatic<OlympiadManager> olympiads = mockStatic(OlympiadManager.class)) {
+            try (MockedStatic<AttackStanceTaskManager> stance = mockStatic(AttackStanceTaskManager.class)) {
                 stance.when(AttackStanceTaskManager::getInstance).thenReturn(stances);
-                offline.when(OfflineTraderTable::getInstance).thenReturn(traders);
-                olympiads.when(OlympiadManager::getInstance).thenReturn(olympiad);
 
                 WorldLoopExtension.runInPass(() -> handler.handle(player, Restart.INSTANCE));
             }
 
-            verifyNoInteractions(clientPort, characters);
+            verifyNoInteractions(clientPort);
+            verify(characters, never()).showCharacterList(client);
         }
     }
 }

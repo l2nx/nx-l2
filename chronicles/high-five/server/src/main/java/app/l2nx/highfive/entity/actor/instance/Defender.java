@@ -23,6 +23,7 @@
 package app.l2nx.highfive.entity.actor.instance;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.ai.CreatureAI;
 import app.l2nx.highfive.ai.FortSiegeGuardAI;
 import app.l2nx.highfive.ai.SiegeGuardAI;
@@ -37,7 +38,6 @@ import app.l2nx.highfive.managers.FortManager;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.mechanics.siege.clanhalls.SiegableHall;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.world.combat.Disposition;
 import app.l2nx.highfive.world.combat.Hostility;
@@ -134,7 +134,7 @@ public class Defender extends Attackable {
     public void onAction(Player player, boolean interact) {
         WorldPartition.assertOwner();
         if (!canTarget(player)) {
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.getPort().emit(ActionCancelled.INSTANCE);
             return;
         }
 
@@ -150,7 +150,7 @@ public class Defender extends Attackable {
             }
         }
 
-        player.sendPacket(ActionFailed.STATIC_PACKET);
+        player.getPort().emit(ActionCancelled.INSTANCE);
     }
 
     @Override

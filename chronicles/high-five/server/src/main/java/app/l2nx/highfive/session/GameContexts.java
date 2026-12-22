@@ -12,6 +12,8 @@ import app.l2nx.highfive.network.GameClient;
 public final class GameContexts {
     public static final ContextResolver<GameClient> LOGIN = new ClientContext(GameContext.LOGIN);
 
+    public static final ContextResolver<GameClient> ACCOUNT = new ClientContext(GameContext.ACCOUNT);
+
     public static final ContextResolver<GameClient> LOBBY = new ClientContext(GameContext.LOBBY);
 
     public static final ContextResolver<Player> CHARACTER = new PlayerContext(GameContext.CHARACTER);
