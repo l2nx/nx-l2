@@ -137,6 +137,7 @@ class WorldMailItemsTest {
         new ItemManager(itemRows, registry, mock(WorldMail.class), mock(BackgroundQueries.class));
 
         when(player.getObjectId()).thenReturn(handle);
+        when(player.getCharacterId()).thenReturn(characterId);
         when(player.getItemHolding()).thenReturn(new ItemHolding(() -> characterId, _ -> {}));
         when(player.getInventory()).thenReturn(inventory);
         when(player.getWarehouse()).thenReturn(warehouse);
@@ -420,7 +421,7 @@ class WorldMailItemsTest {
             try {
                 actual = WorldLoopExtension.callInPass(() -> {
                     arrows[0] = stored(ARROW_ID, 10);
-                    itemId[0] = registry.idOf(arrows[0].getObjectId());
+                    itemId[0] = arrows[0].getPersistentId();
                     final Item adena = stored(Inventory.ADENA_ID, 1_000);
                     final Reservation reservation = reserved(List.of(new ItemCount(arrows[0].getObjectId(), 4)), 100);
                     arrows[0].setCount(3);
@@ -929,7 +930,7 @@ class WorldMailItemsTest {
 
     private CommittedItem committed(Item item, int itemTemplateId, long count, ItemLocation location) {
         return CommittedItem.builder()
-                .itemId(registry.idOf(item.getObjectId()))
+                .itemId(item.getPersistentId())
                 .ownerId(characterId)
                 .location(location)
                 .itemTemplateId(itemTemplateId)
@@ -942,7 +943,7 @@ class WorldMailItemsTest {
     private ItemRowState rowOf(Item item, long count) {
         return WorldLoopExtension.callInPass(() -> ItemRowState.builder()
                 .itemHandle(item.getObjectId())
-                .itemId(registry.idOf(item.getObjectId()))
+                .itemId(item.getPersistentId())
                 .ownerId(characterId)
                 .itemTemplateId(item.getId())
                 .count(count)

@@ -123,6 +123,7 @@ class SendMailWriteBehindTest extends RepositoryTest {
         new IdManager(registry);
         new ItemManager(itemRows, registry, mock(WorldMail.class), mock(BackgroundQueries.class));
         when(player.getObjectId()).thenReturn(handle);
+        when(player.getCharacterId()).thenReturn(characterId);
         when(player.getInventory()).thenReturn(inventory);
         when(player.getWarehouse()).thenReturn(warehouse);
         when(player.getItemHolding()).thenReturn(holding);

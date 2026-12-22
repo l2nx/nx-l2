@@ -1040,7 +1040,7 @@ class ItemContainerTest {
             final Item[] stored = new Item[1];
             WorldLoopExtension.runInPass(() -> {
                 stored[0] = stack(stackable, 5);
-                registry.idOf(stored[0].getObjectId());
+                stored[0].getPersistentId();
                 stored[0].setVersion(1);
                 vault.put(stored[0]);
             });
@@ -1108,7 +1108,7 @@ class ItemContainerTest {
             final Item[] stored = new Item[1];
             WorldLoopExtension.runInPass(() -> {
                 stored[0] = stack(stackable, 5);
-                registry.idOf(stored[0].getObjectId());
+                stored[0].getPersistentId();
                 stored[0].setVersion(1);
                 vault.put(stored[0]);
             });

@@ -286,7 +286,6 @@ class CharacterLoopJdbcTest extends RepositoryTest {
                 itemRows,
                 worldMail,
                 ids,
-                registry,
                 new TransactionTemplate(transactions),
                 queries,
                 characterInfo,
@@ -748,7 +747,7 @@ class CharacterLoopJdbcTest extends RepositoryTest {
         }
 
         private UUID idOf(Item item) {
-            return WorldLoopExtension.callInPass(() -> registry.idOf(item.getObjectId()));
+            return WorldLoopExtension.callInPass(() -> item.getPersistentId());
         }
 
         private String onGround(UUID itemId) {
@@ -946,7 +945,7 @@ class CharacterLoopJdbcTest extends RepositoryTest {
 
     private CommittedItem committed(Player player, Item item, int itemTemplateId, long count, long version) {
         return CommittedItem.builder()
-                .itemId(registry.idOf(item.getObjectId()))
+                .itemId(item.getPersistentId())
                 .ownerId(player.getCharacterId())
                 .location(ItemLocation.INVENTORY)
                 .itemTemplateId(itemTemplateId)

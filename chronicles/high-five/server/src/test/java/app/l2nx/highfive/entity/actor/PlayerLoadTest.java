@@ -273,7 +273,7 @@ class PlayerLoadTest {
                         .filter(item -> item.getItemLocation() == ItemLocation.PET)
                         .findFirst()
                         .orElseThrow();
-                return List.of(registry.idOf(food.getObjectId()), food.getHolder() == player.getItemHolding());
+                return List.of(food.getPersistentId(), food.getHolder() == player.getItemHolding());
             });
 
             assertThat(actual).containsExactly(foodId, true);
@@ -479,6 +479,19 @@ class PlayerLoadTest {
             inWorld(() -> Player.load(stored(null)));
 
             assertThat(persistenceWrites()).as("writes of the build").isEmpty();
+        }
+
+        @Test
+        void itemReuseRows_shouldNameTheItemHeld_whenAnotherObjectOfItsRowReleasedTheHandle() {
+            final List<CharacterItemReuse> actual = inWorld(() -> {
+                final Player player = Player.load(stored(null));
+                final Item adena = player.getInventory().getAdenaInstance();
+                player.addTimeStampItem(adena, 60_000);
+                registry.release(adena.getObjectId());
+                return player.itemReuseRows();
+            });
+
+            assertThat(actual).extracting(row -> row.id().itemId()).containsExactly(adenaId);
         }
 
         @Test
@@ -777,7 +790,7 @@ class PlayerLoadTest {
                 final Player after = Player.load(stored);
 
                 assertThat(swordsOf(after)).hasSize(1).allSatisfy(sword -> {
-                    assertThat(registry.idOf(sword.getObjectId())).isEqualTo(swordId);
+                    assertThat(sword.getPersistentId()).isEqualTo(swordId);
                     assertThat(sword.getHolder()).isSameAs(after.getItemHolding());
                 });
                 assertThat(after.takePetItems()).hasSize(1);
@@ -1631,20 +1644,24 @@ class PlayerLoadTest {
         }
 
         @Test
-        void forgetCharacter_shouldDropTheDeletedCharacterFromTheFriendsTheBlockedAndTheContacts() {
+        void forgetCharacter_shouldDropTheDeletedCharacterFromEveryListOfThePlayer() {
             final List<List<?>> actual = inWorld(() -> {
                 final Player player = Player.load(stored(null).toBuilder()
                         .contacts(Map.of(friendId, "Friend"))
+                        .otherCharacters(Map.of(friendId, "Friend"))
                         .build());
                 final int friend = registry.findHandle(friendId).orElseThrow();
                 BlockList.addToBlockList(player, friend);
 
                 player.forgetCharacter(friend, friendId);
 
-                return List.of(player.relationRows(), player.contactRows());
+                return List.of(
+                        player.relationRows(),
+                        player.contactRows(),
+                        List.copyOf(player.getAccountChars().values()));
             });
 
-            assertThat(actual).containsExactly(List.of(), List.of());
+            assertThat(actual).containsExactly(List.of(), List.of(), List.of());
         }
     }
 

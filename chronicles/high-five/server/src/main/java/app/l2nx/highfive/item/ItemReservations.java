@@ -50,7 +50,7 @@ public class ItemReservations {
 
     /** The row of a held item as the transaction writes it; an item created since the last save carries its row. */
     public ItemRowState row(UUID ownerId, Item item) {
-        final UUID itemId = registry.idOf(item.getObjectId());
+        final UUID itemId = item.getPersistentId();
         return ItemRowState.builder()
                 .itemHandle(item.getObjectId())
                 .itemId(itemId)
@@ -258,7 +258,7 @@ public class ItemReservations {
             // Broken invariant: the row is already written, so only memory drops the stack.
             log.error(
                     "Memory lost more of item {} than its committed row: {} left, {} to take; dropped from memory only",
-                    registry.idOf(item.getObjectId()),
+                    item.getPersistentId(),
                     item.getCount(),
                     count);
             container.removeCommitted(item);

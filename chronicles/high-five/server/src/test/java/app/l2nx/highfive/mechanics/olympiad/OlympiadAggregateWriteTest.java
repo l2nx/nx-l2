@@ -206,7 +206,7 @@ class OlympiadAggregateWriteTest extends RepositoryTest {
                     }),
                     Named.of(
                             "olympiad_nobles and olympiad_nobles_eom: delete of a deleted character",
-                            t -> t.olympiad.forgetCharacter(t.noble, t.registry.idOf(t.noble))));
+                            t -> t.olympiad.forgetCharacter(t.noble, t.registry.assignId(t.noble))));
         }
 
         @Test

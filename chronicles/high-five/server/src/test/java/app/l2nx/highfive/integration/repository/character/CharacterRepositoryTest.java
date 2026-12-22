@@ -109,20 +109,6 @@ class CharacterRepositoryTest extends RepositoryTest {
     @Nested
     class FindOtherNames {
         @Test
-        void findOtherNames_shouldSkipTheExcludedCharacter() {
-            final UUID accountId = EntityIds.next();
-            final UUID self = insertCharacter(accountId, NOW);
-            final UUID other = insertCharacter(accountId, NOW);
-
-            final Map<Integer, String> actual = repository.findOtherNames(accountId, registry.handleOf(self));
-
-            assertThat(actual).containsExactly(Map.entry(registry.handleOf(other), name(other)));
-        }
-    }
-
-    @Nested
-    class FindOtherNamesById {
-        @Test
         void findOtherNames_shouldGiveTheOtherCharactersOfTheAccountByIdAndAllocateNoHandle() {
             final UUID accountId = EntityIds.next();
             final UUID self = insertCharacter(accountId, NOW);

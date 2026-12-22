@@ -91,6 +91,7 @@ class ShortcutsTest {
         final int handle = registry.handleOf(itemId);
         final Item item = mock(Item.class);
         when(item.getId()).thenReturn(SHOT_ID);
+        when(item.getPersistentId()).thenReturn(itemId);
         bag.put(handle, item);
         return handle;
     }
@@ -319,7 +320,7 @@ class ShortcutsTest {
         private Item heldWithShortcutsInTwoClasses() {
             when(holder.getCharacterId()).thenReturn(CHARACTER_ID);
             final Item item = items.hold(holder.getInventory(), potion, 5);
-            final UUID itemId = items.registry().idOf(item.getObjectId());
+            final UUID itemId = item.getPersistentId();
             Shortcuts.load(other, Map.of());
             Shortcuts.load(holder, Map.of(0, List.of(itemRow(0, 1, itemId)), 1, List.of(itemRow(1, 2, itemId))));
             assertThat(Shortcuts.rows(holder)).hasSize(2);

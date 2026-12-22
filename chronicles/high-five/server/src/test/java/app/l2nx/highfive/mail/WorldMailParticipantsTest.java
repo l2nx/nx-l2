@@ -68,6 +68,7 @@ class WorldMailParticipantsTest {
     @BeforeEach
     void setUp() {
         when(player.getObjectId()).thenReturn(handle);
+        when(player.getCharacterId()).thenReturn(characterId);
         when(player.getName()).thenReturn("Alice");
         when(player.getAccessLevel()).thenReturn(accessLevel);
         when(accessLevel.allowTransaction()).thenReturn(true);

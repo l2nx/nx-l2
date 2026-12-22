@@ -108,7 +108,7 @@ class TerritoryWarAggregateWriteTest extends RepositoryTest {
             INSERT INTO territory_registrations (castle_id, registrant_id, registrant_type)
             VALUES (?, ?, 'CLAN'), (?, ?, 'MERCENARY')\
             """)
-                .params(GLUDIO, registered.getPersistentId(), DION, registry.idOf(mercenaryId))
+                .params(GLUDIO, registered.getPersistentId(), DION, registry.assignId(mercenaryId))
                 .update();
         WorldLoopExtension.runInPass(manager::load);
     }

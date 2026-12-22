@@ -120,6 +120,9 @@ public class Item extends WorldObject {
     // changed.
     private ItemRow row;
 
+    /** {@code null} until the item is stored or told of for the first time. */
+    private UUID persistentId;
+
     private Player owner;
 
     private int dropperObjectId = 0;
@@ -1124,6 +1127,21 @@ public class Item extends WorldObject {
         store(row.toBuilder().pet(pet).build());
     }
 
+    /** The key of its row. Its own for good: another object of the same row may release the handle they share. */
+    public UUID getPersistentId() {
+        WorldPartition.assertOwner();
+        if (persistentId == null) {
+            persistentId = IdManager.getInstance().assignId(getObjectId());
+        }
+        return persistentId;
+    }
+
+    /** Without one the item was never written. */
+    public boolean hasPersistentId() {
+        WorldPartition.assertOwner();
+        return persistentId != null;
+    }
+
     public boolean hasRow() {
         WorldPartition.assertOwner();
         return version > 0;
@@ -1132,8 +1150,12 @@ public class Item extends WorldObject {
     /** @return {@code null} when the template is unknown */
     public static Item restoreStored(int ownerId, ItemEntity stored) {
         WorldPartition.assertOwner();
-        return restore(
+        final Item item = restore(
                 IdManager.getInstance().handleOfNewObject(stored.id()), ItemRow.of(ownerId, stored), stored.version());
+        if (item != null) {
+            item.persistentId = stored.id();
+        }
+        return item;
     }
 
     /** @return {@code null} when the template is unknown */

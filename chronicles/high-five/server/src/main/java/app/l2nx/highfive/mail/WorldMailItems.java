@@ -27,6 +27,7 @@ import app.l2nx.highfive.entity.itemcontainer.ItemContainer;
 import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
 import app.l2nx.highfive.item.ItemReservations;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.repository.References;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import it.unimi.dsi.fastutil.ints.IntSet;
 import java.util.ArrayList;
@@ -55,7 +56,7 @@ class WorldMailItems implements MailItems {
     @Override
     public ReserveResult<Reservation> reserve(int characterHandle, List<ItemCount> items, long adena) {
         final Player player = character(characterHandle);
-        final UUID characterId = registry.idOf(characterHandle);
+        final UUID characterId = player.getCharacterId();
         final IntSet handles = new IntOpenHashSet();
         final List<ReservedItem> reserved = new ArrayList<>(items.size());
         final List<AttachmentSnapshot> snapshots = new ArrayList<>(items.size());
@@ -117,7 +118,7 @@ class WorldMailItems implements MailItems {
     @Override
     public ReserveResult<IncomingTargets> incomingTargets(
             int characterHandle, HolderType holder, List<AttachmentSnapshot> items, long adena) {
-        final UUID characterId = registry.idOf(characterHandle);
+        final UUID characterId = References.required(registry, characterHandle);
         final Player player = reservations.loaded(characterHandle, characterId);
         if (player == null) {
             throw new IllegalStateException("No character " + characterId + " in memory");

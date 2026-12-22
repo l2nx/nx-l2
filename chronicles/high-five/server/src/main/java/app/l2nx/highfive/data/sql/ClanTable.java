@@ -356,7 +356,7 @@ public class ClanTable {
         final int creatorId = player.getObjectId();
         final int clanId = IdManager.getInstance().getNextId();
         final ClanRow row = ClanRow.builder()
-                .id(registry.idOf(clanId))
+                .id(registry.assignId(clanId))
                 .name(clanName)
                 .leaderCharacterId(player.getCharacterId())
                 .build();

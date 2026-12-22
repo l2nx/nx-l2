@@ -131,7 +131,7 @@ class SevenSignsFestivalAggregateWriteTest extends RepositoryTest {
         festival.accumulatedBonuses.set(LEVEL_MAX_31, 40);
         final Player claimant = mock(Player.class);
         when(claimant.getObjectId()).thenReturn(member);
-        when(claimant.getCharacterId()).thenReturn(registry.idOf(member));
+        when(claimant.getCharacterId()).thenReturn(registry.assignId(member));
         festival.distribAccumulatedBonus(claimant, mock(Npc.class));
     }
 
@@ -165,7 +165,7 @@ class SevenSignsFestivalAggregateWriteTest extends RepositoryTest {
                     Named.of("update: a member claims the bonus", SevenSignsFestivalAggregateWriteTest::claimTheBonus),
                     Named.of(
                             "update: a deleted member leaves the party",
-                            t -> t.festival.forgetCharacter(t.member, t.registry.idOf(t.member))));
+                            t -> t.festival.forgetCharacter(t.member, t.registry.assignId(t.member))));
         }
 
         @Test

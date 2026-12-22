@@ -23,6 +23,7 @@ import app.l2nx.highfive.item.ItemRows;
 import app.l2nx.highfive.itemauction.repository.ItemAuctionFinishTransaction;
 import app.l2nx.highfive.partition.OfflineRows;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.repository.References;
 import app.l2nx.highfive.repository.auction.ItemAuctionRepository;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import it.unimi.dsi.fastutil.ints.IntSet;
@@ -75,7 +76,7 @@ public class WorldItemAuctions {
         final Attempt attempt = new Attempt(
                 auctionId,
                 winnerHandle,
-                registry.idOf(winnerHandle),
+                References.required(registry, winnerHandle),
                 newItem,
                 onFinished,
                 new ScheduledRetry(scheduler, "Finish of item auction " + auctionId));

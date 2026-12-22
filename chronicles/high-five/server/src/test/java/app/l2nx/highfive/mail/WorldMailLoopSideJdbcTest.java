@@ -112,6 +112,7 @@ class WorldMailLoopSideJdbcTest extends RepositoryTest {
                 mock(BackgroundQueries.class));
 
         when(player.getObjectId()).thenReturn(handle);
+        when(player.getCharacterId()).thenReturn(characterId);
         when(player.getItemHolding()).thenReturn(new ItemHolding(() -> characterId, _ -> {}));
         when(player.getInventory()).thenReturn(inventory);
         when(player.getWarehouse()).thenReturn(warehouse);
@@ -286,7 +287,7 @@ class WorldMailLoopSideJdbcTest extends RepositoryTest {
 
     private CommittedItem committed(Item item, int itemTemplateId, long count, ItemLocation location) {
         return CommittedItem.builder()
-                .itemId(registry.idOf(item.getObjectId()))
+                .itemId(item.getPersistentId())
                 .ownerId(characterId)
                 .location(location)
                 .itemTemplateId(itemTemplateId)

@@ -6,7 +6,6 @@ package app.l2nx.highfive.entity.item.instance;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
-import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -79,8 +78,7 @@ public final class ItemHolding {
      */
     public static boolean hasHolderOrRow(Item item) {
         WorldPartition.assertOwner();
-        return (item.getHolder() != null)
-                || IdManager.getInstance().findId(item.getObjectId()).isPresent();
+        return (item.getHolder() != null) || item.hasPersistentId();
     }
 
     /** The ids of destroyed items; the character's items part forgets the ones it has no row of. */
@@ -94,10 +92,11 @@ public final class ItemHolding {
         return destroyed.get(itemId);
     }
 
-    /** An item without an id was never written, so it has no row to delete. */
     public void destroyed(Item item) {
         WorldPartition.assertOwner();
-        IdManager.getInstance().findId(item.getObjectId()).ifPresent(itemId -> destroyed.put(itemId, item));
+        if (item.hasPersistentId()) {
+            destroyed.put(item.getPersistentId(), item);
+        }
     }
 
     public void dropped(Item item) {

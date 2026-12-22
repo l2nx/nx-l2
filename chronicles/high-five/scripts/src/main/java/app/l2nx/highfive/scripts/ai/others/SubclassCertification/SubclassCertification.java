@@ -30,7 +30,6 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.VillageMaster;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
-import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.script.State;
@@ -237,8 +236,7 @@ public class SubclassCertification extends Script {
             smsg.item(item.getId());
             player.tell(smsg.build());
 
-            player.getVariables()
-                    .set(var, IdManager.getInstance().idOf(item.getObjectId()).toString());
+            player.getVariables().set(var, item.getPersistentId().toString());
             htmltext = "GetAbility.html";
         }
 

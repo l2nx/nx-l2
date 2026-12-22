@@ -18,7 +18,6 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.database.JdbcTimes;
-import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.persistence.SpringDataJdbc;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.engine.core.session.outbound.ClientPort;
@@ -109,7 +108,6 @@ class DailyResetManagerTest extends RepositoryTest {
                     mock(ItemRepository.class),
                     mock(WorldMail.class),
                     ids,
-                    mock(IdentityRegistry.class),
                     mock(TransactionTemplate.class),
                     queries,
                     mock(CharInfoTable.class),

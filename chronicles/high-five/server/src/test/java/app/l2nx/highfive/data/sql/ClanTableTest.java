@@ -149,7 +149,7 @@ class ClanTableTest {
 
     private ClanRow storedClan(int handle) {
         return ClanRow.builder()
-                .id(registry.idOf(handle))
+                .id(registry.assignId(handle))
                 .name("Clan" + handle)
                 .leaderCharacterId(EntityIds.next())
                 .build();

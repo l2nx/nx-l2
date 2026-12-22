@@ -16,8 +16,6 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.identity.EntityIds;
-import app.l2nx.engine.core.identity.IdentityRegistry;
-import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.engine.core.persistence.value.ValueOutcomeHandler;
 import app.l2nx.engine.core.persistence.value.ValueTransaction;
 import app.l2nx.engine.core.persistence.value.ValueTransactionSubmitter;
@@ -30,7 +28,6 @@ import app.l2nx.highfive.mail.repository.ItemTemplatePurge;
 import app.l2nx.highfive.mail.repository.MailItemRepository;
 import it.unimi.dsi.fastutil.ints.IntSet;
 import java.time.Clock;
-import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -50,16 +47,14 @@ import org.springframework.scheduling.TaskScheduler;
 @Execution(ExecutionMode.SAME_THREAD)
 class WorldMailTest {
     private static final Executor LOOP = Runnable::run;
+    private static final int HANDLE = 0x1000_0001;
 
-    private final IdentityRegistry registry =
-            new IdentityRegistry(new WireHandleAllocator(Clock.systemUTC(), Duration.ofMinutes(5)));
     private final MailService mailService = mock(MailService.class);
     private final WorldMailParticipants participants = mock(WorldMailParticipants.class);
     private final ValueTransactionSubmitter submitter = mock(ValueTransactionSubmitter.class);
     private final MailItemRepository mailItems = mock(MailItemRepository.class);
     private final TaskScheduler scheduler = mock(TaskScheduler.class);
     private final UUID characterId = EntityIds.next();
-    private final int handle = registry.handleOf(characterId);
     private final Player player = mock(Player.class);
     private final List<Boolean> answers = new ArrayList<>();
     private MockedStatic<World> world;
@@ -67,9 +62,10 @@ class WorldMailTest {
     @BeforeEach
     void setUp() {
         when(participants.loop()).thenReturn(LOOP);
-        when(player.getObjectId()).thenReturn(handle);
+        when(player.getObjectId()).thenReturn(HANDLE);
+        when(player.getCharacterId()).thenReturn(characterId);
         world = mockStatic(World.class);
-        world.when(() -> World.getPlayer(handle)).thenReturn(player);
+        world.when(() -> World.getPlayer(HANDLE)).thenReturn(player);
     }
 
     @AfterEach
@@ -78,8 +74,7 @@ class WorldMailTest {
     }
 
     private WorldMail worldMail() {
-        return new WorldMail(
-                mailService, MailSettings.defaults(), participants, registry, submitter, mailItems, scheduler);
+        return new WorldMail(mailService, MailSettings.defaults(), participants, submitter, mailItems, scheduler);
     }
 
     @Nested
@@ -99,7 +94,7 @@ class WorldMailTest {
         @Test
         void hasAttached_shouldDropTheAnswer_whenThePlayerLeftTheWorld() {
             doAnswer(invocation -> {
-                        world.when(() -> World.getPlayer(handle)).thenReturn(null);
+                        world.when(() -> World.getPlayer(HANDLE)).thenReturn(null);
                         invocation.<Consumer<Boolean>>getArgument(3).accept(false);
                         return null;
                     })

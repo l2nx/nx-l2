@@ -19,7 +19,6 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.identity.EntityIds;
-import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.character.CharacterAggregate;
 import app.l2nx.highfive.character.CharacterRowHolder;
@@ -77,7 +76,6 @@ class PlayerPersistenceManagerTest {
     private final IdManager ids = mock(IdManager.class);
     private final TransactionTemplate transactions = mock(TransactionTemplate.class);
     private final BackgroundQueries queries = mock(BackgroundQueries.class);
-    private final IdentityRegistry registry = mock(IdentityRegistry.class);
     private final CharacterRowHolder rowHolder = mock(CharacterRowHolder.class);
     // Replaces the static instance; WorldLoopExtension.LOCK keeps CharacterLoopJdbcTest, which reads it, apart.
     private final CharInfoTable names = new CharInfoTable(characters);
@@ -100,17 +98,7 @@ class PlayerPersistenceManagerTest {
         when(ids.findId(OBJECT_ID)).thenReturn(Optional.of(CHARACTER_ID));
         answerQueriesAtOnce();
         manager = new PlayerPersistenceManager(
-                characters,
-                skillSaves,
-                reentries,
-                items,
-                mail,
-                ids,
-                registry,
-                transactions,
-                queries,
-                names,
-                List.of(rowHolder));
+                characters, skillSaves, reentries, items, mail, ids, transactions, queries, names, List.of(rowHolder));
     }
 
     private void answerQueriesAtOnce() {
@@ -296,7 +284,6 @@ class PlayerPersistenceManagerTest {
                     items,
                     mail,
                     ids,
-                    registry,
                     transactions,
                     new BackgroundQueries(Runnable::run, scheduler),
                     names,
@@ -386,7 +373,7 @@ class PlayerPersistenceManagerTest {
 
         @Test
         void insertCharacter_shouldRegisterTheName_onceTheInsertCommitted() {
-            when(registry.handleOf(CHARACTER_ID)).thenReturn(OBJECT_ID);
+            when(ids.handleOf(CHARACTER_ID)).thenReturn(OBJECT_ID);
 
             WorldLoopExtension.runInPass(() -> manager.insertCharacter(ROW, MAX_PER_ACCOUNT, refusals::add));
 

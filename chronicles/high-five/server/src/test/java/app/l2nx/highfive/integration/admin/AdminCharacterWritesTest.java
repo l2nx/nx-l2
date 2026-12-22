@@ -81,7 +81,6 @@ class AdminCharacterWritesTest extends RepositoryTest {
                 itemRows,
                 mock(WorldMail.class),
                 new IdManager(registry),
-                registry,
                 transactions,
                 queries,
                 characterInfo,

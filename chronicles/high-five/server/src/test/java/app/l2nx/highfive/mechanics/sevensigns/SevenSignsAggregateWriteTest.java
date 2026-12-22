@@ -137,7 +137,7 @@ class SevenSignsAggregateWriteTest extends RepositoryTest {
                             t -> t.signs.getAncientAdenaReward(t.participant, true)),
                     Named.of(
                             "seven_signs_participants: delete of a deleted character",
-                            t -> t.signs.forgetCharacter(t.participant, t.registry.idOf(t.participant))),
+                            t -> t.signs.forgetCharacter(t.participant, t.registry.assignId(t.participant))),
                     Named.of("seven_signs_status: update", t -> t.signs.addFestivalScore(SevenSigns.CABAL_DAWN, 5)),
                     Named.of("seven_signs_status: update at the cycle reset", t -> t.festival.resetFestivalData()));
         }
