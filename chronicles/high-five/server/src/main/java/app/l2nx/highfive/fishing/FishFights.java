@@ -16,6 +16,7 @@ import app.l2nx.highfive.fishing.view.FishFought.Action;
 import app.l2nx.highfive.fishing.view.FishFought.Outcome;
 import app.l2nx.highfive.fishing.view.FishHooked;
 import app.l2nx.highfive.fishing.view.FishHooked.Difficulty;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.FishingChampionshipManager;
 import app.l2nx.highfive.mechanics.fishing.Fish;
 import app.l2nx.highfive.mechanics.fishing.FishingMonster;
@@ -169,7 +170,7 @@ public final class FishFights {
                 spawned.setTarget(player);
             } else {
                 Angling.tell(player, MessageKey.FISH_CAUGHT);
-                player.addItem(ItemProcessType.PICKUP, fight.getFish().getItemId(), 1, null, true);
+                Items.grant(ItemProcessType.PICKUP, player, fight.getFish().getItemId(), 1, null);
                 FishingChampionshipManager.getInstance().newFish(player, fight.getLureId());
             }
         }

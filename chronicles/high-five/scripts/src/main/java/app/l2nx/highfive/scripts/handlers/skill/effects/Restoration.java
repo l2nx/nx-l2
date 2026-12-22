@@ -26,6 +26,8 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.item.ItemTransfers;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.skill.Skill;
@@ -70,14 +72,14 @@ public class Restoration extends AbstractEffect {
         }
 
         if (effected.isPlayer()) {
-            final Item newItem = effected.asPlayer().addItem(ItemProcessType.REWARD, itemId, itemCount, effector, true);
+            final Item newItem = Items.grant(ItemProcessType.REWARD, effected.asPlayer(), itemId, itemCount, effector);
             if (itemEnchantmentLevel > 0) {
                 newItem.setEnchantLevel(itemEnchantmentLevel);
             }
         } else if (effected.isPet()) {
             final Player target = effected.asPlayer();
-            final Item newItem =
-                    effected.getInventory().addItem(ItemProcessType.REWARD, itemId, itemCount, target, effector);
+            final Item newItem = ItemTransfers.give(
+                    ItemProcessType.REWARD, effected.getInventory(), itemId, itemCount, target, effector);
             if (itemEnchantmentLevel > 0) {
                 newItem.setEnchantLevel(itemEnchantmentLevel);
             }

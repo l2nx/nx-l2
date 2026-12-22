@@ -335,12 +335,12 @@ public class RainbowSpringsChateau extends ClanHallSiegeEngine {
                             htmltext = "35604-07.htm";
                         } else if (hall.isRegistering()) {
                             if (warDecreesCount.containsKey(clan.getId())) {
-                                player.addItem(
+                                Items.grant(
                                         ItemProcessType.REFUND,
+                                        player,
                                         WAR_DECREES,
                                         warDecreesCount.get(clan.getId()) / 2,
-                                        npc,
-                                        true);
+                                        npc);
                                 warDecreesCount.remove(clan.getId());
                                 htmltext = "35604-14.htm";
                             } else {

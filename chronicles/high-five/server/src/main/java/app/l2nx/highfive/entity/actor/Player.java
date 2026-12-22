@@ -67,7 +67,6 @@ import app.l2nx.highfive.config.custom.OfflinePlayConfig;
 import app.l2nx.highfive.config.custom.PremiumSystemConfig;
 import app.l2nx.highfive.config.custom.PrivateStoreRangeConfig;
 import app.l2nx.highfive.config.custom.PvpAnnounceConfig;
-import app.l2nx.highfive.config.custom.PvpRewardItemConfig;
 import app.l2nx.highfive.config.custom.PvpTitleColorConfig;
 import app.l2nx.highfive.config.custom.RebirthConfig;
 import app.l2nx.highfive.data.GmListTable;
@@ -2117,7 +2116,7 @@ public class Player extends Playable {
                         MessageKey
                                 .CONGRATULATIONS_YOU_WILL_NOW_GRADUATE_FROM_THE_CLAN_ACADEMY_AND_LEAVE_YOUR_CURRENT_CLAN_AS_A_GRADUATE_OF_THE_ACADEMY_YOU_CAN_IMMEDIATELY_JOIN_A_CLAN_AS_A_REGULAR_MEMBER_WITHOUT_BEING_SUBJECT_TO_ANY_PENALTIES);
 
-                inventory.addItem(ItemProcessType.REWARD, 8181, 1, this, null);
+                ItemTransfers.give(ItemProcessType.REWARD, this, 8181, 1, null);
             }
 
             if (isSubClassActive()) {
@@ -2478,11 +2477,6 @@ public class Player extends Playable {
         return inventory.getAdena();
     }
 
-    public long getAncientAdena() {
-        WorldPartition.assertOwner();
-        return inventory.getAncientAdena();
-    }
-
     public void addAdena(ItemProcessType process, long count, WorldObject reference, boolean sendMessage) {
         WorldPartition.assertOwner();
         final long currentAdena = inventory.getAdenaIncludingPending();
@@ -2538,55 +2532,6 @@ public class Player extends Playable {
             if (sendMessage) {
                 final MessageShownBuilder sm = MessageShown.builder(MessageKey.S1_ADENA_DISAPPEARED);
                 sm.number(count);
-                tell(sm.build());
-            }
-        }
-
-        return true;
-    }
-
-    public void addAncientAdena(ItemProcessType process, long count, WorldObject reference, boolean sendMessage) {
-        WorldPartition.assertOwner();
-        if (sendMessage) {
-            final MessageShownBuilder sm = MessageShown.builder(MessageKey.ITEMS_EARNED);
-            sm.item(Inventory.ANCIENT_ADENA_ID);
-            sm.number(count);
-            tell(sm.build());
-        }
-
-        if (count <= 0) {
-            return;
-        }
-
-        inventory.addAncientAdena(process, count, this, reference);
-    }
-
-    public boolean reduceAncientAdena(ItemProcessType process, long count, WorldObject reference, boolean sendMessage) {
-        WorldPartition.assertOwner();
-        if (count > inventory.getAncientAdena()) {
-            if (sendMessage) {
-                tell(MessageKey.YOU_DO_NOT_HAVE_ENOUGH_ADENA);
-            }
-
-            return false;
-        }
-
-        if (count > 0) {
-            if (!inventory.reduceAncientAdena(process, count, this, reference)) {
-                return false;
-            }
-
-            if (sendMessage) {
-                final MessageShownBuilder sm;
-                if (count > 1) {
-                    sm = MessageShown.builder(MessageKey.S2_S1_HAS_DISAPPEARED);
-                    sm.item(Inventory.ANCIENT_ADENA_ID);
-                    sm.number(count);
-                } else {
-                    sm = MessageShown.builder(MessageKey.S1_HAS_DISAPPEARED);
-                    sm.item(Inventory.ANCIENT_ADENA_ID);
-                }
-
                 tell(sm.build());
             }
         }
@@ -3569,27 +3514,7 @@ public class Player extends Playable {
             final boolean fpcKill = killer.isFakePlayer();
             if ((pk != null) || fpcKill) {
                 if (pk != null) {
-                    if (!(PvpRewardItemConfig.DISABLE_REWARDS_IN_INSTANCES && (getInstanceId() != 0))
-                            && //
-                            !(PvpRewardItemConfig.DISABLE_REWARDS_IN_PVP_ZONES && isInsideZone(ZoneId.PVP))) {
-                        if (PvpRewardItemConfig.REWARD_PVP_ITEM && (pvpFlag != 0)) {
-                            pk.addItem(
-                                    ItemProcessType.REWARD,
-                                    PvpRewardItemConfig.REWARD_PVP_ITEM_ID,
-                                    PvpRewardItemConfig.REWARD_PVP_ITEM_AMOUNT,
-                                    this,
-                                    PvpRewardItemConfig.REWARD_PVP_ITEM_MESSAGE);
-                        }
-
-                        if (PvpRewardItemConfig.REWARD_PK_ITEM && (pvpFlag == 0)) {
-                            pk.addItem(
-                                    ItemProcessType.REWARD,
-                                    PvpRewardItemConfig.REWARD_PK_ITEM_ID,
-                                    PvpRewardItemConfig.REWARD_PK_ITEM_AMOUNT,
-                                    this,
-                                    PvpRewardItemConfig.REWARD_PK_ITEM_MESSAGE);
-                        }
-                    }
+                    KillRewards.give(pk, this, pvpFlag == 0);
                 }
 
                 if (PvpAnnounceConfig.ANNOUNCE_PK_PVP && (((pk != null) && !pk.isGM()) || fpcKill)) {

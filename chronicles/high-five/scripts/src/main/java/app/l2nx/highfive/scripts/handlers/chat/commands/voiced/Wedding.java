@@ -105,9 +105,7 @@ public class Wedding implements IVoicedCommandHandler {
                 partner.sendMessage("Your fiance has decided to break the engagement with you.");
             }
 
-            if (adenaAmount > 0) {
-                partner.addAdena(ItemProcessType.REFUND, adenaAmount, null, false);
-            }
+            ItemTransfers.give(ItemProcessType.REFUND, partner, Inventory.ADENA_ID, adenaAmount, null);
         }
 
         CoupleManager.getInstance().deleteCouple(coupleId);

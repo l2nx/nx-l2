@@ -23,6 +23,7 @@ import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.MessageKey;
@@ -78,17 +79,17 @@ public class StarStones extends Script {
 
             if (getRandom(100) < 33) {
                 caster.tell(MessageKey.YOUR_COLLECTION_HAS_SUCCEEDED);
-                caster.addItem(
+                Items.grant(
                         ItemProcessType.REWARD,
+                        caster,
                         itemId,
                         getRandom(COLLECTION_RATE + 1, 2 * COLLECTION_RATE),
-                        null,
-                        true);
+                        null);
             } else if (((skill.getLevel() == 1) && (getRandom(100) < 15))
                     || ((skill.getLevel() == 2) && (getRandom(100) < 50))
                     || ((skill.getLevel() == 3) && (getRandom(100) < 75))) {
                 caster.tell(MessageKey.YOUR_COLLECTION_HAS_SUCCEEDED);
-                caster.addItem(ItemProcessType.REWARD, itemId, getRandom(1, COLLECTION_RATE), null, true);
+                Items.grant(ItemProcessType.REWARD, caster, itemId, getRandom(1, COLLECTION_RATE), null);
             } else {
                 caster.tell(MessageKey.THE_COLLECTION_HAS_FAILED);
             }

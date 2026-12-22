@@ -74,8 +74,6 @@ public class PlayerInventory extends Inventory {
 
     private Item adenaInstance;
 
-    private Item ancientAdenaInstance;
-
     private int questItemSize;
 
     private final InventoryChanges changes = new InventoryChanges();
@@ -137,12 +135,6 @@ public class PlayerInventory extends Inventory {
     public long getAdenaIncludingPending() {
         WorldPartition.assertOwner();
         return adenaInstance != null ? adenaInstance.getCount() : 0;
-    }
-
-    public long getAncientAdena() {
-        WorldPartition.assertOwner();
-        final Item ancientAdena = free(ancientAdenaInstance);
-        return (ancientAdena != null) ? ancientAdena.getCount() : 0;
     }
 
     /**
@@ -287,18 +279,6 @@ public class PlayerInventory extends Inventory {
         return false;
     }
 
-    public void addAncientAdena(ItemProcessType process, long count, Player actor, Object reference) {
-        WorldPartition.assertOwner();
-        if (count > 0) {
-            addItem(process, ANCIENT_ADENA_ID, count, actor, reference);
-        }
-    }
-
-    public boolean reduceAncientAdena(ItemProcessType process, long count, Player actor, Object reference) {
-        WorldPartition.assertOwner();
-        return (count > 0) && (destroyItemByItemId(process, ANCIENT_ADENA_ID, count, actor, reference) != null);
-    }
-
     @Override
     public Item addItem(ItemProcessType process, Item item, Player actor, Object reference) {
         WorldPartition.assertOwner();
@@ -306,8 +286,6 @@ public class PlayerInventory extends Inventory {
         if (addedItem != null) {
             if ((addedItem.getId() == ADENA_ID) && !addedItem.equals(adenaInstance)) {
                 adenaInstance = addedItem;
-            } else if ((addedItem.getId() == ANCIENT_ADENA_ID) && !addedItem.equals(ancientAdenaInstance)) {
-                ancientAdenaInstance = addedItem;
             }
 
             if ((actor != null) && EventDispatcher.getInstance().hasListener(EventType.ON_PLAYER_ITEM_ADD, owner)) {
@@ -325,8 +303,6 @@ public class PlayerInventory extends Inventory {
         if (item != null) {
             if ((item.getId() == ADENA_ID) && !item.equals(adenaInstance)) {
                 adenaInstance = item;
-            } else if ((item.getId() == ANCIENT_ADENA_ID) && !item.equals(ancientAdenaInstance)) {
-                ancientAdenaInstance = item;
             }
 
             if ((actor != null) && EventDispatcher.getInstance().hasListener(EventType.ON_PLAYER_ITEM_ADD, owner)) {
@@ -342,20 +318,15 @@ public class PlayerInventory extends Inventory {
             ItemProcessType process, int objectId, long count, ItemContainer target, Player actor, Object reference) {
         WorldPartition.assertOwner();
         final Item item = super.transferItem(process, objectId, count, target, actor, reference);
-        forgetGoneCurrencies();
+        forgetGoneAdena();
 
         return item;
     }
 
-    private void forgetGoneCurrencies() {
+    private void forgetGoneAdena() {
         if ((adenaInstance != null)
                 && ((adenaInstance.getCount() <= 0) || (adenaInstance.getOwnerId() != getOwnerId()))) {
             adenaInstance = null;
-        }
-
-        if ((ancientAdenaInstance != null)
-                && ((ancientAdenaInstance.getCount() <= 0) || (ancientAdenaInstance.getOwnerId() != getOwnerId()))) {
-            ancientAdenaInstance = null;
         }
     }
 
@@ -372,10 +343,6 @@ public class PlayerInventory extends Inventory {
 
         if ((adenaInstance != null) && (adenaInstance.getCount() <= 0)) {
             adenaInstance = null;
-        }
-
-        if ((ancientAdenaInstance != null) && (ancientAdenaInstance.getCount() <= 0)) {
-            ancientAdenaInstance = null;
         }
 
         return destroyedItem;
@@ -436,7 +403,7 @@ public class PlayerInventory extends Inventory {
     public Item dropItem(ItemProcessType process, Item item, Player actor, Object reference) {
         WorldPartition.assertOwner();
         final Item droppedItem = super.dropItem(process, item, actor, reference);
-        forgetGoneCurrencies();
+        forgetGoneAdena();
         return droppedItem;
     }
 
@@ -444,7 +411,7 @@ public class PlayerInventory extends Inventory {
     public Item dropItem(ItemProcessType process, int objectId, long count, Player actor, Object reference) {
         WorldPartition.assertOwner();
         final Item item = super.dropItem(process, objectId, count, actor, reference);
-        forgetGoneCurrencies();
+        forgetGoneAdena();
         return item;
     }
 
@@ -572,8 +539,6 @@ public class PlayerInventory extends Inventory {
         super.addItem(item);
         if (item.getId() == ADENA_ID) {
             adenaInstance = item;
-        } else if (item.getId() == ANCIENT_ADENA_ID) {
-            ancientAdenaInstance = item;
         }
     }
 
@@ -594,8 +559,6 @@ public class PlayerInventory extends Inventory {
 
         if (item.equals(adenaInstance)) {
             adenaInstance = null;
-        } else if (item.equals(ancientAdenaInstance)) {
-            ancientAdenaInstance = null;
         }
 
         if (item.isQuestItem()) {
@@ -610,7 +573,6 @@ public class PlayerInventory extends Inventory {
         super.clearItems();
         changes.forgetAll();
         adenaInstance = null;
-        ancientAdenaInstance = null;
         questItemSize = 0;
     }
 
@@ -639,12 +601,11 @@ public class PlayerInventory extends Inventory {
     public void restore(List<ItemEntity> stored) {
         WorldPartition.assertOwner();
         super.restore(stored);
-        findCurrencies();
+        findAdena();
     }
 
-    private void findCurrencies() {
+    private void findAdena() {
         adenaInstance = getItemByItemIdIncludingPending(ADENA_ID);
-        ancientAdenaInstance = getItemByItemIdIncludingPending(ANCIENT_ADENA_ID);
     }
 
     public boolean checkInventorySlotsAndWeight(

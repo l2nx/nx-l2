@@ -27,11 +27,13 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.function.Consumer;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * Items that change hands: all transfers of a deal or none. A reward is no deal, {@link Items#give} never refuses it.
  * Everything is checked before the first item moves; there is no way back from an exception after that.
  */
+@Slf4j
 public final class ItemTransfers {
     private ItemTransfers() {}
 
@@ -166,6 +168,53 @@ public final class ItemTransfers {
         }
         leave(Transfer.of(item, count, from, null), new Acting(process, actor, reference));
         return true;
+    }
+
+    /**
+     * A reward is never refused: with a full bag it stays in it above the limit. Only adena above its own limit is lost.
+     *
+     * @return the item that holds it, {@code null} for a count of 0 and for an item that does not exist
+     */
+    public static Item give(ItemProcessType process, Player player, int itemTemplateId, long count, Object reference) {
+        return give(process, player.getInventory(), itemTemplateId, count, player, reference);
+    }
+
+    public static Item give(
+            ItemProcessType process, ItemContainer to, int itemTemplateId, long count, Player actor, Object reference) {
+        WorldPartition.assertOwner();
+        if (count <= 0) {
+            return null;
+        }
+        final Acting by = new Acting(process, actor, reference);
+        if (itemTemplateId == Inventory.ADENA_ID) {
+            return giveAdena(to, count, by);
+        }
+
+        if (ItemData.getInstance().getTemplate(itemTemplateId) == null) {
+            log.error("There is no item {} to give to {} for {}", itemTemplateId, to.getOwnerId(), process);
+            return null;
+        }
+        return create(Transfer.give(itemTemplateId, count, to), by);
+    }
+
+    private static Item giveAdena(ItemContainer to, long count, Acting by) {
+        final long given = Math.min(count, to.adenaRoom());
+        if (given < count) {
+            log.warn("{} lost {} adena of {}: the limit is reached", to.getOwnerId(), count - given, by.process());
+        }
+        if (given == 0) {
+            return to.getItemByItemIdIncludingPending(Inventory.ADENA_ID);
+        }
+
+        showAFirstStack(to);
+        return to.addItem(by.process(), Inventory.ADENA_ID, given, by.actor(), by.reference());
+    }
+
+    // The client shows no new stack of adena from an update alone.
+    private static void showAFirstStack(ItemContainer container) {
+        if ((container instanceof PlayerInventory inventory) && (inventory.getAdenaIncludingPending() == 0)) {
+            inventory.show(false);
+        }
     }
 
     /**
@@ -347,30 +396,27 @@ public final class ItemTransfers {
         }
         for (Room room : plan.rooms()) {
             if (room.adena > 0) {
-                // The client shows no new stack of adena from an update alone.
-                if ((room.container instanceof PlayerInventory inventory)
-                        && (inventory.getAdenaIncludingPending() == 0)) {
-                    inventory.show(false);
-                }
+                showAFirstStack(room.container);
                 final Acting by = acting.on(room.container);
                 room.container.addItem(by.process(), Inventory.ADENA_ID, room.adena, by.actor(), by.reference());
             }
         }
     }
 
-    private static void create(Transfer step, Acting by) {
+    private static Item create(Transfer step, Acting by) {
         if (ItemData.getInstance().getTemplate(step.itemTemplateId()).isStackable()) {
-            step.to().addItem(by.process(), step.itemTemplateId(), step.count(), by.actor(), by.reference());
-            return;
+            return step.to().addItem(by.process(), step.itemTemplateId(), step.count(), by.actor(), by.reference());
         }
 
         // One by one: without MultipleItemDrop the container makes a single one of any count.
+        Item item = null;
         for (long i = 0; i < step.count(); i++) {
-            final Item item = step.to().addItem(by.process(), step.itemTemplateId(), 1, by.actor(), by.reference());
+            item = step.to().addItem(by.process(), step.itemTemplateId(), 1, by.actor(), by.reference());
             if (step.onMade() != null) {
                 step.onMade().accept(item);
             }
         }
+        return item;
     }
 
     private static void leave(Transfer step, Acting by) {
