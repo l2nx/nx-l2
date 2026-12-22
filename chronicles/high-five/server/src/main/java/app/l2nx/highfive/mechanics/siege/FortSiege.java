@@ -73,6 +73,10 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 @SingleWriter
 public class FortSiege implements Siegable {
+    /** Seconds before the siege, from the first registration on. */
+    private static final int[] COUNTDOWN = {3_600, 600, 300, 60, 30, 10, 5, 1, 0};
+
+    private static final long MERCHANT_LEAVES_BEFORE_MS = 600_000;
 
     public class ScheduleEndSiegeTask implements Runnable {
         @Override
@@ -86,113 +90,6 @@ public class FortSiege implements Siegable {
                 endSiege();
             } catch (Exception e) {
                 log.warn("Exception: ScheduleEndSiegeTask() for Fort: {} {}", fort.getName(), e.getMessage(), e);
-            }
-        }
-    }
-
-    public class ScheduleStartSiegeTask implements Runnable {
-        private final Fort fortInst;
-        private final int time;
-
-        public ScheduleStartSiegeTask(int time) {
-            fortInst = fort;
-            this.time = time;
-        }
-
-        @Override
-        public void run() {
-            if (inProgress) {
-                return;
-            }
-
-            try {
-                final MessageShownBuilder sm;
-                if (time == 3600) // 1hr remains
-                {
-                    WorldPartition.loop()
-                            .schedule(
-                                    new ScheduleStartSiegeTask(600),
-                                    3000000,
-                                    TimeUnit.MILLISECONDS); // Prepare task for 10 minutes left.
-                } else if (time == 600) // 10min remains
-                {
-                    fort.despawnSuspiciousMerchant();
-                    sm = MessageShown.builder(MessageKey.S1_MINUTE_S_UNTIL_THE_FORTRESS_BATTLE_STARTS);
-                    sm.number(10);
-                    announceToPlayer(sm.build());
-                    WorldPartition.loop()
-                            .schedule(
-                                    new ScheduleStartSiegeTask(300),
-                                    300000,
-                                    TimeUnit.MILLISECONDS); // Prepare task for 5 minutes left.
-                } else if (time == 300) // 5min remains
-                {
-                    sm = MessageShown.builder(MessageKey.S1_MINUTE_S_UNTIL_THE_FORTRESS_BATTLE_STARTS);
-                    sm.number(5);
-                    announceToPlayer(sm.build());
-                    WorldPartition.loop()
-                            .schedule(
-                                    new ScheduleStartSiegeTask(60),
-                                    240000,
-                                    TimeUnit.MILLISECONDS); // Prepare task for 1 minute left.
-                } else if (time == 60) // 1min remains
-                {
-                    sm = MessageShown.builder(MessageKey.S1_MINUTE_S_UNTIL_THE_FORTRESS_BATTLE_STARTS);
-                    sm.number(1);
-                    announceToPlayer(sm.build());
-                    WorldPartition.loop()
-                            .schedule(
-                                    new ScheduleStartSiegeTask(30),
-                                    30000,
-                                    TimeUnit.MILLISECONDS); // Prepare task for 30 seconds left.
-                } else if (time == 30) // 30seconds remains
-                {
-                    sm = MessageShown.builder(MessageKey.S1_SECOND_S_UNTIL_THE_FORTRESS_BATTLE_STARTS);
-                    sm.number(30);
-                    announceToPlayer(sm.build());
-                    WorldPartition.loop()
-                            .schedule(
-                                    new ScheduleStartSiegeTask(10),
-                                    20000,
-                                    TimeUnit.MILLISECONDS); // Prepare task for 10 seconds left.
-                } else if (time == 10) // 10seconds remains
-                {
-                    sm = MessageShown.builder(MessageKey.S1_SECOND_S_UNTIL_THE_FORTRESS_BATTLE_STARTS);
-                    sm.number(10);
-                    announceToPlayer(sm.build());
-                    WorldPartition.loop()
-                            .schedule(
-                                    new ScheduleStartSiegeTask(5),
-                                    5000,
-                                    TimeUnit.MILLISECONDS); // Prepare task for 5 seconds left.
-                } else if (time == 5) // 5seconds remains
-                {
-                    sm = MessageShown.builder(MessageKey.S1_SECOND_S_UNTIL_THE_FORTRESS_BATTLE_STARTS);
-                    sm.number(5);
-                    announceToPlayer(sm.build());
-                    WorldPartition.loop()
-                            .schedule(
-                                    new ScheduleStartSiegeTask(1),
-                                    4000,
-                                    TimeUnit.MILLISECONDS); // Prepare task for 1 seconds left.
-                } else if (time == 1) // 1seconds remains
-                {
-                    sm = MessageShown.builder(MessageKey.S1_SECOND_S_UNTIL_THE_FORTRESS_BATTLE_STARTS);
-                    sm.number(1);
-                    announceToPlayer(sm.build());
-                    WorldPartition.loop()
-                            .schedule(
-                                    new ScheduleStartSiegeTask(0),
-                                    1000,
-                                    TimeUnit.MILLISECONDS); // Prepare task start siege.
-                } else if (time == 0) // start siege
-                {
-                    fortInst.getSiege().startSiege();
-                } else {
-                    log.warn("Exception: ScheduleStartSiegeTask(): unknown siege time: {}", time);
-                }
-            } catch (Exception e) {
-                log.warn("Exception: ScheduleStartSiegeTask() for Fort: {} {}", fortInst.getName(), e.getMessage(), e);
             }
         }
     }
@@ -831,30 +728,10 @@ public class FortSiege implements Siegable {
                 // no attackers - waiting for suspicious merchant spawn
                 WorldPartition.loop().schedule(new ScheduleSuspiciousMerchantSpawn(), delay, TimeUnit.MILLISECONDS);
             } else {
-                // preparing start siege task
-                if (delay > 3600000) // more than hour, how this can happens ? spawn suspicious merchant
-                {
+                if (delay > MERCHANT_LEAVES_BEFORE_MS) {
                     WorldPartition.loop().execute(new ScheduleSuspiciousMerchantSpawn());
-                    siegeStartTask = WorldPartition.loop()
-                            .schedule(new ScheduleStartSiegeTask(3600), delay - 3600000, TimeUnit.MILLISECONDS);
                 }
-
-                if (delay > 600000) // more than 10 min, spawn suspicious merchant
-                {
-                    WorldPartition.loop().execute(new ScheduleSuspiciousMerchantSpawn());
-                    siegeStartTask = WorldPartition.loop()
-                            .schedule(new ScheduleStartSiegeTask(600), delay - 600000, TimeUnit.MILLISECONDS);
-                } else if (delay > 300000) {
-                    siegeStartTask = WorldPartition.loop()
-                            .schedule(new ScheduleStartSiegeTask(300), delay - 300000, TimeUnit.MILLISECONDS);
-                } else if (delay > 60000) {
-                    siegeStartTask = WorldPartition.loop()
-                            .schedule(new ScheduleStartSiegeTask(60), delay - 60000, TimeUnit.MILLISECONDS);
-                } else {
-                    // lower than 1 min, set to 1 min
-                    siegeStartTask =
-                            WorldPartition.loop().schedule(new ScheduleStartSiegeTask(60), 0, TimeUnit.MILLISECONDS);
-                }
+                resumeCountdown(delay);
 
                 log.info(
                         "Siege of {} fort: {}",
@@ -870,7 +747,7 @@ public class FortSiege implements Siegable {
      */
     public void startAutoTask(boolean setTime) {
         WorldPartition.assertOwner();
-        if (siegeStartTask != null) {
+        if (inProgress || (siegeStartTask != null)) {
             return;
         }
 
@@ -882,8 +759,49 @@ public class FortSiege implements Siegable {
             fort.getOwnerClan().broadcastToOnlineMembers(MessageShown.of(MessageKey.A_FORTRESS_IS_UNDER_ATTACK));
         }
 
-        // Execute siege auto start.
-        siegeStartTask = WorldPartition.loop().schedule(new ScheduleStartSiegeTask(3600), 0, TimeUnit.MILLISECONDS);
+        schedule(COUNTDOWN[0], 0);
+    }
+
+    /** From the first step that is still ahead; the last minute is always counted in full. */
+    private void resumeCountdown(long untilTheSiege) {
+        for (int step : COUNTDOWN) {
+            if ((step >= 60) && (untilTheSiege > (step * 1_000L))) {
+                schedule(step, untilTheSiege - (step * 1_000L));
+                return;
+            }
+        }
+        schedule(60, 0);
+    }
+
+    /** The only step that is ahead: whoever ends the countdown cancels it. */
+    private void schedule(int step, long delay) {
+        siegeStartTask = WorldPartition.loop().schedule(() -> countDown(step), delay, TimeUnit.MILLISECONDS);
+    }
+
+    private void countDown(int secondsLeft) {
+        if (secondsLeft == 0) {
+            startSiege();
+            return;
+        }
+        if (secondsLeft == (MERCHANT_LEAVES_BEFORE_MS / 1_000)) {
+            fort.despawnSuspiciousMerchant();
+        }
+        if (secondsLeft < COUNTDOWN[0]) {
+            announceToPlayer(
+                    secondsLeft >= 60
+                            ? MessageShown.builder(MessageKey.S1_MINUTE_S_UNTIL_THE_FORTRESS_BATTLE_STARTS)
+                                    .number(secondsLeft / 60)
+                                    .build()
+                            : MessageShown.builder(MessageKey.S1_SECOND_S_UNTIL_THE_FORTRESS_BATTLE_STARTS)
+                                    .number(secondsLeft)
+                                    .build());
+        }
+        for (int next : COUNTDOWN) {
+            if (next < secondsLeft) {
+                schedule(next, (secondsLeft - next) * 1_000L);
+                return;
+            }
+        }
     }
 
     /**
