@@ -222,9 +222,6 @@ class CreateCharacterHandler implements ContextCommandHandler<GameClient, Create
     private void created(GameClient client, Player newChar) {
         loader.registerCreated(newChar);
 
-        newChar.setCurrentHp(newChar.getMaxHp());
-        newChar.setCurrentMp(newChar.getMaxMp());
-
         initNewChar(client, newChar);
         client.port().emit(CharacterCreated.INSTANCE);
 
@@ -295,6 +292,11 @@ class CreateCharacterHandler implements ContextCommandHandler<GameClient, Create
                 SkillTreeData.getInstance().getAvailableSkills(newChar, newChar.getPlayerClass(), false, true)) {
             newChar.addSkill(SkillData.getInstance().getSkill(skill.getSkillId(), skill.getSkillLevel()), true);
         }
+
+        // After everything that raises the maximums.
+        newChar.setCurrentHp(newChar.getMaxHp());
+        newChar.setCurrentMp(newChar.getMaxMp());
+        newChar.setCurrentCp(newChar.getMaxCp());
 
         InitialShortcutData.getInstance().registerAllShortcuts(newChar);
 
