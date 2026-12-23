@@ -1254,6 +1254,10 @@ public class CreatureAI extends AbstractAI {
                 // Move the actor to Pawn server side AND client side by sending Server->Client packet MoveToPawn
                 // (broadcast).
                 moveToPawn(target, offset);
+                if (actor.isSummon() && !actor.isMoving() && Routes.cannotGetNearer(actor, target)) {
+                    // Another closed door is in the way, and nothing would ask again once it opens.
+                    setIntentionActive();
+                }
             }
 
             return true;

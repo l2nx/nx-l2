@@ -108,12 +108,14 @@ public class CreatureFollowTaskManager {
                             return;
                         }
                         // GeoEngine can reject a route without raising ARRIVED; revalidate instead of waiting forever.
-                        final boolean stuck = creature.isAttackable()
+                        final boolean stuck = (creature.isAttackable() || creature.isSummon())
                                 && !creature.isMoving()
                                 && Routes.cannotGetNearer(creature, followTarget);
                         if (stuck) {
-                            // An attack has a timeout of its own, a cast would wait for ever.
-                            if (ai.getIntention() == Intention.CAST) {
+                            // The attack of a monster has a timeout of its own, anything else would wait for ever. A
+                            // summon goes back to its owner.
+                            if ((ai.getIntention() == Intention.CAST)
+                                    || (creature.isSummon() && (ai.getIntention() == Intention.ATTACK))) {
                                 ai.setIntentionActive();
                             }
                             return;

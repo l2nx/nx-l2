@@ -1860,6 +1860,16 @@ public abstract non-sealed class Creature extends Damageable {
             }
         }
 
+        if (isSummon() && !flying) {
+            final GeoPoint next =
+                    new GeoPoint((int) (move.xAccurate + (dx * part)), (int) (move.yAccurate + (dy * part)), zPrev);
+            if (Routes.meetsADoor(this, next)) {
+                // The arrival decides again, as for a monster before a closed door.
+                move.onGeodataPathIndex = -1;
+                stopMove(null);
+                return true;
+            }
+        }
         if (swims) {
             final int height = Routes.swim(
                             asPlayer(),
