@@ -89,7 +89,7 @@ class UseSkillHandler implements ContextCommandHandler<Player, UseSkill> {
             return false;
         }
 
-        if (player.isFakeDeath()) {
+        if (player.isAlikeDead()) {
             if (skill.getId() != CommonSkill.FAKE_DEATH.getId()) {
                 player.tell(MessageKey.YOU_CANNOT_MOVE_WHILE_SITTING);
                 player.tell(ActionCancelled.INSTANCE);

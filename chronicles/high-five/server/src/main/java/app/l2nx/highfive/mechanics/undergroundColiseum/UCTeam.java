@@ -28,6 +28,7 @@ package app.l2nx.highfive.mechanics.undergroundColiseum;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.combat.LostExp;
 import app.l2nx.highfive.config.UndergroundColiseumConfig;
 import app.l2nx.highfive.config.custom.PremiumSystemConfig;
 import app.l2nx.highfive.data.xml.NpcData;
@@ -228,7 +229,7 @@ public class UCTeam {
             return;
         }
 
-        player.restoreExp(100.0);
+        LostExp.giveBack(player, 100.0);
         player.doRevive();
         player.setCurrentHpMp(player.getMaxHp(), player.getMaxMp());
         player.setCurrentCp(player.getMaxCp());

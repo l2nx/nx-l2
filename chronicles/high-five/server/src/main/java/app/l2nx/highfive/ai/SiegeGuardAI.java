@@ -28,6 +28,7 @@ package app.l2nx.highfive.ai;
 
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.clock.GameTime;
+import app.l2nx.highfive.combat.FakeDeaths;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
@@ -100,7 +101,9 @@ public class SiegeGuardAI extends CreatureAI implements Runnable {
         }
 
         final Player owner = target.controller();
-        if ((target.isInvul() && owner.isGM()) || !owner.getAccessLevel().canTakeAggro() || owner.isRecentFakeDeath()) {
+        if ((target.isInvul() && owner.isGM())
+                || !owner.getAccessLevel().canTakeAggro()
+                || FakeDeaths.isSpared(owner)) {
             return false;
         }
 

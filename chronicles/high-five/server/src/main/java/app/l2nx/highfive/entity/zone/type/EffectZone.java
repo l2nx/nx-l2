@@ -20,8 +20,8 @@
 package app.l2nx.highfive.entity.zone.type;
 
 import app.l2nx.engine.core.loop.SingleWriter;
-import app.l2nx.highfive.character.view.StatusIconsShown;
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.combat.view.StatusIconsShown;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.ScratchBuffers.IntSnapshot;

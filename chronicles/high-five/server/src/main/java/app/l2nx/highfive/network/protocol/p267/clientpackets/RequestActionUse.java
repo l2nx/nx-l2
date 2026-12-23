@@ -120,7 +120,7 @@ public class RequestActionUse extends ClientPacket {
         }
 
         // Don't do anything if player is dead or confused.
-        if (player.isFakeDeath() || player.isDead() || player.isOutOfControl()) {
+        if (player.isAlikeDead() || player.isOutOfControl()) {
             player.tell(ActionCancelled.INSTANCE);
             return;
         }

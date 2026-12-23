@@ -24,6 +24,7 @@ package app.l2nx.highfive.entity.actor.instance;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.combat.FakeDeaths;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.xml.CubicData;
 import app.l2nx.highfive.duel.Duels;
@@ -522,7 +523,7 @@ public class Cubic {
 
             if (target.isAlikeDead()) {
                 if (target.isPlayer() && PlayerConfig.FAKE_DEATH_DAMAGE_STAND) {
-                    target.stopFakeDeath(true);
+                    FakeDeaths.getUp(target.asPlayer());
                 } else {
                     continue;
                 }

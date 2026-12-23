@@ -19,7 +19,9 @@
  */
 package app.l2nx.highfive.scripts.handlers.skill.effects;
 
+import app.l2nx.highfive.combat.DeathPenalty;
 import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.skill.Skill;
@@ -41,8 +43,8 @@ public class Recovery extends AbstractEffect {
 
     @Override
     public void onStart(Creature effector, Creature effected, Skill skill) {
-        if (effected.isPlayer()) {
-            effected.asPlayer().reduceDeathPenaltyBuffLevel();
+        if (effected instanceof Player player) {
+            DeathPenalty.lighten(player);
         }
     }
 }

@@ -7,7 +7,6 @@ package app.l2nx.highfive.combat;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
-import static org.mockito.ArgumentMatchers.anyDouble;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
@@ -27,6 +26,7 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.TeleportWhereType;
 import app.l2nx.highfive.entity.actor.instance.SiegeFlag;
+import app.l2nx.highfive.entity.actor.stat.PlayerStat;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
 import app.l2nx.highfive.item.ItemTransfers;
@@ -76,6 +76,7 @@ class RestartPointsTest {
     private final TerritoryWarManager territories = mock(TerritoryWarManager.class);
     private final CHSiegeManager halls = mock(CHSiegeManager.class);
     private final PlayerInventory inventory = mock(PlayerInventory.class);
+    private final PlayerStat stat = mock(PlayerStat.class);
 
     @BeforeEach
     void aDeadPlayer() {
@@ -237,7 +238,7 @@ class RestartPointsTest {
             offerAndChoose(RestartPoint.CASTLE);
 
             verify(player).teleToLocation(HOME, true);
-            verify(player).restoreExp(50);
+            verify(stat).addExp(100);
         }
 
         @Test
@@ -249,7 +250,7 @@ class RestartPointsTest {
             inTheWorldAfter(Duration.ofMillis(1));
 
             verify(player).teleToLocation(TOWN, true);
-            verify(player, never()).restoreExp(anyDouble());
+            verify(stat, never()).addExp(anyLong());
         }
 
         @Test
@@ -468,6 +469,8 @@ class RestartPointsTest {
         when(clan.getCastleId()).thenReturn(1);
         when(castles.getCastleByOwner(clan)).thenReturn(own);
         when(regions.getTeleToLocation(player, TeleportWhereType.CASTLE)).thenReturn(HOME);
+        when(player.getStat()).thenReturn(stat);
+        inTheWorld(() -> LostExp.load(player, 200));
     }
 
     private void attackTheCastle(int respawnDelay) {

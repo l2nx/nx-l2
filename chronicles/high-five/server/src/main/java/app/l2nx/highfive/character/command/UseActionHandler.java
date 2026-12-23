@@ -10,6 +10,7 @@ import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.character.CharacterAction;
 import app.l2nx.highfive.character.CoupleGestures;
 import app.l2nx.highfive.character.Gestures;
+import app.l2nx.highfive.combat.FakeDeaths;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.data.BotReportTable;
 import app.l2nx.highfive.entity.actor.Player;
@@ -48,7 +49,13 @@ class UseActionHandler implements ContextCommandHandler<Player, UseAction> {
             return;
         }
         switch (action) {
-            case SIT_OR_STAND -> Seats.sitOrStand(player);
+            case SIT_OR_STAND -> {
+                if (FakeDeaths.isLying(player)) {
+                    FakeDeaths.getUp(player);
+                } else {
+                    Seats.sitOrStand(player);
+                }
+            }
             case WALK_OR_RUN -> walkOrRun(player);
             case SELL -> StoreWindows.editSellList(player, false);
             case SELL_AS_A_WHOLE -> StoreWindows.editSellList(player, true);
@@ -62,7 +69,7 @@ class UseActionHandler implements ContextCommandHandler<Player, UseAction> {
     private static boolean isAble(Player player, CharacterAction action) {
         return !player.isDead()
                 && !player.isOutOfControl()
-                && (!player.isFakeDeath() || (action == CharacterAction.SIT_OR_STAND))
+                && (!FakeDeaths.isLying(player) || (action == CharacterAction.SIT_OR_STAND))
                 && (!player.isTransformed() || WHILE_TRANSFORMED.contains(action));
     }
 
