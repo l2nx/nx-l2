@@ -245,8 +245,8 @@ public final class Alliances {
             clan.setAllyId(0);
             clan.setAllyName(null);
             clan.setAllyPenaltyExpiryTime(0, 0);
-            ClanWindows.tellChanged(clan);
         }
+        tellChanged(clans);
         storeTogether(clans);
     }
 
@@ -260,20 +260,22 @@ public final class Alliances {
         clan.setAllyName(name);
         clan.setAllyPenaltyExpiryTime(0, 0);
         clan.changeAllyCrest(crestId, true);
-        tellChanged(clan);
+        tellChanged(List.of(clan));
     }
 
     private static void exit(Clan clan) {
         clan.setAllyId(0);
         clan.setAllyName(null);
         clan.changeAllyCrest(0, true);
-        tellChanged(clan);
+        tellChanged(List.of(clan));
     }
 
     /** The crest has shown its members anew to others; to them the others are allies now, or none any more. */
-    private static void tellChanged(Clan clan) {
-        ClanWindows.tellChanged(clan);
-        RelationUpdates.changedFor(clan.getOnlineMembers(0));
+    private static void tellChanged(List<Clan> clans) {
+        clans.forEach(ClanWindows::tellChanged);
+        RelationUpdates.changedFor(clans.stream()
+                .flatMap(clan -> clan.getOnlineMembers(0).stream())
+                .toList());
     }
 
     private static void storeTogether(List<Clan> clans) {
