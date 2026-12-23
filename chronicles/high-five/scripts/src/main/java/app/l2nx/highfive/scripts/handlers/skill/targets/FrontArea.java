@@ -28,6 +28,7 @@ import app.l2nx.highfive.handler.ITargetTypeHandler;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.targets.TargetType;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.skill.Reach;
 import app.l2nx.highfive.util.LocationUtil;
 import java.util.ArrayList;
 import java.util.List;
@@ -68,32 +69,21 @@ public class FrontArea implements ITargetTypeHandler {
             creature.setHeading(LocationUtil.calculateHeadingFrom(creature, origin));
         }
 
-        final int maxTargets = skill.getAffectLimit();
-        World.forEachVisibleObject(creature, Creature.class, obj -> {
-            if (!(obj.isAttackable() || obj.isPlayable())) {
-                return;
-            }
-
-            if (obj == origin) {
-                return;
-            }
-
-            if (LocationUtil.checkIfInRange(skill.getAffectRange(), origin, obj, true)) {
-                if (!obj.isInFrontOf(creature)) {
-                    return;
-                }
-
-                if (!Skill.checkForAreaOffensiveSkills(creature, obj, skill, srcInArena)) {
-                    return;
-                }
-
-                if ((maxTargets > 0) && (targetList.size() >= maxTargets)) {
-                    return;
-                }
-
-                targetList.add(obj);
-            }
-        });
+        final int limit = skill.getAffectLimit();
+        final List<Creature> inRange = World.getVisibleObjects(
+                creature,
+                Creature.class,
+                obj -> (obj.isAttackable() || obj.isPlayable())
+                        && (obj != origin)
+                        && LocationUtil.checkIfInRange(skill.getAffectRange(), origin, obj, true)
+                        && obj.isInFrontOf(creature));
+        Reach.fill(
+                targetList,
+                origin,
+                inRange,
+                limit,
+                target,
+                obj -> Skill.checkForAreaOffensiveSkills(creature, obj, skill, srcInArena));
 
         return targetList;
     }

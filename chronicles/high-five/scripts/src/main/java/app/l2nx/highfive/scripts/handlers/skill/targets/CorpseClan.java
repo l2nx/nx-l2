@@ -34,6 +34,7 @@ import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.handler.ITargetTypeHandler;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.targets.TargetType;
+import app.l2nx.highfive.skill.Reach;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -58,7 +59,8 @@ public class CorpseClan implements ITargetTypeHandler {
             final Clan clan = player.getClan();
             if (clan != null) {
                 final int radius = skill.getAffectRange();
-                final int maxTargets = skill.getAffectLimit();
+                final int limit = skill.getAffectLimit();
+                final List<Player> inRange = new ArrayList<>();
                 try (Snapshot<ClanMember> members = ScratchBuffers.empty()) {
                     clan.collectMembers(members);
                     for (ClanMember member : members) {
@@ -101,17 +103,10 @@ public class CorpseClan implements ITargetTypeHandler {
                             continue;
                         }
 
-                        targetList.add(obj);
-
-                        if (onlyFirst) {
-                            return targetList;
-                        }
-
-                        if ((maxTargets > 0) && (targetList.size() >= maxTargets)) {
-                            break;
-                        }
+                        inRange.add(obj);
                     }
                 }
+                Reach.fill(targetList, creature, inRange, onlyFirst ? 1 : limit, target, _ -> true);
             }
         } else if (creature.isNpc()) {
             // for buff purposes, returns friendly mobs nearby and mob itself
@@ -122,15 +117,13 @@ public class CorpseClan implements ITargetTypeHandler {
                 return targetList;
             }
 
-            for (Npc newTarget : World.getVisibleObjectsInRange(creature, Npc.class, skill.getCastRange())) {
-                if (npc.isInMyClan(newTarget)) {
-                    if (targetList.size() >= skill.getAffectLimit()) {
-                        break;
-                    }
-
-                    targetList.add(newTarget);
-                }
-            }
+            Reach.fill(
+                    targetList,
+                    creature,
+                    World.getVisibleObjectsInRange(creature, Npc.class, skill.getCastRange(), npc::isInMyClan),
+                    skill.getAffectLimit(),
+                    target,
+                    _ -> true);
         }
 
         return targetList;

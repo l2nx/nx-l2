@@ -28,6 +28,7 @@ import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.handler.ITargetTypeHandler;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.targets.TargetType;
+import app.l2nx.highfive.skill.Reach;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -40,35 +41,25 @@ public class Aura implements ITargetTypeHandler {
     public List<WorldObject> getTargetList(Skill skill, Creature creature, boolean onlyFirst, Damageable target) {
         final List<WorldObject> targetList = new ArrayList<>();
         final boolean srcInArena = (creature.isInsideZone(ZoneId.PVP) && !creature.isInsideZone(ZoneId.SIEGE));
-        final int maxTargets = skill.getAffectLimit();
-        for (Damageable obj : World.getVisibleObjectsInRange(creature, Damageable.class, skill.getAffectRange())) {
-            if (obj.isDoor() || obj.isAttackable() || obj.isPlayable()) {
-                // Stealth door targeting.
-                if ((obj instanceof Door door) && !door.getTemplate().isStealth()) {
-                    continue;
-                }
-
-                if (!Skill.checkForAreaOffensiveSkills(creature, obj, skill, srcInArena)) {
-                    continue;
-                }
-
-                if (creature.isPlayable() && obj.isAttackable() && !skill.hasNegativeEffect()) {
-                    continue;
-                }
-
-                targetList.add(obj);
-
-                if (onlyFirst) {
-                    return targetList;
-                }
-
-                if ((maxTargets > 0) && (targetList.size() >= maxTargets)) {
-                    break;
-                }
-            }
-        }
+        final int limit = skill.getAffectLimit();
+        final List<Damageable> inRange = World.getVisibleObjectsInRange(
+                creature, Damageable.class, skill.getAffectRange(), obj -> mayMeet(creature, obj, skill));
+        Reach.fill(
+                targetList,
+                creature,
+                inRange,
+                onlyFirst ? 1 : limit,
+                target,
+                obj -> Skill.checkForAreaOffensiveSkills(creature, obj, skill, srcInArena));
 
         return targetList;
+    }
+
+    private static boolean mayMeet(Creature creature, Damageable obj, Skill skill) {
+        if (obj instanceof Door door) {
+            return door.getTemplate().isStealth();
+        }
+        return obj.isPlayable() || (obj.isAttackable() && (!creature.isPlayable() || skill.hasNegativeEffect()));
     }
 
     @Override
