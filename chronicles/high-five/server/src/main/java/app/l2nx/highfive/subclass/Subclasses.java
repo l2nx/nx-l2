@@ -6,6 +6,7 @@ package app.l2nx.highfive.subclass;
 
 import app.l2nx.highfive.character.view.StatusIconsShown;
 import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.data.sql.SummonEffectTable;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.data.xml.SkillTreeData;
 import app.l2nx.highfive.entity.PlayerLifecycles;
@@ -25,7 +26,6 @@ import app.l2nx.highfive.mechanics.skill.holders.SkillLearn;
 import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.replication.Replication;
-import app.l2nx.highfive.repository.character.model.CharacterSkillSave;
 import app.l2nx.highfive.repository.character.model.CharacterSubclass;
 import app.l2nx.highfive.shortcut.Shortcuts;
 import app.l2nx.highfive.shortcut.view.ShortcutsShown;
@@ -103,139 +103,137 @@ public final class Subclasses {
         return rows;
     }
 
-    public static boolean add(Player player, int classId, int classIndex) {
+    /**
+     * Puts the subclass at the first free index and the character into it.
+     *
+     * @return {@code false} when nothing changed
+     */
+    public static boolean add(Player player, int classId) {
         final ClassSet classes = classes(player);
-        if (classes.isChanging()) {
+        if (!mayPlay(player, classId) || (classes.getAll().size() >= PlayerConfig.MAX_SUBCLASS)) {
             return false;
         }
-
-        classes.setChanging(true);
-
-        try {
-            if ((player.getTotalSubClasses() == PlayerConfig.MAX_SUBCLASS) || (classIndex == 0)) {
-                return false;
-            }
-
-            if (classes.get(classIndex) != null) {
-                return false;
-            }
-
-            final SubClassHolder newClass = new SubClassHolder();
-            newClass.setPlayerClass(classId);
-            newClass.setClassIndex(classIndex);
-
-            final PlayerClass subTemplate = PlayerClass.getPlayerClass(classId);
-            final Map<Integer, SkillLearn> skillTree =
-                    SkillTreeData.getInstance().getCompleteClassSkillTree(subTemplate);
-            final Map<Integer, Skill> prevSkillList = new HashMap<>();
-            for (SkillLearn skillInfo : skillTree.values()) {
-                if (skillInfo.getGetLevel() <= 40) {
-                    final Skill prevSkill = prevSkillList.get(skillInfo.getSkillId());
-                    final Skill newSkill =
-                            SkillData.getInstance().getSkill(skillInfo.getSkillId(), skillInfo.getSkillLevel());
-                    if ((prevSkill != null) && (prevSkill.getLevel() > newSkill.getLevel())) {
-                        continue;
-                    }
-
-                    prevSkillList.put(newSkill.getId(), newSkill);
-                }
-            }
-
-            classes.put(newClass);
-            LearnedSkills.forgetClass(player, classIndex);
-            LearnedSkills.learn(player, classIndex, prevSkillList.values());
-
-            return true;
-        } finally {
-            classes.setChanging(false);
+        int classIndex = PlayedClasses.BASE_INDEX + 1;
+        while (classes.get(classIndex) != null) {
+            classIndex++;
         }
+        final Collection<Skill> skills = firstSkillsOf(classId);
+        leave(player);
+        put(player, classIndex, classId, skills);
+        enter(player, classIndex);
+        return true;
     }
 
-    /** On an exception the player is reverted to the base class. */
-    public static boolean replace(Player player, int classIndex, int newClassId) {
-        final ClassSet classes = classes(player);
-        MassWork.finish(player);
-        final SubClassHolder subClass = classes.get(classIndex);
-        if (subClass == null) {
+    /**
+     * Another subclass in the place of the one at the index, and the character into it.
+     *
+     * @return {@code false} when nothing changed
+     */
+    public static boolean replace(Player player, int classIndex, int classId) {
+        final SubClassHolder replaced = classes(player).get(classIndex);
+        if ((replaced == null) || !mayPlay(player, classId)) {
             return false;
         }
-
+        final Collection<Skill> skills = firstSkillsOf(classId);
         if (EventDispatcher.getInstance().hasListener(EventType.ON_PLAYER_PROFESSION_CANCEL, player)) {
             EventDispatcher.getInstance()
-                    .notifyEventAsync(new OnPlayerProfessionCancel(player, subClass.getId()), player);
+                    .notifyEventAsync(new OnPlayerProfessionCancel(player, replaced.getId()), player);
         }
-
-        classes.remove(classIndex);
+        // What the class in play leaves is kept under its index, which may be this one.
+        leave(player);
         forget(player, classIndex);
+        put(player, classIndex, classId, skills);
+        enter(player, classIndex);
+        return true;
+    }
 
-        return add(player, newClassId, classIndex);
+    /** @return {@code false} when nothing changed */
+    public static boolean change(Player player, int classIndex) {
+        final ClassSet classes = classes(player);
+        final SubClassHolder subclass = classes.get(classIndex);
+        if ((subclass == null) && (classIndex != PlayedClasses.BASE_INDEX)) {
+            return false;
+        }
+        if (!mayPlay(player, subclass == null ? classes.getBase() : subclass.getId())) {
+            return false;
+        }
+        leave(player);
+        enter(player, classIndex);
+        return true;
+    }
+
+    /** Asked before anything changes: a change that stops halfway would be stored like that. */
+    private static boolean mayPlay(Player player, int classId) {
+        return !classes(player).isChanging() && (player.getTransformation() == null) && ClassTransfers.isKnown(classId);
+    }
+
+    /** What a subclass can do when it begins, at level 40. */
+    private static Collection<Skill> firstSkillsOf(int classId) {
+        final Map<Integer, Skill> best = new HashMap<>();
+        for (SkillLearn learn : SkillTreeData.getInstance()
+                .getCompleteClassSkillTree(PlayerClass.getPlayerClass(classId))
+                .values()) {
+            if (learn.getGetLevel() <= 40) {
+                final Skill skill = SkillData.getInstance().getSkill(learn.getSkillId(), learn.getSkillLevel());
+                best.merge(skill.getId(), skill, (one, other) -> one.getLevel() > other.getLevel() ? one : other);
+            }
+        }
+        return best.values();
+    }
+
+    private static void put(Player player, int classIndex, int classId, Collection<Skill> skills) {
+        final SubClassHolder subclass = new SubClassHolder();
+        subclass.setPlayerClass(classId);
+        subclass.setClassIndex(classIndex);
+        classes(player).put(subclass);
+        LearnedSkills.forgetClass(player, classIndex);
+        LearnedSkills.learn(player, classIndex, skills);
     }
 
     private static void forget(Player player, int classIndex) {
+        classes(player).remove(classIndex);
         LearnedSkills.forgetClass(player, classIndex);
         SkillSaves.forgetClass(player, classIndex);
+        SummonEffectTable.getInstance().forgetClass(player, classIndex);
         Shortcuts.forgetClass(player, classIndex);
         PlayerLifecycles.current().classRemoved(player, classIndex);
     }
 
-    /** @return {@code false} when the character keeps the class it has */
-    public static boolean change(Player player, int classIndex) {
-        final ClassSet classes = classes(player);
-        if (classes.isChanging()) {
-            return false;
+    /** Ends what the class in play began, and keeps what it gets back. */
+    private static void leave(Player player) {
+        // Its experience was earned by the class that is active still.
+        MassWork.finish(player);
+        // Item skills go before saving: the worn items can differ next time this class is chosen.
+        for (Item item : player.getInventory().getAugmentedItems()) {
+            if ((item != null) && item.isEquipped()) {
+                item.getAugmentation().removeBonus(player);
+            }
         }
 
+        player.abortCast();
+
+        if (player.isChannelized()) {
+            player.getSkillChannelized().abortChannelization();
+        }
+
+        SkillSaves.leave(player);
+        Cooldowns.endOfSkills(player);
+        player.dropCharges();
+        if (player.hasServitor()) {
+            player.getSummon().unSummon(player);
+        }
+    }
+
+    private static void enter(Player player, int classIndex) {
+        final ClassSet classes = classes(player);
         classes.setChanging(true);
-
         try {
-            // Its experience was earned by the class that is active still.
-            MassWork.finish(player);
-            if (player.getTransformation() != null) {
-                return false;
-            }
-
-            // Item skills go before saving: the worn items can differ next time this class is chosen.
-            for (Item item : player.getInventory().getAugmentedItems()) {
-                if ((item != null) && item.isEquipped()) {
-                    item.getAugmentation().removeBonus(player);
-                }
-            }
-
-            player.abortCast();
-
-            if (player.isChannelized()) {
-                player.getSkillChannelized().abortChannelization();
-            }
-
-            final int leftClassIndex = classes.getIndex();
-            final List<CharacterSkillSave> leftSkillSaves = SkillSaves.ofLeaving(player);
-
-            Cooldowns.endOfSkills(player);
-
-            player.dropCharges();
-
-            if (player.hasServitor()) {
-                player.getSummon().unSummon(player);
-            }
-
-            if (classIndex == PlayedClasses.BASE_INDEX) {
-                ClassTransfers.become(player, classes.getBase());
-            } else {
-                try {
-                    ClassTransfers.become(player, classes.get(classIndex).getId());
-                } catch (Exception e) {
-                    log.warn(
-                            "Could not switch {}'s sub class to class index {}: {}",
-                            player.getName(),
-                            classIndex,
-                            e.getMessage(),
-                            e);
-                    return false;
-                }
-            }
-
+            ClassTransfers.become(
+                    player,
+                    classIndex == PlayedClasses.BASE_INDEX
+                            ? classes.getBase()
+                            : classes.get(classIndex).getId());
             classes.setIndex(classIndex);
-            SkillSaves.keep(player, leftClassIndex, leftSkillSaves);
             player.setLearningClass(player.getPlayerClass());
 
             if (player.isInParty()) {
@@ -292,7 +290,6 @@ public final class Subclasses {
             Replication.emit(player, GestureShown.of(player, GestureShown.LEVEL_UP));
             player.tell(CooldownsShown.of(player));
             player.tell(StorageLimitsShown.of(player));
-            return true;
         } finally {
             classes.setChanging(false);
         }

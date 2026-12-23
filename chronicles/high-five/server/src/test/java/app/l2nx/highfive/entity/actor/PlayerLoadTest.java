@@ -157,8 +157,11 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -167,6 +170,7 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
 import org.mockito.Mockito;
@@ -470,7 +474,7 @@ class PlayerLoadTest {
                 actual = inWorld(() -> {
                     final Player player = Player.load(stored(null));
                     clearInvocations(stores.get(PlayerPersistenceManager.class));
-                    assertThat(Subclasses.add(player, PlayerClass.KNIGHT.getId(), 1))
+                    assertThat(Subclasses.add(player, PlayerClass.KNIGHT.getId()))
                             .isTrue();
                     Subclasses.replace(player, 1, PlayerClass.WARRIOR.getId());
                     return player.subclassRows();
@@ -1305,6 +1309,8 @@ class PlayerLoadTest {
 
     @Nested
     class SetActiveClass {
+        private static final int WITHOUT_TEMPLATE = PlayerClass.INSPECTOR.getId();
+
         @Test
         void classSteps_shouldReachTheSlices_whenTheClassTheyAreAboutIsActive() {
             final PlayerLifecycle slice = mock(PlayerLifecycle.class);
@@ -1327,7 +1333,10 @@ class PlayerLoadTest {
             });
 
             assertThat(changes)
-                    .containsExactly(List.of(1, PlayerClass.KNIGHT.getId()), List.of(1, PlayerClass.PALADIN.getId()));
+                    .containsExactly(
+                            List.of(1, PlayerClass.KNIGHT.getId()),
+                            List.of(1, PlayerClass.PALADIN.getId()),
+                            List.of(1, PlayerClass.WIZARD.getId()));
         }
 
         @Test
@@ -1345,6 +1354,77 @@ class PlayerLoadTest {
                 assertThat(player.isChangingClass()).isFalse();
                 return null;
             });
+        }
+
+        // The number of the place comes from the client; the class may be gone from the datapack.
+        @ParameterizedTest(name = "{0}")
+        @MethodSource("refused")
+        void refusedStep_shouldLeaveTheCharacterAsItWas(Predicate<Player> step) {
+            final Skill used = skill(3, 1);
+
+            inWorld(() -> {
+                when(PlayerTemplateData.getInstance().getTemplate(WITHOUT_TEMPLATE))
+                        .thenReturn(null);
+                final Player player = Player.load(stored(null).toBuilder()
+                        .subclasses(List.of(subclass(1, PlayerClass.KNIGHT.getId()), subclass(2, WITHOUT_TEMPLATE)))
+                        .build());
+                Subclasses.change(player, 1);
+                Cooldowns.start(player, used, 600_000);
+                final List<CharacterSubclass> before = player.subclassRows();
+
+                assertThat(step.test(player)).isFalse();
+
+                assertThat(player.getClassIndex()).isEqualTo(1);
+                assertThat(player.getActiveClass()).isEqualTo(PlayerClass.KNIGHT.getId());
+                assertThat(player.subclassRows()).isEqualTo(before);
+                assertThat(Cooldowns.isReady(player, used)).isFalse();
+                assertThat(player.isChangingClass()).isFalse();
+                return null;
+            });
+        }
+
+        static Stream<Named<Predicate<Player>>> refused() {
+            return Stream.of(
+                    Named.of("change to a place without a subclass", player -> Subclasses.change(player, 3)),
+                    Named.of("change to a class without a template", player -> Subclasses.change(player, 2)),
+                    Named.of(
+                            "replace at a place without a subclass",
+                            player -> Subclasses.replace(player, 3, PlayerClass.WIZARD.getId())),
+                    Named.of(
+                            "replace by a class without a template",
+                            player -> Subclasses.replace(player, 1, WITHOUT_TEMPLATE)),
+                    Named.of("add a class without a template", player -> Subclasses.add(player, WITHOUT_TEMPLATE)));
+        }
+
+        @Test
+        @ResourceLock("PlayerConfig")
+        void replace_shouldLeaveNoCooldownOfTheClassInPlay_butKeepThoseOfAnotherOne() {
+            final Skill used = skill(3, 1);
+            when(skills.getSkill(3, 1)).thenReturn(used);
+            final boolean storeSkillCooltime = PlayerConfig.STORE_SKILL_COOLTIME;
+            PlayerConfig.STORE_SKILL_COOLTIME = true;
+            try {
+                inWorld(() -> {
+                    final Player player =
+                            Player.load(withSubclass(stored(null).toBuilder()).build());
+                    player.restoreEffects();
+                    Cooldowns.start(player, used, 600_000);
+                    Subclasses.change(player, 1);
+                    Cooldowns.start(player, used, 600_000);
+
+                    Subclasses.replace(player, 1, PlayerClass.WIZARD.getId());
+
+                    assertThat(Cooldowns.isReady(player, used))
+                            .as("the new class")
+                            .isTrue();
+                    assertThat(player.skillSaveRows())
+                            .extracting(save -> save.id().classIndex())
+                            .containsExactly(0);
+                    return null;
+                });
+            } finally {
+                PlayerConfig.STORE_SKILL_COOLTIME = storeSkillCooltime;
+            }
         }
 
         @Test
@@ -1429,11 +1509,15 @@ class PlayerLoadTest {
         }
 
         private StoredCharacter.StoredCharacterBuilder withSubclass(StoredCharacter.StoredCharacterBuilder stored) {
-            return stored.subclasses(List.of(CharacterSubclass.builder()
-                    .id(new CharacterSubclass.Key(characterId, 1))
-                    .classId(PlayerClass.KNIGHT.getId())
+            return stored.subclasses(List.of(subclass(1, PlayerClass.KNIGHT.getId())));
+        }
+
+        private CharacterSubclass subclass(int classIndex, int classId) {
+            return CharacterSubclass.builder()
+                    .id(new CharacterSubclass.Key(characterId, classIndex))
+                    .classId(classId)
                     .level(40)
-                    .build()));
+                    .build();
         }
     }
 

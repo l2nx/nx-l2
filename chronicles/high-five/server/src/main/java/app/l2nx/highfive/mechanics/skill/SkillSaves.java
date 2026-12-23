@@ -76,18 +76,14 @@ public final class SkillSaves {
         waiting(player).remove(classIndex);
     }
 
-    /** @return what the class in play is left with, {@code null} when the server stores no saves */
-    public static List<CharacterSkillSave> ofLeaving(Player player) {
-        final long now = ClockBridge.gameMillis();
-        return PlayerConfig.STORE_SKILL_COOLTIME
-                ? frozen(live(player, PlayerConfig.SUBCLASS_STORE_SKILL_COOLTIME, now), now)
-                : null;
-    }
-
-    /** Keeps them in memory for the switch back. */
-    public static void keep(Player player, int classIndex, List<CharacterSkillSave> saves) {
-        if (saves != null) {
-            waiting(player).put(classIndex, saves);
+    /** Keeps the effects and cooldowns of the class in play for the switch back to it. */
+    public static void leave(Player player) {
+        if (PlayerConfig.STORE_SKILL_COOLTIME) {
+            final long now = ClockBridge.gameMillis();
+            waiting(player)
+                    .put(
+                            player.getClassIndex(),
+                            frozen(live(player, PlayerConfig.SUBCLASS_STORE_SKILL_COOLTIME, now), now));
         }
     }
 

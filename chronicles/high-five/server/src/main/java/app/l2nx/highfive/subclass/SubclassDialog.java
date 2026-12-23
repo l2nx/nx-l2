@@ -4,7 +4,6 @@
  */
 package app.l2nx.highfive.subclass;
 
-import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.xml.ClassListData;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
@@ -201,10 +200,9 @@ public final class SubclassDialog {
         if (!SubclassRules.mayAdd(player, trainer) || !SubclassRules.isAvailable(player, trainer, classId)) {
             return file(trainer, player, trainer.getSubClassFail());
         }
-        if (!Subclasses.add(player, classId, player.getTotalSubClasses() + 1)) {
-            return null;
+        if (!Subclasses.add(player, classId)) {
+            return file(trainer, player, trainer.getSubClassFail());
         }
-        Subclasses.change(player, player.getTotalSubClasses());
         player.tell(MessageKey.THE_NEW_SUBCLASS_HAS_BEEN_ADDED);
         return page(trainer, player, "SubClass_AddOk.htm");
     }
@@ -229,7 +227,7 @@ public final class SubclassDialog {
     }
 
     private static HtmlDialog replacements(SubclassTrainer trainer, Player player, int classIndex) {
-        if ((classIndex < 1) || (classIndex > PlayerConfig.MAX_SUBCLASS)) {
+        if (!player.hasSubClass(classIndex)) {
             return null;
         }
         final Set<PlayerClass> available = SubclassRules.available(player, trainer);
@@ -254,16 +252,9 @@ public final class SubclassDialog {
             return null;
         }
         if (!Subclasses.replace(player, classIndex, classId)) {
-            // The replacement dropped the subclass from memory; a stale class index throws IndexOutOfBoundsException.
-            Subclasses.change(player, 0);
             player.tell(ServerText.SUBCLASS_NOT_ADDED);
             return null;
         }
-        player.abortCast();
-        player.stopAllEffectsExceptThoseThatLastThroughDeath();
-        player.stopAllEffectsNotStayOnSubclassChange();
-        player.stopCubics();
-        Subclasses.change(player, classIndex);
         player.tell(MessageKey.THE_NEW_SUBCLASS_HAS_BEEN_ADDED);
         final HtmlDialog page = page(trainer, player, "SubClass_ModifyOk.htm");
         page.replace("%name%", nameOf(classId));
