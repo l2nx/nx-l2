@@ -68,6 +68,12 @@ public final class BattleLoadScenario implements LoadScenario {
         return enemy == Enemy.NOBODY ? Set.of(IntentKind.MOVE_TO) : Set.of(IntentKind.ATTACK, IntentKind.MOVE_TO);
     }
 
+    /** A hit or a cast on its way refuses a walk: at an epic boss that is every sixth. */
+    @Override
+    public double minWalkShare() {
+        return enemy == Enemy.NOBODY ? LoadScenario.super.minWalkShare() : 0.7;
+    }
+
     @Override
     public int characterSlot() {
         return CharacterPlan.ARENA.slot();

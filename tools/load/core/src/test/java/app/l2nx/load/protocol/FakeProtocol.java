@@ -11,6 +11,7 @@ import app.l2nx.load.bot.model.LoadBotState;
 import app.l2nx.load.bot.model.Position;
 import app.l2nx.load.bot.observation.Entered;
 import app.l2nx.load.bot.observation.Observation;
+import app.l2nx.load.bot.observation.WeightPenaltyShown;
 import io.netty.channel.EventLoop;
 import io.netty.channel.IoHandlerFactory;
 import io.netty.channel.nio.NioIoHandler;
@@ -47,6 +48,9 @@ public final class FakeProtocol implements ClientProtocol {
     private boolean stalled;
     private final Map<Integer, Long> slowAnswers = new HashMap<>();
     private final Set<Integer> rejections = new HashSet<>();
+    private int answered = 1;
+    private int answeredOf = 1;
+    private int weightPenalty;
     private IntPredicate failOnEnter = index -> false;
     private IntPredicate dropOnEnter = index -> false;
     private IntPredicate rejectIdentity = index -> false;
@@ -77,6 +81,18 @@ public final class FakeProtocol implements ClientProtocol {
 
     public FakeProtocol neverAcknowledge(IntentKind kind) {
         unacknowledged.add(kind);
+        return this;
+    }
+
+    /** Of the intents of a scenario only the first {@code share} of every {@code of} are answered. */
+    public FakeProtocol answerOnly(int share, int of) {
+        answered = share;
+        answeredOf = of;
+        return this;
+    }
+
+    public FakeProtocol weightPenalty(int level) {
+        weightPenalty = level;
         return this;
     }
 
@@ -210,7 +226,7 @@ public final class FakeProtocol implements ClientProtocol {
                     answerLifecycle(kind, () -> acknowledge(kind, LoadBotState.CLOSING, LoadBotState.STOPPED));
                 default -> {
                     final int ordinal = scenarioIntents++;
-                    if (!unacknowledged.contains(kind)) {
+                    if (!unacknowledged.contains(kind) && ordinal % answeredOf < answered) {
                         answerLater(kind, ordinal);
                     }
                 }
@@ -243,6 +259,7 @@ public final class FakeProtocol implements ClientProtocol {
                     .position(SPAWN)
                     .runSpeed(120.0)
                     .build());
+            listener.observed(new WeightPenaltyShown(weightPenalty));
             state(LoadBotState.IN_GAME);
         }
 

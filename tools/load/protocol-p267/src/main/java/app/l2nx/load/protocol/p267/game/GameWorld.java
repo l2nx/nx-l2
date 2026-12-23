@@ -25,6 +25,7 @@ import app.l2nx.load.bot.observation.ObjectSeen;
 import app.l2nx.load.bot.observation.Revived;
 import app.l2nx.load.bot.observation.RunSpeedChanged;
 import app.l2nx.load.bot.observation.StatusChanged;
+import app.l2nx.load.bot.observation.WeightPenaltyShown;
 import app.l2nx.load.protocol.SessionListener;
 import app.l2nx.protocol.codec.Bodies;
 import app.l2nx.protocol.game.p267.ChatChannel;
@@ -76,6 +77,7 @@ final class GameWorld {
     static final Duration VALIDATE_INTERVAL = Duration.ofSeconds(1);
 
     private static final int USE_ITEM = 0x19;
+    private static final int ETC_STATUS_UPDATE = 0xF9;
     private static final int NO_TARGET = 0;
     // Destinations the server never echoed stay until this many newer ones pushed them out.
     private static final int MAX_MOVES = 8;
@@ -212,11 +214,16 @@ final class GameWorld {
         }
     }
 
-    void itemFrame(int opcode, ByteBuf body) {
+    /** The frames the protocol library has no opcode for. */
+    void otherFrame(int opcode, ByteBuf body) {
         if (opcode == Inventory.ITEM_LIST) {
             inventory.list(body);
         } else if (opcode == Inventory.INVENTORY_UPDATE) {
             inventory.update(body).forEach(template -> listener.acknowledged(IntentKind.USE_ITEM, template));
+        } else if (opcode == ETC_STATUS_UPDATE) {
+            // The charges come first.
+            listener.observed(
+                    new WeightPenaltyShown(body.skipBytes(Integer.BYTES).readIntLE()));
         }
     }
 
