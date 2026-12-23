@@ -18,6 +18,7 @@ import app.l2nx.highfive.character.view.OwnStateShown;
 import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.data.xml.ExperienceData;
 import app.l2nx.highfive.data.xml.NpcData;
+import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Damageable;
@@ -28,6 +29,7 @@ import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.GroundItem;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.instance.LiveItems;
+import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.protocol.p267.P267Adapter;
 import app.l2nx.highfive.network.protocol.p267.P267StatePackets;
@@ -59,6 +61,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -104,6 +107,8 @@ public final class RecordedFight {
     private final boolean nightOfTheServer;
     private long playedMillis;
     private boolean recording;
+    private final List<Supplier<List<? extends Creature>>> walkers = new ArrayList<>();
+    private final Map<Integer, Location> stood = new HashMap<>();
     /** {@code null} in a scene where only what it has placed thinks. */
     private LivingWorld living;
     /** {@code null} while it is also that of the scene. */
@@ -451,6 +456,41 @@ public final class RecordedFight {
                 loop.execute(this::everySecond);
             }
             pass();
+            if (!walkers.isEmpty()) {
+                act(this::followTheWalkers);
+            }
+        }
+    }
+
+    /**
+     * From here on the scene fails where one of them walks through a wall.
+     *
+     * @param who asked every pass, so that whoever comes later is among them
+     */
+    public void requireWaysAroundWalls(Supplier<List<? extends Creature>> who) {
+        walkers.add(who);
+    }
+
+    private void followTheWalkers() {
+        for (Supplier<List<? extends Creature>> who : walkers) {
+            for (Creature walker : who.get()) {
+                final Location now = new Location(walker);
+                final Location before = stood.put(walker.getObjectId(), now);
+                if ((before == null) || (before.getInstanceId() != now.getInstanceId())) {
+                    continue;
+                }
+                if (!Geo.canMove(
+                        before.getX(),
+                        before.getY(),
+                        before.getZ(),
+                        now.getX(),
+                        now.getY(),
+                        now.getZ(),
+                        now.getInstanceId())) {
+                    throw new AssertionError("%s walked through a wall from %s to %s after %d ms"
+                            .formatted(walker, before, now, playedMillis));
+                }
+            }
         }
     }
 
