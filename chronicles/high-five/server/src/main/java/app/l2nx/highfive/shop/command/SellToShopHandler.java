@@ -41,7 +41,7 @@ class SellToShopHandler implements ContextCommandHandler<Player, SellToShop> {
     @Override
     public void handle(Player player, SellToShop command) {
         if (!player.getClient().getFloodProtectors().canPerformTransaction()) {
-            shops.refuseDeal(player, ServerText.SELLING_TOO_FAST);
+            Shops.refuseDeal(player, ServerText.SELLING_TOO_FAST);
             return;
         }
         final ShopWindow window = shops.windowForDeal(player, command.listId());
@@ -50,7 +50,7 @@ class SellToShopHandler implements ContextCommandHandler<Player, SellToShop> {
         }
         final Refusal refusal = sell(player, window, command.lines());
         if (refusal != null) {
-            shops.refuseDeal(player, refusal.message());
+            Shops.refuseDeal(player, refusal.message());
             return;
         }
         shops.showSellList(player, true);

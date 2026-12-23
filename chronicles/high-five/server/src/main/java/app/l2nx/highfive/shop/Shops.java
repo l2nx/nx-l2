@@ -112,7 +112,7 @@ public class Shops {
         showSellList(player, false);
     }
 
-    /** @param afterDeal whether a deal has just been made or refused, which closes the window */
+    /** @param afterDeal whether a deal has just been made, which closes the window */
     public void showSellList(Player player, boolean afterDeal) {
         player.tell(ShopSellListShown.builder()
                 .usedSlots(player.getInventory().getNonQuestSize())
@@ -198,7 +198,7 @@ public class Shops {
     public void showAnew(Player player, ShopWindow window) {
         player.tell(ServerText.STORE_HAS_CHANGED);
         // Shown over the old window, the new one would take over its locked buttons.
-        showSellList(player, true);
+        closeWindow(player);
         final int listId = window.list().getListId();
         if (window.terms().hasNpc()) {
             open(merchantOf(player, window), player, listId, window.terms());
@@ -221,20 +221,32 @@ public class Shops {
                 : merchant.getMpc().getTotalTax();
     }
 
-    public void refuseDeal(Player player, MessageKey reason) {
+    public static void refuseDeal(Player player, MessageKey reason) {
         player.tell(reason);
         endDeal(player);
     }
 
-    public void refuseDeal(Player player, ServerText reason) {
+    public static void refuseDeal(Player player, ServerText reason) {
         player.tell(reason);
         endDeal(player);
     }
 
-    /** The client locks the buttons of its shop window at a press and frees them only when the window closes. */
-    private void endDeal(Player player) {
-        showSellList(player, true);
+    private static void endDeal(Player player) {
+        closeWindow(player);
         player.tell(ActionCancelled.INSTANCE);
+    }
+
+    /**
+     * The client locks the buttons of its shop window at a press and frees them only when the window closes. Without the
+     * items: a refusal costs the same however full the bag is, and somebody may ask for one after another.
+     */
+    private static void closeWindow(Player player) {
+        player.tell(ShopSellListShown.builder()
+                .usedSlots(player.getInventory().getNonQuestSize())
+                .items(List.of())
+                .refund(List.of())
+                .afterDeal(true)
+                .build());
     }
 
     public static void refuse(Player player, MessageKey reason) {

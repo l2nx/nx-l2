@@ -46,7 +46,7 @@ class BuyFromShopHandler implements ContextCommandHandler<Player, BuyFromShop> {
     @Override
     public void handle(Player player, BuyFromShop command) {
         if (!player.getClient().getFloodProtectors().canPerformTransaction()) {
-            shops.refuseDeal(player, ServerText.BUYING_TOO_FAST);
+            Shops.refuseDeal(player, ServerText.BUYING_TOO_FAST);
             return;
         }
         final ShopWindow window = shops.windowForDeal(player, command.listId());
@@ -72,7 +72,7 @@ class BuyFromShopHandler implements ContextCommandHandler<Player, BuyFromShop> {
                 return;
             }
             if (!product.getItem().isStackable() && (line.count() > 1)) {
-                shops.refuseDeal(player, MessageKey.YOU_HAVE_EXCEEDED_THE_QUANTITY_THAT_CAN_BE_INPUTTED);
+                Shops.refuseDeal(player, MessageKey.YOU_HAVE_EXCEEDED_THE_QUANTITY_THAT_CAN_BE_INPUTTED);
                 return;
             }
             // The player may name a product twice. Each count is asked first, so that their sum cannot overflow.
@@ -80,7 +80,7 @@ class BuyFromShopHandler implements ContextCommandHandler<Player, BuyFromShop> {
                     && ((line.count() > product.getCount())
                             || (fromStock.merge(product, line.count(), Long::sum) > product.getCount()))) {
                 if (product.getCount() > 0) {
-                    shops.refuseDeal(player, MessageKey.YOU_HAVE_EXCEEDED_THE_QUANTITY_THAT_CAN_BE_INPUTTED);
+                    Shops.refuseDeal(player, MessageKey.YOU_HAVE_EXCEEDED_THE_QUANTITY_THAT_CAN_BE_INPUTTED);
                 } else {
                     shops.showAnew(player, window);
                 }
@@ -90,7 +90,7 @@ class BuyFromShopHandler implements ContextCommandHandler<Player, BuyFromShop> {
             // Nobody holds more than the limit. Asked before each line is added, so that the total cannot overflow.
             final long price = ShopPrices.offer(product, window.taxPercent());
             if (line.count() > ((PlayerConfig.MAX_ADENA - total) / Math.max(price, 1))) {
-                shops.refuseDeal(player, MessageKey.YOU_DO_NOT_HAVE_ENOUGH_ADENA);
+                Shops.refuseDeal(player, MessageKey.YOU_DO_NOT_HAVE_ENOUGH_ADENA);
                 return;
             }
             total += price * line.count();
@@ -103,7 +103,7 @@ class BuyFromShopHandler implements ContextCommandHandler<Player, BuyFromShop> {
         final Merchant merchant = Shops.merchantOf(player, window);
         final Refusal refusal = ItemTransfers.transfer(ItemProcessType.BUY, deal, player, merchant);
         if (refusal != null) {
-            shops.refuseDeal(player, refusal.message(MessageKey.YOU_DO_NOT_HAVE_ENOUGH_ADENA));
+            Shops.refuseDeal(player, refusal.message(MessageKey.YOU_DO_NOT_HAVE_ENOUGH_ADENA));
             return;
         }
 
