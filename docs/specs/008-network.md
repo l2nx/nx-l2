@@ -753,6 +753,9 @@ The inventory, for `p557` (the events are those of the slice `item`):
 - **`PetBagShown`** becomes `S_PET_ITEMLIST` (0xB3) and **`PetBagChanged`** `S_PET_INVENTORY_UPDATE` (0xB4), items as in the inventory, counted in two bytes. No recorded session has them, nor the four client packets of the bag
   (capability `pet-bag`).
 - **Not shown,** since the client's item has no place for it: the options an enchant adds, and the second custom type (lottery and race tickets).
+- **The client sorts, the server remembers** (`ArrangeInventory`): the 557 client sends the place of every item after each change of its bag,
+  so the packet costs four of the rate limit and only a changed place is stored. A worn item keeps its slot. More places than the player has items, and a slot past 254, are left out.
+- **An item linked in the chat** (`ShowLinkedItem`, `LinkedItemShown`) is shown to anybody, once its owner has linked it. No client has confirmed the answer of 557.
 - **A block of quest items is not told:** no recorded frame has one, so its layout is a guess. The game refuses the use of a blocked item anyway.
 
 The load bot module is `tools/load/protocol-p557`. Its session does not assume that every frame is decoded: a light bot

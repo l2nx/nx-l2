@@ -50,12 +50,17 @@ public class ItemContainerBenchmark {
     private static final int FIRST_ITEM_ID = 20_000_000;
     private static final int RESIDENT = 60;
     private static final int TURNOVER = 10;
+    // A full bag: as many items as a game master may carry.
+    private static final int SORTED = 250;
 
     private Loop previous;
     private FixedClockBinding clockBinding;
     private Bag bag;
     private Item[] resident;
     private Item[] turnover;
+    private Bag sortedBag;
+    private int[] sorted;
+    private int slot;
 
     // Setup runs on the benchmark thread, which therefore owns the world loop.
     @Setup
@@ -82,6 +87,15 @@ public class ItemContainerBenchmark {
         turnover = new Item[TURNOVER];
         for (int i = 0; i < TURNOVER; i++) {
             turnover[i] = new Item(registry.allocateTransient(), template(FIRST_ITEM_ID + RESIDENT + i));
+        }
+
+        sortedBag = new Bag();
+        sorted = new int[SORTED];
+        for (int i = 0; i < SORTED; i++) {
+            final Item item = new Item(registry.allocateTransient(), template(FIRST_ITEM_ID + i));
+            item.setItemLocation(ItemLocation.INVENTORY, i, false);
+            sortedBag.put(item);
+            sorted[i] = item.getObjectId();
         }
     }
 
@@ -133,6 +147,18 @@ public class ItemContainerBenchmark {
         final Item item = resident[0];
         item.setCount(item.getCount() <= 1 ? Integer.MAX_VALUE : item.getCount() - 1);
         return item.getCount();
+    }
+
+    /** The client names the place of every item, one of which has moved. */
+    @Benchmark
+    public void sort() {
+        slot = SORTED - slot;
+        for (int i = 0; i < SORTED; i++) {
+            final Item item = sortedBag.getItemByObjectId(sorted[i]);
+            if (item.getItemLocation() == ItemLocation.INVENTORY) {
+                item.setItemLocation(ItemLocation.INVENTORY, i == 0 ? slot : i, false);
+            }
+        }
     }
 
     private static EtcItem template(int id) {
