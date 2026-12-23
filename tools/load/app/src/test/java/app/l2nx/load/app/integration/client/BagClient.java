@@ -8,6 +8,7 @@ import app.l2nx.load.bot.model.Position;
 import app.l2nx.protocol.game.p557.clientpackets.CAction;
 import app.l2nx.protocol.game.p557.clientpackets.CExChooseInventoryAttributeItem;
 import app.l2nx.protocol.game.p557.clientpackets.CExTryToPutEnchantTargetItem;
+import app.l2nx.protocol.game.p557.clientpackets.CPassCmdToServer;
 import app.l2nx.protocol.game.p557.clientpackets.CRequestEnchantItem;
 import app.l2nx.protocol.game.p557.clientpackets.CUseItem;
 import app.l2nx.protocol.game.p557.serverpackets.GameServerExOpcode;
@@ -23,10 +24,13 @@ import app.l2nx.protocol.game.p557.wire.CDestroyItem;
 import app.l2nx.protocol.game.p557.wire.CDropItem;
 import app.l2nx.protocol.game.p557.wire.SDeleteObject;
 import app.l2nx.protocol.game.p557.wire.SDropItem;
+import app.l2nx.protocol.game.p557.wire.SMyTargetSelected;
 import app.l2nx.protocol.game.p557.wire.SSpawnItem;
 import io.netty.buffer.ByteBuf;
 import io.netty.channel.EventLoop;
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -36,7 +40,12 @@ public final class BagClient extends P557Client {
     private static final int SPAWN_ITEM = 0x05;
     private static final int DELETE_OBJECT = 0x08;
     private static final int DROP_ITEM = 0x16;
+    private static final int DRAW_HENNA = 0x6F;
+    private static final int MY_TARGET_SELECTED = 0xB9;
+    private static final int HENNAS = 0xE5;
+    private static final int HENNA_OFFERS = 0xEE;
     private static final int EXTENDED = 0xFE;
+    private static final int NPC_ID_OFFSET = 1_000_000;
 
     private final Map<Integer, HeldItem> bag = new ConcurrentHashMap<>();
     private final Map<Integer, GroundItem> ground = new ConcurrentHashMap<>();
@@ -46,6 +55,14 @@ public final class BagClient extends P557Client {
     private volatile boolean scrollWindow;
     private volatile int itemToEnchant;
     private volatile Set<Integer> itemsForTheStone = Set.of();
+    /** Object ids of the NPCs seen, by template. */
+    private final Map<Integer, Integer> npcs = new ConcurrentHashMap<>();
+
+    private volatile List<Integer> hennas = List.of();
+    private volatile int target;
+    private volatile int objectId;
+    private volatile int talkingNpc;
+    private volatile boolean hennaOffers;
     private volatile Position position;
     private volatile boolean listed;
 
@@ -92,6 +109,44 @@ public final class BagClient extends P557Client {
         return itemsForTheStone;
     }
 
+    public int objectId() {
+        return objectId;
+    }
+
+    /** @return object id of what the server says is selected */
+    public int target() {
+        return target;
+    }
+
+    /** @return object id of an NPC in sight, {@code null} for none */
+    public Integer npc(int templateId) {
+        return npcs.get(templateId);
+    }
+
+    /** @return object id of the NPC whose page came last: the server drops a link the player cannot have seen */
+    public int talkingNpc() {
+        return talkingNpc;
+    }
+
+    /** @param link as the page writes it behind {@code bypass} */
+    public void follow(String link) {
+        write(new CPassCmdToServer(link)::encode);
+    }
+
+    /** Whether the server has listed the hennas it draws. */
+    public boolean isHennaOffered() {
+        return hennaOffers;
+    }
+
+    public void drawHenna(int hennaId) {
+        write(out -> out.writeByte(DRAW_HENNA).writeIntLE(hennaId));
+    }
+
+    /** @return ids of the hennas the character wears */
+    public List<Integer> hennas() {
+        return hennas;
+    }
+
     public void putIntoTheScrollWindow(int itemObjectId) {
         write(new CExTryToPutEnchantTargetItem(itemObjectId)::encode);
     }
@@ -136,7 +191,9 @@ public final class BagClient extends P557Client {
         } else if (opcode == GameServerOpcode.INVENTORY_UPDATE.opcode()) {
             SInventoryUpdate.read(body).changes().forEach(this::change);
         } else if (opcode == GameServerOpcode.USER_INFO.opcode()) {
-            final SUserInfo.Position place = SUserInfo.read(body).position();
+            final SUserInfo info = SUserInfo.read(body);
+            objectId = info.objectId();
+            final SUserInfo.Position place = info.position();
             if (place != null) {
                 position = Position.builder()
                         .x(place.x())
@@ -154,6 +211,16 @@ public final class BagClient extends P557Client {
             ground.remove(SDeleteObject.read(body).objectId());
         } else if (opcode == GameServerOpcode.CHOOSE_INVENTORY_ITEM.opcode()) {
             scrollWindow = true;
+        } else if (opcode == GameServerOpcode.NPC_INFO.opcode()) {
+            see(body);
+        } else if (opcode == GameServerOpcode.NPC_HTML_MESSAGE.opcode()) {
+            talkingNpc = body.readIntLE();
+        } else if (opcode == MY_TARGET_SELECTED) {
+            target = SMyTargetSelected.read(body).objectId();
+        } else if (opcode == HENNA_OFFERS) {
+            hennaOffers = true;
+        } else if (opcode == HENNAS) {
+            wear(body);
         } else if (opcode == EXTENDED) {
             receivedExtended(body.readUnsignedShortLE(), body);
         }
@@ -166,6 +233,25 @@ public final class BagClient extends P557Client {
             itemsForTheStone =
                     Set.copyOf(SExChooseInventoryAttributeItem.read(body).itemObjectIds());
         }
+    }
+
+    private void see(ByteBuf body) {
+        final int npc = body.readIntLE();
+        body.skipBytes(Byte.BYTES);
+        body.skipBytes(body.readUnsignedShortLE() / Byte.SIZE);
+        body.skipBytes(body.readUnsignedByte());
+        body.skipBytes(Short.BYTES);
+        npcs.put(body.readIntLE() - NPC_ID_OFFSET, npc);
+    }
+
+    private void wear(ByteBuf body) {
+        body.skipBytes(8 * Short.BYTES + Integer.BYTES);
+        final List<Integer> worn = new ArrayList<>();
+        for (int left = body.readIntLE(); left > 0; left--) {
+            worn.add(body.readIntLE());
+            body.skipBytes(Integer.BYTES);
+        }
+        hennas = List.copyOf(worn);
     }
 
     private void list(SItemlist part) {

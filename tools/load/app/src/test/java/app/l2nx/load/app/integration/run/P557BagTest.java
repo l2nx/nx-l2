@@ -28,6 +28,7 @@ import java.sql.Connection;
 import java.sql.Statement;
 import java.time.Duration;
 import java.util.Collection;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
 import java.util.function.BooleanSupplier;
@@ -58,6 +59,12 @@ class P557BagTest {
     private static final int S_GRADE_WEAPON = 6_364;
     private static final int S_GRADE_SCROLL = 959;
     private static final int FIRE_STONE = 9_546;
+    private static final int ADENA = 57;
+    private static final int WARRIOR = 1;
+    private static final int SYMBOL_MAKER = 31_049;
+    private static final int STRENGTH_DYE = 4_445;
+    private static final int STRENGTH_HENNA = 1;
+    private static final int HENNA_FEE = 37_000;
 
     private final PostgreSQLContainer database = new PostgreSQLContainer(PostgresDatabase.IMAGE);
     private LocalServers servers;
@@ -105,6 +112,7 @@ class P557BagTest {
                     () -> count(player.bag().values(), SCROLL) == 3);
 
             enchant(player);
+            drawAHenna(player);
 
             player.destroy(held(player, SHIRT).objectId(), 1);
             until(player, "the shirt destroyed", () -> count(player.bag().values(), SHIRT) == 0);
@@ -119,6 +127,7 @@ class P557BagTest {
 
                 assertThat(back.bag()).isEqualTo(before);
                 assertThat(back.attributes()).isEqualTo(attributes);
+                until(back, "the henna after the login", () -> back.hennas().equals(List.of(STRENGTH_HENNA)));
             }
         }
     }
@@ -178,6 +187,39 @@ class P557BagTest {
         until(player, "three stones gone", () -> count(player.bag().values(), FIRE_STONE) == 2);
         // The first stone gives 20, each other 5.
         until(player, "the attribute", () -> player.attributes().getOrDefault(weapon, 0) == 30);
+    }
+
+    /** A symbol maker beside the player; a warrior of level 40 may wear the henna. */
+    private static void drawAHenna(BagClient player) {
+        player.click(player.objectId());
+        until(player, "itself as the target", () -> player.target() == player.objectId());
+        player.command("setclass " + WARRIOR);
+        player.command("set_level 40");
+        player.command("create_item " + STRENGTH_DYE + " 10");
+        player.command("create_item " + ADENA + " 50000");
+        player.command("spawn " + SYMBOL_MAKER);
+        until(
+                player,
+                "dyes and adena",
+                () -> count(player.bag().values(), STRENGTH_DYE) == 10
+                        && count(player.bag().values(), ADENA) >= 50_000);
+        until(player, "the symbol maker", () -> player.npc(SYMBOL_MAKER) != null);
+        final long adena = count(player.bag().values(), ADENA);
+
+        // The first click selects, the next one talks; one that comes too soon after the last is dropped.
+        await("its page").atMost(PATIENCE).pollInterval(Duration.ofMillis(500)).until(() -> {
+            player.click(player.npc(SYMBOL_MAKER));
+            return player.talkingNpc() == player.npc(SYMBOL_MAKER);
+        });
+        player.follow("Script SymbolMaker Draw");
+        until(player, "the hennas it draws", player::isHennaOffered);
+        player.drawHenna(STRENGTH_HENNA);
+        until(player, "the henna", () -> player.hennas().equals(List.of(STRENGTH_HENNA)));
+        until(
+                player,
+                "its price",
+                () -> count(player.bag().values(), STRENGTH_DYE) == 0
+                        && count(player.bag().values(), ADENA) == adena - HENNA_FEE);
     }
 
     /** Stands where the player does: new characters begin at different places of the village. */
