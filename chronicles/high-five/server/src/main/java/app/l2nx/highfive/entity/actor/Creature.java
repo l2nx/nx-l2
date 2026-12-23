@@ -2070,6 +2070,10 @@ public abstract non-sealed class Creature extends Damageable {
 
             if ((distance < 1) || ((distance - offset) <= 0)) {
                 Routes.stopAwaiting(this);
+                if (isPlayer() && isMoving()) {
+                    // The new goal is within reach, so the way before ends, and its client would go on.
+                    getAI().clientStopMoving(null);
+                }
                 getAI().notifyActionArrived();
                 tell(ActionCancelled.INSTANCE);
                 return true;
