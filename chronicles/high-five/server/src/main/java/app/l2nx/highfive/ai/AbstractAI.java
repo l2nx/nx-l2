@@ -72,7 +72,7 @@ public abstract class AbstractAI {
     protected Creature attackTarget;
 
     @Getter
-    protected Creature followTarget;
+    protected WorldObject followTarget;
 
     protected Skill skill;
 
@@ -328,16 +328,15 @@ public abstract class AbstractAI {
 
     public boolean isFollowing() {
         return (followTarget != null)
-                && followTarget.isCreature()
                 && ((intention == Intention.FOLLOW)
                         || CreatureFollowTaskManager.getInstance().isFollowing(actor));
     }
 
-    public void startFollow(Creature target) {
+    public void startFollow(WorldObject target) {
         startFollow(target, -1);
     }
 
-    public void startFollow(Creature target, int range) {
+    public void startFollow(WorldObject target, int range) {
         stopFollow();
         followTarget = target;
         if (range == -1) {
