@@ -943,7 +943,8 @@ class HighFiveApplicationTest extends BootSmokeTest {
         @Test
         void crowd() {
             for (int crowd : List.of(2_500)) {
-                for (int eventLoops : List.of(8, 64)) {
+                // The first hit of the first scene is the cold one.
+                for (int eventLoops : List.of(64, 8)) {
                     StatCalculation.onLoop(() -> {
                         RecordedFight.stage(
                                 context,
@@ -952,7 +953,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
                                 fight -> CrowdSkill.measure(
                                         fight,
                                         crowd,
-                                        4_106,
+                                        List.of(4_106, 1_417),
                                         eventLoops,
                                         loop -> crowdRules().install(loop)));
                         return null;

@@ -5,6 +5,7 @@
 package app.l2nx.highfive.boot.integration.recording;
 
 import app.l2nx.highfive.data.xml.SkillData;
+import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.actor.instance.Monster;
@@ -23,7 +24,7 @@ public final class CrowdSkill {
     public static void measure(
             RecordedFight fight,
             int crowd,
-            int skillId,
+            List<Integer> skills,
             int eventLoops,
             java.util.function.Consumer<app.l2nx.engine.core.loop.Loop> crowdRules) {
         fight.act(() -> crowdRules.accept(app.l2nx.highfive.partition.WorldPartition.loop()));
@@ -55,9 +56,14 @@ public final class CrowdSkill {
         fight.act(() -> System.out.printf(
                 "CROWD the first is seen by %d%n", players.getFirst().viewerCount()));
         System.out.printf("CROWD %d players stand after %d ms%n", crowd, (System.nanoTime() - begin) / 1_000_000);
-        final Skill skill = SkillData.getInstance().getSkill(skillId, 1);
-        final MassWork before = MassWork.swap(new MassWork(System::nanoTime));
-        for (int round = 0; round < 8; round++) {
+        final MassWork before = MassWork.swap(new MassWork(() -> read(System.nanoTime())));
+        for (int number = 0; number < skills.size() * 8; number++) {
+            final int round = number % 8;
+            final int skillId = skills.get(number / 8);
+            final Skill skill = SkillData.getInstance().getSkill(skillId, 1);
+            // The dragon, and a player against players as in a siege.
+            final boolean ofPlayer = skillId < 4_000;
+            final List<WorldObject> targets = new ArrayList<>(ofPlayer ? players.subList(1, crowd) : players);
             fight.act(() -> players.forEach(player -> {
                 if (player.isDead()) {
                     player.doRevive();
@@ -66,30 +72,51 @@ public final class CrowdSkill {
                 player.setCurrentHp(player.getMaxHp());
             }));
             play(fight, connections, 5);
+            spent = 0;
+            pieces = 0;
             final long start = System.nanoTime();
             fight.act(() -> {
-                final Creature epic = fight.creature("epic");
-                epic.setHeading(0);
-                epic.setTarget(players.getFirst());
-                Hits.hit(epic, skill, new ArrayList<>(skill.getTargetList(epic)));
+                final Creature caster = ofPlayer ? players.getFirst() : fight.creature("epic");
+                Hits.hit(caster, skill, new ArrayList<>(targets));
             });
             final long first = System.nanoTime() - start;
             long longest = 0;
             int passes = 0;
             final long[] hit = new long[1];
-            while (hit[0] < crowd && passes < 5_000) {
+            while (hit[0] < targets.size() && passes < 1_000) {
                 connections.drain();
                 final long pass = System.nanoTime();
                 fight.skipShort(Duration.ofMillis(10));
                 longest = Math.max(longest, System.nanoTime() - pass);
                 passes++;
-                fight.act(() -> hit[0] = players.stream().filter(Creature::isDead).count());
+                fight.act(() -> hit[0] = players.stream()
+                        .filter(player -> player.getCurrentHp() < player.getMaxHp())
+                        .count());
             }
             System.out.printf(
-                    "CROWD %d loops round %d: dead %d of %d, first pass %.1f ms, longest after it %.1f ms, all hit after %d ms of the game%n",
+                    "CROWD skill " + skillId + ", %d loops round %d: hit %d of %d, first pass %.1f ms, longest after it %.1f ms, all hit after %d ms of the game, " + "dead "
+                            + players.stream().filter(Creature::isDead).count() + ", " + pieces + " pieces, "
+                            + (pieces == 0 ? 0 : spent / pieces / 100 / 10.0) + " us each%n",
                     eventLoops, round, hit[0], crowd, first / 1e6, longest / 1e6, passes * 10);
         }
         MassWork.swap(before);
+    }
+
+    private static long spent;
+    private static int pieces;
+    private static long began;
+    private static boolean inside;
+
+    // It is asked at the begin and at the end of each piece, and nowhere else.
+    private static long read(long now) {
+        if (inside) {
+            spent += now - began;
+            pieces++;
+        } else {
+            began = now;
+        }
+        inside = !inside;
+        return now;
     }
 
     private static void play(RecordedFight fight, CrowdConnections connections, int seconds) {
