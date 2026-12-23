@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: MIT
+ */
+/*
  * SPDX-License-Identifier: MIT
  *
  * Copyright (c) 2013 L2jMobius
@@ -63,6 +67,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.TimeUnit;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
@@ -72,6 +77,7 @@ public class SeedOfDestruction extends Script {
         private Map<Npc, Boolean> npcList = new HashMap<>();
         private int killedDevice = 0;
         private int deviceSpawnedMobCount = 0;
+        private boolean warriorsCalled;
         private boolean zoneWaitForTP = true;
         private List<Npc> mags = new ArrayList<>();
         private Npc tiat;
@@ -207,7 +213,6 @@ public class SeedOfDestruction extends Script {
     private static final int MAX_PLAYERS = GraciaSeedsConfig.MAX_TIAT_PLAYERS;
     private static final int MAX_DEVICE_SPAWNED_MOB_COUNT = 100;
     private static final int EXIT_TIME = 5; // exit time
-    private int numAtk = 0;
 
     // NPCs
     private static final int ALENOS = 32526;
@@ -1276,7 +1281,7 @@ public class SeedOfDestruction extends Script {
                 world.setStatus(4);
                 spawn(world, SQUARE_SPAWNS_HALF, false, false);
             } else if ((world.getStatus() <= 8) && (npc.getId() == TIAT)) {
-                if ((npc.getCurrentHp() < (npc.getMaxHp() / 2)) && (numAtk < 1)) {
+                if ((npc.getCurrentHp() < (npc.getMaxHp() / 2)) && !world.warriorsCalled) {
                     tell(
                             world,
                             ScreenLineShown.of(
@@ -1287,7 +1292,7 @@ public class SeedOfDestruction extends Script {
                     world.getTiat().doCast(SkillData.getInstance().getSkill(181, 1));
                     world.setDeviceSpawnedMobCount(0);
                     spawn(world, THRONE_PORTALS, false, true);
-                    numAtk++;
+                    world.warriorsCalled = true;
                 }
             }
         }
@@ -1299,90 +1304,6 @@ public class SeedOfDestruction extends Script {
         if (tmpworld instanceof SODWorld) {
             final SODWorld world = (SODWorld) tmpworld;
             switch (event) {
-                case "ThroneSpawn": {
-                    world.setTiat(
-                            addSpawn(TIAT, -250400, 207271, -11961, 16285, false, 0, false, world.getInstanceId()));
-                    world.getTiat().setRandomWalking(false);
-                    world.setNaezdTR1(
-                            addSpawn(NAEZD, -250154, 207203, -11970, 33818, false, 0, false, world.getInstanceId()));
-                    world.getNaezdTR1().setRandomWalking(false);
-                    world.setNaezdTR2(
-                            addSpawn(NAEZD, -250209, 206941, -11966, 27379, false, 0, false, world.getInstanceId()));
-                    world.getNaezdTR2().setRandomWalking(false);
-                    world.setNaezdTL1(
-                            addSpawn(NAEZD, -250652, 207203, -11970, 0, false, 0, false, world.getInstanceId()));
-                    world.getNaezdTL1().setRandomWalking(false);
-                    world.setNaezdTL2(
-                            addSpawn(NAEZD, -250597, 206941, -11966, 6867, false, 0, false, world.getInstanceId()));
-                    world.getNaezdTL2().setRandomWalking(false);
-                    for (int i = 0; i < 12; i++) {
-                        final Npc npc1 = addSpawn(
-                                22543,
-                                ONETR[i][0],
-                                ONETR[i][1],
-                                ONETR[i][2],
-                                16285,
-                                false,
-                                0,
-                                false,
-                                world.getInstanceId());
-                        npc1.setRandomWalking(false);
-                        world.addMags(npc1);
-
-                        final Npc npc2 = addSpawn(
-                                22541,
-                                TWOTR[i][0],
-                                TWOTR[i][1],
-                                TWOTR[i][2],
-                                16285,
-                                false,
-                                0,
-                                false,
-                                world.getInstanceId());
-                        npc2.setRandomWalking(false);
-                    }
-
-                    for (int i = 0; i < 6; i++) {
-                        final Npc npc3 = addSpawn(
-                                FRETR[i][0],
-                                FRETR[i][1],
-                                FRETR[i][2],
-                                FRETR[i][3],
-                                16285,
-                                false,
-                                0,
-                                false,
-                                world.getInstanceId());
-                        npc3.setRandomWalking(false);
-
-                        final Npc npc4 = addSpawn(
-                                22536,
-                                FORTR[i][0],
-                                FORTR[i][1],
-                                FORTR[i][2],
-                                16285,
-                                false,
-                                0,
-                                false,
-                                world.getInstanceId());
-                        npc4.setRandomWalking(false);
-
-                        final Npc npc5 = addSpawn(
-                                22537,
-                                FIVETR[i][0],
-                                FIVETR[i][1],
-                                FIVETR[i][2],
-                                16285,
-                                false,
-                                0,
-                                false,
-                                world.getInstanceId());
-                        npc5.setRandomWalking(false);
-                    }
-
-                    spawn(world, FORT_PORTALS, false, true);
-                    break;
-                }
                 case "KillTiatPart1": {
                     playMovie(world, Movie.SC_BOSS_TIAT_ENDING_SUCCES);
                     InstanceManager.getInstance()
@@ -1468,7 +1389,6 @@ public class SeedOfDestruction extends Script {
                     inst.setDuration(EXIT_TIME * 60000);
                     inst.setEmptyDestroyTime(0);
                     startQuestTimer("KillTiatPart1", 250, world.getTiat(), null);
-                    numAtk = 0;
                     cancelQuestTimer("Spawn", npc, null);
                 } else if (npc.getId() == NAEZD) {
                     final Attackable mob = addSpawn(
@@ -1566,6 +1486,49 @@ public class SeedOfDestruction extends Script {
         return "";
     }
 
+    private void spawnTheThrone(SODWorld world) {
+        if (InstanceManager.getInstance().getInstance(world.getInstanceId()) == null) {
+            return;
+        }
+
+        world.setTiat(addSpawn(TIAT, -250400, 207271, -11961, 16285, false, 0, false, world.getInstanceId()));
+        world.getTiat().setRandomWalking(false);
+        world.setNaezdTR1(addSpawn(NAEZD, -250154, 207203, -11970, 33818, false, 0, false, world.getInstanceId()));
+        world.getNaezdTR1().setRandomWalking(false);
+        world.setNaezdTR2(addSpawn(NAEZD, -250209, 206941, -11966, 27379, false, 0, false, world.getInstanceId()));
+        world.getNaezdTR2().setRandomWalking(false);
+        world.setNaezdTL1(addSpawn(NAEZD, -250652, 207203, -11970, 0, false, 0, false, world.getInstanceId()));
+        world.getNaezdTL1().setRandomWalking(false);
+        world.setNaezdTL2(addSpawn(NAEZD, -250597, 206941, -11966, 6867, false, 0, false, world.getInstanceId()));
+        world.getNaezdTL2().setRandomWalking(false);
+        for (int i = 0; i < 12; i++) {
+            final Npc npc1 = addSpawn(
+                    22543, ONETR[i][0], ONETR[i][1], ONETR[i][2], 16285, false, 0, false, world.getInstanceId());
+            npc1.setRandomWalking(false);
+            world.addMags(npc1);
+
+            final Npc npc2 = addSpawn(
+                    22541, TWOTR[i][0], TWOTR[i][1], TWOTR[i][2], 16285, false, 0, false, world.getInstanceId());
+            npc2.setRandomWalking(false);
+        }
+
+        for (int i = 0; i < 6; i++) {
+            final Npc npc3 = addSpawn(
+                    FRETR[i][0], FRETR[i][1], FRETR[i][2], FRETR[i][3], 16285, false, 0, false, world.getInstanceId());
+            npc3.setRandomWalking(false);
+
+            final Npc npc4 = addSpawn(
+                    22536, FORTR[i][0], FORTR[i][1], FORTR[i][2], 16285, false, 0, false, world.getInstanceId());
+            npc4.setRandomWalking(false);
+
+            final Npc npc5 = addSpawn(
+                    22537, FIVETR[i][0], FIVETR[i][1], FIVETR[i][2], 16285, false, 0, false, world.getInstanceId());
+            npc5.setRandomWalking(false);
+        }
+
+        spawn(world, FORT_PORTALS, false, true);
+    }
+
     @Override
     public void onEnterZone(Creature creature, ZoneType zone) {
         if (creature.isPlayer()) {
@@ -1573,7 +1536,8 @@ public class SeedOfDestruction extends Script {
             if (tmpworld instanceof SODWorld) {
                 final SODWorld world = (SODWorld) tmpworld;
                 if ((zone.getId() == 25253) && world.isZoneWaitForTP()) {
-                    startQuestTimer("ThroneSpawn", 55000, null, creature.asPlayer());
+                    // No timer of the player who came first: the throne waits for all of them.
+                    WorldPartition.loop().schedule(() -> spawnTheThrone(world), 55000, TimeUnit.MILLISECONDS);
                     playMovie(world, Movie.SC_BOSS_TIAT_OPENING);
                     world.setZoneWaitForTP(false);
                 }
