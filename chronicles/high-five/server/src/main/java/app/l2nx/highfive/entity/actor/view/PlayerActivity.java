@@ -8,8 +8,8 @@ import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
 import app.l2nx.highfive.fishing.Angling;
+import app.l2nx.highfive.matching.MatchingRooms;
 import app.l2nx.highfive.movement.SitAnimation;
-import app.l2nx.highfive.party.PartyMatchingRooms;
 import app.l2nx.highfive.trade.PrivateStores;
 import app.l2nx.highfive.world.view.PlayerActivityView;
 
@@ -31,7 +31,7 @@ public record PlayerActivity(Player player) implements PlayerActivityView {
 
     @Override
     public boolean seeksParty() {
-        return PartyMatchingRooms.isInRoom(player);
+        return MatchingRooms.isInRoom(player);
     }
 
     @Override

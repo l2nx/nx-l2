@@ -17,14 +17,10 @@ import app.l2nx.highfive.entity.actor.appearance.PlayerAppearance;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.groups.CommandChannel;
 import app.l2nx.highfive.entity.groups.Party;
-import app.l2nx.highfive.entity.groups.matching.PartyMatchRoom;
-import app.l2nx.highfive.entity.groups.matching.PartyMatchRoomList;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.party.CommandChannelInvitation;
-import app.l2nx.highfive.party.PartyMatchingRooms;
-import app.l2nx.highfive.party.PartyRoomInvitation;
 import app.l2nx.highfive.request.PlayerRequest;
 import app.l2nx.highfive.request.PlayerRequests;
 import app.l2nx.highfive.request.RequestingPlayers;
@@ -48,7 +44,6 @@ import org.junit.jupiter.params.provider.MethodSource;
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
 class InvitationAnswersTest {
-    private static final int ROOM = 268_440;
 
     private final RequestingPlayers players = new RequestingPlayers();
     private final Player inviter = players.enter("Alice");
@@ -132,23 +127,6 @@ class InvitationAnswersTest {
         }
     }
 
-    @Test
-    void accept_shouldEnterNoRoom_whenTheInviterIsNotItsOwnerAnyMore() {
-        final PartyMatchRoom room = mock(PartyMatchRoom.class);
-        WorldLoopExtension.runInPass(() -> {
-            PartyMatchRoomList.getInstance().addPartyMatchRoom(ROOM, room);
-            PartyMatchingRooms.enter(inviter, ROOM);
-        });
-        when(room.getOwner()).thenReturn(mock(Player.class));
-        invite(new PartyRoomInvitation());
-
-        Packets.send(invited, new AnswerJoinPartyRoom(), 1);
-
-        verify(room, never()).addMember(any());
-        verify(invited).tell(ServerText.INVITATION_NO_LONGER_VALID);
-        WorldLoopExtension.runInPass(() -> PartyMatchRoomList.getInstance().deleteRoom(ROOM));
-    }
-
     private boolean mayAskAgain(PlayerRequest request) {
         return WorldLoopExtension.callInPass(() -> PlayerRequests.ask(inviter, invited, request));
     }
@@ -170,8 +148,6 @@ class InvitationAnswersTest {
 
     static Stream<Arguments> refusal_shouldKeepTheInviterFromAskingAgainAtOnce() {
         return Stream.of(
-                answered(new PartyRoomInvitation(), new AnswerJoinPartyRoom(), 0),
-                answered(new PartyRoomInvitation(), new AnswerJoinPartyRoom(), 2),
                 answered(new CommandChannelInvitation(), new RequestExAcceptJoinMPCC(), 0),
                 answered(new DuelChallenge(false), new RequestDuelAnswerStart(), 0, 0, 0),
                 answered(new DuelChallenge(true), new RequestDuelAnswerStart(), 0, 0, -1));
@@ -189,9 +165,7 @@ class InvitationAnswersTest {
     }
 
     static Stream<Arguments> acceptance_shouldLetTheInviterAskAgain() {
-        return Stream.of(
-                answered(new PartyRoomInvitation(), new AnswerJoinPartyRoom(), 1),
-                answered(new CommandChannelInvitation(), new RequestExAcceptJoinMPCC(), 1));
+        return Stream.of(answered(new CommandChannelInvitation(), new RequestExAcceptJoinMPCC(), 1));
     }
 
     private static Arguments answered(PlayerRequest request, ClientPacket answer, Object... body) {

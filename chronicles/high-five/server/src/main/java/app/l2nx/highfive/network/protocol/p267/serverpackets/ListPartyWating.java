@@ -19,74 +19,37 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.groups.matching.PartyMatchRoom;
-import app.l2nx.highfive.entity.groups.matching.PartyMatchRoomList;
+import app.l2nx.highfive.matching.view.RoomShown;
+import app.l2nx.highfive.matching.view.RoomsListed;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.network.codec.PacketWriter;
-import java.util.ArrayList;
-import java.util.List;
+import lombok.RequiredArgsConstructor;
 
 /**
  * @author Gnacik
  */
+@RequiredArgsConstructor
 public class ListPartyWating extends ServerPacket {
-    private final Player player;
-    private final int loc;
-    private final int lim;
-    private final List<PartyMatchRoom> rooms;
-
-    public ListPartyWating(Player player, int auto, int location, int limit) {
-        this.player = player;
-        loc = location;
-        lim = limit;
-        rooms = new ArrayList<>();
-    }
+    private final RoomsListed listed;
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
-        for (PartyMatchRoom room : PartyMatchRoomList.getInstance().getRooms()) {
-            if (room.isAbandoned()) {
-                continue;
-            }
-
-            if ((loc > 0) && (loc != room.getLocation())) {
-                continue;
-            }
-
-            if ((lim == 0) && ((player.getLevel() < room.getMinLevel()) || (player.getLevel() > room.getMaxLevel()))) {
-                continue;
-            }
-
-            rooms.add(room);
-        }
-
-        final int size = rooms.size();
         ServerPackets.LIST_PARTY_WAITING.writeId(this, buffer);
-        if (size > 0) {
-            buffer.writeInt(1);
-        } else {
-            buffer.writeInt(0);
-        }
-
-        buffer.writeInt(rooms.size());
-        for (PartyMatchRoom room : rooms) {
-            buffer.writeInt(room.getId());
-            buffer.writeString(room.getTitle());
-            buffer.writeInt(room.getLocation());
-            buffer.writeInt(room.getMinLevel());
-            buffer.writeInt(room.getMaxLevel());
-            buffer.writeInt(room.getMaxMembers());
-            buffer.writeString(room.getOwner().getName());
-            buffer.writeInt(room.getMembers());
-            for (Player member : room.getPartyMembers()) {
-                if (member != null) {
-                    buffer.writeInt(member.getPlayerClass().getId());
-                    buffer.writeString(member.getName());
-                } else {
-                    buffer.writeInt(0);
-                    buffer.writeString("Not Found");
-                }
+        buffer.writeInt(listed.total());
+        buffer.writeInt(listed.rooms().size());
+        for (RoomsListed.Row row : listed.rooms()) {
+            final RoomShown room = row.room();
+            buffer.writeInt(room.id());
+            buffer.writeString(room.title());
+            buffer.writeInt(room.region());
+            buffer.writeInt(room.minLevel());
+            buffer.writeInt(room.maxLevel());
+            buffer.writeInt(room.maxMembers());
+            buffer.writeString(row.ownerName());
+            buffer.writeInt(row.members().size());
+            for (RoomsListed.Member member : row.members()) {
+                buffer.writeInt(member.classId());
+                buffer.writeString(member.name());
             }
         }
     }

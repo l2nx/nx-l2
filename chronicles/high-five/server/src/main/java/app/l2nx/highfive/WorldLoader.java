@@ -99,8 +99,6 @@ import app.l2nx.highfive.data.xml.StaticObjectData;
 import app.l2nx.highfive.data.xml.TeleporterData;
 import app.l2nx.highfive.data.xml.TransformData;
 import app.l2nx.highfive.entity.World;
-import app.l2nx.highfive.entity.groups.matching.PartyMatchRoomList;
-import app.l2nx.highfive.entity.groups.matching.PartyMatchWaitingList;
 import app.l2nx.highfive.entity.spawns.AutoSpawnHandler;
 import app.l2nx.highfive.geo.DoorsAndFences;
 import app.l2nx.highfive.geo.Geo;
@@ -314,8 +312,6 @@ public class WorldLoader {
         HtmCache.getInstance();
         CrestTable.getInstance().load();
         TeleporterData.getInstance();
-        PartyMatchWaitingList.getInstance();
-        PartyMatchRoomList.getInstance();
         PetitionManager.getInstance();
         AugmentationData.getInstance();
         CursedWeaponsManager.getInstance().init();

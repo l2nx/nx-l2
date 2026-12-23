@@ -4,6 +4,7 @@
  */
 package app.l2nx.highfive.network.protocol.p267;
 
+import app.l2nx.engine.core.session.command.Command;
 import app.l2nx.engine.mail.command.CancelMail;
 import app.l2nx.engine.mail.command.DeleteReceivedMail;
 import app.l2nx.engine.mail.command.DeleteSentMail;
@@ -95,6 +96,14 @@ import app.l2nx.highfive.inventory.command.SwitchAutoShots;
 import app.l2nx.highfive.inventory.command.TakeOffItem;
 import app.l2nx.highfive.inventory.command.UseItem;
 import app.l2nx.highfive.login.command.Authenticate;
+import app.l2nx.highfive.matching.command.AnswerPartyRoomInvitation;
+import app.l2nx.highfive.matching.command.DismissPartyRoom;
+import app.l2nx.highfive.matching.command.InviteToPartyRoom;
+import app.l2nx.highfive.matching.command.LeavePartyRoom;
+import app.l2nx.highfive.matching.command.ListPartyRooms;
+import app.l2nx.highfive.matching.command.ListPartySeekers;
+import app.l2nx.highfive.matching.command.OustFromPartyRoom;
+import app.l2nx.highfive.matching.command.StopSeekingParty;
 import app.l2nx.highfive.movement.command.CompleteTeleport;
 import app.l2nx.highfive.movement.command.EndTurn;
 import app.l2nx.highfive.movement.command.MoveBlocked;
@@ -131,6 +140,7 @@ import app.l2nx.highfive.network.protocol.p267.decoder.HtmlDecoders;
 import app.l2nx.highfive.network.protocol.p267.decoder.InventoryDecoders;
 import app.l2nx.highfive.network.protocol.p267.decoder.LoginDecoders;
 import app.l2nx.highfive.network.protocol.p267.decoder.MailDecoders;
+import app.l2nx.highfive.network.protocol.p267.decoder.MatchingDecoders;
 import app.l2nx.highfive.network.protocol.p267.decoder.MovementDecoders;
 import app.l2nx.highfive.network.protocol.p267.decoder.PartyDecoders;
 import app.l2nx.highfive.network.protocol.p267.decoder.PetDecoders;
@@ -287,6 +297,16 @@ public final class P267Inbound {
     private static final int REQUEST_QUEST_LIST = 0x62;
     private static final int REQUEST_SKILL_COOL_TIME = 0xA6;
     private static final int REQUEST_SKILL_LIST = 0x50;
+    private static final int PARTY_ROOMS = 0x7F;
+    private static final int MANAGE_PARTY_ROOM = 0x80;
+    private static final int ENTER_PARTY_ROOM = 0x81;
+    private static final int DISMISS_PARTY_ROOM = 0x0A;
+    private static final int LEAVE_PARTY_ROOM = 0x0B;
+    private static final int OUST_FROM_PARTY_ROOM = 0x09;
+    private static final int INVITE_TO_PARTY_ROOM = 0x2F;
+    private static final int ANSWER_PARTY_ROOM_INVITATION = 0x30;
+    private static final int PARTY_SEEKERS = 0x31;
+    private static final int STOP_SEEKING_PARTY = 0x25;
     private static final int REQUEST_MAGIC_SKILL_USE = 0x39;
     private static final int REQUEST_EX_MAGIC_SKILL_USE_GROUND = 0x44;
     private static final int REQUEST_DISPEL = 0x4B;
@@ -398,6 +418,7 @@ public final class P267Inbound {
         }
         map(table);
         recipes(table);
+        matching(table);
         costs(table);
         return table.build();
     }
@@ -672,5 +693,22 @@ public final class P267Inbound {
         }
         packet.decode(connection.client(), frame);
         return packet;
+    }
+
+    private static void matching(OpcodeTable.Builder table) {
+        table.command(PARTY_ROOMS, ListPartyRooms.class, MatchingDecoders::listRooms);
+        table.command(MANAGE_PARTY_ROOM, Command.class, MatchingDecoders::manage);
+        table.command(ENTER_PARTY_ROOM, Command.class, MatchingDecoders::enter);
+        table.exCommand(DISMISS_PARTY_ROOM, DismissPartyRoom.class, MatchingDecoders::dismiss);
+        table.exCommand(LEAVE_PARTY_ROOM, LeavePartyRoom.class, MatchingDecoders::leave);
+        table.exCommand(OUST_FROM_PARTY_ROOM, OustFromPartyRoom.class, MatchingDecoders::oust);
+        table.exCommand(INVITE_TO_PARTY_ROOM, InviteToPartyRoom.class, MatchingDecoders::invite);
+        table.exCommand(ANSWER_PARTY_ROOM_INVITATION, AnswerPartyRoomInvitation.class, MatchingDecoders::answer);
+        table.exCommand(PARTY_SEEKERS, ListPartySeekers.class, MatchingDecoders::listSeekers);
+        table.exCommand(STOP_SEEKING_PARTY, StopSeekingParty.class, MatchingDecoders::stopSeeking);
+        // The server looks through every room, or everybody who seeks a party.
+        table.extraCost(PARTY_ROOMS, 3);
+        table.extraCost(ENTER_PARTY_ROOM, 3);
+        table.exExtraCost(PARTY_SEEKERS, 3);
     }
 }
