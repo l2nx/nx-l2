@@ -7,13 +7,13 @@ package app.l2nx.highfive.subclass;
 import app.l2nx.highfive.data.xml.ClassListData;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
-import app.l2nx.highfive.entity.actor.holders.player.SubClassHolder;
 import app.l2nx.highfive.entity.actor.instance.VillageMaster;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadManager;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.playerclass.Subclass;
 import java.util.Collection;
 import java.util.Set;
 import java.util.function.Function;
@@ -148,7 +148,7 @@ public final class SubclassDialog {
         if (trainer.checkVillageMaster(PlayerClass.getPlayerClass(player.getBaseClass()))) {
             list.append(link(5, 0, player.getBaseClass()));
         }
-        for (SubClassHolder subclass : player.getSubClasses().values()) {
+        for (Subclass subclass : player.getSubClasses().values()) {
             if (trainer.checkVillageMaster(subclass.getPlayerClass())) {
                 list.append(link(5, subclass.getClassIndex(), subclass.getId()));
             }
@@ -168,7 +168,7 @@ public final class SubclassDialog {
         if (player.getTotalSubClasses() > 3) {
             final StringBuilder list = new StringBuilder();
             int number = 1;
-            for (SubClassHolder subclass : player.getSubClasses().values()) {
+            for (Subclass subclass : player.getSubClasses().values()) {
                 list.append("Sub-class ")
                         .append(number++)
                         .append("<br>")

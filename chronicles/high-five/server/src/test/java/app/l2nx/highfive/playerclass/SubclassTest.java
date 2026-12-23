@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 L2NX contributors
  * SPDX-License-Identifier: Apache-2.0
  */
-package app.l2nx.highfive.entity.actor.holders.player;
+package app.l2nx.highfive.playerclass;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -24,36 +24,36 @@ import org.junit.jupiter.params.provider.MethodSource;
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
-class SubClassHolderTest {
+class SubclassTest {
     private static final int CLASS_ID = 2;
 
     @Nested
     class OwnershipCheck {
         @ParameterizedTest(name = "{0}")
         @MethodSource("ownerCheckedCalls")
-        void ownerCheckedCall_shouldThrow_whenCalledOffTheLoop(Consumer<SubClassHolder> call) {
-            final SubClassHolder subClass = new SubClassHolder(CLASS_ID, 1000L, 50, (byte) 45, 1);
+        void ownerCheckedCall_shouldThrow_whenCalledOffTheLoop(Consumer<Subclass> call) {
+            final Subclass subClass = new Subclass(CLASS_ID, 1000L, 50, (byte) 45, 1);
 
             assertThatThrownBy(() -> call.accept(subClass))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining("touched from thread");
         }
 
-        static Stream<Named<Consumer<SubClassHolder>>> ownerCheckedCalls() {
+        static Stream<Named<Consumer<Subclass>>> ownerCheckedCalls() {
             return Stream.of(
-                    Named.of("getId", SubClassHolder::getId),
-                    Named.of("getPlayerClass", SubClassHolder::getPlayerClass),
+                    Named.of("getId", Subclass::getId),
+                    Named.of("getPlayerClass", Subclass::getPlayerClass),
                     Named.of("setPlayerClass", subClass -> subClass.setPlayerClass(CLASS_ID)),
-                    Named.of("getExp", SubClassHolder::getExp),
+                    Named.of("getExp", Subclass::getExp),
                     Named.of("setExp", subClass -> subClass.setExp(1L)),
-                    Named.of("getSp", SubClassHolder::getSp),
+                    Named.of("getSp", Subclass::getSp),
                     Named.of("setSp", subClass -> subClass.setSp(1L)),
-                    Named.of("getLevel", SubClassHolder::getLevel),
+                    Named.of("getLevel", Subclass::getLevel),
                     Named.of("setLevel", subClass -> subClass.setLevel((byte) 50)),
-                    Named.of("getClassIndex", SubClassHolder::getClassIndex),
+                    Named.of("getClassIndex", Subclass::getClassIndex),
                     Named.of("setClassIndex", subClass -> subClass.setClassIndex(2)),
-                    Named.of("incLevel", SubClassHolder::incLevel),
-                    Named.of("decLevel", SubClassHolder::decLevel));
+                    Named.of("incLevel", Subclass::incLevel),
+                    Named.of("decLevel", Subclass::decLevel));
         }
     }
 
@@ -61,7 +61,7 @@ class SubClassHolderTest {
     class Accessors {
         @Test
         void constructor_shouldKeepTheStoredValues() {
-            final SubClassHolder subClass = new SubClassHolder(CLASS_ID, 1000L, 50, (byte) 45, 3);
+            final Subclass subClass = new Subclass(CLASS_ID, 1000L, 50, (byte) 45, 3);
 
             final List<Object> actual = WorldLoopExtension.callInPass(() -> List.of(
                     subClass.getId(),
@@ -75,7 +75,7 @@ class SubClassHolderTest {
 
         @Test
         void setSp_shouldReplaceTheSp() {
-            final SubClassHolder subClass = new SubClassHolder(CLASS_ID, 1000L, 50, (byte) 45, 3);
+            final Subclass subClass = new Subclass(CLASS_ID, 1000L, 50, (byte) 45, 3);
 
             final long actual = WorldLoopExtension.callInPass(() -> {
                 subClass.setSp(70L);

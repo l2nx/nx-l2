@@ -31,7 +31,6 @@ import app.l2nx.highfive.data.holders.PetLevelData;
 import app.l2nx.highfive.data.xml.ExperienceData;
 import app.l2nx.highfive.data.xml.PetDataTable;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.holders.player.SubClassHolder;
 import app.l2nx.highfive.entity.actor.instance.Pet;
 import app.l2nx.highfive.entity.actor.templates.PlayerTemplate;
 import app.l2nx.highfive.entity.actor.transform.TransformTemplate;
@@ -49,6 +48,7 @@ import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.playerclass.Subclass;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.vitality.Nevit;
 import app.l2nx.highfive.vitality.Recommendations;
@@ -386,7 +386,7 @@ public class PlayerStat extends PlayableStat {
         WorldPartition.assertOwner();
         final Player player = getActiveChar();
         if (player.isSubClassActive()) {
-            final SubClassHolder holder = player.getSubClass(player.getClassIndex());
+            final Subclass holder = player.getSubClass(player.getClassIndex());
             if (holder != null) {
                 return holder.getLevel();
             }

@@ -113,7 +113,6 @@ import app.l2nx.highfive.entity.actor.holders.player.AutoPlaySettingsHolder;
 import app.l2nx.highfive.entity.actor.holders.player.AutoUseSettingsHolder;
 import app.l2nx.highfive.entity.actor.holders.player.ContactList;
 import app.l2nx.highfive.entity.actor.holders.player.MovieHolder;
-import app.l2nx.highfive.entity.actor.holders.player.SubClassHolder;
 import app.l2nx.highfive.entity.actor.instance.AirShip;
 import app.l2nx.highfive.entity.actor.instance.Boat;
 import app.l2nx.highfive.entity.actor.instance.ControlTower;
@@ -272,6 +271,8 @@ import app.l2nx.highfive.npcservice.NpcServices;
 import app.l2nx.highfive.partition.LoadedGameAccounts;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.playerclass.PlayedClasses;
+import app.l2nx.highfive.playerclass.Subclass;
 import app.l2nx.highfive.quest.QuestLog;
 import app.l2nx.highfive.replication.CrowdEvent;
 import app.l2nx.highfive.replication.RelationUpdates;
@@ -307,7 +308,6 @@ import app.l2nx.highfive.skill.view.CooldownsShown;
 import app.l2nx.highfive.skill.view.SkillsShown;
 import app.l2nx.highfive.skill.view.SkillsShown.ShownSkill;
 import app.l2nx.highfive.subclass.ClassTransfers;
-import app.l2nx.highfive.subclass.PlayedClasses;
 import app.l2nx.highfive.subclass.Subclasses;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
 import app.l2nx.highfive.taskmanagers.AutoPlayTaskManager;
@@ -720,13 +720,13 @@ public class Player extends Playable {
         return currentFeed;
     }
 
-    public Map<Integer, SubClassHolder> getSubClasses() {
+    public Map<Integer, Subclass> getSubClasses() {
         WorldPartition.assertOwner();
         return Subclasses.of(this).getAll();
     }
 
     /** @return the sub-class of the given class index, {@code null} for none */
-    public SubClassHolder getSubClass(int classIndex) {
+    public Subclass getSubClass(int classIndex) {
         WorldPartition.assertOwner();
         return Subclasses.of(this).get(classIndex);
     }

@@ -17,9 +17,9 @@ import app.l2nx.highfive.data.xml.CategoryData;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.appearance.PlayerAppearance;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
-import app.l2nx.highfive.entity.actor.holders.player.SubClassHolder;
 import app.l2nx.highfive.entity.actor.instance.VillageMaster;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.playerclass.Subclass;
 import java.util.Arrays;
 import java.util.Map;
 import java.util.Set;
@@ -73,9 +73,9 @@ class SubclassRulesTest {
         final Player player = mock(Player.class);
         final PlayerAppearance appearance = mock(PlayerAppearance.class);
         when(appearance.isFemale()).thenReturn(female);
-        final Map<Integer, SubClassHolder> held = new TreeMap<>();
+        final Map<Integer, Subclass> held = new TreeMap<>();
         for (int i = 0; i < subclasses.length; i++) {
-            final SubClassHolder holder = mock(SubClassHolder.class);
+            final Subclass holder = mock(Subclass.class);
             when(holder.getPlayerClass()).thenReturn(subclasses[i]);
             held.put(i + 1, holder);
         }
