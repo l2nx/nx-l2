@@ -278,7 +278,7 @@ public class OfflineTraderTable {
         final GameClient client = player.getClient();
         client.close(ServerClose.STATIC_PACKET);
         if (!DualboxCheckConfig.DUALBOX_COUNT_OFFLINE_TRADERS) {
-            AntiFeedManager.getInstance().onDisconnect(client);
+            AntiFeedManager.getInstance().onDisconnect(client, player);
         }
 
         client.setDetached(true);

@@ -69,11 +69,14 @@ public class Disconnection {
             PlayerLifecycles.guarded(
                     "anti-feed",
                     this.player,
-                    () -> AntiFeedManager.getInstance().onDisconnect(this.client));
+                    () -> AntiFeedManager.getInstance().onDisconnect(this.client, this.player));
         }
 
         if (this.client != null) {
             this.client.setPlayer(null);
+            if ((this.player == null) && WorldPartition.loop().inLoop()) {
+                AntiFeedManager.getInstance().onDisconnect(this.client, null);
+            }
         }
 
         if (this.player != null) {

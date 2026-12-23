@@ -3937,7 +3937,7 @@ public class Player extends Playable {
             return;
         }
 
-        AntiFeedManager.getInstance().removePlayer(AntiFeedManager.GAME_ID, this);
+        AntiFeedManager.getInstance().removeClient(AntiFeedManager.GAME_ID, client);
 
         sendPacket(LeaveWorld.STATIC_PACKET);
 

@@ -6,17 +6,18 @@ package app.l2nx.highfive.managers;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.highfive.config.PvpConfig;
 import app.l2nx.highfive.config.custom.DualboxCheckConfig;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.olympiad.OlympiadManager;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import java.time.Duration;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -27,7 +28,6 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import org.mockito.MockedStatic;
 
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
@@ -38,7 +38,7 @@ class AntiFeedManagerTest {
 
     private final AntiFeedManager manager = new AntiFeedManager();
     private final GameClient client = mock(GameClient.class);
-    private Map<Integer, Integer> whitelist;
+    private Map<String, Integer> whitelist;
 
     @BeforeEach
     void setUp() {
@@ -52,69 +52,150 @@ class AntiFeedManagerTest {
         DualboxCheckConfig.DUALBOX_CHECK_WHITELIST = whitelist;
     }
 
-    @Nested
-    class TryAddClient {
-        @ParameterizedTest(name = "max {0}, whitelist allowance {1}")
-        @CsvSource({"2, 0", "1, 1"})
-        void tryAddClient_shouldCountUpToTheLimitPlusTheAllowance_andRejectAbove(int max, int allowance) {
-            DualboxCheckConfig.DUALBOX_CHECK_WHITELIST.put(IP.hashCode(), allowance);
+    private static GameClient clientAt(String address) {
+        final GameClient client = mock(GameClient.class);
+        when(client.getIp()).thenReturn(address);
+        return client;
+    }
 
-            final List<Boolean> actual = WorldLoopExtension.callInPass(() -> {
+    private static Player player(int handle, GameClient client) {
+        final Player player = mock(Player.class);
+        when(player.getObjectId()).thenReturn(handle);
+        when(player.getClient()).thenReturn(client);
+        return player;
+    }
+
+    private boolean add(int event, int handle, int max) {
+        return manager.tryAddPlayer(event, player(handle, client), max);
+    }
+
+    @Nested
+    class TryAddPlayer {
+        @ParameterizedTest(name = "max {0}, whitelist allowance {1}: {2}")
+        @CsvSource({"2, , 2", "1, 1, 2", "1, 0, 3", "1, -1, 3"})
+        void tryAddPlayer_shouldFillThePlacesOfTheAddress_andRejectAbove(int max, Integer allowance, int expected) {
+            if (allowance != null) {
+                DualboxCheckConfig.DUALBOX_CHECK_WHITELIST.put(IP, allowance);
+            }
+
+            final long actual = WorldLoopExtension.callInPass(() -> {
                 manager.registerEvent(AntiFeedManager.TVT_ID);
-                return List.of(
-                        manager.tryAddClient(AntiFeedManager.TVT_ID, client, max),
-                        manager.tryAddClient(AntiFeedManager.TVT_ID, client, max),
-                        manager.tryAddClient(AntiFeedManager.TVT_ID, client, max));
+                return IntStream.rangeClosed(1, 3)
+                        .filter(handle -> add(AntiFeedManager.TVT_ID, handle, max))
+                        .count();
             });
 
-            assertThat(actual).containsExactly(true, true, false);
+            assertThat(actual).isEqualTo(expected);
+        }
+
+        @Test
+        void tryAddPlayer_shouldTakeNoSecondPlace_forWhoeverHasOne() {
+            WorldLoopExtension.runInPass(() -> {
+                manager.registerEvent(AntiFeedManager.TVT_ID);
+
+                assertThat(add(AntiFeedManager.TVT_ID, 1, 2)).isTrue();
+                assertThat(add(AntiFeedManager.TVT_ID, 1, 2)).isTrue();
+                assertThat(add(AntiFeedManager.TVT_ID, 2, 2)).isTrue();
+                assertThat(add(AntiFeedManager.TVT_ID, 3, 2)).isFalse();
+            });
         }
     }
 
     @Nested
-    class RemoveClient {
+    class RemovePlayer {
         @Test
-        void removeClient_shouldDecrementAndDropTheEntryAtZero() {
-            final List<Boolean> actual = WorldLoopExtension.callInPass(() -> {
+        void removePlayer_shouldGiveBackThePlaceOfThatPlayer_once() {
+            WorldLoopExtension.runInPass(() -> {
                 manager.registerEvent(AntiFeedManager.TVT_ID);
-                manager.tryAddClient(AntiFeedManager.TVT_ID, client, 2);
-                manager.tryAddClient(AntiFeedManager.TVT_ID, client, 2);
-                return List.of(
-                        manager.removeClient(AntiFeedManager.TVT_ID, client),
-                        manager.removeClient(AntiFeedManager.TVT_ID, client),
-                        manager.removeClient(AntiFeedManager.TVT_ID, client),
-                        manager.tryAddClient(AntiFeedManager.TVT_ID, client, 2),
-                        manager.tryAddClient(AntiFeedManager.TVT_ID, client, 2));
-            });
+                add(AntiFeedManager.TVT_ID, 1, 2);
+                add(AntiFeedManager.TVT_ID, 2, 2);
 
-            assertThat(actual).containsExactly(true, false, false, true, true);
+                manager.removePlayer(AntiFeedManager.TVT_ID, player(1, client));
+                manager.removePlayer(AntiFeedManager.TVT_ID, player(1, client));
+
+                assertThat(add(AntiFeedManager.TVT_ID, 3, 2)).isTrue();
+                assertThat(add(AntiFeedManager.TVT_ID, 4, 2)).isFalse();
+            });
+        }
+
+        @Test
+        void removePlayer_shouldFreeTheAddressItCameFrom_whenItHasAnotherByNow() {
+            WorldLoopExtension.runInPass(() -> {
+                manager.registerEvent(AntiFeedManager.TVT_ID);
+                add(AntiFeedManager.TVT_ID, 1, 1);
+
+                manager.removePlayer(AntiFeedManager.TVT_ID, player(1, clientAt("10.0.0.2")));
+
+                assertThat(add(AntiFeedManager.TVT_ID, 2, 1)).isTrue();
+            });
         }
     }
 
     @Nested
     class OnDisconnect {
         @Test
-        void onDisconnect_shouldDecrementTheOlympiadCount_whenThePlayerIsRegistered() {
-            final Player player = mock(Player.class);
-            when(client.getPlayer()).thenReturn(player);
-            final OlympiadManager olympiad = mock(OlympiadManager.class);
-            when(olympiad.isRegistered(player)).thenReturn(true);
+        void onDisconnect_shouldFreeAllPlaces_butTheOneOfTheOlympiad() {
+            WorldLoopExtension.runInPass(() -> {
+                List.of(AntiFeedManager.GAME_ID, AntiFeedManager.L2EVENT_ID, AntiFeedManager.OLYMPIAD_ID)
+                        .forEach(manager::registerEvent);
+                manager.tryAddClient(AntiFeedManager.GAME_ID, client, 1);
+                add(AntiFeedManager.L2EVENT_ID, 1, 1);
+                add(AntiFeedManager.OLYMPIAD_ID, 1, 1);
 
-            try (MockedStatic<OlympiadManager> bridge = mockStatic(OlympiadManager.class)) {
-                bridge.when(OlympiadManager::getInstance).thenReturn(olympiad);
+                manager.onDisconnect(client, player(1, client));
 
-                final List<Boolean> actual = WorldLoopExtension.callInPass(() -> {
-                    manager.registerEvent(AntiFeedManager.OLYMPIAD_ID);
-                    manager.tryAddClient(AntiFeedManager.OLYMPIAD_ID, client, 2);
-                    manager.tryAddClient(AntiFeedManager.OLYMPIAD_ID, client, 2);
-                    manager.onDisconnect(client);
-                    return List.of(
-                            manager.tryAddClient(AntiFeedManager.OLYMPIAD_ID, client, 2),
-                            manager.tryAddClient(AntiFeedManager.OLYMPIAD_ID, client, 2));
-                });
+                assertThat(manager.tryAddClient(AntiFeedManager.GAME_ID, clientAt(IP), 1))
+                        .isTrue();
+                assertThat(add(AntiFeedManager.L2EVENT_ID, 2, 1)).isTrue();
+                assertThat(add(AntiFeedManager.OLYMPIAD_ID, 2, 1)).isFalse();
+            });
+        }
 
-                assertThat(actual).containsExactly(true, false);
-            }
+        /** It took its place when a character was chosen, which then could not enter. */
+        @Test
+        void onDisconnect_shouldFreeThePlaceOfAConnection_thatHasNoCharacter() {
+            WorldLoopExtension.runInPass(() -> {
+                manager.registerEvent(AntiFeedManager.GAME_ID);
+                manager.tryAddClient(AntiFeedManager.GAME_ID, client, 1);
+
+                manager.onDisconnect(client, null);
+
+                assertThat(manager.tryAddClient(AntiFeedManager.GAME_ID, clientAt(IP), 1))
+                        .isTrue();
+            });
+        }
+    }
+
+    @Nested
+    class SetLastDeathTime {
+        private final boolean enabled = PvpConfig.ANTIFEED_ENABLE;
+        private final int interval = PvpConfig.ANTIFEED_INTERVAL;
+
+        @BeforeEach
+        void aMinute() {
+            PvpConfig.ANTIFEED_ENABLE = true;
+            PvpConfig.ANTIFEED_INTERVAL = 60_000;
+        }
+
+        @AfterEach
+        void restore() {
+            PvpConfig.ANTIFEED_ENABLE = enabled;
+            PvpConfig.ANTIFEED_INTERVAL = interval;
+        }
+
+        @Test
+        void setLastDeathTime_shouldForgetWhoeverDiedTooLongAgoToMatter() {
+            WorldLoopExtension.runInPass(() -> {
+                manager.setLastDeathTime(1);
+                manager.setLastDeathTime(2);
+            });
+            WorldLoopExtension.passAfter(Duration.ofSeconds(30));
+            WorldLoopExtension.runInPass(() -> manager.setLastDeathTime(1));
+            WorldLoopExtension.passAfter(Duration.ofSeconds(30));
+
+            WorldLoopExtension.runInPass(() -> manager.setLastDeathTime(3));
+
+            assertThat(manager.recentDeaths()).containsExactly(1, 3);
         }
     }
 }

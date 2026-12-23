@@ -8,9 +8,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.managers.AntiFeedManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.util.StatSet;
 import org.junit.jupiter.api.AfterEach;
@@ -35,6 +38,8 @@ class OlympiadManagerTest {
 
     private MockedStatic<Olympiad> olympiadBridge;
     private MockedStatic<OlympiadGameManager> gamesBridge;
+    private final AntiFeedManager addresses = mock(AntiFeedManager.class);
+    private MockedStatic<AntiFeedManager> addressesBridge;
     private OlympiadManager manager;
     private int nextObjectId = 268_480_000;
 
@@ -50,11 +55,14 @@ class OlympiadManagerTest {
         olympiadBridge.when(Olympiad::getInstance).thenReturn(olympiad);
         gamesBridge = mockStatic(OlympiadGameManager.class);
         gamesBridge.when(OlympiadGameManager::getInstance).thenReturn(games);
+        addressesBridge = mockStatic(AntiFeedManager.class);
+        addressesBridge.when(AntiFeedManager::getInstance).thenReturn(addresses);
         manager = new OlympiadManager();
     }
 
     @AfterEach
     void closeBridges() {
+        addressesBridge.close();
         gamesBridge.close();
         olympiadBridge.close();
     }
@@ -80,6 +88,56 @@ class OlympiadManagerTest {
             });
 
             assertThat(actual).isEqualTo(3);
+        }
+    }
+
+    /** One address may have so many nobles waiting or in a match, and no more. */
+    @Nested
+    class GiveBackThePlace {
+        private final Player noble = noble(GLADIATOR);
+
+        private void verifyGivenBack(int times) {
+            verify(addresses, times(times)).removeCharacter(AntiFeedManager.OLYMPIAD_ID, noble.getObjectId());
+        }
+
+        @Test
+        void removeDisconnectedCompetitor_shouldGiveItBack_whenTheNobleWaited() {
+            WorldLoopExtension.runInPass(() -> {
+                manager.registerNoble(noble, CompetitionType.CLASSED);
+
+                manager.removeDisconnectedCompetitor(noble);
+            });
+
+            verifyGivenBack(1);
+        }
+
+        @Test
+        void registerNoble_shouldGiveItBack_whenALaterCheckRefuses() {
+            when(olympiad.getRemainingWeeklyMatchesClassed(anyInt())).thenReturn(0);
+
+            WorldLoopExtension.runInPass(() -> manager.registerNoble(noble, CompetitionType.CLASSED));
+
+            verifyGivenBack(1);
+        }
+
+        @Test
+        void giveBackThePlace_shouldKeepIt_whileTheNobleWaits() {
+            WorldLoopExtension.runInPass(() -> {
+                manager.registerNoble(noble, CompetitionType.CLASSED);
+
+                manager.giveBackThePlace(noble.getObjectId());
+            });
+
+            verifyGivenBack(0);
+        }
+
+        @Test
+        void giveBackThePlace_shouldKeepIt_whileTheNobleIsInAMatch() {
+            when(games.isInAMatch(noble.getObjectId())).thenReturn(true);
+
+            WorldLoopExtension.runInPass(() -> manager.giveBackThePlace(noble.getObjectId()));
+
+            verifyGivenBack(0);
         }
     }
 }

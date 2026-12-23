@@ -28,15 +28,15 @@ import app.l2nx.highfive.config.PvpConfig;
 import app.l2nx.highfive.config.custom.DualboxCheckConfig;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.olympiad.OlympiadManager;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.WorldPartition;
-import it.unimi.dsi.fastutil.ints.Int2IntLinkedOpenHashMap;
-import it.unimi.dsi.fastutil.ints.Int2IntMap;
 import it.unimi.dsi.fastutil.ints.Int2LongLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.IntSet;
+import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
+import java.util.HashMap;
+import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -53,7 +53,7 @@ public class AntiFeedManager {
 
     // The latest death last.
     private final Int2LongLinkedOpenHashMap lastDeathTimes = new Int2LongLinkedOpenHashMap();
-    private final Int2ObjectMap<Int2IntMap> eventIPs = new Int2ObjectLinkedOpenHashMap<>();
+    private final Int2ObjectMap<Places> places = new Int2ObjectLinkedOpenHashMap<>();
 
     protected AntiFeedManager() {}
 
@@ -129,109 +129,81 @@ public class AntiFeedManager {
 
     public void registerEvent(int eventId) {
         WorldPartition.assertOwner();
-        eventIPs.putIfAbsent(eventId, new Int2IntLinkedOpenHashMap());
+        places.putIfAbsent(eventId, new Places());
     }
 
+    /**
+     * Takes a place for the character at the address of its connection. It keeps the one it has.
+     *
+     * @return {@code false} when the address has no place left
+     */
     public boolean tryAddPlayer(int eventId, Player player, int max) {
         WorldPartition.assertOwner();
-        return tryAddClient(eventId, player.getClient(), max);
+        return tryAdd(eventId, player.getObjectId(), player.getClient(), max);
     }
 
-    /** Counts the connection unless the IP would exceed {@code max} plus its whitelist allowance. */
+    /** As {@link #tryAddPlayer}, for a connection that has no character yet. */
     public boolean tryAddClient(int eventId, GameClient client, int max) {
         WorldPartition.assertOwner();
-        if (client == null) {
-            return false;
-        }
-
-        final Int2IntMap event = eventIPs.get(eventId);
-        if (event == null) {
-            return false;
-        }
-
-        final int addrHash = client.getIp().hashCode();
-        final int connectionCount = event.get(addrHash);
-        if ((connectionCount + 1) <= (max + DualboxCheckConfig.DUALBOX_CHECK_WHITELIST.getOrDefault(addrHash, 0))) {
-            event.put(addrHash, connectionCount + 1);
-            return true;
-        }
-
-        return false;
+        return tryAdd(eventId, client, client, max);
     }
 
-    public boolean removePlayer(int eventId, Player player) {
-        WorldPartition.assertOwner();
-        return removeClient(eventId, player.getClient());
+    private boolean tryAdd(int eventId, Object holder, GameClient client, int max) {
+        final Places event = places.get(eventId);
+        if ((client == null) || (event == null)) {
+            return false;
+        }
+        return event.take(holder, client.getIp(), getLimit(client, max));
     }
 
-    /** Returns false when the IP has no entry or this was its last connection, which drops the entry. */
-    public boolean removeClient(int eventId, GameClient client) {
+    public void removePlayer(int eventId, Player player) {
         WorldPartition.assertOwner();
-        if (client == null) {
-            return false;
-        }
-
-        final Int2IntMap event = eventIPs.get(eventId);
-        if (event == null) {
-            return false;
-        }
-
-        final int addrHash = client.getIp().hashCode();
-        if (!event.containsKey(addrHash)) {
-            return false;
-        }
-
-        final int connectionCount = event.get(addrHash) - 1;
-        if (connectionCount == 0) {
-            event.remove(addrHash);
-            return false;
-        }
-
-        event.put(addrHash, connectionCount);
-        return true;
+        removeCharacter(eventId, player.getObjectId());
     }
 
-    public void onDisconnect(GameClient client) {
+    /** Also of a character that has left the game. */
+    public void removeCharacter(int eventId, int handle) {
         WorldPartition.assertOwner();
-        if (client == null) {
-            return;
-        }
+        giveBack(eventId, handle);
+    }
 
-        final Player player = client.getPlayer();
+    public void removeClient(int eventId, GameClient client) {
+        WorldPartition.assertOwner();
+        giveBack(eventId, client);
+    }
+
+    private void giveBack(int eventId, Object holder) {
+        final Places event = places.get(eventId);
+        if (event != null) {
+            event.giveBack(holder);
+        }
+    }
+
+    /**
+     * The connection and its character leave the world. The Olympiad knows itself how long a noble needs its place.
+     *
+     * @param client {@code null} for a character without a connection
+     * @param player {@code null} for a connection without a character
+     */
+    public void onDisconnect(GameClient client, Player player) {
+        WorldPartition.assertOwner();
+        if (client != null) {
+            giveBack(GAME_ID, client);
+        }
         if (player == null) {
             return;
         }
-
-        if (player.isInOfflineMode()) {
-            return;
-        }
-
-        final String clientIp = client.getIp();
-        if (clientIp == null) {
-            return;
-        }
-
-        // removeClient changes only the inner per-event maps, never this walk's key set.
-        for (Int2ObjectMap.Entry<Int2IntMap> entry : eventIPs.int2ObjectEntrySet()) {
-            final int eventId = entry.getIntKey();
-            if (eventId == OLYMPIAD_ID) {
-                final Int2IntMap event = entry.getValue();
-                final int addrHash = clientIp.hashCode();
-                if (event.containsKey(addrHash)
-                        && (OlympiadManager.getInstance().isRegistered(player) || (player.getOlympiadGameId() != -1))) {
-                    event.put(addrHash, event.get(addrHash) - 1);
-                }
-            } else {
-                removeClient(eventId, client);
+        for (Int2ObjectMap.Entry<Places> event : places.int2ObjectEntrySet()) {
+            if (event.getIntKey() != OLYMPIAD_ID) {
+                event.getValue().giveBack(player.getObjectId());
             }
         }
     }
 
     public void clear(int eventId) {
         WorldPartition.assertOwner();
-        final Int2IntMap event = eventIPs.get(eventId);
-        if (event != null) {
-            event.clear();
+        if (places.containsKey(eventId)) {
+            places.put(eventId, new Places());
         }
     }
 
@@ -242,23 +214,38 @@ public class AntiFeedManager {
 
     public int getLimit(GameClient client, int max) {
         WorldPartition.assertOwner();
-        if (client == null) {
+        final Integer more = client == null ? null : DualboxCheckConfig.DUALBOX_CHECK_WHITELIST.get(client.getIp());
+        if (more == null) {
             return max;
         }
+        // 0 or less means unlimited connections.
+        return more < 1 ? Integer.MAX_VALUE : max + more;
+    }
 
-        final Integer addrHash = client.getIp().hashCode();
-        int limit = max;
-        final Integer whiteListLimit = DualboxCheckConfig.DUALBOX_CHECK_WHITELIST.get(addrHash);
-        if (whiteListLimit != null) {
-            if (whiteListLimit < 1) // A whitelist value of 0 or less means unlimited connections.
-            {
-                return Integer.MAX_VALUE;
+    /** Who has a place of one event, and how many each address has. */
+    private static final class Places {
+        // By the handle of a character or by a connection.
+        private final Map<Object, String> addresses = new HashMap<>();
+        private final Object2IntOpenHashMap<String> taken = new Object2IntOpenHashMap<>();
+
+        private boolean take(Object holder, String address, int most) {
+            if (addresses.containsKey(holder)) {
+                return true;
             }
-
-            limit += whiteListLimit;
+            if (taken.getInt(address) >= most) {
+                return false;
+            }
+            addresses.put(holder, address);
+            taken.addTo(address, 1);
+            return true;
         }
 
-        return limit;
+        private void giveBack(Object holder) {
+            final String address = addresses.remove(holder);
+            if ((address != null) && (taken.addTo(address, -1) == 1)) {
+                taken.removeInt(address);
+            }
+        }
     }
 
     public static AntiFeedManager getInstance() {
