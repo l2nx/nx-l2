@@ -10,6 +10,7 @@ import org.springframework.data.jdbc.repository.query.Query;
 import org.springframework.data.repository.ListCrudRepository;
 
 public interface CharacterMacroRepository extends ListCrudRepository<CharacterMacro, CharacterMacro.Key> {
-    @Query("SELECT * FROM character_macros WHERE character_id = :characterId")
+    /** In the order they were made in, which the client shows. */
+    @Query("SELECT * FROM character_macros WHERE character_id = :characterId ORDER BY macro_id")
     List<CharacterMacro> findAllByCharacterId(UUID characterId);
 }
