@@ -79,7 +79,7 @@ public class Q00637_ThroughOnceMore extends Quest {
                 }
 
                 if (numItems > 0) {
-                    giveItems(player, NECRO_HEART, Math.min(numItems, 10 - count));
+                    collectItems(player, NECRO_HEART, Math.min(numItems, 10 - count));
                     if (getQuestItemsCount(player, NECRO_HEART) >= 10) {
                         qs.setCond(2, true);
                     } else {

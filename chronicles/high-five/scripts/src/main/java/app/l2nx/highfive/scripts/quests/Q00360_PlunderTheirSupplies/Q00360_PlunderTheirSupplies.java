@@ -99,15 +99,15 @@ public class Q00360_PlunderTheirSupplies extends Quest {
         }
 
         if (getRandom(100) < MONSTER_DROP_CHANCES.get(npc.getId())) {
-            giveItems(killer, SUPPLY_ITEMS, 1);
+            collectItems(killer, SUPPLY_ITEMS, 1);
             playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
         }
 
         if (getRandom(100) < 10) {
             if (getQuestItemsCount(killer, SUSPICIOUS_DOCUMENT_PIECE) < 4) {
-                giveItems(killer, SUSPICIOUS_DOCUMENT_PIECE, 1);
+                collectItems(killer, SUSPICIOUS_DOCUMENT_PIECE, 1);
             } else {
-                giveItems(killer, RECIPE_OF_SUPPLY, 1);
+                collectItems(killer, RECIPE_OF_SUPPLY, 1);
                 takeItems(killer, SUSPICIOUS_DOCUMENT_PIECE, -1);
             }
 

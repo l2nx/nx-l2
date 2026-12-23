@@ -99,9 +99,9 @@ public class Q00338_AlligatorHunter extends Quest {
     public void onKill(Npc npc, Player player, boolean isSummon) {
         final QuestState qs = getQuestState(player, false);
         if (qs != null) {
-            giveItems(player, ALLIGATOR_LEATHER, 1);
+            collectItems(player, ALLIGATOR_LEATHER, 1);
             if (getRandom(100) < SECOND_CHANCE) {
-                giveItems(player, ALLIGATOR_LEATHER, 1);
+                collectItems(player, ALLIGATOR_LEATHER, 1);
             }
 
             playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);

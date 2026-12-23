@@ -321,7 +321,7 @@ public class Q00213_TrialOfTheSeeker extends Quest {
                 }
                 case MEDUSA: {
                     if (hasQuestItems(killer, VIKTORS_REQUEST) && (getQuestItemsCount(killer, MEDUSA_SCALES) < 10)) {
-                        giveItems(killer, MEDUSA_SCALES, 1);
+                        collectItems(killer, MEDUSA_SCALES, 1);
                         if (getQuestItemsCount(killer, MEDUSA_SCALES) >= 10) {
                             qs.setCond(10, true);
                         } else {

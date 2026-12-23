@@ -221,7 +221,7 @@ public class Q00246_PossessorOfAPreciousSoul3 extends Quest {
                         && (getQuestItemsCount(player, FRAGMENTS) < 100)
                         && (st.isCond(4))
                         && (getRandom(100) < CHANCE_FOR_DROP_FRAGMENTS)) {
-                    giveItems(player, FRAGMENTS, 1);
+                    collectItems(player, FRAGMENTS, 1);
                     if (getQuestItemsCount(player, FRAGMENTS) < 100) {
                         playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
                     } else {

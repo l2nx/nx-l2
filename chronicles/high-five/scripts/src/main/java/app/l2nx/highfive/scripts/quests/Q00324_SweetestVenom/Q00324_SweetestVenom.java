@@ -103,7 +103,7 @@ public class Q00324_SweetestVenom extends Quest {
         if ((qs != null) && qs.isCond(1)) {
             long sacs = getQuestItemsCount(player, VENOM_SAC);
             if ((sacs < REQUIRED_COUNT) && (getRandom(100) < MONSTERS.get(npc.getId()))) {
-                giveItems(player, VENOM_SAC, 1);
+                collectItems(player, VENOM_SAC, 1);
                 if ((++sacs) < REQUIRED_COUNT) {
                     playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
                 } else {

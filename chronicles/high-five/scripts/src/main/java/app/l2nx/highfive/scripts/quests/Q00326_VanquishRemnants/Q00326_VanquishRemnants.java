@@ -99,7 +99,7 @@ public class Q00326_VanquishRemnants extends Quest {
     public void onKill(Npc npc, Player killer, boolean isSummon) {
         final QuestState qs = getQuestState(killer, false);
         if ((qs != null) && qs.isStarted() && (getRandom(100) < MONSTERS.get(npc.getId())[0])) {
-            giveItems(killer, MONSTERS.get(npc.getId())[1], 1);
+            collectItems(killer, MONSTERS.get(npc.getId())[1], 1);
             playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
         }
     }

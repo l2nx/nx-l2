@@ -91,7 +91,7 @@ public class Q00461_RumbleInTheBase extends Quest {
         if (npc.getId() == 18908) {
             qs = getQuestState(player, false);
             if ((qs != null) && qs.isCond(1) && (getQuestItemsCount(player, SHINY_SALMON) < 5)) {
-                giveItems(player, SHINY_SALMON, 1);
+                collectItems(player, SHINY_SALMON, 1);
                 playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
                 if ((getQuestItemsCount(player, SHINY_SALMON) >= 5)
                         && (getQuestItemsCount(player, SHOES_STRING_OF_SEL_MAHUM) >= 10)) {
@@ -106,7 +106,7 @@ public class Q00461_RumbleInTheBase extends Quest {
 
             final Player member = qs.getPlayer();
             if (getQuestItemsCount(member, SHOES_STRING_OF_SEL_MAHUM) < 10) {
-                giveItems(member, SHOES_STRING_OF_SEL_MAHUM, 1);
+                collectItems(member, SHOES_STRING_OF_SEL_MAHUM, 1);
                 playSound(member, QuestSound.ITEMSOUND_QUEST_ITEMGET);
                 if ((getQuestItemsCount(member, SHINY_SALMON) >= 5)
                         && (getQuestItemsCount(member, SHOES_STRING_OF_SEL_MAHUM) >= 10)) {

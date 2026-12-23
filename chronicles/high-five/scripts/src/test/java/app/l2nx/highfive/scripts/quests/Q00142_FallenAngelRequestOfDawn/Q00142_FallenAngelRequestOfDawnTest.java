@@ -101,8 +101,8 @@ class Q00142_FallenAngelRequestOfDawnTest {
     void onKill_shouldGiveTheFragmentToTheMemberWhoLooksForIt() {
         WorldLoopExtension.runInPass(() -> quest.onKill(npc(NOBLE_ANT_LEADER), killer, false));
 
-        statics.verify(() -> Quest.giveItems(member, PROPHECY_FRAGMENT, 1));
-        statics.verify(() -> Quest.giveItems(eq(killer), anyInt(), anyLong()), never());
+        statics.verify(() -> Quest.collectItems(member, PROPHECY_FRAGMENT, 1));
+        statics.verify(() -> Quest.collectItems(eq(killer), anyInt(), anyLong()), never());
     }
 
     @Test

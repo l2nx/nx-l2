@@ -147,7 +147,7 @@ public class Q00411_PathOfTheAssassin extends Quest {
                 case MOONSTONE_BEAST: {
                     if (hasQuestItems(killer, LEIKANS_NOTE)
                             && (getQuestItemsCount(killer, MOONSTONE_BEASTS_MOLAR) < 10)) {
-                        giveItems(killer, MOONSTONE_BEASTS_MOLAR, 1);
+                        collectItems(killer, MOONSTONE_BEASTS_MOLAR, 1);
                         if (getQuestItemsCount(killer, MOONSTONE_BEASTS_MOLAR) >= 10) {
                             qs.setCond(4, true);
                         } else {

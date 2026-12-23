@@ -223,7 +223,7 @@ public class Q00403_PathOfTheRogue extends Quest {
                 if ((getQuestItemsCount(killer, reward.getId()) < REQUIRED_ITEM_COUNT)
                         && npc.isScriptValue(1)
                         && (getRandom(REQUIRED_ITEM_COUNT) < reward.getChance())) {
-                    giveItems(killer, reward.getId(), reward.getCount());
+                    collectItems(killer, reward.getId(), reward.getCount());
                     if (getQuestItemsCount(killer, reward.getId()) >= REQUIRED_ITEM_COUNT) {
                         qs.setCond(3, true);
                     } else {

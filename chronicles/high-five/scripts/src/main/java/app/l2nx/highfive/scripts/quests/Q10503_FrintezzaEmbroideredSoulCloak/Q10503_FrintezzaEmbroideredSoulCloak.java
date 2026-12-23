@@ -65,10 +65,10 @@ public class Q10503_FrintezzaEmbroideredSoulCloak extends Quest {
             final long currentCount = getQuestItemsCount(player, FRINTEZZAS_SOUL_FRAGMENT);
             final long count = getRandom(1, 3);
             if (count >= (FRAGMENT_COUNT - currentCount)) {
-                giveItems(player, FRINTEZZAS_SOUL_FRAGMENT, FRAGMENT_COUNT - currentCount);
+                collectItems(player, FRINTEZZAS_SOUL_FRAGMENT, FRAGMENT_COUNT - currentCount);
                 qs.setCond(2, true);
             } else {
-                giveItems(player, FRINTEZZAS_SOUL_FRAGMENT, count);
+                collectItems(player, FRINTEZZAS_SOUL_FRAGMENT, count);
                 playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
             }
         }

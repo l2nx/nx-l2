@@ -236,7 +236,7 @@ public class Q00241_PossessorOfAPreciousSoul1 extends Quest {
                 partyMember = qs.getPlayer();
                 if ((MALRUK_SUCCUBUS_CLAW_CHANCE >= getRandom(100))
                         && (getQuestItemsCount(partyMember, MALRUK_SUCCUBUS_CLAW) < 10)) {
-                    giveItems(partyMember, MALRUK_SUCCUBUS_CLAW, 1);
+                    collectItems(partyMember, MALRUK_SUCCUBUS_CLAW, 1);
                     if (getQuestItemsCount(partyMember, MALRUK_SUCCUBUS_CLAW) >= 10) {
                         qs.setCond(7, true);
                     } else {
@@ -253,7 +253,7 @@ public class Q00241_PossessorOfAPreciousSoul1 extends Quest {
 
                 partyMember = qs.getPlayer();
                 if ((CRIMSON_MOSS_CHANCE >= getRandom(100)) && (getQuestItemsCount(partyMember, CRIMSON_MOSS) < 5)) {
-                    giveItems(partyMember, CRIMSON_MOSS, 1);
+                    collectItems(partyMember, CRIMSON_MOSS, 1);
                     if (getQuestItemsCount(partyMember, CRIMSON_MOSS) >= 5) {
                         qs.setCond(15, true);
                     } else {

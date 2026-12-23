@@ -127,7 +127,7 @@ public class Q00626_ADarkTwilight extends Quest {
         final QuestState qs = getRandomPartyMemberState(killer, 1, npc);
         if ((qs != null) && (getRandom(1000) < MONSTERS.get(npc.getId()))) {
             final Player partyMember = qs.getPlayer();
-            giveItems(partyMember, BLOOD_OF_SAINT, 1);
+            collectItems(partyMember, BLOOD_OF_SAINT, 1);
             if (getQuestItemsCount(partyMember, BLOOD_OF_SAINT) < ITEMS_COUNT_REQUIRED) {
                 playSound(partyMember, QuestSound.ITEMSOUND_QUEST_ITEMGET);
             } else {

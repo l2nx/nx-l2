@@ -140,7 +140,7 @@ public class Q10272_LightFragment extends Quest {
                     }
 
                     if (numItems > 0) {
-                        giveItems(player, FRAGMENT_POWDER, numItems);
+                        collectItems(player, FRAGMENT_POWDER, numItems);
                         playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
                     }
                 }

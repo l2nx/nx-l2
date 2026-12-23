@@ -173,7 +173,7 @@ public class Q00692_HowtoOpposeEvil extends Quest {
             }
 
             if (numItems > 0) {
-                giveItems(partyMember, QUEST_MOBS.get(npcId).getId(), numItems);
+                collectItems(partyMember, QUEST_MOBS.get(npcId).getId(), numItems);
                 playSound(partyMember, QuestSound.ITEMSOUND_QUEST_ITEMGET);
             }
         }

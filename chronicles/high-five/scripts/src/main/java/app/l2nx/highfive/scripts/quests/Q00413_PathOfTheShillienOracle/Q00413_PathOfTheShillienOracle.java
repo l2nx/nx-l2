@@ -161,7 +161,7 @@ public class Q00413_PathOfTheShillienOracle extends Quest {
                 case SHIELD_SKELETON:
                 case SKELETON_INFANTRYMAN: {
                     if (hasQuestItems(killer, PENITENTS_MARK) && (getQuestItemsCount(killer, ASHEN_BONES) < 10)) {
-                        giveItems(killer, ASHEN_BONES, 1);
+                        collectItems(killer, ASHEN_BONES, 1);
                         if (getQuestItemsCount(killer, ASHEN_BONES) >= 10) {
                             qs.setCond(6, true);
                         } else {
@@ -172,7 +172,7 @@ public class Q00413_PathOfTheShillienOracle extends Quest {
                 }
                 case DARK_SUCCUBUS: {
                     if (hasQuestItems(killer, BLANK_SHEET)) {
-                        giveItems(killer, BLOODY_RUNE, 1);
+                        collectItems(killer, BLOODY_RUNE, 1);
                         takeItems(killer, BLANK_SHEET, 1);
                         if (!hasQuestItems(killer, BLANK_SHEET) && (getQuestItemsCount(killer, BLOODY_RUNE) >= 5)) {
                             qs.setCond(3, true);

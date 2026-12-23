@@ -163,7 +163,7 @@ public class Q00410_PathOfThePalusKnight extends Quest {
                 case ARACHNID_TRACKER: {
                     if (hasQuestItems(killer, MORTE_TALISMAN)
                             && (getQuestItemsCount(killer, ARACHNID_TRACKER_SILK) < 5)) {
-                        giveItems(killer, ARACHNID_TRACKER_SILK, 1);
+                        collectItems(killer, ARACHNID_TRACKER_SILK, 1);
                         if (getQuestItemsCount(killer, ARACHNID_TRACKER_SILK) >= 5) {
                             if ((getQuestItemsCount(killer, ARACHNID_TRACKER_SILK) >= 4)
                                     && hasQuestItems(killer, VENOMOUS_SPIDERS_CARAPACE)) {
@@ -178,7 +178,7 @@ public class Q00410_PathOfThePalusKnight extends Quest {
                 case LYCANTHROPE: {
                     if (hasQuestItems(killer, PALLUS_TALISMAN)
                             && (getQuestItemsCount(killer, LYCANTHROPE_SKULL) < 13)) {
-                        giveItems(killer, LYCANTHROPE_SKULL, 1);
+                        collectItems(killer, LYCANTHROPE_SKULL, 1);
                         if (getQuestItemsCount(killer, LYCANTHROPE_SKULL) >= 13) {
                             qs.setCond(2, true);
                         } else {

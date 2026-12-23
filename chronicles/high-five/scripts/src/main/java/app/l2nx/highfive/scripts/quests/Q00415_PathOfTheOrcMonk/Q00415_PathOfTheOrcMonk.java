@@ -300,7 +300,7 @@ public class Q00415_PathOfTheOrcMonk extends Quest {
                             takeItems(killer, FELIM_LIZARDMAN_TOOTH, -1);
                             qs.setCond(12, true);
                         } else {
-                            giveItems(killer, FELIM_LIZARDMAN_TOOTH, 1);
+                            collectItems(killer, FELIM_LIZARDMAN_TOOTH, 1);
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
                         }
                     }
@@ -317,7 +317,7 @@ public class Q00415_PathOfTheOrcMonk extends Quest {
                             takeItems(killer, FELIM_LIZARDMAN_TOOTH, -1);
                             qs.setCond(12, true);
                         } else {
-                            giveItems(killer, VUKU_ORK_TUSK, 1);
+                            collectItems(killer, VUKU_ORK_TUSK, 1);
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
                         }
                     }
@@ -335,7 +335,7 @@ public class Q00415_PathOfTheOrcMonk extends Quest {
                             takeItems(killer, FELIM_LIZARDMAN_TOOTH, -1);
                             qs.setCond(12, true);
                         } else {
-                            giveItems(killer, LANGK_LIZARDMAN_TOOTH, 1);
+                            collectItems(killer, LANGK_LIZARDMAN_TOOTH, 1);
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
                         }
                     }
@@ -352,7 +352,7 @@ public class Q00415_PathOfTheOrcMonk extends Quest {
                             takeItems(killer, FELIM_LIZARDMAN_TOOTH, -1);
                             qs.setCond(12, true);
                         } else {
-                            giveItems(killer, RATMAN_FANG, 1);
+                            collectItems(killer, RATMAN_FANG, 1);
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
                         }
                     }
@@ -366,7 +366,7 @@ public class Q00415_PathOfTheOrcMonk extends Quest {
                             takeItems(killer, SCARLET_SALAMANDER_SCALE, -1);
                             qs.setCond(7, true);
                         } else {
-                            giveItems(killer, SCARLET_SALAMANDER_SCALE, 1);
+                            collectItems(killer, SCARLET_SALAMANDER_SCALE, 1);
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
                         }
                     }
@@ -376,7 +376,7 @@ public class Q00415_PathOfTheOrcMonk extends Quest {
                     if (qs.isMemoState(3)
                             && (getQuestItemsCount(killer, KASHA_SPIDERS_TOOTH) < 6)
                             && (getRandom(100) < 70)) {
-                        giveItems(killer, KASHA_SPIDERS_TOOTH, 1);
+                        collectItems(killer, KASHA_SPIDERS_TOOTH, 1);
                         if (getQuestItemsCount(killer, KASHA_SPIDERS_TOOTH) >= 6) {
                             qs.setCond(16, true);
                         } else {
@@ -393,13 +393,13 @@ public class Q00415_PathOfTheOrcMonk extends Quest {
                             takeItems(killer, KASHA_BLADE_SPIDER_TALON, -1);
                             qs.setCond(5, true);
                         } else {
-                            giveItems(killer, KASHA_BLADE_SPIDER_TALON, 1);
+                            collectItems(killer, KASHA_BLADE_SPIDER_TALON, 1);
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
                         }
                     } else if (qs.isMemoState(3)
                             && (getQuestItemsCount(killer, KASHA_SPIDERS_TOOTH) < 6)
                             && (getRandom(100) < 70)) {
-                        giveItems(killer, KASHA_SPIDERS_TOOTH, 1);
+                        collectItems(killer, KASHA_SPIDERS_TOOTH, 1);
                         if (getQuestItemsCount(killer, KASHA_SPIDERS_TOOTH) >= 6) {
                             qs.setCond(16, true);
                         } else {
@@ -416,7 +416,7 @@ public class Q00415_PathOfTheOrcMonk extends Quest {
                             takeItems(killer, KASHA_BEAR_CLAW, -1);
                             qs.setCond(3, true);
                         } else {
-                            giveItems(killer, KASHA_BEAR_CLAW, 1);
+                            collectItems(killer, KASHA_BEAR_CLAW, 1);
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
                         }
                     }
@@ -424,7 +424,7 @@ public class Q00415_PathOfTheOrcMonk extends Quest {
                 }
                 case BAAR_DRE_VANUL: {
                     if (qs.isMemoState(4) && !hasQuestItems(killer, HORN_OF_BAAR_DRE_VANUL) && (getRandom(100) < 90)) {
-                        giveItems(killer, HORN_OF_BAAR_DRE_VANUL, 1);
+                        collectItems(killer, HORN_OF_BAAR_DRE_VANUL, 1);
                         qs.setCond(18, true);
                     }
                     break;

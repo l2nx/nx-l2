@@ -78,7 +78,7 @@ public class Q00165_ShilensHunt extends Quest {
     public void onKill(Npc npc, Player killer, boolean isSummon) {
         final QuestState qs = getQuestState(killer, false);
         if ((qs != null) && qs.isCond(1) && (getRandom(3) < MONSTERS.get(npc.getId()))) {
-            giveItems(killer, DARK_BEZOAR, 1);
+            collectItems(killer, DARK_BEZOAR, 1);
             if (getQuestItemsCount(killer, DARK_BEZOAR) < REQUIRED_COUNT) {
                 playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
             } else {

@@ -108,7 +108,7 @@ public class Q10273_GoodDayToFly extends Quest {
         }
 
         if (qs.isCond(1) && (getQuestItemsCount(killer, MARK) < 5)) {
-            giveItems(killer, MARK, 1);
+            collectItems(killer, MARK, 1);
             if (getQuestItemsCount(killer, MARK) >= 5) {
                 qs.setCond(2, true);
             } else {

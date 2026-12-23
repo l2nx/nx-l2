@@ -121,7 +121,7 @@ public class Q00712_PathToBecomingALordOren extends Quest {
         final QuestState qs = killer.getQuestState(getName());
         if ((qs != null) && qs.isCond(6)) {
             if (getQuestItemsCount(killer, NEBULITE_ORB) < 300) {
-                giveItems(killer, NEBULITE_ORB, 1);
+                collectItems(killer, NEBULITE_ORB, 1);
             }
 
             if (getQuestItemsCount(killer, NEBULITE_ORB) >= 300) {

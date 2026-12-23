@@ -114,7 +114,7 @@ public class Q00044_HelpTheSon extends Quest {
     public void onKill(Npc npc, Player player, boolean isSummon) {
         final QuestState qs = getQuestState(player, false);
         if ((qs != null) && qs.isCond(2)) {
-            giveItems(player, GEMSTONE_FRAGMENT, 1);
+            collectItems(player, GEMSTONE_FRAGMENT, 1);
             if (getQuestItemsCount(player, GEMSTONE_FRAGMENT) >= 30) {
                 qs.setCond(3, true);
             } else {

@@ -131,15 +131,15 @@ public class Q00331_ArrowOfVengeance extends Quest {
         if ((qs != null) && (getRandom(100) < MONSTERS.get(npc.getId()))) {
             switch (npc.getId()) {
                 case 20145: {
-                    giveItems(player, HARPY_FEATHER, 1);
+                    collectItems(player, HARPY_FEATHER, 1);
                     break;
                 }
                 case 20158: {
-                    giveItems(player, MEDUSA_VENOM, 1);
+                    collectItems(player, MEDUSA_VENOM, 1);
                     break;
                 }
                 case 20176: {
-                    giveItems(player, WYRMS_TOOTH, 1);
+                    collectItems(player, WYRMS_TOOTH, 1);
                     break;
                 }
             }

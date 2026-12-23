@@ -70,7 +70,7 @@ public class Q00268_TracesOfEvil extends Quest {
     public void onKill(Npc npc, Player killer, boolean isSummon) {
         final QuestState qs = getQuestState(killer, false);
         if ((qs != null) && qs.isCond(1)) {
-            giveItems(killer, CONTAMINATED_KASHA_SPIDER_VENOM, 1);
+            collectItems(killer, CONTAMINATED_KASHA_SPIDER_VENOM, 1);
             if (getQuestItemsCount(killer, CONTAMINATED_KASHA_SPIDER_VENOM) >= 30) {
                 qs.setCond(2, true);
             } else {

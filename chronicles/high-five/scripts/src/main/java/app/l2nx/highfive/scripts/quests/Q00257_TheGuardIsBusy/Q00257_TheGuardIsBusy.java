@@ -139,7 +139,7 @@ public class Q00257_TheGuardIsBusy extends Quest {
 
         for (MobDrop drop : MONSTERS.get(npc.getId())) {
             if (drop.getDrop()) {
-                giveItems(killer, drop);
+                collectItems(killer, drop);
                 playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
                 break;
             }

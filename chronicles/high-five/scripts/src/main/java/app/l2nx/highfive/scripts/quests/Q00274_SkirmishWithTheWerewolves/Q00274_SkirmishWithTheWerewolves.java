@@ -73,9 +73,9 @@ public class Q00274_SkirmishWithTheWerewolves extends Quest {
     public void onKill(Npc npc, Player killer, boolean isSummon) {
         final QuestState qs = getQuestState(killer, false);
         if ((qs != null) && qs.isCond(1)) {
-            giveItems(killer, WEREWOLF_HEAD, 1);
+            collectItems(killer, WEREWOLF_HEAD, 1);
             if (getRandom(100) <= 5) {
-                giveItems(killer, WEREWOLF_TOTEM, 1);
+                collectItems(killer, WEREWOLF_TOTEM, 1);
             }
 
             if (getQuestItemsCount(killer, WEREWOLF_HEAD) >= 40) {

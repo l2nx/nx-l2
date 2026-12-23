@@ -119,10 +119,10 @@ public class Q00701_ProofOfExistence extends Quest {
                 count = getRandom(5) + 14;
             }
 
-            giveItems(member, BANSHEE_QUEENS_EYE, count);
+            collectItems(member, BANSHEE_QUEENS_EYE, count);
             playSound(member, QuestSound.ITEMSOUND_QUEST_ITEMGET);
         } else if (getRandom(1000) < MOBS.get(npc.getId())) {
-            giveItems(member, DEADMANS_REMAINS, 1);
+            collectItems(member, DEADMANS_REMAINS, 1);
             playSound(member, QuestSound.ITEMSOUND_QUEST_ITEMGET);
         }
     }

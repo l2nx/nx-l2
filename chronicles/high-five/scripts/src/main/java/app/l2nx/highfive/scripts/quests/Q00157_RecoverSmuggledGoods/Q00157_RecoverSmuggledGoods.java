@@ -77,7 +77,7 @@ public class Q00157_RecoverSmuggledGoods extends Quest {
     public void onKill(Npc npc, Player killer, boolean isSummon) {
         final QuestState qs = getQuestState(killer, false);
         if ((qs != null) && qs.isCond(1) && (getRandom(10) < 4) && (getQuestItemsCount(killer, ADAMANTITE_ORE) < 20)) {
-            giveItems(killer, ADAMANTITE_ORE, 1);
+            collectItems(killer, ADAMANTITE_ORE, 1);
             if (getQuestItemsCount(killer, ADAMANTITE_ORE) >= 20) {
                 qs.setCond(2, true);
             } else {

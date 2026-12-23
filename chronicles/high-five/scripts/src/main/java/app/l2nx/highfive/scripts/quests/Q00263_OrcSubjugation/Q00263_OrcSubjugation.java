@@ -94,7 +94,7 @@ public class Q00263_OrcSubjugation extends Quest {
     public void onKill(Npc npc, Player killer, boolean isSummon) {
         final QuestState qs = getQuestState(killer, false);
         if ((qs != null) && (getRandom(10) > 4)) {
-            giveItems(killer, MONSTERS.get(npc.getId()), 1);
+            collectItems(killer, MONSTERS.get(npc.getId()), 1);
             playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
         }
     }

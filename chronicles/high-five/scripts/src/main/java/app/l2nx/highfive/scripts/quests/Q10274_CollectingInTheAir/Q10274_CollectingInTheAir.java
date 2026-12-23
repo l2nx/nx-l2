@@ -100,19 +100,19 @@ public class Q10274_CollectingInTheAir extends Quest {
                 case 18684:
                 case 18685:
                 case 18686: {
-                    giveItems(caster, RED, 1);
+                    collectItems(caster, RED, 1);
                     break;
                 }
                 case 18687:
                 case 18688:
                 case 18689: {
-                    giveItems(caster, BLUE, 1);
+                    collectItems(caster, BLUE, 1);
                     break;
                 }
                 case 18690:
                 case 18691:
                 case 18692: {
-                    giveItems(caster, GREEN, 1);
+                    collectItems(caster, GREEN, 1);
                     break;
                 }
             }

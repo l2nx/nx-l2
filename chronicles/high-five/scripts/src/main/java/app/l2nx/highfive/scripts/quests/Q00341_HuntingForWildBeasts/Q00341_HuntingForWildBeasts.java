@@ -113,7 +113,7 @@ public class Q00341_HuntingForWildBeasts extends Quest {
         if ((qs != null) && qs.isCond(1)) {
             long skins = getQuestItemsCount(player, BEAR_SKIN);
             if ((skins < REQUIRED_COUNT) && (getRandom(100) < MONSTERS.get(npc.getId()))) {
-                giveItems(player, BEAR_SKIN, 1);
+                collectItems(player, BEAR_SKIN, 1);
                 if ((++skins) < REQUIRED_COUNT) {
                     playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
                 } else {

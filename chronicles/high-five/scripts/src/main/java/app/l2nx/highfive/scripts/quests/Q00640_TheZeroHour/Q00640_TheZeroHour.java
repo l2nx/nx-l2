@@ -224,7 +224,7 @@ public class Q00640_TheZeroHour extends Quest {
         }
 
         final Player partyMember = qs.getPlayer();
-        giveItems(partyMember, FANG_OF_STAKATO, 1);
+        collectItems(partyMember, FANG_OF_STAKATO, 1);
         playSound(partyMember, QuestSound.ITEMSOUND_QUEST_ITEMGET);
     }
 }

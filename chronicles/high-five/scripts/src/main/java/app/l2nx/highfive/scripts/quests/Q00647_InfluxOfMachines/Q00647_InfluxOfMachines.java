@@ -116,7 +116,7 @@ public class Q00647_InfluxOfMachines extends Quest {
         if (qs != null) {
             final Player member = qs.getPlayer();
             if (qs.isCond(1) && (getRandom(1000) < MOBS.get(npc.getId()))) {
-                giveItems(member, BROKEN_GOLEM_FRAGMENT, 1);
+                collectItems(member, BROKEN_GOLEM_FRAGMENT, 1);
                 if (getQuestItemsCount(member, BROKEN_GOLEM_FRAGMENT) >= FRAGMENT_COUNT) {
                     qs.setCond(2, true);
                 } else {

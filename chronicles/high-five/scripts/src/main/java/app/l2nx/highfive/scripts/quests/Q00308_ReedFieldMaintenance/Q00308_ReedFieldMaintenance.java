@@ -193,9 +193,9 @@ public class Q00308_ReedFieldMaintenance extends Quest {
             final Player partyMember = qs.getPlayer();
             if (getRandom(1000) < MUCROKIAN.get(npc.getId())) {
                 if (npc.getId() == AWAKENED_MUCROKIAN) {
-                    giveItems(partyMember, AWAKENED_MUCROKIAN_HIDE, 1);
+                    collectItems(partyMember, AWAKENED_MUCROKIAN_HIDE, 1);
                 } else {
-                    giveItems(partyMember, MUCROKIAN_HIDE, 1);
+                    collectItems(partyMember, MUCROKIAN_HIDE, 1);
                 }
 
                 playSound(partyMember, QuestSound.ITEMSOUND_QUEST_ITEMGET);

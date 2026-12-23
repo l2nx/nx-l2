@@ -173,7 +173,7 @@ public class Q00412_PathOfTheDarkWizard extends Quest {
                     if (hasQuestItems(killer, LUCKY_KEY)
                             && (getQuestItemsCount(killer, FAMILYS_REMAINS) < 3)
                             && (getRandom(2) == 0)) {
-                        giveItems(killer, FAMILYS_REMAINS, 1);
+                        collectItems(killer, FAMILYS_REMAINS, 1);
                         if (getQuestItemsCount(killer, FAMILYS_REMAINS) >= 3) {
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
                         } else {
@@ -188,7 +188,7 @@ public class Q00412_PathOfTheDarkWizard extends Quest {
                     if (hasQuestItems(killer, CANDLE)
                             && (getQuestItemsCount(killer, KNEE_BONE) < 2)
                             && (getRandom(2) == 0)) {
-                        giveItems(killer, KNEE_BONE, 1);
+                        collectItems(killer, KNEE_BONE, 1);
                         if (getQuestItemsCount(killer, KNEE_BONE) >= 2) {
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
                         } else {
@@ -201,7 +201,7 @@ public class Q00412_PathOfTheDarkWizard extends Quest {
                     if (hasQuestItems(killer, HUB_SCENT)
                             && (getQuestItemsCount(killer, HEART_OF_LUNACY) < 3)
                             && (getRandom(2) == 0)) {
-                        giveItems(killer, HEART_OF_LUNACY, 1);
+                        collectItems(killer, HEART_OF_LUNACY, 1);
                         if (getQuestItemsCount(killer, HEART_OF_LUNACY) >= 3) {
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
                         } else {

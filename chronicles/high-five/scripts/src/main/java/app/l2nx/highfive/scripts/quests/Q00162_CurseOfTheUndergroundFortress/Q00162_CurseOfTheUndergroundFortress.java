@@ -97,7 +97,7 @@ public class Q00162_CurseOfTheUndergroundFortress extends Quest {
                 if (getRandom(100) < MONSTERS_SKULLS.get(npc.getId())) {
                     long skulls = getQuestItemsCount(killer, ELF_SKULL);
                     if (skulls < 3) {
-                        giveItems(killer, ELF_SKULL, 1);
+                        collectItems(killer, ELF_SKULL, 1);
                         if (((++skulls) >= 3) && (getQuestItemsCount(killer, BONE_FRAGMENT) >= 10)) {
                             qs.setCond(2, true);
                         } else {
@@ -108,7 +108,7 @@ public class Q00162_CurseOfTheUndergroundFortress extends Quest {
             } else if (MONSTERS_BONES.containsKey(npc.getId()) && (getRandom(100) < MONSTERS_BONES.get(npc.getId()))) {
                 long bones = getQuestItemsCount(killer, BONE_FRAGMENT);
                 if (bones < 10) {
-                    giveItems(killer, BONE_FRAGMENT, 1);
+                    collectItems(killer, BONE_FRAGMENT, 1);
                     if (((++bones) >= 10) && (getQuestItemsCount(killer, ELF_SKULL) >= 3)) {
                         qs.setCond(2, true);
                     } else {

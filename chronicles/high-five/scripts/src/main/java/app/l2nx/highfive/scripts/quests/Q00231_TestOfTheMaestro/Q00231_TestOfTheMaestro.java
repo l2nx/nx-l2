@@ -204,7 +204,7 @@ public class Q00231_TestOfTheMaestro extends Quest {
                     if (qs.isMemoState(4)
                             && hasQuestItems(killer, INGREDIENTS_OF_ANTIDOTE)
                             && (getQuestItemsCount(killer, BLOOD_OF_LEECH) < 10)) {
-                        giveItems(killer, BLOOD_OF_LEECH, 1);
+                        collectItems(killer, BLOOD_OF_LEECH, 1);
                         if (getQuestItemsCount(killer, BLOOD_OF_LEECH) >= 10) {
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
                         } else {
@@ -217,7 +217,7 @@ public class Q00231_TestOfTheMaestro extends Quest {
                     if (qs.isMemoState(4)
                             && hasQuestItems(killer, INGREDIENTS_OF_ANTIDOTE)
                             && (getQuestItemsCount(killer, STINGER_WASP_NEEDLE) < 10)) {
-                        giveItems(killer, STINGER_WASP_NEEDLE, 1);
+                        collectItems(killer, STINGER_WASP_NEEDLE, 1);
                         if (getQuestItemsCount(killer, STINGER_WASP_NEEDLE) >= 10) {
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
                         } else {
@@ -230,7 +230,7 @@ public class Q00231_TestOfTheMaestro extends Quest {
                     if (qs.isMemoState(4)
                             && hasQuestItems(killer, INGREDIENTS_OF_ANTIDOTE)
                             && (getQuestItemsCount(killer, MARSH_SPIDERS_WEB) < 10)) {
-                        giveItems(killer, MARSH_SPIDERS_WEB, 1);
+                        collectItems(killer, MARSH_SPIDERS_WEB, 1);
                         if (getQuestItemsCount(killer, MARSH_SPIDERS_WEB) >= 10) {
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
                         } else {

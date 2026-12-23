@@ -116,7 +116,7 @@ public class Q00102_SeaOfSporesFever extends Quest {
     public void onKill(Npc npc, Player killer, boolean isSummon) {
         final QuestState qs = getQuestState(killer, false);
         if ((qs != null) && qs.isCond(2) && (getRandom(10) < 3)) {
-            giveItems(killer, DRYADS_TEAR, 1);
+            collectItems(killer, DRYADS_TEAR, 1);
             if (getQuestItemsCount(killer, DRYADS_TEAR) < 10) {
                 playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
             } else {

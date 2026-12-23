@@ -143,7 +143,7 @@ public class Q00406_PathOfTheElvenKnight extends Quest {
                 && check
                 && (getQuestItemsCount(killer, reward.getId()) < 20)
                 && (getRandom(100) < reward.getChance())) {
-            giveItems(killer, reward);
+            collectItems(killer, reward);
             if (getQuestItemsCount(killer, reward.getId()) >= 20) {
                 qs.setCond(cond, true);
             } else {

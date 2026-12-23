@@ -143,7 +143,7 @@ public class Q00138_TempleChampionPart2 extends Quest {
                 && qs.isStarted()
                 && qs.isCond(4)
                 && (getQuestItemsCount(player, RELICS_OF_THE_DARK_ELF_TRAINEE) < 10)) {
-            giveItems(player, RELICS_OF_THE_DARK_ELF_TRAINEE, 1);
+            collectItems(player, RELICS_OF_THE_DARK_ELF_TRAINEE, 1);
             if (getQuestItemsCount(player, RELICS_OF_THE_DARK_ELF_TRAINEE) >= 10) {
                 playSound(player, QuestSound.ITEMSOUND_QUEST_MIDDLE);
             } else {

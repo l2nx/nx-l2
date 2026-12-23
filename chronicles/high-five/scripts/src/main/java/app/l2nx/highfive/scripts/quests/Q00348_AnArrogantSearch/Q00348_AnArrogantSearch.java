@@ -408,7 +408,7 @@ public class Q00348_AnArrogantSearch extends Quest {
                     if (qs.getMemoStateEx(0) == 12) {
                         qs.setMemoStateEx(1, qs.getMemoStateEx(1) + 60);
                         if ((qs.getMemoStateEx(1) + 60) > 80000) {
-                            giveItems(qs.getPlayer(), BLOODED_FABRIC, 1);
+                            collectItems(qs.getPlayer(), BLOODED_FABRIC, 1);
                             takeItems(qs.getPlayer(), WHITE_FABRIC_1, 1);
                             qs.exitQuest(true, true);
                         }
@@ -417,7 +417,7 @@ public class Q00348_AnArrogantSearch extends Quest {
                     if (qs.getMemoStateEx(0) == 13) {
                         qs.setMemoStateEx(1, qs.getMemoStateEx(1) + 60);
                         if ((qs.getMemoStateEx(1) + 60) > 100000) {
-                            giveItems(qs.getPlayer(), BLOODED_FABRIC, 1);
+                            collectItems(qs.getPlayer(), BLOODED_FABRIC, 1);
                             takeItems(qs.getPlayer(), WHITE_FABRIC_1, 1);
                             qs.setMemoState(14); // Custom line
                             qs.setMemoStateEx(0, 14);
@@ -436,7 +436,7 @@ public class Q00348_AnArrogantSearch extends Quest {
                     if (qs.getMemoStateEx(0) == 12) {
                         qs.setMemoStateEx(1, qs.getMemoStateEx(1) + 70);
                         if ((qs.getMemoStateEx(1) + 70) > 80000) {
-                            giveItems(qs.getPlayer(), BLOODED_FABRIC, 1);
+                            collectItems(qs.getPlayer(), BLOODED_FABRIC, 1);
                             takeItems(qs.getPlayer(), WHITE_FABRIC_1, 1);
                             qs.exitQuest(true, true);
                         }
@@ -445,7 +445,7 @@ public class Q00348_AnArrogantSearch extends Quest {
                     if (qs.getMemoStateEx(0) == 13) {
                         qs.setMemoStateEx(1, qs.getMemoStateEx(1) + 70);
                         if ((qs.getMemoStateEx(1) + 70) > 100000) {
-                            giveItems(qs.getPlayer(), BLOODED_FABRIC, 1);
+                            collectItems(qs.getPlayer(), BLOODED_FABRIC, 1);
                             takeItems(qs.getPlayer(), WHITE_FABRIC_1, 1);
                             qs.setMemoState(14); // Custom line
                             qs.setMemoStateEx(0, 14);
@@ -509,7 +509,7 @@ public class Q00348_AnArrogantSearch extends Quest {
                         if (qs.getMemoStateEx(0) == 12) {
                             qs.setMemoStateEx(1, qs.getMemoStateEx(1) + 600);
                             if ((qs.getMemoStateEx(1) + 600) > 80000) {
-                                giveItems(qs.getPlayer(), BLOODED_FABRIC, 1);
+                                collectItems(qs.getPlayer(), BLOODED_FABRIC, 1);
                                 takeItems(qs.getPlayer(), WHITE_FABRIC_1, 1);
                                 qs.exitQuest(true, true);
                             }
@@ -518,7 +518,7 @@ public class Q00348_AnArrogantSearch extends Quest {
                         if (qs.getMemoStateEx(0) == 13) {
                             qs.setMemoStateEx(1, qs.getMemoStateEx(1) + 600);
                             if ((qs.getMemoStateEx(1) + 600) > 100000) {
-                                giveItems(qs.getPlayer(), BLOODED_FABRIC, 1);
+                                collectItems(qs.getPlayer(), BLOODED_FABRIC, 1);
                                 takeItems(qs.getPlayer(), WHITE_FABRIC_1, 1);
                                 qs.setMemoState(14); // Custom line
                                 qs.setMemoStateEx(0, 14);
@@ -534,7 +534,7 @@ public class Q00348_AnArrogantSearch extends Quest {
                         if (qs.getMemoStateEx(0) == 12) {
                             qs.setMemoStateEx(1, qs.getMemoStateEx(1) + 700);
                             if ((qs.getMemoStateEx(1) + 700) > 80000) {
-                                giveItems(qs.getPlayer(), BLOODED_FABRIC, 1);
+                                collectItems(qs.getPlayer(), BLOODED_FABRIC, 1);
                                 takeItems(qs.getPlayer(), WHITE_FABRIC_1, 1);
                                 qs.exitQuest(true, true);
                             }
@@ -543,7 +543,7 @@ public class Q00348_AnArrogantSearch extends Quest {
                         if (qs.getMemoStateEx(0) == 13) {
                             qs.setMemoStateEx(1, qs.getMemoStateEx(1) + 700);
                             if ((qs.getMemoStateEx(1) + 700) > 100000) {
-                                giveItems(qs.getPlayer(), BLOODED_FABRIC, 1);
+                                collectItems(qs.getPlayer(), BLOODED_FABRIC, 1);
                                 takeItems(qs.getPlayer(), WHITE_FABRIC_1, 1);
                                 qs.setMemoState(14); // Custom line
                                 qs.setMemoStateEx(0, 14);
@@ -560,7 +560,7 @@ public class Q00348_AnArrogantSearch extends Quest {
                         final int i0 = qs.getMemoStateEx(1) + getRandom(100) + 100;
                         qs.setMemoStateEx(1, i0);
                         if ((qs.getMemoStateEx(1) + i0) > 750) {
-                            giveItems(qs.getPlayer(), BLOODED_FABRIC, 1);
+                            collectItems(qs.getPlayer(), BLOODED_FABRIC, 1);
                             takeItems(qs.getPlayer(), WHITE_FABRIC_1, 1);
                             playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_MIDDLE);
                             qs.setMemoStateEx(1, 0);

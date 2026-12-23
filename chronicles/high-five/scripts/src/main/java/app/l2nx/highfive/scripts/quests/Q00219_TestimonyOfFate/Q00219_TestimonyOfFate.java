@@ -280,7 +280,7 @@ public class Q00219_TestimonyOfFate extends Quest {
                 case MARSH_STAKATO_SOLDIER:
                 case MARSH_STAKATO_DRONE: {
                     if (hasQuestItems(killer, IXIAS_LIST) && (getQuestItemsCount(killer, NIGHTSHADE_ROOT) < 10)) {
-                        giveItems(killer, NIGHTSHADE_ROOT, 1);
+                        collectItems(killer, NIGHTSHADE_ROOT, 1);
                         if (getQuestItemsCount(killer, NIGHTSHADE_ROOT) >= 10) {
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
                             if ((getQuestItemsCount(killer, MEDUSAS_ICHOR) >= 10)
@@ -297,7 +297,7 @@ public class Q00219_TestimonyOfFate extends Quest {
                 }
                 case MEDUSA: {
                     if (hasQuestItems(killer, IXIAS_LIST) && (getQuestItemsCount(killer, MEDUSAS_ICHOR) < 10)) {
-                        giveItems(killer, MEDUSAS_ICHOR, 1);
+                        collectItems(killer, MEDUSAS_ICHOR, 1);
                         if (getQuestItemsCount(killer, MEDUSAS_ICHOR) >= 10) {
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
                             if ((getQuestItemsCount(killer, MARSH_SPIDER_FLUIDS) >= 10)
@@ -315,7 +315,7 @@ public class Q00219_TestimonyOfFate extends Quest {
                 case TYRANT:
                 case TYRANT_KINGPIN: {
                     if (hasQuestItems(killer, IXIAS_LIST) && (getQuestItemsCount(killer, TYRANTS_BLOOD) < 10)) {
-                        giveItems(killer, TYRANTS_BLOOD, 1);
+                        collectItems(killer, TYRANTS_BLOOD, 1);
                         if (getQuestItemsCount(killer, TYRANTS_BLOOD) >= 10) {
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
                             if ((getQuestItemsCount(killer, MEDUSAS_ICHOR) >= 10)
@@ -332,7 +332,7 @@ public class Q00219_TestimonyOfFate extends Quest {
                 }
                 case DEAD_SEEKER: {
                     if (hasQuestItems(killer, IXIAS_LIST) && (getQuestItemsCount(killer, DEAD_SEEKER_DUNG) < 10)) {
-                        giveItems(killer, DEAD_SEEKER_DUNG, 1);
+                        collectItems(killer, DEAD_SEEKER_DUNG, 1);
                         if (getQuestItemsCount(killer, DEAD_SEEKER_DUNG) >= 10) {
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
                             if ((getQuestItemsCount(killer, MEDUSAS_ICHOR) >= 10)
@@ -349,7 +349,7 @@ public class Q00219_TestimonyOfFate extends Quest {
                 }
                 case MARSH_SPIDER: {
                     if (hasQuestItems(killer, IXIAS_LIST) && (getQuestItemsCount(killer, MARSH_SPIDER_FLUIDS) < 10)) {
-                        giveItems(killer, MARSH_SPIDER_FLUIDS, 1);
+                        collectItems(killer, MARSH_SPIDER_FLUIDS, 1);
                         if (getQuestItemsCount(killer, MARSH_SPIDER_FLUIDS) >= 10) {
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
                             if ((getQuestItemsCount(killer, MEDUSAS_ICHOR) >= 10)

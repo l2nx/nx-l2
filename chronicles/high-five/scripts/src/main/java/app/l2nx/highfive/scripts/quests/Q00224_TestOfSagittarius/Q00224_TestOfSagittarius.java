@@ -226,7 +226,7 @@ public class Q00224_TestOfSagittarius extends Quest {
                 case NOBLE_ANT:
                 case NOBLE_ANT_LEADER: {
                     if (qs.isMemoState(3) && (getQuestItemsCount(killer, HUNTERS_1ST_RUNE) < 10)) {
-                        giveItems(killer, HUNTERS_1ST_RUNE, 1);
+                        collectItems(killer, HUNTERS_1ST_RUNE, 1);
                         if (getQuestItemsCount(killer, HUNTERS_1ST_RUNE) >= 10) {
                             qs.setMemoState(4);
                             qs.setCond(4, true);
@@ -267,7 +267,7 @@ public class Q00224_TestOfSagittarius extends Quest {
                 case BREKA_ORC_SHAMAN:
                 case BREKA_ORC_OVERLORD: {
                     if (qs.isMemoState(6) && (getQuestItemsCount(killer, HUNTERS_2ND_RUNE) < 10)) {
-                        giveItems(killer, HUNTERS_2ND_RUNE, 1);
+                        collectItems(killer, HUNTERS_2ND_RUNE, 1);
                         if (getQuestItemsCount(killer, HUNTERS_2ND_RUNE) >= 10) {
                             giveItems(killer, TALISMAN_OF_SNAKE, 1);
                             qs.setMemoState(7);
@@ -316,7 +316,7 @@ public class Q00224_TestOfSagittarius extends Quest {
                             takeItems(killer, BLOOD_OF_LIZARDMAN, -1);
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_BEFORE_BATTLE);
                         } else {
-                            giveItems(killer, BLOOD_OF_LIZARDMAN, 1);
+                            collectItems(killer, BLOOD_OF_LIZARDMAN, 1);
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
                         }
                     }

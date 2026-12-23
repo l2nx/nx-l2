@@ -73,7 +73,7 @@ public class Q00240_ImTheOnlyOneYouCanTrust extends Quest {
         }
 
         final Player partyMember = qs.getPlayer();
-        giveItems(partyMember, STAKATO_FANG, 1);
+        collectItems(partyMember, STAKATO_FANG, 1);
         if (getQuestItemsCount(partyMember, STAKATO_FANG) >= 25) {
             qs.setCond(2, true);
         } else {

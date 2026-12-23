@@ -116,7 +116,7 @@ public class Q00606_BattleAgainstVarkaSilenos extends Quest {
         final QuestState qs = getRandomPartyMemberState(killer, 1, npc);
         if ((qs != null) && (getRandom(1000) < MOBS.get(npc.getId()))) {
             final Player member = qs.getPlayer();
-            giveItems(member, MANE, 1);
+            collectItems(member, MANE, 1);
             playSound(member, QuestSound.ITEMSOUND_QUEST_ITEMGET);
         }
     }

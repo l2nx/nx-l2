@@ -195,7 +195,7 @@ public class Q00408_PathOfTheElvenWizard extends Quest {
                     if (hasQuestItems(killer, SAP_OF_THE_MOTHER_TREE)
                             && (getQuestItemsCount(killer, GOLD_LEAVES) < 5)
                             && (getRandom(100) < 40)) {
-                        giveItems(killer, GOLD_LEAVES, 1);
+                        collectItems(killer, GOLD_LEAVES, 1);
                         if (getQuestItemsCount(killer, GOLD_LEAVES) >= 5) {
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
                         } else {
@@ -208,7 +208,7 @@ public class Q00408_PathOfTheElvenWizard extends Quest {
                     if (hasQuestItems(killer, LUCKY_POTPOURRI)
                             && (getQuestItemsCount(killer, AMETHYST) < 2)
                             && (getRandom(100) < 40)) {
-                        giveItems(killer, AMETHYST, 1);
+                        collectItems(killer, AMETHYST, 1);
                         if (getQuestItemsCount(killer, AMETHYST) >= 2) {
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
                         } else {
@@ -221,7 +221,7 @@ public class Q00408_PathOfTheElvenWizard extends Quest {
                     if (hasQuestItems(killer, GREENISS_CHARM)
                             && (getQuestItemsCount(killer, RED_DOWN) < 5)
                             && (getRandom(100) < 70)) {
-                        giveItems(killer, RED_DOWN, 1);
+                        collectItems(killer, RED_DOWN, 1);
                         if (getQuestItemsCount(killer, RED_DOWN) >= 5) {
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
                         } else {
