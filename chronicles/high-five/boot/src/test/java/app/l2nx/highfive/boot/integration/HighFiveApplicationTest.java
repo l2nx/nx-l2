@@ -1116,15 +1116,18 @@ class HighFiveApplicationTest extends BootSmokeTest {
         @Test
         void hit_shouldKnowWhereEachStood_whenTheFirstTurnMovesTheNext() {
             atACrowdOfPlayers((fight, boss, crowd) -> {
+                // The arrival of the crowd has taken the share of its moment: the first is hit at once only later.
+                fight.play(Duration.ofSeconds(1));
                 fight.act(() -> {
                     final Creature first = crowd.getFirst();
                     first.setMortal(true);
+                    first.setCurrentHp(1);
                     first.addListener(new ConsumerEventListener(
                             first,
                             EventType.ON_CREATURE_DEATH,
                             (OnCreatureDeath _) -> crowd.get(1).setXYZ(5_000, 1, 0),
                             this));
-                    hit(boss, ANTHARAS_STUN, crowd);
+                    hit(boss, BREATH_ATTACK, crowd);
                     assertThat(first.isDead()).isTrue();
                 });
                 fight.play(Duration.ofSeconds(3));
