@@ -14,11 +14,9 @@ import app.l2nx.highfive.data.xml.CategoryData;
 import app.l2nx.highfive.data.xml.PlayerTemplateData;
 import app.l2nx.highfive.entity.PlayerLifecycles;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.templates.PlayerTemplate;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.mechanics.events.EventDispatcher;
-import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerProfessionChange;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
@@ -29,17 +27,22 @@ import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
 import app.l2nx.highfive.subclass.model.ClassSet;
 import java.util.concurrent.TimeUnit;
-import lombok.extern.slf4j.Slf4j;
 
 /** The class in play becomes the next one of its line: a class transfer. */
-@Slf4j
 public final class ClassTransfers {
     private ClassTransfers() {}
 
     public static void transfer(Player player, int classId) {
+        if (apply(player, classId)) {
+            announce(player);
+        }
+    }
+
+    /** Without the news about it, for a character that is still being loaded. */
+    static boolean apply(Player player, int classId) {
         final ClassSet classes = Subclasses.classes(player);
         if (classes.isChanging()) {
-            return;
+            return false;
         }
         if (!isKnown(classId)) {
             throw new IllegalArgumentException("No template of class " + classId);
@@ -99,6 +102,7 @@ public final class ClassTransfers {
             }
 
             PlayerLifecycles.current().classChanged(player);
+            return true;
         } finally {
             classes.setChanging(false);
 
@@ -119,19 +123,19 @@ public final class ClassTransfers {
 
     /** The character is of the class from now on, with its stats; the skills are up to the caller. */
     static void become(Player player, int classId) {
-        final PlayerTemplate pcTemplate = PlayerTemplateData.getInstance().getTemplate(classId);
         ClassSet.KEY.get(player).setActive(classId);
-        player.changeTemplate(pcTemplate);
+        player.changeTemplate(PlayerTemplateData.getInstance().getTemplate(classId));
+    }
 
-        if (EventDispatcher.getInstance().hasListener(EventType.ON_PLAYER_PROFESSION_CHANGE, player)) {
-            EventDispatcher.getInstance()
-                    .notifyEventAsync(
-                            OnPlayerProfessionChange.builder()
-                                    .player(player)
-                                    .template(pcTemplate)
-                                    .subClass(player.isSubClassActive())
-                                    .build(),
-                            player);
-        }
+    /** After everything of the new class is in, still in the same step of the world. */
+    static void announce(Player player) {
+        EventDispatcher.getInstance()
+                .notifyEvent(
+                        OnPlayerProfessionChange.builder()
+                                .player(player)
+                                .template(player.getTemplate())
+                                .subClass(player.isSubClassActive())
+                                .build(),
+                        player);
     }
 }
