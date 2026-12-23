@@ -104,6 +104,7 @@ import app.l2nx.highfive.entity.groups.matching.PartyMatchWaitingList;
 import app.l2nx.highfive.entity.spawns.AutoSpawnHandler;
 import app.l2nx.highfive.geo.DoorsAndFences;
 import app.l2nx.highfive.geo.Geo;
+import app.l2nx.highfive.geo.PathWarmUp;
 import app.l2nx.highfive.handler.EffectHandler;
 import app.l2nx.highfive.login.LoginService;
 import app.l2nx.highfive.managers.AirShipManager;
@@ -415,6 +416,8 @@ public class WorldLoader {
         if (ServerConfig.PRECAUTIONARY_RESTART_ENABLED) {
             PrecautionaryRestartManager.getInstance();
         }
+
+        PathWarmUp.run(DoorData.getInstance().getDoors());
 
         System.gc();
         final long totalMem = Runtime.getRuntime().maxMemory() / 1048576;
