@@ -77,7 +77,7 @@ public final class WriteBehind implements AggregateHolds {
         this.loop = loop;
         this.intervalMillis = interval.toMillis();
         this.diffs = Timer.builder(DIFF)
-                .description("Diff of an aggregate's rows against its saved-rows on the loop")
+                .description("What the loop does for the diff of an aggregate: the snapshots and the small parts")
                 .withRegistry(registry);
         this.linkedMembers = DistributionSummary.builder(LINKED_MEMBERS)
                 .description("Aggregates whose rows one pass takes for one linked save")
@@ -553,7 +553,9 @@ public final class WriteBehind implements AggregateHolds {
                     members,
                     AggregateWriter.Written.builder()
                             .outcome(new SaveOutcome.Committed())
-                            .changes(members.stream().map(LinkedMember::changes).toList())
+                            .changes(members.stream()
+                                    .map(member -> changesOf(member.diffs()))
+                                    .toList())
                             .unheld(List.of())
                             .build());
             return;
@@ -597,9 +599,9 @@ public final class WriteBehind implements AggregateHolds {
         }
         return LinkedMember.builder()
                 .aggregate(aggregate)
-                .changes(diffs.withTag(AggregateWriter.AGGREGATE_TAG, aggregate.type())
+                .diffs(diffs.withTag(AggregateWriter.AGGREGATE_TAG, aggregate.type())
                         .record(() -> aggregate.parts().stream()
-                                .<RowChanges<?, ?>>map(AggregatePart::changes)
+                                .<PartDiff<?, ?>>map(AggregatePart::diff)
                                 .toList()))
                 .build();
     }
@@ -678,19 +680,19 @@ public final class WriteBehind implements AggregateHolds {
             reconcile(aggregate, mode, onOutcome);
             return;
         }
-        final List<RowChanges<?, ?>> changes;
+        final List<PartDiff<?, ?>> changes;
         try {
             changes = diffs.withTag(AggregateWriter.AGGREGATE_TAG, aggregate.type())
                     .record(() -> aggregate.parts().stream()
-                            .<RowChanges<?, ?>>map(AggregatePart::changes)
+                            .<PartDiff<?, ?>>map(AggregatePart::diff)
                             .toList());
         } catch (RuntimeException | StackOverflowError | LinkageError e) {
             log.error("Diff of {} {} failed; it is tried again on its next save", aggregate.type(), aggregate.id(), e);
             finish(aggregate, List.of(), new SaveOutcome.Failed(e), onOutcome);
             return;
         }
-        if (changes.stream().allMatch(RowChanges::isEmpty)) {
-            finish(aggregate, changes, new SaveOutcome.Committed(), onOutcome);
+        if (changes.stream().allMatch(PartDiff::isKnownToBeEmpty)) {
+            finish(aggregate, changesOf(changes), new SaveOutcome.Committed(), onOutcome);
             return;
         }
         if (registration != null) {
@@ -758,6 +760,10 @@ public final class WriteBehind implements AggregateHolds {
         }
     }
 
+    private static List<RowChanges<?, ?>> changesOf(List<PartDiff<?, ?>> diffs) {
+        return diffs.stream().<RowChanges<?, ?>>map(PartDiff::changes).toList();
+    }
+
     // The changes at a part's index are that part's own changes(), so their types are the part's.
     @SuppressWarnings("unchecked")
     private static <K, R> void committed(AggregatePart<K, R> part, RowChanges<?, ?> changes) {
@@ -823,14 +829,14 @@ public final class WriteBehind implements AggregateHolds {
 
     @Builder(toBuilder = true)
     private record LinkedMember(
-            Aggregate aggregate, List<RowChanges<?, ?>> changes, List<AggregatePart.Frozen<?, ?>> frozen) {
+            Aggregate aggregate, List<PartDiff<?, ?>> diffs, List<AggregatePart.Frozen<?, ?>> frozen) {
         private boolean isEmpty() {
-            return (frozen == null) && changes.stream().allMatch(RowChanges::isEmpty);
+            return (frozen == null) && diffs.stream().allMatch(PartDiff::isKnownToBeEmpty);
         }
 
         private AggregateWriter.Member toWrite() {
             return frozen == null
-                    ? AggregateWriter.Member.diffed(aggregate, changes)
+                    ? AggregateWriter.Member.diffed(aggregate, diffs)
                     : AggregateWriter.Member.reconciled(aggregate, frozen);
         }
     }

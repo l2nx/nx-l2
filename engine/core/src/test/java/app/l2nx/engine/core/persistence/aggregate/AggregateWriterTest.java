@@ -5,6 +5,8 @@
 package app.l2nx.engine.core.persistence.aggregate;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verifyNoInteractions;
 
 import app.l2nx.database.PostgresDatabase;
 import app.l2nx.engine.core.identity.EntityIds;
@@ -41,6 +43,7 @@ import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.jdbc.datasource.SingleConnectionDataSource;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 class AggregateWriterTest {
@@ -191,8 +194,12 @@ class AggregateWriterTest {
             AggregateWriter target, TestAggregate aggregate, List<RowChanges<?, ?>> changes, CommitMode mode)
             throws Exception {
         final CompletableFuture<SaveOutcome> outcome = new CompletableFuture<>();
-        target.write(aggregate, changes, mode, Runnable::run, (actual, written) -> outcome.complete(actual));
+        target.write(aggregate, diffs(changes), mode, Runnable::run, (actual, written) -> outcome.complete(actual));
         return outcome.get(10, TimeUnit.SECONDS);
+    }
+
+    private static List<PartDiff<?, ?>> diffs(List<RowChanges<?, ?>> changes) {
+        return changes.stream().<PartDiff<?, ?>>map(PartDiff::of).toList();
     }
 
     private SaveOutcome write(TestAggregate aggregate, List<RowChanges<?, ?>> changes) throws Exception {
@@ -658,6 +665,27 @@ class AggregateWriterTest {
         }
     }
 
+    @Test
+    void write_shouldOpenNoTransaction_whenTheComparisonFindsNothing() throws Exception {
+        final CompletableFuture<List<RowChanges<?, ?>>> written = new CompletableFuture<>();
+        final PlatformTransactionManager transactions = mock();
+        final List<RowChanges<?, ?>> nothing =
+                List.of(RowChanges.of(Map.of(), Map.of()), RowChanges.of(Map.of(), Map.of()));
+
+        new AggregateWriter(JDBC, transactions, executor, registry)
+                .write(
+                        aggregate(new ChildWriter()),
+                        nothing.stream()
+                                .<PartDiff<?, ?>>map(changes -> PartDiff.later(() -> changes))
+                                .toList(),
+                        CommitMode.PERIODIC,
+                        Runnable::run,
+                        (_, changes) -> written.complete(changes));
+
+        assertThat(written.get(10, TimeUnit.SECONDS)).isEqualTo(nothing);
+        verifyNoInteractions(transactions);
+    }
+
     @Nested
     class WriteLinked {
         private final UUID otherId = EntityIds.next();
@@ -668,9 +696,9 @@ class AggregateWriterTest {
                     List.of(new AggregatePart<>(
                             "parent", Map.of(), Map::<UUID, ParentRow>of, new ParentWriter(), held -> Map.of())));
             return List.of(
-                    AggregateWriter.Member.diffed(aggregate(new ChildWriter()), inserts()),
+                    AggregateWriter.Member.diffed(aggregate(new ChildWriter()), diffs(inserts())),
                     AggregateWriter.Member.diffed(
-                            other, List.of(RowChanges.of(Map.of(), Map.of(otherId, new ParentRow(otherId))))));
+                            other, diffs(List.of(RowChanges.of(Map.of(), Map.of(otherId, new ParentRow(otherId)))))));
         }
 
         private SaveOutcome writeLinked(UnheldRow.Write unheld) throws Exception {

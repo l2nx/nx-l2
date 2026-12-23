@@ -16,7 +16,6 @@ import java.util.concurrent.Executor;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
-import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import lombok.Builder;
@@ -81,12 +80,12 @@ public final class AggregateWriter {
     }
 
     /**
-     * Changes are computed on the loop, one per part in the order of {@link Aggregate#parts()}; the outcome is
-     * delivered on {@code resultLoop} with the changes as written, empty when the save failed.
+     * One diff per part in the order of {@link Aggregate#parts()}; the outcome is delivered on {@code resultLoop} with the
+     * changes as written, empty when the save failed.
      */
-    public void write(
+    void write(
             Aggregate aggregate,
-            List<RowChanges<?, ?>> changes,
+            List<PartDiff<?, ?>> changes,
             CommitMode mode,
             Executor resultLoop,
             BiConsumer<SaveOutcome, List<RowChanges<?, ?>>> onOutcome) {
@@ -169,7 +168,10 @@ public final class AggregateWriter {
     private Written run(Save save) {
         final Written written;
         try {
-            buildRows(save);
+            prepare(save);
+            if (save.isEmpty()) {
+                return save.written();
+            }
             written = transactions.execute(status -> {
                 begin(save);
                 final List<List<RowChanges<?, ?>>> changes =
@@ -223,9 +225,11 @@ public final class AggregateWriter {
     }
 
     // Before the transaction, which would hold its locks and its connection meanwhile.
-    private static void buildRows(Save save) {
+    private static void prepare(Save save) {
         for (Member member : save.members()) {
-            if (member.frozen() != null) {
+            if (member.frozen() == null) {
+                member.diffs().forEach(PartDiff::changes);
+            } else {
                 member.frozen().forEach(AggregatePart.Frozen::rows);
             }
         }
@@ -262,7 +266,7 @@ public final class AggregateWriter {
     }
 
     private static List<RowChanges<?, ?>> write(Member member) {
-        final List<RowChanges<?, ?>> changes = member.changes().apply(member.parts());
+        final List<RowChanges<?, ?>> changes = member.changes();
         final List<RowChanges<?, ?>> upserted = new ArrayList<>(changes.size());
         for (int i = 0; i < member.parts().size(); i++) {
             upserted.add(upsert(member.parts().get(i), changes.get(i)));
@@ -319,45 +323,39 @@ public final class AggregateWriter {
     }
 
     /**
-     * One aggregate of a save, taken on the loop so the executor reads nothing of the aggregate itself; {@code changes}
-     * runs inside the transaction.
+     * One aggregate of a save, taken on the loop so the executor reads nothing of the aggregate itself.
      *
-     * @param frozen of each part, {@code null} for one diffed on the loop
+     * @param diffs of each part, {@code null} for one that is compared with the database
+     * @param frozen of each part, {@code null} for one that is compared with its saved-rows
      */
     @Builder(toBuilder = true)
     record Member(
             UUID id,
             String type,
             List<AggregatePart<?, ?>> parts,
-            List<AggregatePart.Frozen<?, ?>> frozen,
-            Function<List<AggregatePart<?, ?>>, List<RowChanges<?, ?>>> changes) {
-        /** @param changes computed on the loop against the saved-rows */
-        static Member diffed(Aggregate aggregate, List<RowChanges<?, ?>> changes) {
-            return of(aggregate, null, parts -> changes);
+            List<PartDiff<?, ?>> diffs,
+            List<AggregatePart.Frozen<?, ?>> frozen) {
+        static Member diffed(Aggregate aggregate, List<PartDiff<?, ?>> diffs) {
+            return of(aggregate).diffs(diffs).build();
         }
 
         /** @param current the rows of each part, diffed against the database inside the transaction */
         static Member reconciled(Aggregate aggregate, List<AggregatePart.Frozen<?, ?>> current) {
-            return of(aggregate, current, parts -> {
-                final List<RowChanges<?, ?>> changes = new ArrayList<>(parts.size());
-                for (int i = 0; i < parts.size(); i++) {
-                    changes.add(changesAgainstDatabase(parts.get(i), current.get(i)));
-                }
-                return changes;
-            });
+            return of(aggregate).frozen(current).build();
         }
 
-        private static Member of(
-                Aggregate aggregate,
-                List<AggregatePart.Frozen<?, ?>> frozen,
-                Function<List<AggregatePart<?, ?>>, List<RowChanges<?, ?>>> changes) {
-            return Member.builder()
-                    .id(aggregate.id())
-                    .type(aggregate.type())
-                    .parts(aggregate.parts())
-                    .frozen(frozen)
-                    .changes(changes)
-                    .build();
+        private static MemberBuilder of(Aggregate aggregate) {
+            return Member.builder().id(aggregate.id()).type(aggregate.type()).parts(aggregate.parts());
+        }
+
+        /** Inside the transaction. */
+        List<RowChanges<?, ?>> changes() {
+            final List<RowChanges<?, ?>> changes = new ArrayList<>(parts.size());
+            for (int i = 0; i < parts.size(); i++) {
+                changes.add(
+                        frozen == null ? diffs.get(i).changes() : changesAgainstDatabase(parts.get(i), frozen.get(i)));
+            }
+            return changes;
         }
     }
 
@@ -371,6 +369,23 @@ public final class AggregateWriter {
                     .map(id -> id.getMostSignificantBits() ^ id.getLeastSignificantBits())
                     .sorted()
                     .toArray(Long[]::new);
+        }
+
+        /** Whether the comparison with the saved-rows found nothing to write. */
+        private boolean isEmpty() {
+            return unheld.isEmpty()
+                    && members.stream()
+                            .allMatch(member -> (member.frozen() == null)
+                                    && member.diffs().stream()
+                                            .allMatch(diff -> diff.changes().isEmpty()));
+        }
+
+        /** What an empty save has written. */
+        private Written written() {
+            return new Written(
+                    new SaveOutcome.Committed(),
+                    members.stream().map(Member::changes).toList(),
+                    List.of());
         }
 
         private String describe() {

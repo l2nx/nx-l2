@@ -9,7 +9,7 @@ PostgreSQL. Part of [spec 003](spec.md). Database choice: [spec 001 §5.1](../00
 Every persistent object has a UUIDv7 key; the client sees short wire handles mapped to it (§1, §2). Items and adena
 move only through value transactions: the partition reserves the items in memory, the persistence executor commits
 the move and the ledger, the partition applies the outcome (§3). Everything else is saved write-behind: each
-aggregate (a character, an account's variables) is compared on the loop with its last committed rows every 30 s,
+aggregate (a character, an account's variables) is taken on the loop and compared with its last committed rows every 30 s,
 and only the difference is written off the loop through Spring Data JDBC in one transaction (§4). Platform events
 leave through an outbox in the same transaction (§5). A character's rows have one writer at a time: the partition while the character is loaded, the database while
 it is offline, and writers wait while it loads (§3.1, §6).
@@ -304,14 +304,16 @@ Threat model as in §3.3: any clan member, everything typed or sent.
 ## 4. Write-behind
 
 Everything that is not a value transfer: position, experience, HP and MP, effects, skills, quest progress, settings.
-It is saved by aggregate on a window: the loop compares what it holds with what was last committed and hands only the
-difference to the executor, which writes it through Spring Data JDBC repositories in one transaction ([#69](https://github.com/l2nx/nx-l2/issues/69),
+It is saved by aggregate on a window: what memory holds is compared with what was last committed, and only the
+difference is written, by the task executor through Spring Data JDBC repositories in one transaction ([#69](https://github.com/l2nx/nx-l2/issues/69),
 [#106](https://github.com/l2nx/nx-l2/issues/106)).
 
 ```mermaid
 flowchart TB
-    Timer["Window timer of the aggregate"] -->|"not in flight"| Diff["Diff rows against saved-rows (loop)"]
-    Diff -->|"empty"| Skip["Nothing to write"]
+    Timer["Window timer of the aggregate"] -->|"not in flight"| Take["Diff the small parts, take the others (loop)"]
+    Take -->|"nothing changed"| Skip["Nothing to write"]
+    Take -->|"maybe"| Diff["Diff rows against saved-rows (task executor)"]
+    Diff -->|"empty"| Skip
     Diff -->|"row-changes"| Write["One transaction on the task executor"]
     Write -->|"commit"| Saved["Saved-rows replaced, in-flight ended (loop)"]
     Write -->|"failure"| Keep["Saved-rows kept, in-flight ended: next window writes it again"]
@@ -342,10 +344,14 @@ flowchart TB
 
 - **Saved-rows** (`SavedRows`) are the last committed copy of each part. The rows the load read become the first
   saved-rows; the same record type is read and written.
-- **Row-changes** (`RowChanges<K, R>`) are the keyed difference of `rows()` against the saved-rows, computed on the
-  loop: a new or changed key is an upsert, a key that disappeared is a delete. A new item is a new key. An empty
-  difference does no database work. The records are immutable, so the write off the loop reads the same frozen rows
-  the diff saw.
+- **Row-changes** (`RowChanges<K, R>`) are the keyed difference of `rows()` against the saved-rows: a new or changed key
+  is an upsert, a key that disappeared is a delete. A new item is a new key. An empty difference opens no transaction.
+  The records are immutable, so the write off the loop reads the same frozen rows the diff saw.
+- **Who compares** (`PartDiff`): the loop does for the small parts, whose rows it builds anyway, so a save with nothing to
+  write ends there. A part taken as a snapshot is compared by the writer: its rows are most of a character, and a
+  linked group has them of all its members in one pass. The saved-rows are lent to the writer meanwhile. The loop
+  changes them in place only when it takes the answer; rows committed elsewhere in between go into a copy
+  (`committedElsewhere`).
 - **An unchanged item is compared, not rebuilt.** The diff asks what an item stores whether it still equals the saved row,
   field by field, and gets that row back if it does (`ItemRow.isStoredAs`); only a changed item builds a new one. It
   stays an exact comparison with no mark to forget, and a test over the components of `ItemEntity` fails when a column is
@@ -507,8 +513,8 @@ flowchart TB
   - Rejected: telling a rollback from a lost answer (a driver error does not say which), and asking `pg_xact_status`
     for the id of the lost transaction (the id must be read in every save, and the poll is our own code).
 - **Meters** (Micrometer, tag `aggregate` = type): `l2nx.persistence.save` (timer of the transaction, tag
-  `outcome`), `l2nx.persistence.rows` (counter, tag `op` = `upsert` | `delete`), `l2nx.persistence.diff` (timer of the
-  diff on the loop) and `l2nx.persistence.unsaved.age` (gauge: age of the oldest change not yet committed, the
+  `outcome`), `l2nx.persistence.rows` (counter, tag `op` = `upsert` | `delete`), `l2nx.persistence.diff` (timer of what
+  the loop does for a diff: the snapshots and the small parts) and `l2nx.persistence.unsaved.age` (gauge: age of the oldest change not yet committed, the
   signal that saves fail). `l2nx.persistence.linked.members` (histogram, tag `repeated`) counts the aggregates of a linked
   save, whose rows one pass takes at once. `l2nx.persistence.refused` (counter, tags `table` and `constraint`) counts repeated saves the
   database refused for a value in them: a check before memory is missing.

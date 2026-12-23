@@ -10,6 +10,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
+import java.util.Set;
+import java.util.function.Function;
 import net.jqwik.api.Example;
 import net.jqwik.api.ForAll;
 import net.jqwik.api.Property;
@@ -24,21 +26,38 @@ class PartStateTest {
     private Map<Integer, Integer> memory = Map.of();
     private int built;
 
-    private final AggregatePart<Integer, Entry<Integer, Integer>> part = AggregatePart.keyed(
-            "values",
-            List.of(),
-            () -> {
-                built++;
-                return memory.entrySet();
-            },
-            Entry::getKey,
-            null,
-            table::entrySet,
-            () -> memory);
+    private AggregatePart<Integer, Entry<Integer, Integer>> part = part(false);
 
-    private RowChanges<Integer, Entry<Integer, Integer>> running;
+    private PartDiff<Integer, Entry<Integer, Integer>> running;
     private AggregatePart.Frozen<Integer, Entry<Integer, Integer>> frozen;
     private boolean failedBefore;
+
+    private final class Values implements Snapshot<Integer, Entry<Integer, Integer>> {
+        private final Map<Integer, Integer> values = memory;
+
+        @Override
+        public Set<Integer> keys() {
+            return values.keySet();
+        }
+
+        @Override
+        public Map<Integer, Entry<Integer, Integer>> rows(Function<Integer, Entry<Integer, Integer>> saved) {
+            built++;
+            return Snapshot.index(values.entrySet(), Entry::getKey);
+        }
+    }
+
+    /** @param byTheWriter whether the rows are built and compared off the loop */
+    private AggregatePart<Integer, Entry<Integer, Integer>> part(boolean byTheWriter) {
+        return AggregatePart.taken(
+                "values",
+                List.of(),
+                () -> byTheWriter ? new Values() : Snapshot.of(new Values().rows(_ -> null)),
+                Entry::getKey,
+                null,
+                table::entrySet,
+                () -> memory);
+    }
 
     @Example
     void changes_shouldBuildNoRow_whileTheStateIsTheOneOfTheLastCommit() {
@@ -67,7 +86,12 @@ class PartStateTest {
     /** Each step is what the write-behind may do next; the last saves bring the table to the state of memory. */
     @Property
     void table_shouldEqualMemory_afterAnyOrderOfChangesSavesAndFailures(
-            @ForAll @Size(max = 40) List<@IntRange(max = 6) Integer> steps) {
+            @ForAll boolean byTheWriter, @ForAll @Size(max = 40) List<@IntRange(max = 6) Integer> steps) {
+        // jqwik runs all tries on one instance.
+        table.clear();
+        memory = Map.of();
+        failedBefore = false;
+        part = part(byTheWriter);
         int value = 0;
         for (int step : steps) {
             value++;
@@ -112,7 +136,7 @@ class PartStateTest {
         if (failedBefore) {
             frozen = part.freeze();
         } else {
-            running = part.changes();
+            running = part.diff();
         }
     }
 
@@ -131,21 +155,20 @@ class PartStateTest {
         if (!isRunning()) {
             return;
         }
-        if (frozen != null) {
-            // Off the loop, so memory may have changed since the freeze.
-            running = part.changesAgainstDatabase(frozen);
-        }
+        // Off the loop, so memory may have changed since.
+        final RowChanges<Integer, Entry<Integer, Integer>> changes =
+                frozen == null ? running.changes() : part.changesAgainstDatabase(frozen);
         if (outcome != Outcome.ROLLED_BACK) {
-            running.inserts().forEach((key, row) -> table.put(key, row.getValue()));
-            running.updates().forEach((key, row) -> table.put(key, row.getValue()));
-            table.keySet().removeAll(running.deletes().keySet());
+            changes.inserts().forEach((key, row) -> table.put(key, row.getValue()));
+            changes.updates().forEach((key, row) -> table.put(key, row.getValue()));
+            table.keySet().removeAll(changes.deletes().keySet());
         }
         failedBefore = outcome != Outcome.ANSWERED;
         if (!failedBefore) {
             if (frozen == null) {
-                part.committed(running);
+                part.committed(changes);
             } else {
-                part.reconciled(frozen, running);
+                part.reconciled(frozen, changes);
             }
         }
         frozen = null;

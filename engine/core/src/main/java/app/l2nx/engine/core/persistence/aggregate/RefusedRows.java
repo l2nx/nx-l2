@@ -139,7 +139,7 @@ final class RefusedRows {
 
         private List<RowChanges<?, ?>> write(AggregateWriter.Member member) {
             final List<AggregatePart<?, ?>> parts = member.parts();
-            final List<RowChanges<?, ?>> changes = member.changes().apply(parts);
+            final List<RowChanges<?, ?>> changes = member.changes();
             final List<RowChanges<?, ?>> written = new ArrayList<>(parts.size());
             final int before = refusals.size();
             for (int i = 0; i < parts.size(); i++) {

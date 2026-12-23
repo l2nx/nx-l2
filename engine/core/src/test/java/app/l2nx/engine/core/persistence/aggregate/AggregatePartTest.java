@@ -77,6 +77,65 @@ class AggregatePartTest {
         }
     }
 
+    /** An ordinary save of a part taken as values: the writer compares while the loop goes on. */
+    @Nested
+    class Diff {
+        private Map<String, Integer> values = Map.of("a", 5, "b", 2);
+        private int built;
+        private final AggregatePart<String, Integer> taken = new AggregatePart<>(
+                "test_rows",
+                Map.of("a", 1, "b", 2),
+                () -> new Snapshot<>() {
+                    private final Map<String, Integer> now = values;
+
+                    @Override
+                    public Set<String> keys() {
+                        return now.keySet();
+                    }
+
+                    @Override
+                    public Map<String, Integer> rows(Function<String, Integer> saved) {
+                        built++;
+                        return now;
+                    }
+                },
+                new NoWrites<>(),
+                held -> Map.of(),
+                null,
+                () -> null);
+
+        @Test
+        void diff_shouldBuildNoRow_andNotKnowYetWhetherThereIsSomethingToWrite() {
+            values = Map.of("a", 1, "b", 2);
+
+            final PartDiff<String, Integer> actual = taken.diff();
+
+            assertThat(built).isZero();
+            assertThat(actual.isKnownToBeEmpty()).isFalse();
+            assertThat(actual.changes().isEmpty()).isTrue();
+        }
+
+        @Test
+        void diff_shouldBeOfTheMoment_whenARowIsCommittedElsewhereMeanwhile() {
+            final PartDiff<String, Integer> actual = taken.diff();
+
+            taken.committedElsewhere(Map.of("c", 3), List.of("b"));
+
+            assertThat(actual.changes()).isEqualTo(RowChanges.of(Map.of("a", 1, "b", 2), Map.of("a", 5, "b", 2)));
+        }
+
+        @Test
+        void committed_shouldKeepWhatWasCommittedElsewhereMeanwhile() {
+            final PartDiff<String, Integer> diff = taken.diff();
+            taken.committedElsewhere(Map.of("c", 3), List.of("b"));
+
+            taken.committed(diff.changes());
+
+            values = Map.of("a", 5, "c", 3);
+            assertThat(taken.changes().isEmpty()).isTrue();
+        }
+    }
+
     /** The loop only picks up references: how long it takes does not depend on how many rows there are. */
     @Nested
     class Freeze {

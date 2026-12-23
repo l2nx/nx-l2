@@ -24,6 +24,7 @@ import lombok.RequiredArgsConstructor;
  */
 public final class AggregatePart<K, R> {
     private final String table;
+    // Lent to the writer while a save runs: the loop changes them in place only when it takes the answer.
     private Map<K, R> saved;
     private final Supplier<? extends Snapshot<K, R>> snapshot;
     private final PartWriter<R> writer;
@@ -145,24 +146,50 @@ public final class AggregatePart<K, R> {
         return reader.read(keys);
     }
 
-    /**
-     * The state of memory goes with the changes and is this part's only once they are committed: a save may still run
-     * with older ones.
-     */
+    /** What has to be written now. */
     public RowChanges<K, R> changes() {
+        return diff().changes();
+    }
+
+    /**
+     * On the loop. The state of memory goes with the changes and is this part's only once they are committed: a save may
+     * still run with older ones.
+     */
+    PartDiff<K, R> diff() {
         final Object now = state.get();
         if ((now != null) && (now == committedState)) {
-            return RowChanges.none(now);
+            return PartDiff.of(RowChanges.none(now));
         }
 
         final Snapshot<K, R> taken = snapshot.get();
-        final RowChanges<K, R> changes = RowChanges.of(saved, taken.rows(saved::get), destroyed(taken)).toBuilder()
-                .state(now)
-                .build();
-        if (movable == null) {
-            return changes;
-        }
+        final Predicate<K> destroyed = destroyed(taken);
+        final Map<K, R> rows = saved;
+        final RowChanges<K, R> gone = goneBeforeTheFirstSave(now);
+        // Rows that are there already are compared here, which keeps a save with nothing to write on the loop.
+        return taken instanceof TakenRows<K, R>
+                ? PartDiff.of(changes(rows, taken, destroyed, gone))
+                : PartDiff.later(() -> changes(rows, taken, destroyed, gone));
+    }
+
+    private static <K, R> RowChanges<K, R> changes(
+            Map<K, R> saved, Snapshot<K, R> taken, Predicate<K> destroyed, RowChanges<K, R> gone) {
+        final RowChanges<K, R> changes = RowChanges.of(saved, taken.rows(saved::get), destroyed);
         final Map<K, R> deletes = new HashMap<>(changes.deletes());
+        deletes.putAll(gone.deletes());
+        return changes.toBuilder()
+                .deletes(deletes)
+                .unstored(gone.unstored())
+                .state(gone.state())
+                .build();
+    }
+
+    // Destroyed entities this part never saved a row of: another aggregate may have, or nobody.
+    private RowChanges<K, R> goneBeforeTheFirstSave(Object now) {
+        final RowChanges<K, R> none = RowChanges.none(now);
+        if ((movable == null) || movable.destroyed().isEmpty()) {
+            return none;
+        }
+        final Map<K, R> deletes = new HashMap<>();
         final Set<K> unstored = new HashSet<>();
         for (K key : movable.destroyed()) {
             if (!saved.containsKey(key)) {
@@ -174,7 +201,7 @@ public final class AggregatePart<K, R> {
                 }
             }
         }
-        return changes.toBuilder().deletes(deletes).unstored(unstored).build();
+        return none.toBuilder().deletes(deletes).unstored(unstored).build();
     }
 
     /**
@@ -224,8 +251,11 @@ public final class AggregatePart<K, R> {
      * moved to another owner.
      */
     public void committedElsewhere(Map<K, R> written, Collection<K> removed) {
-        saved.putAll(written);
-        saved.keySet().removeAll(removed);
+        // A copy: the writer may be comparing with these.
+        final Map<K, R> next = new HashMap<>(saved);
+        next.putAll(written);
+        next.keySet().removeAll(removed);
+        saved = next;
         committedState = null;
     }
 
@@ -289,7 +319,7 @@ public final class AggregatePart<K, R> {
         if (!movable.destroyed().isEmpty()) {
             movable.destroyed().removeAll(taken.keys());
         }
-        return movable.destroyed()::contains;
+        return Set.copyOf(movable.destroyed())::contains;
     }
 
     private static <K, R> Map<K, R> write(Map<K, R> rows, Function<List<R>, List<R>> write) {
