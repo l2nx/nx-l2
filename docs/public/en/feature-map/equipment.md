@@ -23,7 +23,7 @@ Sub-features: paperdoll slots · two-handed and shield rules · unequip request 
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/itemcontainer/Inventory.java` (`PAPERDOLL_*`, `PAPERDOLL_TOTALSLOTS = 25`), `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/inventory/command/TakeOffItemHandler.java`, equip via `UseItem`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/item/Inventory.java` (`PAPERDOLL_*`, `PAPERDOLL_TOTALSLOTS = 25`), `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/inventory/command/TakeOffItemHandler.java`, equip via `UseItem`
 - `mobius-il:java/org/l2jmobius/gameserver/entity/itemcontainer/Inventory.java` (`PAPERDOLL_TOTALSLOTS = 17`), `mobius-il:java/org/l2jmobius/gameserver/network/clientpackets/RequestUnEquipItem.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/entity/itemcontainer/Inventory.java` (`PAPERDOLL_TOTALSLOTS = 59`), `mobius-ess:java/org/l2jmobius/gameserver/network/clientpackets/pet/{ExPetEquipItem,ExPetUnequipItem}.java`
 
@@ -55,7 +55,7 @@ Sub-features: set definition (chest + pieces) · bonus skill · shield / enchant
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/data/xml/ArmorSetData.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/data/holders/ArmorSet.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/itemcontainer/EquipmentBonus.java`, `nx-l2:chronicles/high-five/datapack/data/stats/armorsets/`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/data/xml/ArmorSetData.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/data/holders/ArmorSet.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/item/EquipmentBonus.java`, `nx-l2:chronicles/high-five/datapack/data/stats/armorsets/`
 - `mobius-il:java/org/l2jmobius/gameserver/data/xml/ArmorSetData.java` (0 diff vs Mobius HF), `mobius-il:dist/game/data/stats/armorsets`
 - `mobius-ess:java/org/l2jmobius/gameserver/data/xml/ArmorSetData.java`, `mobius-ess:java/org/l2jmobius/gameserver/entity/item/holders/ArmorsetSkillHolder.java`, `mobius-ess:dist/game/data/stats/armorsets/Sets.xml`
 
@@ -87,7 +87,7 @@ Sub-features: weapon penalty · armor penalty · expertise level from skill · p
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/Player.java` (`refreshExpertisePenalty`, ~l.2121), `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/itemcontainer/Inventory.java` (calls at ~l.985, 1009), `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/PlayerConfig.java` (`ExpertisePenalty`)
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/Player.java` (`refreshExpertisePenalty`, ~l.2121), `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/item/Inventory.java` (calls at ~l.985, 1009), `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/PlayerConfig.java` (`ExpertisePenalty`)
 - `mobius-il:java/org/l2jmobius/gameserver/entity/actor/Player.java`; aCis: `acis:aCis_gameserver/java/net/sf/l2j/gameserver/model/actor/Player.java`, `acis:aCis_gameserver/java/net/sf/l2j/gameserver/model/actor/status/PlayerStatus.java`; L2jFrozen: `l2jfrozen:gameserver/head-src/com/l2jfrozen/gameserver/model/actor/instance/L2PcInstance.java`
 - grade constants only (`mobius-ess:java/org/l2jmobius/gameserver/entity/item/type/CrystalType.java`)
 
@@ -476,7 +476,7 @@ Sub-features: bracelet slots · talisman slots effect · talisman lifetime.
 
 Entry points
 
-- `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/skill/effects/TalismanSlot.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/itemcontainer/Inventory.java` (`PAPERDOLL_DECO1..6`)
+- `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/skill/effects/TalismanSlot.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/item/Inventory.java` (`PAPERDOLL_DECO1..6`)
 - `mobius-ess:dist/game/data/scripts/handlers/skill/effects/TalismanSlot.java`, `mobius-ess:java/org/l2jmobius/gameserver/entity/itemcontainer/Inventory.java`
 
 Packets
