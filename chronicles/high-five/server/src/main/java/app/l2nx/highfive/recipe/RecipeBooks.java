@@ -38,18 +38,18 @@ public class RecipeBooks implements PlayerLifecycle {
     private final RecipeBookTable table;
 
     public static List<RecipeList> commonOf(Player player) {
-        return recipes(RecipeBook.KEY.get(player).common());
+        return recipes(RecipeBook.KEY.require(player).common());
     }
 
     /** Those of the active class. */
     public static List<RecipeList> dwarvenOf(Player player) {
         return recipes(
-                RecipeBook.KEY.get(player).dwarvenIdsOf(PlayerClasses.of(player).getIndex()));
+                RecipeBook.KEY.require(player).dwarvenIdsOf(PlayerClasses.of(player).getIndex()));
     }
 
     /** The active class can craft from the recipe. */
     public static boolean holds(Player player, int recipeId) {
-        final RecipeBook book = RecipeBook.KEY.get(player);
+        final RecipeBook book = RecipeBook.KEY.require(player);
         return book.common().contains(recipeId)
                 || book.dwarvenIdsOf(PlayerClasses.of(player).getIndex()).contains(recipeId);
     }
@@ -62,7 +62,7 @@ public class RecipeBooks implements PlayerLifecycle {
 
     /** The caller has checked that the player does not hold the recipe yet and has room for it. */
     public static void learn(Player player, RecipeList recipe) {
-        final RecipeBook book = RecipeBook.KEY.get(player);
+        final RecipeBook book = RecipeBook.KEY.require(player);
         final List<Integer> dwarven = book.dwarvenIdsOf(PlayerClasses.of(player).getIndex());
         if (recipe.isDwarvenRecipe()) {
             change(player, book.common(), with(dwarven, recipe.getId()));
@@ -73,7 +73,7 @@ public class RecipeBooks implements PlayerLifecycle {
 
     /** Takes the recipe out of the book, and its shortcuts away. */
     public static void forget(Player player, int recipeId) {
-        final RecipeBook book = RecipeBook.KEY.get(player);
+        final RecipeBook book = RecipeBook.KEY.require(player);
         change(
                 player,
                 without(book.common(), recipeId),
@@ -117,7 +117,7 @@ public class RecipeBooks implements PlayerLifecycle {
 
     @Override
     public void classRemoved(Player player, int classIndex) {
-        final RecipeBook book = RecipeBook.KEY.get(player);
+        final RecipeBook book = RecipeBook.KEY.require(player);
         final Map<Integer, List<Integer>> dwarven = new HashMap<>(book.dwarven());
         dwarven.remove(classIndex);
         RecipeBook.KEY.attach(player, new RecipeBook(book.common(), dwarven));
@@ -126,7 +126,7 @@ public class RecipeBooks implements PlayerLifecycle {
     /** Replaces the common recipes and the dwarven ones of the active class; those of the other classes stay. */
     private static void change(Player player, List<Integer> common, List<Integer> dwarvenOfClass) {
         final Map<Integer, List<Integer>> dwarven =
-                new HashMap<>(RecipeBook.KEY.get(player).dwarven());
+                new HashMap<>(RecipeBook.KEY.require(player).dwarven());
         dwarven.put(PlayerClasses.of(player).getIndex(), dwarvenOfClass);
         RecipeBook.KEY.attach(player, new RecipeBook(common, dwarven));
     }

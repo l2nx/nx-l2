@@ -33,7 +33,7 @@ public final class EnchantWindows {
     /** The scroll is put in and not used, so the next enchant waits as after another one. */
     public static void openWithoutUse(Player player, Item scroll, long gameMillis) {
         openWithScroll(player, scroll);
-        SCROLL_WINDOW.get(player).setRestsSince(gameMillis);
+        SCROLL_WINDOW.require(player).setRestsSince(gameMillis);
     }
 
     public static void openWithStone(Player player, Item stone) {
@@ -53,7 +53,7 @@ public final class EnchantWindows {
     /** The client of High Five fills a bar once the item is in, and only then lets the player go on. */
     public static boolean isBarFull(Player player) {
         return isEnchanting(player)
-                && (SCROLL_WINDOW.get(player).getTargetPlacedAt() <= (ClockBridge.gameMillis() - BAR_MILLIS));
+                && (SCROLL_WINDOW.require(player).getTargetPlacedAt() <= (ClockBridge.gameMillis() - BAR_MILLIS));
     }
 
     /** The item may not leave the player: it is a scroll, a support item or a stone in an open window. */
@@ -86,17 +86,17 @@ public final class EnchantWindows {
 
     /** The scroll window is open. */
     public static void placeTarget(Player player, long gameMillis) {
-        SCROLL_WINDOW.get(player).setTargetPlacedAt(gameMillis);
+        SCROLL_WINDOW.require(player).setTargetPlacedAt(gameMillis);
     }
 
     /** The scroll window is open. */
     public static void placeSupport(Player player, Item support) {
-        SCROLL_WINDOW.get(player).setSupport(support.getObjectId());
+        SCROLL_WINDOW.require(player).setSupport(support.getObjectId());
     }
 
     /** The scroll window is open. */
     public static void removeSupport(Player player) {
-        SCROLL_WINDOW.get(player).setSupport(0);
+        SCROLL_WINDOW.require(player).setSupport(0);
     }
 
     /** Leaves nothing but the scrolls in the window, which has closed by itself when the last one is used up. */
@@ -111,12 +111,12 @@ public final class EnchantWindows {
 
     /** The scroll window is open. {@code false} once an enchant has ended in it, or when the scroll was only put in. */
     public static boolean isScrollUsed(Player player) {
-        return SCROLL_WINDOW.get(player).getRestsSince() == 0;
+        return SCROLL_WINDOW.require(player).getRestsSince() == 0;
     }
 
     /** The scroll window is open. */
     public static boolean isRested(Player player, long gameMillis) {
-        return (gameMillis - SCROLL_WINDOW.get(player).getRestsSince()) >= REST_MILLIS;
+        return (gameMillis - SCROLL_WINDOW.require(player).getRestsSince()) >= REST_MILLIS;
     }
 
     public static void closeScroll(Player player) {

@@ -69,7 +69,7 @@ public final class BlockLists {
         if (BLOCKED.get(player) == null) {
             BLOCKED.attach(player, new BlockList(new IntLinkedOpenHashSet()));
         }
-        BLOCKED.get(player).handles().add(handle);
+        BLOCKED.require(player).handles().add(handle);
     }
 
     /** Without a message: {@link Blocks} tells the player, a deleted character goes in silence. */

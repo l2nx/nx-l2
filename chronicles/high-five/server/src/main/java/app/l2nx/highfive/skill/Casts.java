@@ -401,7 +401,7 @@ public final class Casts {
         if (!isBreakable(creature)) {
             return;
         }
-        final Skill skill = RUNNING_CASTS.get(creature).main.skill;
+        final Skill skill = RUNNING_CASTS.require(creature).main.skill;
         if ((skill != null) && !skill.isMagic() && !skill.isStatic()) {
             return;
         }

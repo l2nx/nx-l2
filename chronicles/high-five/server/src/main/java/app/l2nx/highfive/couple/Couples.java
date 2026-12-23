@@ -33,12 +33,12 @@ public class Couples implements PlayerLifecycle {
 
     /** The player is in a couple. */
     public static int partnerOf(Player player) {
-        return BOND.get(player).partner();
+        return BOND.require(player).partner();
     }
 
     /** The player is in a couple. */
     public static long coupleOf(Player player) {
-        return BOND.get(player).couple();
+        return BOND.require(player).couple();
     }
 
     public static void engage(Player player, Couple couple) {
@@ -64,7 +64,7 @@ public class Couples implements PlayerLifecycle {
 
     /** Somebody has proposed to the player. */
     public static void answerProposal(Player player, boolean accepted) {
-        final Proposal proposal = PROPOSAL.get(player);
+        final Proposal proposal = PROPOSAL.require(player);
         PROPOSAL.detach(player);
         final Player suitor = World.getPlayer(proposal.suitor());
         if (suitor == null) {

@@ -25,7 +25,7 @@ public class KeyMappings implements PlayerLifecycle {
     /** @return {@code null} for none */
     public byte[] find(Player player, String clientFormat) {
         return PlayerConfig.STORE_UI_SETTINGS
-                ? StoredKeyMappings.KEY.get(player).getByClientFormat().get(clientFormat)
+                ? StoredKeyMappings.KEY.require(player).getByClientFormat().get(clientFormat)
                 : null;
     }
 
@@ -34,7 +34,7 @@ public class KeyMappings implements PlayerLifecycle {
         if (!PlayerConfig.STORE_UI_SETTINGS) {
             return;
         }
-        final StoredKeyMappings stored = StoredKeyMappings.KEY.get(player);
+        final StoredKeyMappings stored = StoredKeyMappings.KEY.require(player);
         if (mapping.length == 0) {
             stored.getByClientFormat().remove(clientFormat);
         } else {

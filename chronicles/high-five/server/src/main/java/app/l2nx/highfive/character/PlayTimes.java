@@ -33,7 +33,7 @@ public class PlayTimes implements PlayerLifecycle {
     public static void stop(Player player) {
         PlayTime.KEY.attach(
                 player,
-                PlayTime.KEY.get(player).toBuilder()
+                PlayTime.KEY.require(player).toBuilder()
                         .countedUntil(ClockBridge.gameMillis())
                         .build());
     }
@@ -41,7 +41,8 @@ public class PlayTimes implements PlayerLifecycle {
     @Override
     public void leaving(Player player) {
         PlayTime.KEY.attach(
-                player, PlayTime.KEY.get(player).toBuilder().lastAccessAt(now()).build());
+                player,
+                PlayTime.KEY.require(player).toBuilder().lastAccessAt(now()).build());
     }
 
     // As exact as the database keeps it, so a save finds it unchanged.
@@ -50,17 +51,17 @@ public class PlayTimes implements PlayerLifecycle {
     }
 
     public static Instant lastAccessOf(Player player) {
-        return PlayTime.KEY.get(player).lastAccessAt();
+        return PlayTime.KEY.require(player).lastAccessAt();
     }
 
     /** In milliseconds. */
     public static long previousAccessOf(Player player) {
-        return PlayTime.KEY.get(player).previousAccessAt().toEpochMilli();
+        return PlayTime.KEY.require(player).previousAccessAt().toEpochMilli();
     }
 
     /** @param until game time in milliseconds */
     public static long secondsOf(Player player, long until) {
-        final PlayTime time = PlayTime.KEY.get(player);
+        final PlayTime time = PlayTime.KEY.require(player);
         return time.storedSeconds() + ((Math.min(until, time.countedUntil()) - time.loadedAt()) / MILLIS_OF_A_SECOND);
     }
 

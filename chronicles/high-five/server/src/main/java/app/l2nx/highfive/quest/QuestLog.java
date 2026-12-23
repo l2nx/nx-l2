@@ -48,7 +48,7 @@ public class QuestLog implements PlayerLifecycle {
 
     /** What the quest window of the client lists: started quests, without the scripts that are none. */
     public static List<Quest> startedBy(Player player) {
-        return QuestStates.KEY.get(player).getByQuest().values().stream()
+        return QuestStates.KEY.require(player).getByQuest().values().stream()
                 .filter(QuestState::isStarted)
                 .map(QuestState::getQuest)
                 .filter(Objects::nonNull)
@@ -58,7 +58,7 @@ public class QuestLog implements PlayerLifecycle {
 
     public static void show(Player player) {
         final List<QuestLogShown.Entry> quests = new ArrayList<>();
-        for (QuestState state : QuestStates.KEY.get(player).getByQuest().values()) {
+        for (QuestState state : QuestStates.KEY.require(player).getByQuest().values()) {
             final Quest quest = state.isStarted() ? state.getQuest() : null;
             if (quest != null && isQuest(quest)) {
                 quests.add(QuestLogShown.Entry.builder()
@@ -83,26 +83,26 @@ public class QuestLog implements PlayerLifecycle {
 
     /** Replaces the state the character had in this quest. */
     public static void add(Player player, QuestState state) {
-        QuestStates.KEY.get(player).getByQuest().put(state.getQuestName(), state);
+        QuestStates.KEY.require(player).getByQuest().put(state.getQuestName(), state);
     }
 
     public static void remove(Player player, String quest) {
-        QuestStates.KEY.get(player).getByQuest().remove(quest);
+        QuestStates.KEY.require(player).getByQuest().remove(quest);
         forgetDeathOf(player, quest);
     }
 
     /** The quest learns when the character dies, until it is exited. */
     public static void askOfDeath(Player player, String quest) {
-        QuestStates.KEY.get(player).getAskingOfDeath().add(quest);
+        QuestStates.KEY.require(player).getAskingOfDeath().add(quest);
     }
 
     public static void forgetDeathOf(Player player, String quest) {
-        QuestStates.KEY.get(player).getAskingOfDeath().remove(quest);
+        QuestStates.KEY.require(player).getAskingOfDeath().remove(quest);
     }
 
     /** @return a copy: a quest that is told may be exited by that */
     public static List<QuestState> askingOfDeath(Player player) {
-        final QuestStates states = QuestStates.KEY.get(player);
+        final QuestStates states = QuestStates.KEY.require(player);
         return states.getAskingOfDeath().stream().map(states.getByQuest()::get).toList();
     }
 
@@ -135,7 +135,7 @@ public class QuestLog implements PlayerLifecycle {
 
     /** Makes the states from the rows that were read. The character enters the world, once. */
     public static void open(Player player) {
-        final QuestStates states = QuestStates.KEY.get(player);
+        final QuestStates states = QuestStates.KEY.require(player);
         final List<CharacterQuestVariable> stored = states.getRowsWithoutState();
         final List<CharacterQuestVariable> unknown = new ArrayList<>();
         final Set<String> dropped = new HashSet<>();

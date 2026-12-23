@@ -5,6 +5,7 @@
 package app.l2nx.highfive.entity;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.util.Arrays;
@@ -27,6 +28,21 @@ class ComponentKeyTest {
 
     private Iterable<Object> components() {
         return Arrays.asList(NAME.get(object), OTHER_NAME.get(object), COUNT.get(object));
+    }
+
+    @Nested
+    class Require {
+        @Test
+        void require_shouldGiveTheComponent_orNameWhatIsMissingAndWhere() {
+            WorldLoopExtension.runInPass(() -> {
+                NAME.attach(object, "first");
+
+                assertThat(NAME.require(object)).isEqualTo("first");
+                assertThatThrownBy(() -> COUNT.require(object))
+                        .isInstanceOf(IllegalStateException.class)
+                        .hasMessage(object + " has no Integer");
+            });
+        }
     }
 
     @Nested

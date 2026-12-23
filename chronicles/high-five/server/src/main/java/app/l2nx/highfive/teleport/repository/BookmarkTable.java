@@ -36,7 +36,7 @@ public class BookmarkTable implements PlayerTable<CharacterTeleportBookmark.Key,
 
     @Override
     public List<CharacterTeleportBookmark> rows(Player player) {
-        return SavedBookmarks.KEY.get(player).getById().values().stream()
+        return SavedBookmarks.KEY.require(player).getById().values().stream()
                 .map(bookmark -> CharacterTeleportBookmark.builder()
                         .id(new CharacterTeleportBookmark.Key(player.getCharacterId(), bookmark.id()))
                         .x(bookmark.x())

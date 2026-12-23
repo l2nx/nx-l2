@@ -47,7 +47,7 @@ public class Macros implements PlayerLifecycle {
 
     /** By id; the same instance as long as nothing changes. */
     public static Map<Integer, Macro> of(Player player) {
-        return KEY.get(player).byId;
+        return KEY.require(player).byId;
     }
 
     /** @param exceptId the macro that may have the name, as it is the one being changed */
@@ -58,7 +58,7 @@ public class Macros implements PlayerLifecycle {
 
     /** Adds a macro or replaces the one with its id. */
     public static void put(Player player, Macro macro) {
-        final int id = macro.id() == 0 ? takeId(KEY.get(player)) : macro.id();
+        final int id = macro.id() == 0 ? takeId(KEY.require(player)) : macro.id();
         change(player, byId -> byId.put(id, macro.toBuilder().id(id).build()));
         show(player);
     }
@@ -79,14 +79,14 @@ public class Macros implements PlayerLifecycle {
     }
 
     private static void change(Player player, Consumer<Map<Integer, Macro>> change) {
-        final PlayerMacros macros = KEY.get(player);
+        final PlayerMacros macros = KEY.require(player);
         final Map<Integer, Macro> byId = new LinkedHashMap<>(macros.byId);
         change.accept(byId);
         macros.byId = Collections.unmodifiableMap(byId);
     }
 
     public static void show(Player player) {
-        final PlayerMacros macros = KEY.get(player);
+        final PlayerMacros macros = KEY.require(player);
         macros.revision++;
         final Collection<Macro> shown = macros.byId.values();
         if (shown.isEmpty()) {
