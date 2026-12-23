@@ -10,16 +10,13 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.repository.character.model.CharacterShortcut;
 import app.l2nx.highfive.shortcut.Shortcut;
 import app.l2nx.highfive.shortcut.ShortcutType;
 import app.l2nx.highfive.shortcut.Shortcuts;
-import app.l2nx.highfive.trade.PrivateStores;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import java.nio.charset.StandardCharsets;
@@ -58,23 +55,6 @@ class BadClientValuesTest {
         });
 
         assertThat(actual).hasSize(2).allMatch(row -> row.skillLevel() == null);
-    }
-
-    @Test
-    void workshop_shouldNotOpen_withANegativePrice() {
-        final int maxItemsInPacket = PlayerConfig.MAX_ITEM_IN_PACKET;
-        PlayerConfig.MAX_ITEM_IN_PACKET = 10;
-        WorldLoopExtension.runInPass(() -> PrivateStores.open(player, PrivateStoreType.BUY_MANAGE));
-        try {
-            send(
-                    new RequestRecipeShopListSet(),
-                    Unpooled.buffer().writeIntLE(1).writeIntLE(1).writeLongLE(-1));
-        } finally {
-            PlayerConfig.MAX_ITEM_IN_PACKET = maxItemsInPacket;
-        }
-
-        assertThat(WorldLoopExtension.callInPass(() -> PrivateStores.kindOf(player)))
-                .isEqualTo(PrivateStoreType.NONE);
     }
 
     @ParameterizedTest

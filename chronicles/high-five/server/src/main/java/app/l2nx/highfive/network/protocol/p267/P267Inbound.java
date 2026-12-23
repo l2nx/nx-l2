@@ -136,6 +136,7 @@ import app.l2nx.highfive.network.protocol.p267.decoder.PartyDecoders;
 import app.l2nx.highfive.network.protocol.p267.decoder.PetDecoders;
 import app.l2nx.highfive.network.protocol.p267.decoder.QuestDecoders;
 import app.l2nx.highfive.network.protocol.p267.decoder.QuestionDecoders;
+import app.l2nx.highfive.network.protocol.p267.decoder.RecipeDecoders;
 import app.l2nx.highfive.network.protocol.p267.decoder.ResidenceDecoders;
 import app.l2nx.highfive.network.protocol.p267.decoder.SevenSignsDecoders;
 import app.l2nx.highfive.network.protocol.p267.decoder.ShopDecoders;
@@ -158,6 +159,15 @@ import app.l2nx.highfive.pet.command.UsePetItem;
 import app.l2nx.highfive.quest.command.AbandonQuest;
 import app.l2nx.highfive.quest.command.ShowQuestLog;
 import app.l2nx.highfive.question.command.AnswerQuestion;
+import app.l2nx.highfive.recipe.command.CraftItem;
+import app.l2nx.highfive.recipe.command.ForgetRecipe;
+import app.l2nx.highfive.recipe.command.OpenRecipeBook;
+import app.l2nx.highfive.recipe.command.OpenWorkshop;
+import app.l2nx.highfive.recipe.command.OrderCraft;
+import app.l2nx.highfive.recipe.command.SetWorkshopTitle;
+import app.l2nx.highfive.recipe.command.ShowCraft;
+import app.l2nx.highfive.recipe.command.ShowWorkshop;
+import app.l2nx.highfive.recipe.command.ShowWorkshopCraft;
 import app.l2nx.highfive.residence.command.ShowCastles;
 import app.l2nx.highfive.residence.command.ShowClanHalls;
 import app.l2nx.highfive.residence.command.ShowFortressMap;
@@ -249,6 +259,16 @@ public final class P267Inbound {
     private static final int REQUEST_BLOCK = 0xA9;
     private static final int SEND_BYPASS_BUILD_CMD = 0x74;
     private static final int BYPASS_USER_CMD = 0xB3;
+    private static final int OPEN_RECIPE_BOOK = 0xB5;
+    private static final int FORGET_RECIPE = 0xB6;
+    private static final int SHOW_CRAFT = 0xB7;
+    private static final int CRAFT_ITEM = 0xB8;
+    private static final int SET_WORKSHOP_TITLE = 0xBA;
+    private static final int OPEN_WORKSHOP = 0xBB;
+    private static final int CLOSE_WORKSHOP = 0xBC;
+    private static final int SHOW_WORKSHOP = 0xC0;
+    private static final int SHOW_WORKSHOP_CRAFT = 0xBE;
+    private static final int ORDER_CRAFT = 0xBF;
     private static final int RECOMMEND = 0x7E;
     private static final int START_ROTATING = 0x5B;
     private static final int FINISH_ROTATING = 0x5C;
@@ -336,7 +356,7 @@ public final class P267Inbound {
     private static final int BOOKMARK = 0x51;
     private static final int ANSWER_COUPLE_ACTION = 0x7A;
     private static final int BOOKMARK_PACKETS = 6;
-    private static final Set<Integer> OLD_ACTIONS = Set.of(37, 51, 67, 68, 69, 70);
+    private static final Set<Integer> OLD_ACTIONS = Set.of(67, 68, 69, 70);
     private static final InboundDecoder ACTION = P267Inbound::action;
     private static final InboundDecoder PING_ANSWER = (frame, connection) -> OpcodeTable.CONSUMED;
     // A chat line reaches every player around, a bypass runs a script, a trade or store packet moves items: four
@@ -375,6 +395,7 @@ public final class P267Inbound {
             }
         }
         map(table);
+        recipes(table);
         costs(table);
         return table.build();
     }
@@ -416,6 +437,20 @@ public final class P267Inbound {
         table.exCommand(CLAN_HALLS, ShowClanHalls.class, ResidenceDecoders::clanHalls);
         table.exCommand(FORTRESS_MAP, ShowFortressMap.class, ResidenceDecoders::fortressMap);
         table.exCommand(SEEDS, ShowSeeds.class, ResidenceDecoders::seeds);
+    }
+
+    private static void recipes(OpcodeTable.Builder table) {
+        table.command(OPEN_RECIPE_BOOK, OpenRecipeBook.class, RecipeDecoders::openBook);
+        table.command(FORGET_RECIPE, ForgetRecipe.class, RecipeDecoders::forget);
+        table.command(SHOW_CRAFT, ShowCraft.class, RecipeDecoders::showCraft);
+        table.command(CRAFT_ITEM, CraftItem.class, RecipeDecoders::craft);
+        table.command(SET_WORKSHOP_TITLE, SetWorkshopTitle.class, RecipeDecoders::title);
+        table.command(OPEN_WORKSHOP, OpenWorkshop.class, RecipeDecoders::open);
+        table.command(CLOSE_WORKSHOP, CloseStore.class, RecipeDecoders::close);
+        table.command(SHOW_WORKSHOP, ShowWorkshop.class, RecipeDecoders::show);
+        table.command(SHOW_WORKSHOP_CRAFT, ShowWorkshopCraft.class, RecipeDecoders::showOffer);
+        table.command(ORDER_CRAFT, OrderCraft.class, RecipeDecoders::order);
+        table.extraCost(OPEN_WORKSHOP, COSTLY);
     }
 
     private static void commands(OpcodeTable.Builder table) {
@@ -595,7 +630,7 @@ public final class P267Inbound {
                 GameClientExOpcode.EX_CANCEL_SEND_POST.opcode(), CancelMail.class, MailDecoders::cancelPostAttachment);
     }
 
-    /** The workshops and the airship are still behind the old packet. */
+    /** The airship is still behind the old packet. */
     private static Object action(ByteBuf frame, GameConnection connection) {
         final boolean old =
                 frame.readableBytes() >= Integer.BYTES && OLD_ACTIONS.contains(frame.getIntLE(frame.readerIndex()));

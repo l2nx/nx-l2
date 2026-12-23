@@ -132,6 +132,7 @@ import app.l2nx.highfive.network.protocol.p557.decoder.PartyDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.PetDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.QuestDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.QuestionDecoders;
+import app.l2nx.highfive.network.protocol.p557.decoder.RecipeDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.ResidenceDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.SevenSignsDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.ShopDecoders;
@@ -154,6 +155,15 @@ import app.l2nx.highfive.pet.command.UsePetItem;
 import app.l2nx.highfive.quest.command.AbandonQuest;
 import app.l2nx.highfive.quest.command.ShowQuestLog;
 import app.l2nx.highfive.question.command.AnswerQuestion;
+import app.l2nx.highfive.recipe.command.CraftItem;
+import app.l2nx.highfive.recipe.command.ForgetRecipe;
+import app.l2nx.highfive.recipe.command.OpenRecipeBook;
+import app.l2nx.highfive.recipe.command.OpenWorkshop;
+import app.l2nx.highfive.recipe.command.OrderCraft;
+import app.l2nx.highfive.recipe.command.SetWorkshopTitle;
+import app.l2nx.highfive.recipe.command.ShowCraft;
+import app.l2nx.highfive.recipe.command.ShowWorkshop;
+import app.l2nx.highfive.recipe.command.ShowWorkshopCraft;
 import app.l2nx.highfive.residence.command.ShowCastles;
 import app.l2nx.highfive.residence.command.ShowClanHalls;
 import app.l2nx.highfive.residence.command.ShowFortressMap;
@@ -317,6 +327,16 @@ final class P557Inbound {
     private static final int HENNA_OFFERS = 0xC3;
     private static final int PREVIEW_HENNA = 0xC4;
     private static final int BYPASS_USER_CMD = 0xB3;
+    private static final int OPEN_RECIPE_BOOK = 0xB5;
+    private static final int FORGET_RECIPE = 0xB6;
+    private static final int SHOW_CRAFT = 0xB7;
+    private static final int CRAFT_ITEM = 0xB8;
+    private static final int SET_WORKSHOP_TITLE = 0xBA;
+    private static final int OPEN_WORKSHOP = 0xBB;
+    private static final int CLOSE_WORKSHOP = 0xBC;
+    private static final int SHOW_WORKSHOP = 0xC0;
+    private static final int SHOW_WORKSHOP_CRAFT = 0xBE;
+    private static final int ORDER_CRAFT = 0xBF;
     private static final int RECOMMEND = 0x7E;
     private static final int START_ROTATING = 0x5B;
     private static final int FINISH_ROTATING = 0x5C;
@@ -395,6 +415,7 @@ final class P557Inbound {
         inventory(table);
         pet(table);
         store(table);
+        recipes(table);
         // As for the High Five client; a key mapping is up to 12 KiB either way.
         table.extraCost(CSay2.OPCODE, 3);
         table.extraCost(GameClientOpcode.PASS_CMD_TO_SERVER.opcode(), 3);
@@ -580,6 +601,20 @@ final class P557Inbound {
     }
 
     // How the owner asks for the windows that fill the lists comes with the actions of a character.
+    private static void recipes(OpcodeTable.Builder table) {
+        table.command(OPEN_RECIPE_BOOK, OpenRecipeBook.class, RecipeDecoders::openBook);
+        table.command(FORGET_RECIPE, ForgetRecipe.class, RecipeDecoders::forget);
+        table.command(SHOW_CRAFT, ShowCraft.class, RecipeDecoders::showCraft);
+        table.command(CRAFT_ITEM, CraftItem.class, RecipeDecoders::craft);
+        table.command(SET_WORKSHOP_TITLE, SetWorkshopTitle.class, RecipeDecoders::title);
+        table.command(OPEN_WORKSHOP, OpenWorkshop.class, RecipeDecoders::open);
+        table.command(CLOSE_WORKSHOP, CloseStore.class, RecipeDecoders::close);
+        table.command(SHOW_WORKSHOP, ShowWorkshop.class, RecipeDecoders::show);
+        table.command(SHOW_WORKSHOP_CRAFT, ShowWorkshopCraft.class, RecipeDecoders::showOffer);
+        table.command(ORDER_CRAFT, OrderCraft.class, RecipeDecoders::order);
+        table.extraCost(OPEN_WORKSHOP, 3);
+    }
+
     private static void store(OpcodeTable.Builder table) {
         table.command(CPrivateStoreBuyListSend.OPCODE, BuyFromStore.class, StoreDecoders::buy);
         table.command(CPrivateStoreBuyBuyListSend.OPCODE, SellToStore.class, StoreDecoders::sell);

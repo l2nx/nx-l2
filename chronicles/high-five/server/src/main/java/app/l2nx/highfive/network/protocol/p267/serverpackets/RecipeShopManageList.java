@@ -22,57 +22,28 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.item.recipe.RecipeList;
 import app.l2nx.highfive.network.GameClient;
-import app.l2nx.highfive.recipe.RecipeBooks;
-import app.l2nx.highfive.recipe.WorkshopOffer;
-import app.l2nx.highfive.recipe.Workshops;
+import app.l2nx.highfive.recipe.view.WorkshopEditorShown;
 import app.l2nx.network.codec.PacketWriter;
-import java.util.Collection;
-import java.util.List;
 
 public class RecipeShopManageList extends ServerPacket {
-    private final Player seller;
-    private final boolean dwarven;
-    private Collection<RecipeList> recipes;
+    private final WorkshopEditorShown event;
 
-    public RecipeShopManageList(Player seller, boolean isDwarven) {
-        this.seller = seller;
-        dwarven = isDwarven;
-        if (dwarven && (RecipeBooks.dwarvenCraftLevelOf(seller) > 0)) {
-            recipes = RecipeBooks.dwarvenOf(seller);
-        } else {
-            recipes = RecipeBooks.commonOf(seller);
-        }
-
-        Workshops.dropOffersNotShown(seller, dwarven);
+    public RecipeShopManageList(WorkshopEditorShown event) {
+        this.event = event;
     }
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.RECIPE_SHOP_MANAGE_LIST.writeId(this, buffer);
-        buffer.writeInt(seller.getObjectId());
-        buffer.writeInt((int) seller.getAdena());
-        buffer.writeInt(!dwarven);
-        if (recipes == null) {
-            buffer.writeInt(0);
-        } else {
-            buffer.writeInt(recipes.size());
-            int count = 0;
-            for (RecipeList recipe : recipes) {
-                count++;
-                buffer.writeInt(recipe.getId());
-                buffer.writeInt(count);
-            }
+        buffer.writeInt(event.ownerHandle());
+        buffer.writeInt((int) Math.min(event.adena(), Integer.MAX_VALUE));
+        buffer.writeInt(!event.dwarven());
+        buffer.writeInt(event.recipeIds().size());
+        for (int i = 0; i < event.recipeIds().size(); i++) {
+            buffer.writeInt(event.recipeIds().get(i));
+            buffer.writeInt(i + 1);
         }
-
-        final List<WorkshopOffer> offers = Workshops.offersOf(seller);
-        buffer.writeInt(offers.size());
-        for (WorkshopOffer offer : offers) {
-            buffer.writeInt(offer.recipeId());
-            buffer.writeInt(0);
-            buffer.writeLong(offer.price());
-        }
+        RecipeShopSellList.writeOffers(event.offers(), buffer);
     }
 }

@@ -22,44 +22,24 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.data.xml.RecipeData;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.item.recipe.RecipeList;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.recipe.view.CraftShown;
 import app.l2nx.network.codec.PacketWriter;
-import lombok.extern.slf4j.Slf4j;
 
-@Slf4j
 public class RecipeItemMakeInfo extends ServerPacket {
-    private final int id;
-    private final Player player;
-    private final boolean success;
+    private final CraftShown event;
 
-    public RecipeItemMakeInfo(int id, Player player, boolean success) {
-        this.id = id;
-        this.player = player;
-        this.success = success;
-    }
-
-    public RecipeItemMakeInfo(int id, Player player) {
-        this.id = id;
-        this.player = player;
-        success = true;
+    public RecipeItemMakeInfo(CraftShown event) {
+        this.event = event;
     }
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
-        final RecipeList recipe = RecipeData.getInstance().getRecipeList(id);
-        if (recipe == null) {
-            log.info("Character: {}: Requested unexisting recipe with id = {}", player, id);
-            return;
-        }
-
         ServerPackets.RECIPE_ITEM_MAKE_INFO.writeId(this, buffer);
-        buffer.writeInt(id);
-        buffer.writeInt(!recipe.isDwarvenRecipe()); // 0 = Dwarven - 1 = Common
-        buffer.writeInt((int) player.getCurrentMp());
-        buffer.writeInt(player.getMaxMp());
-        buffer.writeInt(success); // item creation success/failed
+        buffer.writeInt(event.recipeId());
+        buffer.writeInt(!event.dwarven());
+        buffer.writeInt(event.mp());
+        buffer.writeInt(event.maxMp());
+        buffer.writeInt(event.succeeded());
     }
 }

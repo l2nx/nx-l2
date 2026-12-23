@@ -2,12 +2,10 @@
  * SPDX-FileCopyrightText: 2026 L2NX contributors
  * SPDX-License-Identifier: Apache-2.0
  */
-package app.l2nx.highfive.managers;
+package app.l2nx.highfive.recipe;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
@@ -19,6 +17,7 @@ import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.holders.RecipeHolder;
 import app.l2nx.highfive.data.xml.RecipeData;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
 import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.entity.item.instance.Item;
@@ -27,12 +26,10 @@ import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
 import app.l2nx.highfive.item.HeldItems;
 import app.l2nx.highfive.message.MessageKey;
-import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.partition.WorldLoopExtension;
-import app.l2nx.highfive.recipe.WorkshopOffer;
-import app.l2nx.highfive.recipe.Workshops;
 import app.l2nx.highfive.recipe.model.RecipeBook;
 import app.l2nx.highfive.recipe.model.Workshop;
+import app.l2nx.highfive.trade.PrivateStores;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
@@ -51,7 +48,7 @@ import org.mockito.MockedStatic;
 @ResourceLock(ClockBridgeExtension.LOCK)
 @ResourceLock("PlayerConfig")
 @ResourceLock(WorldLoopExtension.LOCK)
-class RecipeManagerTest {
+class CraftsTest {
     private static final int RECIPE_ID = 7;
     private static final int SWORD_ID = 20_000_070;
     private static final int PRODUCT_ID = 20_000_071;
@@ -98,7 +95,7 @@ class RecipeManagerTest {
         when(recipeList.isDwarvenRecipe()).thenReturn(true);
 
         final RecipeData recipes = mock(RecipeData.class);
-        when(recipes.getValidRecipeList(any(), eq(RECIPE_ID))).thenReturn(recipeList);
+        when(recipes.getRecipeList(RECIPE_ID)).thenReturn(recipeList);
         recipeData = mockStatic(RecipeData.class);
         recipeData.when(RecipeData::getInstance).thenReturn(recipes);
 
@@ -120,15 +117,15 @@ class RecipeManagerTest {
     }
 
     @Nested
-    class RequestMakeItem {
+    class CraftItem {
         @Test
-        void requestMakeItem_shouldTakeNothingAndCreateNothing_whenOnlyAWornItemCompletesTheMaterials() {
+        void craft_shouldTakeNothingAndCreateNothing_whenOnlyAWornItemCompletesTheMaterials() {
             needs(2);
             final Item[] held = new Item[2];
             final List<Item> actual = WorldLoopExtension.callInPass(() -> {
                 held[0] = worn(held(crafterInventory, sword, 1));
                 held[1] = held(crafterInventory, sword, 1);
-                RecipeManager.getInstance().requestMakeItem(crafter, RECIPE_ID);
+                Crafts.craft(crafter, RECIPE_ID);
                 return crafterInventory.getItems();
             });
 
@@ -136,14 +133,14 @@ class RecipeManagerTest {
         }
 
         @Test
-        void requestMakeItem_shouldTakeTheUnequippedMaterialsAndCreate_whenTheyCoverTheRecipe() {
+        void craft_shouldTakeTheUnequippedMaterialsAndCreate_whenTheyCoverTheRecipe() {
             needs(2);
             final Item[] worn = new Item[1];
             final List<Integer> actual = WorldLoopExtension.callInPass(() -> {
                 worn[0] = worn(held(crafterInventory, sword, 1));
                 held(crafterInventory, sword, 1);
                 held(crafterInventory, sword, 1);
-                RecipeManager.getInstance().requestMakeItem(crafter, RECIPE_ID);
+                Crafts.craft(crafter, RECIPE_ID);
                 return crafterInventory.getItems().stream().map(Item::getId).toList();
             });
 
@@ -155,7 +152,7 @@ class RecipeManagerTest {
 
     /** Each of the datapack: a recipe the server cannot turn into a deal would fail at its first craft. */
     @Test
-    void requestMakeItem_shouldUseUpTheMaterialsOfEveryRecipe() {
+    void craft_shouldUseUpTheMaterialsOfEveryRecipe() {
         recipeData.when(RecipeData::getInstance).thenCallRealMethod();
         final RecipeData recipes = RecipeData.getInstance();
         final List<RecipeList> all = Arrays.stream(recipes.getAllItemIds())
@@ -183,7 +180,7 @@ class RecipeManagerTest {
             items.hold(maker.getInventory(), template, material.quantity());
         }
 
-        RecipeManager.getInstance().requestMakeItem(maker, recipe.getId());
+        Crafts.craft(maker, recipe.getId());
 
         for (RecipeHolder material : recipe.getRecipes()) {
             assertThat(maker.getInventory().getInventoryItemCount(material.itemId(), -1))
@@ -197,7 +194,7 @@ class RecipeManagerTest {
     @Nested
     class NoRoom {
         @Test
-        void requestMakeItem_shouldTakeNothing_whenOnlyTheRareProductHasNoRoom() {
+        void craft_shouldTakeNothing_whenOnlyTheRareProductHasNoRoom() {
             needs(1);
             when(recipeList.getRareItemId()).thenReturn(RARE_ID);
             when(recipeList.getRareCount()).thenReturn(1);
@@ -207,34 +204,34 @@ class RecipeManagerTest {
         }
 
         @Test
-        void requestMakeItem_shouldTakeNothing_whenTheProductHasNoRoomAndTheCraftWouldFail() {
+        void craft_shouldTakeNothing_whenTheProductHasNoRoomAndTheCraftWouldFail() {
             needs(1);
             when(recipeList.getSuccessRate()).thenReturn(0);
             items.template(PRODUCT_ID, "weight", 1001);
 
             assertThat(make()).containsExactly(SWORD_ID);
-            verify(crafter.getPort()).emit(MessageShown.of(MessageKey.YOU_HAVE_EXCEEDED_THE_WEIGHT_LIMIT));
+            verify(crafter).tell(MessageKey.YOU_HAVE_EXCEEDED_THE_WEIGHT_LIMIT);
         }
 
         private List<Integer> make() {
             return WorldLoopExtension.callInPass(() -> {
                 held(crafterInventory, sword, 1);
-                RecipeManager.getInstance().requestMakeItem(crafter, RECIPE_ID);
+                Crafts.craft(crafter, RECIPE_ID);
                 return crafterInventory.getItems().stream().map(Item::getId).toList();
             });
         }
     }
 
     @Nested
-    class RequestManufactureItem {
+    class CraftFor {
         @Test
-        void requestManufactureItem_shouldMoveThePriceAndTheProduct() {
+        void craftFor_shouldMoveThePriceAndTheProduct() {
             needs(1);
             offer(PRICE);
             final long[] actual = WorldLoopExtension.callInPass(() -> {
                 held(customerInventory, sword, 1);
                 held(customerInventory, adena, 3 * PRICE);
-                RecipeManager.getInstance().requestManufactureItem(crafter, RECIPE_ID, customer, PRICE);
+                Crafts.craftFor(customer, crafter, new WorkshopOffer(RECIPE_ID, PRICE));
                 return new long[] {
                     customerInventory.getAdena(),
                     crafterInventory.getAdena(),
@@ -247,12 +244,12 @@ class RecipeManagerTest {
         }
 
         @Test
-        void requestManufactureItem_shouldCreateNothing_whenTheStoreDoesNotListTheRecipe() {
+        void craftFor_shouldCreateNothing_whenTheStoreDoesNotListTheRecipe() {
             needs(1);
             final Item[] material = new Item[1];
             final List<Item> actual = WorldLoopExtension.callInPass(() -> {
                 material[0] = held(customerInventory, sword, 1);
-                RecipeManager.getInstance().requestManufactureItem(crafter, RECIPE_ID, customer, PRICE);
+                Crafts.craftFor(customer, crafter, new WorkshopOffer(RECIPE_ID, PRICE));
                 return customerInventory.getItems();
             });
 
@@ -260,13 +257,13 @@ class RecipeManagerTest {
         }
 
         @Test
-        void requestManufactureItem_shouldCreateNothing_whenThePriceWasRaisedAfterTheCustomerSawIt() {
+        void craftFor_shouldCreateNothing_whenThePriceWasRaisedAfterTheCustomerSawIt() {
             needs(1);
             offer(10 * PRICE);
             final long[] actual = WorldLoopExtension.callInPass(() -> {
                 held(customerInventory, sword, 1);
                 held(customerInventory, adena, 20 * PRICE);
-                RecipeManager.getInstance().requestManufactureItem(crafter, RECIPE_ID, customer, PRICE);
+                Crafts.craftFor(customer, crafter, new WorkshopOffer(RECIPE_ID, PRICE));
                 return new long[] {customerInventory.getAdena(), customerInventory.getInventoryItemCount(SWORD_ID, -1)};
             });
 
@@ -274,14 +271,14 @@ class RecipeManagerTest {
         }
 
         @Test
-        void requestManufactureItem_shouldTakeNothing_whenTheCrafterCannotHoldThePrice() {
+        void craftFor_shouldTakeNothing_whenTheCrafterCannotHoldThePrice() {
             needs(1);
             offer(PRICE);
             final long[] actual = WorldLoopExtension.callInPass(() -> {
                 held(customerInventory, sword, 1);
                 held(customerInventory, adena, 2 * PRICE);
                 held(crafterInventory, adena, PlayerConfig.MAX_ADENA - PRICE + 1);
-                RecipeManager.getInstance().requestManufactureItem(crafter, RECIPE_ID, customer, PRICE);
+                Crafts.craftFor(customer, crafter, new WorkshopOffer(RECIPE_ID, PRICE));
                 return new long[] {customerInventory.getAdena(), customerInventory.getInventoryItemCount(SWORD_ID, -1)};
             });
 
@@ -291,7 +288,10 @@ class RecipeManagerTest {
     }
 
     private void offer(long price) {
-        WorldLoopExtension.runInPass(() -> Workshops.setOffers(crafter, List.of(new WorkshopOffer(RECIPE_ID, price))));
+        WorldLoopExtension.runInPass(() -> {
+            Workshops.setOffers(crafter, List.of(new WorkshopOffer(RECIPE_ID, price)));
+            PrivateStores.open(crafter, PrivateStoreType.MANUFACTURE);
+        });
     }
 
     private void needs(int swords) {

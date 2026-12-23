@@ -13,7 +13,6 @@ app.l2nx.highfive.entity.WorldObject references app.l2nx.highfive.network.protoc
 app.l2nx.highfive.entity.WorldObject references app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket
 app.l2nx.highfive.entity.actor.Creature references app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket
 app.l2nx.highfive.entity.actor.Npc references app.l2nx.highfive.network.protocol.p267.serverpackets.ExChangeNpcState
-app.l2nx.highfive.entity.actor.Npc references app.l2nx.highfive.network.protocol.p267.serverpackets.RecipeShopMsg
 app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.protocol.p267.serverpackets.ExGetOnAirShip
 app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.protocol.p267.serverpackets.ExOlympiadMode
 app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.protocol.p267.serverpackets.ExStartScenePlayer
@@ -22,8 +21,6 @@ app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.proto
 app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.protocol.p267.serverpackets.NicknameChanged
 app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.protocol.p267.serverpackets.ObservationMode
 app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.protocol.p267.serverpackets.ObservationReturn
-app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.protocol.p267.serverpackets.RecipeShopMsg
-app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.protocol.p267.serverpackets.RecipeShopSellList
 app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.protocol.p267.serverpackets.Ride
 app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket
 app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate
@@ -85,10 +82,6 @@ app.l2nx.highfive.managers.HandysBlockCheckerManager references app.l2nx.highfiv
 app.l2nx.highfive.managers.HandysBlockCheckerManager references app.l2nx.highfive.network.protocol.p267.serverpackets.ExCubeGameChangeTeam
 app.l2nx.highfive.managers.HandysBlockCheckerManager references app.l2nx.highfive.network.protocol.p267.serverpackets.ExCubeGameRemovePlayer
 app.l2nx.highfive.managers.PcCafePointsManager references app.l2nx.highfive.network.protocol.p267.serverpackets.ExPCCafePointInfo
-app.l2nx.highfive.managers.RecipeManager references app.l2nx.highfive.network.protocol.p267.serverpackets.RecipeBookItemList
-app.l2nx.highfive.managers.RecipeManager references app.l2nx.highfive.network.protocol.p267.serverpackets.RecipeItemMakeInfo
-app.l2nx.highfive.managers.RecipeManager references app.l2nx.highfive.network.protocol.p267.serverpackets.RecipeShopItemInfo
-app.l2nx.highfive.managers.RecipeManager references app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate
 app.l2nx.highfive.managers.ZoneBuildManager references app.l2nx.highfive.network.protocol.p267.serverpackets.ExServerPrimitive
 app.l2nx.highfive.managers.games.BlockCheckerManager references app.l2nx.highfive.network.protocol.p267.serverpackets.ExCubeGameChangePoints
 app.l2nx.highfive.managers.games.BlockCheckerManager references app.l2nx.highfive.network.protocol.p267.serverpackets.ExCubeGameCloseUI

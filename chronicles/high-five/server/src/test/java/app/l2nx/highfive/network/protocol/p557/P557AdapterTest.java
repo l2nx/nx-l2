@@ -76,6 +76,16 @@ import app.l2nx.highfive.network.protocol.p557.mapper.P557Mappers;
 import app.l2nx.highfive.pet.command.OrderSummon;
 import app.l2nx.highfive.quest.command.AbandonQuest;
 import app.l2nx.highfive.quest.command.ShowQuestLog;
+import app.l2nx.highfive.recipe.WorkshopOffer;
+import app.l2nx.highfive.recipe.command.CraftItem;
+import app.l2nx.highfive.recipe.command.ForgetRecipe;
+import app.l2nx.highfive.recipe.command.OpenRecipeBook;
+import app.l2nx.highfive.recipe.command.OpenWorkshop;
+import app.l2nx.highfive.recipe.command.OrderCraft;
+import app.l2nx.highfive.recipe.command.SetWorkshopTitle;
+import app.l2nx.highfive.recipe.command.ShowCraft;
+import app.l2nx.highfive.recipe.command.ShowWorkshop;
+import app.l2nx.highfive.recipe.command.ShowWorkshopCraft;
 import app.l2nx.highfive.residence.command.ShowCastles;
 import app.l2nx.highfive.residence.command.ShowClanHalls;
 import app.l2nx.highfive.residence.command.ShowFortressMap;
@@ -324,6 +334,28 @@ class P557AdapterTest {
                 command(
                         new Recommend(7),
                         out -> out.writeByte(0xD0).writeShortLE(0x7E).writeIntLE(7)),
+                command(new OpenRecipeBook(true), out -> out.writeByte(0xB5).writeIntLE(0)),
+                command(new ForgetRecipe(9), out -> out.writeByte(0xB6).writeIntLE(9)),
+                command(new ShowCraft(9), out -> out.writeByte(0xB7).writeIntLE(9)),
+                command(
+                        new CraftItem(9),
+                        out -> out.writeByte(0xB8).writeIntLE(9).writeZero(16)),
+                command(new SetWorkshopTitle(null), out -> out.writeByte(0xBA).writeShortLE(0)),
+                command(
+                        new OpenWorkshop(List.of(new WorkshopOffer(9, 500))),
+                        out -> out.writeByte(0xBB).writeIntLE(1).writeIntLE(9).writeLongLE(500)),
+                command(new CloseStore(), out -> out.writeByte(0xBC)),
+                command(new ShowWorkshop(7), out -> out.writeByte(0xC0).writeIntLE(7)),
+                command(
+                        new ShowWorkshopCraft(7, 9),
+                        out -> out.writeByte(0xBE).writeIntLE(7).writeIntLE(9)),
+                command(
+                        new OrderCraft(7, 9, 500),
+                        out -> out.writeByte(0xBF)
+                                .writeIntLE(7)
+                                .writeIntLE(9)
+                                .writeLongLE(500)
+                                .writeZero(16)),
                 command(new SelectTarget(7), new CExTargetActionMenu(7, 1)::write),
                 command(new DispelAbnormal(9, 1_204), new CExDispel(9, 1_204, 2, 1_001)::write),
                 command(OpenMap.INSTANCE, out -> out.writeByte(0x6C)),
