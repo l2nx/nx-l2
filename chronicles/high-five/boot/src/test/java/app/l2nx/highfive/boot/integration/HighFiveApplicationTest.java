@@ -947,6 +947,32 @@ class HighFiveApplicationTest extends BootSmokeTest {
     @Nested
     @Order(3)
     class Casts {
+        @ParameterizedTest(name = "skill {0}")
+        @CsvSource({"1171, 6, 17", "103, 10, 19"})
+        void getTargetList_shouldKeepTheLimitOfTheSkill_whenMoreStandAround(int skillId, int least, int most) {
+            final int[] found = new int[1];
+            StatCalculation.onLoop(() -> RecordedFight.stage(context, StatScenario::player, skillId, fight -> {
+                fight.act(() -> {
+                    fight.player("hero", PlayerClass.MAGE, 1);
+                    for (int i = 0; i < 30; i++) {
+                        fight.monster("monster" + i, 20 + i).disableCoreAI(true);
+                    }
+                    // One of the skills needs a corpse, the other goes around the caster.
+                    fight.creature("monster0").doDie(null);
+                });
+                fight.act(() -> {
+                    final Creature hero = fight.creature("hero");
+                    hero.setTarget(fight.creature("monster0"));
+                    found[0] = SkillData.getInstance()
+                            .getSkill(skillId, 1)
+                            .getTargetList(hero)
+                            .size();
+                });
+            }));
+
+            assertThat(found[0]).isBetween(least, most);
+        }
+
         private static final int DAY_OF_DOOM = 1_422;
         private static final int DAY_OF_DOOM_SYMBOL = 13_028;
         private static final int ANTI_SUMMONING_FIELD = 1_424;
