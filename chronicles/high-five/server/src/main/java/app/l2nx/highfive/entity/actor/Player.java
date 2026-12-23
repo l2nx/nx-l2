@@ -121,6 +121,7 @@ import app.l2nx.highfive.entity.actor.instance.Decoy;
 import app.l2nx.highfive.entity.actor.instance.Door;
 import app.l2nx.highfive.entity.actor.instance.EventMonster;
 import app.l2nx.highfive.entity.actor.instance.Guard;
+import app.l2nx.highfive.entity.actor.instance.StaticObject;
 import app.l2nx.highfive.entity.actor.instance.TamedBeast;
 import app.l2nx.highfive.entity.actor.instance.Trap;
 import app.l2nx.highfive.entity.actor.stat.PlayerStat;
@@ -2488,7 +2489,7 @@ public class Player extends Playable {
             }
             target.addStatusListener(this);
             Targets.show(this, target);
-        } else if (newTarget != null) {
+        } else if (newTarget instanceof StaticObject) {
             getPort().emit(PositionCorrected.of(newTarget));
             Targets.show(this, newTarget);
         }
@@ -4254,7 +4255,11 @@ public class Player extends Playable {
             return false;
         }
 
-        if (!target.isCreature() && (sklTargetType != TargetType.FLAGPOLE)) {
+        // Those that look for a corpse or the party themselves do not care what is selected.
+        if (!target.isCreature()
+                && (sklTargetType != TargetType.FLAGPOLE)
+                && (sklTargetType != TargetType.CORPSE_CLAN)
+                && (sklTargetType != TargetType.PARTY_NOTME)) {
             tell(MessageKey.INVALID_TARGET);
             tell(ActionCancelled.INSTANCE);
             return false;

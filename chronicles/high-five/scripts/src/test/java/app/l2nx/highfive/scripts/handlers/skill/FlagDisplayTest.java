@@ -37,6 +37,7 @@ import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.scripts.handlers.skill.effects.TakeFort;
 import app.l2nx.highfive.scripts.handlers.skill.effects.TakeFortStart;
 import app.l2nx.highfive.scripts.handlers.skill.targets.FlagPole;
+import app.l2nx.highfive.skill.Casts;
 import app.l2nx.highfive.util.DocumentSkill;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -109,6 +110,9 @@ class FlagDisplayTest {
         when(leader.isSpawned()).thenReturn(true);
         when(leader.isInWorldWith(any())).thenReturn(true);
         when(leader.checkDoCastConditions(any())).thenReturn(true);
+        when(leader.getMagicalAttackRange(any())).thenReturn(85);
+        when(leader.getMoveSpeed()).thenReturn(120d);
+        when(leader.hasAI()).thenReturn(true);
         when(leader.isInsideRadius2D(any(), anyInt())).thenReturn(true);
         near(true);
         doCallRealMethod().when(leader).doCast(any(Skill.class));
@@ -131,6 +135,8 @@ class FlagDisplayTest {
 
     @AfterEach
     void release() {
+        // Else it would go on in the next test.
+        WorldLoopExtension.runInPass(() -> Casts.breakOff(leader));
         forts.close();
         geo.close();
     }
@@ -191,6 +197,17 @@ class FlagDisplayTest {
         let(CAST);
 
         verify(fort, never()).endOfSiege(any());
+    }
+
+    // The way ends a little short of the pole, behind a step of its pedestal.
+    @Test
+    void flagDisplay_shouldBegin_whenTheWayEndsShortOfThePole() {
+        when(leader.isInsideRadius2D(any(), anyInt())).thenAnswer(call -> call.<Integer>getArgument(1) > 100);
+        when(leader.isInsideRadius3D(any(), anyInt())).thenAnswer(call -> call.<Integer>getArgument(1) > 100);
+
+        order();
+
+        verify(siege).announceToPlayer(any());
     }
 
     @Test

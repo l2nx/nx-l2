@@ -978,6 +978,11 @@ public abstract class Summon extends Playable {
             return false;
         }
 
+        if (!target.isCreature()) {
+            tell(MessageKey.INVALID_TARGET);
+            return false;
+        }
+
         // Summons can attack NPCs even when the owner cannot.
         if (!Hostility.attacksOnClick(owner, target) && !ctrlPressed && !target.isNpc()) {
             setFollowStatus(false);
