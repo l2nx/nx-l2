@@ -6,9 +6,9 @@ package app.l2nx.load.app.scenario;
 
 import app.l2nx.load.app.seed.model.CharacterKit;
 import app.l2nx.load.app.seed.model.CharacterPlan;
+import app.l2nx.load.app.seed.place.HuntingPlaces;
 import app.l2nx.load.bot.LoadBotView;
 import app.l2nx.load.bot.intent.IntentKind;
-import app.l2nx.load.bot.intent.ReviveAtRestartPoint;
 import app.l2nx.load.bot.observation.ObjectSeen;
 import app.l2nx.load.scenario.LoadBehaviour;
 import app.l2nx.load.scenario.LoadScenario;
@@ -21,8 +21,8 @@ import org.springframework.stereotype.Component;
 public final class PveLoadScenario implements LoadScenario {
     public static final String ID = "load-pve";
 
-    private static final Set<IntentKind> REQUIRES = Collections.unmodifiableSet(EnumSet.of(
-            IntentKind.ATTACK, IntentKind.USE_SKILL, IntentKind.REVIVE_AT_RESTART_POINT, IntentKind.MOVE_TO));
+    private static final Set<IntentKind> REQUIRES = Collections.unmodifiableSet(
+            EnumSet.of(IntentKind.ATTACK, IntentKind.USE_SKILL, IntentKind.RESURRECT_IN_PLACE, IntentKind.MOVE_TO));
 
     @Override
     public String id() {
@@ -35,6 +35,11 @@ public final class PveLoadScenario implements LoadScenario {
     }
 
     @Override
+    public Set<IntentKind> mustSucceed() {
+        return Set.of(IntentKind.ATTACK, IntentKind.USE_SKILL);
+    }
+
+    @Override
     public int characterSlot() {
         return CharacterPlan.HUNTING.slot();
     }
@@ -42,10 +47,8 @@ public final class PveLoadScenario implements LoadScenario {
     @Override
     public LoadBehaviour behaviour(LoadBotView bot) {
         return new CombatBehaviour(
-                bot.position(),
                 CharacterKit.of(bot.identity().index()).skillId(),
                 seen -> seen.kind() == ObjectSeen.Kind.MONSTER,
-                true,
-                new ReviveAtRestartPoint());
+                HuntingPlaces.of(bot.identity().index()).walks());
     }
 }
