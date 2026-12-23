@@ -15,6 +15,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.xml.EnchantSkillGroupsData;
@@ -26,6 +27,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.actor.stat.PlayerStat;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
+import app.l2nx.highfive.exchange.Exchanges;
 import app.l2nx.highfive.item.HeldItems;
 import app.l2nx.highfive.mechanics.skill.LearnedSkills;
 import app.l2nx.highfive.mechanics.skill.Skill;
@@ -40,6 +42,8 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ExEnchantSkillResul
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.shortcut.Shortcuts;
+import app.l2nx.highfive.trade.BuffSales;
+import app.l2nx.highfive.trade.PrivateStores;
 import app.l2nx.highfive.util.StatSet;
 import app.l2nx.network.codec.PacketWriter;
 import java.util.ArrayList;
@@ -166,6 +170,7 @@ class SkillEnchantsTest {
                 .when(player)
                 .tell(any(SkillEnchantPriceShown.class));
         doAnswer(_ -> told.add("skills")).when(player).sendSkillList();
+        doAnswer(_ -> told.add("cancelled")).when(player).tell(any(ActionCancelled.class));
     }
 
     /** As the server answers for a level that is not there: with the last plain one. */
@@ -236,6 +241,7 @@ class SkillEnchantsTest {
     }
 
     private void assertNothingHappened(int before) {
+        assertThat(told).as("an answer").isNotEmpty();
         assertThat(level()).isEqualTo(before);
         assertThat(held(Inventory.ADENA_ID)).isEqualTo(100_000);
         assertThat(sp).isEqualTo(10_000);
@@ -294,16 +300,6 @@ class SkillEnchantsTest {
         }
 
         @Test
-        void enchant_shouldTakeNoBook_afterTheFirstOne() {
-            knows(101);
-
-            normal(102);
-
-            assertThat(level()).isEqualTo(102);
-            assertPaid(EnchantSkillGroupsData.NORMAL_ENCHANT_BOOK, 0, 2 * ADENA, 2 * SP);
-        }
-
-        @Test
         void enchant_shouldTakeEveryEnchantAway_whenItFails() {
             chance(0);
             knows(102);
@@ -317,15 +313,17 @@ class SkillEnchantsTest {
                             MessageKey.SKILL_ENCHANT_FAILED_THE_SKILL_WILL_BE_INITIALIZED.name(),
                             result(false),
                             "skills",
-                            window(LAST, 101, 201));
+                            window(LAST, 101, 201),
+                            price(0, LAST + 1, SP, 0, ADENA, EnchantSkillGroupsData.NORMAL_ENCHANT_BOOK, 1));
         }
 
         @ParameterizedTest(name = "from {0} to {1}")
-        @CsvSource({"37, 102", "101, 202", "101, 101", "36, 101"})
-        void enchant_shouldTakeOneStepOfOneRoute(int before, int wanted) {
+        @CsvSource({"37, 102", "101, 202", "101, 101", "36, 101", "103, 104", "37, 301"})
+        void enchant_shouldTakeOneStepOfOneRoute_andNoneBeyondItsEnd(int before, int wanted) {
             knows(before);
 
             normal(wanted);
+            safe(wanted);
 
             assertNothingHappened(before);
         }
@@ -429,7 +427,7 @@ class SkillEnchantsTest {
         }
 
         @ParameterizedTest(name = "from {0} to {1}")
-        @CsvSource({"37, 201", "102, 201"})
+        @CsvSource({"37, 201", "102, 201", "102, 302"})
         void change_shouldNeedAnEnchant_andTheSameStep(int before, int wanted) {
             knows(before);
 
@@ -442,26 +440,6 @@ class SkillEnchantsTest {
     /** The server answers for a level that is not there with the last plain one: the player would pay and lose all. */
     @Nested
     class NoSuchStep {
-        @ParameterizedTest(name = "from {0} to {1}")
-        @CsvSource({"103, 104", "37, 301"})
-        void enchant_shouldTakeNothing(int before, int wanted) {
-            knows(before);
-
-            normal(wanted);
-            safe(wanted);
-
-            assertNothingHappened(before);
-        }
-
-        @Test
-        void change_shouldTakeNothing() {
-            knows(102);
-
-            change(302);
-
-            assertNothingHappened(102);
-        }
-
         @Test
         void price_shouldNotBeShown_afterTheLastStep() {
             knows(102);
@@ -472,7 +450,7 @@ class SkillEnchantsTest {
         }
 
         @ParameterizedTest(name = "skill {0}, kind {1}, level {2}")
-        @CsvSource({"345, 0, 104", "345, 1, 104", "345, 3, 303", "346, 0, 6"})
+        @CsvSource({"345, 0, 104", "345, 1, 104", "345, 2, 9901", "345, 3, 303", "346, 0, 6"})
         void price_shouldNotBeAnswered_withAnythingElse(int skill, int kind, int level) {
             knows(103);
             WorldLoopExtension.runInPass(() -> {
@@ -484,7 +462,7 @@ class SkillEnchantsTest {
 
             askThePrice(kind, skill, level);
 
-            assertThat(told).isEmpty();
+            assertThat(told).containsExactly("cancelled");
         }
     }
 
@@ -524,6 +502,25 @@ class SkillEnchantsTest {
             each(102, () -> change(202));
 
             assertThat(told).containsExactly(reason.name(), reason.name(), reason.name(), reason.name());
+        }
+
+        @ParameterizedTest(name = "{0}")
+        @ValueSource(strings = {"exchange", "store", "buffs"})
+        void enchant_shouldWaitForTheEndOfADeal(String deal) {
+            try (MockedStatic<Exchanges> exchanges = mockStatic(Exchanges.class);
+                    MockedStatic<PrivateStores> stores = mockStatic(PrivateStores.class);
+                    MockedStatic<BuffSales> buffs = mockStatic(BuffSales.class)) {
+                exchanges.when(() -> Exchanges.isOpen(player)).thenReturn(deal.equals("exchange"));
+                stores.when(() -> PrivateStores.isOpen(player)).thenReturn(deal.equals("store"));
+                buffs.when(() -> BuffSales.isOpen(player)).thenReturn(deal.equals("buffs"));
+
+                each(102, () -> normal(103));
+                each(102, () -> safe(103));
+                each(102, () -> untrain(101));
+                each(102, () -> change(202));
+            }
+
+            assertThat(told).hasSize(4);
         }
 
         @Test
@@ -572,7 +569,7 @@ class SkillEnchantsTest {
             WorldLoopExtension.runInPass(() -> SkillEnchants.show(player, SKILL, LAST));
             WorldLoopExtension.runInPass(() -> SkillEnchants.show(player, SKILL, LAST - 1));
 
-            assertThat(told).containsExactly(window(LAST, 101, 201));
+            assertThat(told).containsExactly(window(LAST, 101, 201), "cancelled");
         }
 
         @ParameterizedTest(name = "kind {0}, level {1}")

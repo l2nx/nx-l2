@@ -6,6 +6,7 @@ package app.l2nx.highfive.enchant.command;
 
 import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.engine.core.session.command.ContextResolver;
+import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.enchant.SkillEnchants;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.session.GameContexts;
@@ -20,8 +21,10 @@ class ShowSkillEnchantPriceHandler implements ContextCommandHandler<Player, Show
 
     @Override
     public void handle(Player player, ShowSkillEnchantPrice command) {
-        if (command.kind() != null) {
-            SkillEnchants.showPrice(player, command.kind(), command.skillId(), command.level());
+        if (command.kind() == null) {
+            player.tell(ActionCancelled.INSTANCE);
+            return;
         }
+        SkillEnchants.showPrice(player, command.kind(), command.skillId(), command.level());
     }
 }
