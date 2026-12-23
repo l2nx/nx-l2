@@ -31,6 +31,7 @@ import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.WorldRegion;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
+import app.l2nx.highfive.entity.actor.instance.StaticObject;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.item.Weapon;
 import app.l2nx.highfive.entity.item.instance.Item;
@@ -1218,8 +1219,9 @@ public class CreatureAI extends AbstractAI {
 
             stopFollow();
             int offset = offsetValue;
-            if (target.isCreature() && !target.isDoor()) {
-                if (target.asCreature().isMoving()) {
+            // Followed, a route that ends short of the target is tried again.
+            if ((target.isCreature() && !target.isDoor()) || (target instanceof StaticObject)) {
+                if ((target instanceof Creature walking) && walking.isMoving()) {
                     offset -= 100;
                 }
 
@@ -1227,7 +1229,7 @@ public class CreatureAI extends AbstractAI {
                     offset = 5;
                 }
 
-                startFollow(target.asCreature(), offset);
+                startFollow(target, offset);
             } else {
                 // Move the actor to Pawn server side AND client side by sending Server->Client packet MoveToPawn
                 // (broadcast).

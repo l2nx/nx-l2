@@ -122,7 +122,7 @@ public class AdminRes implements IAdminCommandHandler {
     }
 
     private void doResurrect(Creature targetChar) {
-        if (!targetChar.isDead()) {
+        if ((targetChar == null) || !targetChar.isDead()) {
             return;
         }
 
