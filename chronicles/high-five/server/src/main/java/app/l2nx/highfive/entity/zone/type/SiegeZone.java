@@ -25,6 +25,7 @@ package app.l2nx.highfive.entity.zone.type;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.config.FeatureConfig;
 import app.l2nx.highfive.data.xml.SkillData;
+import app.l2nx.highfive.entity.Parting;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.ScratchBuffers.Snapshot;
 import app.l2nx.highfive.entity.actor.Creature;
@@ -290,7 +291,7 @@ public class SiegeZone extends ZoneType {
         WorldPartition.assertOwner();
         try (Snapshot<Player> players = ScratchBuffers.empty()) {
             collectPlayersInside(players);
-            MassWork.forEach(
+            Parting.sendAway(
                     players,
                     player -> isCharacterInZone(player) && player.getClanId() != owningClanId,
                     player -> player.teleToLocation(TeleportWhereType.TOWN));

@@ -7,8 +7,13 @@ package app.l2nx.highfive.entity;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.CALLS_REAL_METHODS;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.withSettings;
 
@@ -18,26 +23,36 @@ import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.ai.CreatureAI;
 import app.l2nx.highfive.data.holders.AccessLevel;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.Summon;
+import app.l2nx.highfive.entity.actor.instance.Trap;
+import app.l2nx.highfive.entity.actor.status.PlayerStatus;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.mechanics.stats.Stats;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.partition.BusyMassWork;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.MassWork.Kind;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.replication.RelationUpdates;
 import app.l2nx.highfive.replication.Replication;
+import app.l2nx.highfive.replication.view.Despawned;
 import app.l2nx.highfive.replication.view.PlayerShown;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import java.util.Set;
+import java.util.function.Predicate;
+import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
@@ -52,7 +67,7 @@ import sun.reflect.ReflectionFactory;
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
-class CrowdArrivalTest {
+class CrowdViewsTest {
     private static final int X = -71_000;
     private static final int CROWD = 150;
 
@@ -61,6 +76,7 @@ class CrowdArrivalTest {
     private final List<Player> players = new ArrayList<>();
     private final Map<Player, Long> unsent = new IdentityHashMap<>();
     private final Map<Look, Integer> looks = new HashMap<>();
+    private final Map<Look, Integer> despawns = new HashMap<>();
     private final AccessLevel user = mock(AccessLevel.class, withSettings().stubOnly());
     private final CreatureAI ai = mock(CreatureAI.class, withSettings().stubOnly());
     private final List<MockedStatic<?>> statics = new ArrayList<>();
@@ -108,6 +124,7 @@ class CrowdArrivalTest {
             throw new IllegalStateException(e);
         }
         ReflectionTestUtils.setField(player, "objectId", number);
+        ReflectionTestUtils.setField(player, "online", true);
         ReflectionTestUtils.setField(player, "location", new Location(X + 10 * number, 0, 0));
         ReflectionTestUtils.setField(player, "stats", new Stats());
         ReflectionTestUtils.setField(player, "ai", ai);
@@ -118,6 +135,8 @@ class CrowdArrivalTest {
             public void emit(ViewEvent event) {
                 if (event instanceof PlayerShown shown) {
                     looks.merge(new Look(player, players.get(shown.handle())), 1, Integer::sum);
+                } else if (event instanceof Despawned gone && gone.handle() < players.size()) {
+                    despawns.merge(new Look(player, players.get(gone.handle())), 1, Integer::sum);
                 }
             }
 
@@ -346,5 +365,274 @@ class CrowdArrivalTest {
                         .containsExactlyInAnyOrderElementsOf(expected);
             }
         });
+    }
+
+    @Nested
+    class SentAwayTogether {
+        private final Set<Player> due = new HashSet<>();
+        private final List<Player> seen = new ArrayList<>();
+        private List<Player> party;
+        private List<Player> others;
+
+        @BeforeEach
+        void gather() {
+            final List<Player> crowd = crowd(12);
+            party = crowd.subList(0, 10);
+            others = crowd.subList(10, 12);
+            due.addAll(party);
+        }
+
+        private void sendAway() {
+            Parting.sendAway(party, due::contains, CrowdViewsTest.this::leave);
+        }
+
+        private Set<Look> among(List<Player> some) {
+            return some.stream()
+                    .flatMap(viewer ->
+                            some.stream().filter(shown -> shown != viewer).map(shown -> new Look(viewer, shown)))
+                    .collect(Collectors.toSet());
+        }
+
+        private Set<WorldObject> viewOf(Player viewer) {
+            return WorldLoopExtension.callInPass(
+                    () -> Set.copyOf(viewer.clientView().objects()));
+        }
+
+        private int viewersOf(WorldObject shown) {
+            return WorldLoopExtension.callInPass(shown::viewerCount);
+        }
+
+        @Test
+        void whoStaysAfterAll_shouldSeeTheOthersWhoStay_andBeSeenByThem() {
+            final List<Player> staying = List.of(party.get(2), party.get(7));
+            try (BusyMassWork work = new BusyMassWork()) {
+                WorldLoopExtension.runInPass(this::sendAway);
+                staying.forEach(due::remove);
+                work.end();
+            }
+            passIntervals(3);
+
+            assertThat(looks).containsOnlyKeys(among(staying));
+            assertThat(looks.values()).containsOnly(1);
+            final List<Player> left = List.of(staying.get(0), staying.get(1), others.get(0), others.get(1));
+            assertThat(left)
+                    .allSatisfy(player -> assertThat(viewOf(player))
+                            .containsExactlyInAnyOrderElementsOf(left.stream()
+                                    .filter(other -> other != player)
+                                    .toList()));
+        }
+
+        @Test
+        void eachOfTheOthers_shouldLoseEverybodyOnce_andKeepWhoStays() {
+            due.remove(party.getFirst());
+
+            WorldLoopExtension.runInPass(this::sendAway);
+
+            assertThat(others).allSatisfy(viewer -> {
+                assertThat(despawns.entrySet().stream()
+                                .filter(entry -> entry.getKey().viewer() == viewer)
+                                .toList())
+                        .hasSize(9)
+                        .allMatch(entry -> entry.getValue() == 1);
+                assertThat(viewOf(viewer)).contains(party.getFirst());
+            });
+            assertThat(looks).isEmpty();
+        }
+
+        @Test
+        void eachOfThem_shouldBeToldOnceThatTheOthersAreGone() {
+            WorldLoopExtension.runInPass(this::sendAway);
+
+            assertThat(despawns).containsKeys(among(party).toArray(Look[]::new));
+            assertThat(despawns.values()).containsOnly(1);
+            assertThat(party).allSatisfy(player -> {
+                assertThat(viewersOf(player)).isZero();
+                assertThat(viewOf(player)).isEmpty();
+            });
+        }
+
+        @Test
+        void whoLeavesTheGameBeforeItsTurn_shouldBeSeenByNobody() {
+            final Player gone = party.get(4);
+            final Player staying = party.get(5);
+            due.remove(staying);
+            try (BusyMassWork work = new BusyMassWork()) {
+                WorldLoopExtension.runInPass(() -> {
+                    sendAway();
+                    leave(gone);
+                    ReflectionTestUtils.setField(gone, "online", false);
+                });
+                work.end();
+            }
+            passIntervals(3);
+
+            assertThat(viewersOf(gone)).isZero();
+            assertThat(viewOf(gone)).isEmpty();
+            assertThat(viewOf(staying)).containsExactlyInAnyOrderElementsOf(others);
+            assertThat(looks).isEmpty();
+        }
+
+        @Test
+        void whoComesMeanwhile_shouldStayAViewer_withTheNumberOfOneWhoLeftTheGame() {
+            final Player gone = party.get(4);
+            final Player shown = party.get(5);
+            due.remove(shown);
+            final Player newcomer = player();
+            WorldLoopExtension.runInPass(shown::becomeCrowd);
+            try (BusyMassWork work = new BusyMassWork()) {
+                WorldLoopExtension.runInPass(() -> {
+                    sendAway();
+                    leave(gone);
+                    ReflectionTestUtils.setField(gone, "online", false);
+                    enter(newcomer);
+                });
+                work.end();
+            }
+
+            WorldLoopExtension.runInPass(
+                    () -> assertThat(shown.crowd().isSeenBy(newcomer)).isTrue());
+        }
+
+        @Test
+        void whoLosesItsClientBeforeItsTurn_shouldBeSeenByThoseWhoStay_andSeeNobody() {
+            final Player lost = party.get(4);
+            final Player staying = party.get(5);
+            due.removeAll(List.of(lost, staying));
+            try (BusyMassWork work = new BusyMassWork()) {
+                WorldLoopExtension.runInPass(() -> {
+                    sendAway();
+                    ReflectionTestUtils.setField(lost, "client", null);
+                    lost.clientView().clear();
+                });
+                work.end();
+            }
+            passIntervals(3);
+
+            assertThat(viewOf(lost)).isEmpty();
+            assertThat(viewOf(staying)).containsExactlyInAnyOrder(lost, others.get(0), others.get(1));
+            assertThat(viewersOf(staying)).isEqualTo(2);
+        }
+
+        @ParameterizedTest(name = "the owner stays: {0}")
+        @ValueSource(booleans = {true, false})
+        void whoHasASummon_shouldKeepItInView_whileTheOthersLoseIt(boolean stays) {
+            final Player owner = party.get(2);
+            final Summon summon = mock(Summon.class, CALLS_REAL_METHODS);
+            ReflectionTestUtils.setField(summon, "owner", owner);
+            ReflectionTestUtils.setField(summon, "objectId", 77);
+            doNothing().when(summon).sendDespawn(any());
+            doReturn(true).when(summon).isSpawned();
+            doReturn(false).when(summon).hasAI();
+            doReturn(null).when(summon).getTarget();
+            ReflectionTestUtils.setField(owner, "summon", summon);
+            WorldLoopExtension.runInPass(() -> {
+                for (Player viewer : List.of(owner, party.get(3), others.getFirst())) {
+                    viewer.clientView().take(summon);
+                }
+                summon.becomeCrowd();
+            });
+            try (BusyMassWork work = new BusyMassWork()) {
+                WorldLoopExtension.runInPass(() -> Parting.sendAway(party, due::contains, going -> {
+                    assertThat(owner.clientView().contains(summon)).isTrue();
+                    assertThat(summon.viewerCount()).isEqualTo(2);
+                    assertThat(summon.crowd().isSeenBy(owner)).isTrue();
+                    assertThat(summon.crowd().isSeenBy(party.get(3))).isFalse();
+                    seen.add(going);
+                }));
+                if (stays) {
+                    due.remove(owner);
+                }
+                work.end();
+            }
+
+            assertThat(seen).hasSize(stays ? 9 : 10);
+            ReflectionTestUtils.setField(owner, "summon", null);
+        }
+
+        /** It has an owner too, but does not go with him. */
+        @Test
+        void whoSeesATrapOfAnother_shouldKeepItOnBothSides() {
+            final Trap trap = mock(Trap.class, CALLS_REAL_METHODS);
+            ReflectionTestUtils.setField(trap, "objectId", 78);
+            doReturn(party.getFirst()).when(trap).controller();
+            doReturn(true).when(trap).isSpawned();
+            doReturn(true).when(trap).isVisibleFor(any());
+            final Player viewer = party.get(3);
+            due.remove(viewer);
+            WorldLoopExtension.runInPass(() -> viewer.clientView().take(trap));
+
+            WorldLoopExtension.runInPass(this::sendAway);
+
+            assertThat(viewOf(viewer)).contains(trap);
+            assertThat(viewersOf(trap)).isOne();
+        }
+
+        @Test
+        void whoseTeleportFails_shouldSeeTheOthersWhoStay() {
+            final Player failing = party.get(1);
+            final Player staying = party.get(2);
+            due.remove(staying);
+
+            WorldLoopExtension.runInPass(() -> Parting.sendAway(party, due::contains, going -> {
+                if (going == failing) {
+                    throw new IllegalStateException("nowhere to go");
+                }
+                leave(going);
+            }));
+            passIntervals(3);
+
+            assertThat(viewOf(failing)).containsExactlyInAnyOrder(staying, others.get(0), others.get(1));
+            assertThat(viewOf(staying)).containsExactlyInAnyOrder(failing, others.get(0), others.get(1));
+        }
+
+        /** A cast asks for its targets in the world, a blow also whether the two still see each other. */
+        @Test
+        void whoIsBetweenThePartingAndItsTurn_shouldBeReachedByACast_andByNoBlowOfTheOthers() {
+            final List<Object> asked = new ArrayList<>();
+            WorldLoopExtension.runInPass(() -> Parting.sendAway(party, due::contains, going -> {
+                if (going == party.getFirst()) {
+                    asked.addAll(List.of(
+                            party.get(1).isInWorldWith(party.get(2)),
+                            Parting.haveParted(party.get(1), party.get(2)),
+                            Parting.haveParted(others.getFirst(), party.get(2)),
+                            Parting.haveParted(party.get(1), others.getFirst()),
+                            Parting.haveParted(party.get(1), party.get(1))));
+                }
+            }));
+
+            assertThat(asked).containsExactly(true, true, false, false, false);
+        }
+
+        @Test
+        void aimAtOneAnother_shouldEnd_andAtSomebodyElseStay() {
+            final CreatureAI own = mock(CreatureAI.class);
+            final Player attacker = party.getFirst();
+            final Player other = party.get(1);
+            ReflectionTestUtils.setField(attacker, "ai", own);
+            players.forEach(player -> ReflectionTestUtils.setField(player, "status", mock(PlayerStatus.class)));
+            final List<Boolean> forgotten = new ArrayList<>();
+            doAnswer(call -> {
+                        final Predicate<WorldObject> asked = call.getArgument(0);
+                        List.of(party.get(3), others.getFirst(), attacker)
+                                .forEach(target -> forgotten.add(asked.test(target)));
+                        return null;
+                    })
+                    .when(own)
+                    .forgetTargets(any());
+            ReflectionTestUtils.setField(attacker, "target", party.get(3));
+            ReflectionTestUtils.setField(other, "target", others.getFirst());
+            // Nobody goes: only what the parting itself does is seen.
+            due.clear();
+            due.addAll(party);
+
+            WorldLoopExtension.runInPass(() -> Parting.sendAway(party, due::contains, _ -> {}));
+
+            WorldLoopExtension.runInPass(() -> {
+                assertThat(attacker.getTarget()).isNull();
+                assertThat(other.getTarget()).isSameAs(others.getFirst());
+            });
+            verify(own).notifyActionForgetObject(party.get(3));
+            assertThat(forgotten).containsExactly(true, false, false);
+        }
     }
 }

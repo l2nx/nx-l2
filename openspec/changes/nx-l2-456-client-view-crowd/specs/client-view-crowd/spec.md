@@ -151,6 +151,26 @@ What the server decides is not touched: whom an area reaches, whom a monster see
 - **WHEN** a player leaves the place before a client was shown it
 - **THEN** that client never hears of it
 
+### Requirement: Those who are sent away together stop seeing each other first
+
+When many are sent away at once, by the beginning or the end of a siege or out of a zone, the server SHALL first take them out of each other's view and then move each in its turn. Who
+is not sent away SHALL see each of them until it goes.
+
+A target, an attack and a walk after another of them SHALL end with that, and no blow SHALL land from one that is not seen any more. A cast that has begun lands.
+
+Whoever stays after all SHALL be shown the others who stay, as somebody new to its client.
+
+#### Scenario: A siege begins
+
+- **WHEN** a siege begins with 1,000 players on the field who may not stay
+- **THEN** they disappear for each other at once and arrive in town one after another
+- **AND** the defenders see each of them until it goes
+
+#### Scenario: Somebody may stay after all
+
+- **WHEN** two of them have left the zone of the siege before their turn
+- **THEN** both stay where they are and are shown each other again
+
 ### Requirement: A far viewer knows where a player is and whether it fights
 
 The server SHALL send a far viewer at once: disappearing, invisibility included; start, stop and correction of a movement, the change between walking and running, and a teleport; the movement of a rush, a jump

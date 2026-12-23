@@ -68,6 +68,17 @@ public final class Crowd {
         }
     }
 
+    void takeOut(Parting parting, Player owner) {
+        final BitSet gone = parting.numbersWithout(owner);
+        viewers.andNot(gone);
+        upToDate.andNot(gone);
+        seesWhole.andNot(gone);
+        victims.keySet().removeIf(victim -> victim != owner && parting.includes(victim));
+        if (whole != null) {
+            whole.takeOut(parting, owner);
+        }
+    }
+
     public boolean isSeenBy(Player viewer) {
         WorldPartition.assertOwner();
         final int number = viewer.clientView().number();

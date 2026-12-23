@@ -50,6 +50,7 @@ import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
 import app.l2nx.highfive.util.LocationUtil;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Predicate;
 
 /**
  * This class manages AI of Creature.<br>
@@ -854,6 +855,15 @@ public class CreatureAI extends AbstractAI {
         final NextAction nextAction = getNextAction();
         if ((nextAction != null) && nextAction.isTriggeredBy(Action.ARRIVED_BLOCKED)) {
             nextAction.doAction();
+        }
+    }
+
+    /** As if each of them had left the world: an attack, a cast or a walk after it ends. */
+    public void forgetTargets(Predicate<WorldObject> forgotten) {
+        for (WorldObject aimedAt : new WorldObject[] {getAttackTarget(), getCastTarget(), getFollowTarget()}) {
+            if (forgotten.test(aimedAt)) {
+                notifyActionForgetObject(aimedAt);
+            }
         }
     }
 

@@ -21,11 +21,11 @@ package app.l2nx.highfive.entity.zone.type;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.entity.Location;
+import app.l2nx.highfive.entity.Parting;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.ScratchBuffers.Snapshot;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.siege.Siegable;
-import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.WorldPartition;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import java.util.List;
@@ -66,7 +66,7 @@ public class SiegableHallZone extends ClanHallZone {
         WorldPartition.assertOwner();
         try (Snapshot<Player> players = ScratchBuffers.empty()) {
             collectPlayersInside(players);
-            MassWork.forEach(
+            Parting.sendAway(
                     players,
                     player -> isCharacterInZone(player) && !siege.checkIsAttacker(player.getClan()),
                     player -> player.teleToLocation(getBanishSpawnLoc(), true));

@@ -7,6 +7,7 @@ package app.l2nx.highfive.mechanics.siege;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
@@ -19,6 +20,7 @@ import static org.mockito.Mockito.when;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.data.xml.SiegeScheduleData;
+import app.l2nx.highfive.entity.ClientView;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
@@ -31,6 +33,7 @@ import app.l2nx.highfive.managers.SiegeManager;
 import app.l2nx.highfive.mechanics.events.EventDispatcher;
 import app.l2nx.highfive.partition.BusyMassWork;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.replication.RelationUpdates;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectLists;
 import java.util.ArrayList;
@@ -100,6 +103,8 @@ class SiegeCourseTest {
         when(owner.getClanId()).thenReturn(OWNER);
         for (Player player : List.of(owner, observer, stranger)) {
             when(player.isOnline()).thenReturn(true);
+            final ClientView view = new ClientView(player);
+            when(player.clientView()).thenReturn(view);
         }
         inside.addAll(List.of(owner, observer, stranger));
         when(zone.isCharacterInZone(any())).thenAnswer(call -> inside.contains(call.<Player>getArgument(0)));
@@ -274,6 +279,38 @@ class SiegeCourseTest {
 
         assertThat(siege.inProgress).isTrue();
         verify(zone, times(2)).setActive(true);
+    }
+
+    @Test
+    void midVictory_shouldSendTheAttackersToTheirFlag_andWhoTakesNoPartToTown() {
+        bridges.add(mockStatic(RelationUpdates.class));
+        final int otherAttacker = ATTACKER + 1;
+        final Player attacker = mock(Player.class);
+        final ClientView view = new ClientView(attacker);
+        when(attacker.clientView()).thenReturn(view);
+        when(attacker.isOnline()).thenReturn(true);
+        when(attacker.isInSiege()).thenReturn(true);
+        when(owner.isInSiege()).thenReturn(true);
+        final Clan clan = mock(Clan.class);
+        when(clan.getId()).thenReturn(otherAttacker);
+        when(clan.getOnlineMembers(anyInt())).thenReturn(List.of(attacker));
+        when(sieges.getSiegeClans(CASTLE_ID))
+                .thenReturn(Map.of(ATTACKER, SiegeClanType.ATTACKER, otherAttacker, SiegeClanType.ATTACKER));
+        WorldLoopExtension.runInPass(() -> {
+            when(ClanTable.getInstance().getClan(otherAttacker)).thenReturn(clan);
+            siege.startSiege();
+        });
+        inside.addAll(List.of(attacker, stranger));
+        clearInvocations(stranger);
+        when(castle.getOwnerId()).thenReturn(ATTACKER);
+
+        WorldLoopExtension.runInPass(siege::midVictory);
+
+        verify(attacker).teleToLocation(TeleportWhereType.SIEGEFLAG);
+        verify(stranger).teleToLocation(TeleportWhereType.TOWN);
+        verify(attacker, never()).teleToLocation(TeleportWhereType.TOWN);
+        verify(owner, never()).teleToLocation(any(TeleportWhereType.class));
+        verify(observer, never()).teleToLocation(any(TeleportWhereType.class));
     }
 
     @Test
