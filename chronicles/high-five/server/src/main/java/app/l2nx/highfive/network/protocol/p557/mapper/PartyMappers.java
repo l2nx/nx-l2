@@ -16,7 +16,6 @@ import app.l2nx.highfive.party.view.PartyDistributionDecided;
 import app.l2nx.highfive.party.view.PartyInvitationAnswered;
 import app.l2nx.highfive.party.view.PartyInvited;
 import app.l2nx.highfive.party.view.PartyMemberChanged;
-import app.l2nx.highfive.party.view.PartyMemberEffectsShown;
 import app.l2nx.highfive.party.view.PartyMemberJoined;
 import app.l2nx.highfive.party.view.PartyMemberLeft;
 import app.l2nx.highfive.party.view.PartyMemberView;
@@ -27,6 +26,7 @@ import app.l2nx.highfive.party.view.PartySummonLeft;
 import app.l2nx.highfive.party.view.PartySummonShown;
 import app.l2nx.highfive.party.view.PartySummonView;
 import app.l2nx.highfive.skill.view.EffectIcon;
+import app.l2nx.highfive.skill.view.PartyMemberAbnormalsShown;
 import app.l2nx.highfive.world.view.VitalsView;
 import app.l2nx.protocol.game.p557.wire.PartyMember;
 import app.l2nx.protocol.game.p557.wire.PartySummon;
@@ -85,7 +85,7 @@ final class PartyMappers implements P557Table {
                         event -> new SPartySmallWindowAdd(
                                 event.leaderHandle(), event.distribution().getId(), member(event.member()))),
                 shared(PartyMemberLeft.class, event -> new SPartySmallWindowDelete(event.handle(), event.name())),
-                shared(PartyMemberEffectsShown.class, this::effects).sizeHint(512),
+                shared(PartyMemberAbnormalsShown.class, this::effects).sizeHint(512),
                 shared(PartySummonShown.class, event -> new SExPartyPetWindow(true, summon(event.summon()))),
                 shared(PartySummonChanged.class, event -> new SExPartyPetWindow(false, summon(event.summon()))),
                 shared(PartySummonLeft.class, event -> left(event.summon())),
@@ -171,7 +171,7 @@ final class PartyMappers implements P557Table {
                 .toList());
     }
 
-    private SPartySpelledInfo effects(PartyMemberEffectsShown event) {
+    private SPartySpelledInfo effects(PartyMemberAbnormalsShown event) {
         return new SPartySpelledInfo(
                 event.kind().ordinal(),
                 event.handle(),
