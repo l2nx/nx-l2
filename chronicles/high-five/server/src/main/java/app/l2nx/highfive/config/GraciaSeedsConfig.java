@@ -45,6 +45,8 @@ public class GraciaSeedsConfig {
     public static int HEART_ATTACK_MAX_PLAYERS;
     public static int HEART_DEFENCE_MIN_PLAYERS;
     public static int HEART_DEFENCE_MAX_PLAYERS;
+    public static int EROSION_DEFENCE_UNDEAD;
+    public static int EROSION_DEFENCE_UNDEAD_INTERVAL;
     public static int HEART_DEFENCE_DEVOURER_INTERVAL;
     public static int HEART_DEFENCE_DEVOURER_DELAY;
     public static int HEART_DEFENCE_DEVOURER_LIMIT;
@@ -65,6 +67,8 @@ public class GraciaSeedsConfig {
         HEART_ATTACK_MAX_PLAYERS = config.getInt("MaxHeaAttPlayers", 27);
         HEART_DEFENCE_MIN_PLAYERS = config.getInt("MinHeaDefPlayers", 18);
         HEART_DEFENCE_MAX_PLAYERS = config.getInt("MaxHeaDefPlayers", 27);
+        EROSION_DEFENCE_UNDEAD = config.getInt("ErosionDefenceUndead", 1);
+        EROSION_DEFENCE_UNDEAD_INTERVAL = config.getInt("ErosionDefenceUndeadInterval", 60);
         HEART_DEFENCE_DEVOURER_INTERVAL = config.getInt("HeartDefenceDevourerInterval", 60);
         HEART_DEFENCE_DEVOURER_DELAY = config.getInt("HeartDefenceDevourerDelay", 10);
         HEART_DEFENCE_DEVOURER_LIMIT = config.getInt("HeartDefenceDevourerLimit", 20);
