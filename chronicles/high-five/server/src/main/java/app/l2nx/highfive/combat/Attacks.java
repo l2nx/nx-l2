@@ -11,6 +11,7 @@ import app.l2nx.highfive.config.PvpConfig;
 import app.l2nx.highfive.config.custom.FakePlayersConfig;
 import app.l2nx.highfive.entity.ComponentKey;
 import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Damageable;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.Weapon;
@@ -53,7 +54,7 @@ public final class Attacks {
         private boolean triesAgain;
     }
 
-    public static void start(Creature attacker, Creature target) {
+    public static void start(Creature attacker, Damageable target) {
         final Timing timing = timingOf(attacker);
         if (timing.starting) {
             return;
@@ -93,7 +94,7 @@ public final class Attacks {
         return timing;
     }
 
-    private static boolean mayStrike(Creature attacker, Creature target) {
+    private static boolean mayStrike(Creature attacker, Damageable target) {
         if ((target == null) || attacker.isAttackDisabled() || !target.isTargetable()) {
             return false;
         }
@@ -118,7 +119,7 @@ public final class Attacks {
         return true;
     }
 
-    private static boolean isRefusedByAScript(Creature attacker, Creature target) {
+    private static boolean isRefusedByAScript(Creature attacker, Damageable target) {
         if (!EventDispatcher.getInstance().hasListener(EventType.ON_CREATURE_ATTACKED, target)) {
             return false;
         }
@@ -133,7 +134,7 @@ public final class Attacks {
         return (answer != null) && answer.terminate();
     }
 
-    private static boolean isOutOfReach(Creature attacker, Creature target) {
+    private static boolean isOutOfReach(Creature attacker, Damageable target) {
         return (attacker.isNpc() && target.isAlikeDead())
                 || !attacker.isInSurroundingRegion(target)
                 || (attacker.isPlayer() && target.isDead());
@@ -153,7 +154,7 @@ public final class Attacks {
         return false;
     }
 
-    private static boolean isAllowedByTheRules(Creature attacker, Creature target) {
+    private static boolean isAllowedByTheRules(Creature attacker, Damageable target) {
         final Player player = attacker.controller();
         if (player == null) {
             return !attacker.isInsidePeaceZone(attacker, target) || standDown(attacker);
@@ -171,7 +172,8 @@ public final class Attacks {
             attacker.tell(ActionCancelled.INSTANCE);
             return false;
         }
-        final boolean isPeaceful = target.isInsidePeaceZone(player)
+        // Asked of the target: whether a red one is safe there depends on its own karma.
+        final boolean isPeaceful = ((target instanceof Creature creature) && creature.isInsidePeaceZone(player))
                 || (attacker.isSummon()
                         && attacker.isInsidePeaceZone(attacker, target)
                         && !player.getAccessLevel().allowPeaceAttack());
@@ -185,7 +187,7 @@ public final class Attacks {
         return false;
     }
 
-    private static void strike(Creature attacker, Creature target, Timing timing) {
+    private static void strike(Creature attacker, Damageable target, Timing timing) {
         if (attacker.isMoving()) {
             attacker.stopMove(attacker.getLocation());
         }
@@ -326,7 +328,7 @@ public final class Attacks {
     }
 
     /** What the rules of PvP make of the attack, for the attacker and for the master of a summon. */
-    private static void flag(Creature attacker, Creature target) {
+    private static void flag(Creature attacker, Damageable target) {
         if (attacker.isFakePlayer()
                 && !FakePlayersConfig.FAKE_PLAYER_AUTO_ATTACKABLE
                 && (target.isPlayable() || target.isFakePlayer())) {
@@ -346,23 +348,24 @@ public final class Attacks {
         if (player.getSummon() == target) {
             return;
         }
-        if ((target.isRaid() && PvpConfig.FLAG_PLAYER_ON_RAID_ATTACK)
-                || (target.isChampion() && PvpConfig.FLAG_PLAYER_ON_CHAMPION_ATTACK)) {
+        if (!(target instanceof Creature enemy)) {
+            return;
+        }
+        if ((enemy.isRaid() && PvpConfig.FLAG_PLAYER_ON_RAID_ATTACK)
+                || (enemy.isChampion() && PvpConfig.FLAG_PLAYER_ON_CHAMPION_ATTACK)) {
             player.updatePvPStatus();
         } else {
-            player.updatePvPStatus(target);
+            player.updatePvPStatus(enemy);
         }
     }
 
-    private static void takeCpWithACursedWeapon(Creature attacker, Creature target) {
+    private static void takeCpWithACursedWeapon(Creature attacker, Damageable target) {
         final Player player = attacker.controller();
-        if (player == null) {
+        if ((player == null) || !(target instanceof Player enemy)) {
             return;
         }
-        if (player.isCursedWeaponEquipped()
-                ? !target.isInvul()
-                : player.isHero() && (target instanceof Player enemy) && enemy.isCursedWeaponEquipped()) {
-            Health.setCp(target, 0);
+        if (player.isCursedWeaponEquipped() ? !enemy.isInvul() : player.isHero() && enemy.isCursedWeaponEquipped()) {
+            Health.setCp(enemy, 0);
         }
     }
 }

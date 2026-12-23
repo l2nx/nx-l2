@@ -5605,7 +5605,7 @@ public class Player extends Playable {
     }
 
     @Override
-    public void sendDamageMessage(Creature target, int damage, boolean mcrit, boolean pcrit, boolean miss) {
+    public void sendDamageMessage(Damageable target, int damage, boolean mcrit, boolean pcrit, boolean miss) {
         WorldPartition.assertOwner();
         if (miss) {
             if (target instanceof Player player) {

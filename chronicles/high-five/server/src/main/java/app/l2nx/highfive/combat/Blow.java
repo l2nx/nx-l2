@@ -9,6 +9,7 @@ import app.l2nx.highfive.config.NpcConfig;
 import app.l2nx.highfive.config.custom.FakePlayersConfig;
 import app.l2nx.highfive.entity.Parting;
 import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Damageable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.Weapon;
 import app.l2nx.highfive.entity.item.type.WeaponType;
@@ -18,7 +19,7 @@ import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.world.combat.Hostility;
 
 /** One blow of a swing on its way. It lands only when both still stand where they can reach each other. */
-record Blow(Creature attacker, Creature target, int damage, boolean critical, boolean missed, boolean rechargesShots)
+record Blow(Creature attacker, Damageable target, int damage, boolean critical, boolean missed, boolean rechargesShots)
         implements Runnable {
     @Override
     public void run() {
@@ -58,10 +59,12 @@ record Blow(Creature attacker, Creature target, int damage, boolean critical, bo
 
     private void land() {
         if (missed) {
-            if (target.hasAI()) {
-                target.getAI().notifyActionEvaded(attacker);
+            if (target instanceof Creature defender) {
+                if (defender.hasAI()) {
+                    defender.getAI().notifyActionEvaded(attacker);
+                }
+                attacker.notifyAttackAvoid(defender, false);
             }
-            attacker.notifyAttackAvoid(target, false);
         }
 
         // Nothing follows from a blow that takes no HP: no absorption, no reflection, no hate.
@@ -79,8 +82,9 @@ record Blow(Creature attacker, Creature target, int damage, boolean critical, bo
 
     /** Whoever attacks a raid more than 8 levels below its own turns to stone; answers whether that was so. */
     private boolean punishByTheRaid() {
-        if (!target.isRaid()
-                || !target.giveRaidCurse()
+        if (!(target instanceof Creature raid)
+                || !raid.isRaid()
+                || !raid.giveRaidCurse()
                 || NpcConfig.RAID_DISABLE_CURSE
                 || (attacker.getLevel() <= (target.getLevel() + 8))) {
             return false;
@@ -88,7 +92,7 @@ record Blow(Creature attacker, Creature target, int damage, boolean critical, bo
         attacker.abortAttack();
         attacker.abortCast();
         attacker.getAI().setIntentionIdle();
-        CommonSkill.RAID_CURSE2.getSkill().applyEffects(target, attacker);
+        CommonSkill.RAID_CURSE2.getSkill().applyEffects(raid, attacker);
         return true;
     }
 
@@ -97,26 +101,26 @@ record Blow(Creature attacker, Creature target, int damage, boolean critical, bo
         final boolean fromAfar = (weapon != null)
                 && ((weapon.getItemType() == WeaponType.BOW) || (weapon.getItemType() == WeaponType.CROSSBOW));
         final int reflected = fromAfar ? 0 : reflectedOf(taken);
-        target.reduceCurrentHp(taken, attacker, null);
-        target.notifyDamageReceived(taken, attacker, null, critical, false);
-        if (reflected > 0) {
-            attacker.reduceCurrentHp(reflected, target, true, false, null);
-            attacker.notifyDamageReceived(reflected, target, null, critical, false);
+        Damage.strike(target, taken, attacker, null);
+        Damage.announce(target, taken, attacker, null, critical, false);
+        if ((reflected > 0) && (target instanceof Creature defender)) {
+            attacker.reduceCurrentHp(reflected, defender, true, false, null);
+            Damage.announce(attacker, reflected, defender, null, critical, false);
         }
         if (!fromAfar) {
             absorb(taken);
         }
 
-        if (target.hasAI()) {
-            target.getAI().notifyActionAttacked(attacker);
+        if ((target instanceof Creature defender) && defender.hasAI()) {
+            defender.getAI().notifyActionAttacked(attacker);
         }
         attacker.getAI().clientStartAutoAttack();
         if (attacker.isSummon() && (attacker.asSummon().getOwner() != null)) {
             attacker.asSummon().getOwner().getAI().clientStartAutoAttack();
         }
-        if (!target.isRaid() && Formulas.calcAtkBreak(target, taken)) {
-            target.breakAttack();
-            target.breakCast();
+        if ((target instanceof Creature defender) && !defender.isRaid() && Formulas.calcAtkBreak(defender, taken)) {
+            defender.breakAttack();
+            defender.breakCast();
         }
         attacker.castTriggersOfAHit(target, critical);
         if (critical && (weapon != null)) {
@@ -125,10 +129,13 @@ record Blow(Creature attacker, Creature target, int damage, boolean critical, bo
     }
 
     private int reflectedOf(int taken) {
+        if (!(target instanceof Creature defender)) {
+            return 0;
+        }
         // Reflected damage would kill a player far above the raid, and the raid would drop nothing.
         final Player player = attacker.controller();
         if (target.isInvul()
-                || (target.isRaid() && (player != null) && (player.getLevel() > (target.getLevel() + 8)))) {
+                || (defender.isRaid() && (player != null) && (player.getLevel() > (target.getLevel() + 8)))) {
             return 0;
         }
         final double percent = target.calcStat(Stat.REFLECT_DAMAGE_PERCENT, 0, null, null);

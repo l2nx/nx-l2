@@ -7,6 +7,7 @@ package app.l2nx.highfive.combat;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyDouble;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
@@ -16,20 +17,27 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.ai.PlayerAI;
+import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.data.holders.AccessLevel;
+import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.WorldTestObjects;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.entity.actor.stat.PlayerStat;
+import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.entity.item.Weapon;
 import app.l2nx.highfive.entity.item.type.WeaponType;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.geo.Geo;
+import app.l2nx.highfive.managers.InstanceManager;
+import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.mechanics.stats.Formulas;
 import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
 import java.time.Duration;
+import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -134,6 +142,41 @@ class AttacksTest {
         attack(enemy);
         WorldLoopExtension.passAfter(Duration.ofSeconds(1));
         verify(attacker.getAI(), times(2)).notifyActionReadyToAct();
+    }
+
+    @ParameterizedTest(name = "karma {0} attacks karma {1}: {2}")
+    @CsvSource({"0, 100, true", "100, 0, false", "0, 0, false"})
+    void start_shouldStrikeInAPeaceZone_onlyARedTarget_whenTheServerAllowsIt(
+            int ofTheAttacker, int ofTheEnemy, boolean strikes) {
+        final boolean allowed = PlayerConfig.ALT_GAME_KARMA_PLAYER_CAN_BE_KILLED_IN_PEACEZONE;
+        final InstanceManager instances = mock(InstanceManager.class);
+        when(instances.getInstance(anyInt())).thenReturn(mock(Instance.class));
+        for (Player player : List.of(attacker, enemy)) {
+            when(player.isPlayable()).thenReturn(true);
+            when(player.controller()).thenReturn(player);
+            when(player.getAccessLevel()).thenReturn(mock(AccessLevel.class));
+            when(player.isInsideZone(ZoneId.PEACE)).thenReturn(true);
+            when(player.isInsidePeaceZone(any(Player.class))).thenCallRealMethod();
+            when(player.isInsidePeaceZone(any(Player.class), any(WorldObject.class)))
+                    .thenCallRealMethod();
+            when(player.isInsidePeaceZone(any(WorldObject.class), any(WorldObject.class)))
+                    .thenCallRealMethod();
+        }
+        when(attacker.getKarma()).thenReturn(ofTheAttacker);
+        when(enemy.getKarma()).thenReturn(ofTheEnemy);
+        PlayerConfig.ALT_GAME_KARMA_PLAYER_CAN_BE_KILLED_IN_PEACEZONE = true;
+        try (MockedStatic<InstanceManager> bridge = mockStatic(InstanceManager.class);
+                MockedStatic<TerritoryWarManager> war = mockStatic(TerritoryWarManager.class)) {
+            bridge.when(InstanceManager::getInstance).thenReturn(instances);
+            war.when(TerritoryWarManager::getInstance).thenReturn(mock(TerritoryWarManager.class));
+
+            attack(enemy);
+        } finally {
+            PlayerConfig.ALT_GAME_KARMA_PLAYER_CAN_BE_KILLED_IN_PEACEZONE = allowed;
+        }
+
+        assertThat(WorldLoopExtension.callInPass(() -> Attacks.isAttacking(attacker)))
+                .isEqualTo(strikes);
     }
 
     private void attack(Creature target) {

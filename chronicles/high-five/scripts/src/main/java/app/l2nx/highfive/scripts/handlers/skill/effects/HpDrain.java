@@ -19,6 +19,7 @@
  */
 package app.l2nx.highfive.scripts.handlers.skill.effects;
 
+import app.l2nx.highfive.combat.Damage;
 import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.item.enums.ShotType;
@@ -90,7 +91,7 @@ public class HpDrain extends DamageEffect {
 
             effector.sendDamageMessage(effected, damage, mcrit, false, false);
             effected.reduceCurrentHp(damage, effector, skill);
-            effected.notifyDamageReceived(damage, effector, skill, mcrit, false);
+            Damage.announce(effected, damage, effector, skill, mcrit, false);
         }
     }
 }

@@ -32,7 +32,6 @@ import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.clock.GameTime;
 import app.l2nx.highfive.combat.Attacks;
 import app.l2nx.highfive.combat.Damage;
-import app.l2nx.highfive.combat.FakeDeaths;
 import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.combat.view.Revived;
 import app.l2nx.highfive.config.NpcConfig;
@@ -93,8 +92,6 @@ import app.l2nx.highfive.mechanics.events.Containers;
 import app.l2nx.highfive.mechanics.events.EventDispatcher;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureAttackAvoid;
-import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureDamageDealt;
-import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureDamageReceived;
 import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureDeath;
 import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureSee;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttackableFactionCall;
@@ -2843,7 +2840,7 @@ public abstract non-sealed class Creature extends Damageable {
         return false;
     }
 
-    public void sendDamageMessage(Creature target, int damage, boolean mcrit, boolean pcrit, boolean miss) {
+    public void sendDamageMessage(Damageable target, int damage, boolean mcrit, boolean pcrit, boolean miss) {
         WorldPartition.assertOwner();
         if (miss && (target instanceof Player player)) {
             final MessageShownBuilder sm = MessageShown.builder(MessageKey.C1_HAS_EVADED_C2_S_ATTACK);
@@ -3023,47 +3020,6 @@ public abstract non-sealed class Creature extends Damageable {
     public int getAllyId() {
         WorldPartition.assertOwner();
         return 0;
-    }
-
-    public void notifyDamageReceived(
-            double damage, Creature attacker, Skill skill, boolean critical, boolean damageOverTime) {
-        WorldPartition.assertOwner();
-        if (!Hostility.takesDamage(this)) {
-            return;
-        }
-
-        if (damage > 0) {
-            FakeDeaths.getUpWhenHurt(this);
-        }
-
-        if ((attacker != null)
-                && EventDispatcher.getInstance().hasListener(EventType.ON_CREATURE_DAMAGE_DEALT, attacker)) {
-            EventDispatcher.getInstance()
-                    .notifyEvent(
-                            OnCreatureDamageDealt.builder()
-                                    .attacker(attacker)
-                                    .target(this)
-                                    .damage(damage)
-                                    .skill(skill)
-                                    .critical(critical)
-                                    .damageOverTime(damageOverTime)
-                                    .build(),
-                            attacker);
-        }
-
-        if (EventDispatcher.getInstance().hasListener(EventType.ON_CREATURE_DAMAGE_RECEIVED, this)) {
-            EventDispatcher.getInstance()
-                    .notifyEventAsync(
-                            OnCreatureDamageReceived.builder()
-                                    .attacker(attacker)
-                                    .target(this)
-                                    .damage(damage)
-                                    .skill(skill)
-                                    .critical(critical)
-                                    .damageOverTime(damageOverTime)
-                                    .build(),
-                            this);
-        }
     }
 
     public void notifyAttackAvoid(Creature target, boolean isDot) {
