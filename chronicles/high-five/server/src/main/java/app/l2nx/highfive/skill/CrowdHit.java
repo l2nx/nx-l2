@@ -4,6 +4,7 @@
  */
 package app.l2nx.highfive.skill;
 
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
@@ -22,11 +23,11 @@ import java.util.Set;
  * its own, the nearest first. The hit has landed: whoever walks away is hit all the same, and also when the caster has died since.
  */
 final class CrowdHit {
-    /** The highest limit of an area skill is 19 targets, so only those without a limit come here. */
+    /** So many who die at once take a small part of a pass; most area skills have a lower limit. */
     static final int AT_ONCE = 20;
 
-    /** Nobody runs so far before its turn: it was teleported. */
-    private static final int FAR = 1_000;
+    /** Further than a jump of a skill; whoever got there faster than it runs was teleported. */
+    private static final int JUMP = 1_000;
 
     private final Creature caster;
     private final Skill skill;
@@ -56,8 +57,10 @@ final class CrowdHit {
                 .map(WorldObject::asCreature)
                 .sorted(Comparator.comparingDouble(caster::calculateDistance2D))
                 .map(Target::new)
-                .forEach(target -> MassWork.run(Kind.CROWD, target.creature.controller(), () -> hit.reach(target)));
-        MassWork.run(Kind.CROWD, () -> hit.end(targets));
+                // All before the first turn, which may kill or move the next one.
+                .toList()
+                .forEach(target -> MassWork.run(Kind.HIT, target.creature.controller(), () -> hit.reach(target)));
+        MassWork.run(Kind.HIT, () -> hit.end(targets));
     }
 
     private void reach(Target target) {
@@ -75,8 +78,10 @@ final class CrowdHit {
         if (hasLeft()) {
             return;
         }
-        skill.activateAtSelf(caster);
-        skill.endWithSuicide(caster);
+        if (!caster.isDead()) {
+            skill.activateAtSelf(caster);
+            skill.endWithSuicide(caster);
+        }
         Hits.flagAgainstRaid(caster, skill, targets);
         Hits.showToNpcs(caster, skill, targets);
     }
@@ -111,6 +116,7 @@ final class CrowdHit {
         private final int y;
         private final boolean dead;
         private final boolean atPeace;
+        private final long hitAt = ClockBridge.gameMillis();
 
         private Target(Creature creature) {
             this.creature = creature;
@@ -121,11 +127,19 @@ final class CrowdHit {
             atPeace = creature.isInsideZone(ZoneId.PEACE);
         }
 
+        private boolean wasTeleported() {
+            final double seconds = (ClockBridge.gameMillis() - hitAt) / 1_000.0;
+            return creature.calculateDistance2D(x, y, 0)
+                    > (JUMP + (seconds * creature.getStat().getRunSpeed()));
+        }
+
         private boolean isLost(Creature caster, Skill skill) {
             return !creature.isSpawned()
                     || (creature.getInstanceId() != instance)
                     || (creature.isDead() != dead)
-                    || (creature.calculateDistance2D(x, y, 0) > FAR)
+                    // Its death by another begins with the pieces that wait for it: the kill is not ours.
+                    || (!dead && (creature.getCurrentHp() < 0.5))
+                    || wasTeleported()
                     || (skill.hasNegativeEffect()
                             && caster.isPlayable()
                             && !atPeace
