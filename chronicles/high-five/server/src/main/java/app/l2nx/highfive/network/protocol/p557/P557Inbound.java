@@ -102,6 +102,15 @@ import app.l2nx.highfive.inventory.command.TakeOffItem;
 import app.l2nx.highfive.inventory.command.UseItem;
 import app.l2nx.highfive.login.command.Authenticate;
 import app.l2nx.highfive.manor.command.ListManorCastles;
+import app.l2nx.highfive.matching.command.AnswerPartyRoomInvitation;
+import app.l2nx.highfive.matching.command.DismissPartyRoom;
+import app.l2nx.highfive.matching.command.InviteToPartyRoom;
+import app.l2nx.highfive.matching.command.LeavePartyRoom;
+import app.l2nx.highfive.matching.command.ListChannelRooms;
+import app.l2nx.highfive.matching.command.ListPartyRooms;
+import app.l2nx.highfive.matching.command.ListPartySeekers;
+import app.l2nx.highfive.matching.command.OustFromPartyRoom;
+import app.l2nx.highfive.matching.command.StopSeekingParty;
 import app.l2nx.highfive.movement.command.CompleteTeleport;
 import app.l2nx.highfive.movement.command.EndTurn;
 import app.l2nx.highfive.movement.command.MoveBlocked;
@@ -127,6 +136,7 @@ import app.l2nx.highfive.network.protocol.p557.decoder.HtmlDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.InventoryDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.LoginDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.MailDecoders;
+import app.l2nx.highfive.network.protocol.p557.decoder.MatchingDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.MovementDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.PartyDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.PetDecoders;
@@ -343,6 +353,18 @@ final class P557Inbound {
     private static final int RECOMMEND = 0x7E;
     private static final int SKILL_LIST = 0x50;
     private static final int REENTRY_LOCKS = 0xBD;
+    private static final int PARTY_ROOMS = 0x7F;
+    private static final int MANAGE_PARTY_ROOM = 0x80;
+    private static final int ENTER_PARTY_ROOM = 0x81;
+    private static final int DISMISS_PARTY_ROOM = 0x0A;
+    private static final int LEAVE_PARTY_ROOM = 0x0B;
+    private static final int OUST_FROM_PARTY_ROOM = 0x09;
+    private static final int INVITE_TO_PARTY_ROOM = 0x2F;
+    private static final int ANSWER_PARTY_ROOM_INVITATION = 0x30;
+    private static final int PARTY_SEEKERS = 0x31;
+    private static final int STOP_SEEKING_PARTY = 0x25;
+    private static final int CHANNEL_ROOMS = 0x5A;
+    private static final int DISMISS_CHANNEL_ROOM = 0x5E;
     private static final int START_ROTATING = 0x5B;
     private static final int FINISH_ROTATING = 0x5C;
     private static final int CANCEL_ENCHANT = 0x4B;
@@ -413,6 +435,7 @@ final class P557Inbound {
         mail(table);
         map(table);
         party(table);
+        matching(table);
         friends(table);
         clan(table);
         skills(table);
@@ -662,5 +685,25 @@ final class P557Inbound {
     private static String exName(int opcode) {
         final GameClientExOpcode known = GameClientExOpcode.of(opcode);
         return known == null ? "0x%02X:0x%02X".formatted(EX_PREFIX, opcode) : known.name();
+    }
+
+    private static void matching(OpcodeTable.Builder table) {
+        table.command(PARTY_ROOMS, ListPartyRooms.class, MatchingDecoders::listRooms);
+        table.command(MANAGE_PARTY_ROOM, Command.class, MatchingDecoders::manage);
+        table.command(ENTER_PARTY_ROOM, Command.class, MatchingDecoders::enter);
+        table.exCommand(DISMISS_PARTY_ROOM, DismissPartyRoom.class, MatchingDecoders::dismiss);
+        table.exCommand(LEAVE_PARTY_ROOM, LeavePartyRoom.class, MatchingDecoders::leave);
+        table.exCommand(OUST_FROM_PARTY_ROOM, OustFromPartyRoom.class, MatchingDecoders::oust);
+        table.exCommand(INVITE_TO_PARTY_ROOM, InviteToPartyRoom.class, MatchingDecoders::invite);
+        table.exCommand(ANSWER_PARTY_ROOM_INVITATION, AnswerPartyRoomInvitation.class, MatchingDecoders::answer);
+        table.exCommand(PARTY_SEEKERS, ListPartySeekers.class, MatchingDecoders::listSeekers);
+        table.exCommand(STOP_SEEKING_PARTY, StopSeekingParty.class, MatchingDecoders::stopSeeking);
+        table.exCommand(CHANNEL_ROOMS, ListChannelRooms.class, (frame, connection) -> ListChannelRooms.INSTANCE);
+        // Sent again and again without a room.
+        table.exRoute(DISMISS_CHANNEL_ROOM, RouteKind.IGNORE, (frame, connection) -> OpcodeTable.IGNORED);
+        // The server looks through every room, or everybody who seeks a party.
+        table.extraCost(PARTY_ROOMS, 3);
+        table.extraCost(ENTER_PARTY_ROOM, 3);
+        table.exExtraCost(PARTY_SEEKERS, 3);
     }
 }

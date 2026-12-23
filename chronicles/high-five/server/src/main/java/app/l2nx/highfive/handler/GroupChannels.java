@@ -31,12 +31,11 @@ import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
-import app.l2nx.highfive.entity.groups.matching.PartyMatchRoomList;
 import app.l2nx.highfive.managers.PetitionManager;
 import app.l2nx.highfive.managers.TerritoryWarManager;
+import app.l2nx.highfive.matching.MatchingRooms;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.ServerText;
-import app.l2nx.highfive.party.PartyMatchingRooms;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -75,12 +74,10 @@ class GroupChannels {
     }
 
     @Bean
-    ChatChannel matchRoomChannel() {
+    ChatChannel matchRoomChannel(MatchingRooms rooms) {
         return ofGroup(ChatType.PARTYMATCH_ROOM)
-                .refusal(silentUnless(speaker -> PartyMatchingRooms.isInRoom(speaker)
-                        && (PartyMatchRoomList.getInstance().getPlayerRoom(speaker) != null)))
-                .audience(speaker ->
-                        PartyMatchRoomList.getInstance().getPlayerRoom(speaker).getPartyMembers())
+                .refusal(silentUnless(MatchingRooms::isInRoom))
+                .audience(speaker -> rooms.roomOf(speaker).members())
                 .factions(Factions.OWN)
                 .build();
     }

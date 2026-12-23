@@ -58,6 +58,7 @@ public final class SliceLayoutRules {
             "fishing",
             "friend",
             "party",
+            "matching",
             "question",
             "recipe",
             "pet",

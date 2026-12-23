@@ -88,6 +88,8 @@ class P267AdapterCompletenessTest {
         final Set<Class<? extends Command>> decoded = ADAPTER.inboundRoutes().stream()
                 .filter(route -> route.kind() == RouteKind.COMMAND)
                 .map(Route::command)
+                // A packet that becomes one of two commands names neither; each of them is checked above.
+                .filter(command -> command != Command.class)
                 .collect(Collectors.toSet());
 
         assertThat(decoded)

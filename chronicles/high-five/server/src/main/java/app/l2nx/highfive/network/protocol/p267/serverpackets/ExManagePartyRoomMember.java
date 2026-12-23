@@ -19,11 +19,10 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.groups.matching.PartyMatchRoom;
+import app.l2nx.highfive.matching.view.RoomMemberChanged;
 import app.l2nx.highfive.network.GameClient;
-import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.network.codec.PacketWriter;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Mode:
@@ -34,36 +33,14 @@ import app.l2nx.network.codec.PacketWriter;
  * </ul>
  * @author Gnacik
  */
+@RequiredArgsConstructor
 public class ExManagePartyRoomMember extends ServerPacket {
-    private final Player player;
-    private final PartyMatchRoom room;
-    private final int mode;
-
-    public ExManagePartyRoomMember(Player player, PartyMatchRoom room, int mode) {
-        this.player = player;
-        this.room = room;
-        this.mode = mode;
-    }
+    private final RoomMemberChanged changed;
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.EX_MANAGE_PARTY_ROOM_MEMBER.writeId(this, buffer);
-        buffer.writeInt(mode);
-        buffer.writeInt(player.getObjectId());
-        buffer.writeString(player.getName());
-        buffer.writeInt(PlayerClasses.of(player).getActive());
-        buffer.writeInt(player.getLevel());
-        buffer.writeInt(room.getLocation());
-        if (room.getOwner().equals(player)) {
-            buffer.writeInt(1);
-        } else {
-            if ((room.getOwner().isInParty() && player.isInParty())
-                    && (room.getOwner().getParty().getLeaderObjectId()
-                            == player.getParty().getLeaderObjectId())) {
-                buffer.writeInt(2);
-            } else {
-                buffer.writeInt(0);
-            }
-        }
+        buffer.writeInt(changed.change().ordinal());
+        ExPartyRoomMember.writeMember(buffer, changed.member());
     }
 }

@@ -9,9 +9,10 @@ import app.l2nx.engine.core.session.command.ContextResolver;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.groups.PartyMessageType;
-import app.l2nx.highfive.entity.groups.matching.PartyMatchRoomList;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.minigame.UndergroundColiseum;
+import app.l2nx.highfive.partition.DomainEvents;
+import app.l2nx.highfive.party.PartyLeft;
 import app.l2nx.highfive.session.GameContexts;
 import org.springframework.stereotype.Component;
 
@@ -37,6 +38,6 @@ class LeavePartyHandler implements ContextCommandHandler<Player, LeaveParty> {
             return;
         }
         party.removePartyMember(player, PartyMessageType.LEFT);
-        PartyMatchRoomList.getInstance().leaveRoom(player);
+        DomainEvents.publish(new PartyLeft(player));
     }
 }

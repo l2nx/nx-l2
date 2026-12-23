@@ -19,61 +19,28 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.groups.matching.PartyMatchWaitingList;
+import app.l2nx.highfive.matching.view.SeekersListed;
+import app.l2nx.highfive.matching.view.SeekingPlayer;
 import app.l2nx.highfive.network.GameClient;
-import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.network.codec.PacketWriter;
-import java.util.ArrayList;
-import java.util.List;
+import lombok.RequiredArgsConstructor;
 
 /**
  * @author Gnacik
  */
+@RequiredArgsConstructor
 public class ExListPartyMatchingWaitingRoom extends ServerPacket {
-    private final Player player;
-    // private final int _page;
-    private final int minLevel;
-    private final int maxLevel;
-    private final int mode;
-    private final List<Player> members;
-
-    public ExListPartyMatchingWaitingRoom(Player player, int page, int minLevel, int maxLevel, int mode) {
-        this.player = player;
-        // _page = page;
-        this.minLevel = minLevel;
-        this.maxLevel = maxLevel;
-        this.mode = mode;
-        members = new ArrayList<>();
-    }
+    private final SeekersListed listed;
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.EX_LIST_PARTY_MATCHING_WAITING_ROOM.writeId(this, buffer);
-        if (mode == 0) {
-            buffer.writeInt(0);
-            buffer.writeInt(0);
-            return;
-        }
-
-        for (Player cha : PartyMatchWaitingList.getInstance().getPlayers()) {
-            if ((cha == null) || (cha == player)) {
-                continue;
-            }
-
-            if ((cha.getLevel() < minLevel) || (cha.getLevel() > maxLevel)) {
-                continue;
-            }
-
-            members.add(cha);
-        }
-
-        buffer.writeInt(1); // Page?
-        buffer.writeInt(members.size());
-        for (Player member : members) {
-            buffer.writeString(member.getName());
-            buffer.writeInt(PlayerClasses.of(member).getActive());
-            buffer.writeInt(member.getLevel());
+        buffer.writeInt(listed.total());
+        buffer.writeInt(listed.players().size());
+        for (SeekingPlayer player : listed.players()) {
+            buffer.writeString(player.name());
+            buffer.writeInt(player.classId());
+            buffer.writeInt(player.level());
         }
     }
 }

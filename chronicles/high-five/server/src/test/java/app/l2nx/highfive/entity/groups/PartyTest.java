@@ -10,9 +10,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyDouble;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -25,12 +23,9 @@ import app.l2nx.highfive.config.custom.ClassBalanceConfig;
 import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
-import app.l2nx.highfive.entity.groups.matching.PartyMatchRoom;
-import app.l2nx.highfive.entity.groups.matching.PartyMatchRoomList;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.partition.BusyMassWork;
 import app.l2nx.highfive.partition.WorldLoopExtension;
-import app.l2nx.highfive.party.PartyMatchingRooms;
 import app.l2nx.highfive.party.PartyTestObjects;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -48,9 +43,7 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
-import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
-import org.mockito.MockedStatic;
 
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
 @Execution(ExecutionMode.SAME_THREAD)
@@ -307,40 +300,6 @@ class PartyTest {
 
     @Nested
     class SetLeader {
-        @Test
-        void setLeader_shouldSwap_whenTheNewLeaderIsInAMatchRoomThatIsGone() {
-            final Party party = partyOfThree();
-
-            final List<Player> actual = WorldLoopExtension.callInPass(() -> {
-                PartyMatchingRooms.enter(third, 7);
-                party.setLeader(third);
-                return party.getMembers();
-            });
-
-            assertThat(actual).containsExactly(third, second, leader);
-        }
-
-        @ParameterizedTest(name = "the old leader owns the room: {0}")
-        @ValueSource(booleans = {true, false})
-        void setLeader_shouldPassOnTheMatchRoom_onlyOfTheOldLeader(boolean owned) {
-            final Party party = partyOfThree();
-            final PartyMatchRoom room = mock(PartyMatchRoom.class);
-            final Player owner = owned ? leader : player(268_200_009, "Stranger");
-            when(room.getOwner()).thenReturn(owner);
-            final PartyMatchRoomList rooms = mock(PartyMatchRoomList.class);
-            when(rooms.getPlayerRoom(third)).thenReturn(room);
-
-            WorldLoopExtension.runInPass(() -> {
-                try (MockedStatic<PartyMatchRoomList> list = mockStatic(PartyMatchRoomList.class)) {
-                    list.when(PartyMatchRoomList::getInstance).thenReturn(rooms);
-                    PartyMatchingRooms.enter(third, 7);
-                    party.setLeader(third);
-                }
-            });
-
-            verify(room, times(owned ? 1 : 0)).changeLeader(third);
-        }
-
         @Test
         void setLeader_shouldSwapTheNewLeaderWithTheOldOne() {
             final Party party = partyOfThree();

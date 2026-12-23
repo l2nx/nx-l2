@@ -12,9 +12,10 @@ import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.partition.DomainEvents;
 import app.l2nx.highfive.party.PartyAnswer;
 import app.l2nx.highfive.party.PartyInvitation;
-import app.l2nx.highfive.party.PartyMatchingRooms;
+import app.l2nx.highfive.party.PartyJoined;
 import app.l2nx.highfive.party.PartyRules;
 import app.l2nx.highfive.party.view.PartyInvitationAnswered;
 import app.l2nx.highfive.request.PlayerRequests;
@@ -69,6 +70,6 @@ class AnswerPartyInvitationHandler implements ContextCommandHandler<Player, Answ
         inviter.setParty(party);
         inviter.tell(new PartyInvitationAnswered(PartyAnswer.ACCEPTED, party.getDistributionType()));
         invited.joinParty(party);
-        PartyMatchingRooms.follow(invited, inviter);
+        DomainEvents.publish(new PartyJoined(invited, inviter));
     }
 }

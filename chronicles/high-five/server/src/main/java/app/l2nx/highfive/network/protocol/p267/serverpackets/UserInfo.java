@@ -34,10 +34,10 @@ import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.fishing.Angling;
 import app.l2nx.highfive.managers.CursedWeaponsManager;
 import app.l2nx.highfive.managers.TerritoryWarManager;
+import app.l2nx.highfive.matching.MatchingRooms;
 import app.l2nx.highfive.mechanics.skill.AbnormalVisualEffect;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.protocol.p267.P267Looks;
-import app.l2nx.highfive.party.PartyMatchingRooms;
 import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.recipe.RecipeBooks;
 import app.l2nx.highfive.trade.PrivateStores;
@@ -193,7 +193,7 @@ public class UserInfo extends ServerPacket {
             buffer.writeShort(cubicId);
         }
 
-        buffer.writeByte(PartyMatchingRooms.isInRoom(player));
+        buffer.writeByte(MatchingRooms.isInRoom(player));
         buffer.writeInt(
                 player.isInvisible()
                         ? player.getAbnormalVisualEffects() | AbnormalVisualEffect.STEALTH.getMask()

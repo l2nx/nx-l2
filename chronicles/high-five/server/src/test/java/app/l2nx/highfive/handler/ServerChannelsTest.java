@@ -9,6 +9,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import app.l2nx.highfive.chat.ChatChannel;
 import app.l2nx.highfive.chat.ChatChannels;
 import app.l2nx.highfive.chat.ChatType;
+import app.l2nx.highfive.matching.MatchingRooms;
+import app.l2nx.highfive.matching.PartySeekers;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 import org.springframework.context.annotation.ComponentScan;
@@ -25,9 +27,17 @@ class ServerChannelsTest {
                             pattern = ".*\\.(OpenChannels|GroupChannels|ChatChannels|ChatService|Snooping)"))
     static class Channels {}
 
+    private static AnnotationConfigApplicationContext context() {
+        final AnnotationConfigApplicationContext context = new AnnotationConfigApplicationContext();
+        context.register(Channels.class);
+        context.registerBean(MatchingRooms.class, () -> new MatchingRooms(new PartySeekers()));
+        context.refresh();
+        return context;
+    }
+
     @Test
     void theServer_shouldHaveEveryChannelThePlayersOfHighFiveSpeakOn() {
-        try (AnnotationConfigApplicationContext context = new AnnotationConfigApplicationContext(Channels.class)) {
+        try (AnnotationConfigApplicationContext context = context()) {
             assertThat(context.getBean(ChatChannels.class)).isNotNull();
             assertThat(context.getBeansOfType(ChatChannel.class).values())
                     .extracting(ChatChannel::type)
