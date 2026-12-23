@@ -533,6 +533,8 @@ class HighFiveApplicationTest extends BootSmokeTest {
         /** Nobody fights, and the only player stands far from every monster. */
         @ParameterizedTest
         @CsvSource({
+            // The first of them leave after three minutes, the way and the seed take less than a minute.
+            "HallOfErosionDefence, 32537, -183290, 209100, -11948, 180, 260",
             // The twentieth leaves after 20 seconds and 19 minutes.
             "HeartInfinityDefence, 32539, -179303, 213090, -15504, 1160, 1260"
         })
