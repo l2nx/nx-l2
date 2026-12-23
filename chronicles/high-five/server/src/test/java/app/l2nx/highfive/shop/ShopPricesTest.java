@@ -9,6 +9,8 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.config.RatesConfig;
+import app.l2nx.highfive.entity.item.ItemTemplate;
+import app.l2nx.highfive.entity.item.type.EtcItemType;
 import app.l2nx.highfive.mechanics.buylist.Product;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -30,12 +32,20 @@ class ShopPricesTest {
         RatesConfig.RATE_SIEGE_GUARDS_PRICE = ticketRate;
     }
 
-    /** The posting tickets of mercenaries are the items 3960 to 4026. */
-    @ParameterizedTest(name = "item {0} for {1}, tax {2} %")
-    @CsvSource({"3959, 100, 0, 100", "3960, 100, 0, 200", "4026, 100, 30, 260", "4027, 100, 30, 130", "57, 7, 15, 8"})
-    void offer_shouldBeRoundedDownOnce(int item, long price, int tax, long expected) {
+    @ParameterizedTest(name = "{0} for {1}, tax {2} %")
+    @CsvSource({
+        "NONE, 100, 0, 100",
+        "CASTLE_GUARD, 100, 0, 200",
+        "CASTLE_GUARD, 100, 30, 260",
+        "NONE, 100, 30, 130",
+        "NONE, 7, 15, 8"
+    })
+    void offer_shouldBeRoundedDownOnce_andFollowTheRateOfPostingTickets(
+            EtcItemType type, long price, int tax, long expected) {
+        final ItemTemplate item = mock(ItemTemplate.class);
+        when(item.getItemType()).thenReturn(type);
         final Product product = mock(Product.class);
-        when(product.getItemId()).thenReturn(item);
+        when(product.getItem()).thenReturn(item);
         when(product.getPrice()).thenReturn(price);
 
         assertThat(ShopPrices.offer(product, tax)).isEqualTo(expected);
