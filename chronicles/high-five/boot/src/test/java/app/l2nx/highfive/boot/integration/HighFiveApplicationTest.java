@@ -2587,6 +2587,8 @@ class HighFiveApplicationTest extends BootSmokeTest {
     @Nested
     @Order(3)
     class EntryPlaces {
+        private static final int GIRAN = 3;
+
         @Test
         void town_shouldLieOutsideEveryResidence_forWhoeverIsSentOutOfOne() {
             final List<String> sentIntoAnother = StatCalculation.onLoop(() -> {
@@ -2610,6 +2612,30 @@ class HighFiveApplicationTest extends BootSmokeTest {
             });
 
             assertThat(sentIntoAnother).isEmpty();
+        }
+
+        /** The one place where a logout and a crash could differ: what is saved is where the player stands. */
+        @Test
+        void leaveWorld_shouldSaveWhatACrashWouldLeave_onTheFieldOfACastle() {
+            StatCalculation.onLoop(() -> {
+                final SiegeZone field =
+                        CastleManager.getInstance().getCastleById(GIRAN).getZone();
+                final Player player = StatScenario.player(PlayerClass.DUELIST, 80);
+                final Location place = field.getZone().getRandomPoint();
+                player.setOnline(true);
+                player.spawnMe(place.getX(), place.getY(), place.getZ());
+                assertThat(field.isCharacterInZone(player))
+                        .as("is on the field")
+                        .isTrue();
+                final CharacterEntity afterACrash = player.characterRow();
+
+                player.leaveWorld();
+
+                final CharacterEntity saved = player.characterRow();
+                assertThat(List.of(saved.x(), saved.y(), saved.z()))
+                        .isEqualTo(List.of(afterACrash.x(), afterACrash.y(), afterACrash.z()));
+                return null;
+            });
         }
     }
 
