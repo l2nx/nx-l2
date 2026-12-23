@@ -62,6 +62,12 @@ final class EnchantClient extends TownClient {
      */
     private static final int HIGHEST_LEVEL = SeededItems.REFUSED_ENCHANT_LEVEL - 1;
 
+    /**
+     * After these it is hennas alone. Its necklaces break or come to the highest level, and it enters three times in a run:
+     * with bad luck all 60 of them are gone after some 180 enchants.
+     */
+    private static final int MOST_ENCHANTS = 60;
+
     private static final int PAUSE_MS = 200;
     /** The server refuses an enchant within 2 seconds after the item is in. */
     private static final int BAR_MS = 2_100;
@@ -112,6 +118,12 @@ final class EnchantClient extends TownClient {
         return List.copyOf(told);
     }
 
+    /** Called on the event loop: how many of its deeds were enchants, each of which takes a scroll. */
+    long enchants() {
+        final Workbench first = told.getFirst().has();
+        return first.scrolls() + first.blessedScrolls() - has.scrolls() - has.blessedScrolls();
+    }
+
     /** Called on the event loop: what may be stored already although the server did not say so any more. */
     List<Workbench> asked() {
         if (step == Step.HENNA_END) {
@@ -137,8 +149,7 @@ final class EnchantClient extends TownClient {
         switch (step) {
             case LOOK -> {
                 if (bench().equals(has)) {
-                    // With bad luck every necklace has broken or is at the highest level before the rounds are over.
-                    if ((random.nextInt(3) == 0) || nextNecklace().isEmpty()) {
+                    if ((random.nextInt(3) == 0) || (enchants() >= MOST_ENCHANTS)) {
                         openSymbolMaker();
                     } else {
                         use();
@@ -218,15 +229,12 @@ final class EnchantClient extends TownClient {
                         .build();
     }
 
-    private Optional<HeldItem> nextNecklace() {
-        return bag().values().stream()
+    private void use() {
+        necklace = bag().values().stream()
                 .filter(item -> item.templateId() == EnchantLaws.NECKLACE)
                 .filter(item -> item.enchantLevel() < HIGHEST_LEVEL)
-                .max(Comparator.comparingInt(HeldItem::enchantLevel).thenComparingInt(HeldItem::objectId));
-    }
-
-    private void use() {
-        necklace = nextNecklace().orElseThrow();
+                .max(Comparator.comparingInt(HeldItem::enchantLevel).thenComparingInt(HeldItem::objectId))
+                .orElseThrow(() -> new IllegalStateException(NAME + " has no necklace left to enchant"));
         blessed = necklace.enchantLevel() >= EnchantLaws.SAFE_LEVEL && random.nextBoolean();
         final int scroll = held(blessed ? EnchantLaws.BLESSED_SCROLL : EnchantLaws.SCROLL)
                 .orElseThrow(() -> new IllegalStateException(NAME + " has no scroll left"))
