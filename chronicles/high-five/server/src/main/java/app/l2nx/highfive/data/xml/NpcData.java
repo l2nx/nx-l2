@@ -193,7 +193,6 @@ public class NpcData implements IXmlReader {
                                     break;
                                 }
                                 case "equipment": {
-                                    set.set("chestId", parseInteger(attrs, "chest"));
                                     set.set("rhandId", parseInteger(attrs, "rhand"));
                                     set.set("lhandId", parseInteger(attrs, "lhand"));
                                     set.set("weaponEnchant", parseInteger(attrs, "weaponEnchant"));
@@ -356,7 +355,6 @@ public class NpcData implements IXmlReader {
                                     set.set("canMove", parseBoolean(attrs, "canMove"));
                                     set.set("noSleepMode", parseBoolean(attrs, "noSleepMode"));
                                     set.set("passableDoor", parseBoolean(attrs, "passableDoor"));
-                                    set.set("hasSummoner", parseBoolean(attrs, "hasSummoner"));
                                     set.set("canBeSown", parseBoolean(attrs, "canBeSown"));
                                     break;
                                 }
