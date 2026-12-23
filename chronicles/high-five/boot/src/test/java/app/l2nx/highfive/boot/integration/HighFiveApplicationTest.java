@@ -32,6 +32,7 @@ import app.l2nx.highfive.OpenGamePort;
 import app.l2nx.highfive.Shutdown;
 import app.l2nx.highfive.WorldLoader;
 import app.l2nx.highfive.WorldShutdown;
+import app.l2nx.highfive.ai.Intention;
 import app.l2nx.highfive.boot.architecture.time.FileReadRules;
 import app.l2nx.highfive.boot.integration.recording.DamageCases;
 import app.l2nx.highfive.boot.integration.recording.DoorCases;
@@ -65,6 +66,7 @@ import app.l2nx.highfive.data.xml.TransformData;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.Parting;
 import app.l2nx.highfive.entity.World;
+import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
@@ -180,6 +182,7 @@ import java.util.Arrays;
 import java.util.Collection;
 import java.util.DoubleSummaryStatistics;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -237,6 +240,7 @@ import org.springframework.context.annotation.Primary;
 import org.springframework.context.event.EventListener;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.util.ReflectionTestUtils;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -1281,6 +1285,116 @@ class HighFiveApplicationTest extends BootSmokeTest {
                     .filter(GroundItem.class::isInstance)
                     .map(GroundItem.class::cast)
                     .collect(Collectors.toSet());
+        }
+    }
+
+    /** Who aims at whom, in each way there is, and what is left of it when one of them is gone. */
+    @Nested
+    @Order(3)
+    class TargetsOfWhoLeaves {
+        private static final int MONSTER = 20_001;
+        private static final int SERVITOR = 14_111;
+        private static final int LONG_SWORD = 2;
+        private static final List<String> WAYS = List.of("target", "attackTarget", "castTarget", "followTarget");
+
+        private final Map<String, WorldObject> all = new LinkedHashMap<>();
+
+        @BeforeEach
+        void meet() {
+            StatCalculation.onLoop(() -> {
+                final Player leaver = player(1);
+                final Servitor servitor = new Servitor(NpcData.getInstance().getTemplate(SERVITOR), leaver);
+                leaver.setPet(servitor);
+                servitor.spawnMe(20, 1, 0);
+                final Player other = player(40);
+                final Monster monster = new Monster(NpcData.getInstance().getTemplate(MONSTER));
+                monster.spawnMe(60, 1, 0);
+                final Item sword =
+                        other.getInventory().addItem(ItemProcessType.REWARD, LONG_SWORD, 1, other, null);
+                all.put("leaver", leaver);
+                all.put("servitor", servitor);
+                all.put("other", other);
+                all.put("monster", monster);
+                all.put("item", GroundItems.put(other, sword, 1, 30, 1, 0));
+                all.put("far", player(100_000));
+                return null;
+            });
+        }
+
+        @AfterEach
+        void part() {
+            StatCalculation.onLoop(() -> {
+                ((Player) all.get("leaver")).setPet(null);
+                all.values().forEach(object -> {
+                    if (object instanceof Creature creature) {
+                        creature.getStatus().stopHpMpRegeneration();
+                    }
+                    if (object.isSpawned()) {
+                        object.decayMe();
+                    }
+                });
+                return null;
+            });
+        }
+
+        private static Player player(int x) {
+            final Player player = StatScenario.player(PlayerClass.DUELIST, 80);
+            player.setOnline(true);
+            player.spawnMe(x, 1, 0);
+            return player;
+        }
+
+        @ParameterizedTest(name = "by a teleport: {0}")
+        @ValueSource(booleans = {true, false})
+        void decayMe_shouldEndWhatAimsAtWhoLeaves_andWhatItAimsAt(boolean teleports) {
+            final List<String> actual = StatCalculation.onLoop(() -> Stream.of(
+                            "leaver other",
+                            "leaver monster",
+                            "leaver item",
+                            "leaver servitor",
+                            "leaver far",
+                            "servitor other",
+                            "other leaver",
+                            "monster leaver",
+                            "servitor leaver",
+                            "other monster")
+                    .flatMap(pair -> Stream.of("leaver", "monster")
+                            .map(leaving -> pair + " / " + leaving + ":" + left(pair.split(" "), leaving, teleports)))
+                    .toList());
+
+            assertThat(actual).containsExactlyElementsOf(teleports ? List.of("BY TELEPORT") : List.of("OUT"));
+        }
+
+        /** For each way of aiming whether it is over, and the intention that follows; the last one is what the player has selected. */
+        private String left(String[] pair, String leaving, boolean teleports) {
+            final Creature aiming = (Creature) all.get(pair[0]);
+            final WorldObject aimedAt = all.get(pair[1]);
+            final Creature gone = (Creature) all.get(leaving);
+            final StringBuilder left = new StringBuilder();
+            for (String way : WAYS) {
+                if (aimedAt instanceof GroundItem && !way.equals("target")) {
+                    // Nobody attacks or follows one.
+                    continue;
+                }
+                ReflectionTestUtils.setField(aiming.getAI(), way, aimedAt);
+                ReflectionTestUtils.setField(aiming.getAI(), "intention", Intention.INTERACT);
+                goAndComeBack(gone, teleports);
+                left.append(ReflectionTestUtils.getField(aiming.getAI(), way) == null ? " over " : " kept ")
+                        .append(aiming.getAI().getIntention());
+                ReflectionTestUtils.setField(aiming.getAI(), way, null);
+            }
+            ReflectionTestUtils.setField(aiming, "target", aimedAt);
+            goAndComeBack(gone, teleports);
+            left.append(aiming.getTarget() == null ? " over" : " kept");
+            ReflectionTestUtils.setField(aiming, "target", null);
+            return left.toString();
+        }
+
+        private static void goAndComeBack(Creature gone, boolean teleports) {
+            gone.setTeleporting(teleports);
+            gone.decayMe();
+            gone.spawnMe();
+            gone.setTeleporting(false);
         }
     }
 

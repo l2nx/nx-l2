@@ -382,6 +382,11 @@ public class World {
 
         oldRegion.removeVisibleObject(object);
 
+        // An NPC also keeps whom it has seen, and forgets them one by one.
+        final Playable character = object instanceof Playable playable ? playable : null;
+        if (character != null) {
+            forgetThoseAround(character, oldRegion);
+        }
         final WorldRegion[] surroundingRegions = oldRegion.surroundingRegionsArray();
         try (ScratchBuffers.Snapshot<WorldObject> snapshot = ScratchBuffers.empty()) {
             for (int i = 0; i < surroundingRegions.length; i++) {
@@ -393,13 +398,34 @@ public class World {
                 snapshot.refill(worldRegion.visibleObjectsView());
                 for (int j = 0; j < snapshot.size(); j++) {
                     final WorldObject wo = snapshot.get(j);
-                    if ((wo != object) && wo.isSpawned()) {
+                    if ((wo == object) || !wo.isSpawned()) {
+                        continue;
+                    }
+                    if (character == null) {
                         forget(object, wo);
+                    } else if (wo.isCreature()) {
+                        forget(wo.asCreature(), object);
                     }
                 }
             }
         } finally {
             leaveViews(object);
+        }
+    }
+
+    /** At once, instead of being asked about each of a crowd. */
+    private static void forgetThoseAround(Playable character, WorldRegion region) {
+        final Predicate<WorldObject> isAround = object -> object != null
+                && object != character
+                && object.isSpawned()
+                && object.getWorldRegion() != null
+                && region.isSurroundingRegion(object.getWorldRegion());
+        final CreatureAI ai = character.getAI();
+        if (ai != null) {
+            ai.forgetTargets(isAround);
+        }
+        if (isAround.test(character.getTarget())) {
+            character.setTarget(null);
         }
     }
 

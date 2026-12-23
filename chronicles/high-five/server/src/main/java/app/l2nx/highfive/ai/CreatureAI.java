@@ -873,9 +873,14 @@ public class CreatureAI extends AbstractAI {
         }
     }
 
-    /** As if each of them had left the world: an attack, a cast or a walk after it ends. */
+    /**
+     * As if each of them had left the world: an attack, a cast or a walk after it ends.
+     *
+     * @param forgotten asked for {@code null} too, where there is no such target
+     */
     public void forgetTargets(Predicate<WorldObject> forgotten) {
-        for (WorldObject aimedAt : new WorldObject[] {getAttackTarget(), getCastTarget(), getFollowTarget()}) {
+        for (WorldObject aimedAt :
+                new WorldObject[] {getTarget(), getAttackTarget(), getCastTarget(), getFollowTarget()}) {
             if (forgotten.test(aimedAt)) {
                 notifyActionForgetObject(aimedAt);
             }
