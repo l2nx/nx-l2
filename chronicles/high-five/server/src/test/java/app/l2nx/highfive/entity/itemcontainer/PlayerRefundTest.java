@@ -13,12 +13,11 @@ import static org.mockito.Mockito.when;
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
-import app.l2nx.highfive.entity.World;
-import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.instance.ItemHolding;
+import app.l2nx.highfive.entity.item.instance.LiveItems;
 import app.l2nx.highfive.mail.WorldMail;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.ItemManager;
@@ -85,18 +84,18 @@ class PlayerRefundTest {
             final Item broken = mock(Item.class);
             when(broken.getObjectId()).thenReturn(registry.allocateTransient());
             doThrow(new IllegalStateException("destroy failed")).when(broken).setCount(anyLong());
-            final List<WorldObject> actual = WorldLoopExtension.callInPass(() -> {
+            final List<Item> actual = WorldLoopExtension.callInPass(() -> {
                 final List<Item> items = List.of(
                         broken,
                         new Item(registry.allocateTransient(), single),
                         new Item(registry.allocateTransient(), single));
                 for (Item item : items) {
-                    World.addObject(item);
+                    LiveItems.add(item);
                     refund.addItem(item);
                 }
                 refund.deleteMe();
                 return items.stream()
-                        .map(item -> World.findObject(item.getObjectId()))
+                        .map(item -> LiveItems.find(item.getObjectId()))
                         .filter(Objects::nonNull)
                         .toList();
             });

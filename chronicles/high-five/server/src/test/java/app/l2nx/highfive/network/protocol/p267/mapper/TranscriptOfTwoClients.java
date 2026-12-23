@@ -39,6 +39,7 @@ import app.l2nx.highfive.entity.actor.templates.CreatureTemplate;
 import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.entity.item.instance.LiveItems;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
 import app.l2nx.highfive.mail.WorldMail;
@@ -214,7 +215,7 @@ abstract class TranscriptOfTwoClients {
 
         void holds(int handle, EtcItem template, long count) {
             final Item item = new Item(handle, template);
-            World.addObject(item);
+            LiveItems.add(item);
             held.add(item);
             item.setCount(count);
             inventory.addItem(ItemProcessType.NONE, item, null, null);
@@ -297,7 +298,7 @@ abstract class TranscriptOfTwoClients {
     @AfterEach
     void tearDown() {
         WorldLoopExtension.runInPass(() -> {
-            held.forEach(World::removeObject);
+            held.forEach(LiveItems::remove);
             World.removeObject(seller.player);
             World.removeObject(buyer.player);
         });

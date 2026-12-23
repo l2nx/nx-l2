@@ -23,6 +23,7 @@ import app.l2nx.highfive.entity.actor.instance.Monster;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.GroundItem;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.entity.item.instance.LiveItems;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.protocol.p267.P267Adapter;
 import app.l2nx.highfive.network.protocol.p267.P267StatePackets;
@@ -487,7 +488,7 @@ public final class RecordedFight {
         if (World.findObject(item.getObjectId()) instanceof GroundItem ground) {
             ground.decayMe();
         }
-        World.removeObject(item);
+        LiveItems.remove(item);
     }
 
     private String withNames(String line) {

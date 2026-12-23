@@ -8,7 +8,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
-import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
@@ -55,6 +54,7 @@ import app.l2nx.highfive.entity.item.holders.Elementals;
 import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.instance.ItemHolding;
+import app.l2nx.highfive.entity.item.instance.LiveItems;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.itemcontainer.PetInventory;
 import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
@@ -67,6 +67,7 @@ import app.l2nx.highfive.henna.repository.CharacterHennaRepository;
 import app.l2nx.highfive.henna.repository.HennaTable;
 import app.l2nx.highfive.integration.repository.RepositoryTest;
 import app.l2nx.highfive.item.ItemReservations;
+import app.l2nx.highfive.item.KeptPetItems;
 import app.l2nx.highfive.item.repository.ItemRowRepository;
 import app.l2nx.highfive.mail.WorldMail;
 import app.l2nx.highfive.managers.IdManager;
@@ -787,10 +788,8 @@ class CharacterAggregateWriteTest extends RepositoryTest {
             final UUID characterId = insertCharacter();
             final CharacterEntity loaded = characterRows.findById(characterId).orElseThrow();
             final Item carried = held(characterId);
-            final List<Item> kept = new ArrayList<>();
-            when(player.takePetItems()).thenReturn(List.of(carried));
-            doAnswer(call -> kept.addAll(call.getArgument(0))).when(player).keepPetItems(any());
-            when(player.containerItems()).thenReturn(kept);
+            WorldLoopExtension.runInPass(() -> KeptPetItems.keep(player, List.of(carried)));
+            when(player.containerItems()).thenAnswer(_ -> KeptPetItems.of(player));
             final Pet pet = mock(Pet.class);
             doCallRealMethod().when(pet).setSpawned(anyBoolean());
             doCallRealMethod().when(pet).isSpawned();
@@ -1206,7 +1205,7 @@ class CharacterAggregateWriteTest extends RepositoryTest {
         private Item item(EtcItem template, long count) {
             final Item item = new Item(registry.allocateTransient(), template);
             item.setCount(count);
-            World.addObject(item);
+            LiveItems.add(item);
             return item;
         }
 

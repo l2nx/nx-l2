@@ -175,7 +175,7 @@ class DropItemHandler implements ContextCommandHandler<Player, DropItem> {
                     player.getName() + " [" + player.getObjectId() + "]",
                     "Drop",
                     (player.getTarget() != null) ? player.getTarget().getName() : "no-target",
-                    "(id: " + dropped.getId() + " name: " + dropped.getItemName() + " objId: "
+                    "(id: " + dropped.getId() + " name: " + dropped.getName() + " objId: "
                             + dropped.getObjectId() + " x: " + player.getX() + " y: " + player.getY() + " z: "
                             + player.getZ() + ")");
         }

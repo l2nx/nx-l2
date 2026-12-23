@@ -17,13 +17,13 @@ import app.l2nx.engine.core.persistence.aggregate.PartWriter;
 import app.l2nx.engine.core.persistence.aggregate.RowChanges;
 import app.l2nx.engine.core.persistence.aggregate.Snapshot;
 import app.l2nx.highfive.data.xml.ItemData;
-import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.GroundItem;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.instance.ItemHolding;
+import app.l2nx.highfive.entity.item.instance.LiveItems;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.ItemManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -580,12 +580,12 @@ class ItemsPartTest {
         void committed_shouldLeaveTheLiveItemWithoutARow_whenItsRowWasDeleted() {
             final long actual = WorldLoopExtension.callInPass(() -> {
                 final Item sold = stored();
-                World.addObject(sold);
+                LiveItems.add(sold);
                 try {
                     items.committed(Map.of(), Set.of(sold.getPersistentId()));
                     return sold.getVersion();
                 } finally {
-                    World.removeObject(sold);
+                    LiveItems.remove(sold);
                 }
             });
 

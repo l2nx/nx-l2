@@ -26,6 +26,10 @@
  */
 package app.l2nx.highfive.util;
 
+import app.l2nx.highfive.entity.WorldObject;
+import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.item.instance.Item;
+import java.util.Objects;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -34,6 +38,25 @@ public class GMAudit {
 
     public static void logAction(String gmName, String action, String target, String params) {
         GMAUDIT_LOG.info("{}>{}>{}>{}", gmName, action, target, params);
+    }
+
+    /** What a GM did to an item, and what it came from: an object of the world, another item or a word. */
+    public static void logItemAction(Creature gm, String action, Object reference) {
+        final WorldObject target = gm.getTarget();
+        logAction(
+                gm.toString(),
+                action,
+                target == null ? "no-target" : target.getName(),
+                "Object referencing this action is: " + nameOf(reference));
+    }
+
+    private static String nameOf(Object reference) {
+        return switch (reference) {
+            case WorldObject object -> Objects.requireNonNullElse(object.getName(), "no-name");
+            case Item item -> item.getName();
+            case String word -> word;
+            case null, default -> "no-reference";
+        };
     }
 
     public static void logAction(String gmName, String action, String target) {

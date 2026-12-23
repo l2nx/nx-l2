@@ -33,8 +33,10 @@ import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.instance.ItemHolding;
+import app.l2nx.highfive.entity.item.instance.LiveItems;
 import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.item.ItemTransfers.Transfer;
+import app.l2nx.highfive.item.KeptPetItems;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.item.model.ItemEntity;
@@ -110,7 +112,7 @@ public class PetInventory extends Inventory {
     @Override
     public void restore() {
         WorldPartition.assertOwner();
-        restoreKept(owner.getOwner().takePetItems());
+        restoreKept(KeptPetItems.takeFrom(owner.getOwner()));
 
         try (Snapshot<Item> items = ScratchBuffers.snapshot(liveItems())) {
             for (Item item : items) {
@@ -136,10 +138,12 @@ public class PetInventory extends Inventory {
             for (ItemEntity row : stored) {
                 final Item item = Item.restoreStored(master.getObjectId(), row);
                 if (item != null) {
+                    LiveItems.add(item);
+                    // One by one: a load that fails half way forgets what its master keeps.
+                    KeptPetItems.keep(master, List.of(item));
                     items.add(item);
                 }
             }
-            master.keepPetItems(items);
         }
         items.forEach(item -> item.setHolder(master.getItemHolding()));
         master.setPetInvItems(!items.isEmpty());
@@ -152,26 +156,27 @@ public class PetInventory extends Inventory {
      */
     public static void giveWithoutControlItem(Player master) {
         WorldPartition.assertOwner();
-        final List<Item> items = master.takePetItems();
+        final List<Item> items = KeptPetItems.takeFrom(master);
         if (items.isEmpty()) {
             return;
         }
         if (hasControlItem(master)) {
-            master.keepPetItems(items);
+            KeptPetItems.keep(master, items);
             return;
         }
 
-        final List<Item> left = new ArrayList<>();
-        for (Item item : items) {
-            if ((item.getId() == ADENA_ID) && !master.getInventory().hasRoomForAdena(item.getCount())) {
-                left.add(item);
-                continue;
+        final List<Item> left = new ArrayList<>(items);
+        try {
+            for (Item item : items) {
+                if ((item.getId() != ADENA_ID) || master.getInventory().hasRoomForAdena(item.getCount())) {
+                    left.remove(item);
+                    master.getInventory().addItem(ItemProcessType.TRANSFER, item, master, null);
+                }
             }
-            World.addObject(item);
-            master.getInventory().addItem(ItemProcessType.TRANSFER, item, master, null);
+        } finally {
+            KeptPetItems.keep(master, left);
+            master.setPetInvItems(!left.isEmpty());
         }
-        master.keepPetItems(left);
-        master.setPetInvItems(!left.isEmpty());
     }
 
     // Some items of the type call no pet: they have no pet data.
@@ -188,8 +193,9 @@ public class PetInventory extends Inventory {
         WorldPartition.assertOwner();
         final List<Item> items = new ArrayList<>();
         collectItemsIncludingPending(items, _ -> true);
-        owner.getOwner().keepPetItems(items);
-        discard();
+        items.forEach(Item::stopAllTasks);
+        KeptPetItems.keep(owner.getOwner(), items);
+        clearItems();
     }
 
     /** The pet is gone after this, so its master gets everything, also above the slots, and of its adena what fits. */

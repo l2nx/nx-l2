@@ -37,9 +37,7 @@ public class ItemShiftClick implements IActionShiftHandler {
                     + "</title></head><body><center><font color=\"LEVEL\">Item Info</font></center><br><table border=0><tr><td>Object ID: </td><td>"
                     + target.getObjectId() + "</td></tr><tr><td>Item ID: </td><td>" + target.getId()
                     + "</td></tr><tr><td>Owner ID: </td><td>"
-                    + (target instanceof GroundItem ground
-                            ? ground.lootOwner()
-                            : GroundItem.itemOf(target).getOwnerId())
+                    + ((GroundItem) target).lootOwner()
                     + "</td></tr><tr><td>Location: </td><td>" + target.getLocation()
                     + "</td></tr><tr><td><br></td></tr><tr><td>Class: </td><td>"
                     + target.getClass().getSimpleName() + "</td></tr></table></body></html>");

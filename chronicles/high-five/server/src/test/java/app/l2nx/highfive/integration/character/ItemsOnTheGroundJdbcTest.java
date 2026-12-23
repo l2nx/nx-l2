@@ -24,7 +24,9 @@ import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.GroundItem;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.entity.item.instance.LiveItems;
 import app.l2nx.highfive.entity.itemcontainer.PetInventory;
+import app.l2nx.highfive.item.HeldItems;
 import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.loot.GroundItems;
 import app.l2nx.highfive.managers.CursedWeaponsManager;
@@ -490,6 +492,12 @@ class ItemsOnTheGroundJdbcTest extends CharacterLoopFixture {
             there.forEach((template, count) -> assertThat(now.getOrDefault(template, 0L))
                     .as("the count of %d after %s", template, moves)
                     .isBetween(count - destroyed.getOrDefault(template, 0L), count));
+            WorldLoopExtension.runInPass(() -> assertThat(LiveItems.size())
+                    .as("the items in memory after %s", moves)
+                    .isEqualTo(lying().size()
+                            + players.stream()
+                                    .mapToInt(player -> player.containerItems().size())
+                                    .sum()));
         }
 
         private Map<Integer, Long> stored() {
@@ -538,10 +546,7 @@ class ItemsOnTheGroundJdbcTest extends CharacterLoopFixture {
     }
 
     private void forgetTheWorld() {
-        WorldLoopExtension.runInPass(() -> World.getVisibleObjects().stream()
-                .filter(object -> GroundItem.itemOf(object) != null)
-                .toList()
-                .forEach(World::removeObject));
+        WorldLoopExtension.runInPass(HeldItems::forgetTheItems);
     }
 
     private UUID idOf(GroundItem item) {

@@ -132,7 +132,6 @@ class ItemTest {
                     Named.of("setHolder", item -> item.setHolder(null)),
                     Named.of("getOwner", Item::getOwner),
                     Named.of("clearEnchantStats", Item::clearEnchantStats),
-                    Named.of("setHeading", item -> item.setHeading(0)),
                     Named.of("restore", _ -> Item.restore(0, null, 0)),
                     Named.of("isPending", Item::isPending),
                     Named.of("getPersistentId", Item::getPersistentId),
@@ -450,20 +449,20 @@ class ItemTest {
 
             withTemplate(() -> {
                 final Item first = Item.restoreStored(OWNER_ID, stored);
-                World.addObject(first);
+                LiveItems.add(first);
                 final Item second = Item.restoreStored(OWNER_ID, stored);
-                World.addObject(second);
+                LiveItems.add(second);
                 assertThat(registry.findId(first.getObjectId())).contains(stored.id());
 
-                World.removeObject(first);
+                LiveItems.remove(first);
                 registry.release(first.getObjectId());
 
-                assertThat(World.findObject(second.getObjectId())).isSameAs(second);
+                assertThat(LiveItems.find(second.getObjectId())).isSameAs(second);
                 assertThat(registry.findId(second.getObjectId())).contains(stored.id());
                 assertThat(second.getPersistentId()).isEqualTo(stored.id());
                 assertThat(first.getPersistentId()).isEqualTo(stored.id());
                 assertThat(registry.handleOf(stored.id())).isEqualTo(second.getObjectId());
-                World.removeObject(second);
+                LiveItems.remove(second);
                 return null;
             });
         }

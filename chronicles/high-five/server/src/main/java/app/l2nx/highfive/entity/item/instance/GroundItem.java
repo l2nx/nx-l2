@@ -23,6 +23,7 @@ import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.entity.item.holders.DropProtection;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.managers.CursedWeaponsManager;
+import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.ItemsOnGroundManager;
 import app.l2nx.highfive.managers.MercTicketManager;
 import app.l2nx.highfive.mechanics.events.EventDispatcher;
@@ -69,6 +70,7 @@ public final class GroundItem extends WorldObject {
     public static GroundItem restore(Item item, GroundPlace place) {
         WorldPartition.assertOwner();
         final GroundItem ground = new GroundItem(item);
+        LiveItems.add(item);
         World.addObject(ground);
         ground.setXYZ(place.x(), place.y(), place.z());
         ground.setWorldRegion(World.regionAt(ground));
@@ -81,15 +83,9 @@ public final class GroundItem extends WorldObject {
         return ground;
     }
 
-    // The one place where the item and what holds it on the ground change under their handle, which the world gives to
-    // one of them at a time.
-    private static void exchange(WorldObject from, WorldObject to) {
-        World.removeObject(from);
-        World.addObject(to);
-    }
-
     private void fall(Creature dropper, Location place) {
-        exchange(item, this);
+        LiveItems.add(item);
+        World.addObject(this);
         setInstanceId(dropper == null ? 0 : dropper.getInstanceId());
         setSpawned(true);
         setXYZ(place.getX(), place.getY(), place.getZ());
@@ -152,16 +148,6 @@ public final class GroundItem extends WorldObject {
         return item;
     }
 
-    /** The item behind an object found by its handle, wherever it is; {@code null} for anything else. */
-    public static Item itemOf(WorldObject object) {
-        WorldPartition.assertOwner();
-        return switch (object) {
-            case GroundItem ground -> ground.item;
-            case Item held -> held;
-            case null, default -> null;
-        };
-    }
-
     /** Laid down again, the same item is another one that lies there: both have its handle. */
     @Override
     public boolean equals(Object other) {
@@ -192,7 +178,7 @@ public final class GroundItem extends WorldObject {
         World.removeVisibleObject(this, region);
         setWorldRegion(null);
         ItemsAutoDestroyTaskManager.getInstance().remove(this);
-        exchange(this, item);
+        World.removeObject(this);
         if (item.isKeptOnGround()) {
             forgetThePlace();
             // Joins the move of the pickup, which then waits for a write of the row still running.
@@ -235,7 +221,11 @@ public final class GroundItem extends WorldObject {
         if (kept || ((item.getVersion() > 0) && (item.getItemLocation() == ItemLocation.VOID))) {
             item.saveUnheld();
         }
-        return super.decayMe();
+        super.decayMe();
+        LiveItems.remove(item);
+        // In neither registry any more.
+        IdManager.getInstance().releaseId(getObjectId());
+        return true;
     }
 
     private void forgetThePlace() {

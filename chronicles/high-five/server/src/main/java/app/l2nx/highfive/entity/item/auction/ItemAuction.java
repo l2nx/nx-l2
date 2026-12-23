@@ -32,12 +32,12 @@ import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.ScratchBuffers.Snapshot;
-import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.entity.item.holders.ItemInfo;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.entity.item.instance.LiveItems;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.ItemAuctionAggregate;
@@ -116,7 +116,7 @@ public class ItemAuction {
 
         final Item item = this.auctionItem.createNewItemInstance();
         itemInfo = new ItemInfo(item);
-        World.removeObject(item);
+        LiveItems.remove(item);
 
         highestBid = highest(this.auctionBids);
         ItemAuctionManager.getInstance().hold(this);

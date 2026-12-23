@@ -19,10 +19,9 @@
  */
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
-import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.item.instance.GroundItem;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.entity.item.instance.LiveItems;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExRpItemLink;
 
 /**
@@ -43,7 +42,7 @@ public class RequestExRqItemLink extends ClientPacket {
             return;
         }
 
-        final Item item = GroundItem.itemOf(World.findObject(objectId));
+        final Item item = LiveItems.find(objectId);
         if ((item != null) && item.isPublished()) {
             player.sendPacket(new ExRpItemLink(item));
         }

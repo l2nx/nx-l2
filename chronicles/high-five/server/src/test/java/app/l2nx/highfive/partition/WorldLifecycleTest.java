@@ -75,7 +75,7 @@ class WorldLifecycleTest {
     private final PartitionRuntime runtime = runtime(STOP_TIMEOUT);
     private final WorldLoader loader = mock(WorldLoader.class);
     private final WorldShutdown shutdown = mock(WorldShutdown.class);
-    private final OnlinePlayersGauge onlinePlayers = new OnlinePlayersGauge(registry);
+    private final WorldGauges gauges = new WorldGauges(registry);
     private final ItemsOnGroundManager groundItems = mock(ItemsOnGroundManager.class);
     private final WorldSystem system = mock(WorldSystem.class);
     // Writes run at once on the calling thread and reach no database: an aggregate gets a writer of its own.
@@ -87,7 +87,7 @@ class WorldLifecycleTest {
             WorldLoopExtension.NO_WINDOW,
             registry));
     private final WorldLifecycle lifecycle =
-            new WorldLifecycle(runtime, loader, shutdown, onlinePlayers, groundItems, List.of(system, writeBehind));
+            new WorldLifecycle(runtime, loader, shutdown, gauges, groundItems, List.of(system, writeBehind));
 
     private Loop previous;
     private MassWork previousWork;
@@ -231,7 +231,7 @@ class WorldLifecycleTest {
             final CountDownLatch hung = new CountDownLatch(1);
             try {
                 final WorldLifecycle world = new WorldLifecycle(
-                        impatient, loader, shutdown, onlinePlayers, groundItems, List.of(system, writeBehind));
+                        impatient, loader, shutdown, gauges, groundItems, List.of(system, writeBehind));
                 world.start();
                 WorldPartition.offer(() -> {
                     hung.countDown();
@@ -267,7 +267,7 @@ class WorldLifecycleTest {
                     .run();
             try {
                 final WorldLifecycle world = new WorldLifecycle(
-                        impatient, loader, shutdown, onlinePlayers, groundItems, List.of(system, writeBehind));
+                        impatient, loader, shutdown, gauges, groundItems, List.of(system, writeBehind));
                 world.start();
 
                 world.stop();
@@ -444,7 +444,7 @@ class WorldLifecycleTest {
                     runtime,
                     loader,
                     shutdown,
-                    onlinePlayers,
+                    gauges,
                     groundItems,
                     List.of(new PlayerLifecycles(List.of(slice)), writeBehind));
             final Player player = mock(Player.class);

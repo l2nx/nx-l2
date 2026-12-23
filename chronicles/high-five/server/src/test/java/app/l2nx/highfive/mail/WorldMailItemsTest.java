@@ -5,7 +5,6 @@
 package app.l2nx.highfive.mail;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -33,7 +32,6 @@ import app.l2nx.highfive.data.xml.EnchantItemOptionsData;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.data.xml.OptionData;
 import app.l2nx.highfive.entity.World;
-import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.entity.item.ItemTemplate;
@@ -42,6 +40,7 @@ import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.holders.Elementals;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.instance.ItemHolding;
+import app.l2nx.highfive.entity.item.instance.LiveItems;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.itemcontainer.PlayerFreight;
 import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
@@ -65,7 +64,6 @@ import it.unimi.dsi.fastutil.ints.IntList;
 import java.lang.reflect.Field;
 import java.time.Clock;
 import java.time.Duration;
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
@@ -121,7 +119,6 @@ class WorldMailItemsTest {
             template(BOUND_ID, Map.of("is_tradable", false)),
             HEAVY_ID,
             template(HEAVY_ID, Map.of("weight", 50)));
-    private final List<WorldObject> inWorld = new ArrayList<>();
     private MockedStatic<World> world;
     private MockedStatic<ItemData> itemData;
     private MockedStatic<EnchantItemOptionsData> enchantOptions;
@@ -146,12 +143,6 @@ class WorldMailItemsTest {
         when(player.checkItemManipulation(anyInt(), anyLong(), anyString())).thenCallRealMethod();
         world = mockStatic(World.class);
         world.when(() -> World.getPlayer(handle)).thenReturn(player);
-        world.when(() -> World.addObject(any())).thenAnswer(call -> {
-            inWorld.add(call.getArgument(0));
-            return call.callRealMethod();
-        });
-        world.when(() -> World.findObject(anyInt())).thenCallRealMethod();
-        world.when(() -> World.removeObject(any())).thenCallRealMethod();
         final ItemData data = mock(ItemData.class);
         when(data.getTemplate(anyInt())).thenAnswer(call -> templates.get(call.<Integer>getArgument(0)));
         itemData = mockStatic(ItemData.class);
@@ -166,7 +157,6 @@ class WorldMailItemsTest {
 
     @AfterEach
     void tearDown() {
-        WorldLoopExtension.runInPass(() -> inWorld.forEach(World::removeObject));
         world.close();
         itemData.close();
         enchantOptions.close();
@@ -283,7 +273,7 @@ class WorldMailItemsTest {
         void reserve_shouldCarryTheWholeRow_whenTheItemAndTheFeeHaveNoRowYet() {
             final Reservation actual = WorldLoopExtension.callInPass(() -> {
                 final Item fresh = new Item(registry.allocateTransient(), templates.get(SWORD_ID));
-                World.addObject(fresh);
+                LiveItems.add(fresh);
                 inventory.addItem(ItemProcessType.NONE, fresh, null, null);
                 fresh.setEnchantLevel(4);
                 inventory.addItem(ItemProcessType.NONE, Inventory.ADENA_ID, 1_000, null, null);

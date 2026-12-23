@@ -40,6 +40,7 @@ import app.l2nx.highfive.entity.item.auction.ItemAuctionState;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.instance.ItemHolding;
+import app.l2nx.highfive.entity.item.instance.LiveItems;
 import app.l2nx.highfive.entity.itemcontainer.ClanWarehouse;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.itemcontainer.ItemContainer;
@@ -181,7 +182,7 @@ class LinkedMoveFlowsTest {
 
     @AfterEach
     void tearDown() {
-        WorldLoopExtension.runInPass(() -> registered.forEach(World::removeObject));
+        WorldLoopExtension.runInPass(() -> registered.forEach(LiveItems::remove));
         itemData.close();
         PlayerConfig.MAX_ADENA = maxAdena;
     }
@@ -354,7 +355,7 @@ class LinkedMoveFlowsTest {
         final Item item = new Item(registry.allocateTransient(), template);
         item.setCount(count);
         registered.add(item);
-        World.addObject(item);
+        LiveItems.add(item);
         container.addItem(ItemProcessType.NONE, item, null, null);
         return item;
     }
