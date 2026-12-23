@@ -1581,7 +1581,7 @@
 			<height normal="119" />
 		</collision>
 	</npc>
-	<npc id="32541" level="70" type="Folk" name="Unstable Seed of Generation">
+	<npc id="32541" level="70" type="QuestGuard" name="Unstable Seed of Generation">
 		<!-- Confirmed CT2.5 -->
 		<parameters>
 			<param name="type" value="def" />
