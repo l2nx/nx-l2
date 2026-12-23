@@ -23,6 +23,8 @@ import app.l2nx.highfive.util.FloodProtectors;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.MockedStatic;
 
 /** What a customer asks of a workshop. */
@@ -75,9 +77,11 @@ class WorkshopCustomerHandlersTest {
         windows.verify(() -> WorkshopWindows.show(customer, master));
     }
 
-    @Test
-    void windows_shouldNotOpen_whenTheWorkshopHasClosed() {
-        stores.when(() -> PrivateStores.kindOf(master)).thenReturn(PrivateStoreType.NONE);
+    @ParameterizedTest(name = "{0}, {1} away")
+    @CsvSource({"NONE, 0", "SELL, 0", "MANUFACTURE, 151"})
+    void windows_shouldNotOpen_whenTheWorkshopIsClosedOrFarAway(PrivateStoreType kind, int distance) {
+        stores.when(() -> PrivateStores.kindOf(master)).thenReturn(kind);
+        when(master.getX()).thenReturn(distance);
 
         new ShowWorkshopHandler().handle(customer, new ShowWorkshop(MASTER));
         new ShowWorkshopCraftHandler().handle(customer, new ShowWorkshopCraft(MASTER, RECIPE));
