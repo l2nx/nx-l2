@@ -38,6 +38,7 @@ import app.l2nx.engine.core.persistence.aggregate.InFlightAggregates;
 import app.l2nx.engine.core.persistence.aggregate.SaveOutcome;
 import app.l2nx.engine.core.persistence.aggregate.TemplatePartWriter;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
+import app.l2nx.highfive.clan.Alliances;
 import app.l2nx.highfive.clan.ClanWindows;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.ScratchBuffers;
@@ -490,6 +491,10 @@ public class ClanTable {
     private void dissolved(Clan clan) {
         final int clanId = clan.getId();
         dissolving.remove(clanId);
+        // Only a game master dissolves a clan that leads an alliance.
+        if (clan.getAllyId() == clanId) {
+            Alliances.end(clan);
+        }
         // One commit, and the row goes after it: nothing is left without its clan, and no hall sale refers to the row.
         WorldPartition.writeBehind().move(() -> {
             clan.getWarehouse().destroyAllItems(ItemProcessType.DESTROY, null, null);

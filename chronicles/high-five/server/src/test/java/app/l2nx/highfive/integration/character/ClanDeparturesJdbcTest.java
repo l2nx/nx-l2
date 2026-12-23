@@ -21,6 +21,7 @@ import app.l2nx.highfive.partition.WorldPartition;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.UUID;
 import java.util.function.BiConsumer;
 import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Test;
@@ -238,6 +239,42 @@ class ClanDeparturesJdbcTest extends ClanLoopFixture {
 
         assertThat(isStoredClan()).isFalse();
         assertThat(isStoredMember()).isFalse();
+    }
+
+    private boolean isStoredInTheAlliance(UUID id) {
+        return is(
+                "SELECT EXISTS (SELECT 1 FROM clans WHERE id = ? AND (ally_clan_id IS NOT NULL OR ally_name IS NOT NULL))",
+                id);
+    }
+
+    @Test
+    void alliance_shouldEndForAllItsClansTogether_whenTheLeadingOneIsDissolved() {
+        final UUID alliedId = insertClan();
+        JDBC.sql("UPDATE clans SET ally_clan_id = ?, ally_name = 'Union' WHERE id IN (?, ?)")
+                .params(clanId, clanId, alliedId)
+                .update();
+        WorldLoopExtension.runInPass(() -> {
+            WorldPartition.writeBehind().unregister(clanId);
+            table.load();
+            officer.setClan(clan());
+            table.destroyClan(clan().getId());
+        });
+
+        for (int pass = 0; pass < 20; pass++) {
+            WorldLoopExtension.runInPass(() -> {});
+            while (!executor.isEmpty()) {
+                executor.poll().run();
+                assertThat(isStoredInTheAlliance(alliedId))
+                        .as("both clans or none")
+                        .isEqualTo(isStoredInTheAlliance(clanId));
+            }
+        }
+
+        assertThat(isStoredClan()).isFalse();
+        assertThat(isStoredInTheAlliance(alliedId)).isFalse();
+        final int allianceId = WorldLoopExtension.callInPass(
+                () -> table.getClan(registry.handleOf(alliedId)).getAllyId());
+        assertThat(allianceId).isZero();
     }
 
     // The leader was stored already: nobody of those left leads the clan.

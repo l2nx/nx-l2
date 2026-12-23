@@ -12,6 +12,7 @@
 - An alliance that is dissolved, and a clan that is expelled, are stored in one commit with every clan it changes.
 - The clan window of every member shows the alliance at once, and all members of a clan that founds an alliance are seen with it.
 - A clan that joins is stored together with the leading one, so none is left in an alliance that was never stored.
+- An alliance ends for all of its clans when a game master dissolves the one that leads it.
 - A clan cannot join while it is at war with the leading one, whichever of the two declared it.
 - Members see at once who is an ally and who is not any more.
 - Whoever has invited a clan reads that the clan has joined, not that a friend was added.
