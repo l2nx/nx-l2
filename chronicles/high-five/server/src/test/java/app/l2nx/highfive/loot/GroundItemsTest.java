@@ -32,6 +32,7 @@ import app.l2nx.highfive.item.ItemContainer;
 import app.l2nx.highfive.managers.CursedWeaponsManager;
 import app.l2nx.highfive.managers.FortManager;
 import app.l2nx.highfive.managers.FortSiegeManager;
+import app.l2nx.highfive.managers.MercTicketManager;
 import app.l2nx.highfive.mechanics.siege.CombatFlag;
 import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.mechanics.siege.FortSiege;
@@ -45,6 +46,7 @@ import app.l2nx.highfive.repository.siege.FortSiegeClanRepository;
 import app.l2nx.highfive.util.StatSet;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMaps;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
@@ -244,6 +246,23 @@ class GroundItemsTest {
                         return weapon;
                     }))
                     .containsExactlyInAnyOrder(dropper, player);
+        }
+
+        @Test
+        void take_shouldEndTheHireInOneMove_whenItIsTheTicketOfAMercenary() {
+            final List<Boolean> moving = WorldLoopExtension.callInPass(() -> {
+                final List<Boolean> seen = new ArrayList<>();
+                final MercTicketManager mercenaries = MercTicketManager.getInstance();
+                when(mercenaries.getTicketCastleId(scene.ring.getId())).thenReturn(1);
+                final GroundItem ticket = onTheGround(scene.ring, 1);
+                doAnswer(_ -> seen.add(WorldPartition.writeBehind().isMoving()))
+                        .when(mercenaries)
+                        .removeTicket(ticket);
+                GroundItems.take(player, ticket);
+                return seen;
+            });
+
+            assertThat(moving).containsExactly(true);
         }
 
         private GroundItem droppedBy(Player owner) {

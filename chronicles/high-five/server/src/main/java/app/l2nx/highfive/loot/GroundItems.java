@@ -34,6 +34,7 @@ import app.l2nx.highfive.item.ItemContainer;
 import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.ItemManager;
+import app.l2nx.highfive.managers.MercTicketManager;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.MessageParam;
 import app.l2nx.highfive.message.view.MessageShown;
@@ -209,8 +210,11 @@ public final class GroundItems {
         }
 
         final PickUpRule rule = PickUpRules.of(ground.getId());
-        // A rule may keep something of the player in a row of its own, as a cursed weapon its karma.
-        if ((rule != null) || ItemHolding.hasHolderOrRow(ground.item())) {
+        // More may change with the pick up: a cursed weapon keeps the karma of who takes it,
+        // and the ticket of a mercenary ends its hire.
+        if ((rule != null)
+                || ItemHolding.hasHolderOrRow(ground.item())
+                || (MercTicketManager.getInstance().getTicketCastleId(ground.getId()) > 0)) {
             WorldPartition.writeBehind().move(() -> {
                 ItemHolding.link(ground.item().getHolder(), null);
                 take(picker, ground, rule);
