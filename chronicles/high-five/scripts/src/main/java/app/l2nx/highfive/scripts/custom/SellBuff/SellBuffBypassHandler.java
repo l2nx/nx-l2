@@ -25,6 +25,7 @@ package app.l2nx.highfive.scripts.custom.SellBuff;
 
 import app.l2nx.highfive.config.custom.SellBuffsConfig;
 import app.l2nx.highfive.data.xml.ItemData;
+import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
@@ -201,15 +202,13 @@ public class SellBuffBypassHandler extends Script implements IBypassHandler {
                         return false;
                     }
 
-                    final Skill skillToRemove = player.getKnownSkill(skillId);
-                    if (skillToRemove == null) {
-                        return false;
-                    }
-
-                    if (BuffSales.offerOf(player, skillToRemove.getId()) != null) {
-                        BuffSales.withdraw(player, skillToRemove.getId());
+                    // The seller may have lost the skill since.
+                    if (BuffSales.offerOf(player, skillId) != null) {
+                        BuffSales.withdraw(player, skillId);
                         player.tell(ServerTextShown.builder(ScriptText.BUFF_REMOVED_FROM_SALE)
-                                .text(skillToRemove.getName())
+                                .text(SkillData.getInstance()
+                                        .getSkill(skillId, 1)
+                                        .getName())
                                 .build());
                         SellBuffsManager.getInstance().sendBuffEditMenu(player);
                     }
