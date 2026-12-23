@@ -171,10 +171,12 @@ class CrashRunTest {
 
     private static final String SKILLS = """
         SELECT skill_id, skill_level FROM game.character_skills
-        JOIN game.characters ON id = character_id WHERE name = '%s'""";
+        JOIN game.characters ON id = character_id WHERE name = '%s'\
+        """;
     private static final String CLAN_SKILLS = """
         SELECT skill_id, skill_level FROM game.clan_skills JOIN game.clans clan ON clan.id = clan_id
-        JOIN game.characters leader ON leader.id = leader_character_id WHERE leader.name = '%s'""";
+        JOIN game.characters leader ON leader.id = leader_character_id WHERE leader.name = '%s'\
+        """;
     /** Odd, so one of two gets one more. */
     private static final long ADENA_TO_SHARE = 1_001;
 
@@ -478,14 +480,16 @@ class CrashRunTest {
         DeathScenes.install(connection);
         LootScenes.install(connection);
         execute(connection, """
-                CREATE CONSTRAINT TRIGGER held_logout AFTER UPDATE ON game.characters
-                    DEFERRABLE INITIALLY DEFERRED FOR EACH ROW
-                    WHEN (NEW.name IN ('%s') AND NEW.online_status = 'OFFLINE' AND OLD.online_status <> 'OFFLINE')
-                    EXECUTE FUNCTION crash_test.wait_for_the_test('%d')""".formatted(String.join("', '", names), HELD_LOGOUT));
+            CREATE CONSTRAINT TRIGGER held_logout AFTER UPDATE ON game.characters
+                DEFERRABLE INITIALLY DEFERRED FOR EACH ROW
+                WHEN (NEW.name IN ('%s') AND NEW.online_status = 'OFFLINE' AND OLD.online_status <> 'OFFLINE')
+                EXECUTE FUNCTION crash_test.wait_for_the_test('%d')\
+            """.formatted(String.join("', '", names), HELD_LOGOUT));
         execute(connection, """
-                CREATE CONSTRAINT TRIGGER held_mail AFTER INSERT ON game.mails
-                    DEFERRABLE INITIALLY DEFERRED FOR EACH ROW
-                    EXECUTE FUNCTION crash_test.wait_for_the_test('%d')""".formatted(HELD_MAIL));
+            CREATE CONSTRAINT TRIGGER held_mail AFTER INSERT ON game.mails
+                DEFERRABLE INITIALLY DEFERRED FOR EACH ROW
+                EXECUTE FUNCTION crash_test.wait_for_the_test('%d')\
+            """.formatted(HELD_MAIL));
         for (Round round : rounds) {
             if (round.tradersRestored() && traders.isEmpty()) {
                 leaveTraders(connection, loop);
@@ -690,8 +694,9 @@ class CrashRunTest {
             statement.executeUpdate();
         }
         execute(connection, """
-                UPDATE game.characters SET clan_id = clan.id, power_grade = 1
-                FROM game.clans clan WHERE clan.leader_character_id = characters.id AND characters.name = '%s'""".formatted(LearnClient.NAME));
+            UPDATE game.characters SET clan_id = clan.id, power_grade = 1
+            FROM game.clans clan WHERE clan.leader_character_id = characters.id AND characters.name = '%s'\
+            """.formatted(LearnClient.NAME));
         final Map<Integer, Long> pieces = new HashMap<>(classPrices.items());
         clanPrices.items().forEach((template, count) -> pieces.merge(template, count, Long::sum));
         SeededItems.store(connection, LearnClient.NAME, pieces);
@@ -860,6 +865,8 @@ class CrashRunTest {
         final List<String> options = new ArrayList<>();
         options.add("--l2nx.persistence.write-behind-interval=" + SAVE_WINDOW.toSeconds() + "s");
         options.add("--l2nx.mail.send-interval=0s");
+        // Bots walk up to each other, and a client the server has elsewhere is refused every trade.
+        options.add("--logging.level.app.l2nx.highfive.movement.ReportedPlaces=DEBUG");
         if (round.lateCommits()) {
             options.add("--spring.datasource.hikari.data-source-properties.socketTimeout="
                     + LateCommits.PATIENCE.toSeconds());
@@ -1297,7 +1304,8 @@ class CrashRunTest {
                 ResultSet row = statement.executeQuery("""
                     SELECT item_template_id, count, enchant_level FROM game.items
                     JOIN game.characters owner ON owner_id = owner.id
-                    WHERE owner.name = '%s'""".formatted(EnchantClient.NAME))) {
+                    WHERE owner.name = '%s'\
+                    """.formatted(EnchantClient.NAME))) {
             while (row.next()) {
                 if (row.getInt(1) == EnchantLaws.NECKLACE) {
                     levels.add(row.getInt(3));
@@ -1312,8 +1320,9 @@ class CrashRunTest {
                 .levels(levels)
                 .crystals(pieces.getOrDefault(EnchantLaws.CRYSTAL, 0L))
                 .hennas((int) count(connection, """
-                        SELECT count(*) FROM game.character_hennas JOIN game.characters ON character_id = id
-                        WHERE name = '%s'""".formatted(EnchantClient.NAME)))
+                    SELECT count(*) FROM game.character_hennas JOIN game.characters ON character_id = id
+                    WHERE name = '%s'\
+                    """.formatted(EnchantClient.NAME)))
                 .dyes(pieces.getOrDefault(HennaLaws.DYE, 0L))
                 .adena(pieces.getOrDefault(SeededItems.ADENA, 0L))
                 .build();
@@ -1357,7 +1366,8 @@ class CrashRunTest {
                     SELECT item_template_id, count, augmentation_id IS NOT NULL FROM game.items item
                     JOIN game.characters owner ON owner_id = owner.id
                     LEFT JOIN game.item_augmentations ON item_id = item.id
-                    WHERE owner.name = '%s'""".formatted(SmithClient.NAME))) {
+                    WHERE owner.name = '%s'\
+                    """.formatted(SmithClient.NAME))) {
             while (row.next()) {
                 pieces.merge(row.getInt(1), row.getLong(2), Long::sum);
                 if (row.getBoolean(3)) {
@@ -1370,8 +1380,9 @@ class CrashRunTest {
                 .lifeStones(pieces.getOrDefault(SmithLaws.LIFE_STONE, 0L))
                 .gemstones(pieces.getOrDefault(SmithLaws.GEMSTONE, 0L))
                 .skillLevel((int) count(connection, """
-                        SELECT skill_level FROM game.character_skills JOIN game.characters ON character_id = id
-                        WHERE name = '%s' AND skill_id = %d""".formatted(SmithClient.NAME, SmithLaws.SKILL)))
+                    SELECT skill_level FROM game.character_skills JOIN game.characters ON character_id = id
+                    WHERE name = '%s' AND skill_id = %d\
+                    """.formatted(SmithClient.NAME, SmithLaws.SKILL)))
                 .books(pieces.getOrDefault(SmithLaws.BOOK, 0L))
                 .untrainBooks(pieces.getOrDefault(SmithLaws.UNTRAIN_BOOK, 0L))
                 .sp(count(connection, "SELECT sp FROM game.characters WHERE name = '%s'".formatted(SmithClient.NAME)))
@@ -1406,7 +1417,8 @@ class CrashRunTest {
                 ResultSet row = statement.executeQuery("""
                     SELECT base_class_id, class_index, subclass.class_id, subclass.class_id = characters.class_id
                     FROM game.characters JOIN game.character_subclasses subclass ON character_id = id
-                    WHERE name = '%s'""".formatted(SubclassClient.NAME))) {
+                    WHERE name = '%s'\
+                    """.formatted(SubclassClient.NAME))) {
             while (row.next()) {
                 baseClassId = row.getInt(1);
                 subclasses.put(row.getInt(2), row.getInt(3));
@@ -2382,7 +2394,7 @@ class CrashRunTest {
                 () -> loop.submit(() -> staying.isInParty() && partner.isInParty())
                         .get());
 
-        final int dropped = awaitAdena(partner, othersAdena);
+        final int dropped = awaitAdena(invited, partner, othersAdena);
         final long ofStaying = staying.adena();
         final long ofPartner = partner.adena();
         loop.submit(() -> partner.click(dropped)).sync();
@@ -2400,7 +2412,7 @@ class CrashRunTest {
         final Set<Integer> before = partner.adenaOnTheGround();
         final long left = staying.adena() - ADENA_TO_SHARE;
         loop.submit(() -> staying.dropAdena(ADENA_TO_SHARE)).sync();
-        final int droppedAgain = awaitAdena(partner, before);
+        final int droppedAgain = awaitAdena(staying, partner, before);
         await(staying.account() + " has dropped its adena", () -> staying.adena() == left);
         final long ofLeaving = partner.adena();
         loop.submit(() -> {
@@ -2446,13 +2458,16 @@ class CrashRunTest {
     }
 
     /** @return the object id of the pile that was not there before */
-    private static int awaitAdena(CrashBot seeing, Set<Integer> before) throws Exception {
+    private static int awaitAdena(CrashBot dropping, CrashBot seeing, Set<Integer> before) throws Exception {
         final Set<Integer> piles = new HashSet<>();
-        await("adena on the ground", () -> {
-            piles.addAll(seeing.adenaOnTheGround());
-            piles.removeAll(before);
-            return !piles.isEmpty();
-        });
+        await(
+                "the adena of %s on the ground".formatted(dropping.account()),
+                () -> {
+                    piles.addAll(seeing.adenaOnTheGround());
+                    piles.removeAll(before);
+                    return piles.isEmpty() ? dropping.stateAndMessages() : "";
+                },
+                String::isEmpty);
         return piles.iterator().next();
     }
 
