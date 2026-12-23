@@ -88,6 +88,7 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 
 class GameExchangeTest {
@@ -825,6 +826,58 @@ class GameExchangeTest {
             assertThat(sentHex()).isEqualTo("59" + d(1_120) + d(2_000) + d(-300) + d(0) + d(0));
             advance(GameWorld.VALIDATE_INTERVAL.toMillis());
             assertThat(sentHex()).isEqualTo("59" + d(1_240) + d(2_000) + d(-300) + d(0) + d(0));
+        }
+
+        private static SMoveToPawn towards(int targetX, int distance) {
+            return SMoveToPawn.builder()
+                    .objectId(SELF)
+                    .targetObjectId(OTHER)
+                    .distance(distance)
+                    .x(START.x())
+                    .y(START.y())
+                    .z(START.z())
+                    .targetX(targetX)
+                    .targetY(START.y())
+                    .targetZ(START.z())
+                    .build();
+        }
+
+        /** A client that is sent to a target stops as far from it as it is told, and who is nearer only turns. */
+        @ParameterizedTest(name = "a target 174 away, to stop {0} before it: goes {1}")
+        @CsvSource({"100, 74", "0, 174", "174, 0", "250, 0"})
+        void moveToPawn_shouldLeadAsNearAsItSays(int distance, int walked) {
+            inWorld();
+            deliver(towards(START.x() + 174, distance));
+
+            advance(GameWorld.VALIDATE_INTERVAL.toMillis() * 2);
+            sentHex();
+            advance(GameWorld.VALIDATE_INTERVAL.toMillis());
+
+            assertThat(sentHex()).isEqualTo("59" + d(START.x() + walked) + d(START.y()) + d(START.z()) + d(0) + d(0));
+            assertThat(lastToldPlace()).isEqualTo(told(position(START.x() + walked, START.y(), START.z())));
+        }
+
+        /** The bot went by a goal the client had been called off from, and the server refused what it did there. */
+        @Test
+        void cast_shouldTakeTheGoalFromTheBotToo() {
+            inWorld();
+            deliver(move(SELF, position(2_000, 2_000, -300), START));
+
+            deliver(cast(SELF, 1_204));
+
+            assertThat(lastToldPlace()).isEqualTo(told(START));
+        }
+
+        private static String told(Position place) {
+            return "observed "
+                    + ObjectMoved.builder().objectId(SELF).position(place).build();
+        }
+
+        /** The place the bot goes by; the server goes by the one in the reports. */
+        private String lastToldPlace() {
+            return listener.events().stream()
+                    .filter(event -> event.startsWith("observed ObjectMoved[objectId=" + SELF + ","))
+                    .reduce(told(START), (_, event) -> event);
         }
 
         @Test
