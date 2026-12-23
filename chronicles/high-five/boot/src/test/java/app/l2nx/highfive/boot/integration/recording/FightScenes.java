@@ -10,6 +10,7 @@ import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.data.xml.PetDataTable;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.duel.Duels;
+import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
@@ -69,6 +70,7 @@ public final class FightScenes {
         scenes.put("monster with a spear", fight -> struckBy(fight, ZENTA_LIZARDMAN_WARRIOR, REACH));
         scenes.put("kill of a monster", FightScenes::kill);
         scenes.put("kill of a player", FightScenes::killOfAPlayer);
+        scenes.put("death on the run", FightScenes::deathOnTheRun);
         scenes.put("death and return to town", FightScenes::death);
         scenes.put("death and resurrection", FightScenes::resurrection);
         scenes.put("death that costs an item", FightScenes::deathWithDrop);
@@ -194,6 +196,20 @@ public final class FightScenes {
         fight.playUntil(() -> fight.<Monster>creature("monster").isDead());
         fight.play(ATTACK_STANCE);
         fight.require("the body is gone", () -> !fight.creature("monster").isSpawned());
+    }
+
+    /** Whoever sees it has to be told where it stopped; one that stood is only shown dead. */
+    private static void deathOnTheRun(RecordedFight fight) {
+        fight.act(() -> {
+            warrior(fight);
+            stranger(fight);
+            hero(fight).getAI().setIntentionMoveTo(new Location(1_000, 1, 0));
+        });
+        fight.play(Duration.ofMillis(500));
+        fight.record();
+        fight.require("the hero runs", () -> hero(fight).isMoving());
+        fight.act(() -> hero(fight).doDie(null));
+        fight.play(Duration.ofSeconds(1));
     }
 
     private static void killOfAPlayer(RecordedFight fight) {
