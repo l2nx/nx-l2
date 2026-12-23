@@ -872,7 +872,7 @@ slice, E10).
 
   | Map | Entries | Growing costs | |
   |---|---|---|---|
-  | `IdentityRegistry` (concurrent) | every item stored or loaded since the start, millions | 77-134 ms at 0.8 million, 158-211 at 1.6, 308-613 at 3.1 | sized: the stored items and a million |
+  | `IdentityRegistry` (concurrent) | every item stored or loaded since the start, millions | 77-134 ms at 0.8 million, 158-211 at 1.6, 308-613 at 3.1 | sized: the stored items and a million. Its two tables take 130 MB with 3 million stored items and 540 MB with 20 million, also for items whose owners are away: the price of a world that never stands still |
   | `LiveItems` | items in memory, 2-3 million | 22-40 ms at 1.6 million | sized for 3 million |
   | `CharInfoTable` | all characters of the server | 6-10 ms at 200,000, 15-44 at 400,000, 34-59 at 800,000 | sized: twice the stored characters |
   | `World`, all objects | 100,000 | 1-2 ms | grows |
