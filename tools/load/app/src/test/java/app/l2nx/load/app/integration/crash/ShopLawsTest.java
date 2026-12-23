@@ -19,10 +19,10 @@ import org.junit.jupiter.api.Test;
 
 class ShopLawsTest {
     private static final int LAST_PIECE = ShopGoods.LAST_PIECES.getFirst();
-    /** Of the necklace with all taxes, and what of it the castle gets. */
+    /** The necklace costs 3,600 and 35 % of taxes, of which 15 % are for the castle. */
     private static final long PAID = 4_860;
 
-    private static final long TAX = 729;
+    private static final long TAX = 540;
     private static final long RESALE = 1_800;
 
     private final ShopLaws laws = new ShopLaws(Set.of("shop", "buyer"), new ShopGoods());
@@ -46,7 +46,7 @@ class ShopLawsTest {
         commit(necklace(Kind.UPDATE, "2"));
         commit(adena("2", 100_000 + RESALE), row("game.items", Kind.DELETE, "id", "necklace"));
         commit(adena("2", 100_000), necklace(Kind.INSERT, "2"));
-        commit(adena("1", 100_000 - PAID - 1_080), treasury(TAX + 162), item("piece", "1", LAST_PIECE, 1), stock(0));
+        commit(adena("1", 100_000 - PAID - 1_080), treasury(TAX + 120), item("piece", "1", LAST_PIECE, 1), stock(0));
 
         assertThat(laws.violation()).isEmpty();
         assertThat(laws.fees()).isZero();
@@ -76,6 +76,13 @@ class ShopLawsTest {
     }
 
     @Test
+    void accept_shouldFindATaxTakenFromThePriceWithAllTaxes() {
+        commit(adena("1", 100_000 - PAID), treasury(PAID * 15 / 100), necklace(Kind.INSERT, "1"));
+
+        assertThat(laws.violation()).get().asString().startsWith("Commit 2 ");
+    }
+
+    @Test
     void accept_shouldFindGoodsThatAreStillThereAfterTheirSale() {
         commit(adena("1", 100_000 - PAID), treasury(TAX), necklace(Kind.INSERT, "1"));
         commit(adena("2", 100_000 + RESALE));
@@ -85,7 +92,7 @@ class ShopLawsTest {
 
     @Test
     void accept_shouldFindALastPieceSoldWithoutTheStock() {
-        commit(adena("1", 98_920), treasury(162), item("piece", "1", LAST_PIECE, 1));
+        commit(adena("1", 98_920), treasury(120), item("piece", "1", LAST_PIECE, 1));
 
         assertThat(laws.violation()).get().asString().contains("1 pieces of the item 1521 are held and 1 in stock");
     }

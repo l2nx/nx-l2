@@ -19,18 +19,21 @@ import java.util.stream.Collectors;
 /**
  * What must hold after every commit for the two who deal with a merchant, their clan, its castle and the stock.
  *
- * <p>A merchant sells for the price and 35 % of taxes, the castle gets 15 % of what is paid, and the merchant pays half the
- * price for what it takes. With the goods counted at half their price, a purchase for the price P takes 0.85 P from what the
- * two are worth and brings the castle 0.2025 P. So {@code 81 * worth + 340 * treasury} is the same after each deal, whatever
- * was bought, sold, taken back or handed over between the commits. Every price is a multiple of 400, so nothing is rounded.
- * Only the fee of a warehouse takes something away.
+ * <p>A merchant sells for the price P and two taxes of it, 20 % for the town and 15 % for the castle, and pays half of P for
+ * what it takes. With the goods counted at half their price, a purchase takes 0.85 P from what the two are worth and brings
+ * the castle 0.15 P. So {@code 15 * worth + 85 * treasury} is the same after each deal, whatever was bought, sold, taken back
+ * or handed over between the commits. Every price is a multiple of 400, so nothing is rounded. Only the fee of a warehouse
+ * takes something away.
  */
 final class ShopLaws {
     static final int TAX_OF_THE_TOWN = 20;
     static final int TAX_OF_THE_CASTLE = 15;
 
-    private static final int WEIGHT_OF_WORTH = 81;
-    private static final int WEIGHT_OF_TREASURY = 340;
+    /** Of the price, what goods lose by being bought. */
+    private static final int LOSS_OF_VALUE = 50;
+
+    private static final int WEIGHT_OF_WORTH = TAX_OF_THE_CASTLE;
+    private static final int WEIGHT_OF_TREASURY = LOSS_OF_VALUE + TAX_OF_THE_TOWN + TAX_OF_THE_CASTLE;
     private static final long WEIGHT_OF_A_FEE = (long) WEIGHT_OF_WORTH * ItemLaws.WAREHOUSE_FEE;
 
     private static final String CHARACTERS = "game.characters";
