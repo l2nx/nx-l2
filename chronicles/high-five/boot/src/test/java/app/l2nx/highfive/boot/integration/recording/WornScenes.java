@@ -15,7 +15,7 @@ import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.enums.BodyPart;
 import app.l2nx.highfive.entity.item.holders.Elementals;
-import app.l2nx.highfive.entity.itemcontainer.Inventory;
+import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.mechanics.options.Augmentation;
 import app.l2nx.highfive.mechanics.skill.LearnedSkills;
 import app.l2nx.highfive.playerclass.PlayedClasses;

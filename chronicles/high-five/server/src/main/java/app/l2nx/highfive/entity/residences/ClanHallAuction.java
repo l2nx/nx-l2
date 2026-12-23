@@ -26,7 +26,7 @@
  */
 package app.l2nx.highfive.entity.residences;
 
-import static app.l2nx.highfive.entity.itemcontainer.Inventory.ADENA_ID;
+import static app.l2nx.highfive.item.Inventory.ADENA_ID;
 import static app.l2nx.highfive.repository.LegacyValues.epochMillisOrZero;
 import static app.l2nx.highfive.repository.LegacyValues.instantOrNull;
 
@@ -45,7 +45,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.clan.ClanAccess;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
-import app.l2nx.highfive.entity.itemcontainer.ItemContainer;
+import app.l2nx.highfive.item.ItemContainer;
 import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.mail.AdenaByMail;
 import app.l2nx.highfive.managers.ClanHallAuctionAggregate;

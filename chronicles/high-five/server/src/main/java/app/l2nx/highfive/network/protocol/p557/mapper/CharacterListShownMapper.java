@@ -9,7 +9,7 @@ import app.l2nx.highfive.character.view.CharacterSummary;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.data.xml.ExperienceData;
-import app.l2nx.highfive.entity.itemcontainer.Inventory;
+import app.l2nx.highfive.item.Inventory;
 import app.l2nx.protocol.game.p557.wire.SCharacterSelectionInfo;
 import java.util.ArrayList;
 import java.util.Collections;

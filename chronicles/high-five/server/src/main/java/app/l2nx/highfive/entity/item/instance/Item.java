@@ -26,7 +26,7 @@
  */
 package app.l2nx.highfive.entity.item.instance;
 
-import static app.l2nx.highfive.entity.itemcontainer.Inventory.ADENA_ID;
+import static app.l2nx.highfive.item.Inventory.ADENA_ID;
 import static app.l2nx.highfive.repository.LegacyValues.instantOrNull;
 
 import app.l2nx.engine.core.loop.SingleWriter;
@@ -53,7 +53,7 @@ import app.l2nx.highfive.entity.item.enums.ShotType;
 import app.l2nx.highfive.entity.item.holders.Elementals;
 import app.l2nx.highfive.entity.item.type.EtcItemType;
 import app.l2nx.highfive.entity.item.type.ItemType;
-import app.l2nx.highfive.entity.itemcontainer.ItemContainer;
+import app.l2nx.highfive.item.ItemContainer;
 import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.ItemManager;

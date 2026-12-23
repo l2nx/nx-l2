@@ -29,7 +29,7 @@ package app.l2nx.highfive.entity.item;
 import app.l2nx.highfive.entity.item.holders.ExtractableProduct;
 import app.l2nx.highfive.entity.item.type.ActionType;
 import app.l2nx.highfive.entity.item.type.EtcItemType;
-import app.l2nx.highfive.entity.itemcontainer.Inventory;
+import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.mechanics.fishing.FishGroup;
 import app.l2nx.highfive.util.StatSet;
 import java.util.ArrayList;

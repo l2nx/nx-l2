@@ -9,7 +9,7 @@ import static app.l2nx.highfive.network.protocol.ViewMapping.shared;
 import static app.l2nx.highfive.repository.LegacyValues.zeroIfNull;
 
 import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
-import app.l2nx.highfive.entity.itemcontainer.Inventory;
+import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.mechanics.skill.AbnormalVisualEffect;
 import app.l2nx.highfive.network.protocol.ViewMapping;
 import app.l2nx.highfive.replication.view.PlayerShown;

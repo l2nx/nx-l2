@@ -6,7 +6,7 @@ package app.l2nx.highfive.boot.integration.recording;
 
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
-import app.l2nx.highfive.entity.itemcontainer.Inventory;
+import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.mechanics.script.Quest;
 import java.io.IOException;
 import java.io.UncheckedIOException;

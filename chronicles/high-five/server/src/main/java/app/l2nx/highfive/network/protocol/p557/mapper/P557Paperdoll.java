@@ -4,7 +4,7 @@
  */
 package app.l2nx.highfive.network.protocol.p557.mapper;
 
-import app.l2nx.highfive.entity.itemcontainer.Inventory;
+import app.l2nx.highfive.item.Inventory;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.Builder;
