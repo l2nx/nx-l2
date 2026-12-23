@@ -40,6 +40,8 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.partition.MassWork;
+import app.l2nx.highfive.partition.MassWork.Kind;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.time.Instant;
 import java.time.LocalTime;
@@ -90,20 +92,12 @@ public class GameTimeTaskManager {
     void onChange(boolean night) {
         for (Player player : World.getPlayers()) {
             if (player.getRace() == Race.DARK_ELF) {
-                final Skill shadowSense = player.getKnownSkill(CommonSkill.SHADOW_SENSE.getId());
-                if (shadowSense != null) {
-                    if (night) {
-                        player.tell(MessageShown.builder(MessageKey.IT_IS_NOW_MIDNIGHT_AND_THE_EFFECT_OF_S1_CAN_BE_FELT)
-                                .skill(shadowSense.getId(), shadowSense.getLevel())
-                                .build());
-                        player.addSkill(shadowSense, false);
-                    } else {
-                        player.tell(MessageShown.builder(MessageKey.IT_IS_DAWN_AND_THE_EFFECT_OF_S1_WILL_NOW_DISAPPEAR)
-                                .skill(shadowSense.getId(), shadowSense.getLevel())
-                                .build());
-                        player.getEffectList().stopSkillEffects(SkillFinishType.NORMAL, shadowSense);
+                MassWork.run(Kind.HOUR, () -> {
+                    // The next change has its own turn behind this one.
+                    if (player.isOnline() && night == this.night) {
+                        changeShadowSense(player, night);
                     }
-                }
+                });
             }
         }
 
@@ -111,6 +105,24 @@ public class GameTimeTaskManager {
 
         if (EventDispatcher.getInstance().hasListener(EventType.ON_DAY_NIGHT_CHANGE)) {
             EventDispatcher.getInstance().notifyEventAsync(new OnDayNightChange(night));
+        }
+    }
+
+    private static void changeShadowSense(Player player, boolean night) {
+        final Skill shadowSense = player.getKnownSkill(CommonSkill.SHADOW_SENSE.getId());
+        if (shadowSense == null) {
+            return;
+        }
+        if (night) {
+            player.tell(MessageShown.builder(MessageKey.IT_IS_NOW_MIDNIGHT_AND_THE_EFFECT_OF_S1_CAN_BE_FELT)
+                    .skill(shadowSense.getId(), shadowSense.getLevel())
+                    .build());
+            player.addSkill(shadowSense, false);
+        } else {
+            player.tell(MessageShown.builder(MessageKey.IT_IS_DAWN_AND_THE_EFFECT_OF_S1_WILL_NOW_DISAPPEAR)
+                    .skill(shadowSense.getId(), shadowSense.getLevel())
+                    .build());
+            player.getEffectList().stopSkillEffects(SkillFinishType.NORMAL, shadowSense);
         }
     }
 

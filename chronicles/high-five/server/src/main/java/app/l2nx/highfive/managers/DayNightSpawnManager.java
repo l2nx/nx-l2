@@ -23,6 +23,8 @@ import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.spawns.Spawn;
+import app.l2nx.highfive.partition.MassWork;
+import app.l2nx.highfive.partition.MassWork.Kind;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.taskmanagers.GameTimeTaskManager;
 import java.util.ArrayList;
@@ -61,37 +63,33 @@ public class DayNightSpawnManager {
         spawnCreatures(dayCreatures, nightCreatures, "day", "night");
     }
 
-    private void spawnCreatures(
-            List<Spawn> unSpawnCreatures, List<Spawn> spawnCreatures, String unspawnLogInfo, String spawnLogInfo) {
+    // More than a thousand, one after another: the world does not wait for them. A change that comes meanwhile goes
+    // behind this one.
+    private void spawnCreatures(List<Spawn> gone, List<Spawn> come, String goneName, String comeName) {
         // The walks go over copies: a spawn or a deletion runs game code that may add day or night creatures.
-        try {
-            if (!unSpawnCreatures.isEmpty()) {
-                int i = 0;
-                try (ScratchBuffers.Snapshot<Spawn> spawns = ScratchBuffers.snapshot(unSpawnCreatures)) {
-                    for (Spawn spawn : spawns) {
-                        spawn.stopRespawn();
-                        final Npc last = spawn.getLastSpawn();
-                        if (last != null) {
-                            last.deleteMe();
-                            i++;
-                        }
+        try (ScratchBuffers.Snapshot<Spawn> spawns = ScratchBuffers.snapshot(gone)) {
+            for (Spawn spawn : spawns) {
+                MassWork.run(Kind.HOUR, () -> {
+                    spawn.stopRespawn();
+                    final Npc last = spawn.getLastSpawn();
+                    if (last != null) {
+                        last.deleteMe();
                     }
-                }
-
-                log.info("Removed {} {} creatures", i, unspawnLogInfo);
+                });
             }
-
-            try (ScratchBuffers.Snapshot<Spawn> spawns = ScratchBuffers.snapshot(spawnCreatures)) {
-                for (Spawn spawnDat : spawns) {
-                    spawnDat.startRespawn();
-                    spawnDat.doSpawn();
-                }
-
-                log.info("Spawned {} {} creatures", spawns.size(), spawnLogInfo);
-            }
-        } catch (Exception e) {
-            log.warn("Error while spawning creatures: {}", e.getMessage(), e);
         }
+        try (ScratchBuffers.Snapshot<Spawn> spawns = ScratchBuffers.snapshot(come)) {
+            for (Spawn spawn : spawns) {
+                MassWork.run(Kind.HOUR, () -> {
+                    spawn.startRespawn();
+                    spawn.doSpawn();
+                });
+            }
+        }
+        MassWork.run(
+                Kind.HOUR,
+                () -> log.info(
+                        "The creatures of the {} have gone, {} of the {} have come", goneName, come.size(), comeName));
     }
 
     private void changeMode(int mode) {
