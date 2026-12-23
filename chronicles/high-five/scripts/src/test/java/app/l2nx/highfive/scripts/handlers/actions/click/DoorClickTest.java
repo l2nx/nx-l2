@@ -10,13 +10,12 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.session.outbound.ClientPort;
+import app.l2nx.highfive.door.Doors;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Door;
-import app.l2nx.highfive.entity.actor.templates.DoorTemplate;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.residences.ClanHall;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -47,22 +46,22 @@ class DoorClickTest {
         when(player.getPort()).thenReturn(ClientPort.DETACHED);
         when(player.getTarget()).thenReturn(gate);
         when(gate.asDoor()).thenReturn(gate);
-        when(gate.getTemplate()).thenReturn(mock(DoorTemplate.class));
         when(player.getClan()).thenReturn(clan);
         when(clan.getId()).thenReturn(5);
         when(hall.getOwnerId()).thenReturn(5);
         when(gate.getClanHall()).thenReturn(hall);
         when(gate.isInsideRadius2D(any(Player.class), anyInt())).thenReturn(true);
 
-        try (MockedStatic<Hostility> hostility = mockStatic(Hostility.class)) {
+        try (MockedStatic<Hostility> hostility = mockStatic(Hostility.class);
+                MockedStatic<Doors> doors = mockStatic(Doors.class)) {
             hostility.when(() -> Hostility.attacksOnClick(player, gate)).thenReturn(false);
             WorldLoopExtension.runInPass(() -> new DoorClick().onAction(player, gate, true));
             change.accept(player, gate);
             WorldLoopExtension.runInPass(() -> Questions.answer(player, 1, true));
-        }
 
-        verify(gate, times(opened)).setOpen(true);
-        verify(gate, never()).setOpen(false);
+            doors.verify(() -> Doors.open(gate), times(opened));
+            doors.verify(() -> Doors.close(any()), never());
+        }
     }
 
     static Stream<Arguments> answer_shouldOpenTheGate_onlyWhenThePlayerStillMay() {
