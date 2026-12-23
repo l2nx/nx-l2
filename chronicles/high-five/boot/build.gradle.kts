@@ -65,9 +65,10 @@ dependencies {
 }
 
 val fightSpeedTag = "fight-speed"
+val wornRecordTag = "worn-record"
 
 tasks.test {
-    useJUnitPlatform { excludeTags(questRecordTag, fightSpeedTag) }
+    useJUnitPlatform { excludeTags(questRecordTag, fightSpeedTag, wornRecordTag) }
 }
 
 tasks.register<Test>("measureFights") {
@@ -85,6 +86,16 @@ tasks.register<Test>("measureFights") {
     // The same for the search for leaked buffers, which notes a stack trace for every byte written.
     systemProperty("io.netty.leakDetection.level", "disabled")
     testLogging.showStandardStreams = true
+    outputs.upToDateWhen { false }
+}
+
+tasks.register<Test>("recordWorn") {
+    group = "verification"
+    description = "Writes what every item and armor set does to its wearer to build/worn-records, to compare two versions."
+    testClassesDirs = sourceSets.test.get().output.classesDirs
+    classpath = sourceSets.test.get().runtimeClasspath
+    useJUnitPlatform { includeTags(wornRecordTag) }
+    systemProperty("worn.records", layout.buildDirectory.dir("worn-records").get().asFile.absolutePath)
     outputs.upToDateWhen { false }
 }
 

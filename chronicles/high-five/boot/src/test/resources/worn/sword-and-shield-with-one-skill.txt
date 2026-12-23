@@ -1,0 +1,16 @@
+put on 20255 | attackSpeed=1.21000>1.52900, critical=44.0000>88.0000, mAtk=11.9185>3.97282, magicCritical=10.0000>60.0000, pAtk=8.35200>2.08800, pAtkOnTarget=8.35200>2.08800, pAtkSpd=330.000>417.000, +skill 21042=1, +slot 5=20255+0 | c7 62 32 fe:00da 21 5f
+put on 20266 | evasion=137.000>129.000, +slot 7=20266+0 | c7 62 32 fe:00da 21 5f
+take off 20255 | attackSpeed=1.52900>1.21000, critical=88.0000>44.0000, mAtk=3.97282>11.9185, magicCritical=60.0000>10.0000, pAtk=2.08800>8.35200, pAtkOnTarget=2.08800>8.35200, pAtkSpd=417.000>330.000, -skill 21042=1, -slot 5=20255+0 | 62 32 fe:00da 21 5f
+take off 20266 | evasion=129.000>137.000, -slot 7=20266+0 | 62 32 fe:00da 21 5f
+put on 20255 | attackSpeed=1.21000>1.52900, critical=44.0000>88.0000, mAtk=11.9185>3.97282, magicCritical=10.0000>60.0000, pAtk=8.35200>2.08800, pAtkOnTarget=8.35200>2.08800, pAtkSpd=330.000>417.000, +skill 21042=1, +slot 5=20255+0 | c7 62 32 fe:00da 21 5f
+put on 20266 | evasion=137.000>129.000, +slot 7=20266+0 | c7 62 32 fe:00da 21 5f
+take off 20266 | evasion=129.000>137.000, -slot 7=20266+0 | 62 c7 32 fe:00da 21 5f
+take off 20255 | attackSpeed=1.52900>1.21000, critical=88.0000>44.0000, mAtk=3.97282>11.9185, magicCritical=60.0000>10.0000, pAtk=2.08800>8.35200, pAtkOnTarget=2.08800>8.35200, pAtkSpd=417.000>330.000, -skill 21042=1, -slot 5=20255+0 | 62 32 fe:00da 21 5f
+put on 20266 | evasion=137.000>129.000, +skill 21042=1, +slot 7=20266+0 | c7 62 32 fe:00da 21 5f
+put on 20255 | attackSpeed=1.21000>1.52900, critical=44.0000>88.0000, mAtk=11.9185>3.97282, magicCritical=10.0000>60.0000, pAtk=8.35200>2.08800, pAtkOnTarget=8.35200>2.08800, pAtkSpd=330.000>417.000, +slot 5=20255+0 | c7 62 32 fe:00da 21 5f
+take off 20266 | evasion=129.000>137.000, -slot 7=20266+0 | 62 c7 32 fe:00da 21 5f
+take off 20255 | attackSpeed=1.52900>1.21000, critical=88.0000>44.0000, mAtk=3.97282>11.9185, magicCritical=60.0000>10.0000, pAtk=2.08800>8.35200, pAtkOnTarget=2.08800>8.35200, pAtkSpd=417.000>330.000, -skill 21042=1, -slot 5=20255+0 | 62 32 fe:00da 21 5f
+put on 20266 | evasion=137.000>129.000, +skill 21042=1, +slot 7=20266+0 | c7 62 32 fe:00da 21 5f
+put on 20255 | attackSpeed=1.21000>1.52900, critical=44.0000>88.0000, mAtk=11.9185>3.97282, magicCritical=10.0000>60.0000, pAtk=8.35200>2.08800, pAtkOnTarget=8.35200>2.08800, pAtkSpd=330.000>417.000, +slot 5=20255+0 | c7 62 32 fe:00da 21 5f
+take off 20255 | attackSpeed=1.52900>1.21000, critical=88.0000>44.0000, mAtk=3.97282>11.9185, magicCritical=60.0000>10.0000, pAtk=2.08800>8.35200, pAtkOnTarget=2.08800>8.35200, pAtkSpd=417.000>330.000, -skill 21042=1, -slot 5=20255+0 | 62 32 fe:00da 21 5f
+take off 20266 | evasion=129.000>137.000, -slot 7=20266+0 | 62 32 fe:00da 21 5f

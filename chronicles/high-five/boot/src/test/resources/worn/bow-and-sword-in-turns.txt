@@ -1,0 +1,4 @@
+bow | accuracy=143.000>139.000, attackSpeed=1.21000>1.18067, critical=44.0000>132.000, magicCritical=10.0000>60.0000, pAtk=8.35200>33.4080, pAtkOnTarget=8.35200>33.4080, pAtkSpd=330.000>322.000, +slot 5=13+0, +slot 7=17+0 | 62 32 fe:00da 21
+sword | accuracy=139.000>143.000, attackSpeed=1.18067>1.52900, critical=132.000>88.0000, pAtk=33.4080>16.7040, pAtkOnTarget=33.4080>16.7040, pAtkSpd=322.000>417.000, slot 5=13+0>1+0, -slot 7=17+0 | 62 32 fe:00da 21
+bow | accuracy=143.000>139.000, attackSpeed=1.52900>1.18067, critical=88.0000>132.000, pAtk=16.7040>33.4080, pAtkOnTarget=16.7040>33.4080, pAtkSpd=417.000>322.000, slot 5=1+0>13+0, +slot 7=17+0 | 62 32 fe:00da 21
+no weapon | accuracy=139.000>143.000, attackSpeed=1.18067>1.21000, critical=132.000>44.0000, magicCritical=60.0000>10.0000, pAtk=33.4080>8.35200, pAtkOnTarget=33.4080>8.35200, pAtkSpd=322.000>330.000, -slot 5=13+0, -slot 7=17+0 | 62 32 fe:00da 21

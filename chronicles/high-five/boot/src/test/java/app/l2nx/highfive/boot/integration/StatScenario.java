@@ -6,6 +6,7 @@ package app.l2nx.highfive.boot.integration;
 
 import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.highfive.character.StoredCharacter;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.data.xml.HennaData;
 import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.data.xml.PetDataTable;
@@ -33,12 +34,15 @@ import app.l2nx.highfive.mechanics.skill.EffectScope;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.repository.character.model.CharacterEntity;
+import app.l2nx.highfive.repository.item.model.ItemEntity;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.UUID;
+import java.util.function.Supplier;
 import java.util.function.ToDoubleBiFunction;
 import java.util.stream.Collectors;
 
@@ -165,6 +169,13 @@ final class StatScenario implements AutoCloseable {
                 .collect(Collectors.joining(" "));
     }
 
+    /** The numbers of a player that stands alone, by name. */
+    static Map<String, Double> numbers(Player player) {
+        final Map<String, Double> numbers = new TreeMap<>();
+        GETTERS.forEach((name, getter) -> numbers.put(name, getter.applyAsDouble(player, player)));
+        return numbers;
+    }
+
     private static int number(String text) {
         return Integer.parseInt(text);
     }
@@ -207,8 +218,32 @@ final class StatScenario implements AutoCloseable {
     }
 
     static Player player(String name, PlayerClass playerClass, int level) {
+        return Player.load(stored(name, playerClass, level));
+    }
+
+    /** What the player would find of itself at its next login, taken now and loaded later. */
+    static Supplier<Player> saved(Player player) {
+        final StoredCharacter stored = stored(player.getName(), player.getPlayerClass(), player.getLevel());
+        final CharacterEntity row = player.characterRow();
+        final StoredCharacter now = stored.toBuilder()
+                .characterId(row.id())
+                .character(row.toBuilder()
+                        .effectsSavedAtGameMs(ClockBridge.gameMillis())
+                        .build())
+                .inventory(player.getInventory().getItems().stream()
+                        .map(item -> item.toEntity(EntityIds.next(), row.id()))
+                        // As the database gives them; the order decides what an armor set gives.
+                        .sorted(Comparator.comparing(
+                                ItemEntity::locationSlot, Comparator.nullsFirst(Comparator.naturalOrder())))
+                        .toList())
+                .skillSaves(Map.of(player.getClassIndex(), player.skillSaveRows()))
+                .build();
+        return () -> Player.load(now);
+    }
+
+    private static StoredCharacter stored(String name, PlayerClass playerClass, int level) {
         final UUID id = EntityIds.next();
-        return Player.load(StoredCharacter.builder()
+        return StoredCharacter.builder()
                 .characterId(id)
                 .character(CharacterEntity.builder()
                         .id(id)
@@ -247,6 +282,6 @@ final class StatScenario implements AutoCloseable {
                 .worldEntry(StoredCharacter.WorldEntry.builder()
                         .transmogItemIds(List.of())
                         .build())
-                .build());
+                .build();
     }
 }

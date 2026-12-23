@@ -31,6 +31,7 @@ import app.l2nx.highfive.boot.integration.recording.FightScenes;
 import app.l2nx.highfive.boot.integration.recording.FightSpeeds;
 import app.l2nx.highfive.boot.integration.recording.KarmaDeath;
 import app.l2nx.highfive.boot.integration.recording.RecordedFight;
+import app.l2nx.highfive.boot.integration.recording.WornScenes;
 import app.l2nx.highfive.combat.LostExp;
 import app.l2nx.highfive.config.FeatureConfig;
 import app.l2nx.highfive.config.PlayerConfig;
@@ -716,6 +717,26 @@ class HighFiveApplicationTest extends BootSmokeTest {
         }
     }
 
+    /** The recorded lines of a scene. */
+    private static List<String> recorded(String resource) throws IOException {
+        try (InputStream file = HighFiveApplicationTest.class.getResourceAsStream(resource)) {
+            assertThat(file).as("a record of the scene").isNotNull();
+            return new String(file.readAllBytes(), StandardCharsets.UTF_8)
+                    .lines()
+                    .toList();
+        }
+    }
+
+    /** Where a run leaves what it has got, to replace a record that has changed on purpose. */
+    private static Path ofTheRun(String folder) {
+        return Path.of(System.getProperty("java.io.tmpdir"), folder);
+    }
+
+    private static void write(Path folder, String file, List<String> lines) throws IOException {
+        Files.createDirectories(folder);
+        Files.write(folder.resolve(file), lines);
+    }
+
     /** What the clients of protocol 267 get in a fight. The files are what the packets did before combat had events. */
     @Nested
     @Order(3)
@@ -734,21 +755,58 @@ class HighFiveApplicationTest extends BootSmokeTest {
                     FightScenes.all().get(scene)));
 
             final String file = scene.replace(' ', '-') + ".txt";
-            final Path written = Path.of(System.getProperty("java.io.tmpdir"), "fights", file);
-            Files.createDirectories(written.getParent());
-            Files.write(written, actual);
-            try (InputStream recorded = getClass().getResourceAsStream("/fights/" + file)) {
-                assertThat(recorded).as("a record of the scene").isNotNull();
-                final List<String> expected = new String(recorded.readAllBytes(), StandardCharsets.UTF_8)
-                        .lines()
-                        .toList();
-                assertThat(byClient(actual)).isEqualTo(byClient(expected));
-            }
+            write(ofTheRun("fights"), file, actual);
+            assertThat(byClient(actual)).isEqualTo(byClient(recorded("/fights/" + file)));
         }
 
         // No client can tell whether another one got its packet before or after.
         private static Map<String, List<String>> byClient(List<String> lines) {
             return lines.stream().collect(Collectors.groupingBy(line -> line.split(" ", 3)[1]));
+        }
+    }
+
+    /** What wearing an item does: the skills, the stats, the delays and the packets of every change. */
+    @Nested
+    @Order(3)
+    class Worn {
+        static Stream<String> scenes() {
+            return WornScenes.all(StatScenario::saved).keySet().stream();
+        }
+
+        @ParameterizedTest(name = "{0}")
+        @MethodSource("scenes")
+        void wearing_shouldDoWhatIsRecorded(String scene) throws IOException {
+            final WornScenes.Scene wearing = WornScenes.all(StatScenario::saved).get(scene);
+
+            final List<String> actual = record(scene, fight -> wearing.play(fight, StatScenario::numbers));
+
+            final String file = scene.replace(' ', '-') + ".txt";
+            write(ofTheRun("worn"), file, actual);
+            assertThat(actual).isEqualTo(recorded("/worn/" + file));
+        }
+
+        /**
+         * A tool, not a check: {@code ./gradlew :chronicles:high-five:boot:recordWorn} writes what every item and every
+         * armor set does to {@code build/worn-records}, to compare two versions.
+         */
+        @Test
+        @Tag("worn-record")
+        void recordEveryItemAndSet() throws IOException {
+            final Path records = Path.of(System.getProperty("worn.records"));
+            write(records, "items.txt", record("items", fight -> WornScenes.items(fight, StatScenario::numbers)));
+
+            final List<String> sets = new ArrayList<>();
+            for (WornScenes.Scene set : WornScenes.sets()) {
+                sets.addAll(record("sets", fight -> set.play(fight, StatScenario::numbers)));
+            }
+            write(records, "sets.txt", sets);
+        }
+
+        private List<String> record(String scene, Function<RecordedFight, List<String>> wearing) {
+            final List<String> lines = new ArrayList<>();
+            StatCalculation.onLoop(() -> RecordedFight.stage(
+                    context, StatScenario::player, scene.hashCode(), fight -> lines.addAll(wearing.apply(fight))));
+            return lines;
         }
     }
 
