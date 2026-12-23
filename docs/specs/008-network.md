@@ -98,6 +98,9 @@ The GS-link is configured by Spring Boot's gRPC properties (`spring.grpc.server.
   once per event loop: with 500 players in a siege the loop spent half as much on who comes and goes with 8 workers as with
   64, and 4 did no better than 8 (sampled, [#536](https://github.com/l2nx/nx-l2/issues/536)). Rejected: Netty's default, twice
   the processors, made for servers that have nothing but event loops.
+  Measured with 1,000 bots in one siege, two sieges with each number on a machine of 32 processors: with 8 threads instead
+  of 64 a client in the crowd waits 10.0 ms instead of 12.7 for an answer (p99 29.9 instead of 34.4), the busiest of the 8
+  takes 23 % of a processor, and in the second siege the world loop is busy 13.9 % of the time instead of 18.2 %.
 - **Allocator:** Netty's default (adaptive, pooled). Buffers allocated on non-Netty threads (serialization, §6) use
   the same allocator; their thread caches are bounded by the allocator's defaults.
 
