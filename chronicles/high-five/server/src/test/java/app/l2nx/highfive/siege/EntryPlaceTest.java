@@ -180,6 +180,16 @@ class EntryPlaceTest {
     }
 
     @Test
+    void settle_shouldPutAStrangerIntoTheTown_whenTheSiegeBeganWhileItWasAway() {
+        when(castle.getOwnerId()).thenReturn(OWNERS);
+        siegeRuns();
+
+        settle();
+
+        assertThatItIsInTheTown();
+    }
+
+    @Test
     void settle_shouldLeaveADefender_whileTheSiegeRuns() {
         inside(Residence.CASTLE, OWNERS);
         when(siege.checkIsDefender(clan)).thenReturn(true);
