@@ -68,6 +68,7 @@ class PlayerWalkTest {
     private static final int SPEED = 200;
 
     private final Player player = mock(Player.class, CALLS_REAL_METHODS);
+    private int passMillis = 100;
 
     @BeforeEach
     void standingPlayer() {
@@ -161,7 +162,7 @@ class PlayerWalkTest {
     }
 
     private boolean finishes() {
-        WorldLoopExtension.passAfter(Duration.ofMillis(100));
+        WorldLoopExtension.passAfter(Duration.ofMillis(passMillis));
         return WorldLoopExtension.callInPass(player::updatePosition);
     }
 
@@ -340,12 +341,17 @@ class PlayerWalkTest {
                 .isEqualTo(new GeoPoint(700, 0, 0));
     }
 
-    /** Out of the water nothing was asked but doors, 700 units a click. */
-    @Test
-    void updatePosition_shouldEndASwim_beforeAWall() {
-        final GeoPoint actual = swimTo(400, 0, call -> new GeoPoint(Math.min(250, call.<Integer>getArgument(3)), 0, 0));
+    /** A pass that is late, and a step of 3.9 units that was asked about as one of 3, led into the wall. */
+    @ParameterizedTest(name = "wall at {0}, speed {1}, a pass every {2} ms")
+    @CsvSource({"250,200,100", "200,200,400", "150,200,1000", "138,39,100", "142,39,100", "146,39,100", "150,39,100"})
+    void updatePosition_shouldEndASwim_beforeAWall(int wall, double speed, int passMillis) {
+        when(player.getStat().getMoveSpeed()).thenReturn(speed);
+        this.passMillis = passMillis;
 
-        assertThat(actual.x()).isBetween(200, 250);
+        final GeoPoint actual =
+                swimTo(400, 0, call -> new GeoPoint(Math.min(wall, call.<Integer>getArgument(3)), 0, 0));
+
+        assertThat(actual.x()).isLessThanOrEqualTo(wall);
     }
 
     private GeoPoint swimTo(int goalX, int goalZ, Answer<GeoPoint> swim) {
