@@ -11,6 +11,8 @@ import app.l2nx.highfive.entity.SavedRows;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.actor.enums.player.Sex;
+import app.l2nx.highfive.entity.clan.Clan;
+import app.l2nx.highfive.entity.clan.ClanMember;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.item.Inventory;
@@ -43,6 +45,10 @@ final class QuestCharacter {
     static final String NAME = "Recorder";
     private static final String NAME_OF_MEMBER = "Member";
 
+    private static final int CLAN_HANDLE = 1;
+    private static final UUID CLAN_ID = UUID.nameUUIDFromBytes("Recorders".getBytes(StandardCharsets.UTF_8));
+    private static final int CLAN_LEVEL = 5;
+
     private static final int X = 83_400;
     private static final int Y = 147_943;
     private static final int Z = -3_404;
@@ -56,6 +62,7 @@ final class QuestCharacter {
     private final PlayerClass playerClass;
     private final Collection<String> questNames;
     private Set<String> completed = Set.of();
+    private Set<Rank> ranks = Set.of();
 
     /** @param questNames every script that may keep a quest state */
     QuestCharacter(PlayerClass playerClass, Collection<String> questNames, Instant now) {
@@ -93,8 +100,14 @@ final class QuestCharacter {
         if (player.getPlayerClass() != playerClass) {
             ClassTransfers.transfer(player, playerClass.getId());
         }
-        if (player.isNoble()) {
-            player.setNoble(false);
+        ranks = point.ranks();
+        if (player.isNoble() != ranks.contains(Rank.NOBLE)) {
+            player.setNoble(ranks.contains(Rank.NOBLE));
+        }
+        if (ranks.contains(Rank.CLAN_LEADER)) {
+            player.setClan(newClan());
+        } else if (player.getClan() != null) {
+            player.setClan(null);
         }
         player.setPkKills(0);
         if (player.getLevel() != point.level()) {
@@ -119,6 +132,14 @@ final class QuestCharacter {
         client.takePages();
     }
 
+    /** Of the level the quests of a clan ask for, without a point of reputation, and in no table of clans. */
+    private Clan newClan() {
+        final Clan clan = new Clan(CLAN_HANDLE, CLAN_ID, "Recorders");
+        clan.setLevel(CLAN_LEVEL);
+        clan.setLeader(new ClanMember(clan, player));
+        return clan;
+    }
+
     SortedMap<Integer, Long> items() {
         final SortedMap<Integer, Long> counts = new TreeMap<>();
         for (Item item : player.getInventory().getItems()) {
@@ -133,8 +154,11 @@ final class QuestCharacter {
         if (player.getPlayerClass() != playerClass) {
             changes.add("becomes " + player.getPlayerClass());
         }
-        if (player.isNoble()) {
+        if (player.isNoble() && !ranks.contains(Rank.NOBLE)) {
             changes.add("becomes noble");
+        }
+        if ((player.getClan() != null) && (player.getClan().getReputationScore() != 0)) {
+            changes.add("clan reputation " + player.getClan().getReputationScore());
         }
         if (player.getPkKills() != 0) {
             changes.add("has " + player.getPkKills() + " PK kills");
@@ -151,6 +175,7 @@ final class QuestCharacter {
         return QuestPoint.builder()
                 .playerClass(playerClass)
                 .level(player.getLevel())
+                .ranks(ranks)
                 // An old script makes an empty state with the first talk, a new one with the start.
                 .state((state == null) || (state.isCreated() && variables.isEmpty()) ? null : state.getState())
                 .completed(completed)
