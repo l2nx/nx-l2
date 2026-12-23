@@ -29,7 +29,6 @@ package app.l2nx.highfive.entity.itemcontainer;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.xml.ItemData;
-import app.l2nx.highfive.enchant.EnchantWindows;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
@@ -39,6 +38,7 @@ import app.l2nx.highfive.entity.item.instance.ItemHolding;
 import app.l2nx.highfive.entity.item.type.EtcItemType;
 import app.l2nx.highfive.entity.item.type.WeaponType;
 import app.l2nx.highfive.item.ItemViews;
+import app.l2nx.highfive.item.PlayerInventoryHooks;
 import app.l2nx.highfive.item.WatchedBag;
 import app.l2nx.highfive.item.view.InventoryChanged;
 import app.l2nx.highfive.item.view.InventoryShown;
@@ -53,8 +53,6 @@ import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.replication.StateChange;
 import app.l2nx.highfive.repository.item.model.ItemEntity;
-import app.l2nx.highfive.shortcut.ShortcutType;
-import app.l2nx.highfive.shortcut.Shortcuts;
 import app.l2nx.highfive.skill.Cooldowns;
 import app.l2nx.highfive.skill.SkillSource;
 import app.l2nx.highfive.skill.Skills;
@@ -404,9 +402,7 @@ public class PlayerInventory extends Inventory {
             watch.leaves(item);
         }
 
-        Shortcuts.forget(owner, ShortcutType.ITEM, item.getObjectId());
-
-        EnchantWindows.takeOut(owner, item.getObjectId());
+        PlayerInventoryHooks.current().leaves(owner, item);
 
         if (!super.removeItem(item)) {
             return false;
