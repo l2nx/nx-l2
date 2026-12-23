@@ -27,7 +27,6 @@ import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
-import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.util.backoff.BackOffExecution;
 
@@ -401,7 +400,7 @@ public final class WriteBehind implements AggregateHolds {
             if (lastSaves && !uncommitted.containsKey(aggregate.id()) && !linked.containsKey(aggregate.id())) {
                 continue;
             }
-            final String rows = unsavedRows(aggregate);
+            final String rows = Unsaved.rowsOf(aggregate);
             if (!rows.isEmpty()) {
                 unsaved.add(Unsaved.builder()
                         .type(aggregate.type())
@@ -422,25 +421,6 @@ public final class WriteBehind implements AggregateHolds {
             }
         }
         return unsaved;
-    }
-
-    private static String unsavedRows(Aggregate aggregate) {
-        try {
-            return aggregate.parts().stream()
-                    .map(WriteBehind::unsavedRows)
-                    .filter(rows -> !rows.isEmpty())
-                    .collect(Collectors.joining(", "));
-        } catch (RuntimeException | StackOverflowError | LinkageError e) {
-            return "that cannot be read: " + e;
-        }
-    }
-
-    private static <K, R> String unsavedRows(AggregatePart<K, R> part) {
-        final RowChanges<K, R> changes = part.changes();
-        final List<K> keys = new ArrayList<>(changes.inserts().keySet());
-        keys.addAll(changes.updates().keySet());
-        keys.addAll(changes.deletes().keySet());
-        return keys.isEmpty() ? "" : part.table() + " " + keys;
     }
 
     private void noteFailure(SaveOutcome outcome) {
