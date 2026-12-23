@@ -1913,7 +1913,7 @@ public abstract non-sealed class Creature extends Damageable {
             } else {
                 zEnd = swims ? (int) move.zAccurate : move.zDestination;
             }
-            super.setXYZ(move.xDestination, move.yDestination, zEnd);
+            stepTo(move.xDestination, move.yDestination, zEnd);
         } else {
             final double distFraction = risesOnly ? 0 : walked / delta;
             move.xAccurate += dx * distFraction;
@@ -1939,7 +1939,7 @@ public abstract non-sealed class Creature extends Damageable {
                 return true;
             }
 
-            super.setXYZ((int) Math.floor(move.xAccurate), (int) Math.floor(move.yAccurate), newZ);
+            stepTo((int) Math.floor(move.xAccurate), (int) Math.floor(move.yAccurate), newZ);
         }
 
         revalidateZone(false);
@@ -3196,14 +3196,25 @@ public abstract non-sealed class Creature extends Damageable {
             return;
         }
 
-        final ZoneRegion newZoneRegion = ZoneManager.getInstance().getRegion(newX, newY);
-        if (newZoneRegion == null) {
+        if (ZoneManager.getInstance().getRegion(newX, newY) == null) {
             return;
         }
 
-        final ZoneRegion oldZoneRegion = ZoneManager.getInstance().getRegion(this);
+        stepTo(newX, newY, newZ);
+    }
+
+    /** Whoever comes over a line of the grid is asked at once: it is in no zone that does not touch the region it is in. */
+    private void stepTo(int newX, int newY, int newZ) {
+        final int oldX = getX();
+        final int oldY = getY();
         super.setXYZ(newX, newY, newZ);
-        if (oldZoneRegion != newZoneRegion) {
+        if (ZoneManager.areInOneRegion(oldX, oldY, newX, newY)) {
+            return;
+        }
+
+        final ZoneRegion oldZoneRegion = ZoneManager.getInstance().getRegion(oldX, oldY);
+        final ZoneRegion newZoneRegion = ZoneManager.getInstance().getRegion(newX, newY);
+        if ((oldZoneRegion != null) && (newZoneRegion != null)) {
             oldZoneRegion.leaveZonesBehind(this);
             // Who is not in the world yet, or no more, enters no zone: nothing would take it out again.
             if (isSpawned()) {

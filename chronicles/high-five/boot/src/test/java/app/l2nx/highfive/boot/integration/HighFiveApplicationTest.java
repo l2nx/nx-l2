@@ -2719,6 +2719,45 @@ class HighFiveApplicationTest extends BootSmokeTest {
         }
     }
 
+    /** Each of these zones ends 45 units before a line of the zone grid, or nearer. */
+    @Nested
+    @Order(3)
+    class ZoneThatEndsAtAGridLine {
+        private static final int ADEN = 5;
+
+        @ParameterizedTest(name = "{0}")
+        @CsvSource({
+            "WATER, -245744, 163885, -4000, -245744, 163830",
+            "SIEGE, 151593, 45, 0, 151593, -10",
+            "PEACE, 32813, -50427, 0, 32758, -50427"
+        })
+        void step_shouldEndTheZone_whenItCrossesTheLine(ZoneId zone, int x, int y, int z, int nextX, int nextY) {
+            final SiegeZone aden =
+                    StatCalculation.onLoop(() -> ZoneManager.getInstance().getZoneByResidenceId(ADEN, SiegeZone.class));
+            StatCalculation.onLoop(() -> RecordedFight.stage(context, StatScenario::player, 1, fight -> {
+                fight.act(() -> {
+                    aden.setActive(true);
+                    final Player walker = fight.player("walker", PlayerClass.WARRIOR, 1);
+                    walker.setXYZ(x, y, z);
+                    walker.revalidateZone(true);
+                    assertThat(walker.isInsideZone(zone)).isTrue();
+                    walker.moveToLocation(nextX, nextY, z, 0);
+                });
+                fight.play(Duration.ofSeconds(3));
+
+                fight.act(() -> {
+                    final Player walker = fight.creature("walker");
+                    // As the movement of the server does; a scene has none.
+                    walker.updatePosition();
+                    aden.setActive(false);
+                    assertThat(walker.getX()).isEqualTo(nextX);
+                    assertThat(walker.getY()).isEqualTo(nextY);
+                    assertThat(walker.isInsideZone(zone)).isFalse();
+                });
+            }));
+        }
+    }
+
     /** The battlefields of Dion and Oren lie on both sides of a line of the zone grid, 32,768 units apart. */
     @Nested
     @Order(3)
