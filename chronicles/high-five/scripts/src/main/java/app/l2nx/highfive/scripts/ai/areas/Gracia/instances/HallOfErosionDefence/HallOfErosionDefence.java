@@ -38,7 +38,6 @@ import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.instance.QuestGuard;
 import app.l2nx.highfive.entity.groups.AbstractPlayerGroup;
 import app.l2nx.highfive.entity.groups.CommandChannel;
 import app.l2nx.highfive.entity.groups.Party;
@@ -270,7 +269,6 @@ public class HallOfErosionDefence extends Script {
         addTalkId(TUMOR_DEAD);
 
         addSpawnId(NOTMOVE);
-        addSpawnId(SEED);
 
         addAggroRangeEnterId(18668);
 
@@ -576,10 +574,6 @@ public class HallOfErosionDefence extends Script {
         if (ArrayUtil.contains(NOTMOVE, npc.getId())) {
             npc.setRandomWalking(false);
             npc.setImmobilized(true);
-        }
-
-        if (npc.getId() == SEED) {
-            ((QuestGuard) npc).setPassive(true);
         }
 
         final InstanceWorld tmpworld = InstanceManager.getInstance().getWorld(npc);
