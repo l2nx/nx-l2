@@ -12,7 +12,6 @@ import app.l2nx.load.app.integration.client.GroundItem;
 import app.l2nx.load.app.integration.client.HeldItem;
 import app.l2nx.load.app.integration.crash.LearnClient.Lesson;
 import app.l2nx.load.app.integration.crash.LearnClient.PaidSkill;
-import app.l2nx.load.app.integration.crash.SubclassClient.Deed;
 import app.l2nx.load.app.integration.crash.SubclassClient.Told;
 import app.l2nx.load.app.integration.crash.TownClient.Window;
 import app.l2nx.load.app.integration.crash.model.Duty;
@@ -461,64 +460,19 @@ class CrashRunTest {
                 leave(client);
             }
         }
-        final GameClient gameMaster = new GameClient(
-                loop,
-                GameMaster.NAME,
-                GameMaster.NAME,
-                CreateCharacter.builder()
-                        .name(GameMaster.NAME)
-                        .race(0)
-                        .classId(0)
-                        .build(),
-                0);
-        gameMaster.enter(protocol).get(ENTRY_TIMEOUT.toSeconds(), TimeUnit.SECONDS);
-        leave(gameMaster);
-        final GameClient quester = new GameClient(
-                loop,
-                QuestClient.NAME,
-                QuestClient.NAME,
-                CreateCharacter.builder()
-                        .name(QuestClient.NAME)
-                        .race(0)
-                        .classId(0)
-                        .build(),
-                0);
-        quester.enter(protocol).get(ENTRY_TIMEOUT.toSeconds(), TimeUnit.SECONDS);
-        leave(quester);
-        final GameClient learner = new GameClient(
-                loop,
-                LearnClient.NAME,
-                LearnClient.NAME,
-                CreateCharacter.builder()
-                        .name(LearnClient.NAME)
-                        .race(0)
-                        .classId(0)
-                        .build(),
-                0);
-        learner.enter(protocol).get(ENTRY_TIMEOUT.toSeconds(), TimeUnit.SECONDS);
-        leave(learner);
-        for (String name : ShopClient.NAMES) {
-            final GameClient dealer = new GameClient(
+        final List<String> others = new ArrayList<>(
+                List.of(GameMaster.NAME, QuestClient.NAME, LearnClient.NAME, SubclassClient.NAME));
+        others.addAll(ShopClient.NAMES);
+        for (String name : others) {
+            final GameClient client = new GameClient(
                     loop,
                     name,
                     name,
                     CreateCharacter.builder().name(name).race(0).classId(0).build(),
                     0);
-            dealer.enter(protocol).get(ENTRY_TIMEOUT.toSeconds(), TimeUnit.SECONDS);
-            leave(dealer);
+            client.enter(protocol).get(ENTRY_TIMEOUT.toSeconds(), TimeUnit.SECONDS);
+            leave(client);
         }
-        final GameClient changing = new GameClient(
-                loop,
-                SubclassClient.NAME,
-                SubclassClient.NAME,
-                CreateCharacter.builder()
-                        .name(SubclassClient.NAME)
-                        .race(0)
-                        .classId(0)
-                        .build(),
-                0);
-        changing.enter(protocol).get(ENTRY_TIMEOUT.toSeconds(), TimeUnit.SECONDS);
-        leave(changing);
         killGame(connection);
 
         commits.open(connection);
@@ -1052,21 +1006,13 @@ class CrashRunTest {
         }
     }
 
-    /** With room for a subclass it takes one first, and then it gives up the cardinal it has. */
     private SubclassClient enterChanging(Connection connection, EventLoop loop) throws Exception {
         final PlayedClasses classes = storedClasses(connection);
         final SubclassClient changing = new SubclassClient(loop, random.split());
         changing.enter(protocol(servers.loginPort(), servers.serverId()))
                 .get(ENTRY_TIMEOUT.toSeconds(), TimeUnit.SECONDS);
         log.info("{} has {}", SubclassClient.NAME, classes);
-        final List<Deed> first = new ArrayList<>();
-        if (SubclassClient.hasRoom(classes)) {
-            first.add(Deed.ADD);
-        }
-        if (classes.subclasses().containsValue(SubclassLaws.CARDINAL)) {
-            first.add(Deed.REPLACE);
-        }
-        loop.submit(() -> changing.play(classes, first)).sync();
+        loop.submit(() -> changing.play(classes)).sync();
         return changing;
     }
 

@@ -134,7 +134,7 @@ public final class Subclasses {
         }
         final int classIndex = firstFreeIndex(classes);
         final Collection<Skill> skills = firstSkillsOf(classId);
-        step(player, classIndex, () -> put(player, classIndex, classId, skills));
+        step(player, classIndex, classId, () -> put(player, classIndex, classId, skills));
         return true;
     }
 
@@ -152,7 +152,7 @@ public final class Subclasses {
         final Collection<Skill> skills = firstSkillsOf(classId);
         // In the same step of the world: a save in between would leave the new class with the items of the old one.
         EventDispatcher.getInstance().notifyEvent(new OnPlayerProfessionCancel(player, replaced.getId()), player);
-        step(player, classIndex, () -> {
+        step(player, classIndex, classId, () -> {
             // After leaving: what the class in play leaves is kept under its index, which may be this one.
             forget(player, classIndex);
             put(player, classIndex, classId, skills);
@@ -168,10 +168,11 @@ public final class Subclasses {
         if ((subclass == null) && (classIndex != PlayedClasses.BASE_INDEX)) {
             return false;
         }
-        if (!mayPlay(player, subclass == null ? classes.getBase() : subclass.getId())) {
+        final int classId = subclass == null ? classes.getBase() : subclass.getId();
+        if (!mayPlay(player, classId)) {
             return false;
         }
-        step(player, classIndex, () -> {});
+        step(player, classIndex, classId, () -> {});
         return true;
     }
 
@@ -220,13 +221,13 @@ public final class Subclasses {
     }
 
     /** @param between what happens to the classes while the character is in none of them */
-    private static void step(Player player, int classIndex, Runnable between) {
+    private static void step(Player player, int classIndex, int classId, Runnable between) {
         final ClassSet classes = classes(player);
         classes.setChanging(true);
         try {
             leave(player);
             between.run();
-            enter(player, classIndex);
+            enter(player, classIndex, classId);
         } finally {
             classes.setChanging(false);
         }
@@ -256,14 +257,9 @@ public final class Subclasses {
         }
     }
 
-    private static void enter(Player player, int classIndex) {
-        final ClassSet classes = classes(player);
-        ClassTransfers.become(
-                player,
-                classIndex == PlayedClasses.BASE_INDEX
-                        ? classes.getBase()
-                        : classes.get(classIndex).getId());
-        classes.setIndex(classIndex);
+    private static void enter(Player player, int classIndex, int classId) {
+        ClassTransfers.become(player, classId);
+        classes(player).setIndex(classIndex);
         player.setLearningClass(player.getPlayerClass());
 
         if (player.isInParty()) {
