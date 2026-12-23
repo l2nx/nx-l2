@@ -36,6 +36,7 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.movement.MoveInput;
 import app.l2nx.highfive.movement.ReportedPlaces;
+import app.l2nx.highfive.movement.model.Steps;
 import app.l2nx.highfive.session.GameContexts;
 import org.springframework.stereotype.Component;
 

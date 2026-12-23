@@ -506,9 +506,9 @@ class HighFiveApplicationTest extends BootSmokeTest {
             assertThat(bosses).isNotEmpty();
             await().atMost(Duration.ofSeconds(30))
                     .untilAsserted(() -> assertThat(jdbc.sql("""
-                                    SELECT npc_id FROM grand_boss_states
-                                    WHERE status <> :alive AND respawn_at > now() + interval '1 hour'
-                                    """)
+                        SELECT npc_id FROM grand_boss_states
+                        WHERE status <> :alive AND respawn_at > now() + interval '1 hour'
+                        """)
                                     .param("alive", alive)
                                     .query(Integer.class)
                                     .list())
@@ -578,9 +578,9 @@ class HighFiveApplicationTest extends BootSmokeTest {
             await().atMost(Duration.ofSeconds(30))
                     .untilAsserted(() -> assertThat(
                                     jdbc.sql("""
-                                    SELECT status, respawn_at > now() + interval '1 day' AS returns_later
-                                    FROM grand_boss_states WHERE npc_id = :boss
-                                    """).param("boss", BAIUM).query().listOfRows())
+                                        SELECT status, respawn_at > now() + interval '1 day' AS returns_later
+                                        FROM grand_boss_states WHERE npc_id = :boss
+                                        """).param("boss", BAIUM).query().listOfRows())
                             .singleElement()
                             .satisfies(row -> {
                                 assertThat(row).containsEntry("status", DEAD);

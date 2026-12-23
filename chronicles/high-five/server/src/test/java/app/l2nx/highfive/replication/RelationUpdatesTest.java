@@ -148,8 +148,8 @@ class RelationUpdatesTest {
             RelationUpdates.changedFor(List.of(viewer));
 
             assertThat(List.of(viewer, bystander))
-                    .extracting(
-                            player -> player.changedState(ReplicationLane.RELATIONS).isEmpty())
+                    .extracting(player ->
+                            player.changedState(ReplicationLane.RELATIONS).isEmpty())
                     .containsExactly(false, true);
         });
     }
