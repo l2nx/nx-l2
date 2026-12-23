@@ -47,6 +47,7 @@ import app.l2nx.highfive.entity.instancezone.InstanceWorld;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.InstanceManager;
+import app.l2nx.highfive.managers.SeedOfInfinityManager;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.message.MessageKey;
@@ -709,6 +710,11 @@ public class HallOfErosionDefence extends Script {
                 world.end();
                 final Instance inst = InstanceManager.getInstance().getInstance(world.getInstanceId());
                 if (inst != null) {
+                    // One that everybody has left was not defended.
+                    if (inst.getPlayerCount() > 0) {
+                        SeedOfInfinityManager.notifyHoEDefSuccess();
+                    }
+
                     for (Player player : world.getAllowed()) {
                         if (player.getInstanceId() == world.getInstanceId()) {
                             final QuestState qs =
