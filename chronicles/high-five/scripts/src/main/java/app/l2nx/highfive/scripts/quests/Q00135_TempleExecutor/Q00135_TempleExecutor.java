@@ -128,12 +128,12 @@ public class Q00135_TempleExecutor extends Quest {
 
     @Override
     public void onKill(Npc npc, Player player, boolean isSummon) {
-        final Player member = getRandomPartyMember(player, 3);
-        if (member == null) {
+        final QuestState qs = getRandomPartyMemberState(player, 3, npc);
+        if (qs == null) {
             return;
         }
 
-        final QuestState qs = getQuestState(member, false);
+        final Player member = qs.getPlayer();
         if (getRandom(1000) < MOBS.get(npc.getId())) {
             if (getQuestItemsCount(member, STOLEN_CARGO) < ITEM_COUNT) {
                 giveItems(member, STOLEN_CARGO, 1);

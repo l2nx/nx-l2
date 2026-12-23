@@ -167,11 +167,12 @@ public class Q00643_RiseAndFallOfTheElrokiTribe extends Quest {
 
     @Override
     public void onKill(Npc npc, Player player, boolean isSummon) {
-        final Player partyMember = getRandomPartyMember(player, 1);
-        if (partyMember == null) {
+        final QuestState qs = getRandomPartyMemberState(player, 1, npc);
+        if (qs == null) {
             return;
         }
 
+        final Player partyMember = qs.getPlayer();
         final int npcId = npc.getId();
         if (ArrayUtil.contains(MOBS1, npcId)) {
             if (getRandom(1000) < CHANCE_MOBS1) {

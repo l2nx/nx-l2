@@ -113,8 +113,9 @@ public class Q00606_BattleAgainstVarkaSilenos extends Quest {
 
     @Override
     public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final Player member = getRandomPartyMember(killer, 1);
-        if ((member != null) && (getRandom(1000) < MOBS.get(npc.getId()))) {
+        final QuestState qs = getRandomPartyMemberState(killer, 1, npc);
+        if ((qs != null) && (getRandom(1000) < MOBS.get(npc.getId()))) {
+            final Player member = qs.getPlayer();
             giveItems(member, MANE, 1);
             playSound(member, QuestSound.ITEMSOUND_QUEST_ITEMGET);
         }

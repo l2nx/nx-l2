@@ -18,7 +18,6 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.groups.Party;
@@ -91,7 +90,7 @@ class ChosenPartyMemberTest {
         when(killer.isInParty()).thenReturn(true);
         when(member.getQuestState(anyString())).thenReturn(progress);
         when(progress.getPlayer()).thenReturn(member);
-        when(member.isInsideRadius3D(any(WorldObject.class), anyInt())).thenReturn(true);
+        when(progress.isStarted()).thenReturn(true);
     }
 
     @AfterEach
@@ -112,7 +111,7 @@ class ChosenPartyMemberTest {
     @Test
     void onKill_shouldGiveNothing_whenTheMemberIsTooFarAway() {
         when(progress.get("rewarded_prince")).thenReturn("1");
-        when(member.isInsideRadius3D(any(WorldObject.class), anyInt())).thenReturn(false);
+        when(member.getX()).thenReturn(50_000);
 
         kill(mock(Q00132_MatrasCuriosity.class, CALLS_REAL_METHODS), DEMON_PRINCE);
 
@@ -122,8 +121,6 @@ class ChosenPartyMemberTest {
 
     @Test
     void onKill_shouldGiveTheSealComponentToTheMember_whoseHuntIsOn() {
-        when(progress.get("progress")).thenReturn("1");
-
         kill(mock(Q00279_TargetOfOpportunity.class, CALLS_REAL_METHODS), COSMIC_SCOUT);
 
         assertGivenToTheMember(SEAL_COMPONENT);
@@ -131,7 +128,6 @@ class ChosenPartyMemberTest {
 
     @Test
     void onKill_shouldTakeTheParasitesOfTheMember_whenTheSpiritComes() {
-        when(progress.isStarted()).thenReturn(true);
         when(progress.isCond(9)).thenReturn(true);
         when(progress.getCond()).thenReturn(9);
         statics.when(() -> Quest.hasQuestItems(member, SPIRIT_NET)).thenReturn(true);
@@ -145,8 +141,6 @@ class ChosenPartyMemberTest {
 
     @Test
     void onKill_shouldGiveTheTissueToTheMember_whoHasNone() {
-        when(progress.isStarted()).thenReturn(true);
-
         kill(mock(Q10276_MutatedKaneusGludio.class, CALLS_REAL_METHODS), TOMLAN_KAMOS);
 
         assertGivenToTheMember(TISSUE_TK);
@@ -154,7 +148,6 @@ class ChosenPartyMemberTest {
 
     @Test
     void onKill_shouldGiveNoTissue_whenTheMemberIsInAnotherTown() {
-        when(progress.isStarted()).thenReturn(true);
         when(member.getX()).thenReturn(50_000);
 
         kill(mock(Q10276_MutatedKaneusGludio.class, CALLS_REAL_METHODS), TOMLAN_KAMOS);

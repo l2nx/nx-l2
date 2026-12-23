@@ -19,16 +19,11 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00336_CoinsOfMagic;
 
-import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.util.LocationUtil;
-import java.util.ArrayList;
-import java.util.List;
 
 /**
  * Coin Of Magic (336)
@@ -1786,7 +1781,7 @@ public class Q00336_CoinsOfMagic extends Quest {
         switch (npc.getId()) {
             case HARIT_LIZARDMAN_SHAMAN:
             case HARIT_LIZARDM_MATRIARCH: {
-                final QuestState qs = getRandomPlayerFromPartyCoin(killer, npc, 2);
+                final QuestState qs = getRandomPartyMemberState(killer, -1, npc);
                 if ((qs != null) && (getRandom(1000) < 63)) {
                     giveItemRandomly(qs.getPlayer(), npc, Q_KALDIS_GOLD_DRAGON, 1, 0, 1, true);
                     qs.setCond(3);
@@ -1796,7 +1791,7 @@ public class Q00336_CoinsOfMagic extends Quest {
             }
         }
 
-        final QuestState qs = getRandomPlayerFromParty(killer, npc, 3);
+        final QuestState qs = getRandomPartyMemberState(killer, -1, npc);
         if (qs != null) {
             switch (npc.getId()) {
                 case SHACKLE:
@@ -2397,59 +2392,12 @@ public class Q00336_CoinsOfMagic extends Quest {
         return null;
     }
 
-    private QuestState getRandomPlayerFromParty(Player player, Npc npc, int memoState) {
-        final QuestState qs = getQuestState(player, false);
-        final List<QuestState> candidates = new ArrayList<>();
-        if ((qs != null) && qs.isStarted() && (qs.getMemoState() == memoState)) {
-            candidates.add(qs);
-            candidates.add(qs);
-        }
-
-        if (player.isInParty()) {
-            try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-                player.getParty().collectMembers(members);
-                for (Player pm : members) {
-                    final QuestState qss = getQuestState(pm, false);
-                    if ((qss != null)
-                            && qss.isStarted()
-                            && (qss.getMemoState() == memoState)
-                            && LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, npc, pm, true)) {
-                        candidates.add(qss);
-                    }
-                }
-            }
-        }
-
-        return candidates.isEmpty() ? null : candidates.get(getRandom(candidates.size()));
-    }
-
-    private QuestState getRandomPlayerFromPartyCoin(Player player, Npc npc, int memoState) {
-        final QuestState qs = getQuestState(player, false);
-        final List<QuestState> candidates = new ArrayList<>();
-        if ((qs != null)
-                && qs.isStarted()
-                && (qs.getMemoState() == memoState)
-                && !hasQuestItems(player, Q_KALDIS_GOLD_DRAGON)) {
-            candidates.add(qs);
-            candidates.add(qs);
-        }
-
-        if (player.isInParty()) {
-            try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-                player.getParty().collectMembers(members);
-                for (Player pm : members) {
-                    final QuestState qss = getQuestState(pm, false);
-                    if ((qss != null)
-                            && qss.isStarted()
-                            && (qss.getMemoState() == memoState)
-                            && !hasQuestItems(pm, Q_KALDIS_GOLD_DRAGON)
-                            && LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, npc, pm, true)) {
-                        candidates.add(qss);
-                    }
-                }
-            }
-        }
-
-        return candidates.isEmpty() ? null : candidates.get(getRandom(candidates.size()));
+    @Override
+    public boolean checkPartyMember(QuestState qs, Npc npc) {
+        return switch (npc.getId()) {
+            case HARIT_LIZARDMAN_SHAMAN, HARIT_LIZARDM_MATRIARCH ->
+                qs.isMemoState(2) && !hasQuestItems(qs.getPlayer(), Q_KALDIS_GOLD_DRAGON);
+            default -> qs.isMemoState(3);
+        };
     }
 }

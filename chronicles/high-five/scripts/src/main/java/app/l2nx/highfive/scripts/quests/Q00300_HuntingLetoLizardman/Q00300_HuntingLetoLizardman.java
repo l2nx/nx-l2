@@ -109,9 +109,9 @@ public class Q00300_HuntingLetoLizardman extends Quest {
 
     @Override
     public void onKill(Npc npc, Player player, boolean isSummon) {
-        final Player partyMember = getRandomPartyMember(player, 1);
-        if (partyMember != null) {
-            final QuestState qs = getQuestState(partyMember, false);
+        final QuestState qs = getRandomPartyMemberState(player, 1, npc);
+        if (qs != null) {
+            final Player partyMember = qs.getPlayer();
             if (qs.isCond(1) && (getRandom(1000) < MOBS_SAC.get(npc.getId()))) {
                 giveItems(partyMember, BRACELET_OF_LIZARDMAN, 1);
                 if (getQuestItemsCount(partyMember, BRACELET_OF_LIZARDMAN) >= REQUIRED_BRACELET_COUNT) {

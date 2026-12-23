@@ -21,16 +21,11 @@ package app.l2nx.highfive.scripts.quests.Q00334_TheWishingPotion;
 
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
-import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.util.LocationUtil;
-import java.util.ArrayList;
-import java.util.List;
 
 /**
  * The Wishing Potion (334)
@@ -697,7 +692,7 @@ public class Q00334_TheWishingPotion extends Quest {
 
     @Override
     public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getRandomPlayerFromParty(killer, npc);
+        final QuestState qs = getRandomPartyMemberState(killer, -1, npc);
         if (qs != null) {
             switch (npc.getId()) {
                 case WHISPERING_WIND: {
@@ -1020,30 +1015,5 @@ public class Q00334_TheWishingPotion extends Quest {
                 }
             }
         }
-    }
-
-    private QuestState getRandomPlayerFromParty(Player player, Npc npc) {
-        final QuestState qs = player.getQuestState(getName());
-        final List<QuestState> candidates = new ArrayList<>();
-        if ((qs != null) && qs.isStarted()) {
-            candidates.add(qs);
-            candidates.add(qs);
-        }
-
-        if (player.isInParty()) {
-            try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-                player.getParty().collectMembers(members);
-                for (Player pm : members) {
-                    final QuestState qss = pm.getQuestState(getName());
-                    if ((qss != null)
-                            && qss.isStarted()
-                            && LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, npc, pm, true)) {
-                        candidates.add(qss);
-                    }
-                }
-            }
-        }
-
-        return candidates.isEmpty() ? null : candidates.get(getRandom(candidates.size()));
     }
 }

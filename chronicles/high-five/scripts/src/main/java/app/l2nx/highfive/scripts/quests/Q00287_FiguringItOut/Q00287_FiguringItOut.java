@@ -152,11 +152,12 @@ public class Q00287_FiguringItOut extends Quest {
 
     @Override
     public void onKill(Npc npc, Player player, boolean isSummon) {
-        final Player partyMember = getRandomPartyMember(player, 1);
-        if (partyMember == null) {
+        final QuestState qs = getRandomPartyMemberState(player, 1, npc);
+        if (qs == null) {
             return;
         }
 
+        final Player partyMember = qs.getPlayer();
         if (getRandom(1000) < MONSTERS.get(npc.getId())) {
             giveItems(partyMember, VIAL_OF_TANTA_BLOOD, 1);
             playSound(partyMember, QuestSound.ITEMSOUND_QUEST_ITEMGET);

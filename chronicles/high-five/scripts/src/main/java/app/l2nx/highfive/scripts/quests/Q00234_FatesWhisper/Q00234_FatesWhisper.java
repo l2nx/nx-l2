@@ -21,16 +21,11 @@ package app.l2nx.highfive.scripts.quests.Q00234_FatesWhisper;
 
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
-import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.util.LocationUtil;
-import java.util.ArrayList;
-import java.util.List;
 
 /**
  * Fate's Whisper (234)
@@ -1148,7 +1143,7 @@ public class Q00234_FatesWhisper extends Quest {
             }
         }
 
-        final QuestState qs = getRandomPlayerFromParty(killer, npc, 8);
+        final QuestState qs = getRandomPartyMemberState(killer, -1, npc);
         if (qs != null) {
             switch (npc.getId()) {
                 case PLATINUM_TRIBE_GRUNT:
@@ -1189,32 +1184,8 @@ public class Q00234_FatesWhisper extends Quest {
         }
     }
 
-    private QuestState getRandomPlayerFromParty(Player player, Npc npc, int memoState) {
-        final List<QuestState> candidates = new ArrayList<>();
-        final QuestState qs = getQuestState(player, false);
-        if ((qs != null)
-                && qs.isStarted()
-                && (qs.getMemoState() == memoState)
-                && hasQuestItems(player, Q_WHITE_FABRIC_Q0234)) {
-            candidates.add(qs);
-        }
-
-        if (player.isInParty()) {
-            try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-                player.getParty().collectMembers(members);
-                for (Player pm : members) {
-                    final QuestState qs2 = getQuestState(pm, false);
-                    if ((qs2 != null)
-                            && qs2.isStarted()
-                            && (qs2.getMemoState() == memoState)
-                            && hasQuestItems(pm, Q_WHITE_FABRIC_Q0234)
-                            && LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, npc, pm, true)) {
-                        candidates.add(qs2);
-                    }
-                }
-            }
-        }
-
-        return getRandomEntry(candidates);
+    @Override
+    public boolean checkPartyMember(QuestState qs, Npc npc) {
+        return qs.isMemoState(8) && hasQuestItems(qs.getPlayer(), Q_WHITE_FABRIC_Q0234);
     }
 }

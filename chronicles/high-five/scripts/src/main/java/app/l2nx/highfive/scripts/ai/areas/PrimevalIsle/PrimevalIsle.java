@@ -40,6 +40,7 @@ import app.l2nx.highfive.handler.ItemHandler;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
+import app.l2nx.highfive.quest.PartyDraw;
 import app.l2nx.highfive.util.ArrayUtil;
 import app.l2nx.highfive.util.LocationUtil;
 import java.time.Duration;
@@ -398,7 +399,10 @@ public class PrimevalIsle extends Script {
         }
 
         if ((npc.getId() == SAILREN) || (getRandom(100) < 3)) {
-            final Player player = npc.getId() == SAILREN ? getRandomPartyMember(killer) : killer;
+            final Player player = npc.getId() == SAILREN ? PartyDraw.draw(killer, npc, _ -> true) : killer;
+            if (player == null) {
+                return;
+            }
             if (player.isInventoryUnder80(false)) {
                 giveItems(player, DEINONYCHUS, 1);
                 final Item summonItem = player.getInventory().getItemByItemId(DEINONYCHUS);

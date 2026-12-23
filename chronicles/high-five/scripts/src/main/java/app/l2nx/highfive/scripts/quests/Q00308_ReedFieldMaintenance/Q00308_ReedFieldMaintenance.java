@@ -188,8 +188,9 @@ public class Q00308_ReedFieldMaintenance extends Quest {
 
     @Override
     public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final Player partyMember = getRandomPartyMember(killer, 1);
-        if (partyMember != null) {
+        final QuestState qs = getRandomPartyMemberState(killer, 1, npc);
+        if (qs != null) {
+            final Player partyMember = qs.getPlayer();
             if (getRandom(1000) < MUCROKIAN.get(npc.getId())) {
                 if (npc.getId() == AWAKENED_MUCROKIAN) {
                     giveItems(partyMember, AWAKENED_MUCROKIAN_HIDE, 1);

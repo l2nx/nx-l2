@@ -83,16 +83,14 @@ public class Q00641_AttackSailren extends Quest {
 
     @Override
     public void onKill(Npc npc, Player player, boolean isSummon) {
-        final Player partyMember = getRandomPartyMember(player, 1);
-        if (partyMember != null) {
-            final QuestState qs = getQuestState(partyMember, false);
-            if (qs != null) {
-                giveItems(partyMember, GAZKH_FRAGMENT, 1);
-                if (getQuestItemsCount(partyMember, GAZKH_FRAGMENT) < 30) {
-                    playSound(partyMember, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                } else {
-                    qs.setCond(2, true);
-                }
+        final QuestState qs = getRandomPartyMemberState(player, 1, npc);
+        if (qs != null) {
+            final Player partyMember = qs.getPlayer();
+            giveItems(partyMember, GAZKH_FRAGMENT, 1);
+            if (getQuestItemsCount(partyMember, GAZKH_FRAGMENT) < 30) {
+                playSound(partyMember, QuestSound.ITEMSOUND_QUEST_ITEMGET);
+            } else {
+                qs.setCond(2, true);
             }
         }
     }

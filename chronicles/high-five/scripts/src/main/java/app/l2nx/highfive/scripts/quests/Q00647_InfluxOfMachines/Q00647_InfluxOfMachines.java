@@ -112,9 +112,9 @@ public class Q00647_InfluxOfMachines extends Quest {
 
     @Override
     public void onKill(Npc npc, Player player, boolean isSummon) {
-        final Player member = getRandomPartyMember(player, 1);
-        if (member != null) {
-            final QuestState qs = getQuestState(member, false);
+        final QuestState qs = getRandomPartyMemberState(player, 1, npc);
+        if (qs != null) {
+            final Player member = qs.getPlayer();
             if (qs.isCond(1) && (getRandom(1000) < MOBS.get(npc.getId()))) {
                 giveItems(member, BROKEN_GOLEM_FRAGMENT, 1);
                 if (getQuestItemsCount(member, BROKEN_GOLEM_FRAGMENT) >= FRAGMENT_COUNT) {

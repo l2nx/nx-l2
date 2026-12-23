@@ -63,9 +63,8 @@ public class Q00369_CollectorOfJewels extends Quest {
     }
 
     @Override
-    public boolean checkPartyMember(Player member, Npc npc) {
-        final QuestState qs = getQuestState(member, false);
-        return ((qs != null) && (qs.isMemoState(1) || qs.isMemoState(3)));
+    public boolean checkPartyMember(QuestState qs, Npc npc) {
+        return qs.isMemoState(1) || qs.isMemoState(3);
     }
 
     @Override
@@ -109,9 +108,9 @@ public class Q00369_CollectorOfJewels extends Quest {
     public void onKill(Npc npc, Player player, boolean isSummon) {
         final ItemChanceHolder item = MOBS_DROP_CHANCES.get(npc.getId());
         if (getRandom(100) < item.getChance()) {
-            final Player luckyPlayer = getRandomPartyMember(player, npc);
-            if (luckyPlayer != null) {
-                final QuestState qs = getQuestState(luckyPlayer, false);
+            final QuestState qs = getRandomPartyMemberState(player, -1, npc);
+            if (qs != null) {
+                final Player luckyPlayer = qs.getPlayer();
                 final int itemCount = (qs.isMemoState(1) ? 50 : 200);
                 final int cond = (qs.isMemoState(1) ? 2 : 4);
                 if (giveItemRandomly(luckyPlayer, npc, item.getId(), item.getCount(), itemCount, 1, true) //

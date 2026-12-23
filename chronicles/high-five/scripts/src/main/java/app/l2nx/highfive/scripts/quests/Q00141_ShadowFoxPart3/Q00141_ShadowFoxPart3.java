@@ -131,12 +131,12 @@ public class Q00141_ShadowFoxPart3 extends Quest {
 
     @Override
     public void onKill(Npc npc, Player player, boolean isSummon) {
-        final Player member = getRandomPartyMember(player, 2);
-        if (member == null) {
+        final QuestState qs = getRandomPartyMemberState(player, 2, npc);
+        if (qs == null) {
             return;
         }
 
-        final QuestState qs = getQuestState(member, false);
+        final Player member = qs.getPlayer();
         if (getRandom(100) < MOBS.get(npc.getId())) {
             giveItems(member, PREDECESSORS_REPORT, 1);
             if (getQuestItemsCount(member, PREDECESSORS_REPORT) >= REPORT_COUNT) {

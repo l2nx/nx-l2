@@ -19,7 +19,6 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00270_TheOneWhoEndsSilence;
 
-import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.script.Quest;
@@ -27,7 +26,6 @@ import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.scripts.quests.Q10288_SecretMission.Q10288_SecretMission;
-import app.l2nx.highfive.util.LocationUtil;
 
 /**
  * The One Who Ends Silence (270)
@@ -230,43 +228,43 @@ public class Q00270_TheOneWhoEndsSilence extends Quest {
     public void onKill(Npc npc, Player killer, boolean isSummon) {
         switch (npc.getId()) {
             case SEEKER_SOLINA: {
-                giveItem(getRandomPartyMember(killer, 1), npc, 57, false);
+                giveItem(killer, npc, 57, false);
                 break;
             }
             case SAVIOR_SOLINA: {
-                giveItem(getRandomPartyMember(killer, 1), npc, 55, false);
+                giveItem(killer, npc, 55, false);
                 break;
             }
             case ASCETIC_SOLINA: {
-                giveItem(getRandomPartyMember(killer, 1), npc, 59, false);
+                giveItem(killer, npc, 59, false);
                 break;
             }
             case DIVINITY_JUDGE: {
-                giveItem(getRandomPartyMember(killer, 1), npc, 698, false);
+                giveItem(killer, npc, 698, false);
                 break;
             }
             case DIVINITY_MANAGER: {
-                giveItem(getRandomPartyMember(killer, 1), npc, 735, false);
+                giveItem(killer, npc, 735, false);
                 break;
             }
             case DIVINITY_SUPERVISOR: {
-                giveItem(getRandomPartyMember(killer, 1), npc, 903, false);
+                giveItem(killer, npc, 903, false);
                 break;
             }
             case DIVINITY_WORSHIPPER: {
-                giveItem(getRandomPartyMember(killer, 1), npc, 811, false);
+                giveItem(killer, npc, 811, false);
                 break;
             }
             case DIVINITY_PROTECTOR: {
-                giveItem(getRandomPartyMember(killer, 1), npc, 884, true);
+                giveItem(killer, npc, 884, true);
                 break;
             }
             case DIVINITY_FIGHTER: {
-                giveItem(getRandomPartyMember(killer, 1), npc, 893, true);
+                giveItem(killer, npc, 893, true);
                 break;
             }
             case DIVINITY_MAGUS: {
-                giveItem(getRandomPartyMember(killer, 1), npc, 953, true);
+                giveItem(killer, npc, 953, true);
                 break;
             }
         }
@@ -355,8 +353,10 @@ public class Q00270_TheOneWhoEndsSilence extends Quest {
      * @param chance the reward chance
      * @param atLeastOne if {@code true} it will reward two items if the chance is meet and one if the chance is not meet, if {@code false} if the chance is not meet doesn't reward, otherwise reward one item
      */
-    private void giveItem(Player player, Npc npc, int chance, boolean atLeastOne) {
-        if ((player != null) && LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, npc, player, false)) {
+    private void giveItem(Player killer, Npc npc, int chance, boolean atLeastOne) {
+        final QuestState qs = getRandomPartyMemberState(killer, 1, npc);
+        if (qs != null) {
+            final Player player = qs.getPlayer();
             final int count = ((getRandom(1000) < chance) ? 1 : 0) + (atLeastOne ? 1 : 0);
             if (count > 0) {
                 giveItems(player, TATTERED_MONK_CLOTHES, count);

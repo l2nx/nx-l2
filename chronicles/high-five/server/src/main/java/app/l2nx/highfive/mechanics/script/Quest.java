@@ -33,7 +33,6 @@ import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.door.Doors;
 import app.l2nx.highfive.entity.Location;
-import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Creature;
@@ -130,12 +129,12 @@ import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.message.Radar;
 import app.l2nx.highfive.message.view.SoundPlayed;
 import app.l2nx.highfive.network.enums.Movie;
+import app.l2nx.highfive.quest.PartyDraw;
 import app.l2nx.highfive.quest.QuestLog;
 import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.script.OldScriptEvents;
 import app.l2nx.highfive.scripting.ScriptEngine;
 import app.l2nx.highfive.skill.SkillTreeKind;
-import app.l2nx.highfive.util.LocationUtil;
 import app.l2nx.highfive.util.StatSet;
 import app.l2nx.highfive.world.ai.NpcAi;
 import app.l2nx.highfive.world.spawn.Spawns;
@@ -148,7 +147,6 @@ import java.util.List;
 import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Function;
-import java.util.random.RandomGenerator;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
@@ -1317,297 +1315,36 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
     }
 
     /**
-     * Use this method to get a random party member from a player's party.<br>
-     * Useful when distributing rewards after killing an NPC.
-     * @param player this parameter represents the player whom the party will taken.
-     * @return {@code null} if {@code player} is {@code null}, {@code player} itself if the player does not have a party, and a random party member in all other cases
+     * Who gets what a kill gives, by {@link PartyDraw}, among those at this step of the quest.
+     *
+     * @param condition the step of the quest, -1 for any while it is started
+     * @return {@code null} when nobody gets it
      */
-    public static Player getRandomPartyMember(Player player) {
-        if (player == null) {
-            return null;
-        }
-
-        final Party party = player.getParty();
-        if (party == null) {
-            return player;
-        }
-
-        try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-            party.collectMembers(members);
-            if (members.isEmpty()) {
-                return player;
-            }
-
-            final RandomGenerator random = ClockBridge.random();
-            Player member = members.get(random.nextInt(members.size()));
-            while (player.getInstanceId() != member.getInstanceId()) {
-                member = members.get(random.nextInt(members.size()));
-            }
-
-            return member;
-        }
+    public QuestState getRandomPartyMemberState(Player killer, int condition, Npc npc) {
+        return stateOf(PartyDraw.draw(killer, npc, member -> takesPart(member, condition, npc)));
     }
 
-    /**
-     * Get a random party member with required cond value.
-     * @param player the instance of a player whose party is to be searched
-     * @param cond the value of the "cond" variable that must be matched
-     * @return a random party member that matches the specified condition, or {@code null} if no match was found
-     */
-    public Player getRandomPartyMember(Player player, int cond) {
-        return getRandomPartyMember(player, "cond", String.valueOf(cond));
+    /** The same with another number of lots for the killer. */
+    public QuestState getRandomPartyMemberState(Player killer, int condition, int lotsOfTheKiller, Npc npc) {
+        return stateOf(PartyDraw.draw(killer, lotsOfTheKiller, npc, member -> takesPart(member, condition, npc)));
     }
 
-    /**
-     * Auxiliary function for party quests.<br>
-     * Note: This function is only here because of how commonly it may be used by quest developers.<br>
-     * For any variations on this function, the quest script can always handle things on its own.
-     * @param player the instance of a player whose party is to be searched
-     * @param var the quest variable to look for in party members. If {@code null}, it simply unconditionally returns a random party member
-     * @param value the value of the specified quest variable the random party member must have
-     * @return a random party member that matches the specified conditions or {@code null} if no match was found.<br>
-     *         If the {@code var} parameter is {@code null}, a random party member is selected without any conditions.<br>
-     *         The party member must be within a range of 1500 ingame units of the target of the reference player, or, if no target exists, within the same range of the player itself
-     */
-    public Player getRandomPartyMember(Player player, String var, String value) {
-        // if no valid player instance is passed, there is nothing to check...
-        if (player == null) {
-            return null;
-        }
-
-        // For null var condition, return any random party member.
-        if (var == null) {
-            return getRandomPartyMember(player);
-        }
-
-        // normal cases...if the player is not in a party, check the player's state
-        QuestState temp = null;
-        final Party party = player.getParty();
-
-        // if this player is not in a party, just check if this player instance matches the conditions itself
-        if ((party == null) || (party.getMemberCount() == 0)) {
-            temp = player.getQuestState(getName());
-            if ((temp != null) && temp.isSet(var) && temp.get(var).equalsIgnoreCase(value)) {
-                return player; // match
-            }
-
-            return null; // no match
-        }
-
-        // if the player is in a party, gather a list of all matching party members (possibly including this player)
-        final List<Player> candidates = new ArrayList<>();
-
-        // get the target for enforcing distance limitations.
-        WorldObject target = player.getTarget();
-        if (target == null) {
-            target = player;
-        }
-
-        try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-            party.collectMembers(members);
-            for (Player partyMember : members) {
-                if (partyMember == null) {
-                    continue;
-                }
-
-                temp = partyMember.getQuestState(getName());
-                if ((temp != null)
-                        && (temp.get(var) != null)
-                        && (temp.get(var)).equalsIgnoreCase(value)
-                        && partyMember.isInsideRadius3D(target, PlayerConfig.ALT_PARTY_RANGE)
-                        && (player.getInstanceId() == partyMember.getInstanceId())) {
-                    candidates.add(partyMember);
-                }
-            }
-        }
-
-        // if there was no match, return null...
-        if (candidates.isEmpty()) {
-            return null;
-        }
-
-        // If a match was found from the party, return one of them at random.
-        return candidates.get(ClockBridge.random().nextInt(candidates.size()));
+    private QuestState stateOf(Player drawn) {
+        return drawn == null ? null : drawn.getQuestState(getName());
     }
 
-    /**
-     * Auxiliary function for party quests.<br>
-     * Note: This function is only here because of how commonly it may be used by quest developers.<br>
-     * For any variations on this function, the quest script can always handle things on its own.
-     * @param player the player whose random party member is to be selected
-     * @param state the quest state required of the random party member
-     * @return {@code null} if nothing was selected or a random party member that has the specified quest state
-     */
-    public Player getRandomPartyMemberState(Player player, byte state) {
-        // if no valid player instance is passed, there is nothing to check...
-        if (player == null) {
-            return null;
-        }
-
-        // normal cases...if the player is not in a party check the player's state
-        QuestState temp = null;
-        final Party party = player.getParty();
-
-        // if this player is not in a party, just check if this player instance matches the conditions itself
-        if ((party == null) || (party.getMemberCount() == 0)) {
-            temp = player.getQuestState(getName());
-            if ((temp != null) && (temp.getState() == state)) {
-                return player; // match
-            }
-
-            return null; // no match
-        }
-
-        // if the player is in a party, gather a list of all matching party members (possibly
-        // including this player)
-        final List<Player> candidates = new ArrayList<>();
-
-        // get the target for enforcing distance limitations.
-        WorldObject target = player.getTarget();
-        if (target == null) {
-            target = player;
-        }
-
-        try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-            party.collectMembers(members);
-            for (Player partyMember : members) {
-                if (partyMember == null) {
-                    continue;
-                }
-
-                temp = partyMember.getQuestState(getName());
-                if ((temp != null)
-                        && (temp.getState() == state)
-                        && partyMember.isInsideRadius3D(target, PlayerConfig.ALT_PARTY_RANGE)
-                        && (player.getInstanceId() == partyMember.getInstanceId())) {
-                    candidates.add(partyMember);
-                }
-            }
-        }
-
-        // if there was no match, return null...
-        if (candidates.isEmpty()) {
-            return null;
-        }
-
-        // If a match was found from the party, return one of them at random.
-        return candidates.get(ClockBridge.random().nextInt(candidates.size()));
-    }
-
-    /**
-     * Get a random party member from the specified player's party.<br>
-     * If the player is not in a party, only the player himself is checked.<br>
-     * The lucky member is chosen by standard loot roll rules -<br>
-     * each member rolls a random number, the one with the highest roll wins.
-     * @param player the player whose party to check
-     * @param npc the NPC used for distance and other checks (if {@link #checkPartyMember(Player, Npc)} is overriden)
-     * @return the random party member or {@code null}
-     */
-    public Player getRandomPartyMember(Player player, Npc npc) {
-        if ((player == null) || !checkDistanceToTarget(player, npc)) {
-            return null;
-        }
-
-        final Party party = player.getParty();
-        Player luckyPlayer = null;
-        if (party == null) {
-            if (checkPartyMember(player, npc)) {
-                luckyPlayer = player;
-            }
-        } else {
-            int highestRoll = 0;
-            try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-                party.collectMembers(members);
-                for (Player member : members) {
-                    final int rnd = getRandom(1000);
-                    if ((rnd > highestRoll) && checkPartyMember(member, npc)) {
-                        highestRoll = rnd;
-                        luckyPlayer = member;
-                    }
-                }
-            }
-        }
-
-        return (luckyPlayer != null) && checkDistanceToTarget(luckyPlayer, npc) ? luckyPlayer : null;
-    }
-
-    /**
-     * This method is called for every party member in {@link #getRandomPartyMember(Player, Npc)}.<br>
-     * It is intended to be overriden by the specific quest implementations.
-     * @param player the player to check
-     * @param npc the NPC that was passed to {@link #getRandomPartyMember(Player, Npc)}
-     * @return {@code true} if this party member passes the check, {@code false} otherwise
-     */
-    public boolean checkPartyMember(Player player, Npc npc) {
-        return true;
-    }
-
-    /**
-     * Get a random party member from the player's party who has this quest at the specified quest progress.<br>
-     * If the player is not in a party, only the player himself is checked.
-     * @param player the player whose random party member state to get
-     * @param condition the quest progress step the random member should be at (-1 = check only if quest is started)
-     * @param playerChance how many times more chance does the player get compared to other party members (3 - 3x more chance).<br>
-     *            On retail servers, the killer usually gets 2-3x more chance than other party members
-     * @param target the NPC to use for the distance check (can be null)
-     * @return the {@link QuestState} object of the random party member or {@code null} if none matched the condition
-     */
-    public QuestState getRandomPartyMemberState(Player player, int condition, int playerChance, Npc target) {
-        if ((player == null) || (playerChance < 1)) {
-            return null;
-        }
-
-        QuestState qs = player.getQuestState(getName());
-        if (!player.isInParty()) {
-            return !checkPartyMemberConditions(qs, condition, target) || !checkDistanceToTarget(player, target)
-                    ? null
-                    : qs;
-        }
-
-        final List<QuestState> candidates = new ArrayList<>();
-        if (checkPartyMemberConditions(qs, condition, target) && (playerChance > 0)) {
-            for (int i = 0; i < playerChance; i++) {
-                candidates.add(qs);
-            }
-        }
-
-        try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-            player.getParty().collectMembers(members);
-            for (Player member : members) {
-                if (member == player) {
-                    continue;
-                }
-
-                qs = member.getQuestState(getName());
-                if (checkPartyMemberConditions(qs, condition, target)) {
-                    candidates.add(qs);
-                }
-            }
-        }
-
-        if (candidates.isEmpty()) {
-            return null;
-        }
-
-        qs = candidates.get(getRandom(candidates.size()));
-        return !checkDistanceToTarget(qs.getPlayer(), target) ? null : qs;
-    }
-
-    private boolean checkPartyMemberConditions(QuestState qs, int condition, Npc npc) {
+    private boolean takesPart(Player member, int condition, Npc npc) {
+        final QuestState qs = member.getQuestState(getName());
         return (qs != null) && ((condition == -1) ? qs.isStarted() : qs.isCond(condition)) && checkPartyMember(qs, npc);
     }
 
-    private static boolean checkDistanceToTarget(Player player, Npc target) {
-        return (target == null) || LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, player, target, true);
-    }
-
     /**
-     * This method is called for every party member in {@link #getRandomPartyMemberState(Player, int, int, Npc)} if/after all the standard checks are passed.<br>
+     * This method is called for every party member in {@link #getRandomPartyMemberState(Player, int, Npc)} if/after all the standard checks are passed.<br>
      * It is intended to be overriden by the specific quest implementations.<br>
      * It can be used in cases when there are more checks performed than simply a quest condition check,<br>
      * for example, if an item is required in the player's inventory.
      * @param qs the {@link QuestState} object of the party member
-     * @param npc the NPC that was passed as the last parameter to {@link #getRandomPartyMemberState(Player, int, int, Npc)}
+     * @param npc the NPC that was passed as the last parameter to {@link #getRandomPartyMemberState(Player, int, Npc)}
      * @return {@code true} if this party member passes the check, {@code false} otherwise
      */
     public boolean checkPartyMember(QuestState qs, Npc npc) {
