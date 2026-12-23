@@ -20,6 +20,7 @@
 package app.l2nx.highfive.scripts.handlers.skill.effects;
 
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.door.Doors;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.instance.Door;
 import app.l2nx.highfive.entity.instancezone.Instance;
@@ -85,7 +86,7 @@ public class OpenDoor extends AbstractEffect {
         }
 
         if ((ClockBridge.random().nextInt(100) < chance) && !door.isOpen()) {
-            door.openMe();
+            Doors.open(door);
         } else {
             effector.tell(MessageKey.YOU_HAVE_FAILED_TO_UNLOCK_THE_DOOR);
         }

@@ -32,6 +32,7 @@ import static app.l2nx.highfive.repository.LegacyValues.instantOrNull;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.clan.ClanWindows;
 import app.l2nx.highfive.data.sql.ClanTable;
+import app.l2nx.highfive.door.Doors;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.ScratchBuffers.Snapshot;
 import app.l2nx.highfive.entity.actor.Player;
@@ -279,9 +280,9 @@ public abstract class ClanHall {
         WorldPartition.assertOwner();
         if (door != null) {
             if (open) {
-                door.openMe();
+                Doors.open(door);
             } else {
-                door.closeMe();
+                Doors.close(door);
             }
         }
     }
@@ -299,9 +300,9 @@ public abstract class ClanHall {
             for (Door door : walk) {
                 if (door != null) {
                     if (open) {
-                        door.openMe();
+                        Doors.open(door);
                     } else {
-                        door.closeMe();
+                        Doors.close(door);
                     }
                 }
             }

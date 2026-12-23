@@ -20,6 +20,7 @@ import app.l2nx.highfive.data.sql.ClanHallTable;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Door;
+import app.l2nx.highfive.entity.actor.templates.DoorTemplate;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.zone.type.ClanHallZone;
 import app.l2nx.highfive.item.HeldItems;
@@ -97,6 +98,7 @@ class ClanHallTest {
     private static Door door(int doorId) {
         final Door door = mock(Door.class);
         when(door.getId()).thenReturn(doorId);
+        when(door.getTemplate()).thenReturn(mock(DoorTemplate.class));
         return door;
     }
 
@@ -147,7 +149,7 @@ class ClanHallTest {
     }
 
     @Nested
-    class Doors {
+    class GetDoors {
         @Test
         void getDoors_shouldBeAReadOnlySnapshotInRegistrationOrder() {
             final Door first = door(10);
@@ -193,14 +195,14 @@ class ClanHallTest {
                             return null;
                         })
                         .when(first)
-                        .openMe();
+                        .setOpen(true);
                 hall.addDoor(first);
                 hall.addDoor(second);
                 hall.openCloseDoors(true);
             });
 
-            verify(first).openMe();
-            verify(second).openMe();
+            verify(first).setOpen(true);
+            verify(second).setOpen(true);
         }
     }
 

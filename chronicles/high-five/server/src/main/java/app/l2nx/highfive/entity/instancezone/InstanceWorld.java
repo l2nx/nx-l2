@@ -22,6 +22,7 @@ package app.l2nx.highfive.entity.instancezone;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.engine.core.session.outbound.Audience;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
+import app.l2nx.highfive.door.Doors;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.ScratchBuffers.IntSnapshot;
 import app.l2nx.highfive.entity.World;
@@ -296,7 +297,7 @@ public class InstanceWorld {
         WorldPartition.assertOwner();
         final Door door = instance.getDoor(doorId);
         if ((door != null) && !door.isOpen()) {
-            door.openMe();
+            Doors.open(door);
         }
     }
 
@@ -308,7 +309,7 @@ public class InstanceWorld {
         WorldPartition.assertOwner();
         final Door door = instance.getDoor(doorId);
         if ((door != null) && door.isOpen()) {
-            door.closeMe();
+            Doors.close(door);
         }
     }
 

@@ -22,6 +22,7 @@ package app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.NPC.Natives;
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.data.xml.DoorData;
+import app.l2nx.highfive.door.Doors;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Door;
@@ -100,7 +101,7 @@ public class Natives extends Script {
                     for (int doorId : DOORS) {
                         final Door door = DoorData.getInstance().getDoor(doorId);
                         if (door != null) {
-                            door.openMe();
+                            Doors.open(door);
                         }
                     }
 
@@ -115,7 +116,7 @@ public class Natives extends Script {
                 for (int doorId : DOORS) {
                     final Door door = DoorData.getInstance().getDoor(doorId);
                     if (door != null) {
-                        door.closeMe();
+                        Doors.close(door);
                     }
                 }
             }

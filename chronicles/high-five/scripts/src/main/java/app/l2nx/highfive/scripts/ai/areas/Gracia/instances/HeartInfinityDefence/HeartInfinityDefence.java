@@ -29,6 +29,7 @@ import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.chat.view.ScreenLineShown;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GraciaSeedsConfig;
+import app.l2nx.highfive.door.Doors;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.actor.Attackable;
@@ -492,10 +493,9 @@ public class HeartInfinityDefence extends Script {
                                 }
                             }
 
-                            InstanceManager.getInstance()
+                            Doors.open(InstanceManager.getInstance()
                                     .getInstance(world.getInstanceId())
-                                    .getDoor(14240102)
-                                    .openMe();
+                                    .getDoor(14240102));
                             preawakenedEchmus = addSpawn(
                                     29161, -179534, 208510, -15496, 16342, false, 0, false, world.getInstanceId());
 

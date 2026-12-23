@@ -24,6 +24,7 @@ import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.data.xml.DoorData;
 import app.l2nx.highfive.data.xml.SkillData;
+import app.l2nx.highfive.door.Doors;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.actor.Npc;
@@ -473,14 +474,14 @@ public class TowerOfNaia extends Script {
                 spawned.remove(npc);
                 if (spawned.isEmpty() && DOORS.containsKey(managerId)) {
                     final int[] doorList = DOORS.get(managerId);
-                    DoorData.getInstance().getDoor(doorList[1]).openMe();
+                    Doors.open(DoorData.getInstance().getDoor(doorList[1]));
                     spawns.remove(managerId);
                 }
             }
         } else if (npcId == MUTATED_ELPY) {
             challengeState = STATE_SPORE_CHALLENGE_IN_PROGRESS;
             markElpyRespawn();
-            DoorData.getInstance().getDoor(18250025).closeMe();
+            Doors.close(DoorData.getInstance().getDoor(18250025));
             ZoneManager.getInstance().getZoneById(200100).setEnabled(true);
 
             for (int i = 0; i < 10; i++) {
@@ -557,7 +558,7 @@ public class TowerOfNaia extends Script {
     public void onSpawn(Npc npc) {
         final int npcId = npc.getId();
         if (npcId == MUTATED_ELPY) {
-            DoorData.getInstance().getDoor(18250025).openMe();
+            Doors.open(DoorData.getInstance().getDoor(18250025));
             ZoneManager.getInstance().getZoneById(200100).setEnabled(false);
             ZoneManager.getInstance().getZoneById(200101).setEnabled(true);
             ZoneManager.getInstance().getZoneById(200101).setEnabled(false);
@@ -599,8 +600,8 @@ public class TowerOfNaia extends Script {
 
         final int[] doorListA = DOORS.get(managerId);
         if (doorListA != null) {
-            DoorData.getInstance().getDoor(doorListA[0]).openMe();
-            DoorData.getInstance().getDoor(doorListA[1]).closeMe();
+            Doors.open(DoorData.getInstance().getDoor(doorListA[0]));
+            Doors.close(DoorData.getInstance().getDoor(doorListA[1]));
         }
 
         if (spawns.containsKey(managerId) && (spawns.get(managerId) != null)) {
@@ -674,7 +675,7 @@ public class TowerOfNaia extends Script {
 
         final int[] doorListB = DOORS.get(managerId);
         if (doorListB != null) {
-            DoorData.getInstance().getDoor(doorListB[0]).closeMe();
+            Doors.close(DoorData.getInstance().getDoor(doorListB[0]));
         }
 
         final int[][] spawnList = SPAWNS.get(managerId);

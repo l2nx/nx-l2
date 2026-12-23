@@ -25,6 +25,7 @@ package app.l2nx.highfive.scripts.ai.areas.PaganTemple;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.data.xml.DoorData;
+import app.l2nx.highfive.door.Doors;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
@@ -340,14 +341,14 @@ public class AndreasVanHalter extends Script {
     private static void openDoor(int doorId) {
         final Door door = DoorData.getInstance().getDoor(doorId);
         if ((door != null) && !door.isOpen()) {
-            door.openMe();
+            Doors.open(door);
         }
     }
 
     private static void closeDoor(int doorId) {
         final Door door = DoorData.getInstance().getDoor(doorId);
         if ((door != null) && door.isOpen()) {
-            door.closeMe();
+            Doors.close(door);
         }
     }
 

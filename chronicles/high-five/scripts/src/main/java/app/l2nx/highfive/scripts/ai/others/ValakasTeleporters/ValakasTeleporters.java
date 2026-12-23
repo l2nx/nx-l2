@@ -24,6 +24,7 @@ package app.l2nx.highfive.scripts.ai.others.ValakasTeleporters;
 
 import app.l2nx.highfive.config.GrandBossConfig;
 import app.l2nx.highfive.data.xml.DoorData;
+import app.l2nx.highfive.door.Doors;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
@@ -120,17 +121,17 @@ public class ValakasTeleporters extends Script {
             }
 
             case "OPEN_DOOR_1": {
-                DoorData.getInstance().getDoor(24210004).openMe();
+                Doors.open(DoorData.getInstance().getDoor(24210004));
                 break;
             }
 
             case "OPEN_DOOR_2": {
-                DoorData.getInstance().getDoor(24210005).openMe();
+                Doors.open(DoorData.getInstance().getDoor(24210005));
                 break;
             }
 
             case "OPEN_DOOR_3": {
-                DoorData.getInstance().getDoor(24210006).openMe();
+                Doors.open(DoorData.getInstance().getDoor(24210006));
                 break;
             }
 

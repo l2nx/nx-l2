@@ -26,6 +26,7 @@ import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.data.xml.DoorData;
 import app.l2nx.highfive.data.xml.TeleporterData;
+import app.l2nx.highfive.door.Doors;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
 import app.l2nx.highfive.entity.actor.enums.player.TeleportType;
@@ -105,7 +106,7 @@ public class Doorman extends Folk {
         st.nextToken();
 
         while (st.hasMoreTokens()) {
-            DoorData.getInstance().getDoor(Integer.parseInt(st.nextToken())).openMe();
+            Doors.open(DoorData.getInstance().getDoor(Integer.parseInt(st.nextToken())));
         }
     }
 
@@ -114,7 +115,7 @@ public class Doorman extends Folk {
         st.nextToken();
 
         while (st.hasMoreTokens()) {
-            DoorData.getInstance().getDoor(Integer.parseInt(st.nextToken())).closeMe();
+            Doors.close(DoorData.getInstance().getDoor(Integer.parseInt(st.nextToken())));
         }
     }
 

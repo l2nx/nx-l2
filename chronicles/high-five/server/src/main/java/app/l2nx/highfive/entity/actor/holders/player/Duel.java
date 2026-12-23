@@ -26,6 +26,7 @@ import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.door.Doors;
 import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.ScratchBuffers;
@@ -488,7 +489,7 @@ public class Duel {
                     .getInstance(getDueldInstanceId())
                     .getDoors()) {
                 if ((door != null) && !door.isOpen()) {
-                    door.openMe();
+                    Doors.open(door);
                 }
             }
         } else {

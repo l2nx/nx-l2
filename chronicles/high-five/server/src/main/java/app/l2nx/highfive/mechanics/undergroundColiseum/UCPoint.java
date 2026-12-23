@@ -23,6 +23,7 @@
 package app.l2nx.highfive.mechanics.undergroundColiseum;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.highfive.door.Doors;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Door;
@@ -76,9 +77,9 @@ public class UCPoint {
 
         for (Door door : doors) {
             if (open) {
-                door.openMe();
+                Doors.open(door);
             } else {
-                door.closeMe();
+                Doors.close(door);
             }
         }
     }

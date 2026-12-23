@@ -22,6 +22,7 @@
  */
 package app.l2nx.highfive.scripts.handlers.actions.click;
 
+import app.l2nx.highfive.door.Doors;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
@@ -82,9 +83,9 @@ public class DoorClick implements IActionClickHandler {
                                 return;
                             }
                             if (closes) {
-                                door.closeMe();
+                                Doors.close(door);
                             } else {
-                                door.openMe();
+                                Doors.open(door);
                             }
                         })
                         .build());

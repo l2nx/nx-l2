@@ -20,6 +20,7 @@
 package app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.Zones.BaseTower;
 
 import app.l2nx.highfive.data.xml.DoorData;
+import app.l2nx.highfive.door.Doors;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
@@ -66,7 +67,7 @@ public class BaseTower extends Script {
     @Override
     public String onEvent(String event, Npc npc, Player player) {
         if (event.equalsIgnoreCase("CLOSE")) {
-            DoorData.getInstance().getDoor(20260004).closeMe();
+            Doors.close(DoorData.getInstance().getDoor(20260004));
         }
 
         return super.onEvent(event, npc, player);
@@ -92,8 +93,8 @@ public class BaseTower extends Script {
                         false,
                         npc.getSpawn().getRespawnDelay(),
                         false);
-                DoorData.getInstance().getDoor(20260003).openMe();
-                DoorData.getInstance().getDoor(20260004).openMe();
+                Doors.open(DoorData.getInstance().getDoor(20260003));
+                Doors.open(DoorData.getInstance().getDoor(20260004));
                 startQuestTimer("CLOSE", 60000, npc, null, false);
                 break;
             }

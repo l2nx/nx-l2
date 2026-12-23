@@ -20,6 +20,7 @@
 package app.l2nx.highfive.scripts.ai.areas.PaganTemple.PaganTeleporters;
 
 import app.l2nx.highfive.data.xml.DoorData;
+import app.l2nx.highfive.door.Doors;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
@@ -63,12 +64,12 @@ public class PaganTeleporters extends Script {
     public String onEvent(String event, Npc npc, Player player) {
         switch (event) {
             case "CLOSE_DOOR_1": {
-                DoorData.getInstance().getDoor(19160001).closeMe();
+                Doors.close(DoorData.getInstance().getDoor(19160001));
                 break;
             }
             case "CLOSE_DOOR_2": {
-                DoorData.getInstance().getDoor(19160010).closeMe();
-                DoorData.getInstance().getDoor(19160011).closeMe();
+                Doors.close(DoorData.getInstance().getDoor(19160010));
+                Doors.close(DoorData.getInstance().getDoor(19160011));
                 break;
             }
         }
@@ -93,12 +94,12 @@ public class PaganTeleporters extends Script {
                     return "noItem.htm";
                 }
 
-                DoorData.getInstance().getDoor(19160001).openMe();
+                Doors.open(DoorData.getInstance().getDoor(19160001));
                 startQuestTimer("CLOSE_DOOR_1", 10000, null, null);
                 return "FadedMark.htm";
             }
             case 32035: {
-                DoorData.getInstance().getDoor(19160001).openMe();
+                Doors.open(DoorData.getInstance().getDoor(19160001));
                 startQuestTimer("CLOSE_DOOR_1", 10000, null, null);
                 return "FadedMark.htm";
             }
@@ -107,14 +108,14 @@ public class PaganTeleporters extends Script {
                     return "noMark.htm";
                 }
 
-                DoorData.getInstance().getDoor(19160010).openMe();
-                DoorData.getInstance().getDoor(19160011).openMe();
+                Doors.open(DoorData.getInstance().getDoor(19160010));
+                Doors.open(DoorData.getInstance().getDoor(19160011));
                 startQuestTimer("CLOSE_DOOR_2", 10000, null, null);
                 return "openDoor.htm";
             }
             case 32037: {
-                DoorData.getInstance().getDoor(19160010).openMe();
-                DoorData.getInstance().getDoor(19160011).openMe();
+                Doors.open(DoorData.getInstance().getDoor(19160010));
+                Doors.open(DoorData.getInstance().getDoor(19160011));
                 startQuestTimer("CLOSE_DOOR_2", 10000, null, null);
                 return "FadedMark.htm";
             }

@@ -22,6 +22,7 @@ package app.l2nx.highfive.scripts.ai.areas.Hellbound;
 import app.l2nx.highfive.config.RatesConfig;
 import app.l2nx.highfive.config.custom.HellboundStatusConfig;
 import app.l2nx.highfive.data.xml.DoorData;
+import app.l2nx.highfive.door.Doors;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
@@ -245,11 +246,11 @@ public class HellboundEngine extends Script {
                 final Door door = DoorData.getInstance().getDoor(doorData[0]);
                 if (door.isOpen()) {
                     if (newLevel < doorData[1]) {
-                        door.closeMe();
+                        Doors.close(door);
                     }
                 } else {
                     if (newLevel >= doorData[1]) {
-                        door.openMe();
+                        Doors.open(door);
                     }
                 }
             } catch (Exception e) {

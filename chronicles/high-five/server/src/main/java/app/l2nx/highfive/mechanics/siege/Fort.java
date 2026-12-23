@@ -42,6 +42,7 @@ import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.data.xml.DoorData;
 import app.l2nx.highfive.data.xml.FortData;
 import app.l2nx.highfive.data.xml.StaticObjectData;
+import app.l2nx.highfive.door.Doors;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.ScratchBuffers.Snapshot;
 import app.l2nx.highfive.entity.World;
@@ -299,9 +300,9 @@ public class Fort extends AbstractResidence {
         final Door door = getDoor(doorId);
         if (door != null) {
             if (open) {
-                door.openMe();
+                Doors.open(door);
             } else {
-                door.closeMe();
+                Doors.close(door);
             }
         }
     }
@@ -427,7 +428,7 @@ public class Fort extends AbstractResidence {
         try (Snapshot<Door> walk = ScratchBuffers.snapshot(doors)) {
             for (Door door : walk) {
                 if (door.isOpen()) {
-                    door.closeMe();
+                    Doors.close(door);
                 }
 
                 if (door.isDead()) {

@@ -21,6 +21,7 @@ package app.l2nx.highfive.entity.zone.type;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
+import app.l2nx.highfive.door.Doors;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.ScratchBuffers.Snapshot;
@@ -75,7 +76,7 @@ public class OlympiadStadiumZone extends ZoneRespawn {
         for (Door door :
                 InstanceManager.getInstance().getInstance(getInstanceId()).getDoors()) {
             if ((door != null) && !door.isOpen()) {
-                door.openMe();
+                Doors.open(door);
             }
         }
     }
@@ -85,7 +86,7 @@ public class OlympiadStadiumZone extends ZoneRespawn {
         for (Door door :
                 InstanceManager.getInstance().getInstance(getInstanceId()).getDoors()) {
             if ((door != null) && door.isOpen()) {
-                door.closeMe();
+                Doors.close(door);
             }
         }
     }

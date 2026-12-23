@@ -30,6 +30,7 @@ import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.xml.DoorData;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.data.xml.NpcData;
+import app.l2nx.highfive.door.Doors;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.WorldObject;
@@ -3657,7 +3658,7 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
                             instanceId,
                             new NullPointerException());
         } else if (!door.isOpen()) {
-            door.openMe();
+            Doors.open(door);
         }
     }
 
@@ -3676,7 +3677,7 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
                             instanceId,
                             new NullPointerException());
         } else if (door.isOpen()) {
-            door.closeMe();
+            Doors.close(door);
         }
     }
 
