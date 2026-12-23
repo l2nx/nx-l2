@@ -10,6 +10,7 @@ import app.l2nx.highfive.clan.view.AllianceInvited;
 import app.l2nx.highfive.clan.view.AllianceShown;
 import app.l2nx.highfive.clan.view.ClanChanged;
 import app.l2nx.highfive.clan.view.ClanClosed;
+import app.l2nx.highfive.clan.view.ClanInspected;
 import app.l2nx.highfive.clan.view.ClanInvited;
 import app.l2nx.highfive.clan.view.ClanJoined;
 import app.l2nx.highfive.clan.view.ClanMemberChanged;
@@ -18,6 +19,7 @@ import app.l2nx.highfive.clan.view.ClanMemberLeft;
 import app.l2nx.highfive.clan.view.ClanMemberShown;
 import app.l2nx.highfive.clan.view.ClanNamed;
 import app.l2nx.highfive.clan.view.ClanShown;
+import app.l2nx.highfive.clan.view.ClanStatusShown;
 import app.l2nx.highfive.clan.view.CrestShown;
 import app.l2nx.highfive.clan.view.MemberRankShown;
 import app.l2nx.highfive.clan.view.RankPrivilegesShown;
@@ -29,6 +31,7 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.AllyCrest;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.AskJoinAlly;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.AskJoinPledge;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPledgeEmblem;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.GMViewPledgeInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.JoinPledge;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ManagePledgePower;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeCrest;
@@ -44,6 +47,7 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowMemberLis
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowMemberListDelete;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowMemberListDeleteAll;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowMemberListUpdate;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeStatusChanged;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import java.util.ArrayList;
 import java.util.List;
@@ -64,6 +68,8 @@ final class ClanMappers implements P267Table {
                 shared(ClanMemberLeft.class, event -> new PledgeShowMemberListDelete(event.memberName())),
                 shared(ClanClosed.class, _ -> PledgeShowMemberListDeleteAll.STATIC_PACKET),
                 shared(ClanInvited.class, AskJoinPledge::new),
+                shared(ClanStatusShown.class, PledgeStatusChanged::new),
+                shared(ClanInspected.class, GMViewPledgeInfo::new),
                 shared(AllianceInvited.class, AskJoinAlly::new),
                 shared(AllianceShown.class, AllianceInfo::new),
                 shared(ClanNamed.class, PledgeInfo::new),

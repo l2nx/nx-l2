@@ -52,7 +52,7 @@ Sub-features: invite/answer · leave · expel · join/invite penalty · member l
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/clan/{Clan,ClanMember}.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/clan/{ClanRules,ClanDepartures,ClanWindows}.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/protocol/p267/clientpackets/RequestPledgeExtendedInfo.java`; also: `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/chat/commands/voiced/ClanHandler.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/clan/{Clan,ClanMember}.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/clan/{ClanRules,ClanDepartures,ClanWindows}.java`; also: `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/chat/commands/voiced/ClanHandler.java`
 - same names under `mobius-il:java/org/l2jmobius/gameserver`; Mobius Essence: same + `mobius-ess:java/org/l2jmobius/gameserver/network/clientpackets/RequestClanAskJoinByName.java`; also: `mobius-il:dist/game/data/scripts/handlers/chat/commands/voiced/ClanHandler.java`
 - `mobius-ess:dist/game/data/scripts/handlers/chat/commands/voiced/ClanHandler.java`
 
@@ -137,12 +137,12 @@ Sub-features: level-up cost table · clan reputation · reputation-for-items tra
 | Chronicle | Present | Builds (evidence)                             | Difference                                                                                                                                                                           |
 | --------- | ------- | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Interlude | yes     | mobius-il, acis, l2jfrozen, l2jbrasil, hellas | levels 0→8 (Mobius IL `Clan.levelUpClan` `case 0..7`)                                                                                                                                |
-| High Five | yes     | nx-l2, l2j-server, sunrise, eternity          | levels 0→11 (`Clan.levelUpClan` `case 0..10`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/clan/Clan.java:1995`); level 1 costs 20000 SP + 650000 adena |
+| High Five | yes     | nx-l2, l2j-server, sunrise, eternity          | levels 0→11 (`nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/clan/ClanGrowth.java`); level 1 costs 20000 SP + 650000 adena |
 | Essence   | differs | mobius-ess                                    | level by clan exp from `mobius-ess:dist/game/data/ClanLevelData.xml` (0..11, e.g. level 1 = 100 exp, 11 = 20 000 000 exp); `Clan.addExp`                                             |
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/clan/Clan.java` (`levelUpClan`), `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/instance/VillageMaster.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/ai/others/ClanTrader/ClanTrader.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/clan/ClanGrowth.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/instance/VillageMaster.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/ai/others/ClanTrader/ClanTrader.java`
 - `mobius-il:java/org/l2jmobius/gameserver/entity/clan/Clan.java`; Mobius Essence: `mobius-ess:java/org/l2jmobius/gameserver/data/xml/ClanLevelData.java`, `mobius-ess:dist/game/data/ClanLevelData.xml`, `mobius-ess:java/org/l2jmobius/gameserver/entity/clan/Clan.java` (L3199-3206)
 
 Packets

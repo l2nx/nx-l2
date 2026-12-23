@@ -25,6 +25,8 @@ package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 import app.l2nx.highfive.clan.ClanDissolution;
 import app.l2nx.highfive.clan.ClanFounding;
 import app.l2nx.highfive.clan.ClanGrowth;
+import app.l2nx.highfive.clan.ClanWindows;
+import app.l2nx.highfive.clan.view.ClanInspected;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
@@ -32,7 +34,6 @@ import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.GMViewPledgeInfo;
 import java.util.StringTokenizer;
 
 /**
@@ -131,7 +132,12 @@ public class AdminPledge implements IAdminCommandHandler {
                             clan = player.getClan();
                         }
 
-                        activeChar.sendPacket(new GMViewPledgeInfo(clan, player));
+                        if (clan == null) {
+                            activeChar.tell(MessageKey.THAT_CLAN_DOES_NOT_EXIST);
+                            return false;
+                        }
+
+                        activeChar.tell(new ClanInspected(player.getName(), ClanWindows.windowOf(clan)));
                         return true;
                     }
                     case "setlevel": {

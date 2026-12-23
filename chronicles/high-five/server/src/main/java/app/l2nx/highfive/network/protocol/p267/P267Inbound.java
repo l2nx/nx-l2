@@ -35,6 +35,7 @@ import app.l2nx.highfive.clan.command.AnswerClanInvitation;
 import app.l2nx.highfive.clan.command.AskClanName;
 import app.l2nx.highfive.clan.command.AskCrest;
 import app.l2nx.highfive.clan.command.ChangeSponsor;
+import app.l2nx.highfive.clan.command.ChangeTitle;
 import app.l2nx.highfive.clan.command.DeclareWar;
 import app.l2nx.highfive.clan.command.DissolveAlliance;
 import app.l2nx.highfive.clan.command.EndWar;
@@ -205,6 +206,7 @@ public final class P267Inbound {
     private static final int REQUEST_STOP_PLEDGE_WAR = 0x05;
     private static final int REQUEST_SURRENDER_PLEDGE_WAR = 0x07;
     private static final int REQUEST_PLEDGE_WAR_LIST = 0x17;
+    private static final int REQUEST_GIVE_NICK_NAME = 0x0B;
     private static final int REQUEST_JOIN_PLEDGE = 0x26;
     private static final int REQUEST_ANSWER_JOIN_PLEDGE = 0x27;
     private static final int REQUEST_WITHDRAWAL_PLEDGE = 0x28;
@@ -445,6 +447,7 @@ public final class P267Inbound {
         table.command(ALLY_LEAVE, LeaveAlliance.class, ClanDecoders::leaveAlliance);
         table.command(ALLY_DISMISS, ExpelFromAlliance.class, ClanDecoders::expelFromAlliance);
         table.command(REQUEST_DISMISS_ALLY, DissolveAlliance.class, ClanDecoders::dissolveAlliance);
+        table.command(REQUEST_GIVE_NICK_NAME, ChangeTitle.class, ClanDecoders::title);
         table.command(REQUEST_JOIN_PLEDGE, InviteToClan.class, ClanDecoders::invite);
         table.command(REQUEST_ANSWER_JOIN_PLEDGE, AnswerClanInvitation.class, ClanDecoders::answer);
         table.command(REQUEST_WITHDRAWAL_PLEDGE, LeaveClan.class, ClanDecoders::leave);
