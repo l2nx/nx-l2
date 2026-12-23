@@ -46,8 +46,9 @@ public class TargetParty implements ITargetTypeHandler {
         }
 
         final int radius = skill.getAffectRange();
-        final Player player = creature.getTarget().asPlayer();
-        if (player.isInParty()) {
+        // Nobody stands behind an NPC.
+        final Player player = target.asPlayer();
+        if ((player != null) && player.isInParty()) {
             try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
                 player.getParty().collectMembers(members);
                 for (Player partyMember : members) {
