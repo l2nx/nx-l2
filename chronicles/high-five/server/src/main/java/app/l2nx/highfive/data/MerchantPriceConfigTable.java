@@ -205,10 +205,6 @@ public class MerchantPriceConfigTable {
             return castle != null;
         }
 
-        public double getCastleTaxRate() {
-            return hasCastle() ? castle.getTaxRate() : 0.0;
-        }
-
         public int getTotalTax() {
             return hasCastle() ? (castle.getTaxPercent() + baseTax) : baseTax;
         }

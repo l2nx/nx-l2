@@ -8,6 +8,7 @@ import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.engine.core.session.command.ContextResolver;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.data.MerchantPriceConfigTable.MerchantPriceConfig;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Merchant;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
@@ -60,6 +61,7 @@ class BuyFromShopHandler implements ContextCommandHandler<Player, BuyFromShop> {
         final List<Transfer> deal = new ArrayList<>(lines.size() + 1);
         final Map<Product, Long> fromStock = new LinkedHashMap<>();
         long total = 0;
+        long untaxed = 0;
         for (BuyFromShop.Line line : lines) {
             final Product product = window.list().getProductByItemId(line.itemTemplateId());
             if ((product == null) || isForbiddenGift(player, product)) {
@@ -94,6 +96,7 @@ class BuyFromShopHandler implements ContextCommandHandler<Player, BuyFromShop> {
                 return;
             }
             total += price * line.count();
+            untaxed += ShopPrices.offer(product, 0) * line.count();
             deal.add(Transfer.give(line.itemTemplateId(), line.count(), player.getInventory()));
         }
         if (total > 0) {
@@ -109,11 +112,18 @@ class BuyFromShopHandler implements ContextCommandHandler<Player, BuyFromShop> {
 
         fromStock.forEach(Product::decreaseCount);
         if (window.taxPercent() > 0) {
-            // TODO: the castle gets a share of the tax too, and it may not be the castle of the rate (#497).
-            merchant.getCastle().depositTax((long) (total * merchant.getMpc().getCastleTaxRate()));
+            depositTax(merchant.getMpc(), total - untaxed, window.taxPercent());
         }
         shops.showSellList(player, true);
         player.tell(MessageKey.THE_TRANSACTION_IS_COMPLETE);
+    }
+
+    /** The castle that sets the rate gets its part of what the player paid as tax; the tax of the area goes to nobody. */
+    private static void depositTax(MerchantPriceConfig taxes, long paid, int taxPercent) {
+        final int ofCastle = taxPercent - taxes.getBaseTax();
+        if (ofCastle > 0) {
+            taxes.getCastle().depositTax(paid * ofCastle / taxPercent);
+        }
     }
 
     private static boolean isForbiddenGift(Player player, Product product) {
