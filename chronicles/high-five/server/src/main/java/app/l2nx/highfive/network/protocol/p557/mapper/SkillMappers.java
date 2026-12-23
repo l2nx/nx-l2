@@ -8,6 +8,9 @@ import static app.l2nx.highfive.network.protocol.ViewMapping.shared;
 
 import app.l2nx.highfive.clan.view.ClanSkillsShown;
 import app.l2nx.highfive.data.xml.SkillData;
+import app.l2nx.highfive.enchant.view.SkillEnchantPriceShown;
+import app.l2nx.highfive.enchant.view.SkillEnchantRoutesShown;
+import app.l2nx.highfive.enchant.view.SkillEnchanted;
 import app.l2nx.highfive.network.protocol.ViewMapping;
 import app.l2nx.highfive.network.protocol.p557.P557SkillLevel;
 import app.l2nx.highfive.network.protocol.p557.P557SkillTrees;
@@ -38,6 +41,9 @@ import app.l2nx.protocol.game.p557.wire.SAbnormalStatusUpdate;
 import app.l2nx.protocol.game.p557.wire.SAcquireSkillDone;
 import app.l2nx.protocol.game.p557.wire.SAcquireSkillInfo;
 import app.l2nx.protocol.game.p557.wire.SExAcquirableSkillListByClass;
+import app.l2nx.protocol.game.p557.wire.SExEnchantSkillInfo;
+import app.l2nx.protocol.game.p557.wire.SExEnchantSkillInfoDetail;
+import app.l2nx.protocol.game.p557.wire.SExEnchantSkillResult;
 import app.l2nx.protocol.game.p557.wire.SExOlympiadSpelledInfo;
 import app.l2nx.protocol.game.p557.wire.SExPledgeSkillList;
 import app.l2nx.protocol.game.p557.wire.SShortBuffStatusUpdate;
@@ -75,6 +81,9 @@ final class SkillMappers implements P557Table {
                 shared(CastCancelled.class, event -> new SMagicSkillCanceled(event.handle())),
                 shared(SkillAnimationPlayed.class, this::animation),
                 shared(ClanSkillsShown.class, this::clanSkills),
+                shared(SkillEnchanted.class, event -> new SExEnchantSkillResult(event.succeeded())),
+                shared(SkillEnchantRoutesShown.class, this::enchantRoutes),
+                shared(SkillEnchantPriceShown.class, this::enchantPrice),
                 shared(SkillLearned.class, _ -> new SAcquireSkillDone()),
                 shared(SkillToLearnShown.class, SkillMappers::toLearn),
                 shared(SkillsToLearnShown.class, SkillMappers::offers),
@@ -212,5 +221,38 @@ final class SkillMappers implements P557Table {
             left.add(new Attribute(SStatusUpdate.CUR_HP, event.hp()));
         }
         return SStatusUpdate.builder().objectId(event.handle()).attributes(left).build();
+    }
+
+    private SExEnchantSkillInfo enchantRoutes(SkillEnchantRoutesShown event) {
+        return SExEnchantSkillInfo.builder()
+                .skillId(event.skillId())
+                .level(level(event.skillId(), event.level()))
+                .last(event.last())
+                .steps(event.steps().stream()
+                        .map(step -> level(event.skillId(), step))
+                        .toList())
+                .build();
+    }
+
+    private SExEnchantSkillInfoDetail enchantPrice(SkillEnchantPriceShown event) {
+        return SExEnchantSkillInfoDetail.builder()
+                .kind(event.kind().ordinal())
+                .skillId(event.skillId())
+                .level(level(event.skillId(), event.level()))
+                .sp(event.sp())
+                .chance(event.chance())
+                .adena(event.adena())
+                .bookTemplateId(event.bookTemplateId())
+                .books(event.books())
+                .build();
+    }
+
+    private SExEnchantSkillInfo.Level level(int skillId, int level) {
+        // The step before the first one: the route is named, and the skill is plain.
+        if ((level > 0) && (level % 100 == 0)) {
+            return new SExEnchantSkillInfo.Level(skills.getMaxLevel(skillId), level * 10);
+        }
+        final P557SkillLevel shown = P557SkillLevel.of(skillId, level, skills);
+        return new SExEnchantSkillInfo.Level(shown.level(), shown.subLevel());
     }
 }
