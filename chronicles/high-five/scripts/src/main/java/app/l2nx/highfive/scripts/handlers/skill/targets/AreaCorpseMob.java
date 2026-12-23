@@ -50,6 +50,7 @@ public class AreaCorpseMob implements ITargetTypeHandler {
         }
 
         final boolean srcInArena = creature.isInsideZone(ZoneId.PVP) && !creature.isInsideZone(ZoneId.SIEGE);
+        final int maxTargets = skill.getAffectLimit();
         World.forEachVisibleObject(creature, Creature.class, obj -> {
             if (!(obj.isAttackable() || obj.isPlayable())
                     || !LocationUtil.checkIfInRange(skill.getAffectRange(), target, obj, true)) {
@@ -57,6 +58,10 @@ public class AreaCorpseMob implements ITargetTypeHandler {
             }
 
             if (!Skill.checkForAreaOffensiveSkills(creature, obj, skill, srcInArena)) {
+                return;
+            }
+
+            if ((maxTargets > 0) && (targetList.size() >= maxTargets)) {
                 return;
             }
 
