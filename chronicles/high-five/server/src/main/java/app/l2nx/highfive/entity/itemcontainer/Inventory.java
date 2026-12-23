@@ -38,10 +38,10 @@ import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.instance.LiveItems;
 import app.l2nx.highfive.entity.item.type.EtcItemType;
 import app.l2nx.highfive.entity.item.type.WeaponType;
+import app.l2nx.highfive.item.PlayerInventoryHooks;
 import app.l2nx.highfive.managers.ItemManager;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.item.model.ItemEntity;
-import app.l2nx.highfive.trade.PrivateStores;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectLists;
 import java.util.ArrayList;
@@ -349,7 +349,7 @@ public abstract class Inventory extends ItemContainer {
         }
 
         if (getOwner() instanceof Player player) {
-            if (PrivateStores.isOpen(player)) {
+            if (!PlayerInventoryHooks.current().allowToPutOn(player)) {
                 return;
             }
             if (!player.isGM() && !player.isHero() && item.isHeroItem()) {

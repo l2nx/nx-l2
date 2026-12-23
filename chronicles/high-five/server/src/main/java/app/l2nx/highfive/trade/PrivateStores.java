@@ -10,16 +10,17 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
 import app.l2nx.highfive.entity.zone.ZoneId;
+import app.l2nx.highfive.item.PlayerInventoryHook;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.partition.DomainEvents;
 import app.l2nx.highfive.util.LocationUtil;
+import org.springframework.stereotype.Component;
 
 /** The store a player sits in: it sells, buys, crafts for others, or its owner is still filling the list. */
-public final class PrivateStores {
+@Component
+public class PrivateStores implements PlayerInventoryHook {
     private static final ComponentKey<PrivateStore> PRIVATE_STORE = ComponentKey.of(PrivateStore.class);
-
-    private PrivateStores() {}
 
     /** @return {@code NONE} without a store, {@code BUY_MANAGE} or {@code SELL_MANAGE} while the owner fills the list */
     public static PrivateStoreType kindOf(Player player) {
@@ -28,6 +29,12 @@ public final class PrivateStores {
     }
 
     /** The player has a store, though maybe not ready for customers: the owner may still fill the list. */
+    /** What it wears may be what it sells. */
+    @Override
+    public boolean allowsToPutOn(Player player) {
+        return !isOpen(player);
+    }
+
     public static boolean isOpen(Player player) {
         return PRIVATE_STORE.get(player) != null;
     }
