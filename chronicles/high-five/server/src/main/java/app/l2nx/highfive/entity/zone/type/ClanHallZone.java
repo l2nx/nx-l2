@@ -23,6 +23,7 @@ import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.data.sql.ClanHallTable;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.residences.AuctionableHall;
+import app.l2nx.highfive.entity.residences.ClanHall;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.AgitDecoInfo;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -50,6 +51,13 @@ public class ClanHallZone extends ResidenceZone {
         } else {
             super.setParameter(name, value);
         }
+    }
+
+    @Override
+    public int ownerClanId() {
+        WorldPartition.assertOwner();
+        final ClanHall hall = ClanHallTable.getInstance().getClanHallById(getResidenceId());
+        return hall == null ? 0 : hall.getOwnerId();
     }
 
     @Override
