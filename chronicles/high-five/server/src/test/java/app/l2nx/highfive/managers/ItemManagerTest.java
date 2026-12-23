@@ -228,6 +228,23 @@ class ItemManagerTest {
             assertThat(findItem(objectIdOf(dropped))).isNull();
         }
 
+        /** The start of the server: the script of an event that is over comes first, the ground after it. */
+        @Test
+        void destroyItemsOfTemplates_shouldRemoveItemFromGround_whenItIsLoadedBeforeTheRowsAreDeleted() {
+            final Item stored = item();
+
+            final GroundItem ground = WorldLoopExtension.callInPass(() -> {
+                World.init();
+                manager.destroyItemsOfTemplates(List.of(EVENT_ITEM));
+                return GroundItem.lay(stored, null, 0, 0, 0);
+            });
+            assertThat(WorldLoopExtension.callInPass(ground::isSpawned)).isTrue();
+            runOffLoop();
+
+            assertThat(WorldLoopExtension.callInPass(ground::isSpawned)).isFalse();
+            assertThat(findItem(objectIdOf(stored))).isNull();
+        }
+
         @Test
         void destroyItemsOfTemplates_shouldKeepTheRowsOfABusyOwner_andHandThemToItsCharacter() {
             WorldLoopExtension.runInPass(() -> {
