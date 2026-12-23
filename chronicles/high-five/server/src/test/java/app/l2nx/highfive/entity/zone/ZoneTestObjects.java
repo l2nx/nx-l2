@@ -56,8 +56,12 @@ public final class ZoneTestObjects {
         public final List<String> events = new ArrayList<>();
 
         public RecordingZone(int id) {
+            this(id, boxAroundOrigin());
+        }
+
+        public RecordingZone(int id, ZoneCuboid shape) {
             super(id);
-            setZone(boxAroundOrigin());
+            setZone(shape);
         }
 
         @Override

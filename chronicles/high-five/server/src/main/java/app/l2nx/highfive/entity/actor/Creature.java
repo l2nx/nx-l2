@@ -3203,12 +3203,14 @@ public abstract non-sealed class Creature extends Damageable {
         }
 
         final ZoneRegion oldZoneRegion = ZoneManager.getInstance().getRegion(this);
-        if (oldZoneRegion != newZoneRegion) {
-            oldZoneRegion.removeFromZones(this);
-            newZoneRegion.revalidateZones(this);
-        }
-
         super.setXYZ(newX, newY, newZ);
+        if (oldZoneRegion != newZoneRegion) {
+            oldZoneRegion.leaveZonesBehind(this);
+            // Who is not in the world yet, or no more, enters no zone: nothing would take it out again.
+            if (isSpawned()) {
+                newZoneRegion.revalidateZones(this);
+            }
+        }
     }
 
     protected void initSeenCreatures() {
