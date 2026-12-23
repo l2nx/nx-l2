@@ -7,6 +7,7 @@
 ## What Changes
 
 - `freight/Freights` shows the characters of the account and what may go to the chosen one, and checks what is sent. Both clients have the same two commands and are told the same events. The sending itself (`WorldFreight`) is as before.
+- An open window of an enchant is closed, as at a warehouse, and no longer punished. Every refusal is told.
 
 ## Impact
 

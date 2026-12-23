@@ -4,7 +4,6 @@
  */
 package app.l2nx.highfive.freight;
 
-import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.enchant.EnchantWindows;
 import app.l2nx.highfive.entity.World;
@@ -17,8 +16,8 @@ import app.l2nx.highfive.freight.view.FreightReceiversShown;
 import app.l2nx.highfive.freight.view.FreightReceiversShown.Receiver;
 import app.l2nx.highfive.freight.view.SendableFreightShown;
 import app.l2nx.highfive.item.ItemViews;
-import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.warehouse.ItemAmount;
 import java.util.ArrayList;
 import java.util.List;
@@ -47,15 +46,17 @@ public final class Freights {
         if (!player.getAccountChars().containsKey(receiverHandle)) {
             return;
         }
+        // As at a warehouse: the item to enchant could leave the inventory.
         if (EnchantWindows.isScrollOpen(player)) {
-            PunishmentManager.handleIllegalPlayerAction(
-                    player, player + " sends freight while it enchants", GeneralConfig.DEFAULT_PUNISH);
+            EnchantWindows.cancelScroll(player);
             return;
         }
         if (Exchanges.isOpen(player)) {
+            player.tell(MessageKey.YOU_CANNOT_PICK_UP_OR_USE_ITEMS_WHILE_TRADING);
             return;
         }
         if (!PlayerConfig.ALT_GAME_KARMA_PLAYER_CAN_USE_WAREHOUSE && (player.getKarma() > 0)) {
+            player.tell(ServerText.CANNOT_USE_WAREHOUSE_WHILE_CHAOTIC);
             return;
         }
 
@@ -67,6 +68,7 @@ public final class Freights {
         for (ItemAmount amount : items) {
             final Item item = player.checkItemManipulation(amount.itemHandle(), amount.count(), "freight");
             if ((item == null) || !item.isFreightable() || item.isEquipped()) {
+                player.tell(MessageKey.INCORRECT_ITEM_COUNT);
                 return;
             }
             if (item.getId() == Inventory.ADENA_ID) {

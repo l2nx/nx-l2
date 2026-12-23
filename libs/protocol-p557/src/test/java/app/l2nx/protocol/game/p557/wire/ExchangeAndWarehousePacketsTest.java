@@ -68,10 +68,6 @@ class ExchangeAndWarehousePacketsTest {
                 arguments(
                         new SPackageToList(List.of(new SPackageToList.Receiver(7, "A"))),
                         "c8" + "01000000" + "07000000" + "41000000"),
-                // A guess: no description of this page is known.
-                arguments(
-                        new SPackageSendableList.Header(7, 70, 1),
-                        "d2" + "01" + "07000000" + "4600000000000000" + "01000000"),
                 arguments(
                         new SPackageSendableList.Page(items),
                         "d2" + "02" + "01000000" + "01000000" + ITEM + "07000000"));

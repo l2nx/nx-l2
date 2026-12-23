@@ -330,7 +330,7 @@ Sub-features: recipient list of the account · fee per slot · freightable flag 
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/itemcontainer/PlayerFreight.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/clientpackets/{RequestPackageSend,RequestPackageSendableItemList}.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/itemcontainer/PlayerFreight.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/freight/Freights.java`
 - same names in `mobius-il:java/org/l2jmobius/gameserver`; Mobius Essence: same names in `mobius-ess:java/org/l2jmobius/gameserver`
 
 Packets
