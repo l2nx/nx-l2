@@ -132,7 +132,6 @@ public class PlayerConfig {
     public static double ENCHANT_CHANCE_ELEMENT_JEWEL;
     public static double ENCHANT_CHANCE_ELEMENT_ENERGY;
     public static int[] ENCHANT_BLACKLIST;
-    public static boolean DISABLE_OVER_ENCHANTING;
     public static boolean OVER_ENCHANT_PROTECTION;
     public static IllegalActionPunishmentType OVER_ENCHANT_PUNISHMENT;
     public static int AUGMENTATION_NG_SKILL_CHANCE;
@@ -355,7 +354,6 @@ public class PlayerConfig {
             ENCHANT_BLACKLIST[i] = Integer.parseInt(notenchantable[i]);
         }
         Arrays.sort(ENCHANT_BLACKLIST);
-        DISABLE_OVER_ENCHANTING = config.getBoolean("DisableOverEnchanting", true);
         OVER_ENCHANT_PROTECTION = config.getBoolean("OverEnchantProtection", true);
         OVER_ENCHANT_PUNISHMENT =
                 IllegalActionPunishmentType.findByName(config.getString("OverEnchantPunishment", "JAIL"));

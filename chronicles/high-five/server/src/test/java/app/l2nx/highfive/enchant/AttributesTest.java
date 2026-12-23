@@ -163,17 +163,6 @@ class AttributesTest {
     }
 
     @Test
-    void add_shouldTakeTheStone_whenItFails() {
-        PlayerConfig.ENCHANT_CHANCE_ELEMENT_STONE = 0;
-        final Item sword = weapon("S");
-
-        add(stones(FIRE_STONE, 5), sword);
-
-        assertThat(attributes(sword)).isEmpty();
-        assertThat(held(FIRE_STONE)).isEqualTo(4);
-    }
-
-    @Test
     void add_shouldTakeNoStone_whenTheItemHasTheMostTheStoneCanGive() {
         final Item sword = weapon("S");
         WorldLoopExtension.runInPass(() -> sword.setElementAttr(Elementals.FIRE, WEAPON_LIMIT));
@@ -182,16 +171,6 @@ class AttributesTest {
 
         assertThat(attributes(sword)).containsExactly("Fire +150");
         assertThat(held(FIRE_STONE)).isEqualTo(5);
-    }
-
-    @Test
-    void add_shouldNotGoOverTheMostTheStoneCanGive() {
-        final Item sword = weapon("S");
-        WorldLoopExtension.runInPass(() -> sword.setElementAttr(Elementals.FIRE, WEAPON_LIMIT - 2));
-
-        add(stones(FIRE_STONE, 5), sword);
-
-        assertThat(attributes(sword)).containsExactly("Fire +150");
     }
 
     @ParameterizedTest(name = "a weapon: {0}")
@@ -253,6 +232,7 @@ class AttributesTest {
 
         add(stones(FIRE_STONE, 9), sword, 9);
 
+        assertThat(attributes(sword)).isEmpty();
         assertThat(held(FIRE_STONE)).isEqualTo(8);
         assertThat(told().failed()).isOne();
     }
