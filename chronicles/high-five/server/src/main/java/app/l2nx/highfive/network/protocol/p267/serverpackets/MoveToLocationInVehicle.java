@@ -34,14 +34,10 @@ public class MoveToLocationInVehicle extends ServerPacket implements CrowdEvent 
     private final Location destination;
     private final Location origin;
 
-    /**
-     * @param player
-     * @param destination
-     * @param origin
-     */
-    public MoveToLocationInVehicle(Player player, Location destination, Location origin) {
+    /** @param boatId a player that walks to the deck is not on board yet */
+    public MoveToLocationInVehicle(Player player, int boatId, Location destination, Location origin) {
         objectId = player.getObjectId();
-        boatId = player.getBoat().getObjectId();
+        this.boatId = boatId;
         this.destination = destination;
         this.origin = origin;
     }
