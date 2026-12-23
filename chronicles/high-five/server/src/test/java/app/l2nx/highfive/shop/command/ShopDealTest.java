@@ -61,6 +61,7 @@ import app.l2nx.highfive.shop.view.ShopSellListShown;
 import app.l2nx.highfive.util.FloodProtectors;
 import it.unimi.dsi.fastutil.ints.IntList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicLong;
 import org.assertj.core.api.InstanceOfAssertFactories;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -102,7 +103,10 @@ class ShopDealTest {
     private final PlayerInventory inventory = player.getInventory();
     private final Merchant merchant = mock(Merchant.class);
     private final MerchantPriceConfig taxes = mock(MerchantPriceConfig.class);
+    /** The castle of the town the merchant stands in. */
     private final Castle castle = mock(Castle.class);
+
+    private final Castle taxingCastle = mock(Castle.class);
     private final BuyListData lists = mock(BuyListData.class);
     private final Shops shops = ShopTestObjects.shops(lists);
     private final SevenSigns sevenSigns = mock(SevenSigns.class);
@@ -132,7 +136,9 @@ class ShopDealTest {
         when(player.hasRefund()).thenAnswer(_ -> player.getRefund().getSize() > 0);
 
         when(taxes.getTotalTax()).thenReturn(30);
-        when(taxes.getCastleTaxRate()).thenReturn(0.1);
+        when(taxes.getBaseTax()).thenReturn(20);
+        when(taxes.getCastle()).thenReturn(taxingCastle);
+        when(taxingCastle.getTaxPercent()).thenReturn(10);
         when(merchant.getMpc()).thenReturn(taxes);
         when(merchant.getCastle()).thenReturn(castle);
         when(castle.getSiege()).thenReturn(siege);
@@ -473,8 +479,8 @@ class ShopDealTest {
                         assertThat(WorldPartition.writeBehind().isMoving()).isTrue();
                         return null;
                     })
-                    .when(castle)
-                    .depositTax(26);
+                    .when(taxingCastle)
+                    .depositTax(20);
 
             WorldLoopExtension.runInPass(() -> {
                 items.hold(inventory, adena, 1000);
@@ -482,7 +488,30 @@ class ShopDealTest {
                 assertHeld(740, 2);
             });
 
-            verify(castle).depositTax(26);
+            verify(taxingCastle).depositTax(20);
+            verify(castle, never()).depositTax(anyLong());
+        }
+
+        @ParameterizedTest(name = "price {0}, tax of the area {1} %, of the castle {2} %")
+        @CsvSource({"100, 20, 15, 45", "7, 0, 15, 3", "1, 20, 15, 0", "33, 20, 15, 14", "60000, 50, 0, 0"})
+        void buy_shouldGiveTheCastleItsShareOfTheTax_neverMoreThanThePlayerPaid(
+                long price, int base, int ofCastle, long share) {
+            when(taxes.getBaseTax()).thenReturn(base);
+            when(taxes.getTotalTax()).thenReturn(base + ofCastle);
+            when(taxingCastle.getTaxPercent()).thenReturn(ofCastle);
+            final AtomicLong deposited = new AtomicLong();
+            doAnswer(call -> deposited.addAndGet(call.<Long>getArgument(0)))
+                    .when(taxingCastle)
+                    .depositTax(anyLong());
+
+            final long paid = WorldLoopExtension.callInPass(() -> {
+                offers(LIST_ID, price);
+                items.hold(inventory, adena, 500_000);
+                buy(arrows(3));
+                return 500_000 - inventory.getAdena();
+            });
+
+            assertThat(deposited.get()).isEqualTo(share).isLessThanOrEqualTo(paid - 3 * price);
         }
 
         @ParameterizedTest(name = "price {0}, tax {1} %")
