@@ -32,11 +32,12 @@ class MassWorkTest {
 
     private final List<Integer> done = new ArrayList<>();
     private long nanos;
+    private final MassWork work = new MassWork(() -> nanos);
     private MassWork previous;
 
     @BeforeEach
     void setUp() {
-        previous = MassWork.swap(new MassWork(() -> nanos));
+        previous = MassWork.swap(work);
     }
 
     @AfterEach
@@ -60,6 +61,14 @@ class MassWorkTest {
             MassWork.run(Kind.CROWD, () -> piece(0));
             assertThat(done).containsExactly(0);
         });
+    }
+
+    @Test
+    void waiting_shouldCountThePiecesOfTheKindThatHaveNoTurnYet() {
+        runInOnePass(5);
+
+        assertThat(work.waiting(Kind.CROWD)).isEqualTo(3);
+        assertThat(work.waiting(Kind.LOOT)).isZero();
     }
 
     @Test
