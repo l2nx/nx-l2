@@ -567,7 +567,10 @@ and checks that no crash loses or doubles one ([spec 003, persistence §4.3](003
 - **The crafter also crafts for itself,** which costs no price, **and the others exchange with an NPC:** a piece of a cube and 9,000 adena for one scroll, in one commit. Nobody
   hands the piece or the scroll on, so a missing piece tells the number of exchanges, as the ore does for crafts.
 - **Who leaves in the moment an item has moved** is back at once and must have exactly the bag its client saw last, in each round without late answers: after it gave
-  an item and after it got one, on whatever way; both partners of an exchange; after it bought part of a stack in a store and after it put part of one into the warehouse of its clan; and a character that a second client takes over right after an exchange. A mail is sent to one who is leaving and
+  an item and after it got one, on whatever way; both partners of an exchange; after it bought part of a stack in a store and after it put part of one into the warehouse of its clan; a character that a second client takes over right after an exchange; and one whose last save is held at its commit while
+  it logs in again: it may not be in the game before that save is through. The same for
+  one that sent a mail and left while the mail was at its commit: the item is out of its bag then and the receiver can take it. An owner goes with a pet that has just got two things: the pet carries them when it is
+  called again. A mail is sent to one who is leaving and
   to one whose character is being loaded, and its item can be taken. Who sent freight goes over to the other character of the account and finds it there.
 - **Who leaves takes an invitation to a party along,** in the round with a saved ground: the one who made it, then the one who got it. The other one is free at once, not after the
   15 seconds an invitation lasts. Then two in a party share adena that somebody dropped who has left the game, and the one who picks up the next pile logs out in that moment.

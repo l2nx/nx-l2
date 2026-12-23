@@ -62,6 +62,7 @@ import java.util.SplittableRandom;
 import java.util.TreeMap;
 import java.util.UUID;
 import java.util.concurrent.Callable;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
@@ -173,6 +174,15 @@ class CrashRunTest {
     private static final Duration LIFE_OF_AN_INVITATION = Duration.ofSeconds(15);
 
     private static final Duration INVITATION = Duration.ofSeconds(3);
+
+    /** The advisory lock the test holds while the last save of a bot has to wait at its commit. */
+    private static final int HELD_LOGOUT = 910;
+
+    /** The same while a mail has to wait. */
+    private static final int HELD_MAIL = 911;
+
+    /** Longer than a login takes from the list of characters on. */
+    private static final Duration COMMIT_HELD = Duration.ofSeconds(3);
 
     private static final int FEWEST_DEATHS = 5;
     private static final int FEWEST_HUNTS = 10;
@@ -452,6 +462,15 @@ class CrashRunTest {
         shops.install();
         DeathScenes.install(connection);
         LootScenes.install(connection);
+        execute(connection, """
+                CREATE CONSTRAINT TRIGGER held_logout AFTER UPDATE ON game.characters
+                    DEFERRABLE INITIALLY DEFERRED FOR EACH ROW
+                    WHEN (NEW.name IN ('%s') AND NEW.online_status = 'OFFLINE' AND OLD.online_status <> 'OFFLINE')
+                    EXECUTE FUNCTION crash_test.wait_for_the_test('%d')""".formatted(String.join("', '", names), HELD_LOGOUT));
+        execute(connection, """
+                CREATE CONSTRAINT TRIGGER held_mail AFTER INSERT ON game.mails
+                    DEFERRABLE INITIALLY DEFERRED FOR EACH ROW
+                    EXECUTE FUNCTION crash_test.wait_for_the_test('%d')""".formatted(HELD_MAIL));
         for (Round round : rounds) {
             if (round.tradersRestored() && traders.isEmpty()) {
                 leaveTraders(connection, loop);
@@ -710,6 +729,10 @@ class CrashRunTest {
 
     private interface Evidence {
         void keep() throws Exception;
+    }
+
+    private interface Leaving {
+        void leave() throws Exception;
     }
 
     /** Next to the rest of the evidence; what it says of an item that was lost goes into the failure. */
@@ -1945,13 +1968,16 @@ class CrashRunTest {
                 .get();
     }
 
+    private CrashBot newBot(EventLoop loop, String name) {
+        return new CrashBot(loop, name, clanOf(names.indexOf(name)), random.split(), items, isCrafter(name));
+    }
+
     private CrashBot join(EventLoop loop, String name) throws Exception {
         return join(loop, name, () -> {});
     }
 
     private CrashBot join(EventLoop loop, String name, Runnable whenChoosingCharacter) throws Exception {
-        final CrashBot bot =
-                new CrashBot(loop, name, clanOf(names.indexOf(name)), random.split(), items, isCrafter(name));
+        final CrashBot bot = newBot(loop, name);
         bot.whenChoosingCharacter(whenChoosingCharacter);
         bot.enter(protocol(servers.loginPort(), servers.serverId())).get(ENTRY_TIMEOUT.toSeconds(), TimeUnit.SECONDS);
         return bot;
@@ -2200,7 +2226,10 @@ class CrashRunTest {
         });
         playAgain(loop, bots, returnWithBag(connection, loop, depositor, () -> {}), journal, duties, round);
 
+        comeBackDuringTheLastSave(connection, loop, bots, journal, duties, round);
+        comeBackDuringTheOwnMail(connection, loop, bots, journal, duties, round);
         beReplacedAfterExchange(connection, loop, bots, journal, duties, round);
+        comeBackToAPet(connection, loop, bots, journal, duties, round);
         untilAccepted("the sender", () -> sendMailToOneWhoLeaves(connection, loop, bots, journal, duties, round));
         untilAccepted("the sender", () -> sendMailToOneWhoEnters(connection, loop, bots, journal, duties, round));
         followFreight(connection, loop, bots, journal, duties, round);
@@ -2338,6 +2367,104 @@ class CrashRunTest {
         assertThat(loop.submit(invited::isInvited).get())
                 .as("%s is invited, %s", invited.account(), said)
                 .isTrue();
+    }
+
+    /** Its last save waits at the commit. */
+    private void comeBackDuringTheLastSave(
+            Connection connection, EventLoop loop, List<CrashBot> bots, Journal journal, Duties duties, Round round)
+            throws Exception {
+        final List<CrashBot> partners = atRest(loop, bots);
+        final CrashBot leaving = partners.getFirst();
+        final CrashBot back = comeBackDuring(connection, loop, leaving, HELD_LOGOUT, () -> {
+            loop.submit(leaving::leaveAfterExchange).sync();
+            exchange(loop, partners, () -> leaving.stopped().isDone());
+        });
+        assertSameBag(connection, leaving, back);
+        playAgain(loop, bots, back, journal, duties, round);
+        loop.submit(partners.getLast()::wakeUp).sync();
+    }
+
+    /** The mail waits at its commit: its sender has gone without an answer, and the item is the receiver's all the same. */
+    private void comeBackDuringTheOwnMail(
+            Connection connection, EventLoop loop, List<CrashBot> bots, Journal journal, Duties duties, Round round)
+            throws Exception {
+        final List<CrashBot> partners = atRestWithAnItem(loop, bots, 2);
+        final CrashBot sender = partners.getFirst();
+        final CrashBot receiver = partners.getLast();
+        final CrashBot back = comeBackDuring(connection, loop, sender, HELD_MAIL, () -> {
+            sendMail(loop, sender, receiver, journal, () -> LateCommits.heldCommits(connection) > 0);
+            loop.submit(sender::leaveWithoutAnAnswer).sync();
+            await(sender.account() + " has left", () -> sender.stopped().isDone());
+        });
+        TimeUnit.MILLISECONDS.sleep(SETTLE.toMillis());
+        final Map<Integer, Long> expected = counts(sender.bag());
+        final Map<Integer, Long> actual = counts(back.bag());
+        expected.remove(sender.mailed());
+        // The fee, and payments for other mails.
+        expected.remove(SeededItems.ADENA);
+        actual.remove(SeededItems.ADENA);
+        assertThat(actual)
+                .as("the bag of %s after it sent item %d and logged in again", back.account(), sender.mailed())
+                .isEqualTo(expected);
+        receive(loop, receiver, sender.mailed(), journal);
+        // Only now: it could take the mail back.
+        playAgain(loop, bots, back, journal, duties, round);
+        loop.submit(receiver::wakeUp).sync();
+    }
+
+    /** Until the commit with this lock is through, nobody may read what the character has. */
+    private CrashBot comeBackDuring(Connection connection, EventLoop loop, CrashBot leaving, int lock, Leaving leave)
+            throws Exception {
+        final CrashBot back = newBot(loop, leaving.account());
+        final CompletableFuture<Void> inTheGame;
+        LateCommits.hold(connection, lock);
+        try {
+            leave.leave();
+            await("a save waits at its commit", () -> LateCommits.heldCommits(connection) > 0);
+            inTheGame = back.enter(protocol(servers.loginPort(), servers.serverId()));
+            await(back.account() + " turns to the game server", () -> back.gameEnteredAt() > 0);
+            TimeUnit.MILLISECONDS.sleep(COMMIT_HELD.toMillis());
+            assertThat(inTheGame)
+                    .as("the login of %s before what it had is saved", back.account())
+                    .isNotDone();
+        } finally {
+            LateCommits.letGo(connection, lock);
+        }
+        inTheGame.get(ENTRY_TIMEOUT.toSeconds(), TimeUnit.SECONDS);
+        return back;
+    }
+
+    /** The pet goes with its owner in the moment it has got something, and carries the same when it is called again. */
+    private void comeBackToAPet(
+            Connection connection, EventLoop loop, List<CrashBot> bots, Journal journal, Duties duties, Round round)
+            throws Exception {
+        final List<CrashBot> owners = playing(loop, bots).stream()
+                .filter(bot -> !wholeItems(bot).isEmpty() && counts(bot.bag()).containsKey(SeededItems.PET_COLLAR))
+                .toList();
+        final CrashBot owner = owners.get(random.nextInt(owners.size()));
+        loop.submit(owner::rest).sync();
+        awaitIdle(loop, List.of(owner));
+        callPet(loop, owner);
+        // Food as well: the pet would eat of it meanwhile.
+        unloadPet(loop, owner, journal);
+        loop.submit(() -> owner.loadPet(journal)).sync();
+        await(
+                "the pet of " + owner.account() + " carries two things",
+                () -> owner.petBag().size() == 2);
+        final Map<Integer, Long> carried = loop.submit(() -> {
+                    final Map<Integer, Long> seen = counts(owner.petBag());
+                    owner.leaveNow();
+                    return seen;
+                })
+                .get();
+        await(owner.account() + " has left", () -> owner.stopped().isDone());
+
+        final CrashBot back = returnWithBag(connection, loop, owner, () -> {});
+        callPet(loop, back);
+        assertThat(counts(back.petBag()))
+                .as("what the pet of %s carries after the login", back.account())
+                .isEqualTo(carried);
+        playAgain(loop, bots, back, journal, duties, round);
     }
 
     /** The login server refuses the second client and has the first one thrown out; the second one tries until it is in. */
@@ -2556,7 +2683,7 @@ class CrashRunTest {
         return picked;
     }
 
-    /** Not the owners of pets, whose pet would go with them, nor the crafter. */
+    /** Not the owners of pets, who have a scene of their own, nor the crafter. */
     private List<CrashBot> mayLeave(EventLoop loop, List<CrashBot> bots) throws Exception {
         return new ArrayList<>(playing(loop, bots).stream()
                 .filter(bot -> names.indexOf(bot.account()) >= SeededItems.PET_OWNERS && !isCrafter(bot.account()))
