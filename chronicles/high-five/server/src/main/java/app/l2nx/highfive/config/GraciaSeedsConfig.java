@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: MIT
+ */
+/*
  * SPDX-License-Identifier: MIT
  *
  * Copyright (c) 2013 L2jMobius
@@ -22,6 +26,8 @@
  */
 package app.l2nx.highfive.config;
 
+import java.time.DayOfWeek;
+
 /**
  * This class loads all the Gracia seed related configurations.
  * @author Mobius
@@ -36,7 +42,11 @@ public class GraciaSeedsConfig {
     public static int MIN_TIAT_PLAYERS;
     public static int MAX_TIAT_PLAYERS;
     public static int MIN_TIAT_LEVEL;
+    public static int SOI_COHEMENES_KILL_COUNT;
     public static int SOI_EKIMUS_KILL_COUNT;
+    public static int SOI_EROSION_DEFENCE_COUNT;
+    public static DayOfWeek SOI_CYCLE_DAY;
+    public static int SOI_CYCLE_HOUR;
     public static int EROSION_ATTACK_MIN_PLAYERS;
     public static int EROSION_ATTACK_MAX_PLAYERS;
     public static int EROSION_DEFENCE_MIN_PLAYERS;
@@ -58,7 +68,11 @@ public class GraciaSeedsConfig {
         MIN_TIAT_PLAYERS = config.getInt("MinPlayers", 36);
         MAX_TIAT_PLAYERS = config.getInt("MaxPlayers", 45);
         MIN_TIAT_LEVEL = config.getInt("MinLevel", 75);
+        SOI_COHEMENES_KILL_COUNT = config.getInt("CohemenesKillCount", 10);
         SOI_EKIMUS_KILL_COUNT = config.getInt("EkimusKillCount", 5);
+        SOI_EROSION_DEFENCE_COUNT = config.getInt("ErosionDefenceCount", 10);
+        SOI_CYCLE_DAY = config.getEnum("CycleDay", DayOfWeek.class, DayOfWeek.MONDAY);
+        SOI_CYCLE_HOUR = config.getInt("CycleHour", 12);
         EROSION_ATTACK_MIN_PLAYERS = config.getInt("MinEroAttPlayers", 18);
         EROSION_ATTACK_MAX_PLAYERS = config.getInt("MaxEroAttPlayers", 27);
         EROSION_DEFENCE_MIN_PLAYERS = config.getInt("MinEroDefPlayers", 18);
