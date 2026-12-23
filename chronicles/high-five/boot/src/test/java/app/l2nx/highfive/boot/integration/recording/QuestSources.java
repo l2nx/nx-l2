@@ -47,9 +47,12 @@ record QuestSources(
         PartyMoves party) {
     private static final Pattern ASKS_FOR_PARTY = Pattern.compile("\\bgetParty\\(");
     private static final Pattern CHOOSES_MEMBER =
-            Pattern.compile("\\b(?:getRandomPartyMember(?:State)?|executeForEachPlayer)\\(");
+            Pattern.compile("\\b(?:getRandomPartyMember(?:State)?|executeForEachPlayer|PartyDraw\\.draw)\\(");
+    // Also a call this class has never heard of.
+    private static final Pattern NAMES_PARTY =
+            Pattern.compile("\\bimport [\\w.]+\\.Party\\w*;|\\b(?!Q\\d)\\w*Party\\w*\\(");
     private static final Pattern MOVES_ITEMS =
-            Pattern.compile("\\b(?:give|take|reward)(?:All)?(?:Items?|Adena)\\w*\\(");
+            Pattern.compile("\\b(?:give|take|reward|collect)(?:All)?(?:Items?|Adena)\\w*\\(");
     private static final List<Pattern> STEPS = List.of(
             Pattern.compile("\\b(?:setCond|isCond)\\(\\s*(\\d+)"),
             Pattern.compile("\\bgetCond\\(\\)\\s*[=!<>]=?\\s*(\\d+)"),
@@ -83,6 +86,13 @@ record QuestSources(
     static boolean moveItems(Quest quest, Path sources) {
         return textsOf(quest, sources)
                 .anyMatch(text -> MOVES_ITEMS.matcher(text).find());
+    }
+
+    /** Whether the script has to do with a party, and nothing here tells how: it would be played alone and look unchanged. */
+    static boolean hidesParty(Quest quest, Path sources) {
+        return (partyOf(quest, sources) == null)
+                && textsOf(quest, sources)
+                        .anyMatch(text -> NAMES_PARTY.matcher(text).find());
     }
 
     static QuestSources read(Quest quest, Path sources) {

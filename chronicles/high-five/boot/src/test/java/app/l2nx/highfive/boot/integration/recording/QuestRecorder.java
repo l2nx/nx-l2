@@ -165,6 +165,10 @@ final class QuestRecorder {
         return !plan.items().isEmpty() || QuestSources.moveItems(quest, sources);
     }
 
+    boolean hidesParty(Quest quest) {
+        return QuestSources.hidesParty(quest, sources);
+    }
+
     /** Fails for a quest that takes longer than an hour, with the move it was at. */
     QuestRecord record(Quest quest, QuestPlan plan) {
         deadline = System.nanoTime() + LIMIT_OF_QUEST.toNanos();
