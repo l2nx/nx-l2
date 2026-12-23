@@ -30,10 +30,11 @@ knows, plus the routing of events to the clients that know the object.
   other take about 240 MB of a 3 GB heap. An unlinked set for the view would save about 60 MB and lose the deterministic order
   ([execution.md §7.2](execution.md#72-locks-removed-from-game-state-e6)); taken only if a run at 2,000 shows the heap or
   the garbage collector as the limit.
-- **A crowd that is sent away parts first** (`Parting`, [#569](https://github.com/l2nx/nx-l2/issues/569)). One after another each would take itself out of the viewers of all the others, a walk over
-  objects that are nowhere near in memory. So each first drops the others from its own viewers and its own view, a pass over its own arrays, and
-  then goes in turn. To leave the views costs 2,500 who all go 0.3 s of the loop instead of 7 (JMH, ZGC, without the teleports); with a fifth of them staying 2.2 s, for what is left are the pairs of one who goes and one
-  who stays. No limit for small parties: with 50 it is a millisecond either way.
+- **A crowd that is sent away vanishes first** (`Parting`, [#569](https://github.com/l2nx/nx-l2/issues/569), [#585](https://github.com/l2nx/nx-l2/issues/585)). One after another each would take itself out of the
+  viewers of all the others, and the first of them after a ZGC cycle would pay for reading all those lists. So each gets at once an instance of its own, a number below every real one: all rules of reach compare
+  instances already, so nothing passes between it and anybody else, and nobody new sees it. Then come single pieces of `MassWork`: each who leaves drops its viewers, each who stays takes all of them out of its
+  viewers and its view, and each who leaves empties its view, gets its instance back and goes. A death or a logout before that turn runs it first. Whatever the client asks for
+  meanwhile stays in the queue of its session (`Session.hold`), and what falls from the player lies in the instance it came from.
 - **A crowd fills a view in turns** (`ViewFilling`, capability `client-view-crowd`). A client over 100 new characters in 50 ms waits in one queue
   for all clients, in the replication phase with a budget of its own. A turn asks the world for the nearest it has not in view,
   so there is no list of who is owed to whom and nobody is forgotten or shown after leaving. One search (0.14 ms among 2,500, JMH) finds the
