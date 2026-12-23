@@ -6,6 +6,7 @@ package app.l2nx.highfive.character.repository;
 
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
+import app.l2nx.engine.core.persistence.aggregate.HolderReader;
 import app.l2nx.engine.core.persistence.aggregate.TemplatePartWriter;
 import app.l2nx.highfive.character.CharacterAggregate;
 import app.l2nx.highfive.character.OfflineStores;
@@ -63,7 +64,6 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.function.Function;
 import java.util.function.Supplier;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.jdbc.core.JdbcAggregateOperations;
@@ -112,28 +112,40 @@ public class CharacterParts {
                         "character_subclasses",
                         stored.subclasses(),
                         () -> PlayerClasses.rows(player),
-                        CharacterSubclass::id,
-                        () -> subclasses.findAllByCharacterId(characterId)),
+                        CharacterRows.of(
+                                characterId,
+                                subclasses::findAllByCharacterIds,
+                                row -> row.id().characterId(),
+                                CharacterSubclass::id)),
                 AggregatePart.taken(
                         "character_skills",
                         byClass(stored.skills()),
                         () -> LearnedSkills.take(player),
-                        CharacterSkill::id,
                         new TemplatePartWriter<>(template),
-                        () -> skills.findAllByCharacterId(characterId),
+                        CharacterRows.of(
+                                characterId,
+                                skills::findAllByCharacterIds,
+                                row -> row.id().characterId(),
+                                CharacterSkill::id),
                         () -> LearnedSkills.state(player)),
                 part(
                         "character_skill_saves",
                         byClass(stored.skillSaves()),
                         player::skillSaveRows,
-                        CharacterSkillSave::id,
-                        () -> skillSaves.findAllByCharacterId(characterId)),
+                        CharacterRows.of(
+                                characterId,
+                                skillSaves::findAllByCharacterIds,
+                                row -> row.id().characterId(),
+                                CharacterSkillSave::id)),
                 part(
                         "character_variables",
                         variableRows(characterId, stored.variables()),
                         player::variableRows,
-                        CharacterVariable::id,
-                        () -> variables.findAllByCharacterId(characterId)),
+                        CharacterRows.of(
+                                characterId,
+                                variables::findAllByCharacterIds,
+                                row -> row.id().characterId(),
+                                CharacterVariable::id)),
                 part(
                         "character_contacts",
                         stored.contacts().keySet().stream()
@@ -143,52 +155,75 @@ public class CharacterParts {
                                         .build()))
                                 .toList(),
                         player::contactRows,
-                        CharacterContact::id,
-                        () -> contacts.findAllByCharacterId(characterId)),
+                        CharacterRows.of(
+                                characterId,
+                                contacts::findAllByCharacterIds,
+                                row -> row.id().characterId(),
+                                CharacterContact::id)),
                 part(
                         CharacterAggregate.RELATIONS,
                         relationRows(characterId, stored),
                         player::relationRows,
-                        CharacterRelation::id,
-                        () -> relations.findAllByCharacterId(characterId)),
+                        CharacterRows.of(
+                                characterId,
+                                relations::findAllByCharacterIds,
+                                row -> row.id().characterId(),
+                                CharacterRelation::id)),
                 part(
                         "character_premium_items",
                         stored.premiumItems(),
                         player::premiumItemRows,
-                        CharacterPremiumItem::id,
-                        () -> premiumItems.findAllByCharacterId(characterId)),
+                        CharacterRows.of(
+                                characterId,
+                                premiumItems::findAllByCharacterIds,
+                                row -> row.id().characterId(),
+                                CharacterPremiumItem::id)),
                 part(
                         "character_rebirths",
                         rebirthRows(characterId, stored),
                         () -> player.rebirthRow().stream().toList(),
-                        CharacterRebirth::characterId,
-                        () -> rebirths.findById(characterId).stream().toList()),
+                        CharacterRows.of(
+                                characterId,
+                                rebirths::findAllById,
+                                CharacterRebirth::characterId,
+                                CharacterRebirth::characterId)),
                 part(
                         "character_summons",
                         stored.summons(),
                         player::summonRows,
-                        CharacterSummon::id,
-                        () -> summons.findAllByCharacterId(characterId)),
+                        CharacterRows.of(
+                                characterId,
+                                summons::findAllByCharacterIds,
+                                row -> row.id().characterId(),
+                                CharacterSummon::id)),
                 part(
                         "character_summon_skill_saves",
                         stored.summonSkillSaves(),
                         player::summonSkillSaveRows,
-                        CharacterSummonSkillSave::id,
-                        () -> summonSkillSaves.findAllByCharacterId(characterId)),
+                        CharacterRows.of(
+                                characterId,
+                                summonSkillSaves::findAllByCharacterIds,
+                                row -> row.id().characterId(),
+                                CharacterSummonSkillSave::id)),
                 part(
                         "character_offline_play_party_members",
                         optional(stored.offlinePlayPartyMember()),
                         () -> player.offlinePlayPartyMemberRow().stream().toList(),
-                        CharacterOfflinePlayPartyMember::characterId,
-                        () -> offlinePlayPartyMembers.findById(characterId).stream()
-                                .toList()),
+                        CharacterRows.of(
+                                characterId,
+                                offlinePlayPartyMembers::findAllById,
+                                CharacterOfflinePlayPartyMember::characterId,
+                                CharacterOfflinePlayPartyMember::characterId)),
                 AggregatePart.keyed(
                         "character_offline_play_settings",
                         stored.offlinePlaySettings(),
                         player::offlinePlaySettingRows,
-                        CharacterOfflinePlaySetting::id,
                         offlinePlaySettingWriter,
-                        () -> offlinePlaySettings.findAllByCharacterId(characterId))));
+                        CharacterRows.of(
+                                characterId,
+                                offlinePlaySettings::findAllByCharacterIds,
+                                row -> row.id().characterId(),
+                                CharacterOfflinePlaySetting::id))));
         // The account's premium and unlocks are rows of the account, not of the character.
         if (PremiumSystemConfig.PREMIUM_SYSTEM_ENABLED && !PremiumSystemConfig.ACCOUNT_WIDE_PREMIUM) {
             parts.add(part(
@@ -198,8 +233,11 @@ public class CharacterParts {
                                     ? null
                                     : new CharacterPremium(characterId, worldEntry.premiumEndsAt())),
                     () -> player.premiumRow().stream().toList(),
-                    CharacterPremium::characterId,
-                    () -> premiums.findById(characterId).stream().toList()));
+                    CharacterRows.of(
+                            characterId,
+                            premiums::findAllById,
+                            CharacterPremium::characterId,
+                            CharacterPremium::characterId)));
         }
         if (TransmogConfig.ENABLE_TRANSMOG && !TransmogConfig.TRANSMOG_SHARE_ACCOUNT) {
             parts.add(part(
@@ -209,8 +247,11 @@ public class CharacterParts {
                                     new CharacterTransmog(new CharacterTransmog.Key(characterId, itemTemplateId)))
                             .toList(),
                     player::transmogRows,
-                    CharacterTransmog::id,
-                    () -> transmogs.findAllByCharacterId(characterId)));
+                    CharacterRows.of(
+                            characterId,
+                            transmogs::findAllByCharacterIds,
+                            row -> row.id().characterId(),
+                            CharacterTransmog::id)));
         }
         tables.forEach(table -> parts.add(part(table, stored.ofSlices(), player)));
         parts.add(new ItemsPart(characterId, player::containerItems, player.getItemHolding(), registry)
@@ -219,35 +260,47 @@ public class CharacterParts {
                                 concat(concat(stored.inventory(), stored.warehouse()), stored.freight()),
                                 stored.petItems()),
                         items,
-                        held -> items.findHeld(characterId, held)));
+                        new HolderReader<>(characterId, new ItemRows(items))));
         // Last: their rows reference item rows, and the current ones only items the character holds.
         parts.add(AggregatePart.taken(
                 CharacterAggregate.SHORTCUTS,
                 byClass(stored.shortcuts()),
                 () -> Shortcuts.take(player),
-                CharacterShortcut::id,
                 new TemplatePartWriter<>(template),
-                () -> shortcuts.findAllByCharacterId(characterId),
+                CharacterRows.of(
+                        characterId,
+                        shortcuts::findAllByCharacterIds,
+                        row -> row.id().characterId(),
+                        CharacterShortcut::id),
                 () -> Shortcuts.state(player)));
         parts.add(part(
                 CharacterAggregate.ITEM_REUSES,
                 stored.itemReuses(),
                 player::itemReuseRows,
-                CharacterItemReuse::id,
-                () -> itemReuses.findAllByCharacterId(characterId)));
+                CharacterRows.of(
+                        characterId,
+                        itemReuses::findAllByCharacterIds,
+                        row -> row.id().characterId(),
+                        CharacterItemReuse::id)));
         parts.add(part(
                 "character_offline_trades",
                 optional(stored.offlineTrade()),
                 () -> OfflineStores.rowOf(player).stream().toList(),
-                OfflineTrade::characterId,
-                () -> offlineTrades.findById(characterId).stream().toList()));
+                CharacterRows.of(
+                        characterId,
+                        offlineTrades::findAllById,
+                        OfflineTrade::characterId,
+                        OfflineTrade::characterId)));
         parts.add(AggregatePart.keyed(
                 "character_offline_trade_items",
                 stored.offlineTradeItems(),
                 () -> OfflineStores.itemRowsOf(player),
-                OfflineTradeItem::id,
                 offlineTradeItemWriter,
-                () -> offlineTradeItems.findAllByCharacterId(characterId)));
+                CharacterRows.of(
+                        characterId,
+                        offlineTradeItems::findAllByCharacterIds,
+                        row -> row.id().characterId(),
+                        OfflineTradeItem::id)));
         return CharacterAggregate.builder()
                 .id(characterId)
                 .player(player)
@@ -304,8 +357,8 @@ public class CharacterParts {
                 "characters",
                 List.of(stored.character()),
                 () -> List.of(player.characterRow()),
-                CharacterEntity::id,
-                () -> characters.findById(stored.characterId()).stream().toList());
+                CharacterRows.of(
+                        stored.characterId(), characters::findAllById, CharacterEntity::id, CharacterEntity::id));
     }
 
     private <K, R> AggregatePart<K, R> part(PlayerTable<K, R> table, SavedRows saved, Player player) {
@@ -315,19 +368,14 @@ public class CharacterParts {
                 table.name(),
                 saved.of(table),
                 () -> table.take(player),
-                table::key,
                 new TemplatePartWriter<>(template),
-                () -> table.read(characterId),
+                CharacterRows.of(characterId, table::read, table::characterOf, table::key),
                 () -> table.state(player));
     }
 
     private <K, R> AggregatePart<K, R> part(
-            String table,
-            Collection<R> loaded,
-            Supplier<Collection<R>> current,
-            Function<R, K> key,
-            Supplier<Collection<R>> stored) {
-        return AggregatePart.keyed(table, loaded, current, key, new TemplatePartWriter<>(template), stored);
+            String table, Collection<R> loaded, Supplier<Collection<R>> current, HolderReader<K, R> stored) {
+        return AggregatePart.keyed(table, loaded, current, new TemplatePartWriter<>(template), stored);
     }
 
     private static <R> List<R> byClass(Map<Integer, List<R>> rows) {

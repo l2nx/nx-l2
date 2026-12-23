@@ -5,6 +5,7 @@
 package app.l2nx.highfive.reflection.repository;
 
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.data.jdbc.repository.query.Modifying;
@@ -13,8 +14,12 @@ import org.springframework.data.repository.ListCrudRepository;
 
 public interface CharacterInstanceTimeRepository
         extends ListCrudRepository<CharacterInstanceTime, CharacterInstanceTime.Key> {
-    @Query("SELECT * FROM character_instance_times WHERE character_id = :characterId")
-    List<CharacterInstanceTime> findAllByCharacterId(UUID characterId);
+    default List<CharacterInstanceTime> findAllByCharacterId(UUID characterId) {
+        return findAllByCharacterIds(List.of(characterId));
+    }
+
+    @Query("SELECT * FROM character_instance_times WHERE character_id IN (:characterIds)")
+    List<CharacterInstanceTime> findAllByCharacterIds(Collection<UUID> characterIds);
 
     /** For a character not in memory, whose row may or may not exist. */
     @Modifying
