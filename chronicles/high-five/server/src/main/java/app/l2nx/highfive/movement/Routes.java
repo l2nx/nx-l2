@@ -147,11 +147,10 @@ public final class Routes {
                         open, !path.complete() || (open.size() < path.turns().size()));
     }
 
-    /** The place a tenth of a second ahead on the way that is left, by the way itself: a client turns its player at will. */
-    public static GeoPoint ahead(Creature creature, double dx, double dy) {
+    /** How much of the way that is left a tenth of a second takes. */
+    public static double partAhead(Creature creature, double dx, double dy) {
         final double left = Math.hypot(dx, dy);
-        final double part = left == 0 ? 0 : Math.min(1, creature.getStat().getMoveSpeed() / 10 / left);
-        return new GeoPoint(creature.getX() + (int) (dx * part), creature.getY() + (int) (dy * part), creature.getZ());
+        return left == 0 ? 0 : Math.min(1, creature.getStat().getMoveSpeed() / 10 / left);
     }
 
     /** Whether a player is in water; the moat of a castle is walked. */

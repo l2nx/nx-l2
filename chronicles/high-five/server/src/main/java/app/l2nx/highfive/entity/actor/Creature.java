@@ -1823,8 +1823,27 @@ public abstract class Creature extends WorldObject {
                 swims ? Routes.swim(asPlayer(), xPrev, yPrev, move.zDestination).z() : move.zDestination;
         double dz = onGround ? 0 : zGoal - move.zAccurate;
 
+        double delta = (dx * dx) + (dy * dy);
+        final boolean isFloating = flying || (isInsideZone(ZoneId.WATER) && !isInsideZone(ZoneId.CASTLE));
+        if (!isFloating
+                && (delta < 10000)
+                && ((dz * dz) > 2500)) // Close enough: tolerates client/server geodata mismatch.
+        {
+            delta = Math.sqrt(delta);
+        } else {
+            delta = Math.sqrt(delta + (dz * dz));
+        }
+
+        // Not a step earlier: whoever clicks right ahead of its feet would be put there for nothing, again and again.
+        final double walked = (stat.getMoveSpeed() * (now - move.moveTimestamp)) / TimeUnit.SECONDS.toMillis(1);
+        boolean arrived = walked >= delta;
+        final double part = arrived ? 1 : walked / delta;
+
         if (isPlayer() && !flying) {
-            final GeoPoint ahead = Routes.ahead(this, dx, dy);
+            // The step itself at least: a late pass makes it longer than what a look ahead sees, into the wall.
+            final double partAhead = Math.max(part, Routes.partAhead(this, dx, dy));
+            final GeoPoint ahead = new GeoPoint(
+                    (int) (move.xAccurate + (dx * partAhead)), (int) (move.yAccurate + (dy * partAhead)), zPrev);
             final boolean attacks = hasAI() && (getAI().getIntention() == Intention.ATTACK);
             if (cursorKeyMovement || move.askingAtEveryStep || (swims && !attacks)) {
                 if (!Routes.canStep(asPlayer(), ahead)) {
@@ -1865,21 +1884,6 @@ public abstract class Creature extends WorldObject {
             }
         }
 
-        double delta = (dx * dx) + (dy * dy);
-        final boolean isFloating = flying || (isInsideZone(ZoneId.WATER) && !isInsideZone(ZoneId.CASTLE));
-        if (!isFloating
-                && (delta < 10000)
-                && ((dz * dz) > 2500)) // Close enough: tolerates client/server geodata mismatch.
-        {
-            delta = Math.sqrt(delta);
-        } else {
-            delta = Math.sqrt(delta + (dz * dz));
-        }
-
-        // Not a step earlier: whoever clicks right ahead of its feet would be put there for nothing, again and again.
-        final double walked = (stat.getMoveSpeed() * (now - move.moveTimestamp)) / TimeUnit.SECONDS.toMillis(1);
-        boolean arrived = walked >= delta;
-        final double part = arrived ? 1 : walked / delta;
         if (isSummon() && !flying) {
             final GeoPoint next =
                     new GeoPoint((int) (move.xAccurate + (dx * part)), (int) (move.yAccurate + (dy * part)), zPrev);
