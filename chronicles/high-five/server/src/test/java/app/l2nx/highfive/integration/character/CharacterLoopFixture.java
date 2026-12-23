@@ -128,6 +128,7 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.mockito.MockedStatic;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.scheduling.TaskScheduler;
@@ -192,8 +193,12 @@ abstract class CharacterLoopFixture extends RepositoryTest {
     final Deque<Runnable> executor = new ArrayDeque<>();
     final BackgroundQueries queries = new BackgroundQueries(executor::add, mock(TaskScheduler.class));
     final CharacterRepository characterRows = new CharacterRepository(jdbc, registry, data.template());
-    final ItemRepository itemRows =
-            new ItemRepository(jdbc, registry, data.template(), new PetRepository(jdbc, registry));
+    final ItemRepository itemRows = new ItemRepository(
+            jdbc,
+            new NamedParameterJdbcTemplate(dataSource),
+            registry,
+            data.template(),
+            new PetRepository(jdbc, registry));
     final SkillData skills = mock(SkillData.class);
     private final Map<Integer, EtcItem> templates = Map.of(
             Inventory.ADENA_ID,

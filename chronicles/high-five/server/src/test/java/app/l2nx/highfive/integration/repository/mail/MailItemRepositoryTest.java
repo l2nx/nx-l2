@@ -74,6 +74,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.MockedStatic;
 import org.springframework.dao.DataAccessException;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 
 @ResourceLock("PlayerConfig")
@@ -86,7 +87,11 @@ class MailItemRepositoryTest extends RepositoryTest {
 
     private final ManualGameClock clock = new ManualGameClock(NOW, ZoneOffset.UTC);
     private final ItemRepository itemRepository = new ItemRepository(
-            JDBC, registry, SpringDataJdbc.over(DATA_SOURCE).template(), new PetRepository(JDBC, registry));
+            JDBC,
+            new NamedParameterJdbcTemplate(JDBC_TEMPLATE),
+            registry,
+            SpringDataJdbc.over(DATA_SOURCE).template(),
+            new PetRepository(JDBC, registry));
     private final ItemAugmentationRepository augmentations = new ItemAugmentationRepository(JDBC, registry);
     private final ItemElementalRepository itemElementals = new ItemElementalRepository(JDBC, JDBC_TEMPLATE, registry);
     private final MailItemRepository repository = new MailItemRepository(

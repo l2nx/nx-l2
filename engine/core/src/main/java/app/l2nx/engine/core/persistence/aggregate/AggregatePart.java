@@ -4,7 +4,6 @@
  */
 package app.l2nx.engine.core.persistence.aggregate;
 
-import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -295,18 +294,21 @@ public final class AggregatePart<K, R> {
         }
         final Map<K, R> inserts = new HashMap<>();
         final Map<K, R> updates = new HashMap<>();
+        final Map<K, R> replaced = new HashMap<>();
         frozen.rows().forEach((key, row) -> {
             final R storedRow = stored.get(key);
             if (storedRow == null) {
                 inserts.put(key, movable.rebase(row, null));
             } else if (!row.equals(storedRow)) {
                 updates.put(key, movable.rebase(row, storedRow));
+                replaced.put(key, storedRow);
             }
         });
         final RowChanges<K, R> left = RowChanges.of(stored, frozen.rows(), frozen.getDestroyed()::contains);
         return left.toBuilder()
                 .inserts(inserts)
                 .updates(updates)
+                .replaced(replaced)
                 .state(frozen.getState())
                 .build();
     }
@@ -314,8 +316,8 @@ public final class AggregatePart<K, R> {
     /** @return the changes with the inserts and updates as the writer wrote them */
     RowChanges<K, R> upsert(RowChanges<K, R> changes) {
         return changes.toBuilder()
-                .inserts(write(changes.inserts(), writer::insert))
-                .updates(write(changes.updates(), writer::update))
+                .inserts(write(changes.inserts(), null))
+                .updates(write(changes.updates(), changes.replaced()))
                 .build();
     }
 
@@ -336,17 +338,16 @@ public final class AggregatePart<K, R> {
         return Set.copyOf(movable.destroyed())::contains;
     }
 
-    private static <K, R> Map<K, R> write(Map<K, R> rows, Function<List<R>, List<R>> write) {
+    /** @param replaced {@code null} for rows the database does not have */
+    private Map<K, R> write(Map<K, R> rows, Map<K, R> replaced) {
         if (rows.isEmpty()) {
             return rows;
         }
-        final List<K> keys = new ArrayList<>(rows.size());
-        final List<R> values = new ArrayList<>(rows.size());
-        rows.forEach((key, row) -> {
-            keys.add(key);
-            values.add(row);
-        });
-        final List<R> written = write.apply(values);
+        final List<K> keys = List.copyOf(rows.keySet());
+        final List<R> values = keys.stream().map(rows::get).toList();
+        final List<R> written = replaced == null
+                ? writer.insert(values)
+                : writer.update(values, keys.stream().map(replaced::get).toList());
         final Map<K, R> byKey = new HashMap<>();
         for (int i = 0; i < keys.size(); i++) {
             byKey.put(keys.get(i), written.get(i));
