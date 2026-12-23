@@ -16,7 +16,6 @@ import app.l2nx.highfive.entity.actor.holders.player.SubClassHolder;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.inventory.view.StorageLimitsShown;
 import app.l2nx.highfive.mechanics.events.EventDispatcher;
-import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerProfessionCancel;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.skill.LearnedSkills;
@@ -80,7 +79,7 @@ public final class Subclasses {
         if ((activeClassId != baseClassId) && (classIndex == PlayedClasses.BASE_INDEX)) {
             // It learns the skills of the class, and the stored ones are read later and win.
             LearnedSkills.load(player, Map.of());
-            ClassTransfers.transfer(player, baseClassId);
+            ClassTransfers.apply(player, baseClassId);
             log.warn("{} reverted to base class. Possibly has tried a relogin exploit while subclassing.", player);
             return;
         }
@@ -135,10 +134,8 @@ public final class Subclasses {
             return false;
         }
         final Collection<Skill> skills = firstSkillsOf(classId);
-        if (EventDispatcher.getInstance().hasListener(EventType.ON_PLAYER_PROFESSION_CANCEL, player)) {
-            EventDispatcher.getInstance()
-                    .notifyEventAsync(new OnPlayerProfessionCancel(player, replaced.getId()), player);
-        }
+        // In the same step of the world: a save in between would leave the new class with the items of the old one.
+        EventDispatcher.getInstance().notifyEvent(new OnPlayerProfessionCancel(player, replaced.getId()), player);
         // What the class in play leaves is kept under its index, which may be this one.
         leave(player);
         forget(player, classIndex);
@@ -293,5 +290,6 @@ public final class Subclasses {
         } finally {
             classes.setChanging(false);
         }
+        ClassTransfers.announce(player);
     }
 }
