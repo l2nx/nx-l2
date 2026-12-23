@@ -115,6 +115,8 @@ public class Attackable extends Npc {
 
     private boolean canReturnToSpawnPoint = true;
 
+    private boolean sleepless;
+
     private boolean seeThroughSilentMove = false;
 
     private boolean seeded = false;
@@ -210,6 +212,17 @@ public class Attackable extends Npc {
     public void setCanReturnToSpawnPoint(boolean canReturnToSpawnPoint) {
         WorldPartition.assertOwner();
         this.canReturnToSpawnPoint = canReturnToSpawnPoint;
+    }
+
+    /** A sleepless one goes on with what it does when no player is near. */
+    public void setSleepless(boolean sleepless) {
+        WorldPartition.assertOwner();
+        this.sleepless = sleepless;
+    }
+
+    public boolean isSleepless() {
+        WorldPartition.assertOwner();
+        return sleepless;
     }
 
     public void setSeeThroughSilentMove(boolean seeThroughSilentMove) {

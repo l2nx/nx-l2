@@ -123,6 +123,7 @@ import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.events.EventDispatcher;
 import app.l2nx.highfive.mechanics.events.EventType;
+import app.l2nx.highfive.mechanics.events.ListenerRegisterType;
 import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureDeath;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerLogin;
 import app.l2nx.highfive.mechanics.events.listeners.ConsumerEventListener;
@@ -256,6 +257,7 @@ import org.springframework.context.annotation.Primary;
 import org.springframework.context.event.EventListener;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.util.ReflectionTestUtils;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -501,6 +503,71 @@ class HighFiveApplicationTest extends BootSmokeTest {
                     .untilAsserted(() -> assertThat(get("/actuator/prometheus").body())
                             .containsPattern(
                                     "(?m)^l2nx_engine_pass_seconds_count\\{[^}]*loop=\"world\"[^}]*\\} [1-9]"));
+        }
+    }
+
+    @Nested
+    @Order(3)
+    class ScriptZones {
+        /** A script that waits for an unknown zone is told nothing, and what it does there never happens. */
+        @Test
+        @SuppressWarnings("unchecked")
+        void everyZoneThatAScriptWaitsFor_shouldBeInTheDatapack() {
+            final List<String> unknown = StatCalculation.onLoop(() -> Stream.of("scripts", "quests")
+                    .map(kind -> (Map<String, Quest>) ReflectionTestUtils.getField(ScriptManager.getInstance(), kind))
+                    .flatMap(kind -> kind.values().stream())
+                    .flatMap(script -> script.getRegisteredIds(ListenerRegisterType.ZONE).stream()
+                            .filter(id -> ZoneManager.getInstance().getZoneById(id) == null)
+                            .map(id -> script.getName() + ": " + id))
+                    .sorted()
+                    .toList());
+
+            assertThat(unknown).isEmpty();
+        }
+    }
+
+    /** The real scripts, monsters and places; time is played. */
+    @Nested
+    @Order(3)
+    class DefencesOfTheSeedOfInfinity {
+        /** Nobody fights, and the only player stands far from every monster. */
+        @ParameterizedTest
+        @CsvSource({
+            // The twentieth leaves after 20 seconds and 19 minutes.
+            "HeartInfinityDefence, 32539, -179303, 213090, -15504, 1160, 1260"
+        })
+        void defence_shouldBeLost_whenNobodyDefends(
+                String name, int gatekeeper, int x, int y, int z, int earliest, int latest) {
+            final int[] lostAfter = {-1};
+            StatCalculation.onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
+                final int[] run = new int[1];
+                fight.act(() -> {
+                    final Quest script = ScriptManager.getInstance().getScript(name);
+                    final Player player = fight.player("player", PlayerClass.WARRIOR, 0);
+                    player.setAccessLevel(100);
+                    player.setInvul(true);
+                    script.onTalk(new Npc(NpcData.getInstance().getTemplate(gatekeeper)), player);
+                    run[0] = player.getInstanceId();
+                    player.teleToLocation(x, y, z);
+                    player.onTeleported();
+                });
+                for (int second = 1; (second <= latest) && (lostAfter[0] < 0); second++) {
+                    fight.play(Duration.ofSeconds(1));
+                    final int now = second;
+                    fight.act(() -> {
+                        final boolean over = InstanceManager.getInstance()
+                                .getInstance(run[0])
+                                .getNpcs()
+                                .isEmpty();
+                        if (over && (now > 30)) {
+                            lostAfter[0] = now;
+                        }
+                    });
+                }
+                fight.act(() -> InstanceManager.getInstance().destroyInstance(run[0]));
+            }));
+
+            assertThat(lostAfter[0]).isBetween(earliest, latest);
         }
     }
 

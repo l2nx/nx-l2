@@ -24,6 +24,7 @@ import static org.mockito.Mockito.when;
 import app.l2nx.highfive.ai.AttackableAI;
 import app.l2nx.highfive.ai.PlayerAI;
 import app.l2nx.highfive.combat.Health;
+import app.l2nx.highfive.config.GraciaSeedsConfig;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.door.Doors;
 import app.l2nx.highfive.entity.Location;
@@ -101,6 +102,8 @@ class RunsSideBySideTest {
 
     @BeforeEach
     void stubTheWorld() {
+        GraciaSeedsConfig.HEART_DEFENCE_DEVOURER_INTERVAL = 60;
+        GraciaSeedsConfig.HEART_DEFENCE_DEVOURER_LIMIT = WAGONS_TO_FAIL;
         when(manager.createDynamicInstance(anyInt())).thenAnswer(_ -> {
             final int instanceId = players.size();
             final Instance instance = mock(Instance.class);
