@@ -13,15 +13,17 @@ import lombok.Builder;
  * @param npcId the NPC of the whole case, also of a move that does nothing to it
  * @param health percent the NPC has left at a hit or a cast, {@code null} for any other move
  * @param skillId {@code null} for a hit with the weapon
- * @param weaponId {@code null} unless a weapon is taken in hand
+ * @param itemId {@code null} unless a weapon is taken in hand or an item is used
  */
 @Builder(toBuilder = true)
-record QuestMove(Kind kind, int npcId, String event, Integer health, Integer skillId, Integer weaponId) {
+record QuestMove(Kind kind, int npcId, String event, Integer health, Integer skillId, Integer itemId) {
     enum Kind {
         TALK,
         /** Clicks the NPC, which answers with a page of the quest instead of its own. */
         FIRST_TALK,
         LINK,
+        /** Double-clicks an item of the bag. */
+        USE,
         KILL,
         /** Takes a weapon in hand before a fight. */
         WIELD,
@@ -43,7 +45,11 @@ record QuestMove(Kind kind, int npcId, String event, Integer health, Integer ski
     }
 
     static QuestMove wield(int npcId, int weaponId) {
-        return of(Kind.WIELD, npcId).toBuilder().weaponId(weaponId).build();
+        return of(Kind.WIELD, npcId).toBuilder().itemId(weaponId).build();
+    }
+
+    static QuestMove use(int npcId, int itemId) {
+        return of(Kind.USE, npcId).toBuilder().itemId(itemId).build();
     }
 
     QuestMove withSkill(int skillId) {
@@ -60,8 +66,9 @@ record QuestMove(Kind kind, int npcId, String event, Integer health, Integer ski
             case TALK -> "talk " + npcId;
             case FIRST_TALK -> "first talk " + npcId;
             case LINK -> event;
+            case USE -> "use " + itemId;
             case KILL -> "kill " + npcId;
-            case WIELD -> "wield " + weaponId;
+            case WIELD -> "wield " + itemId;
             case HIT -> "hit " + npcId + " at " + health + "%" + (skillId == null ? "" : " with skill " + skillId);
             case CAST -> "cast " + skillId + " on " + npcId + " at " + health + "%";
         };
