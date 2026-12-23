@@ -100,6 +100,7 @@ final class StoreMappers implements P557Table {
                             case SELL -> SPrivateStoreSign.Kind.SELL;
                             case PACKAGE_SELL -> SPrivateStoreSign.Kind.PACKAGE_SELL;
                             case BUY -> SPrivateStoreSign.Kind.BUY;
+                            case MANUFACTURE -> SPrivateStoreSign.Kind.WORKSHOP;
                             default -> throw new IllegalArgumentException("A sign of " + event.kind());
                         })
                 .ownerId(event.ownerHandle())

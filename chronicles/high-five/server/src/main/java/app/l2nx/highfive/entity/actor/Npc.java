@@ -113,7 +113,6 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExChangeNpcState;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.RecipeShopMsg;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.replication.StateChange;
@@ -1243,9 +1242,8 @@ public class Npc extends Creature {
             if (!message.isEmpty()) {
                 final PrivateStoreType kind = PrivateStoreType.findById(storeType);
                 switch (kind) {
-                    case SELL, PACKAGE_SELL, BUY ->
+                    case SELL, PACKAGE_SELL, BUY, MANUFACTURE ->
                         Replication.tell(viewers, new StoreSignShown(getObjectId(), kind, message));
-                    case MANUFACTURE -> new RecipeShopMsg(getObjectId(), message).sendToAll(viewers);
                     case null, default -> {}
                 }
             }

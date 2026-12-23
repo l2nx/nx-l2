@@ -17,6 +17,7 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.PrivateStoreManageL
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PrivateStoreManageListSell;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PrivateStoreMsgBuy;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PrivateStoreMsgSell;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.RecipeShopMsg;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.StoreEntry;
 import app.l2nx.highfive.trade.view.BuyListEditorShown;
@@ -72,6 +73,7 @@ final class StoreMappers implements P267Table {
             case SELL -> new PrivateStoreMsgSell(event.ownerHandle(), event.title());
             case PACKAGE_SELL -> new ExPrivateStoreSetWholeMsg(event.ownerHandle(), event.title());
             case BUY -> new PrivateStoreMsgBuy(event.ownerHandle(), event.title());
+            case MANUFACTURE -> new RecipeShopMsg(event.ownerHandle(), event.title());
             default -> throw new IllegalArgumentException("A sign of " + event.kind());
         };
     }
