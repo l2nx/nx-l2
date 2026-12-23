@@ -124,6 +124,17 @@ public class ZoneRegion {
         }
     }
 
+    /** Only out of those that it is not inside any more: a zone may lie on both sides of the line between two regions. */
+    public void leaveZonesBehind(Creature creature) {
+        WorldPartition.assertOwner();
+        for (int i = 0; i < zones.size(); i++) {
+            final ZoneType zone = zones.get(i);
+            if (!zone.isInsideZone(creature.getX(), creature.getY(), creature.getZ())) {
+                zone.removeCharacter(creature);
+            }
+        }
+    }
+
     public void removeFromZones(Creature creature) {
         WorldPartition.assertOwner();
         for (int i = 0; i < zones.size(); i++) {
