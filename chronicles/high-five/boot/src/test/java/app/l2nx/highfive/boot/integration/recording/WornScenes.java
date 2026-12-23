@@ -44,7 +44,10 @@ public final class WornScenes {
     private static final int SHIELD = 641;
     private static final int HOLY_SPIRITS_CLOAK = 13_890;
     private static final int BRACELET = 9_592;
+    private static final int BRACELET_OF_ONE_SLOT = 9_589;
     private static final int TALISMAN = 9_914;
+    private static final int TALISMAN_OF_A_BUFFALO = 10_142;
+    private static final int BUFFALO = 103;
     private static final int OTHER_TALISMAN = 9_915;
     private static final int RUNE_OF_30_PERCENT = 20_335;
     /** Gives the same skill as the other one, a level higher. */
@@ -100,6 +103,7 @@ public final class WornScenes {
         scenes.put("bow and sword in turns", WornScenes::bowAndSword);
         scenes.put("bracelet with talismans", record -> onAndOff(record, 0, BRACELET, TALISMAN, OTHER_TALISMAN));
         scenes.put("talismans through a login and a change of the class", record -> talismansGoAlong(record, saved));
+        scenes.put("talisman in the place of a transformation", WornScenes::talismanEndsATransformation);
         scenes.put("augmentation of every kind", WornScenes::augmented);
         scenes.put("attributes and options of an enchant", WornScenes::withAttributes);
         scenes.put("formal wear over a weapon", record -> onAndOff(record, 0, SWORD, CHEST, 6_408));
@@ -161,6 +165,17 @@ public final class WornScenes {
         record.use("put on again " + TALISMAN, afterLogin);
         record.waitFor(Duration.ofSeconds(31));
         record.happens("change to the same class", player -> Subclasses.change(player, PlayedClasses.BASE_INDEX));
+    }
+
+    /** Taking the first one off ends the transformation, and that reckons what is worn while the change still runs. */
+    private static void talismanEndsATransformation(WornRecord record) {
+        final List<Given> items = IntStream.of(BRACELET_OF_ONE_SLOT, TALISMAN_OF_A_BUFFALO, TALISMAN)
+                .mapToObj(record::give)
+                .toList();
+        record.use("put on the bracelet", items.get(0));
+        record.use("put on the talisman of a buffalo", items.get(1));
+        record.happens("transform", player -> TransformData.getInstance().transformPlayer(BUFFALO, player));
+        record.use("put on another talisman", items.get(2));
     }
 
     private static void runes(WornRecord record, Function<Player, Supplier<Player>> saved) {

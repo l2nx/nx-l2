@@ -1,0 +1,4 @@
+put on the bracelet | +skill 3322=1, +slot 16=9589+0 | 62 32 fe:00da 21 5f
+put on the talisman of a buffalo | +ready 3336=31500, +skill 3336=1, +slot 17=10142+0 | c7 62 32 fe:00da 21 5f
+transform | accuracy=143.000>93.0000, critical=44.0000>55.0000, evasion=137.000>87.0000, mAtk=11.9185>0.496602, mDef=91.3152>36.5261, onTargetPDef=139.200>55.6800, pAtk=8.35200>0.522000, pAtkOnTarget=8.35200>0.522000, pDef=139.200>55.6800, +skill 5437=1, +skill 619=1 | fe:005f c7 32 fe:00da 5f
+put on another talisman | accuracy=93.0000>143.000, critical=55.0000>44.0000, evasion=87.0000>137.000, mAtk=0.496602>11.9185, mDef=36.5261>91.3152, onTargetPDef=55.6800>139.200, pAtk=0.522000>8.35200, pAtkOnTarget=0.522000>8.35200, pDef=55.6800>139.200, +ready 3271=32100, -ready 3336=31500, +skill 3271=1, -skill 3336=1, -skill 5437=1, -skill 619=1, slot 17=10142+0>9914+0 | 62 fe:005f c7 c7 62 32 fe:00da 21 85 5f
