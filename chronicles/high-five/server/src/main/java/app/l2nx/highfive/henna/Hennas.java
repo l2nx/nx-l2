@@ -65,7 +65,7 @@ public class Hennas implements PlayerLifecycle {
                 .toList();
     }
 
-    public int freeSlots(Player player) {
+    int freeSlots(Player player) {
         final int level = player.getPlayerClass().level();
         final int slots = level > 1 ? DrawnHennas.SLOTS : level == 1 ? 2 : 0;
         final long taken = IntStream.of(slotsOf(player)).filter(dye -> dye != 0).count();
@@ -105,7 +105,7 @@ public class Hennas implements PlayerLifecycle {
     }
 
     /** Gives a part of the dye back for a fee; the active class has this henna. */
-    public void erase(Player player, Henna henna) {
+    void erase(Player player, Henna henna) {
         free(player, henna);
         changed(player);
         giveBack(player, henna);

@@ -17,7 +17,6 @@ import app.l2nx.highfive.entity.WorldTestObjects;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
-import app.l2nx.highfive.henna.Hennas;
 import app.l2nx.highfive.managers.ItemAuctionManager;
 import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.mechanics.siege.Castle;
@@ -53,7 +52,6 @@ class NpcServicePacketsTest {
     // The handle the frames name, so a premium item is asked for by its owner.
     private final Player player = WorldTestObjects.player(1);
     private final PlayerInventory inventory = mock(PlayerInventory.class);
-    private final Hennas hennas = mock(Hennas.class);
     private final ItemAuctionManager auctions = mock(ItemAuctionManager.class);
     private final TerritoryWarManager territories = mock(TerritoryWarManager.class);
     private final Npc npc = mock(Npc.class);
@@ -89,8 +87,6 @@ class NpcServicePacketsTest {
     /** A packet of a service and how many ints it takes, all of them 1. */
     static Stream<Arguments> packets() {
         return Stream.of(
-                Arguments.of(NpcService.HENNA_DRAW, new RequestHennaEquip(), 1),
-                Arguments.of(NpcService.HENNA_ERASE, new RequestHennaRemove(), 1),
                 Arguments.of(NpcService.AUGMENT, new RequestRefine(), 5),
                 Arguments.of(NpcService.AUGMENT_CANCEL, new RequestRefineCancel(), 1),
                 Arguments.of(NpcService.FREIGHT_SEND, new RequestPackageSend(), 5),
@@ -120,11 +116,9 @@ class NpcServicePacketsTest {
             frame.writeIntLE(1);
         }
 
-        try (MockedStatic<Hennas> bound = mockStatic(Hennas.class);
-                MockedStatic<ItemAuctionManager> auctioneers = mockStatic(ItemAuctionManager.class);
+        try (MockedStatic<ItemAuctionManager> auctioneers = mockStatic(ItemAuctionManager.class);
                 MockedStatic<TerritoryWarManager> wars = mockStatic(TerritoryWarManager.class);
                 MockedStatic<World> world = mockStatic(World.class, CALLS_REAL_METHODS)) {
-            bound.when(Hennas::getInstance).thenReturn(hennas);
             auctioneers.when(ItemAuctionManager::getInstance).thenReturn(auctions);
             wars.when(TerritoryWarManager::getInstance).thenReturn(territories);
             world.when(() -> World.findObject(NPC)).thenReturn(npc);
@@ -140,7 +134,7 @@ class NpcServicePacketsTest {
         final Stream<String> ofThePlayer = mockingDetails(player).getInvocations().stream()
                 .map(call -> call.getMethod().getName())
                 .filter(Set.of("checkItemManipulation", "hasPremiumItems", "getClan")::contains);
-        final Stream<String> ofTheServices = Stream.of(inventory, hennas, auctions, territories)
+        final Stream<String> ofTheServices = Stream.of(inventory, auctions, territories)
                 .flatMap(mock -> mockingDetails(mock).getInvocations().stream())
                 .map(call -> call.getMethod().getName());
         return Stream.concat(ofThePlayer, ofTheServices).toList();

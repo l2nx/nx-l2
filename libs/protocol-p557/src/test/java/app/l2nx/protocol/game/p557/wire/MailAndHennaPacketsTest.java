@@ -98,6 +98,48 @@ class MailAndHennaPacketsTest {
         return ByteBufUtil.hexDump(out, out.writerIndex() - itemBytes, itemBytes);
     }
 
+    @Test
+    void hennas_shouldNameThePrices_andEndEachRowWithTwoNumbers() {
+        final SHennaList.Row row = SHennaList.Row.builder()
+                .hennaId(7)
+                .dyeTemplateId(8)
+                .dyes(10)
+                .fee(100)
+                .allowed(true)
+                .build();
+        final String price = "07000000" + "08000000" + "0a00000000000000" + "6400000000000000";
+
+        assertThat(hex(new SHennaList(false, 9, List.of(row))))
+                .isEqualTo("ee" + "0900000000000000" + "03000000" + "01000000" + price + "01000000" + "00000000");
+        assertThat(hex(new SHennaList(true, 9, List.of(row))))
+                .isEqualTo("e6" + "0900000000000000" + "00000000" + "01000000" + price + "00000000" + "00000000");
+    }
+
+    @Test
+    void preview_shouldPutEachStatBeforeAndAfter() {
+        final SHennaPreview preview = SHennaPreview.builder()
+                .hennaId(7)
+                .dyeTemplateId(8)
+                .dyes(10)
+                .fee(100)
+                .allowed(true)
+                .adena(9)
+                .intel(new SHennaPreview.Stat(1, 11))
+                .str(new SHennaPreview.Stat(2, 12))
+                .con(new SHennaPreview.Stat(3, 13))
+                .men(new SHennaPreview.Stat(4, 14))
+                .dex(new SHennaPreview.Stat(5, 15))
+                .wit(new SHennaPreview.Stat(6, 16))
+                .build();
+
+        assertThat(hex(preview))
+                .isEqualTo("e4" + "07000000" + "08000000" + "0a00000000000000" + "6400000000000000" + "01000000"
+                        + "0900000000000000"
+                        + ("010000000b00" + "020000000c00" + "030000000d00")
+                        + ("040000000e00" + "050000000f00" + "060000001000")
+                        + "00".repeat(16));
+    }
+
     private static String hex(WirePacket packet) {
         final ByteBuf out = Unpooled.buffer();
         packet.write(out);
