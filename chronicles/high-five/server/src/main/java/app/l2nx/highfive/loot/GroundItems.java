@@ -77,7 +77,10 @@ public final class GroundItems {
         return laid;
     }
 
-    /** For what the bag has no room for: it never was in it. The others may not take it at once. */
+    /**
+     * For what the bag has no room for: it never was in it. The others may not take it at once. Only for what nobody has
+     * paid for: it may lie there after the pass.
+     */
     static void createAtTheFeet(Player owner, ItemTemplate template, long count, WorldObject from) {
         final long each = template.isStackable() ? count : 1;
         for (long put = 0; put < count; put += each) {
