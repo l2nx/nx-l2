@@ -10,6 +10,7 @@ import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.item.holders.ItemInfo;
 import app.l2nx.highfive.inventory.view.AutoShotsSwitched;
 import app.l2nx.highfive.inventory.view.GroupReuseShown;
+import app.l2nx.highfive.inventory.view.LinkedItemShown;
 import app.l2nx.highfive.inventory.view.StorageLimitsShown;
 import app.l2nx.highfive.item.view.InventoryChanged;
 import app.l2nx.highfive.item.view.InventoryChanged.Change;
@@ -18,6 +19,7 @@ import app.l2nx.highfive.item.view.InventoryShown;
 import app.l2nx.highfive.item.view.ItemView;
 import app.l2nx.highfive.network.protocol.ViewMapping;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExAutoSoulShot;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.ExRpItemLink;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExStorageMaxCount;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExUseSharedGroupItem;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.InventoryContent;
@@ -55,6 +57,7 @@ final class InventoryMappers implements P267Table {
                         PetBagChanged.class,
                         event -> new PetInventoryUpdate(
                                 event.changes().stream().map(this::info).toList())),
+                shared(LinkedItemShown.class, event -> new ExRpItemLink(info(event.item(), IN_A_LIST))),
                 shared(StorageLimitsShown.class, ExStorageMaxCount::new),
                 shared(
                         AutoShotsSwitched.class,

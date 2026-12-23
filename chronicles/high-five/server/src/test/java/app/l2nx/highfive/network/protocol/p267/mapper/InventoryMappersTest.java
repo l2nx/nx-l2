@@ -25,6 +25,7 @@ import app.l2nx.highfive.entity.item.holders.ItemInfo;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.inventory.view.AutoShotsSwitched;
 import app.l2nx.highfive.inventory.view.GroupReuseShown;
+import app.l2nx.highfive.inventory.view.LinkedItemShown;
 import app.l2nx.highfive.item.ItemViews;
 import app.l2nx.highfive.item.view.InventoryChanged;
 import app.l2nx.highfive.item.view.InventoryChanged.Change;
@@ -132,6 +133,19 @@ class InventoryMappersTest {
 
             assertThat(bytes(changed(new Change(Kind.MODIFIED, ItemViews.of(sword)))))
                     .containsExactly(old(new ItemInfo(sword, 2)), LOAD_SHOWN);
+        });
+    }
+
+    @Test
+    void linkedItem_shouldBeWrittenAsAnItemOfTheList() {
+        WorldLoopExtension.runInPass(() -> {
+            final ItemView mail =
+                    ItemViews.of(item(row(MAIL_ID).toBuilder().locationSlot(6).build()));
+
+            assertThat(bytes(new LinkedItemShown(mail)))
+                    .containsExactly("fe6c00" + "01000010" + "482d3101" + "06000000" + "0100000000000000" + "0100"
+                            + "0000" + "0000" + "00000000" + "0000" + "0000" + "00000000" + "ffffffff" + "f1d8ffff"
+                            + "feff" + "0000" + "000000000000000000000000" + "000000000000");
         });
     }
 

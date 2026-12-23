@@ -19,50 +19,23 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.entity.item.holders.ItemInfo;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.network.codec.PacketWriter;
 
 /**
  * @author KenM
  */
-public class ExRpItemLink extends ServerPacket {
-    private final Item item;
+public class ExRpItemLink extends AbstractItemPacket {
+    private final ItemInfo item;
 
-    public ExRpItemLink(Item item) {
+    public ExRpItemLink(ItemInfo item) {
         this.item = item;
     }
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.EX_RP_ITEM_LINK.writeId(this, buffer);
-        buffer.writeInt(item.getObjectId());
-        buffer.writeInt(item.getDisplayId());
-        buffer.writeInt(item.getLocationSlot());
-        buffer.writeLong(item.getCount());
-        buffer.writeShort(item.getTemplate().getType2());
-        buffer.writeShort(item.getCustomType1());
-        buffer.writeShort(item.isEquipped());
-        buffer.writeInt(item.getTemplate().getBodyPart().getMask());
-        buffer.writeShort(item.getEnchantLevel());
-        buffer.writeShort(item.getCustomType2());
-        if (item.isAugmented()) {
-            buffer.writeInt(item.getAugmentation().getAugmentationId());
-        } else {
-            buffer.writeInt(0);
-        }
-
-        buffer.writeInt(item.getMana());
-        buffer.writeInt(item.isTimeLimitedItem() ? (int) (item.getRemainingTime() / 1000) : -9999);
-        buffer.writeShort(item.getAttackElementType());
-        buffer.writeShort(item.getAttackElementPower());
-        for (byte i = 0; i < 6; i++) {
-            buffer.writeShort(item.getElementDefAttr(i));
-        }
-
-        // Enchant Effects
-        for (int op : item.getEnchantOptions()) {
-            buffer.writeShort(op);
-        }
+        writeItem(item, buffer);
     }
 }
