@@ -24,8 +24,9 @@ import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.stats.Formulas;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.StartRotation;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.StopRotation;
+import app.l2nx.highfive.movement.view.TurnEnded;
+import app.l2nx.highfive.movement.view.TurnStarted;
+import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.util.StatSet;
 
 /**
@@ -33,6 +34,8 @@ import app.l2nx.highfive.util.StatSet;
  * @author decad
  */
 public class Bluff extends AbstractEffect {
+    private static final int AT_ONCE = 65_535;
+
     private final int chance;
 
     public Bluff(Condition attachCond, Condition applyCond, StatSet set, StatSet params) {
@@ -58,8 +61,12 @@ public class Bluff extends AbstractEffect {
             return;
         }
 
-        effected.broadcastPacket(new StartRotation(effected.getObjectId(), effected.getHeading(), 1, 65535));
-        effected.broadcastPacket(new StopRotation(effected.getObjectId(), effector.getHeading(), 65535));
+        Replication.emit(
+                effected,
+                TurnStarted.of(effected, effected.getHeading(), 1).toBuilder()
+                        .speed(AT_ONCE)
+                        .build());
         effected.setHeading(effector.getHeading());
+        Replication.emit(effected, new TurnEnded(effected.getObjectId(), effected.getHeading(), AT_ONCE));
     }
 }

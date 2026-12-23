@@ -185,8 +185,6 @@ app.l2nx.highfive.scripts.handlers.items.SevenSignsRecord references app.l2nx.hi
 app.l2nx.highfive.scripts.handlers.items.SpecialXMas references app.l2nx.highfive.network.protocol.p267.serverpackets.ShowXMasSeal
 app.l2nx.highfive.scripts.handlers.punishments.BanHandler references app.l2nx.highfive.network.protocol.p267.serverpackets.LeaveWorld
 app.l2nx.highfive.scripts.handlers.skill.effects.Blink references app.l2nx.highfive.network.protocol.p267.serverpackets.ValidateLocation
-app.l2nx.highfive.scripts.handlers.skill.effects.Bluff references app.l2nx.highfive.network.protocol.p267.serverpackets.StartRotation
-app.l2nx.highfive.scripts.handlers.skill.effects.Bluff references app.l2nx.highfive.network.protocol.p267.serverpackets.StopRotation
 app.l2nx.highfive.scripts.handlers.skill.effects.EnemyCharge references app.l2nx.highfive.network.protocol.p267.serverpackets.ValidateLocation
 app.l2nx.highfive.scripts.handlers.skill.effects.HealOverTime references app.l2nx.highfive.network.protocol.p267.serverpackets.ExRegenMax
 app.l2nx.highfive.scripts.handlers.skill.effects.Restoration references app.l2nx.highfive.network.protocol.p267.serverpackets.PetItemList
