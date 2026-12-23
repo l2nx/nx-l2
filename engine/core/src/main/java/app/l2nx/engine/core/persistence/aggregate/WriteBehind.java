@@ -26,6 +26,7 @@ import java.util.UUID;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
+import java.util.function.LongSupplier;
 import java.util.function.Supplier;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.util.backoff.BackOffExecution;
@@ -49,10 +50,15 @@ public final class WriteBehind implements AggregateHolds {
 
     private static final long BUSY_RETRY_MILLIS = 1_000;
 
+    /** So often on average the members of a group are taken before it stops to wait for the moves among them to end. */
+    private static final int MOST_TAKES = 4;
+
     private final AggregateWriter writer;
     private final InFlightAggregates inFlight;
     private final Loop loop;
     private final long intervalMillis;
+    private final LoopShare share;
+    private final HandBack handBack;
     private final MeterProvider<Timer> diffs;
     private final MeterProvider<DistributionSummary> linkedMembers;
     private final Map<UUID, Registration> registered = new HashMap<>();
@@ -74,17 +80,40 @@ public final class WriteBehind implements AggregateHolds {
     private long commits;
     private boolean windowsEnded;
 
+    /**
+     * @param interval the window of each aggregate
+     * @param linkedShare see {@link PersistenceProperties}
+     */
     public WriteBehind(
-            AggregateWriter writer, InFlightAggregates inFlight, Loop loop, Duration interval, MeterRegistry registry) {
+            AggregateWriter writer,
+            InFlightAggregates inFlight,
+            Loop loop,
+            Duration interval,
+            Duration linkedShare,
+            MeterRegistry registry) {
+        this(writer, inFlight, loop, interval, linkedShare, System::nanoTime, registry);
+    }
+
+    /** @param nanoClock measures the share */
+    WriteBehind(
+            AggregateWriter writer,
+            InFlightAggregates inFlight,
+            Loop loop,
+            Duration interval,
+            Duration linkedShare,
+            LongSupplier nanoClock,
+            MeterRegistry registry) {
         this.writer = writer;
         this.inFlight = inFlight;
         this.loop = loop;
         this.intervalMillis = interval.toMillis();
+        this.share = new LoopShare(loop, linkedShare, nanoClock);
+        this.handBack = new HandBack(loop, share, this::committedLinked);
         this.diffs = Timer.builder(DIFF)
                 .description("What the loop does for the diff of an aggregate: the snapshots and the small parts")
                 .withRegistry(registry);
         this.linkedMembers = DistributionSummary.builder(LINKED_MEMBERS)
-                .description("Aggregates whose rows one pass takes for one linked save")
+                .description("Aggregates of one linked save")
                 .publishPercentileHistogram()
                 .minimumExpectedValue(1.0)
                 .maximumExpectedValue(MOST_EXPECTED_MEMBERS)
@@ -151,7 +180,8 @@ public final class WriteBehind implements AggregateHolds {
 
     /**
      * Inside {@link #move} the aggregates and unheld rows join that move, otherwise this call is the move. Its group
-     * merges with every group not yet writing that shares one of them; unregistered ids are dropped at start.
+     * merges with every group not yet writing that shares one of them; unregistered ids are dropped at start. What that
+     * group has taken of them is from before the move, and may be half of it: it takes them again.
      */
     public void link(Collection<UUID> aggregateIds, Collection<UnheldRow> unheld) {
         if (move != null) {
@@ -167,6 +197,7 @@ public final class WriteBehind implements AggregateHolds {
         linking.add(group);
         final LinkedGroup joined = gather(group, aggregateIds, unheld);
         unheld.forEach(row -> replace(joined.unheld, row));
+        joined.taken.keySet().removeAll(aggregateIds);
     }
 
     /**
@@ -296,32 +327,19 @@ public final class WriteBehind implements AggregateHolds {
         }
         markDirty(members);
         writer.writeLinked(
-                members.stream().map(LinkedMember::toWrite).toList(), Map.of(), repeated, loop::execute, written -> {
-                    if (taken(members, written) instanceof SaveOutcome.Committed) {
+                members.stream().map(LinkedMember::toWrite).toList(),
+                Map.of(),
+                repeated,
+                loop::execute,
+                written -> handBack.start(members, written, outcome -> {
+                    if (outcome instanceof SaveOutcome.Committed) {
                         held.run();
                         return;
                     }
                     aggregateIds.forEach(this::reconcileNext);
                     end(aggregateIds);
                     refused.run();
-                });
-    }
-
-    // Memory that did not take the commit is reconciled; an exception would leave the aggregates in flight for ever.
-    private SaveOutcome taken(List<LinkedMember> members, AggregateWriter.Written written) {
-        if (!(written.outcome() instanceof SaveOutcome.Committed)) {
-            return written.outcome();
-        }
-        try {
-            for (int i = 0; i < members.size(); i++) {
-                committedLinked(members.get(i), written.changes().get(i));
-            }
-            written.unheld().forEach(Runnable::run);
-            return written.outcome();
-        } catch (RuntimeException | StackOverflowError | LinkageError e) {
-            log.error("A committed save did not reach memory", e);
-            return new SaveOutcome.Failed(e);
-        }
+                }));
     }
 
     @Override
@@ -329,7 +347,7 @@ public final class WriteBehind implements AggregateHolds {
         aggregateIds.forEach(inFlight::end);
     }
 
-    /** A linked aggregate joins its group: its outcome is the group's. */
+    /** A linked aggregate joins its group: its outcome is the group's. While its rows are taken or written it is saved after that. */
     public void save(UUID aggregateId, CommitMode mode, Consumer<SaveOutcome> onOutcome) {
         final Aggregate aggregate = find(aggregateId)
                 .orElseThrow(() -> new IllegalStateException("Aggregate " + aggregateId + " is not registered"));
@@ -342,7 +360,7 @@ public final class WriteBehind implements AggregateHolds {
      * next, and a move written after that would lose one of its ends.
      */
     public void saveAll(Runnable whenAllCommitted) {
-        lastSaves = true;
+        beginLastSaves();
         final List<Aggregate> aggregates = aggregates();
         final Runnable committed = onLastOf(aggregates.size() + groups.size(), () -> commitMoves(whenAllCommitted));
         if (aggregates.isEmpty() && groups.isEmpty()) {
@@ -353,6 +371,11 @@ public final class WriteBehind implements AggregateHolds {
         aggregates.forEach(aggregate -> uncommitted.put(aggregate.id(), null));
         aggregates.forEach(aggregate -> saveUntilCommitted(aggregate, ScheduledRetry.pauses(), committed));
         waiting.forEach(group -> untilCommitted(group, committed));
+    }
+
+    private void beginLastSaves() {
+        lastSaves = true;
+        handBack.finish();
     }
 
     /** How many of the last saves have not committed yet. */
@@ -435,6 +458,7 @@ public final class WriteBehind implements AggregateHolds {
      * never starts: the caller takes the aggregates apart next, and it would write what is left of a move.
      */
     public void startLastSaves() {
+        beginLastSaves();
         startLinking();
         saveAll(() -> {});
         noNewGroups = true;
@@ -531,13 +555,21 @@ public final class WriteBehind implements AggregateHolds {
         started.forEach(this::request);
     }
 
-    /** Both are groups that {@link #linked} and {@link #linkedRows} name for all they hold. */
-    private LinkedGroup merge(LinkedGroup into, LinkedGroup from) {
+    /**
+     * The smaller one into the other. Both are groups that {@link #linked} and {@link #linkedRows} name for all they hold.
+     */
+    private LinkedGroup merge(LinkedGroup one, LinkedGroup other) {
+        final boolean isOneBigger = one.members.size() >= other.members.size();
+        final LinkedGroup into = isOneBigger ? one : other;
+        final LinkedGroup from = isOneBigger ? other : one;
         into.members.addAll(from.members);
         from.members.forEach(member -> linked.put(member, into));
         into.unheld.addAll(from.unheld);
         from.unheld.forEach(row -> linkedRows.put(row, into));
         into.waiters.addAll(from.waiters);
+        into.held.addAll(from.held);
+        into.taken.putAll(from.taken);
+        into.takes += from.takes;
         into.reconcile |= from.reconcile;
         into.requested |= from.requested;
         into.linkedAt = Math.min(into.linkedAt, from.linkedAt);
@@ -567,22 +599,18 @@ public final class WriteBehind implements AggregateHolds {
         if (noNewGroups || group.writing || group.waiting || !group.requested || linking.contains(group)) {
             return;
         }
+        // Its next portion comes with the timer: asked by every window and every move, it would take more than its
+        // share.
+        if (group.timer && !lastSaves) {
+            return;
+        }
         final long now = loop.gameNow();
         if (now < group.notBefore) {
-            if (!group.timer) {
-                group.timer = true;
-                loop.schedule(
-                        () -> {
-                            group.timer = false;
-                            request(group);
-                        },
-                        group.notBefore - now,
-                        TimeUnit.MILLISECONDS);
-            }
+            requestIn(group, group.notBefore - now);
             return;
         }
         for (UUID member : group.members) {
-            if (inFlight.isInFlight(member)) {
+            if (!group.held.contains(member) && inFlight.isInFlight(member)) {
                 group.waiting = true;
                 inFlight.whenIdle(member, () -> {
                     group.waiting = false;
@@ -605,26 +633,32 @@ public final class WriteBehind implements AggregateHolds {
         startLinked(group);
     }
 
+    private void requestIn(LinkedGroup group, long pauseMillis) {
+        if (group.timer) {
+            return;
+        }
+        group.timer = true;
+        loop.schedule(
+                () -> {
+                    group.timer = false;
+                    request(group);
+                },
+                pauseMillis,
+                TimeUnit.MILLISECONDS);
+    }
+
+    /**
+     * Writes the group once all its members are taken, which may last some passes: until then a move that touches one of
+     * them joins the group ({@link #link}), so at the end each is taken after its last move, and both ends of it are here.
+     */
     private void startLinked(LinkedGroup group) {
-        group.writing = true;
-        group.requested = false;
-        group.members.forEach(member -> linked.remove(member, group));
-        group.unheld.forEach(row -> {
-            linkedRows.remove(row, group);
-            writingRows.put(row, group);
-        });
-        group.members.forEach(inFlight::tryBegin);
-        final List<LinkedMember> members = new ArrayList<>(group.members.size());
         final Map<UUID, UnheldRow.Write> unheld = new LinkedHashMap<>();
         final boolean repeated = group.reconcile || isAnyToReconcile(group.members);
         try {
-            for (UUID memberId : group.members) {
-                final Registration registration = registered.get(memberId);
-                if (registration != null) {
-                    members.add(take(registration, repeated));
-                }
+            if (!takeMembers(group, repeated)) {
+                requestIn(group, share.pauseMillis());
+                return;
             }
-            linkedMembers.withTag(REPEATED_TAG, Boolean.toString(repeated)).record(members.size());
             for (UnheldRow row : group.unheld) {
                 final UnheldRow.Write write = row.freeze(repeated);
                 if (write != null) {
@@ -633,12 +667,14 @@ public final class WriteBehind implements AggregateHolds {
             }
         } catch (RuntimeException | StackOverflowError | LinkageError e) {
             log.error("Linked save of {} not taken; tried again with its group", group.members, e);
-            finishLinked(group, List.of(), AggregateWriter.Written.failed(e));
+            beginWrite(group);
+            finishLinked(group, new SaveOutcome.Failed(e));
             return;
         }
+        final List<LinkedMember> members = beginWrite(group);
+        linkedMembers.withTag(REPEATED_TAG, Boolean.toString(repeated)).record(members.size());
         if (unheld.isEmpty() && members.stream().allMatch(LinkedMember::isEmpty)) {
-            finishLinked(
-                    group,
+            handBack.start(
                     members,
                     AggregateWriter.Written.builder()
                             .outcome(new SaveOutcome.Committed())
@@ -646,7 +682,8 @@ public final class WriteBehind implements AggregateHolds {
                                     .map(member -> changesOf(member.diffs()))
                                     .toList())
                             .unheld(List.of())
-                            .build());
+                            .build(),
+                    outcome -> finishLinked(group, outcome));
             return;
         }
         markDirty(members);
@@ -655,7 +692,57 @@ public final class WriteBehind implements AggregateHolds {
                 unheld,
                 repeated,
                 loop::execute,
-                written -> finishLinked(group, members, written));
+                written -> handBack.start(members, written, outcome -> finishLinked(group, outcome)));
+    }
+
+    /**
+     * As many as the loop has time for, one at least. The last saves are taken whole, for no timer may come any more, and
+     * so is a group whose members move faster than they are taken.
+     *
+     * @return whether all of them are taken, each after the last move that touched it
+     */
+    private boolean takeMembers(LinkedGroup group, boolean repeated) {
+        for (UUID memberId : group.members) {
+            if (group.held.add(memberId)) {
+                inFlight.tryBegin(memberId);
+            }
+        }
+        final boolean whole = lastSaves || (group.takes > (MOST_TAKES * group.members.size()));
+        boolean first = true;
+        for (UUID memberId : group.members) {
+            final Registration registration = registered.get(memberId);
+            if (registration == null) {
+                group.taken.remove(memberId);
+                continue;
+            }
+            final LinkedMember taken = group.taken.get(memberId);
+            if ((taken != null) && taken.isOf(registration.aggregate, repeated)) {
+                continue;
+            }
+            if (!first && !whole && !share.isLeft()) {
+                return false;
+            }
+            first = false;
+            group.taken.put(memberId, share.spend(() -> take(registration, repeated)));
+            group.takes++;
+        }
+        return true;
+    }
+
+    /** From here on a move that touches a member starts a group of its own, and waits for this write. */
+    private List<LinkedMember> beginWrite(LinkedGroup group) {
+        final List<LinkedMember> members = List.copyOf(group.taken.values());
+        group.writing = true;
+        group.requested = false;
+        group.held.clear();
+        group.taken.clear();
+        group.takes = 0;
+        group.members.forEach(member -> linked.remove(member, group));
+        group.unheld.forEach(row -> {
+            linkedRows.remove(row, group);
+            writingRows.put(row, group);
+        });
+        return members;
     }
 
     private void markDirty(List<LinkedMember> members) {
@@ -696,7 +783,7 @@ public final class WriteBehind implements AggregateHolds {
     }
 
     /** A failed group is retried together, reconciled, on its own pause, a member's window or a member's save. */
-    private void finishLinked(LinkedGroup group, List<LinkedMember> members, AggregateWriter.Written written) {
+    private void finishLinked(LinkedGroup group, SaveOutcome outcome) {
         final List<Runnable> afterWrite = List.copyOf(group.afterWrite);
         group.afterWrite.clear();
         // A failed group takes new members from the work that waited for the first one it lets go.
@@ -706,7 +793,6 @@ public final class WriteBehind implements AggregateHolds {
             final List<Consumer<SaveOutcome>> waiters = List.copyOf(group.waiters);
             group.waiters.clear();
             group.unheld.forEach(row -> writingRows.remove(row, group));
-            final SaveOutcome outcome = taken(members, written);
             if (outcome instanceof SaveOutcome.Committed) {
                 group.committed = true;
                 groups.remove(group);

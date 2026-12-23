@@ -15,6 +15,11 @@ import lombok.Builder;
  */
 @Builder(toBuilder = true)
 record LinkedMember(Aggregate aggregate, List<PartDiff<?, ?>> diffs, List<AggregatePart.Frozen<?, ?>> frozen) {
+    /** Whether it still serves a save of this aggregate: a character may have come back into memory as another one. */
+    boolean isOf(Aggregate current, boolean againstDatabase) {
+        return (aggregate == current) && ((frozen != null) == againstDatabase);
+    }
+
     boolean isEmpty() {
         return (frozen == null) && diffs.stream().allMatch(PartDiff::isKnownToBeEmpty);
     }
