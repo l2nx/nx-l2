@@ -12,6 +12,7 @@ import app.l2nx.highfive.clan.ClanDissolution;
 import app.l2nx.highfive.clan.ClanMemberPairs;
 import app.l2nx.highfive.data.sql.ClanHallTable;
 import app.l2nx.highfive.data.sql.ClanTable;
+import app.l2nx.highfive.data.sql.CrestTable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.clan.ClanAccess;
@@ -62,6 +63,7 @@ abstract class ClanLoopFixture extends CharacterLoopFixture {
                         CHSiegeManager.class,
                         ClanHallAuctionManager.class,
                         ClanHallTable.class,
+                        CrestTable.class,
                         SiegeManager.class)
                 .forEach(type -> bound.add(bind(type)));
         characters = inTransactions(new CharacterRepository(JDBC, registry, DATA.template()));
