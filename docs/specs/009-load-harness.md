@@ -481,9 +481,10 @@ and checks that no crash loses or doubles one ([spec 003, persistence §4.3](003
   to one whose character is being loaded, and its item can be taken. Who sent freight goes over to the other character of the account and finds it there.
 - **Who leaves takes an invitation to a party along,** in the round with a saved ground: the one who made it, then the one who got it. The other one is free at once, not after the
   15 seconds an invitation lasts. Then two in a party share adena that somebody dropped who has left the game, and the one who picks up the next pile logs out in that moment.
-- **One character only enchants** (`EnchantClient`), in each round without late answers: necklaces of +3 and more, with scrolls that break the item and with blessed ones that take its level. After each commit the
+- **One character only enchants and has hennas drawn and erased** (`EnchantClient`), in each round without late answers: necklaces of +3 and more, with scrolls that break the item and with blessed ones that take its level. After each commit the
   scrolls that are gone, the levels and the crystals have to explain each other (`EnchantLaws`): no level without a scroll, no scroll that did nothing, a broken necklace gone for exactly the crystals of its level, once.
-  After a kill it has what it was told, but for the last seconds. Not covered: safe scrolls, support items and attributes.
+  The hennas and the dyes tell how often one was drawn and erased, and the adena that is gone has to be the fees of exactly that (`HennaLaws`).
+  After a kill it has what it was told, but for the last seconds. Not covered: safe scrolls, support items, attributes and the hennas a change of the class erases.
 - **One character only changes its classes** (`SubclassClient`), at a village master in each round without late answers: it adds a subclass, changes to another one and
   replaces one, every 2.5 to 6 seconds, by the links a page offers. In each class it puts down a shortcut that names the class. The laws (`SubclassLaws`) hold after every commit:
   the class in play is one it has; skills and shortcuts stored at a class index are of the class at that index; a new class has skills; level, experience and SP of the base class never change;

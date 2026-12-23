@@ -17,16 +17,33 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 
 /**
- * Enchants necklaces, again and again, and does nothing else: only enchanting uses its scrolls, changes the level of a
- * necklace or turns one into crystals. It tells the end of each from the result, and its bag has to show the same.
+ * Enchants necklaces and has hennas drawn and erased, again and again, and does nothing else: only that changes its
+ * scrolls, necklaces, crystals, hennas, dyes and adena. It tells the end of each deed from the answer, and its bag has to
+ * show the same.
  */
 final class EnchantClient extends TownClient {
     static final String NAME = "crashenchant";
+    /** In Giran, within reach of {@link #SYMBOL_MAKER}. */
+    static final String PLACE = "x = 83290, y = 150150, z = -3520";
+
+    private static final int SYMBOL_MAKER = 31049;
+    /** Of a warrior. */
+    private static final int HENNA_SLOTS = 2;
 
     private static final int USE_ITEM = 0x19;
     private static final int EXTENDED = 0xD0;
     private static final int PUT_ITEM = 0x4C;
     private static final int ENCHANT = 0x5F;
+
+    private static final int DRAW = 0x6F;
+    private static final int ERASE = 0x72;
+
+    private static final int HENNAS = 0xE5;
+    private static final int DRAWN_HENNAS = 0xE6;
+    private static final int HENNA_OFFERS = 0xEE;
+    private static final int SYSTEM_MESSAGE = 0x62;
+    private static final int HENNA_DRAWN = 877;
+    private static final int HENNA_ERASED = 878;
 
     private static final int CHOOSE_ITEM = 0x7C;
     private static final int RESULT = 0x87;
@@ -55,6 +72,8 @@ final class EnchantClient extends TownClient {
     private HeldItem necklace;
     private boolean blessed;
     private boolean answered;
+    private boolean draws;
+    private int hennas;
     private Result result;
     private long askedAt;
 
@@ -76,6 +95,9 @@ final class EnchantClient extends TownClient {
 
     /** Called on the event loop: what may be stored already although the server did not say so any more. */
     List<Workbench> asked() {
+        if (step == Step.HENNA_END) {
+            return List.of(afterTheHenna());
+        }
         if (step != Step.END) {
             return List.of();
         }
@@ -96,9 +118,27 @@ final class EnchantClient extends TownClient {
         switch (step) {
             case LOOK -> {
                 if (bench().equals(has)) {
-                    use();
+                    if (random.nextInt(3) == 0) {
+                        openSymbolMaker();
+                    } else {
+                        use();
+                    }
                 } else {
                     assertPatience("the bag " + has + ", but " + bench());
+                }
+            }
+            case HENNA -> {
+                if (isAnswered("the hennas of the symbol maker")) {
+                    ask(
+                            Step.HENNA_END,
+                            out -> out.writeByte(draws ? DRAW : ERASE).writeIntLE(HennaLaws.HENNA));
+                }
+            }
+            case HENNA_END -> {
+                if (isAnswered(draws ? "a henna" : "the end of a henna")) {
+                    tell(afterTheHenna());
+                    askedAt = System.nanoTime();
+                    step = Step.LOOK;
                 }
             }
             case PUT -> {
@@ -131,6 +171,31 @@ final class EnchantClient extends TownClient {
             }
         }
         turnLater(this::turn, pauseMs);
+    }
+
+    private void openSymbolMaker() {
+        draws = has.hennas() == 0 || (has.hennas() < HENNA_SLOTS && random.nextBoolean());
+        answered = false;
+        askedAt = System.nanoTime();
+        step = Step.HENNA;
+        // The first click selects the NPC, the second one talks to it.
+        clickNpc(SYMBOL_MAKER);
+        clickNpc(SYMBOL_MAKER);
+        followScript("Script SymbolMaker " + (draws ? "Draw" : "Remove"));
+    }
+
+    private Workbench afterTheHenna() {
+        return draws
+                ? has.toBuilder()
+                        .hennas(has.hennas() + 1)
+                        .dyes(has.dyes() - HennaLaws.DYES_TO_DRAW)
+                        .adena(has.adena() - HennaLaws.DRAW_FEE)
+                        .build()
+                : has.toBuilder()
+                        .hennas(has.hennas() - 1)
+                        .dyes(has.dyes() + HennaLaws.DYES_GIVEN_BACK)
+                        .adena(has.adena() - HennaLaws.ERASE_FEE)
+                        .build();
     }
 
     private void use() {
@@ -193,6 +258,9 @@ final class EnchantClient extends TownClient {
                         .map(HeldItem::enchantLevel)
                         .toList())
                 .crystals(count(EnchantLaws.CRYSTAL))
+                .hennas(hennas)
+                .dyes(count(HennaLaws.DYE))
+                .adena(count(SeededItems.ADENA))
                 .build();
     }
 
@@ -217,7 +285,15 @@ final class EnchantClient extends TownClient {
         final ByteBuf own = body.slice();
         super.received(opcode, body);
         switch (opcode) {
-            case CHOOSE_ITEM -> answered = true;
+            case CHOOSE_ITEM, HENNA_OFFERS, DRAWN_HENNAS -> answered = true;
+            case HENNAS -> {
+                own.skipBytes(6 * Byte.BYTES + Integer.BYTES); // the stats, the slots
+                hennas = own.readIntLE();
+            }
+            case SYSTEM_MESSAGE -> {
+                final int message = own.readIntLE();
+                answered |= message == HENNA_DRAWN || message == HENNA_ERASED;
+            }
             case EXTENDED_ANSWER -> {
                 if (own.readUnsignedShortLE() == ITEM_PLACED) {
                     answered |= own.readIntLE() != 0;
@@ -239,6 +315,8 @@ final class EnchantClient extends TownClient {
 
     private enum Step {
         LOOK,
+        HENNA,
+        HENNA_END,
         PUT,
         ENCHANT,
         BAR,

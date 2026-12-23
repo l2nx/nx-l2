@@ -134,7 +134,7 @@ class CrashRunTest {
     /** The one it adds and the one it replaces come first. */
     private static final int FEWEST_CLASS_CHANGES = 8;
 
-    private static final int FEWEST_ENCHANTS = 8;
+    private static final int FEWEST_ENCHANTS = 10;
 
     private static final int FEWEST_CLASS_LESSONS = 10;
     private static final Duration BETWEEN_LESSONS = Duration.ofSeconds(5);
@@ -450,7 +450,7 @@ class CrashRunTest {
         final SubclassClient changing = enterChanging(connection, loop);
         final EnchantClient enchanting = enterEnchanting(connection, loop);
         await("a changed class after the last restart", () -> deeds(loop, changing, changing::told) >= 1);
-        await("an enchant after the last restart", () -> deeds(loop, enchanting, enchanting::told) >= 1);
+        await("an enchant or a henna after the last restart", () -> deeds(loop, enchanting, enchanting::told) >= 1);
         leave(changing);
         leave(enchanting);
         awaitInTheGame(connection, names);
@@ -535,6 +535,11 @@ class CrashRunTest {
         storeClasses(connection);
         CommitStream.mark(connection, StreamMark.CLASSES_STORED);
         connection.commit();
+        // A warrior may wear two hennas.
+        execute(
+                connection,
+                "UPDATE game.characters SET class_id = 1, base_class_id = 1, character_level = 20, exp = 835862 WHERE name = '%s'"
+                        .formatted(EnchantClient.NAME));
         SeededItems.storeEnchantables(connection, EnchantClient.NAME);
         CommitStream.mark(connection, StreamMark.ENCHANTER_STORED);
         connection.commit();
@@ -724,6 +729,9 @@ class CrashRunTest {
                 "UPDATE game.characters SET %s WHERE name = '%s'".formatted(SubclassClient.PLACE, SubclassClient.NAME));
         DeathScenes.store(connection);
         CommitStream.mark(connection, StreamMark.MORTALS_STORED);
+        execute(
+                connection,
+                "UPDATE game.characters SET %s WHERE name = '%s'".formatted(EnchantClient.PLACE, EnchantClient.NAME));
         launchGame(round, round.name());
         assertThat(restoredTraders(round.name()))
                 .as("traders the server put back in %s", round.name())
@@ -951,7 +959,7 @@ class CrashRunTest {
                     "changed classes of " + SubclassClient.NAME,
                     () -> changing == null || deeds(loop, changing, changing::told) >= FEWEST_CLASS_CHANGES);
             await(
-                    "enchants of " + EnchantClient.NAME,
+                    "enchants and hennas of " + EnchantClient.NAME,
                     () -> enchanting == null || deeds(loop, enchanting, enchanting::told) >= FEWEST_ENCHANTS);
             await("lessons of " + LearnClient.NAME, () -> {
                 if (!isRefusedWhatItHas(loop, learners.getLast())) {
@@ -1121,11 +1129,22 @@ class CrashRunTest {
                 }
             }
         }
+        final int hennas;
+        try (Statement statement = connection.createStatement();
+                ResultSet row = statement.executeQuery("""
+                    SELECT count(*) FROM game.character_hennas JOIN game.characters ON character_id = id
+                    WHERE name = '%s'""".formatted(EnchantClient.NAME))) {
+            row.next();
+            hennas = row.getInt(1);
+        }
         return Workbench.builder()
                 .scrolls(pieces.getOrDefault(EnchantLaws.SCROLL, 0L))
                 .blessedScrolls(pieces.getOrDefault(EnchantLaws.BLESSED_SCROLL, 0L))
                 .levels(levels)
                 .crystals(pieces.getOrDefault(EnchantLaws.CRYSTAL, 0L))
+                .hennas(hennas)
+                .dyes(pieces.getOrDefault(HennaLaws.DYE, 0L))
+                .adena(pieces.getOrDefault(SeededItems.ADENA, 0L))
                 .build();
     }
 
@@ -1134,7 +1153,7 @@ class CrashRunTest {
             Connection connection, List<EnchantClient.Told> told, List<Workbench> asked, long killedAtNanos)
             throws SQLException {
         log.info(
-                "{} did {} enchants and has {}",
+                "{} did {} deeds and has {}",
                 EnchantClient.NAME,
                 told.size() - 1,
                 told.getLast().has());
@@ -2675,9 +2694,10 @@ class CrashRunTest {
         final SubclassLaws classes = new SubclassLaws(SubclassClient.NAME, classTrees);
         final DeathLaws dying = new DeathLaws(DeathScenes.VICTIM, DeathScenes.THING);
         final EnchantLaws enchants = new EnchantLaws(EnchantClient.NAME);
+        final HennaLaws hennas = new HennaLaws(EnchantClient.NAME);
         commits.forEach(commit -> {
             dying.accept(commit);
-            laws.accept(shopping.accept(commit));
+            laws.accept(hennas.accept(shopping.accept(commit)));
             learning.accept(commit);
             classes.accept(commit);
             enchants.accept(commit);
@@ -2703,6 +2723,10 @@ class CrashRunTest {
                 .as("the laws of enchanting know the beginning")
                 .isTrue();
         assertThat(enchants.violation()).as("the laws of enchanting").isEmpty();
+        assertThat(hennas.hasBegun())
+                .as("the laws of hennas know the beginning")
+                .isTrue();
+        assertThat(hennas.violation()).as("the laws of hennas").isEmpty();
         return laws;
     }
 
