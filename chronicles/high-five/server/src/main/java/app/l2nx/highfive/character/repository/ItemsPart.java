@@ -34,14 +34,16 @@ import lombok.Builder;
 public final class ItemsPart implements MovableRows<UUID, ItemEntity> {
     public static final String TABLE = "items";
 
+    private static final Items NOTHING = new Items(List.of(), Map.of());
+
     private final UUID characterId;
     private final Supplier<Collection<Item>> owned;
     private final ItemHolding holding;
     private final IdentityRegistry registry;
-    // Of the last diff: the commit hands the saved versions back to these items, which stand in the order of the
-    // snapshot.
+    // From the last diff to its commit, which hands the saved versions back to these items: they stand in the order of
+    // the snapshot. Kept longer, both would take a sixth of the memory of an item.
     private List<Item> diffed = List.of();
-    private Items taken = new Items(List.of(), Map.of());
+    private Items taken = NOTHING;
     // What each of the character's items stores, as the last save saw it.
     private List<ItemRow> lastSeen = List.of();
 
@@ -96,6 +98,8 @@ public final class ItemsPart implements MovableRows<UUID, ItemEntity> {
                 diffed.get(place).setVersion(row.version());
             }
         });
+        diffed = List.of();
+        taken = NOTHING;
         // A deleted row may belong to an item still alive, one sold to a merchant that is bought back.
         for (UUID itemId : deleted) {
             registry.findHandle(itemId).ifPresent(handle -> {
@@ -132,8 +136,8 @@ public final class ItemsPart implements MovableRows<UUID, ItemEntity> {
     }
 
     Snapshot<UUID, ItemEntity> take() {
-        final List<Item> items = new ArrayList<>(diffed.size());
-        final List<Held> held = new ArrayList<>(diffed.size());
+        final List<Item> items = new ArrayList<>(lastSeen.size());
+        final List<Held> held = new ArrayList<>(lastSeen.size());
         // Reserved ones too: the save before their value transaction needs them, and none runs during it.
         for (Item item : owned.get()) {
             items.add(item);

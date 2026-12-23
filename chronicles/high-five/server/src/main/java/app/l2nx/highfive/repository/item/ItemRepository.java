@@ -28,6 +28,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.data.jdbc.core.JdbcAggregateOperations;
@@ -400,10 +401,12 @@ public class ItemRepository implements PartWriter<ItemEntity> {
     }
 
     private List<ItemEntity> items(String condition, Map<String, ?> params) {
+        // The rows of a player live as long as it plays: they share one object for their owner.
+        final Map<UUID, UUID> owners = new HashMap<>();
         return jdbcClient
                 .sql(SELECT_ITEMS.formatted(condition))
                 .params(params)
-                .query((rs, rowNum) -> toEntity(rs))
+                .query((rs, rowNum) -> toEntity(rs, owners))
                 .list();
     }
 
@@ -423,10 +426,10 @@ public class ItemRepository implements PartWriter<ItemEntity> {
                 locations.stream().map(ItemLocation::name).toList());
     }
 
-    private static ItemEntity toEntity(ResultSet rs) throws SQLException {
+    private static ItemEntity toEntity(ResultSet rs, Map<UUID, UUID> owners) throws SQLException {
         return ItemEntity.builder()
                 .id(rs.getObject("id", UUID.class))
-                .ownerId(rs.getObject("owner_id", UUID.class))
+                .ownerId(owners.computeIfAbsent(rs.getObject("owner_id", UUID.class), Function.identity()))
                 .mailId(rs.getObject("mail_id", UUID.class))
                 .itemTemplateId(rs.getInt("item_template_id"))
                 .count(rs.getLong("count"))
