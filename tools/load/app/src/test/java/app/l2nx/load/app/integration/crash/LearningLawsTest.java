@@ -255,7 +255,7 @@ class LearningLawsTest {
                 Long.toString(count));
     }
 
-    private static RowChange row(String table, Kind kind, String... columns) {
+    static RowChange row(String table, Kind kind, String... columns) {
         final Map<String, String> values = new HashMap<>();
         for (int i = 0; i < columns.length; i += 2) {
             values.put(columns[i], columns[i + 1]);

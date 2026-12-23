@@ -51,8 +51,6 @@ final class SubclassClient extends TownClient {
 
     private final EventLoop loop;
     private final SplittableRandom random;
-    /** What it does before it draws by chance. */
-    private final Deque<Deed> first = new ArrayDeque<>();
     /** The state it began with and the one after each deed. */
     private final List<Told> told = new ArrayList<>();
 
@@ -70,15 +68,9 @@ final class SubclassClient extends TownClient {
         this.random = random;
     }
 
-    /**
-     * Called on the event loop.
-     *
-     * @param classes what the character has
-     * @param first what it does before anything else
-     */
-    void play(PlayedClasses classes, List<Deed> first) {
+    /** Called on the event loop. */
+    void play(PlayedClasses classes) {
         this.classes = classes;
-        this.first.addAll(first);
         told.add(new Told(null, classes, System.nanoTime()));
         turnLater(PAUSE_MS);
     }
@@ -116,7 +108,7 @@ final class SubclassClient extends TownClient {
     }
 
     private void begin() {
-        deed = first.isEmpty() ? (random.nextInt(3) == 0 ? Deed.REPLACE : Deed.CHANGE) : first.removeFirst();
+        deed = next();
         path = new ArrayDeque<>(deed.path);
         page = null;
         done = false;
@@ -124,6 +116,17 @@ final class SubclassClient extends TownClient {
         // The first click selects the NPC, the second one talks to it.
         clickNpc(MASTER);
         clickNpc(MASTER);
+    }
+
+    /** What happens once in a run comes first: the subclass it has room for, and the end of the cardinal. */
+    private Deed next() {
+        if (classes.subclasses().size() < MOST_SUBCLASSES) {
+            return Deed.ADD;
+        }
+        if (classes.subclasses().containsValue(SubclassLaws.CARDINAL)) {
+            return Deed.REPLACE;
+        }
+        return random.nextInt(3) == 0 ? Deed.REPLACE : Deed.CHANGE;
     }
 
     /** One link of those the page offers: the server refuses any other. */
@@ -198,10 +201,6 @@ final class SubclassClient extends TownClient {
             }
             default -> {}
         }
-    }
-
-    static boolean hasRoom(PlayedClasses classes) {
-        return classes.subclasses().size() < MOST_SUBCLASSES;
     }
 
     /**
