@@ -24,6 +24,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
+import app.l2nx.highfive.subclass.ClassTransfers;
 
 /**
  * Law Enforcement (61)
@@ -121,7 +122,7 @@ public class Q00061_LawEnforcement extends Quest {
             case "32469-08.html":
             case "32469-09.html": {
                 if (qs.isMemoState(5)) {
-                    player.setPlayerClass(136);
+                    ClassTransfers.transfer(player, 136);
 
                     // SystemMessage and cast skill is done by setClassId
                     player.broadcastUserInfo();

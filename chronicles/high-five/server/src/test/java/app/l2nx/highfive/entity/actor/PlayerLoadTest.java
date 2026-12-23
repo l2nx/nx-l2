@@ -108,6 +108,7 @@ import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.recipe.Workshops;
 import app.l2nx.highfive.recipe.repository.CharacterRecipeShopRepository;
 import app.l2nx.highfive.recipe.repository.WorkshopTable;
@@ -142,6 +143,7 @@ import app.l2nx.highfive.shortcut.Shortcut;
 import app.l2nx.highfive.shortcut.ShortcutType;
 import app.l2nx.highfive.shortcut.Shortcuts;
 import app.l2nx.highfive.skill.Cooldowns;
+import app.l2nx.highfive.subclass.ClassTransfers;
 import app.l2nx.highfive.subclass.Subclasses;
 import app.l2nx.highfive.teleport.Bookmarks;
 import app.l2nx.highfive.trade.BuffSales;
@@ -273,7 +275,7 @@ class PlayerLoadTest {
                         .thenAnswer(call ->
                                 call.<Player>getArgument(0).getKnownSkill(3) == null ? List.of(autoGet) : List.of());
                 final Player player = Player.load(stored);
-                return List.of(player.getActiveClass(), LearnedSkills.rows(player));
+                return List.of(PlayerClasses.of(player).getActive(), LearnedSkills.rows(player));
             });
 
             assertThat(actual).containsExactly(PlayerClass.FIGHTER.getId(), List.of(skillRow(0, 3, 2)));
@@ -484,7 +486,7 @@ class PlayerLoadTest {
                     assertThat(Subclasses.add(player, PlayerClass.KNIGHT.getId()))
                             .isTrue();
                     Subclasses.replace(player, 1, PlayerClass.WARRIOR.getId());
-                    return player.subclassRows();
+                    return PlayerClasses.rows(player);
                 });
             } finally {
                 PlayerConfig.MAX_SUBCLASS = maxSubclass;
@@ -1346,7 +1348,9 @@ class PlayerLoadTest {
             final List<List<Integer>> changes = new ArrayList<>();
             doAnswer(call -> {
                         final Player player = call.getArgument(0);
-                        return changes.add(List.of(player.getClassIndex(), player.getActiveClass()));
+                        return changes.add(List.of(
+                                PlayerClasses.of(player).getIndex(),
+                                PlayerClasses.of(player).getActive()));
                     })
                     .when(slice)
                     .classChanged(any());
@@ -1355,7 +1359,7 @@ class PlayerLoadTest {
                 final Player player =
                         Player.load(withSubclass(stored(null).toBuilder()).build());
                 Subclasses.change(player, 1);
-                player.setPlayerClass(PlayerClass.PALADIN.getId());
+                ClassTransfers.transfer(player, PlayerClass.PALADIN.getId());
                 Subclasses.replace(player, 1, PlayerClass.WIZARD.getId());
                 verify(slice).classRemoved(player, 1);
                 return null;
@@ -1379,8 +1383,8 @@ class PlayerLoadTest {
 
                 assertThat(Subclasses.change(player, 1)).isTrue();
 
-                assertThat(player.getClassIndex()).isEqualTo(1);
-                assertThat(player.isChangingClass()).isFalse();
+                assertThat(PlayerClasses.of(player).getIndex()).isEqualTo(1);
+                assertThat(PlayerClasses.of(player).isChanging()).isFalse();
                 return null;
             });
         }
@@ -1399,15 +1403,15 @@ class PlayerLoadTest {
                         .build());
                 Subclasses.change(player, 1);
                 Cooldowns.start(player, used, 600_000);
-                final List<CharacterSubclass> before = player.subclassRows();
+                final List<CharacterSubclass> before = PlayerClasses.rows(player);
 
                 assertThat(step.test(player)).isFalse();
 
-                assertThat(player.getClassIndex()).isEqualTo(1);
-                assertThat(player.getActiveClass()).isEqualTo(PlayerClass.KNIGHT.getId());
-                assertThat(player.subclassRows()).isEqualTo(before);
+                assertThat(PlayerClasses.of(player).getIndex()).isEqualTo(1);
+                assertThat(PlayerClasses.of(player).getActive()).isEqualTo(PlayerClass.KNIGHT.getId());
+                assertThat(PlayerClasses.rows(player)).isEqualTo(before);
                 assertThat(Cooldowns.isReady(player, used)).isFalse();
-                assertThat(player.isChangingClass()).isFalse();
+                assertThat(PlayerClasses.of(player).isChanging()).isFalse();
                 return null;
             });
         }
@@ -1472,7 +1476,7 @@ class PlayerLoadTest {
                         player,
                         EventType.ON_PLAYER_PROFESSION_CHANGE,
                         (OnPlayerProfessionChange event) ->
-                                told.add(event.player().getActiveClass()),
+                                told.add(PlayerClasses.of(event.player()).getActive()),
                         this));
 
                 Subclasses.replace(player, 1, PlayerClass.WIZARD.getId());
@@ -1490,12 +1494,12 @@ class PlayerLoadTest {
                 final Player player =
                         Player.load(withSubclass(stored(null).toBuilder()).build());
 
-                player.setPlayerClass(PlayerClass.WARRIOR.getId());
-                assertThat(player.getBaseClass()).isEqualTo(PlayerClass.WARRIOR.getId());
+                ClassTransfers.transfer(player, PlayerClass.WARRIOR.getId());
+                assertThat(PlayerClasses.of(player).getBase()).isEqualTo(PlayerClass.WARRIOR.getId());
 
                 Subclasses.change(player, 1);
-                player.setPlayerClass(PlayerClass.PALADIN.getId());
-                assertThat(player.getBaseClass()).isEqualTo(PlayerClass.WARRIOR.getId());
+                ClassTransfers.transfer(player, PlayerClass.PALADIN.getId());
+                assertThat(PlayerClasses.of(player).getBase()).isEqualTo(PlayerClass.WARRIOR.getId());
                 return null;
             });
         }
@@ -1541,7 +1545,7 @@ class PlayerLoadTest {
                 stores.values().forEach(Mockito::clearInvocations);
                 Subclasses.change(player, 1);
                 return List.of(
-                        player.getClassIndex(),
+                        PlayerClasses.of(player).getIndex(),
                         player.getKnownSkill(1177) == subclassSkill,
                         Shortcuts.of(player).stream()
                                 .filter(shortcut -> shortcut.position() == 2)

@@ -34,6 +34,7 @@ import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.util.ArrayUtil;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -94,7 +95,7 @@ public class SubClassSkills extends Script {
         }
 
         final List<Skill> certSkills = getCertSkills(player);
-        if (player.isSubClassActive()) {
+        if (PlayerClasses.of(player).isSubclassInPlay()) {
             for (Skill s : certSkills) {
                 PunishmentManager.handleIllegalPlayerAction(
                         player,

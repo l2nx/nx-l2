@@ -29,6 +29,8 @@ import app.l2nx.highfive.mechanics.skill.holders.SkillLearn;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.npcservice.NpcServices;
+import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.skill.view.SkillsToLearnShown;
 import app.l2nx.highfive.skill.view.SkillsToLearnShown.Offer;
 import java.util.List;
@@ -38,6 +40,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
@@ -46,8 +49,10 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.MockedStatic;
 
+@ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock("PlayerConfig")
+@ResourceLock(WorldLoopExtension.LOCK)
 class SkillLearningTest {
     private static final int SKILL_ID = 257;
 
@@ -151,7 +156,7 @@ class SkillLearningTest {
 
         @Test
         void trainerOf_shouldTeachNoCertificateSkill_inASubclass() {
-            when(player.isSubClassActive()).thenReturn(true);
+            WorldLoopExtension.runInPass(() -> PlayerClasses.setIndex(player, 1));
 
             assertRefused(
                     SkillTreeKind.SUBCLASS,
@@ -160,7 +165,8 @@ class SkillLearningTest {
         }
 
         private void assertRefused(SkillTreeKind kind, MessageKey reason) {
-            assertThat(learning.trainerOf(player, kind)).isNull();
+            assertThat(WorldLoopExtension.callInPass(() -> learning.trainerOf(player, kind)))
+                    .isNull();
             verify(player).tell(MessageShown.of(reason));
             verify(player).tell(ActionCancelled.INSTANCE);
         }

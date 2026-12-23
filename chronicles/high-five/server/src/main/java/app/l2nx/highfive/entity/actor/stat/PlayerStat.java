@@ -48,6 +48,7 @@ import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.playerclass.Subclass;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.vitality.Nevit;
@@ -318,12 +319,8 @@ public class PlayerStat extends PlayableStat {
     @Override
     public long getExp() {
         WorldPartition.assertOwner();
-        final Player player = getActiveChar();
-        if (player.isSubClassActive()) {
-            return player.getSubClass(player.getClassIndex()).getExp();
-        }
-
-        return super.getExp();
+        final Subclass subclass = PlayerClasses.of(getActiveChar()).getInPlay();
+        return subclass == null ? super.getExp() : subclass.getExp();
     }
 
     public long getBaseExp() {
@@ -334,9 +331,9 @@ public class PlayerStat extends PlayableStat {
     @Override
     public void setExp(long value) {
         WorldPartition.assertOwner();
-        final Player player = getActiveChar();
-        if (player.isSubClassActive()) {
-            player.getSubClass(player.getClassIndex()).setExp(value);
+        final Subclass subclass = PlayerClasses.of(getActiveChar()).getInPlay();
+        if (subclass != null) {
+            subclass.setExp(value);
         } else {
             super.setExp(value);
         }
@@ -391,15 +388,8 @@ public class PlayerStat extends PlayableStat {
     @Override
     public byte getLevel() {
         WorldPartition.assertOwner();
-        final Player player = getActiveChar();
-        if (player.isSubClassActive()) {
-            final Subclass holder = player.getSubClass(player.getClassIndex());
-            if (holder != null) {
-                return holder.getLevel();
-            }
-        }
-
-        return super.getLevel();
+        final Subclass subclass = PlayerClasses.of(getActiveChar()).getInPlay();
+        return subclass == null ? super.getLevel() : subclass.getLevel();
     }
 
     public byte getBaseLevel() {
@@ -416,8 +406,9 @@ public class PlayerStat extends PlayableStat {
         }
 
         final Player player = getActiveChar();
-        if (player.isSubClassActive()) {
-            player.getSubClass(player.getClassIndex()).setLevel(value);
+        final Subclass subclass = PlayerClasses.of(player).getInPlay();
+        if (subclass != null) {
+            subclass.setLevel(value);
         } else {
             super.setLevel(level);
         }
@@ -445,12 +436,8 @@ public class PlayerStat extends PlayableStat {
     @Override
     public long getSp() {
         WorldPartition.assertOwner();
-        final Player player = getActiveChar();
-        if (player.isSubClassActive()) {
-            return player.getSubClass(player.getClassIndex()).getSp();
-        }
-
-        return super.getSp();
+        final Subclass subclass = PlayerClasses.of(getActiveChar()).getInPlay();
+        return subclass == null ? super.getSp() : subclass.getSp();
     }
 
     public long getBaseSp() {
@@ -461,9 +448,9 @@ public class PlayerStat extends PlayableStat {
     @Override
     public void setSp(long value) {
         WorldPartition.assertOwner();
-        final Player player = getActiveChar();
-        if (player.isSubClassActive()) {
-            player.getSubClass(player.getClassIndex()).setSp(value);
+        final Subclass subclass = PlayerClasses.of(getActiveChar()).getInPlay();
+        if (subclass != null) {
+            subclass.setSp(value);
         } else {
             super.setSp(value);
         }

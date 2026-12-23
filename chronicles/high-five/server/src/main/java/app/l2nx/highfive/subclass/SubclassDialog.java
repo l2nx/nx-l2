@@ -13,6 +13,7 @@ import app.l2nx.highfive.mechanics.olympiad.OlympiadManager;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.playerclass.Subclass;
 import java.util.Collection;
 import java.util.Set;
@@ -141,14 +142,15 @@ public final class SubclassDialog {
     }
 
     private static HtmlDialog toChange(VillageMaster trainer, Player player) {
-        if (!player.hasSubClasses()) {
+        if (PlayerClasses.of(player).getAll().isEmpty()) {
             return page(trainer, player, "SubClass_ChangeNo.htm");
         }
         final StringBuilder list = new StringBuilder();
-        if (trainer.checkVillageMaster(PlayerClass.getPlayerClass(player.getBaseClass()))) {
-            list.append(link(5, 0, player.getBaseClass()));
+        if (trainer.checkVillageMaster(
+                PlayerClass.getPlayerClass(PlayerClasses.of(player).getBase()))) {
+            list.append(link(5, 0, PlayerClasses.of(player).getBase()));
         }
-        for (Subclass subclass : player.getSubClasses().values()) {
+        for (Subclass subclass : PlayerClasses.of(player).getAll().values()) {
             if (trainer.checkVillageMaster(subclass.getPlayerClass())) {
                 list.append(link(5, subclass.getClassIndex(), subclass.getId()));
             }
@@ -162,13 +164,13 @@ public final class SubclassDialog {
     }
 
     private static HtmlDialog toReplace(VillageMaster trainer, Player player) {
-        if (!player.hasSubClasses()) {
+        if (PlayerClasses.of(player).getAll().isEmpty()) {
             return page(trainer, player, "SubClass_ModifyEmpty.htm");
         }
-        if (player.getTotalSubClasses() > 3) {
+        if (PlayerClasses.of(player).getAll().size() > 3) {
             final StringBuilder list = new StringBuilder();
             int number = 1;
-            for (Subclass subclass : player.getSubClasses().values()) {
+            for (Subclass subclass : PlayerClasses.of(player).getAll().values()) {
                 list.append("Sub-class ")
                         .append(number++)
                         .append("<br>")
@@ -181,8 +183,9 @@ public final class SubclassDialog {
         final HtmlDialog page = page(trainer, player, "SubClass_Modify.htm");
         for (int classIndex = 1; classIndex <= 3; classIndex++) {
             final String name = "%sub" + classIndex + "%";
-            if (player.hasSubClass(classIndex)) {
-                page.replace(name, nameOf(player.getSubClass(classIndex).getId()));
+            if (PlayerClasses.of(player).has(classIndex)) {
+                page.replace(
+                        name, nameOf(PlayerClasses.of(player).get(classIndex).getId()));
             } else {
                 page.replace(
                         "<a action=\"bypass npc_%objectId%_Subclass 6 " + classIndex + "\">" + name + "</a><br>", "");
@@ -210,15 +213,15 @@ public final class SubclassDialog {
         if (!player.getClient().getFloodProtectors().canChangeSubclass()) {
             return null;
         }
-        if (player.getClassIndex() == classIndex) {
+        if (PlayerClasses.of(player).getIndex() == classIndex) {
             return page(trainer, player, "SubClass_Current.htm");
         }
-        if ((classIndex != 0) && !player.hasSubClass(classIndex)) {
+        if ((classIndex != 0) && !PlayerClasses.of(player).has(classIndex)) {
             return null;
         }
         final PlayerClass next = classIndex == 0
-                ? PlayerClass.getPlayerClass(player.getBaseClass())
-                : player.getSubClass(classIndex).getPlayerClass();
+                ? PlayerClass.getPlayerClass(PlayerClasses.of(player).getBase())
+                : PlayerClasses.of(player).get(classIndex).getPlayerClass();
         if (trainer.checkVillageMaster(next) && Subclasses.change(player, classIndex)) {
             leaveTheOlympiadQueue(player);
             player.tell(MessageKey.YOU_HAVE_SUCCESSFULLY_SWITCHED_TO_YOUR_SUBCLASS);
@@ -227,7 +230,7 @@ public final class SubclassDialog {
     }
 
     private static HtmlDialog replacements(VillageMaster trainer, Player player, int classIndex) {
-        if (!player.hasSubClass(classIndex)) {
+        if (!PlayerClasses.of(player).has(classIndex)) {
             return null;
         }
         final Set<PlayerClass> available = SubclassRules.available(player, trainer);

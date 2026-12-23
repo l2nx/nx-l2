@@ -34,6 +34,7 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.mechanics.skill.holders.SkillLearn;
 import app.l2nx.highfive.mechanics.skill.holders.SkillLearn.SubClassData;
+import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.playerclass.Subclass;
 import app.l2nx.highfive.skill.SkillTreeKind;
 import app.l2nx.highfive.util.StatSet;
@@ -816,7 +817,7 @@ public class SkillTreeData implements IXmlReader {
         for (SkillLearn skill : subClassSkillTree.values()) {
             if (player.getLevel() >= skill.getGetLevel()) {
                 List<SubClassData> subClassConds = null;
-                for (Subclass subClass : player.getSubClasses().values()) {
+                for (Subclass subClass : PlayerClasses.of(player).getAll().values()) {
                     subClassConds = skill.getSubClassConditions();
                     if (!subClassConds.isEmpty()
                             && (subClass.getClassIndex() <= subClassConds.size())

@@ -13,6 +13,7 @@ import app.l2nx.highfive.entity.ComponentKey;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.IllegalActionPunishmentType;
 import app.l2nx.highfive.managers.PunishmentManager;
+import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.repository.character.model.CharacterSkill;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -77,7 +78,7 @@ public final class LearnedSkills {
     /** Gives the player the skills of the class in play. */
     public static void restore(Player player) {
         for (Map.Entry<Integer, Integer> row :
-                levels(player, player.getClassIndex()).entrySet()) {
+                levels(player, PlayerClasses.of(player).getIndex()).entrySet()) {
             final int id = row.getKey();
             final int level = row.getValue();
 

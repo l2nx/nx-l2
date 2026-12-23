@@ -93,22 +93,6 @@ public final class Subclasses {
         PlayerClasses.setActive(player, activeClassId);
     }
 
-    public static List<CharacterSubclass> rows(Player player) {
-        final Collection<Subclass> subclasses =
-                PlayerClasses.of(player).getAll().values();
-        final List<CharacterSubclass> rows = new ArrayList<>(subclasses.size());
-        for (Subclass subClass : subclasses) {
-            rows.add(CharacterSubclass.builder()
-                    .id(new CharacterSubclass.Key(player.getCharacterId(), subClass.getClassIndex()))
-                    .classId(subClass.getId())
-                    .exp(subClass.getExp())
-                    .sp(subClass.getSp())
-                    .level(subClass.getLevel())
-                    .build());
-        }
-        return rows;
-    }
-
     /**
      * Puts the subclass at the first free index and the character into it.
      *

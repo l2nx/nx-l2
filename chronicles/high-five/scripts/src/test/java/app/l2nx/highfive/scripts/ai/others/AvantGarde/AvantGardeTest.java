@@ -24,6 +24,8 @@ import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.variables.PlayerVariables;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.playerclass.PlayerClasses;
+import app.l2nx.highfive.playerclass.Subclass;
 import java.util.Map;
 import java.util.OptionalInt;
 import java.util.UUID;
@@ -72,7 +74,7 @@ class AvantGardeTest {
                     .thenReturn(book);
             final Player player = mock(Player.class);
             when(player.getInventory()).thenReturn(inventory);
-            when(player.hasSubClasses()).thenReturn(true);
+            WorldLoopExtension.runInPass(() -> PlayerClasses.put(player, mock(Subclass.class)));
             when(player.getQuestState("SubClassSkills")).thenReturn(mock(QuestState.class));
             final IdManager ids = mock(IdManager.class);
             when(ids.findHandle(bookId)).thenReturn(OptionalInt.of(BOOK_HANDLE));

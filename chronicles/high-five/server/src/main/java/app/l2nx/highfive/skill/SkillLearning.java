@@ -19,6 +19,7 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.npcservice.NpcService;
 import app.l2nx.highfive.npcservice.NpcServices;
+import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.skill.view.SkillsToLearnShown;
 import app.l2nx.highfive.skill.view.SkillsToLearnShown.Offer;
 import java.util.List;
@@ -112,7 +113,7 @@ public class SkillLearning {
                         ? null
                         : MessageShown.of(MessageKey.YOU_HAVE_NOT_COMPLETED_THE_NECESSARY_QUEST_FOR_SKILL_ACQUISITION);
             case SUBCLASS ->
-                player.isSubClassActive()
+                PlayerClasses.of(player).isSubclassInPlay()
                         ? MessageShown.of(
                                 MessageKey
                                         .THIS_SKILL_CANNOT_BE_LEARNED_WHILE_IN_THE_SUB_CLASS_STATE_PLEASE_TRY_AGAIN_AFTER_CHANGING_TO_THE_MAIN_CLASS)

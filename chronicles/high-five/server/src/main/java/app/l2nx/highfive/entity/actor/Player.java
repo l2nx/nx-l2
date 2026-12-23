@@ -272,9 +272,7 @@ import app.l2nx.highfive.npcservice.NpcServices;
 import app.l2nx.highfive.partition.LoadedGameAccounts;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.WorldPartition;
-import app.l2nx.highfive.playerclass.PlayedClasses;
 import app.l2nx.highfive.playerclass.PlayerClasses;
-import app.l2nx.highfive.playerclass.Subclass;
 import app.l2nx.highfive.quest.QuestLog;
 import app.l2nx.highfive.replication.CrowdEvent;
 import app.l2nx.highfive.replication.RelationUpdates;
@@ -287,7 +285,6 @@ import app.l2nx.highfive.repository.character.model.CharacterPremium;
 import app.l2nx.highfive.repository.character.model.CharacterPremiumItem;
 import app.l2nx.highfive.repository.character.model.CharacterRebirth;
 import app.l2nx.highfive.repository.character.model.CharacterSkillSave;
-import app.l2nx.highfive.repository.character.model.CharacterSubclass;
 import app.l2nx.highfive.repository.character.model.CharacterTransmog;
 import app.l2nx.highfive.repository.character.model.CharacterVariable;
 import app.l2nx.highfive.repository.character.model.Faction;
@@ -308,7 +305,6 @@ import app.l2nx.highfive.skill.ItemCooldown;
 import app.l2nx.highfive.skill.view.CooldownsShown;
 import app.l2nx.highfive.skill.view.SkillsShown;
 import app.l2nx.highfive.skill.view.SkillsShown.ShownSkill;
-import app.l2nx.highfive.subclass.ClassTransfers;
 import app.l2nx.highfive.subclass.Subclasses;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
 import app.l2nx.highfive.taskmanagers.AutoPlayTaskManager;
@@ -700,50 +696,9 @@ public class Player extends Playable {
         this.offlinePlay = offlinePlay;
     }
 
-    public boolean isChangingClass() {
-        WorldPartition.assertOwner();
-        return PlayerClasses.of(this).isChanging();
-    }
-
-    public int getBaseClass() {
-        WorldPartition.assertOwner();
-        return PlayerClasses.of(this).getBase();
-    }
-
-    public int getActiveClass() {
-        WorldPartition.assertOwner();
-        return PlayerClasses.of(this).getActive();
-    }
-
-    public int getClassIndex() {
-        WorldPartition.assertOwner();
-        return PlayerClasses.of(this).getIndex();
-    }
-
     public int getCurrentFeed() {
         WorldPartition.assertOwner();
         return currentFeed;
-    }
-
-    public Map<Integer, Subclass> getSubClasses() {
-        WorldPartition.assertOwner();
-        return PlayerClasses.of(this).getAll();
-    }
-
-    /** @return the sub-class of the given class index, {@code null} for none */
-    public Subclass getSubClass(int classIndex) {
-        WorldPartition.assertOwner();
-        return PlayerClasses.of(this).get(classIndex);
-    }
-
-    public boolean hasSubClass(int classIndex) {
-        WorldPartition.assertOwner();
-        return getSubClass(classIndex) != null;
-    }
-
-    public boolean hasSubClasses() {
-        WorldPartition.assertOwner();
-        return !getSubClasses().isEmpty();
     }
 
     public PlayerAppearance getAppearance() {
@@ -1453,7 +1408,8 @@ public class Player extends Playable {
 
     public PlayerTemplate getBaseTemplate() {
         WorldPartition.assertOwner();
-        return PlayerTemplateData.getInstance().getTemplate(getBaseClass());
+        return PlayerTemplateData.getInstance()
+                .getTemplate(PlayerClasses.of(this).getBase());
     }
 
     @Override
@@ -1770,11 +1726,6 @@ public class Player extends Playable {
         return getTemplate().getPlayerClass();
     }
 
-    public void setPlayerClass(int id) {
-        WorldPartition.assertOwner();
-        ClassTransfers.transfer(this, id);
-    }
-
     private PlayerClass learningClass = getPlayerClass();
 
     public PlayerClass getLearningClass() {
@@ -1926,7 +1877,7 @@ public class Player extends Playable {
             }
         }
 
-        LearnedSkills.learn(this, getClassIndex(), skillsForStore);
+        LearnedSkills.learn(this, PlayerClasses.of(this).getIndex(), skillsForStore);
 
         if (PlayerConfig.AUTO_LEARN_SKILLS && (skillCounter > 0)) {
             getPort().emit(ShortcutsShown.of(this));
@@ -1961,11 +1912,13 @@ public class Player extends Playable {
     @Override
     public Race getRace() {
         WorldPartition.assertOwner();
-        if (!isSubClassActive()) {
+        if (!PlayerClasses.of(this).isSubclassInPlay()) {
             return getTemplate().getRace();
         }
 
-        return PlayerTemplateData.getInstance().getTemplate(getBaseClass()).getRace();
+        return PlayerTemplateData.getInstance()
+                .getTemplate(PlayerClasses.of(this).getBase())
+                .getRace();
     }
 
     public long getSp() {
@@ -3220,7 +3173,7 @@ public class Player extends Playable {
                 .hairStyle(appearance.getHairStyle())
                 .hairColor(appearance.getHairColor())
                 .classId(getPlayerClass().getId())
-                .baseClassId(getBaseClass())
+                .baseClassId(PlayerClasses.of(this).getBase())
                 .level(getStat().getBaseLevel())
                 .exp(getStat().getBaseExp())
                 .expBeforeDeath(LostExp.before(this))
@@ -3678,11 +3631,6 @@ public class Player extends Playable {
         return rows;
     }
 
-    public List<CharacterSubclass> subclassRows() {
-        WorldPartition.assertOwner();
-        return Subclasses.rows(this);
-    }
-
     /**
      * The saves of every class: one not active keeps the saves it left with, the active one its stored ones until its
      * effects are restored, then its live ones.
@@ -3818,7 +3766,7 @@ public class Player extends Playable {
         final Skill oldSkill = addSkill(newSkill);
 
         if (store && (newSkill != null)) {
-            LearnedSkills.learn(this, getClassIndex(), List.of(newSkill));
+            LearnedSkills.learn(this, PlayerClasses.of(this).getIndex(), List.of(newSkill));
         }
 
         return oldSkill;
@@ -3843,7 +3791,7 @@ public class Player extends Playable {
 
         final Skill oldSkill = super.removeSkill(skill, true);
         if (oldSkill != null) {
-            LearnedSkills.forget(this, getClassIndex(), oldSkill.getId());
+            LearnedSkills.forget(this, PlayerClasses.of(this).getIndex(), oldSkill.getId());
         }
 
         if ((getTransformationId() > 0) || isCursedWeaponEquipped()) {
@@ -3900,7 +3848,7 @@ public class Player extends Playable {
 
     public boolean canLogout() {
         WorldPartition.assertOwner();
-        if (isChangingClass()) {
+        if (PlayerClasses.of(this).isChanging()) {
             log.warn("Player {} tried to restart/logout during class change.", getName());
             return false;
         }
@@ -4877,7 +4825,7 @@ public class Player extends Playable {
 
     public void setHero(boolean hero) {
         WorldPartition.assertOwner();
-        if (hero && (getBaseClass() == getActiveClass())) {
+        if (hero && (PlayerClasses.of(this).getBase() == PlayerClasses.of(this).getActive())) {
             for (Skill skill : SkillTreeData.getInstance().getHeroSkillTree().values()) {
                 addSkill(skill, false); // Don't persist hero skills into database.
             }
@@ -5014,16 +4962,6 @@ public class Player extends Playable {
                             300,
                             TimeUnit.MILLISECONDS);
         }
-    }
-
-    public boolean isSubClassActive() {
-        WorldPartition.assertOwner();
-        return getClassIndex() != PlayedClasses.BASE_INDEX;
-    }
-
-    public int getTotalSubClasses() {
-        WorldPartition.assertOwner();
-        return getSubClasses().size();
     }
 
     /** For the change of a class only: its stats change with it. */
@@ -6213,7 +6151,7 @@ public class Player extends Playable {
 
     public boolean isAllowedToEnchantSkills() {
         WorldPartition.assertOwner();
-        if (isChangingClass()) {
+        if (PlayerClasses.of(this).isChanging()) {
             return false;
         }
 

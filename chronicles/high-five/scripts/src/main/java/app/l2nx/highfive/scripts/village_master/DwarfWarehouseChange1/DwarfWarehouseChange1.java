@@ -24,6 +24,7 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.mechanics.script.Script;
+import app.l2nx.highfive.subclass.ClassTransfers;
 
 /**
  * Dwarf class transfer AI.
@@ -100,7 +101,7 @@ public class DwarfWarehouseChange1 extends Script {
                 }
             } else if (hasQuestItems(player, RING_OF_RAVEN)) {
                 takeItems(player, RING_OF_RAVEN, -1);
-                player.setPlayerClass(SCAVENGER);
+                ClassTransfers.transfer(player, SCAVENGER);
 
                 // SystemMessage and cast skill is done by setClassId.
                 player.broadcastUserInfo();

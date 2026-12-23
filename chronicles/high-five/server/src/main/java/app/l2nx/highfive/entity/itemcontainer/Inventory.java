@@ -47,6 +47,7 @@ import app.l2nx.highfive.managers.ItemManager;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.repository.item.model.ItemEntity;
 import app.l2nx.highfive.skill.Cooldowns;
 import app.l2nx.highfive.skill.view.CooldownsShown;
@@ -542,7 +543,7 @@ public abstract class Inventory extends ItemContainer {
         @Override
         public void notifyUnequiped(int slot, Item item, Inventory inventory) {
             final Player player = item.getOwner();
-            if ((player != null) && player.isChangingClass()) {
+            if ((player != null) && PlayerClasses.of(player).isChanging()) {
                 return;
             }
 

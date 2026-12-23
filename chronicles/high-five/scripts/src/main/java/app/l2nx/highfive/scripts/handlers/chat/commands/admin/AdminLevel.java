@@ -28,6 +28,7 @@ import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.playerclass.PlayerClasses;
 import java.util.StringTokenizer;
 
 public class AdminLevel implements IAdminCommandHandler {
@@ -59,7 +60,7 @@ public class AdminLevel implements IAdminCommandHandler {
 
             final Player targetPlayer = targetChar.asPlayer();
             int maxLevel = ExperienceData.getInstance().getMaxLevel();
-            if (targetPlayer.isSubClassActive() && (PlayerConfig.MAX_SUBCLASS_LEVEL < maxLevel)) {
+            if (PlayerClasses.of(targetPlayer).isSubclassInPlay() && (PlayerConfig.MAX_SUBCLASS_LEVEL < maxLevel)) {
                 maxLevel = PlayerConfig.MAX_SUBCLASS_LEVEL;
             }
 

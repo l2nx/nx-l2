@@ -25,6 +25,7 @@ import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.playerclass.PlayerClasses;
 
 /**
  * Possessor Of A PreciousSoul part 1 (241)<br>
@@ -92,7 +93,7 @@ public class Q00241_PossessorOfAPreciousSoul1 extends Quest {
             return getNoQuestMsg(player);
         }
 
-        if (!player.isSubClassActive()) {
+        if (!PlayerClasses.of(player).isSubclassInPlay()) {
             return "no_sub.html";
         }
 
@@ -267,7 +268,7 @@ public class Q00241_PossessorOfAPreciousSoul1 extends Quest {
     @Override
     public String onTalk(Npc npc, Player player) {
         final QuestState qs = getQuestState(player, true);
-        if (qs.isStarted() && !player.isSubClassActive()) {
+        if (qs.isStarted() && !PlayerClasses.of(player).isSubclassInPlay()) {
             return "no_sub.html";
         }
 
@@ -277,7 +278,8 @@ public class Q00241_PossessorOfAPreciousSoul1 extends Quest {
             case TALIEN: {
                 switch (qs.getState()) {
                     case State.CREATED: {
-                        htmltext = (((player.getLevel() >= 50) && player.isSubClassActive())
+                        htmltext = (((player.getLevel() >= 50)
+                                        && PlayerClasses.of(player).isSubclassInPlay())
                                 ? "31739-01.htm"
                                 : "31739-00.htm");
                         break;

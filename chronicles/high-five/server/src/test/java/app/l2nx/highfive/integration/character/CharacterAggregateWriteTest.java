@@ -80,6 +80,7 @@ import app.l2nx.highfive.mechanics.variables.ItemVariables;
 import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.playerclass.HeldClasses;
 import app.l2nx.highfive.recipe.model.RecipeBook;
 import app.l2nx.highfive.recipe.repository.CharacterRecipe;
 import app.l2nx.highfive.recipe.repository.CharacterRecipeRepository;
@@ -418,7 +419,7 @@ class CharacterAggregateWriteTest extends RepositoryTest {
                     .bonusTimeLeftMs(1_800_000)
                     .build();
             when(player.characterRow()).thenReturn(character);
-            when(player.subclassRows()).thenReturn(subclasses);
+            WorldLoopExtension.runInPass(() -> HeldClasses.give(player, subclasses));
             when(player.skillSaveRows()).thenReturn(saves);
             final WriteBehind writeBehind = new WriteBehind(
                     new AggregateWriter(
@@ -483,7 +484,8 @@ class CharacterAggregateWriteTest extends RepositoryTest {
             DATA.template().insertAll(stored);
             final List<CharacterSubclass> swapped = List.of(subclass(characterId, 1, 90), subclass(characterId, 2, 88));
             when(player.characterRow()).thenReturn(loaded);
-            when(player.subclassRows()).thenReturn(swapped);
+            when(player.getCharacterId()).thenReturn(characterId);
+            WorldLoopExtension.runInPass(() -> HeldClasses.give(player, swapped));
             final WriteBehind writeBehind = writeBehind(loop);
 
             WorldLoopExtension.runInPass(() -> {

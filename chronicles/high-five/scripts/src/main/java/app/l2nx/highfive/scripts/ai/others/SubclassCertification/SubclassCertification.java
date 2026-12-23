@@ -34,6 +34,7 @@ import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.playerclass.PlayerClasses;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -105,11 +106,12 @@ public class SubclassCertification extends Script {
 
         switch (event) {
             case "GetCertified": {
-                if (!player.isSubClassActive()) {
+                if (!PlayerClasses.of(player).isSubclassInPlay()) {
                     htmltext = "NotSubclass.html";
                 } else if (player.getLevel() < MIN_LEVEL) {
                     htmltext = "NotMinLevel.html";
-                } else if (((VillageMaster) npc).checkVillageMaster(player.getActiveClass())) {
+                } else if (((VillageMaster) npc)
+                        .checkVillageMaster(PlayerClasses.of(player).getActive())) {
                     htmltext = "CertificationList.html";
                 } else {
                     htmltext = "WrongVillageMaster.html";
@@ -179,7 +181,7 @@ public class SubclassCertification extends Script {
             htmltext = htmltext.replace(
                     "%class%",
                     ClassListData.getInstance()
-                            .getClass(player.getActiveClass())
+                            .getClass(PlayerClasses.of(player).getActive())
                             .className());
         }
 
@@ -216,7 +218,7 @@ public class SubclassCertification extends Script {
         }
 
         String htmltext;
-        final String var = variable + level + "-" + player.getClassIndex();
+        final String var = variable + level + "-" + PlayerClasses.of(player).getIndex();
         if (player.getVariables().hasVariable(var)
                 && !player.getVariables().getString(var).equals("0")) {
             htmltext = "AlreadyReceived.html";

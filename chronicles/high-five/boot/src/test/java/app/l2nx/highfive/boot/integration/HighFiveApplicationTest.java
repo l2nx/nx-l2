@@ -104,6 +104,7 @@ import app.l2nx.highfive.script.ScriptState;
 import app.l2nx.highfive.script.Scripts;
 import app.l2nx.highfive.session.SessionKey;
 import app.l2nx.highfive.skill.Hits;
+import app.l2nx.highfive.subclass.ClassTransfers;
 import app.l2nx.highfive.util.StatSet;
 import app.l2nx.highfive.world.combat.CreatureDied;
 import app.l2nx.network.config.NetworkProperties;
@@ -1124,7 +1125,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
                 try (StatScenario scenario = new StatScenario("player", before.getId(), 76, 0)) {
                     final Player healer = scenario.owner;
                     final List<Long> held = new ArrayList<>();
-                    healer.setPlayerClass(after.getId());
+                    ClassTransfers.transfer(healer, after.getId());
                     held.add(heldBy(healer, pomander));
                     logIn(healer);
                     held.add(heldBy(healer, pomander));

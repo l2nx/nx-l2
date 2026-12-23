@@ -39,6 +39,7 @@ import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.util.StatSet;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
@@ -262,7 +263,8 @@ public class OlympiadManager {
             return true;
         }
 
-        final List<Integer> classed = registeredClassBased.get(noble.getBaseClass());
+        final List<Integer> classed =
+                registeredClassBased.get(PlayerClasses.of(noble).getBase());
         if ((classed != null) && classed.contains(objId)) {
             if (showMessage) {
                 final MessageShownBuilder sm =
@@ -393,13 +395,14 @@ public class OlympiadManager {
                     return false;
                 }
 
-                List<Integer> classed = registeredClassBased.get(player.getBaseClass());
+                List<Integer> classed =
+                        registeredClassBased.get(PlayerClasses.of(player).getBase());
                 if (classed != null) {
                     classed.add(charId);
                 } else {
                     classed = new ArrayList<>();
                     classed.add(charId);
-                    registeredClassBased.put(player.getBaseClass(), classed);
+                    registeredClassBased.put(PlayerClasses.of(player).getBase(), classed);
                 }
 
                 player.tell(
@@ -508,9 +511,10 @@ public class OlympiadManager {
             return true;
         }
 
-        final List<Integer> classed = registeredClassBased.get(noble.getBaseClass());
+        final List<Integer> classed =
+                registeredClassBased.get(PlayerClasses.of(noble).getBase());
         if ((classed != null) && classed.remove(objId)) {
-            registeredClassBased.put(noble.getBaseClass(), classed);
+            registeredClassBased.put(PlayerClasses.of(noble).getBase(), classed);
 
             giveBackThePlace(objId);
 
@@ -542,7 +546,8 @@ public class OlympiadManager {
             return;
         }
 
-        final List<Integer> classed = registeredClassBased.get(player.getBaseClass());
+        final List<Integer> classed =
+                registeredClassBased.get(PlayerClasses.of(player).getBase());
         if ((classed != null) && classed.remove(objId)) {
             giveBackThePlace(objId);
             return;
@@ -574,7 +579,7 @@ public class OlympiadManager {
             return false;
         }
 
-        if (noble.isSubClassActive()) {
+        if (PlayerClasses.of(noble).isSubclassInPlay()) {
             sm = MessageShown.builder(
                     MessageKey
                             .C1_DOES_NOT_MEET_THE_PARTICIPATION_REQUIREMENTS_A_SUBCLASS_CHARACTER_CANNOT_PARTICIPATE_IN_THE_OLYMPIAD);
@@ -615,7 +620,7 @@ public class OlympiadManager {
         StatSet statDat = Olympiad.getInstance().getNobleStats(charId);
         if (statDat == null) {
             statDat = new StatSet();
-            statDat.set(Olympiad.CLASS_ID, noble.getBaseClass());
+            statDat.set(Olympiad.CLASS_ID, PlayerClasses.of(noble).getBase());
             statDat.set(Olympiad.CHAR_NAME, noble.getName());
             statDat.set(Olympiad.POINTS, OlympiadConfig.OLYMPIAD_START_POINTS);
             statDat.set(Olympiad.COMP_DONE, 0);

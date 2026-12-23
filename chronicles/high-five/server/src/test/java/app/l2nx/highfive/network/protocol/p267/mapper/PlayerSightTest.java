@@ -24,6 +24,7 @@ import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.managers.CursedWeaponsManager;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.replication.view.PlayerShown;
 import app.l2nx.highfive.vitality.model.Recommendation;
 import io.netty.buffer.ByteBuf;
@@ -180,7 +181,7 @@ class PlayerSightTest {
         when(player.getAppearance().getNameColor()).thenReturn(0x112233);
         when(player.getAppearance().getTitleColor()).thenReturn(0x445566);
         when(player.getRace()).thenReturn(Race.DARK_ELF);
-        when(player.getBaseClass()).thenReturn(PlayerClass.DARK_FIGHTER.getId());
+        WorldLoopExtension.runInPass(() -> PlayerClasses.setBase(player, PlayerClass.DARK_FIGHTER.getId()));
         when(player.getPlayerClass()).thenReturn(PlayerClass.PALUS_KNIGHT);
         when(player.getInventory().getPaperdollItemDisplayId(anyInt()))
                 .thenAnswer(call -> 1_000 + call.<Integer>getArgument(0));

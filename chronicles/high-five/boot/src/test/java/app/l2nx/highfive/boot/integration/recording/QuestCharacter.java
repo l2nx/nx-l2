@@ -21,6 +21,7 @@ import app.l2nx.highfive.mechanics.variables.PlayerVariables;
 import app.l2nx.highfive.quest.QuestLog;
 import app.l2nx.highfive.repository.character.model.CharacterEntity;
 import app.l2nx.highfive.skill.Casts;
+import app.l2nx.highfive.subclass.ClassTransfers;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -89,7 +90,7 @@ final class QuestCharacter {
         player.setInstanceId(0);
         player.setXYZInvisible(X, Y, Z);
         if (player.getPlayerClass() != playerClass) {
-            player.setPlayerClass(playerClass.getId());
+            ClassTransfers.transfer(player, playerClass.getId());
         }
         if (player.isNoble()) {
             player.setNoble(false);

@@ -30,6 +30,7 @@ import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.message.view.GestureShown;
+import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.scripts.quests.Q00246_PossessorOfAPreciousSoul3.Q00246_PossessorOfAPreciousSoul3;
 
 /**
@@ -66,7 +67,7 @@ public class Q00247_PossessorOfAPreciousSoul4 extends Quest {
             return getNoQuestMsg(player);
         }
 
-        if (!player.isSubClassActive()) {
+        if (!PlayerClasses.of(player).isSubclassInPlay()) {
             return "no_sub.html";
         }
 
@@ -103,7 +104,7 @@ public class Q00247_PossessorOfAPreciousSoul4 extends Quest {
     @Override
     public String onTalk(Npc npc, Player player) {
         final QuestState st = getQuestState(player, true);
-        if (st.isStarted() && !player.isSubClassActive()) {
+        if (st.isStarted() && !PlayerClasses.of(player).isSubclassInPlay()) {
             return "no_sub.html";
         }
 

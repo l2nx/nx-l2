@@ -28,4 +28,17 @@ public interface PlayedClasses {
 
     /** By their index and in its order; a snapshot, read-only. */
     Map<Integer, Subclass> getAll();
+
+    default boolean has(int index) {
+        return get(index) != null;
+    }
+
+    default boolean isSubclassInPlay() {
+        return getIndex() != BASE_INDEX;
+    }
+
+    /** @return {@code null} while the base class is in play */
+    default Subclass getInPlay() {
+        return get(getIndex());
+    }
 }
