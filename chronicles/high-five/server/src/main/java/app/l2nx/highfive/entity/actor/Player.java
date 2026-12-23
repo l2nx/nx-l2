@@ -260,7 +260,6 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ObservationReturn;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.Ride;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ValidateLocation;
 import app.l2nx.highfive.npcservice.NpcServices;
 import app.l2nx.highfive.partition.LoadedGameAccounts;
 import app.l2nx.highfive.partition.MassWork;
@@ -596,14 +595,6 @@ public class Player extends Playable {
     private double originalCp = .0;
     private double originalHp = .0;
     private double originalMp = .0;
-
-    private int clientX;
-
-    private int clientY;
-
-    private int clientZ;
-
-    private int clientHeading;
 
     // Position validation is disabled for this many ms after a fall.
     private static final int FALLING_VALIDATION_DELAY = 1000;
@@ -1222,31 +1213,6 @@ public class Player extends Playable {
     public void setCanRevive(boolean canRevive) {
         WorldPartition.assertOwner();
         this.canRevive = canRevive;
-    }
-
-    public void setClientX(int clientX) {
-        WorldPartition.assertOwner();
-        this.clientX = clientX;
-    }
-
-    public void setClientY(int clientY) {
-        WorldPartition.assertOwner();
-        this.clientY = clientY;
-    }
-
-    public int getClientZ() {
-        WorldPartition.assertOwner();
-        return clientZ;
-    }
-
-    public void setClientZ(int clientZ) {
-        WorldPartition.assertOwner();
-        this.clientZ = clientZ;
-    }
-
-    public void setClientHeading(int clientHeading) {
-        WorldPartition.assertOwner();
-        this.clientHeading = clientHeading;
     }
 
     public MovieHolder getMovieHolder() {
@@ -6103,8 +6069,6 @@ public class Player extends Playable {
                         1500,
                         TimeUnit.MILLISECONDS);
 
-        // Prevent falling under ground.
-        sendPacket(new ValidateLocation(this));
         setFalling();
 
         return false;

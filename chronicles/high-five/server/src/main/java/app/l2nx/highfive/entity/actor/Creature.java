@@ -41,8 +41,6 @@ import app.l2nx.highfive.config.custom.CaptchaConfig;
 import app.l2nx.highfive.data.enums.CategoryType;
 import app.l2nx.highfive.data.holders.AccessLevel;
 import app.l2nx.highfive.data.xml.CategoryData;
-import app.l2nx.highfive.data.xml.DoorData;
-import app.l2nx.highfive.data.xml.FenceData;
 import app.l2nx.highfive.data.xml.MapRegionData;
 import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.entity.Location;
@@ -118,6 +116,7 @@ import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.minigame.BlockChecker;
 import app.l2nx.highfive.movement.Movement;
+import app.l2nx.highfive.movement.ReportedPlaces;
 import app.l2nx.highfive.movement.Route;
 import app.l2nx.highfive.movement.Routes;
 import app.l2nx.highfive.movement.view.MovementStarted;
@@ -1644,6 +1643,10 @@ public abstract non-sealed class Creature extends Damageable {
         public int heading;
 
         public boolean disregardingGeodata;
+
+        /** Nothing looked for a way at the start: too far, with the keys, or out of the water. So every step asks. */
+        public boolean askingAtEveryStep;
+
         public int onGeodataPathIndex;
         public List<GeoPoint> geoPath = List.of();
         public int lastBroadcastTime;
@@ -1788,112 +1791,13 @@ public abstract non-sealed class Creature extends Damageable {
         }
         double dx = move.xDestination - move.xAccurate;
         double dy = move.yDestination - move.yAccurate;
-        double dz = move.zDestination - move.zAccurate;
-
-        if (isPlayer() && !flying) {
-            if (cursorKeyMovement) {
-                final double angle = LocationUtil.convertHeadingToDegree(getHeading());
-                final double radian = Math.toRadians(angle);
-                final double course = Math.toRadians(180);
-                final double frontDistance = 10 * (stat.getMoveSpeed() / 100);
-                final int x1 = (int) (Math.cos(Math.PI + radian + course) * frontDistance);
-                final int y1 = (int) (Math.sin(Math.PI + radian + course) * frontDistance);
-                final int x = xPrev + x1;
-                final int y = yPrev + y1;
-                if (!Geo.canMove(xPrev, yPrev, zPrev, x, y, zPrev, getInstanceId())) {
-                    // Stop at the current position, not lastServerPosition: snapping back while the client renders the
-                    // player at the wall causes a growing WASD desync.
-                    move.onGeodataPathIndex = -1;
-                    stopMove(getLocation());
-                    return true;
-                }
-            } else {
-                final double distance = Math.sqrt((dx * dx) + (dy * dy));
-                if (distance > 3000) {
-                    final double angle = LocationUtil.convertHeadingToDegree(getHeading());
-                    final double radian = Math.toRadians(angle);
-                    final double course = Math.toRadians(180);
-                    final double frontDistance = 10 * (stat.getMoveSpeed() / 100);
-                    final int x1 = (int) (Math.cos(Math.PI + radian + course) * frontDistance);
-                    final int y1 = (int) (Math.sin(Math.PI + radian + course) * frontDistance);
-                    final int x = xPrev + x1;
-                    final int y = yPrev + y1;
-                    if (!Geo.canMove(xPrev, yPrev, zPrev, x, y, zPrev, getInstanceId())) {
-                        move.onGeodataPathIndex = -1;
-                        if (hasAI()) {
-                            if (getAI().isFollowing()) {
-                                getAI().stopFollow();
-                            }
-
-                            getAI().setIntentionIdle();
-                        }
-
-                        return true;
-                    }
-                } else {
-                    if (hasAI()
-                            && (getAI().getIntention() == Intention.ATTACK)) // Retail: players attacking move directly.
-                    {
-                        final double angle = LocationUtil.convertHeadingToDegree(getHeading());
-                        final double radian = Math.toRadians(angle);
-                        final double course = Math.toRadians(180);
-                        final double frontDistance = 10 * (stat.getMoveSpeed() / 100);
-                        final int x1 = (int) (Math.cos(Math.PI + radian + course) * frontDistance);
-                        final int y1 = (int) (Math.sin(Math.PI + radian + course) * frontDistance);
-                        final int x = xPrev + x1;
-                        final int y = yPrev + y1;
-                        if (!Geo.canMove(xPrev, yPrev, zPrev, x, y, zPrev, getInstanceId())) {
-                            move.onGeodataPathIndex = -1;
-                            Replication.emitMovement(this, MovementStopped.of(this));
-                            return true;
-                        }
-                    } else {
-                        final WorldRegion region = getWorldRegion();
-                        if (region != null) {
-                            final boolean hasDoors = region.hasDoors();
-                            final boolean hasFences = region.hasFences();
-                            if (hasDoors || hasFences) {
-                                final double angle = LocationUtil.convertHeadingToDegree(getHeading());
-                                final double radian = Math.toRadians(angle);
-                                final double course = Math.toRadians(180);
-                                final double frontDistance = 10 * (stat.getMoveSpeed() / 100);
-                                final int x1 = (int) (Math.cos(Math.PI + radian + course) * frontDistance);
-                                final int y1 = (int) (Math.sin(Math.PI + radian + course) * frontDistance);
-                                final int x = xPrev + x1;
-                                final int y = yPrev + y1;
-                                if ((hasDoors
-                                                && DoorData.getInstance()
-                                                        .checkIfDoorsBetween(
-                                                                xPrev,
-                                                                yPrev,
-                                                                zPrev,
-                                                                x,
-                                                                y,
-                                                                zPrev,
-                                                                getInstanceId(),
-                                                                false)) //
-                                        || (hasFences
-                                                && FenceData.getInstance()
-                                                        .checkIfFenceBetween(
-                                                                xPrev, yPrev, zPrev, x, y, zPrev, getInstanceId()))) {
-                                    move.onGeodataPathIndex = -1;
-                                    if (hasAI()) {
-                                        if (getAI().isFollowing()) {
-                                            getAI().stopFollow();
-                                        }
-
-                                        getAI().setIntentionIdle();
-                                    }
-
-                                    stopMove(null);
-                                    return true;
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
+        // The height of a goal nobody looked for a way to is what the client says: the ground leads instead.
+        final boolean swims = (this instanceof Player player) && Routes.swims(player);
+        final boolean onGround = move.askingAtEveryStep && !swims && Geo.covers(xPrev, yPrev);
+        // Out of reach above the surface or below the bottom, a goal would slow the swim down more and more.
+        final int zGoal =
+                swims ? Routes.swim(asPlayer(), xPrev, yPrev, move.zDestination).z() : move.zDestination;
+        double dz = onGround ? 0 : zGoal - move.zAccurate;
 
         double delta = (dx * dx) + (dy * dy);
         final boolean isFloating = flying || (isInsideZone(ZoneId.WATER) && !isInsideZone(ZoneId.CASTLE));
@@ -1906,30 +1810,85 @@ public abstract non-sealed class Creature extends Damageable {
             delta = Math.sqrt(delta + (dz * dz));
         }
 
-        final double collision;
-        final WorldObject target = this.target;
-        if ((target instanceof Damageable attacked) && hasAI() && (getAI().getIntention() == Intention.ATTACK)) {
-            collision = attacked.bodyRadius();
-        } else {
-            collision = getTemplate().getCollisionRadius();
+        // Not a step earlier: whoever clicks right ahead of its feet would be put there for nothing, again and again.
+        final double walked = (stat.getMoveSpeed() * (now - move.moveTimestamp)) / TimeUnit.SECONDS.toMillis(1);
+        boolean arrived = walked >= delta;
+        final double part = arrived ? 1 : walked / delta;
+
+        if (isPlayer() && !flying) {
+            // The step itself at least: a late pass makes it longer than what a look ahead sees, into the wall.
+            final double partAhead = Math.max(part, Routes.partAhead(this, dx, dy));
+            final GeoPoint ahead = new GeoPoint(
+                    (int) (move.xAccurate + (dx * partAhead)), (int) (move.yAccurate + (dy * partAhead)), zPrev);
+            final boolean attacks = hasAI() && (getAI().getIntention() == Intention.ATTACK);
+            if (cursorKeyMovement || move.askingAtEveryStep || (swims && !attacks)) {
+                if (!Routes.canStep(asPlayer(), ahead)) {
+                    move.onGeodataPathIndex = -1;
+                    if (cursorKeyMovement) {
+                        // Stop at the current position, not lastServerPosition: snapping back while the client renders
+                        // the player at the wall causes a growing WASD desync.
+                        stopMove(getLocation());
+                    } else {
+                        if (hasAI()) {
+                            if (getAI().isFollowing()) {
+                                getAI().stopFollow();
+                            }
+
+                            getAI().setIntentionIdle();
+                        }
+                    }
+                    return true;
+                }
+            } else if (attacks) {
+                // Retail: players attacking move directly.
+                if (!Routes.canStep(asPlayer(), ahead)) {
+                    move.onGeodataPathIndex = -1;
+                    Replication.emitMovement(this, MovementStopped.of(this));
+                    return true;
+                }
+            } else if (Routes.meetsADoor(this, ahead)) {
+                move.onGeodataPathIndex = -1;
+                if (hasAI()) {
+                    if (getAI().isFollowing()) {
+                        getAI().stopFollow();
+                    }
+
+                    getAI().setIntentionIdle();
+                }
+                stopMove(null);
+                return true;
+            }
         }
 
-        delta = Math.max(0.00001, delta - collision);
-
-        double distFraction = Double.MAX_VALUE;
-        if (delta > 1) {
-            final double distPassed = (stat.getMoveSpeed() * (now - move.moveTimestamp)) / TimeUnit.SECONDS.toMillis(1);
-            distFraction = distPassed / delta;
+        if (swims) {
+            final int height = Routes.swim(
+                            asPlayer(),
+                            (int) (move.xAccurate + (dx * part)),
+                            (int) (move.yAccurate + (dy * part)),
+                            (int) Math.round(move.zAccurate + (dz * part)))
+                    .z();
+            // Straight above or below its goal the bottom or the surface can hold it for ever.
+            arrived |= (((dx * dx) + (dy * dy)) < 1) && (height == zPrev);
+            move.zAccurate = height;
         }
-
-        final boolean arrived = distFraction > 1;
         if (arrived) {
-            super.setXYZ(move.xDestination, move.yDestination, move.zDestination);
+            final int zEnd;
+            if (onGround) {
+                zEnd = Routes.comeDown(asPlayer(), move.xDestination, move.yDestination);
+            } else {
+                zEnd = swims ? (int) move.zAccurate : move.zDestination;
+            }
+            super.setXYZ(move.xDestination, move.yDestination, zEnd);
         } else {
-            move.zAccurate += dz * distFraction;
-            final int newZ = (int) Math.round(move.zAccurate);
+            final double distFraction = walked / delta;
             move.xAccurate += dx * distFraction;
             move.yAccurate += dy * distFraction;
+            if (onGround) {
+                move.zAccurate = Routes.comeDown(asPlayer(), (int) move.xAccurate, (int) move.yAccurate);
+            } else if (!swims) {
+                move.zAccurate += dz * distFraction;
+            }
+            final int newZ = (int) Math.round(move.zAccurate);
 
             // Prevent attackables teleporting to another ground layer while moving.
             if (isAttackable() && !isFloating && (Math.abs(newZ - zPrev) > 300)) {
@@ -2143,10 +2102,7 @@ public abstract non-sealed class Creature extends Damageable {
                                 && !(isMonster()
                                         && !pursuit
                                         && (Math.abs(dz) > 100)
-                                        && Geo.canSee(this, target)) // Monsters can move on ledges.
-                                && !(((curZ - z) > 300)
-                                        && (distance
-                                                < 300)))) // Prohibit correcting destination if character wants to fall.
+                                        && Geo.canSee(this, target)))) // Monsters can move on ledges.
                 {
                     final Location destination = Geo.reachable(curX, curY, curZ, x, y, z, getInstanceId());
                     x = destination.getX();
@@ -2209,14 +2165,14 @@ public abstract non-sealed class Creature extends Damageable {
                         && !cursorKeyMovement
                         && move.geoPath.isEmpty() //
                         && !isInVehicle
-                        && (distance < 3000)
-                        && !(((curZ - z) > 300)
-                                && (distance < 300))) // Prohibit correcting destination if character wants to fall.
-                {
+                        && (distance < 3000)) {
                     final Location destination = Geo.reachable(curX, curY, curZ, x, y, z, getInstanceId());
+                    // Into water it goes to the depth it was sent to, not to the bottom.
+                    final boolean intoWater =
+                            isDestinationInWater && (destination.getX() == x) && (destination.getY() == y);
+                    z = intoWater ? Math.max(z, destination.getZ()) : destination.getZ();
                     x = destination.getX();
                     y = destination.getY();
-                    z = destination.getZ();
                     dx = x - curX;
                     dy = y - curY;
                     dz = z - curZ;
@@ -2241,6 +2197,12 @@ public abstract non-sealed class Creature extends Damageable {
             }
         }
 
+        // The keys may be let go while the walk goes on.
+        move.askingAtEveryStep = (this instanceof Player player)
+                && !player.isInVehicle()
+                && !flying
+                && (cursorKeyMovement || isInWater || (distance >= 3000));
+
         if ((flying || isInWater) && !verticalMovementOnly) {
             distance = Math.sqrt((distance * distance) + (dz * dz));
         }
@@ -2259,6 +2221,9 @@ public abstract non-sealed class Creature extends Damageable {
 
         move.moveStartTime = ClockBridge.gameMillis();
 
+        if (this instanceof Player player) {
+            ReportedPlaces.setOff(player);
+        }
         this.move = move;
         Routes.start(this, new GeoPoint(xValue, yValue, zValue), offsetValue, route);
 
@@ -2316,6 +2281,9 @@ public abstract non-sealed class Creature extends Damageable {
         newMove.heading = 0;
         newMove.moveStartTime = ClockBridge.gameMillis();
 
+        if (this instanceof Player player) {
+            ReportedPlaces.setOff(player);
+        }
         this.move = newMove;
 
         Movement.register(this);
@@ -3251,6 +3219,8 @@ public abstract non-sealed class Creature extends Damageable {
         if (move != null) {
             move.xAccurate = x;
             move.yAccurate = y;
+            // The walk goes on from here and now: the time until now was spent on getting here.
+            move.moveTimestamp = ClockBridge.gameMillis();
         }
     }
 }

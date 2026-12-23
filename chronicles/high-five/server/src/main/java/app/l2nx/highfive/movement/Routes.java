@@ -11,10 +11,15 @@ import app.l2nx.highfive.entity.ComponentKey;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
+import app.l2nx.highfive.entity.WorldRegion;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Door;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.zone.ZoneId;
+import app.l2nx.highfive.entity.zone.ZoneType;
+import app.l2nx.highfive.entity.zone.type.WaterZone;
 import app.l2nx.highfive.geo.Geo;
+import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.MassWork.Kind;
 import java.util.ArrayList;
@@ -30,6 +35,7 @@ import lombok.Builder;
 public final class Routes {
     private static final ComponentKey<WayAround> WAY_AROUND = ComponentKey.of(WayAround.class);
     private static final ComponentKey<LastPathSearch> LAST_PATH_SEARCH = ComponentKey.of(LastPathSearch.class);
+    private static final int NO_WATER = Integer.MIN_VALUE;
 
     private Routes() {}
 
@@ -97,6 +103,84 @@ public final class Routes {
                 ? Route.STAND
                 : Route.along(
                         open, !path.complete() || (open.size() < path.turns().size()));
+    }
+
+    /** How much of the way that is left a tenth of a second takes. */
+    public static double partAhead(Creature creature, double dx, double dy) {
+        final double left = Math.hypot(dx, dy);
+        return left == 0 ? 0 : Math.min(1, creature.getStat().getMoveSpeed() / 10 / left);
+    }
+
+    /** Whether a player is in water; the moat of a castle is walked. */
+    public static boolean swims(Player player) {
+        return player.isInsideZone(ZoneId.WATER)
+                && !player.isInsideZone(ZoneId.CASTLE)
+                && !player.isFlying()
+                && !player.isInVehicle()
+                // Ashore the flag goes up to 100 units late.
+                && (surfaceOver(player) != NO_WATER);
+    }
+
+    /** The highest surface of the waters the player is in, as they overlap in places. */
+    private static int surfaceOver(Player player) {
+        int surface = NO_WATER;
+        for (ZoneType zone : ZoneManager.getInstance().getZones(player)) {
+            if (zone instanceof WaterZone water) {
+                surface = Math.max(surface, water.getWaterZ());
+            }
+        }
+        return surface;
+    }
+
+    /** Whether nothing bars the way of a player to a place next to it. */
+    public static boolean canStep(Player player, GeoPoint ahead) {
+        if (swims(player)) {
+            final GeoPoint reached = swim(player, ahead.x(), ahead.y(), player.getZ());
+            return (reached.x() == ahead.x()) && (reached.y() == ahead.y());
+        }
+        final GeoPoint here = placeOf(player);
+        return Geo.canMove(here.x(), here.y(), here.z(), ahead.x(), ahead.y(), here.z(), player.getInstanceId());
+    }
+
+    /** Where a straight swim gets, not above the water unless the ground is. */
+    public static GeoPoint swim(Player player, int x, int y, int z) {
+        return Geo.swim(placeOf(player), new GeoPoint(x, y, Math.min(z, surfaceOver(player))), player.getInstanceId());
+    }
+
+    /**
+     * The height of a step on a way that nothing planned: that of the ground, onto which a player may fall and be hurt, or
+     * the one it has when the ground lies under water.
+     */
+    public static int comeDown(Player player, int x, int y) {
+        final int z = player.getZ();
+        final int ground = Geo.height(x, y, z);
+        if (ground >= z) {
+            return ground;
+        }
+
+        if (!player.isInsideZone(ZoneId.CASTLE)) {
+            // By the surface: the zones of the open sea end above its bottom.
+            for (ZoneType zone : ZoneManager.getInstance().getZones(x, y)) {
+                if ((zone instanceof WaterZone water)
+                        && (water.getWaterZ() > ground)
+                        // Its own flag comes up to 100 units late.
+                        && ((water.getWaterZ() <= z)
+                                || player.isInsideZone(ZoneId.WATER)
+                                || water.isInsideZone(player.getX(), player.getY(), z))) {
+                    return Math.min(z, water.getWaterZ());
+                }
+            }
+        }
+        player.isFalling(ground);
+        return ground;
+    }
+
+    /** Whether a closed door or a fence stands on the step it is about to take. */
+    public static boolean meetsADoor(Creature creature, GeoPoint next) {
+        final WorldRegion region = creature.getWorldRegion();
+        return (region != null)
+                && (region.hasDoors() || region.hasFences())
+                && Geo.obstructed(placeOf(creature), next, creature.getInstanceId());
     }
 
     /**
