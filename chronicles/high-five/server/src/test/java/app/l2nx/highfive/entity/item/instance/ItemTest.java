@@ -132,7 +132,6 @@ class ItemTest {
                     Named.of("setHolder", item -> item.setHolder(null)),
                     Named.of("getOwner", Item::getOwner),
                     Named.of("clearEnchantStats", Item::clearEnchantStats),
-                    Named.of("setHeading", item -> item.setHeading(0)),
                     Named.of("restore", _ -> Item.restore(0, null, 0)),
                     Named.of("isPending", Item::isPending),
                     Named.of("getPersistentId", Item::getPersistentId),
