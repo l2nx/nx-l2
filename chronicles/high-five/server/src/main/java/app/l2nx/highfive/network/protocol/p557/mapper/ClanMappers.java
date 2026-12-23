@@ -30,6 +30,7 @@ import app.l2nx.protocol.game.p557.wire.PledgeState;
 import app.l2nx.protocol.game.p557.wire.SAllianceCrest;
 import app.l2nx.protocol.game.p557.wire.SAskJoinPledge;
 import app.l2nx.protocol.game.p557.wire.SExPledgePowerGradeList;
+import app.l2nx.protocol.game.p557.wire.SExSubpledgeUpdated;
 import app.l2nx.protocol.game.p557.wire.SExViewPledgeMemberInfo;
 import app.l2nx.protocol.game.p557.wire.SExViewPledgePower;
 import app.l2nx.protocol.game.p557.wire.SExViewPledgeWarlist;
@@ -103,6 +104,9 @@ final class ClanMappers implements P557Table {
                         .map(ClanMappers::row)
                         .toList())
                 .build());
+        event.subunits().stream()
+                .map(subunit -> new SExSubpledgeUpdated(subunit.id(), subunit.name(), subunit.leaderName()))
+                .forEach(packets::add);
         event.members().stream()
                 .filter(member -> member.subunit() != MAIN_UNIT)
                 .map(ClanMappers::joined)
