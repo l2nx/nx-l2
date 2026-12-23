@@ -10,6 +10,7 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.identity.EntityIds;
@@ -32,6 +33,8 @@ import app.l2nx.highfive.repository.olympiad.model.OlympiadPasses;
 import app.l2nx.highfive.repository.olympiad.model.OlympiadPeriod;
 import app.l2nx.highfive.repository.olympiad.model.OlympiadStatus;
 import app.l2nx.highfive.util.StatSet;
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -258,6 +261,37 @@ class OlympiadTest {
             });
 
             assertThat(actual).isFalse();
+        }
+    }
+
+    @Nested
+    class CloseCompetition {
+        /** Nobody was drawn, so the game manager has not emptied them. */
+        @Test
+        void closeCompetition_shouldEmptyTheWaitingLists_onAnEveningWithoutAMatch() throws Exception {
+            final OlympiadManager lists = mock(OlympiadManager.class);
+            bind(OlympiadManager.class, OlympiadManager::getInstance, lists);
+            bind(OlympiadGameManager.class, OlympiadGameManager::getInstance, mock(OlympiadGameManager.class));
+            setPeriod(1);
+            final Method close = Olympiad.class.getDeclaredMethod("closeCompetition");
+            close.setAccessible(true);
+
+            WorldLoopExtension.callInPass(() -> {
+                try {
+                    return close.invoke(olympiad);
+                } catch (ReflectiveOperationException e) {
+                    throw new AssertionError(e);
+                }
+            });
+
+            verify(lists).clearRegistered();
+        }
+
+        // The validation period: the next evening is not planned then.
+        private void setPeriod(int period) throws ReflectiveOperationException {
+            final Field field = Olympiad.class.getDeclaredField("period");
+            field.setAccessible(true);
+            field.set(olympiad, period);
         }
     }
 

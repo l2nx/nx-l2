@@ -630,6 +630,8 @@ public class Olympiad extends ListenersContainer implements CharacterRowHolder {
             gameAnnouncer = null;
         }
 
+        // On an evening without a match the game manager has not done it, and nobody waits until the next one.
+        OlympiadManager.getInstance().clearRegistered();
         init();
     }
 
