@@ -14,7 +14,7 @@ import java.util.UUID;
 import lombok.extern.slf4j.Slf4j;
 
 /**
- * Aggregates with a write in flight (a value transaction or a write-behind save), at most one each; used only on the
+ * Aggregates with a write in flight (a value transaction, or a write-behind save from the taking of its rows on), at most one each; used only on the
  * owning partition's loop. Work that must not race a commit waits in {@link #whenIdle}.
  */
 @Slf4j
