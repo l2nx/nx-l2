@@ -1079,6 +1079,11 @@ class CrashRunTest {
             await(
                     "enchants and hennas of " + EnchantClient.NAME,
                     () -> enchanting == null || deeds(loop, enchanting, enchanting::told) >= FEWEST_ENCHANTS);
+            if (enchanting != null) {
+                await(
+                        "enchants of " + EnchantClient.NAME,
+                        () -> loop.submit(enchanting::enchants).get() > 0);
+            }
             await(
                     "augmentations and enchants of " + SmithClient.NAME,
                     () -> smith == null || deeds(loop, smith, smith::told) >= FEWEST_SMITH_DEEDS);
@@ -1199,6 +1204,10 @@ class CrashRunTest {
                     killedAtNanos);
         }
         if (enchanting != null) {
+            log.info(
+                    "{} made {} enchants",
+                    EnchantClient.NAME,
+                    loop.submit(enchanting::enchants).get());
             assertOneToldIsStored(
                     EnchantClient.NAME,
                     storedWorkbench(connection),
