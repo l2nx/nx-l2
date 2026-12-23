@@ -8,6 +8,7 @@ import app.l2nx.highfive.entity.PlayerTable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.recipe.model.RecipeBook;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -24,8 +25,13 @@ public class RecipeBookTable implements PlayerTable<CharacterRecipe.Key, Charact
     }
 
     @Override
-    public List<CharacterRecipe> read(UUID characterId) {
-        return recipes.findAllByCharacterId(characterId);
+    public List<CharacterRecipe> read(Collection<UUID> characterIds) {
+        return recipes.findAllByCharacterIds(characterIds);
+    }
+
+    @Override
+    public UUID characterOf(CharacterRecipe row) {
+        return row.id().characterId();
     }
 
     @Override

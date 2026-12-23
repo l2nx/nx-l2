@@ -17,6 +17,7 @@ import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.persistence.SpringDataJdbc;
 import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
 import app.l2nx.engine.core.persistence.aggregate.CommitMode;
+import app.l2nx.engine.core.persistence.aggregate.HolderReader;
 import app.l2nx.engine.core.persistence.aggregate.SaveOutcome;
 import app.l2nx.engine.core.persistence.aggregate.TemplatePartWriter;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
@@ -30,6 +31,7 @@ import app.l2nx.engine.mail.Reservation;
 import app.l2nx.engine.mail.ReserveResult;
 import app.l2nx.engine.mail.view.AttachmentSnapshot;
 import app.l2nx.highfive.character.CharacterAggregate;
+import app.l2nx.highfive.character.repository.ItemRows;
 import app.l2nx.highfive.character.repository.ItemsPart;
 import app.l2nx.highfive.data.xml.EnchantItemOptionsData;
 import app.l2nx.highfive.data.xml.ItemData;
@@ -267,7 +269,7 @@ class SendMailWriteBehindTest extends RepositoryTest {
                 inventory.addCommitted(item);
             }
             items = new ItemsPart(characterId, player::containerItems, holding, registry)
-                    .part(stored, itemRows, held -> itemRows.findHeld(characterId, held));
+                    .part(stored, itemRows, new HolderReader<>(characterId, new ItemRows(itemRows)));
             WorldPartition.writeBehind()
                     .register(CharacterAggregate.builder()
                             .id(characterId)

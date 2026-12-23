@@ -7,6 +7,7 @@ package app.l2nx.highfive.partition;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.anySet;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
@@ -418,7 +419,7 @@ final class CharacterFixture implements AutoCloseable {
         for (int classIndex = 0; classIndex < CLASSES; classIndex++) {
             shortcuts.put(classIndex, shortcutsOf(characterId, classIndex, inventory));
         }
-        when(MACROS_STORED.findAllByCharacterId(characterId)).thenReturn(macros(characterId));
+        when(MACROS_STORED.findAllByCharacterIds(List.of(characterId))).thenReturn(macros(characterId));
         return StoredCharacter.builder()
                 .characterId(characterId)
                 .character(character)
@@ -578,7 +579,7 @@ final class CharacterFixture implements AutoCloseable {
         final ItemRepository items = mock(ItemRepository.class, withSettings().stubOnly());
         when(items.insert(anyList())).thenAnswer(call -> kept(call.getArgument(0)));
         when(items.update(anyList(), anyList())).thenAnswer(call -> kept(call.getArgument(0)));
-        when(items.findHeld(any(), any())).thenReturn(storedItems);
+        when(items.findHeld(anySet(), anySet())).thenAnswer(_ -> List.copyOf(storedItems.values()));
         return new CharacterParts(
                 template,
                 mock(CharacterRepository.class),
