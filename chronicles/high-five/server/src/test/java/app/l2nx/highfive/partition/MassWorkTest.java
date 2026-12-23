@@ -163,6 +163,41 @@ class MassWorkTest {
         assertThat(work.waiting(Kind.CROWD)).isZero();
     }
 
+    /** A hit that kills: the death asks for the experience of an earlier kill, which has to come before its penalty. */
+    @Test
+    void finish_shouldGiveTheRestOnce_whenAPieceAsksForItAgain() {
+        final Player dying = mock(Player.class);
+        WorldLoopExtension.runInPass(() -> {
+            MassWork.run(Kind.CROWD, () -> piece(0));
+            MassWork.run(Kind.CROWD, () -> piece(1));
+            MassWork.run(Kind.HIT, dying, () -> {
+                MassWork.finish(dying);
+                piece(2);
+            });
+            MassWork.run(Kind.LOOT, dying, () -> piece(3));
+
+            MassWork.finish(dying);
+        });
+        WorldLoopExtension.passAfter(MassWork.INTERVAL);
+
+        assertThat(done).containsExactly(0, 1, 3, 2);
+    }
+
+    @Test
+    void finish_shouldKeepNothingOfThePlayer_whenNobodyElseWaits() {
+        final Player leaving = mock(Player.class);
+        WorldLoopExtension.runInPass(() -> {
+            MassWork.run(Kind.CROWD, () -> piece(0));
+            MassWork.run(Kind.CROWD, () -> piece(1));
+            MassWork.run(Kind.HIT, leaving, () -> piece(2));
+
+            MassWork.finish(leaving);
+        });
+
+        assertThat(done).containsExactly(0, 1, 2);
+        assertThat(work.held()).isZero();
+    }
+
     @Test
     void finish_shouldDoAllOfIt_andWhateverComesLater_whenTheServerStops() {
         WorldLoopExtension.runInPass(() -> {
