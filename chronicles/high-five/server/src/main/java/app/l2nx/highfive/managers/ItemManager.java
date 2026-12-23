@@ -358,11 +358,16 @@ public class ItemManager {
                     return itemId;
                 },
                 WorldPartition::offer,
-                _ -> kept.unsettled()
-                        .forEach(owner -> MassWork.run(
-                                MassWork.Kind.CROWD,
-                                () -> WorldPartition.inFlightAggregates()
-                                        .whenIdle(owner, () -> destroyItemsOfTemplateOf(owner, itemId)))),
+                _ -> {
+                    // Read before its row was deleted: an event ends while the server starts, and the items on the
+                    // ground are loaded after it.
+                    destroyLoaded(LiveItems.of(itemId));
+                    kept.unsettled()
+                            .forEach(owner -> MassWork.run(
+                                    MassWork.Kind.CROWD,
+                                    () -> WorldPartition.inFlightAggregates()
+                                            .whenIdle(owner, () -> destroyItemsOfTemplateOf(owner, itemId))));
+                },
                 failure -> {
                     final long pause = pauses.nextBackOff();
                     log.warn("Rows of item template {} not deleted, tried again in {} ms", itemId, pause, failure);
