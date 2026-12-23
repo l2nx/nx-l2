@@ -79,6 +79,21 @@ class ItemRepositoryTest extends RepositoryTest {
             assertThat(actual).extracting(ItemEntity::id).containsExactly(inPet, equipped, carried);
         }
 
+        /** They are held for as long as the player plays. */
+        @Test
+        void findOwned_shouldGiveAllRowsTheSameOwnerObject() {
+            final UUID owner = insertCharacter();
+            insertItem(owner, ADENA, 1_000);
+            insertItem(owner, SWORD, ItemLocation.INVENTORY, 1, null);
+
+            final List<ItemEntity> actual = repository.findOwned(owner, Set.of(ItemLocation.INVENTORY));
+
+            assertThat(actual).hasSize(2);
+            assertThat(actual.getFirst().ownerId())
+                    .isEqualTo(owner)
+                    .isSameAs(actual.getLast().ownerId());
+        }
+
         @Test
         void findOwned_shouldAllocateNoHandle() {
             final UUID owner = insertCharacter();
