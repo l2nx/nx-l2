@@ -185,25 +185,7 @@ class SelectCharacterHandler implements ContextCommandHandler<GameClient, Select
         }
 
         if (info.accessLevel() < 100) {
-            if ((previous != null)
-                    && previous.hasPremiumStatus()
-                    && (DualboxCheckConfig.DUALBOX_CHECK_MAX_OFFLINEPLAY_PREMIUM_PER_IP > 0)
-                    && !AntiFeedManager.getInstance()
-                            .tryAddPlayer(
-                                    AntiFeedManager.OFFLINE_PLAY,
-                                    previous,
-                                    DualboxCheckConfig.DUALBOX_CHECK_MAX_OFFLINEPLAY_PREMIUM_PER_IP)) {
-                showHtml(
-                        client,
-                        IP_RESTRICTION,
-                        Map.of(
-                                "%max%",
-                                String.valueOf(AntiFeedManager.getInstance()
-                                        .getLimit(
-                                                client,
-                                                DualboxCheckConfig.DUALBOX_CHECK_MAX_OFFLINEPLAY_PREMIUM_PER_IP))));
-                return false;
-            } else if ((DualboxCheckConfig.DUALBOX_CHECK_MAX_PLAYERS_PER_IP > 0)
+            if ((DualboxCheckConfig.DUALBOX_CHECK_MAX_PLAYERS_PER_IP > 0)
                     && !AntiFeedManager.getInstance()
                             .tryAddClient(
                                     AntiFeedManager.GAME_ID,

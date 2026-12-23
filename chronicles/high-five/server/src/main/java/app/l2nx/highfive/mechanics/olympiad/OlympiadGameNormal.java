@@ -182,6 +182,11 @@ public abstract class OlympiadGameNormal extends AbstractOlympiadGame {
     }
 
     @Override
+    protected List<Integer> participants() {
+        return List.of(playerOne.getObjectId(), playerTwo.getObjectId());
+    }
+
+    @Override
     protected void clearPlayers() {
         playerOne.setPlayer(null);
         playerOne = null;

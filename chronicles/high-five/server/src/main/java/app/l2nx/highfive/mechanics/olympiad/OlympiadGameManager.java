@@ -27,6 +27,7 @@ import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.partition.WorldPartition;
 import it.unimi.dsi.fastutil.ints.IntList;
 import java.util.Collection;
+import java.util.stream.Stream;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -176,6 +177,12 @@ public class OlympiadGameManager implements Runnable {
     public OlympiadGameTask getOlympiadTask(int id) {
         WorldPartition.assertOwner();
         return (id < 0) || (id >= tasks.length) ? null : tasks[id];
+    }
+
+    boolean isInAMatch(int noble) {
+        return Stream.of(tasks)
+                .map(OlympiadGameTask::getGame)
+                .anyMatch(game -> (game != null) && game.containsParticipant(noble));
     }
 
     public int getNumberOfStadiums() {

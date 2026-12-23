@@ -46,7 +46,8 @@ public class DualboxCheckConfig {
     public static int DUALBOX_CHECK_MAX_OFFLINEPLAY_PER_IP;
     public static int DUALBOX_CHECK_MAX_OFFLINEPLAY_PREMIUM_PER_IP;
     public static boolean DUALBOX_COUNT_OFFLINE_TRADERS;
-    public static Map<Integer, Integer> DUALBOX_CHECK_WHITELIST;
+    /** By address, as a connection tells it; less than 1 for no limit. */
+    public static Map<String, Integer> DUALBOX_CHECK_WHITELIST;
 
     public static void load() {
         final ConfigReader config = new ConfigReader(DUALBOX_CHECK_CONFIG_FILE);
@@ -71,7 +72,7 @@ public class DualboxCheckConfig {
                     int num = Integer.parseInt(entrySplit[1]);
                     num = num == 0 ? -1 : num;
                     DUALBOX_CHECK_WHITELIST.put(
-                            InetAddress.getByName(entrySplit[0]).hashCode(), num);
+                            InetAddress.getByName(entrySplit[0]).getHostAddress(), num);
                 } catch (UnknownHostException e) {
                     log.warn(
                             "DualboxCheck[DualboxCheckConfig.load()]: invalid address -> DualboxCheckWhitelist \"{}\"",

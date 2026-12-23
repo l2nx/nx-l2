@@ -9,9 +9,11 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.config.custom.CaptchaConfig;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.instance.Monster;
 import app.l2nx.highfive.mechanics.captcha.ImageData;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.ServerTextShown;
@@ -85,6 +87,53 @@ class CaptchaManagerTest {
             assertThat(BackgroundTasksExtension.pending()).hasSize(1);
 
             rebuildInBackgroundAndApply();
+        }
+    }
+
+    @Nested
+    class UpdateCounter {
+        private final boolean enabled = CaptchaConfig.ENABLE_CAPTCHA;
+        private final int most = CaptchaConfig.KILL_COUNTER;
+        private final boolean resets = CaptchaConfig.KILL_COUNTER_RESET;
+        private final int resetTime = CaptchaConfig.KILL_COUNTER_RESET_TIME;
+
+        @BeforeEach
+        void aMinute() {
+            CaptchaConfig.ENABLE_CAPTCHA = true;
+            CaptchaConfig.KILL_COUNTER = 100;
+            CaptchaConfig.KILL_COUNTER_RESET = true;
+            CaptchaConfig.KILL_COUNTER_RESET_TIME = 60_000;
+        }
+
+        @AfterEach
+        void restore() {
+            CaptchaConfig.ENABLE_CAPTCHA = enabled;
+            CaptchaConfig.KILL_COUNTER = most;
+            CaptchaConfig.KILL_COUNTER_RESET = resets;
+            CaptchaConfig.KILL_COUNTER_RESET_TIME = resetTime;
+        }
+
+        @Test
+        void updateCounter_shouldForgetWhoeverHasNotKilledForLong() {
+            WorldLoopExtension.runInPass(() -> {
+                kill(1);
+                kill(2);
+            });
+            WorldLoopExtension.passAfter(Duration.ofSeconds(40));
+            WorldLoopExtension.runInPass(() -> kill(1));
+            WorldLoopExtension.passAfter(Duration.ofSeconds(40));
+
+            WorldLoopExtension.runInPass(() -> kill(3));
+
+            assertThat(CaptchaManagerTest.this.<Int2ObjectMap<?>>field("kills").keySet())
+                    .containsExactly(1, 3);
+        }
+
+        private void kill(int killer) {
+            final Player player = mock(Player.class);
+            when(player.getObjectId()).thenReturn(killer);
+            when(player.controller()).thenReturn(player);
+            manager.updateCounter(player, mock(Monster.class));
         }
     }
 
