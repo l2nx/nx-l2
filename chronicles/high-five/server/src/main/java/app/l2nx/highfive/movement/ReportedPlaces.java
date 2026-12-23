@@ -158,7 +158,8 @@ public class ReportedPlaces {
 
     /**
      * Lets a swimming or flying player, or one without ground in the geodata, move to the height its client reports: down
-     * to the ground at any speed, up as far as it can have moved.
+     * to the ground at any speed, up as far as it can have moved. The rest of the way up is left to the next reports: a
+     * client that is told to stop keeps its height, so it would be told so after every click.
      */
     public void followHeight(Player player, int z) {
         final GeoPoint here = placeOf(player);
@@ -171,20 +172,25 @@ public class ReportedPlaces {
             height = z < here.z() ? down(here, reported) : z;
         }
         final double moved = isFall(here, reported) ? 0 : Math.abs((double) height - here.z());
-        final double used = Math.hypot(flatDistance(allowance.place(), here), moved);
-        if ((moved > 0) && (used > allowance.units())) {
-            // Told apart by the height alone: both places have the same x and y.
-            if (moved > TOLERANCE) {
-                refuse(player, allowance, reported, Reason.TOO_FAR);
-            } else {
-                stay(player, allowance, here, reported, Reason.TOO_FAR);
-            }
+        final double walked = flatDistance(allowance.place(), here);
+        final double used = Math.hypot(walked, moved);
+        if ((moved == 0) || (used <= allowance.units())) {
+            take(player, allowance, new GeoPoint(here.x(), here.y(), height), used);
+            player.setXYZ(here.x(), here.y(), height);
+            player.revalidateZone(false);
             return;
         }
 
-        take(player, allowance, new GeoPoint(here.x(), here.y(), height), used);
-        player.setXYZ(here.x(), here.y(), height);
+        final double left = Math.sqrt(Math.max(0, (allowance.units() * allowance.units()) - (walked * walked)));
+        final int reached = here.z() + (int) (Math.signum((double) height - here.z()) * left);
+        final WalkAllowance rest = spent(allowance, new GeoPoint(here.x(), here.y(), reached), Math.max(walked, left));
+        player.setXYZ(here.x(), here.y(), reached);
         player.revalidateZone(false);
+        if (Math.abs((double) height - reached) > HEIGHT_TOLERANCE) {
+            refuse(player, rest, reported, Reason.TOO_FAR);
+        } else {
+            WalkAllowance.KEY.attach(player, rest.toBuilder().refusals(0).build());
+        }
     }
 
     /**
@@ -210,10 +216,16 @@ public class ReportedPlaces {
      * water. That is behind the server, on the straight way it is leading the player. The player is put on that way and
      * never beside or beyond it, so no number of claims gains anybody a step; and back by a second of its way at most, so
      * nobody leaves a fight by it.
+     *
+     * @param z counts in the water only: there no ground says how high the player was on its way
      */
-    public void fallBack(Player player, int x, int y) {
+    public void fallBack(Player player, int x, int y, int z) {
         final GeoPoint here = placeOf(player);
         final WalkAllowance allowance = grown(player, here);
+        if (Routes.swims(player)) {
+            swimBack(player, allowance, here, new GeoPoint(x, y, z));
+            return;
+        }
         final GeoPoint start = allowance.place();
         final double led = flatDistance(start, here);
         if (led < 1) {
@@ -234,11 +246,58 @@ public class ReportedPlaces {
 
         // Looked for from the height it had there: under a balcony, the balcony is nearer to the top of the stairs.
         final int walkedAt = start.z() + (int) Math.round((here.z() - start.z()) * (part / led));
-        final int z = !floats(player) && Geo.covers(onTheWay.x(), onTheWay.y())
+        final int height = !floats(player) && Geo.covers(onTheWay.x(), onTheWay.y())
                 ? Geo.height(onTheWay.x(), onTheWay.y(), walkedAt)
                 : here.z();
-        take(player, allowance, new GeoPoint(onTheWay.x(), onTheWay.y(), z), led);
-        player.setSyncedXYZ(onTheWay.x(), onTheWay.y(), z);
+        take(player, allowance, new GeoPoint(onTheWay.x(), onTheWay.y(), height), led);
+        player.setSyncedXYZ(onTheWay.x(), onTheWay.y(), height);
+        player.revalidateZone(false);
+    }
+
+    /**
+     * {@link #fallBack} in the water. A client dives later than the server or not at all, so it can be behind in its height
+     * alone, and still be so when the server has arrived. It pays for the way to where it is put and not for the whole one,
+     * or nothing would be left for the height it reports.
+     */
+    private void swimBack(Player player, WalkAllowance allowance, GeoPoint here, GeoPoint reported) {
+        final GeoPoint start = allowance.place();
+        // Farther than it can have swum it was not led, but put there.
+        if (isHeld(player) || (distance(start, here) > allowance.units())) {
+            return;
+        }
+
+        double toX = here.x();
+        double toY = here.y();
+        final double led = flatDistance(start, here);
+        if (led >= 1) {
+            final double alongX = ((double) here.x() - start.x()) / led;
+            final double alongY = ((double) here.y() - start.y()) / led;
+            final double fromStartX = (double) reported.x() - start.x();
+            final double fromStartY = (double) reported.y() - start.y();
+            if (Math.abs((fromStartY * alongX) - (fromStartX * alongY)) > TOLERANCE) {
+                return;
+            }
+            final double part = Math.clamp((fromStartX * alongX) + (fromStartY * alongY), 0, led);
+            toX = start.x() + (part * alongX);
+            toY = start.y() + (part * alongY);
+        }
+        final int toZ = Math.clamp(reported.z(), Math.min(start.z(), here.z()), Math.max(start.z(), here.z()));
+        final double back = Math.hypot(Math.hypot(toX - here.x(), toY - here.y()), (double) toZ - here.z());
+        if (back < 1) {
+            return;
+        }
+
+        final double share = Math.min(1, (player.getStat().getMoveSpeed() * BEHIND_SECONDS) / back);
+        final GeoPoint place = new GeoPoint(
+                here.x() + (int) Math.round((toX - here.x()) * share),
+                here.y() + (int) Math.round((toY - here.y()) * share),
+                here.z() + (int) Math.round((toZ - here.z()) * share));
+        final GeoPoint reached = Routes.swim(player, place.x(), place.y(), place.z());
+        if ((reached.x() != place.x()) || (reached.y() != place.y())) {
+            return;
+        }
+        take(player, allowance, reached, distance(start, reached));
+        player.setSyncedXYZ(reached.x(), reached.y(), reached.z());
         player.revalidateZone(false);
     }
 
@@ -292,12 +351,29 @@ public class ReportedPlaces {
                 due);
         if (due) {
             // In the water a client that gets a corrected position stands on the bottom at once.
-            player.getPort().emit(floats(player) ? MovementStopped.of(player) : PositionCorrected.of(player));
+            if (floats(player)) {
+                stop(player);
+            } else {
+                player.getPort().emit(PositionCorrected.of(player));
+            }
         }
         if (suspicious) {
             log.warn("{} reported {} places in a row it cannot be at, the last one: {}", player, refusals, reason);
         }
         return false;
+    }
+
+    /** The client ends its way by the order, so the server ends it too, or it would go on alone until the next click. */
+    private static void stop(Player player) {
+        if (!player.isMoving()) {
+            player.getPort().emit(MovementStopped.of(player));
+            return;
+        }
+        player.stopMove(null);
+        if (player.hasAI()) {
+            // Whoever was on its way to a target sets out again, and its client is told so.
+            player.getAI().notifyActionArrivedBlocked(player.getLocation());
+        }
     }
 
     /**
@@ -403,6 +479,10 @@ public class ReportedPlaces {
 
     private static GeoPoint placeOf(Player player) {
         return new GeoPoint(player.getX(), player.getY(), player.getZ());
+    }
+
+    private static double distance(GeoPoint from, GeoPoint to) {
+        return Math.hypot(flatDistance(from, to), (double) to.z() - from.z());
     }
 
     // In double: the client sends any int, and an int square wraps to a small or negative distance.
