@@ -98,6 +98,14 @@ public final class ItemHolding {
         }
     }
 
+    /** An item that is handed over is alive, back with its holder too. */
+    void held(Item item) {
+        WorldPartition.assertOwner();
+        if (item.hasPersistentId()) {
+            destroyed.remove(item.getPersistentId());
+        }
+    }
+
     public void dropped(GroundItem ground) {
         WorldPartition.assertOwner();
         dropped.add(ground);

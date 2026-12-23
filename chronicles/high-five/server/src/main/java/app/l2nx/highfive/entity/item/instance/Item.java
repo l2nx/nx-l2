@@ -1027,6 +1027,9 @@ public class Item extends WorldObject {
             releasedBy = this.holder;
         }
         final boolean taken = (this.holder == null) && (holder != null);
+        if (this.holder != null) {
+            this.holder.held(this);
+        }
         this.holder = holder;
         if (taken && hasPersistentId()) {
             saveWithRow(holder);
