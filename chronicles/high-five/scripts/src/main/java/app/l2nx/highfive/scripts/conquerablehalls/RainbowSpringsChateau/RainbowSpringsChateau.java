@@ -300,7 +300,7 @@ public class RainbowSpringsChateau extends ClanHallSiegeEngine {
                                 WorldPartition.writeBehind().move(() -> {
                                     if (Items.charge(
                                             ItemProcessType.DESTROY, player, warDecrees, warDecrees.getCount(), npc)) {
-                                        registerClan(clan, count, true);
+                                        registerClan(clan, count);
                                         WorldPartition.writeBehind().join(hall.getPersistentId());
                                     }
                                 });
@@ -317,8 +317,8 @@ public class RainbowSpringsChateau extends ClanHallSiegeEngine {
                         } else if (!hall.isRegistering()) {
                             htmltext = "35604-13.htm";
                         } else {
-                            registerClan(clan, 0, false);
-                            htmltext = "35604-17.htm";
+                            refund(player, npc);
+                            htmltext = "35604-14.htm";
                         }
                         break;
                     }
@@ -327,21 +327,13 @@ public class RainbowSpringsChateau extends ClanHallSiegeEngine {
                             htmltext = "35604-07.htm";
                         } else if (hall.isRegistering()) {
                             if (warDecreesCount.containsKey(clan.getId())) {
-                                WorldPartition.writeBehind().move(() -> {
-                                    Items.grant(
-                                            ItemProcessType.REFUND,
-                                            player,
-                                            WAR_DECREES,
-                                            warDecreesCount.remove(clan.getId()) / 2,
-                                            npc);
-                                    WorldPartition.writeBehind().join(hall.getPersistentId());
-                                });
+                                refund(player, npc);
                                 htmltext = "35604-14.htm";
                             } else {
                                 htmltext = "35604-16.htm";
                             }
                         } else if (hall.isWaitingBattle()) {
-                            acceptedClans.remove(clan);
+                            // The finalists are named: their arenas go by their places in the list.
                             htmltext = "35604-16.htm";
                         }
                         break;
@@ -450,8 +442,7 @@ public class RainbowSpringsChateau extends ClanHallSiegeEngine {
             return "35603-06.htm";
         }
         // The owner of this hall plays for it like the others.
-        final boolean ownsAnotherHall = (clan.getHideoutId() > 0) && (clan.getHideoutId() != hall.getId());
-        if ((clan.getCastleId() > 0) || (clan.getFortId() > 0) || ownsAnotherHall) {
+        if ((clan.getCastleId() > 0) || (clan.getFortId() > 0) || ownsAnotherHall(clan)) {
             return "35603-08.htm";
         }
         if (clan.getLevel() < ConquerableHallSiegeConfig.CHS_CLAN_MINLEVEL) {
@@ -671,7 +662,7 @@ public class RainbowSpringsChateau extends ClanHallSiegeEngine {
     public void enlistOwner() {
         WorldPartition.assertOwner();
         if (hall.getOwnerId() > 0) {
-            registerClan(ClanTable.getInstance().getClan(hall.getOwnerId()), 10000, true);
+            registerClan(ClanTable.getInstance().getClan(hall.getOwnerId()), 10000);
         }
     }
 
@@ -811,15 +802,29 @@ public class RainbowSpringsChateau extends ClanHallSiegeEngine {
         }
     }
 
-    /** The four clans with the most War Decrees, the one registering now included, take the arenas. */
-    private void registerClan(Clan clan, long count, boolean register) {
-        if (!register) {
-            warDecreesCount.remove(clan.getId());
-            return;
-        }
+    /** The clan of the leader is out of the game and has half of its War Decrees back; the owner of the hall has paid none. */
+    private void refund(Player leader, Npc messenger) {
+        final int clanId = leader.getClan().getId();
+        WorldPartition.writeBehind().move(() -> {
+            final long entered = warDecreesCount.remove(clanId);
+            final long refund = clanId == hall.getOwnerId() ? 0 : entered / 2;
+            if (refund > 0) {
+                Items.grant(ItemProcessType.REFUND, leader, WAR_DECREES, refund, messenger);
+            }
+            removeAttacker(clanId);
+            chooseFinalists();
+            WorldPartition.writeBehind().join(hall.getPersistentId());
+        });
+    }
 
+    private void registerClan(Clan clan, long count) {
         addAttacker(new SiegeClan(clan.getId(), SiegeClanType.ATTACKER));
         warDecreesCount.put(clan.getId(), count);
+        chooseFinalists();
+    }
+
+    /** The four clans with the most War Decrees take the arenas. */
+    private void chooseFinalists() {
         warDecreesCount.keySet().removeIf(clanId -> {
             final Clan actingClan = ClanTable.getInstance().getClan(clanId);
             return (actingClan == null) || (actingClan.getDissolvingExpiryTime() > 0);
@@ -831,12 +836,14 @@ public class RainbowSpringsChateau extends ClanHallSiegeEngine {
                 .forEach(entry -> acceptedClans.add(ClanTable.getInstance().getClan(entry.getKey())));
     }
 
+    /** The owner has paid nothing and is enlisted before each siege again: it has no row, and nothing to get back. */
     @Override
     public List<RainbowSpringsAttacker> rainbowSpringsAttackerRows() {
         WorldPartition.assertOwner();
         final List<RainbowSpringsAttacker> rows = new ArrayList<>(warDecreesCount.size());
         warDecreesCount.forEach((clanId, count) -> ClanTable.getInstance()
                 .findPersistentId(clanId)
+                .filter(_ -> clanId != hall.getOwnerId())
                 .ifPresent(id -> rows.add(RainbowSpringsAttacker.builder()
                         .clanId(id)
                         .warDecreeCount(count)

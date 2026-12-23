@@ -163,6 +163,9 @@ public abstract class FlagWar extends ClanHallSiegeEngine {
         if (checkIsAttacker(clan)) {
             return page("05");
         }
+        if (ownsAResidence(clan)) {
+            return page("25");
+        }
         if (getAttackerCount() >= MOST_CHALLENGERS) {
             return page("04");
         }
@@ -171,6 +174,10 @@ public abstract class FlagWar extends ClanHallSiegeEngine {
             return page(withCertificate ? "07" : "08");
         }
         return page(String.valueOf(16 + participants.get(clan.getId()).flag - war.firstFlag()));
+    }
+
+    private static boolean ownsAResidence(Clan clan) {
+        return (clan.getHideoutId() > 0) || (clan.getFortId() > 0) || (clan.getCastleId() > 0);
     }
 
     private boolean payAndRegister(Player leader, Clan clan, boolean withCertificate) {
@@ -262,7 +269,7 @@ public abstract class FlagWar extends ClanHallSiegeEngine {
         if (!player.isClanLeader()) {
             return page("24");
         }
-        if ((clan.getHideoutId() > 0) || (clan.getFortId() > 0) || (clan.getCastleId() > 0)) {
+        if (ownsAResidence(clan)) {
             return page("25");
         }
         if (!hall.isWaitingBattle()) {
