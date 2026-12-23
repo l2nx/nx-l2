@@ -14,6 +14,7 @@ import app.l2nx.highfive.network.GameConnection;
 import app.l2nx.highfive.network.protocol.CoupleAnswers;
 import app.l2nx.highfive.pet.SummonOrder;
 import app.l2nx.highfive.pet.command.OrderSummon;
+import app.l2nx.highfive.vitality.command.Recommend;
 import app.l2nx.protocol.codec.Bodies;
 import app.l2nx.protocol.game.p557.clientpackets.CAction;
 import app.l2nx.protocol.game.p557.clientpackets.CTargetUnselected;
@@ -59,5 +60,9 @@ public final class ActionDecoders {
             in.skipBytes(Integer.BYTES); // who asked
             return new AnswerCoupleGesture(answer);
         });
+    }
+
+    public static Object recommend(ByteBuf frame, GameConnection connection) {
+        return Bodies.parse("RequestVoteNew", frame, in -> new Recommend(in.readIntLE()));
     }
 }
