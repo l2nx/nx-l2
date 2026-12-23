@@ -694,7 +694,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
             final Player player = scenario.owner;
             onLoop(() -> {
                 player.setCurrentMp(player.getMaxMp());
-                player.setDead(true);
+                player.vitals().setDead(true);
                 player.getStat().addLevel((byte) -1);
                 return null;
             });

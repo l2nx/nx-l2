@@ -11,9 +11,11 @@ import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.springframework.test.util.ReflectionTestUtils.setField;
 
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.ai.PlayerAI;
+import app.l2nx.highfive.combat.Vitals;
 import app.l2nx.highfive.combat.view.StatusIconsShown;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.WorldObject;
@@ -157,6 +159,7 @@ class StoreOwnerSeatTest {
 
     @Test
     void owner_shouldStand_whenTheyComeBackToLife_andHaveDiedWhileTheySatDown() {
+        setField(owner, "vitals", new Vitals());
         doNothing().when(owner).updateEffectIcons();
         doReturn(mock(ClientPort.class)).when(owner).getPort();
         doReturn(false).when(owner).isInsideZone(any());

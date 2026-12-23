@@ -944,7 +944,7 @@ public class RimKamaloka extends Script {
                     }
 
                     mob.setDecayed(false);
-                    mob.setDead(false);
+                    mob.vitals().setDead(false);
                     mob.overhitEnabled(false);
                     // A new id changes the hash: leave the hash sets holding the mob first, join them again after.
                     world.removeSpawnedMobs(mob);

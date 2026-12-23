@@ -18,6 +18,7 @@ import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.withSettings;
 import static org.springframework.test.util.ReflectionTestUtils.setField;
 
+import app.l2nx.highfive.combat.Vitals;
 import app.l2nx.highfive.config.NpcConfig;
 import app.l2nx.highfive.config.custom.FactionSystemConfig;
 import app.l2nx.highfive.duel.Duels;
@@ -115,6 +116,7 @@ class HostilityTest {
     private static Player player(int id, Set<ZoneId> zones) {
         final Player player = real(Player.class);
         setField(player, "objectId", id);
+        setField(player, "vitals", new Vitals());
         doAnswer(call -> zones.contains(call.<ZoneId>getArgument(0)))
                 .when(player)
                 .isInsideZone(any());
@@ -128,6 +130,7 @@ class HostilityTest {
         doReturn(template).when(npc).getTemplate();
         doReturn(false).when(npc).isFakePlayer();
         setField(npc, "objectId", 3);
+        setField(npc, "vitals", new Vitals());
         setField(npc, Creature.class, "team", Team.NONE, Team.class);
         setField(npc, "disposition", disposition);
         return npc;

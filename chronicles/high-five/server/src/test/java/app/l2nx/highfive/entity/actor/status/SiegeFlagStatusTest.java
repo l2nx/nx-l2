@@ -9,6 +9,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.highfive.combat.Vitals;
 import app.l2nx.highfive.entity.actor.instance.SiegeFlag;
 import app.l2nx.highfive.entity.actor.stat.StatChanges;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -30,6 +31,7 @@ class SiegeFlagStatusTest {
     void reduceHp_shouldTakeHalf_offAnAdvancedHeadquarters(boolean advanced, double expected) {
         final SiegeFlag flag = mock(SiegeFlag.class);
         when(flag.getMaxHp()).thenReturn(1_000);
+        when(flag.vitals()).thenReturn(new Vitals());
         when(flag.isAdvancedHeadquarter()).thenReturn(advanced);
 
         final double left = WorldLoopExtension.callInPass(() -> {

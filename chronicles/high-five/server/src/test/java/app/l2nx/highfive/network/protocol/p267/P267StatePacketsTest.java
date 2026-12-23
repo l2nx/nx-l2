@@ -19,6 +19,7 @@ import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.engine.core.session.outbound.RecordingPort;
 import app.l2nx.highfive.character.view.OwnStateShown;
 import app.l2nx.highfive.character.view.OwnVitalsShown;
+import app.l2nx.highfive.combat.Vitals;
 import app.l2nx.highfive.entity.Crowd;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
@@ -120,6 +121,7 @@ class P267StatePacketsTest {
         @ValueSource(booleans = {true, false})
         void send_shouldTellThoseWhoHaveTheCreatureAsTarget_whenTheHpBarMoved(boolean moved) {
             final Creature monster = mock(Creature.class);
+            when(monster.vitals()).thenReturn(new Vitals());
             final CreatureStatus status = new CreatureStatus(monster);
             final Player selecting = mock(Player.class);
             final RecordingPort port = new RecordingPort();
