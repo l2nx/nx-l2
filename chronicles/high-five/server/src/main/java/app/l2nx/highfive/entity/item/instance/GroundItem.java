@@ -47,6 +47,7 @@ public final class GroundItem extends WorldObject {
     private long droppedAt;
     private boolean sparedByAutoDestroy;
     private boolean falling;
+    private boolean leftByAnEpic;
 
     private int lootOwner;
     private long lootOwnerUntil;
@@ -273,6 +274,17 @@ public final class GroundItem extends WorldObject {
     public void neverAutoDestroy() {
         WorldPartition.assertOwner();
         droppedAt = 0;
+    }
+
+    /** Whoever takes it is stored at once, as the death of the epic was. */
+    public boolean isLeftByAnEpic() {
+        WorldPartition.assertOwner();
+        return leftByAnEpic;
+    }
+
+    public void setLeftByAnEpic() {
+        WorldPartition.assertOwner();
+        leftByAnEpic = true;
     }
 
     public void setSparedByAutoDestroy(boolean spared) {

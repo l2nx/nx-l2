@@ -19,6 +19,8 @@ import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.npc.DropType;
+import app.l2nx.highfive.entity.actor.instance.GrandBoss;
+import app.l2nx.highfive.entity.actor.instance.RaidBoss;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.groups.PartyDistributionType;
 import app.l2nx.highfive.entity.item.EtcItem;
@@ -28,6 +30,7 @@ import app.l2nx.highfive.item.PlayerInventory;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.partition.WorldPartition;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -109,6 +112,23 @@ class MonsterLootTest {
             assertThat(play(t -> t.scene.fill(t.bag), _ -> new ItemHolder(herb.getId(), 1), true))
                     .isEqualTo("nowhere: YOU_HAVE_OBTAINED_S1");
             verify(player).doSimultaneousCast(effect);
+        }
+
+        @Test
+        void autoLoot_shouldSaveWhoGetsTheLootOfAnEpicAtOnce() {
+            WorldLoopExtension.runInPass(() -> {
+                scene.inAParty(PartyDistributionType.RANDOM);
+                Loot.autoLoot(player, scene.adena.getId(), 100, mock(RaidBoss.class));
+                assertThat(isStoredAtOnce(player)).isFalse();
+                Loot.autoLoot(player, scene.adena.getId(), 100, mock(GrandBoss.class));
+                assertThat(isStoredAtOnce(player)).isTrue();
+                assertThat(isStoredAtOnce(scene.member)).isTrue();
+            });
+        }
+
+        private static boolean isStoredAtOnce(Player receiver) {
+            return WorldPartition.writeBehind()
+                    .isLinked(receiver.getItemHolding().characterId());
         }
 
         /** A crowd that sees it makes each item cost a part of the pass. */
