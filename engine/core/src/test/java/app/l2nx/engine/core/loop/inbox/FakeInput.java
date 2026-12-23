@@ -26,6 +26,8 @@ public final class FakeInput implements InputSource {
     public long arrival;
     // Runs inside clearSignal, as if a producer offered right then and found the source still signalled.
     public Runnable onClear = () -> {};
+    public Runnable onRun = () -> {};
+    public Runnable onPoll = () -> {};
     public final Set<Operation> broken = EnumSet.noneOf(Operation.class);
 
     public FakeInput(String label, List<String> log) {
@@ -51,6 +53,17 @@ public final class FakeInput implements InputSource {
         }
     }
 
+    /** As a session does with a run of moves. */
+    public void replaceNext(long arrivedAt) {
+        items.remove();
+        arrival = arrivedAt;
+        enqueue(1);
+    }
+
+    public void clear() {
+        items.clear();
+    }
+
     public void fail(String name) {
         failing.add(name);
     }
@@ -66,6 +79,7 @@ public final class FakeInput implements InputSource {
     @Override
     public InputItem poll() {
         check(Operation.POLL);
+        onPoll.run();
         return items.poll();
     }
 
@@ -105,6 +119,7 @@ public final class FakeInput implements InputSource {
             throw new IllegalStateException(name + " failed");
         }
         log.add(name);
+        onRun.run();
     }
 
     public enum Operation {

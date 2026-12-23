@@ -16,6 +16,7 @@ public final class LoopSettings {
     public static EngineProperties unhurried() {
         return EngineProperties.defaults().toBuilder()
                 .deadlineBudget(Duration.ofDays(1))
+                .inputBudget(Duration.ofDays(1))
                 .build();
     }
 }

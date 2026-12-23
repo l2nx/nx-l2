@@ -18,6 +18,7 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  * @param packetsPerPass items one ready input source gives per pass
  * @param deadlineBudget timers fired in one pass may take this long together; the rest waits for the next pass, so a
  *     backlog of timers cannot hold back client input
+ * @param inputBudget input run in one pass may take this long together, at least one item runs; the rest waits for the next pass
  * @param blockedPassWarning a pass running longer than this gets the loop thread's stack logged, once per multiple of this duration
  * @param blockedPassExit a pass running longer than this exits the process; {@code null} keeps a blocked loop running
  */
@@ -29,6 +30,7 @@ public record EngineProperties(
         @DefaultValue("8") int triggerDepth,
         @DefaultValue("16") int packetsPerPass,
         @DefaultValue("25ms") Duration deadlineBudget,
+        @DefaultValue("10ms") Duration inputBudget,
         @DefaultValue("2s") Duration blockedPassWarning,
         Duration blockedPassExit) {
     public EngineProperties {
@@ -37,6 +39,7 @@ public record EngineProperties(
         requirePositive("trigger-depth", triggerDepth);
         requirePositive("packets-per-pass", packetsPerPass);
         Durations.requireWholeMillis("l2nx.engine.deadline-budget", deadlineBudget);
+        Durations.requireWholeMillis("l2nx.engine.input-budget", inputBudget);
         Durations.requireWholeMillis("l2nx.engine.blocked-pass-warning", blockedPassWarning);
         if (blockedPassExit != null) {
             Durations.requireWholeMillis("l2nx.engine.blocked-pass-exit", blockedPassExit);

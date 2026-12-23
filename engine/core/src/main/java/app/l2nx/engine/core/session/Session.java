@@ -281,29 +281,32 @@ public final class Session implements InputSource {
             finishClose();
             return null;
         }
-        final Input input = pull();
+        final Input input = pulled == null ? latest(queue.poll()) : pulled;
         pulled = null;
         return input;
     }
 
-    private Input pull() {
-        if (pulled != null) {
-            return pulled;
-        }
-        Input input = queue.poll();
+    private Input latest(Input first) {
+        Input input = first;
         while ((input != null) && (input.item() instanceof CoalescableCommand) && sameTypeIsNext(input)) {
             final Input latest = queue.poll();
             latest.enqueuedAt = input.enqueuedAt;
             input = latest;
         }
-        pulled = input;
         return input;
     }
 
-    /** A pending close has no arrival of its own and takes the present. */
+    /**
+     * A pending close has no arrival of its own and takes the present. Asked again for an item that was left over, newer
+     * ones of its run take its place.
+     */
     @Override
     public long nextArrival() {
-        return closed.get() ? metrics.now() : pull().arrivedAt;
+        if (closed.get()) {
+            return metrics.now();
+        }
+        pulled = latest(pulled == null ? queue.poll() : pulled);
+        return pulled.arrivedAt;
     }
 
     @Override

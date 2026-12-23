@@ -33,6 +33,7 @@ public final class SceneLoop {
         // The budgets are real time: a slow machine would spend them and put due timers and sends off to the next pass.
         final EngineProperties settings = EngineProperties.defaults().toBuilder()
                 .deadlineBudget(Duration.ofDays(1))
+                .inputBudget(Duration.ofDays(1))
                 .passBudget(Duration.ofDays(1))
                 .build();
         final SimpleMeterRegistry registry = new SimpleMeterRegistry();

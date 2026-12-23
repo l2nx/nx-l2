@@ -13,6 +13,7 @@ runs on the world loop and its meters time it.
 | `l2nx_engine_pass_seconds`                | `loop`                         | run time of a pass, one histogram (`_bucket`) for p95/p99; the startup pass that loads the world is not timed                         |
 | `l2nx_engine_pass_phase_seconds`          | `loop`, `phase`                | run time per phase: `inbox` (client packets, `execute` work), `deadlines` (timers), `systems`, `side_effects`, `replication`, `flush` |
 | `l2nx_engine_pass_items`                  | `loop`, `kind`                 | items handled per pass: `message`, `input`, `timer`                                                                                   |
+| `l2nx_engine_pass_input_waiting`          | `loop`                         | clients whose input a pass has left to the next one, since the time for input (`l2nx.engine.input-budget`) was spent                  |
 | `l2nx_engine_pass_over_budget_total`      | `loop`                         | passes longer than `l2nx.engine.pass-budget` (50 ms)                                                                                  |
 | `l2nx_engine_timers`                      | `loop`                         | timers armed on the loop                                                                                                              |
 | `l2nx_engine_timers_overdue_total`        | `loop`                         | timers fired after their deadline was already older than `pass-min` before the pass                                                   |

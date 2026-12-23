@@ -160,6 +160,7 @@ public final class WorldLoopExtension
     static Loop newLoop(ManualGameClock clock) {
         final EngineProperties settings = EngineProperties.defaults().toBuilder()
                 .deadlineBudget(Duration.ofDays(1))
+                .inputBudget(Duration.ofDays(1))
                 .passBudget(Duration.ofDays(1))
                 .build();
         return new Loop(PartitionRuntime.WORLD, clock, SEED, settings, new SimpleMeterRegistry());

@@ -584,6 +584,21 @@ class SessionTest {
         }
 
         @Test
+        void nextArrival_shouldTakeTheLatestOfARunAgain_whenTheItemWasLeftOver() {
+            final Session session = session(limits(256, 16));
+            session.offer(session.input(new Move(1)));
+            session.nextArrival();
+            meterClock.add(Duration.ofMillis(4));
+            session.offer(session.input(new Move(2)));
+            final long expected = meterClock.monotonicTime();
+            meterClock.add(Duration.ofMillis(4));
+
+            assertThat(session.nextArrival()).isEqualTo(expected);
+            assertThat(session.poll().item()).isEqualTo(new Move(2));
+            assertThat(session.hasInput()).isFalse();
+        }
+
+        @Test
         void poll_shouldHandOutItemsInOrderWithoutRunningThem() {
             final Session session = session(limits(256, 16));
             session.offer(session.input(new Step(1)));

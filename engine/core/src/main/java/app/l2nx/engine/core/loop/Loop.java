@@ -60,6 +60,8 @@ public class Loop {
     private static final long DEADLINE_PASS_SPACING_MILLIS = 1;
 
     private static final Duration VIOLATION_LOG_INTERVAL = Duration.ofMinutes(1);
+    private static final Duration LONG_INPUT_WAIT = Duration.ofSeconds(1);
+    private static final Duration INPUT_LOG_INTERVAL = Duration.ofSeconds(10);
     // By name: a bridge of game code keeps the name of the check it passes on, and is not the site of a violation.
     private static final Set<String> OWNER_CHECKS = Set.of("checkOwner", "assertOwner");
     private static final StackWalker CALLERS = StackWalker.getInstance();
@@ -83,11 +85,13 @@ public class Loop {
     private final long passMinMillis;
     private final long passBudgetNanos;
     private final long deadlineBudgetNanos;
+    private final long inputBudgetNanos;
     private final Inbox<Message> inbox = new Inbox<>();
     private final EnumMap<PassPhase, List<PassHook>> hooks = new EnumMap<>(PassPhase.class);
     private final long[] phaseNanos = new long[PassPhase.values().length];
     private final LoopMetrics metrics;
     private final RateLimitedLog violationLog;
+    private final RateLimitedLog inputLog;
     private final TimerQueue gameTimers;
     private final TimerQueue wallTimers;
     private final PeriodicSchedule systems = new PeriodicSchedule();
@@ -126,6 +130,7 @@ public class Loop {
     private int passMessages;
     private int passTimers;
     private int passInput;
+    private int waitingSources;
     private long timerNanos;
     private long timerRunStart;
     private Object slowest;
@@ -146,8 +151,10 @@ public class Loop {
         this.passMinMillis = settings.passMin().toMillis();
         this.passBudgetNanos = settings.passBudget().toNanos();
         this.deadlineBudgetNanos = settings.deadlineBudget().toNanos();
+        this.inputBudgetNanos = settings.inputBudget().toNanos();
         this.metrics = new LoopMetrics(registry, name, inbox, this::runningPassStartNanos);
         this.violationLog = new RateLimitedLog(VIOLATION_LOG_INTERVAL, metrics::monotonicTime);
+        this.inputLog = new RateLimitedLog(INPUT_LOG_INTERVAL, metrics::monotonicTime);
         final long gameStart = clock.gameMillis();
         final long wallStart = clock.wallMillis();
         this.passTime = gameStart;
@@ -544,6 +551,7 @@ public class Loop {
         passMessages = 0;
         passTimers = 0;
         passInput = 0;
+        waitingSources = 0;
         behind = overdue > 0;
         overdue = 0;
         timerNanos = 0;
@@ -706,6 +714,7 @@ public class Loop {
                 drop(turn, e);
             }
         }
+        final long inputStart = metrics.monotonicTime();
         ReadySource turn;
         while ((turn = turns.poll()) != null) {
             try {
@@ -714,12 +723,46 @@ public class Loop {
             } catch (RuntimeException | StackOverflowError | LinkageError e) {
                 drop(turn, e);
             }
+            // The timers ahead of an item, the first of the pass, have a budget of their own.
+            if (itemStart - inputStart - timerNanos >= inputBudgetNanos) {
+                leaveInput();
+            }
         }
     }
 
     /**
+     * For the next pass. Whoever has had a turn in this one goes behind all who wait by now, else a flooding client whose
+     * input is older than theirs would take pass after pass.
+     */
+    private void leaveInput() {
+        ready.addAll(turns);
+        for (ReadySource source : ready) {
+            if (source.ran > 0) {
+                source.served = true;
+                source.servedAt = itemStart;
+            } else {
+                source.leftOver = true;
+            }
+        }
+        if (turns.isEmpty()) {
+            return;
+        }
+        waitingSources = turns.size();
+        final long waited = itemStart - turns.element().place;
+        if ((waited > LONG_INPUT_WAIT.toNanos()) && inputLog.tryAcquire(name)) {
+            log.warn(
+                    "Loop {} pass {}: input has waited for {} ms, {} clients wait",
+                    name,
+                    pass,
+                    LoopMetrics.millis(waited),
+                    waitingSources);
+        }
+        turns.clear();
+    }
+
+    /**
      * Input of all sources runs in arrival order, at most packets-per-pass of one source per pass, so a flooding client
-     * cannot starve the others.
+     * cannot starve the others, and all of it within input-budget, so a crowd cannot hold up the world.
      */
     private void nextTurn(ReadySource turn) {
         final InputSource source = turn.source;
@@ -731,7 +774,7 @@ public class Loop {
             if (turn.ran >= settings.packetsPerPass()) {
                 ready.add(turn);
             } else {
-                turn.arrival = source.nextArrival();
+                turn.arrive(source.nextArrival());
                 turns.add(turn);
             }
             return;
@@ -762,6 +805,8 @@ public class Loop {
         final InputItem item = turn.source.poll();
         turn.ran++;
         if (item == null) {
+            // A closing session, whose end may take its time.
+            ended(turn.source);
             return;
         }
         passInput++;
@@ -856,7 +901,13 @@ public class Loop {
                             breakdown(phaseNanos));
             return;
         }
-        metrics.pass(durationNanos, passMessages, passInput, passTimers, gameTimers.size() + wallTimers.size());
+        metrics.pass(
+                durationNanos,
+                passMessages,
+                passInput,
+                waitingSources,
+                passTimers,
+                gameTimers.size() + wallTimers.size());
         if (durationNanos > passBudgetNanos) {
             metrics.overBudget();
             log.warn(
@@ -947,6 +998,20 @@ public class Loop {
         private int ran;
         private int order;
         private long arrival;
+        private long place;
+        private boolean leftOver;
+        private boolean served;
+        private long servedAt;
+
+        private void arrive(long at) {
+            arrival = at;
+            if (leftOver) {
+                // A newer click has taken the place of the one that waits, or its session is closing by now.
+                leftOver = false;
+            } else {
+                place = served && (at - servedAt < 0) ? servedAt : at;
+            }
+        }
 
         @Override
         public void execute(Loop loop) {
@@ -956,6 +1021,11 @@ public class Loop {
         // By difference: monotonic time has an arbitrary origin and may wrap.
         @Override
         public int compareTo(ReadySource other) {
+            final int byPlace = Long.signum(place - other.place);
+            if (byPlace != 0) {
+                return byPlace;
+            }
+            // Those served in one pass share a place.
             final int byArrival = Long.signum(arrival - other.arrival);
             return byArrival != 0 ? byArrival : Integer.compare(other.order, order);
         }

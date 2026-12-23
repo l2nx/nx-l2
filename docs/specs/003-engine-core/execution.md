@@ -47,6 +47,7 @@ still sees it, whenever the pass starts ([#45](https://github.com/l2nx/nx-l2/iss
   within milliseconds.
 - Timers fired ahead of input spend the same `deadline-budget` (§4). Once it is spent, input stops waiting for them:
   under overload responsiveness wins over sub-pass order.
+- Input left over for want of time (§3) runs behind the timers of the pass that left it, even those due after its arrival.
 - Their time counts as the deadlines phase in the meters.
 
 Phases 1–4 may enqueue further work for the same pass (a triggered skill, a death caused by a damage tick); the
@@ -86,6 +87,19 @@ and logged as an overflow and runs first in the next pass; a chain that ends exa
   sessions became ready.
 - **Flood control:** one session gives at most `packets-per-pass` (configurable, default 16) items per pass; the rest
   waits for the next pass. A flooding client delays only itself, and its order is kept.
+- **The input of one pass has a time budget** (`input-budget`, default 10 ms, the timers ahead of an item not counted),
+  checked after each item; at least one item runs. A count per client did not bound the pass: a crowd of 2,500 with one
+  packet each ran within one pass, however long it took ([#574](https://github.com/l2nx/nx-l2/issues/574)). The rest waits
+  for the next pass and goes first there: whoever has had a turn in the pass goes behind all who wait at its end, so
+  under overload the order across clients is the order in which they began to wait, and a client with a hundred packets
+  does not take pass after pass. The meter `l2nx.engine.pass.input.waiting` counts the clients left over; a wait of
+  more than a second is logged.
+- **A timer may overtake input that was left over**, though the input arrived before its deadline: the timers of the
+  pass do not wait for it, or a crowd that keeps asking would slow the whole world down. Whoever gives up a cast in its
+  last milliseconds then finds it ended, and whoever leaves the game on the way through a gate leaves from behind it.
+  For the player it is the same as a packet that was a few passes longer on its way, which any connection does. It does no
+  harm for the same reason: a handler decides by the state it finds when it runs, never by the one at the arrival, and
+  nothing is promised to the client before it runs. The items of one client keep their order in any case.
 - **One failure costs one item.** A session queue only hands out its next item; the partition takes the item off the
   queue and then runs it, so a handler that throws is reported with that item and the rest of the batch
   runs in the same pass. A taken item is gone whether it ran or failed, so it is never retried and a failing packet
@@ -106,7 +120,8 @@ and logged as an overflow and runs first in the next pass; a chain that ends exa
   ([#204](https://github.com/l2nx/nx-l2/issues/204)).
 - **Coalescing is opt-in.** Only command types explicitly marked as intent, where only the latest matters (movement
   requests), may be collapsed; `nx-physics` already keeps the last intent. Every other command executes, and a
-  legacy packet is never collapsed.
+  legacy packet is never collapsed. A run is collapsed when its turn in a pass is ordered; one left over for want of time
+  is collapsed again in the next pass and keeps its place there.
 
 ## 4. Timers
 
