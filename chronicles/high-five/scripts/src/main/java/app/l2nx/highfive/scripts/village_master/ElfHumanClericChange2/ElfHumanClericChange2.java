@@ -102,7 +102,6 @@ public class ElfHumanClericChange2 extends Script {
             } else if (hasQuestItems(player, MARK_OF_PILGRIM, MARK_OF_TRUST, MARK_OF_HEALER)) {
                 takeItems(player, -1, MARK_OF_PILGRIM, MARK_OF_TRUST, MARK_OF_HEALER);
                 player.setPlayerClass(BISHOP);
-                player.setBaseClass(BISHOP);
 
                 // SystemMessage and cast skill is done by setClassId.
                 player.broadcastUserInfo();
@@ -121,7 +120,6 @@ public class ElfHumanClericChange2 extends Script {
             } else if (hasQuestItems(player, MARK_OF_PILGRIM, MARK_OF_TRUST, MARK_OF_REFORMER)) {
                 takeItems(player, -1, MARK_OF_PILGRIM, MARK_OF_TRUST, MARK_OF_REFORMER);
                 player.setPlayerClass(PROPHET);
-                player.setBaseClass(PROPHET);
 
                 // SystemMessage and cast skill is done by setClassId.
                 player.broadcastUserInfo();
@@ -140,7 +138,6 @@ public class ElfHumanClericChange2 extends Script {
             } else if (hasQuestItems(player, MARK_OF_PILGRIM, MARK_OF_LIFE, MARK_OF_HEALER)) {
                 takeItems(player, -1, MARK_OF_PILGRIM, MARK_OF_LIFE, MARK_OF_HEALER);
                 player.setPlayerClass(ELDER);
-                player.setBaseClass(ELDER);
 
                 // SystemMessage and cast skill is done by setClassId.
                 player.broadcastUserInfo();

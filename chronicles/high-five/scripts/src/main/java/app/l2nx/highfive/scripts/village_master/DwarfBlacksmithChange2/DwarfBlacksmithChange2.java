@@ -90,7 +90,6 @@ public class DwarfBlacksmithChange2 extends Script {
             } else if (hasQuestItems(player, MARK_OF_GUILDSMAN, MARK_OF_PROSPERITY, MARK_OF_MAESTRO)) {
                 takeItems(player, -1, MARK_OF_GUILDSMAN, MARK_OF_PROSPERITY, MARK_OF_MAESTRO);
                 player.setPlayerClass(WARSMITH);
-                player.setBaseClass(WARSMITH);
 
                 // SystemMessage and cast skill is done by setClassId.
                 player.broadcastUserInfo();

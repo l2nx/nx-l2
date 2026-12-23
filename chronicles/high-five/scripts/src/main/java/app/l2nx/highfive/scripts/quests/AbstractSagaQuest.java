@@ -172,12 +172,7 @@ public abstract class AbstractSagaQuest extends Quest {
                     giveAdena(player, 5000000, true);
                     giveItems(player, 6622, 1);
                     final int playerClass = getPlayerClass(player);
-                    final int prevClass = getPrevClass(player);
                     player.setPlayerClass(playerClass);
-                    if (!player.isSubClassActive() && (player.getBaseClass() == prevClass)) {
-                        player.setBaseClass(playerClass);
-                    }
-
                     player.broadcastUserInfo();
                     cast(npc, player, 4339, 1);
                     st.exitQuest(false);
@@ -844,12 +839,7 @@ public abstract class AbstractSagaQuest extends Quest {
                                 giveAdena(player, 5000000, true);
                                 giveItems(player, 6622, 1); // XXX rewardItems?
                                 final int playerClass = getPlayerClass(player);
-                                final int prevClass = getPrevClass(player);
                                 player.setPlayerClass(playerClass);
-                                if (!player.isSubClassActive() && (player.getBaseClass() == prevClass)) {
-                                    player.setBaseClass(playerClass);
-                                }
-
                                 player.broadcastUserInfo();
                                 cast(npc, player, 4339, 1);
                             }

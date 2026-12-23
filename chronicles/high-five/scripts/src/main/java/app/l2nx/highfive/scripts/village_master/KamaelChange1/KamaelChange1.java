@@ -103,7 +103,6 @@ public class KamaelChange1 extends Script {
                 } else {
                     takeItems(player, GWAINS_RECOMMENDATION, -1);
                     player.setPlayerClass(PlayerClass.TROOPER.getId());
-                    player.setBaseClass(PlayerClass.TROOPER.getId());
 
                     // SystemMessage and cast skill is done by setClassId
                     player.broadcastUserInfo();
@@ -124,7 +123,6 @@ public class KamaelChange1 extends Script {
                 } else {
                     takeItems(player, STEELRAZOR_EVALUATION, -1);
                     player.setPlayerClass(PlayerClass.WARDER.getId());
-                    player.setBaseClass(PlayerClass.WARDER.getId());
 
                     // SystemMessage and cast skill is done by setClassId
                     player.broadcastUserInfo();
