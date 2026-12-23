@@ -588,7 +588,7 @@ public class World {
         }
     }
 
-    private static void forget(Creature creature, WorldObject gone) {
+    static void forget(Creature creature, WorldObject gone) {
         final CreatureAI ai = creature.getAI();
         if (ai != null) {
             ai.notifyActionForgetObject(gone);

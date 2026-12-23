@@ -51,6 +51,8 @@ public final class ClientView {
     private long countedUntil = Long.MIN_VALUE;
     private int countedCharacters;
     private boolean waiting;
+    // Null unless the viewer is sent away with others, whom it does not see from then on.
+    private Parting parting;
     // Of the last search, the nearest last.
     private final List<Playable> next = new ArrayList<>();
 
@@ -81,6 +83,7 @@ public final class ClientView {
                 || !viewer.isSpawned()
                 || !object.isSpawned()
                 || !object.isVisibleFor(viewer)
+                || partsFrom(object)
                 || !objects.add(object)) {
             return false;
         }
@@ -91,6 +94,9 @@ public final class ClientView {
         if (number == NO_NUMBER) {
             number = TAKEN_NUMBERS.nextClearBit(0);
             TAKEN_NUMBERS.set(number);
+            if (parting != null) {
+                parting.counts(number);
+            }
         }
         object.addViewer(viewer, lane);
         if (object instanceof Playable) {
@@ -141,6 +147,11 @@ public final class ClientView {
     public List<Playable> takeNearest(int most) {
         WorldPartition.assertOwner();
         final List<Playable> taken = new ArrayList<>(most);
+        if (parting != null) {
+            // It is about to leave; whoever stays is given its turn again.
+            waiting = false;
+            return taken;
+        }
         takeFound(most, taken);
         if (taken.size() < most) {
             // Once in a turn, whatever becomes of those it finds. Who has no client is shown nobody.
@@ -191,7 +202,7 @@ public final class ClientView {
         try (ScratchBuffers.Snapshot<WorldObject> shown = ScratchBuffers.snapshot(objects)) {
             for (int i = 0; i < shown.size(); i++) {
                 final WorldObject object = shown.get(i);
-                if (objects.contains(object)) {
+                if (objects.contains(object) && !partsFrom(object)) {
                     send(object, List.of(viewer));
                 }
             }
@@ -260,9 +271,77 @@ public final class ClientView {
                 hide(shown.get(i));
             }
         }
+        giveNumberBack();
+    }
+
+    private void giveNumberBack() {
         if (objects.isEmpty() && number != NO_NUMBER) {
             TAKEN_NUMBERS.clear(number);
+            if (parting != null) {
+                parting.countsNoMore(number);
+            }
             number = NO_NUMBER;
         }
+    }
+
+    boolean join(Parting joined) {
+        if (parting != null) {
+            return false;
+        }
+        parting = joined;
+        if (number != NO_NUMBER) {
+            joined.counts(number);
+        }
+        return true;
+    }
+
+    boolean isParting(Parting from) {
+        return parting == from;
+    }
+
+    void endParting(Parting ended) {
+        if (parting == ended) {
+            parting = null;
+        }
+    }
+
+    boolean partsFrom(WorldObject object) {
+        // A trap or a decoy stays with whoever sees it, and goes as everything else does.
+        if (parting == null || !(object instanceof Playable)) {
+            return false;
+        }
+        final Player other = object.controller();
+        return other != null && other != viewer && parting.includes(other);
+    }
+
+    /** Without those it parts from: they have told its client already, and it is none of their viewers any more. */
+    void part() {
+        if (parting == null) {
+            return;
+        }
+        final List<WorldObject> kept = new ArrayList<>();
+        for (WorldObject object : objects) {
+            if (!partsFrom(object)) {
+                kept.add(object);
+            }
+        }
+        if (kept.size() == objects.size()) {
+            return;
+        }
+        final Int2IntOpenHashMap known = new Int2IntOpenHashMap();
+        for (WorldObject object : kept) {
+            final int relation = relations.get(object.getObjectId());
+            if (relation != NOTHING_TOLD) {
+                known.put(object.getObjectId(), relation);
+            }
+        }
+        objects.clear();
+        objects.addAll(kept);
+        relations.clear();
+        relations.putAll(known);
+        // A few are left of thousands.
+        objects.trim();
+        relations.trim();
+        giveNumberBack();
     }
 }

@@ -28,6 +28,7 @@ import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.sql.ClanTable;
+import app.l2nx.highfive.entity.ClientView;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.TeleportWhereType;
@@ -436,6 +437,8 @@ class FortSiegeTest {
             when(fortSieges.saveSiegeClan(FORT_ID, CLAN_ID)).thenReturn(true);
             when(fortSieges.findSiegeClanIds(FORT_ID)).thenReturn(List.of(CLAN_ID));
             when(attacker.isOnline()).thenReturn(true);
+            final ClientView view = new ClientView(attacker);
+            when(attacker.clientView()).thenReturn(view);
             when(attacker.isInSiege()).thenReturn(true);
             when(attacker.changedState(any())).thenReturn(new ChangedState());
             when(clan.getOnlineMembers(anyInt())).thenReturn(List.of(attacker));

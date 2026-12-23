@@ -7,6 +7,7 @@ package app.l2nx.highfive.combat;
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.config.NpcConfig;
 import app.l2nx.highfive.config.custom.FakePlayersConfig;
+import app.l2nx.highfive.entity.Parting;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.Weapon;
@@ -45,6 +46,7 @@ record Blow(Creature attacker, Creature target, int damage, boolean critical, bo
         return target.isDead()
                 || (attacker.isNpc() && target.isAlikeDead())
                 || !attacker.isInWorldWith(target)
+                || Parting.haveParted(attacker, target)
                 || (!attacker.isInSurroundingRegion(target) && !attacker.isDoor());
     }
 

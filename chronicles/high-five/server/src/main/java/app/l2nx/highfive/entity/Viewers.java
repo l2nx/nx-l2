@@ -8,7 +8,9 @@ import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.network.GameClientGroup;
 import app.l2nx.highfive.network.GameClientGroup.Lane;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 import java.util.function.Consumer;
 import org.apache.commons.lang3.ArrayUtils;
 
@@ -72,6 +74,58 @@ final class Viewers {
                 return;
             }
         }
+    }
+
+    /**
+     * @param owner of the object, who keeps its own summon in view
+     * @return those who part from the object, {@code null} for nobody
+     */
+    Viewers takeOut(Parting parting, Player owner) {
+        final List<Group> left = new ArrayList<>(groups.length);
+        final Viewers gone = new Viewers();
+        for (Group group : groups) {
+            int going = 0;
+            for (int i = 0; i < group.size; i++) {
+                if (parts(group.players[i], parting, owner)) {
+                    going++;
+                }
+            }
+            if (going == 0) {
+                left.add(group);
+                continue;
+            }
+            if (going == group.size) {
+                // With the port it has.
+                gone.groups = ArrayUtils.add(gone.groups, group);
+                continue;
+            }
+            final Player[] parted = new Player[going];
+            final Player[] rest = new Player[group.size - going];
+            int partedSize = 0;
+            int restSize = 0;
+            for (int i = 0; i < group.size; i++) {
+                final Player viewer = group.players[i];
+                if (parts(viewer, parting, owner)) {
+                    parted[partedSize++] = viewer;
+                } else {
+                    rest[restSize++] = viewer;
+                }
+            }
+            gone.groups = ArrayUtils.add(gone.groups, gone.new Group(group.lane, parted, partedSize));
+            left.add(new Group(group.lane, rest, restSize));
+        }
+        if (gone.isEmpty()) {
+            return null;
+        }
+        groups = left.toArray(NONE);
+        if (crowd != null) {
+            crowd.takeOut(parting, owner);
+        }
+        return gone;
+    }
+
+    private static boolean parts(Player viewer, Parting parting, Player owner) {
+        return viewer != owner && parting.includes(viewer);
     }
 
     int size() {

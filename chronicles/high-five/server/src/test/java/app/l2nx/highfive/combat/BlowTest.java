@@ -16,6 +16,7 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.ai.CreatureAI;
 import app.l2nx.highfive.data.xml.SkillData;
+import app.l2nx.highfive.entity.Parting;
 import app.l2nx.highfive.entity.actor.instance.Folk;
 import app.l2nx.highfive.entity.actor.instance.Monster;
 import app.l2nx.highfive.entity.actor.stat.NpcStat;
@@ -67,6 +68,17 @@ class BlowTest {
 
         verify(target, times(disposition.isHarmed() ? 1 : 0)).reduceCurrentHp(100, attacker, null);
         verify(attacker).sendDamageMessage(target, disposition.isHarmed() ? 100 : 0, false, false, false);
+    }
+
+    @Test
+    void run_shouldBeLost_whenTheTwoAreSentAwayTogether() {
+        try (MockedStatic<Parting> parting = mockStatic(Parting.class)) {
+            parting.when(() -> Parting.haveParted(attacker, target)).thenReturn(true);
+
+            land();
+        }
+
+        verify(target, never()).reduceCurrentHp(anyDouble(), any(), any());
     }
 
     @ParameterizedTest(name = "the attacker is still there: {0}")

@@ -33,6 +33,7 @@ import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.door.Doors;
+import app.l2nx.highfive.entity.Parting;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Npc;
@@ -871,7 +872,7 @@ public class FortSiege implements Siegable {
                 zone.isCharacterInZone(player) && !player.isTeleporting() && !player.isGM() && !player.isJailed();
         // Before they go: without a crowd they are out when this returns.
         final int sent = (int) players.stream().filter(isSentAway).count();
-        MassWork.forEach(players, isSentAway, player -> player.teleToLocation(teleportWhere));
+        Parting.sendAway(players, isSentAway, player -> player.teleToLocation(teleportWhere));
         return sent;
     }
 

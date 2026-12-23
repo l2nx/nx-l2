@@ -31,6 +31,7 @@ import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.data.xml.SiegeScheduleData;
+import app.l2nx.highfive.entity.Parting;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.ScratchBuffers.Snapshot;
 import app.l2nx.highfive.entity.World;
@@ -64,6 +65,7 @@ import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.MassWork.Kind;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.RelationUpdates;
+import it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Collection;
@@ -73,6 +75,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Function;
 import java.util.function.Predicate;
 import lombok.extern.slf4j.Slf4j;
 
@@ -483,11 +486,12 @@ public class Siege implements Siegable {
                 }
 
                 castle.setFirstMidVictory(true);
-                teleportPlayer(
-                        SiegeTeleportWhoType.Attacker,
-                        TeleportWhereType.SIEGEFLAG); // Teleport to the second closest town.
-                teleportPlayer(
-                        SiegeTeleportWhoType.Spectator, TeleportWhereType.TOWN); // Teleport to the second closest town.
+                final List<Player> leaving = new ArrayList<>(getAttackersInZone());
+                final Set<Player> attackers = new ReferenceOpenHashSet<>(leaving);
+                leaving.addAll(getSpectatorsInZone());
+                sendAway(
+                        leaving,
+                        player -> attackers.contains(player) ? TeleportWhereType.SIEGEFLAG : TeleportWhereType.TOWN);
                 MassWork.run(Kind.CROWD, this::continueWithNewOwner);
             }
         }
@@ -1092,6 +1096,11 @@ public class Siege implements Siegable {
             }
         }
 
+        return sendAway(players, _ -> teleportWhere);
+    }
+
+    /** @return how many are sent */
+    private int sendAway(List<Player> players, Function<Player, TeleportWhereType> where) {
         final SiegeZone zone = castle.getZone();
         // An observer returns to where it came from when it stops watching.
         final Predicate<Player> isSentAway = player -> zone.isCharacterInZone(player)
@@ -1101,7 +1110,7 @@ public class Siege implements Siegable {
                 && !player.inObserverMode();
         // Before they go: without a crowd they are out when this returns.
         final int sent = (int) players.stream().filter(isSentAway).count();
-        MassWork.forEach(players, isSentAway, player -> player.teleToLocation(teleportWhere));
+        Parting.sendAway(players, isSentAway, player -> player.teleToLocation(where.apply(player)));
         return sent;
     }
 
