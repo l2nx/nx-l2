@@ -52,7 +52,7 @@ final class SubclassRules {
 
     private static boolean has(Player player, PlayerClass playerClass) {
         return player.getPlayerClass().equalsOrChildOf(playerClass)
-                || PlayerClasses.of(player).getAll().values().stream()
+                || PlayerClasses.of(player).getAll().stream()
                         .anyMatch(subclass -> subclass.getPlayerClass().equalsOrChildOf(playerClass));
     }
 
@@ -105,8 +105,7 @@ final class SubclassRules {
     static boolean mayAdd(Player player, VillageMaster trainer) {
         return hasRoom(player)
                 && (player.getLevel() >= LEAST_LEVEL)
-                && PlayerClasses.of(player).getAll().values().stream()
-                        .allMatch(subclass -> subclass.getLevel() >= LEAST_LEVEL)
+                && PlayerClasses.of(player).getAll().stream().allMatch(subclass -> subclass.getLevel() >= LEAST_LEVEL)
                 && (PlayerConfig.ALT_GAME_SUBCLASS_WITHOUT_QUESTS || trainer.checkQuests(player));
     }
 }

@@ -804,7 +804,7 @@ public class SkillTreeData implements IXmlReader {
         for (SkillLearn skill : subClassSkillTree.values()) {
             if (player.getLevel() >= skill.getGetLevel()) {
                 List<SubClassData> subClassConds = null;
-                for (Subclass subClass : PlayerClasses.of(player).getAll().values()) {
+                for (Subclass subClass : PlayerClasses.of(player).getAll()) {
                     subClassConds = skill.getSubClassConditions();
                     if (!subClassConds.isEmpty()
                             && (subClass.getClassIndex() <= subClassConds.size())

@@ -8,7 +8,6 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.playerclass.model.ClassSet;
 import app.l2nx.highfive.repository.character.model.CharacterSubclass;
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.List;
 
 /**
@@ -24,7 +23,7 @@ public final class PlayerClasses {
 
     /** The subclasses as they are stored. */
     public static List<CharacterSubclass> rows(Player player) {
-        final Collection<Subclass> subclasses = classes(player).getAll().values();
+        final List<Subclass> subclasses = classes(player).getAll();
         final List<CharacterSubclass> rows = new ArrayList<>(subclasses.size());
         for (Subclass subclass : subclasses) {
             rows.add(CharacterSubclass.builder()

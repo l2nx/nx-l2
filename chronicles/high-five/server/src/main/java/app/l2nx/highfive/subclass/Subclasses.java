@@ -59,9 +59,9 @@ public final class Subclasses {
                 PlayedClasses.BASE_INDEX,
                 PlayerClass.getPlayerClass(classes.getBase()),
                 player.getStat().getBaseLevel()));
-        classes.getAll()
-                .forEach((index, subclass) ->
-                        shown.add(new ShownClass(index, subclass.getPlayerClass(), subclass.getLevel())));
+        for (Subclass subclass : classes.getAll()) {
+            shown.add(new ShownClass(subclass.getClassIndex(), subclass.getPlayerClass(), subclass.getLevel()));
+        }
         return new ClassesShown(player.getPlayerClass(), player.getRace(), shown);
     }
 

@@ -4,7 +4,7 @@
  */
 package app.l2nx.highfive.playerclass;
 
-import java.util.Map;
+import java.util.List;
 
 /** The classes of a character, to read. */
 public interface PlayedClasses {
@@ -26,8 +26,8 @@ public interface PlayedClasses {
     /** @return {@code null} when there is no subclass at the index */
     Subclass get(int index);
 
-    /** By their index and in its order; a snapshot, read-only. */
-    Map<Integer, Subclass> getAll();
+    /** In the order of their index; a snapshot, read-only. */
+    List<Subclass> getAll();
 
     default boolean has(int index) {
         return get(index) != null;
