@@ -268,7 +268,7 @@ public final class WorldLoopExtension
     // one a later test adds.
     private static void emptyTheWorld() {
         app.l2nx.highfive.entity.World.getVisibleObjects().forEach(app.l2nx.highfive.entity.World::removeObject);
-        LiveItems.all(_ -> true).forEach(LiveItems::remove);
+        LiveItems.forgetAll();
     }
 
     private static void install(AggregateWriter writer, Loop loop) {

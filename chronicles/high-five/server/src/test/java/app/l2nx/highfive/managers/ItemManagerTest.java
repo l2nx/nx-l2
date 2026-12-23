@@ -35,6 +35,7 @@ import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.instance.LiveItems;
 import app.l2nx.highfive.entity.itemcontainer.ItemContainer;
 import app.l2nx.highfive.mail.WorldMail;
+import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.character.CharacterRepository;
@@ -144,6 +145,37 @@ class ItemManagerTest {
             assertThat(WorldLoopExtension.callInPass(token::getCount)).isZero();
             assertThat(WorldLoopExtension.callInPass(token::getItemLocation)).isEqualTo(ItemLocation.VOID);
             assertThat(findItem(objectIdOf(token))).isNull();
+        }
+
+        /** An event ends with ten thousand online. */
+        @Test
+        void destroyItemsOfTemplates_shouldTakeTheItemsInPortions_andTheRowsAfterTheLastOne() {
+            final ItemContainer warehouse = loadClanWarehouse();
+            WorldLoopExtension.runInPass(() -> {
+                for (int i = 0; i < 30; i++) {
+                    warehouse.addItem(ItemProcessType.NONE, item(), null, null);
+                }
+            });
+
+            final long[] nanos = {0};
+            final MassWork previous = MassWork.swap(
+                    new MassWork(() -> nanos[0] += Duration.ofSeconds(1).toNanos()));
+            try {
+                WorldLoopExtension.runInPass(() -> manager.destroyItemsOfTemplates(List.of(EVENT_ITEM)));
+                runOffLoop();
+                assertThat(WorldLoopExtension.callInPass(() -> LiveItems.of(EVENT_ITEM)))
+                        .hasSize(10);
+                verify(items, never()).deleteByItemIdExcept(anyInt(), anyCollection(), anyCollection());
+
+                WorldLoopExtension.passAfter(Duration.ofMillis(10));
+            } finally {
+                MassWork.swap(previous);
+            }
+            runOffLoop();
+
+            assertThat(WorldLoopExtension.callInPass(() -> LiveItems.of(EVENT_ITEM)))
+                    .isEmpty();
+            verify(items).deleteByItemIdExcept(EVENT_ITEM, List.of(), Set.of());
         }
 
         @Test

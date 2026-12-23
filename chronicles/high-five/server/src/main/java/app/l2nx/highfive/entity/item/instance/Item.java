@@ -103,6 +103,9 @@ public class Item {
 
     private final int objectId;
 
+    // Kept by LiveItems alone.
+    int placeAmongAlike;
+
     // What a save writes; once built, replaced whole by #store alone, so the save knows by the instance that nothing
     // changed.
     private ItemRow row;
