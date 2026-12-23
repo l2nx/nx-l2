@@ -1,0 +1,269 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.boot.integration.recording;
+
+import app.l2nx.highfive.entity.Location;
+import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.Vehicle;
+import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
+import app.l2nx.highfive.entity.actor.holders.creature.VehiclePathPoint;
+import app.l2nx.highfive.entity.actor.instance.AirShip;
+import app.l2nx.highfive.managers.AirShipManager;
+import app.l2nx.highfive.mechanics.script.Quest;
+import java.time.Duration;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
+
+/** Whole voyages of every ferry and airship, seen from the deck and from both piers. */
+public final class VoyageScenes {
+    private static final Duration EVERY = Duration.ofSeconds(20);
+    private static final Duration BEFORE_BOARDING = Duration.ofSeconds(100);
+    private static final Duration A_MOMENT = Duration.ofSeconds(1);
+    private static final Duration A_MINUTE = Duration.ofMinutes(1);
+    private static final Duration LONGEST_ROUND = Duration.ofHours(2);
+
+    private static final int CLAN = 99;
+    private static final Location SUMMONED_AT = new Location(-247702, 253631, 4359);
+    private static final Location SEED_OF_DESTRUCTION = new Location(-247746, 251079, 4328);
+
+    private static final String TAKE_THE_HELM = "56 43000000 00000000 00";
+    private static final String LEAVE_THE_HELM = "56 44000000 00000000 00";
+    private static final String OPEN_THE_MAP = "56 45000000 00000000 00";
+    private static final String LEAVE_THE_SHIP = "56 46000000 00000000 00";
+
+    private VoyageScenes() {}
+
+    public static Map<String, Consumer<RecordedFight>> all() {
+        final Map<String, Consumer<RecordedFight>> scenes = new LinkedHashMap<>();
+        final Location talking = new Location(-96622, 261660, -3610);
+        final Location gludin = new Location(-95686, 150514, -3610);
+        final Location giran = new Location(48950, 190613, -3610);
+        final Location rune = new Location(34381, -37680, -3610);
+        final Location primeval = new Location(10342, -27279, -3610);
+        final Location innadril = new Location(111264, 226240, -3610);
+        scenes.put(
+                "ferry Talking Island Gludin",
+                fight -> ferry(fight, "BoatTalkingGludin", talking, gludin, 1_074, 1_075));
+        scenes.put(
+                "ferry Giran Talking Island", fight -> ferry(fight, "BoatGiranTalking", giran, talking, 3_946, 3_945));
+        scenes.put("ferry Gludin Rune", fight -> ferry(fight, "BoatGludinRune", gludin, rune, 7_905, 7_904));
+        scenes.put("ferry Rune Primeval Isle", fight -> ferry(fight, "BoatRunePrimeval", rune, primeval, 8_925, 8_924));
+        scenes.put("ferry around Innadril", fight -> ferry(fight, "BoatInnadrilTour", innadril, innadril, 0, 0));
+        scenes.put("ferry left in the middle of the sea", VoyageScenes::leavesTheGame);
+        scenes.put("airship Gludio Gracia", VoyageScenes::airship);
+        scenes.put("airship of a clan", VoyageScenes::airshipOfAClan);
+        return scenes;
+    }
+
+    /** @param firstTicket what the ride costs, 0 for a free one */
+    private static void ferry(
+            RecordedFight fight, String script, Location from, Location to, int firstTicket, int secondTicket) {
+        Voyages.sail(fight, voyages -> {
+            final Quest[] route = new Quest[1];
+            final Vehicle[] ship = new Vehicle[1];
+            fight.act(() -> {
+                route[0] = voyages.begin("vehicles." + script);
+                ship[0] = voyages.shipOf(route[0], "boat");
+                final Player rider = voyages.player("rider", PlayerClass.WARRIOR, beside(from, 200));
+                for (int ticket : new int[] {firstTicket, secondTicket}) {
+                    if (ticket != 0) {
+                        fight.give(rider, ticket, 1);
+                    }
+                }
+                voyages.player("stowaway", PlayerClass.MAGE, beside(from, 220));
+                voyages.player("onlooker", PlayerClass.CLERIC, beside(from, 600));
+                voyages.player("waiting", PlayerClass.ROGUE, beside(to, 700));
+            });
+            fight.record();
+            voyages.play(ship[0], BEFORE_BOARDING, EVERY);
+            board(fight, "rider");
+            board(fight, "stowaway");
+            fight.send("rider", "75 <ship> 40000000 20000000 14000000 64000000 00000000 14000000");
+            fight.play(A_MOMENT);
+            fight.send("rider", "76 <ship> 50000000 18000000 14000000 00400000");
+            boolean seen = false;
+            boolean under = false;
+            for (long played = 0; played < LONGEST_ROUND.toMillis(); played += EVERY.toMillis()) {
+                fight.play(EVERY);
+                voyages.log(ship[0]);
+                voyages.appear("stowaway");
+                voyages.appear("rider");
+                final boolean sails = is(fight, ship[0]::isMoving);
+                if (sails && under && !seen) {
+                    seen = true;
+                    // Who comes up to a ship under way.
+                    fight.act(() -> voyages.player("late", PlayerClass.WARRIOR, beside(ship[0].getLocation(), 500)));
+                }
+                under = sails;
+                if (seen && ((int) Voyages.read(route[0].getClass(), route[0], "cycle") == 0)) {
+                    return;
+                }
+            }
+            throw new IllegalStateException("The ferry has not come home");
+        });
+    }
+
+    private static void leavesTheGame(RecordedFight fight) {
+        final Location pier = new Location(111264, 226240, -3610);
+        Voyages.sail(fight, voyages -> {
+            final Vehicle[] ship = new Vehicle[1];
+            fight.act(() -> {
+                ship[0] = voyages.shipOf(voyages.begin("vehicles.BoatInnadrilTour"), "boat");
+                voyages.player("rider", PlayerClass.WARRIOR, beside(pier, 200));
+                voyages.player("quitter", PlayerClass.MAGE, beside(pier, 220));
+            });
+            fight.play(BEFORE_BOARDING);
+            board(fight, "rider");
+            board(fight, "quitter");
+            fight.record();
+            fight.playUntil(Duration.ofMinutes(10), ship[0]::isMoving);
+            fight.play(A_MINUTE);
+            voyages.log(ship[0]);
+            fight.act(() -> {
+                final Player quitter = fight.creature("quitter");
+                quitter.deleteMe();
+                fight.note("- quitter is found at %d %d %d next time"
+                        .formatted(quitter.getX(), quitter.getY(), quitter.getZ()));
+            });
+            fight.play(A_MOMENT);
+            voyages.log(ship[0]);
+        });
+    }
+
+    private static void airship(RecordedFight fight) {
+        Voyages.sail(fight, voyages -> {
+            final Quest[] route = new Quest[1];
+            final Vehicle[] ship = new Vehicle[1];
+            fight.act(() -> {
+                route[0] = voyages.begin("ai.areas.Gracia.vehicles.AirShipGludioGracia.AirShipGludioGracia");
+                ship[0] = voyages.shipOf(route[0], "ship");
+                final Location gludio = new Location(-149378, 252552, 198);
+                voyages.player("rider", PlayerClass.WARRIOR, beside(gludio, 200));
+                voyages.player("onlooker", PlayerClass.CLERIC, beside(gludio, 600));
+                voyages.player("waiting", PlayerClass.ROGUE, new Location(-186900, 244500, 2617));
+            });
+            fight.record();
+            fight.act(() -> ship[0].addPassenger(fight.creature("rider")));
+            voyages.play(ship[0], A_MINUTE, EVERY);
+            boolean gone = false;
+            for (long played = 0; played < LONGEST_ROUND.toMillis(); played += EVERY.toMillis()) {
+                fight.play(EVERY);
+                voyages.log(ship[0]);
+                voyages.appear("rider");
+                final int cycle = (int) Voyages.read(route[0].getClass(), route[0], "cycle");
+                gone |= cycle > 4;
+                if (gone && (cycle == 1)) {
+                    return;
+                }
+            }
+            throw new IllegalStateException("The airship has not come home");
+        });
+    }
+
+    private static void airshipOfAClan(RecordedFight fight) {
+        try {
+            Voyages.sail(fight, voyages -> voyageOfAClan(fight, voyages));
+        } finally {
+            fight.act(() -> AirShipManager.getInstance().releaseClan(CLAN));
+        }
+    }
+
+    private static void voyageOfAClan(RecordedFight fight, Voyages voyages) {
+        final Vehicle[] ship = new Vehicle[1];
+        fight.act(() -> {
+            AirShipManager.getInstance().registerLicense(CLAN);
+            final AirShip summoned = AirShipManager.getInstance()
+                    .getNewAirShip(SUMMONED_AT.getX(), SUMMONED_AT.getY(), SUMMONED_AT.getZ(), 0, CLAN);
+            ship[0] = voyages.take(summoned);
+            fight.name(summoned.getHelmObjectId(), "helm");
+            voyages.player("captain", PlayerClass.WARRIOR, beside(SEED_OF_DESTRUCTION, 100));
+            voyages.player("crew", PlayerClass.MAGE, beside(SEED_OF_DESTRUCTION, 150));
+            voyages.player("onlooker", PlayerClass.CLERIC, beside(SEED_OF_DESTRUCTION, 200));
+        });
+        final AirShip airship = (AirShip) ship[0];
+        fight.record();
+        fight.act(() ->
+                airship.executePath(new VehiclePathPoint[] {new VehiclePathPoint(-246445, 252331, 4359, 280, 2_000)}));
+        voyages.play(airship, Duration.ofSeconds(20), Duration.ofSeconds(1));
+        fight.require("it lies in the dock", airship::isInDock);
+
+        fight.act(() -> {
+            airship.addPassenger(fight.creature("captain"));
+            airship.addPassenger(fight.creature("crew"));
+        });
+        fight.send("captain", TAKE_THE_HELM);
+        fight.send("captain", "d02000 <ship> 6e010000 00000000 6b000000 00000000 00000000 00000000");
+        fight.send("captain", TAKE_THE_HELM);
+        fight.require("it has a captain", () -> airship.isCaptain(fight.creature("captain")));
+        fight.send("crew", TAKE_THE_HELM);
+        // Ashore and on board again, as long as it lies in the dock.
+        fight.send("crew", LEAVE_THE_SHIP);
+        voyages.appear("crew");
+        fight.require(
+                "it has gone ashore", () -> !fight.<Player>creature("crew").isInAirShip());
+        fight.act(() -> airship.addPassenger(fight.creature("crew")));
+        fight.send("captain", OPEN_THE_MAP);
+        steer(fight, voyages, airship, 4, 0, 0);
+        voyages.play(airship, Duration.ofSeconds(20), Duration.ofSeconds(2));
+        voyages.appear("captain");
+        voyages.appear("crew");
+        voyages.play(airship, Duration.ofSeconds(4), Duration.ofSeconds(1));
+
+        steer(fight, voyages, airship, 2, 0, 0);
+        steer(fight, voyages, airship, 0, -200_000, 226_000);
+        steer(fight, voyages, airship, 1, 0, 0);
+        steer(fight, voyages, airship, 3, 0, 0);
+        fight.act(() -> airship.setFuel(45));
+        voyages.play(airship, Duration.ofMinutes(5), Duration.ofSeconds(20));
+        fight.require("it has no fuel", () -> airship.getFuel() == 0);
+        steer(fight, voyages, airship, 0, -200_000, 226_000);
+        fight.act(() -> voyages.player("late", PlayerClass.ROGUE, beside(airship.getLocation(), 500)));
+        fight.play(A_MOMENT);
+        fight.send("crew", LEAVE_THE_SHIP);
+        fight.require(
+                "nobody leaves it in the air",
+                () -> fight.<Player>creature("crew").isInAirShip());
+        fight.send("captain", LEAVE_THE_HELM);
+        fight.require("nobody holds the helm", () -> !airship.isCaptain(fight.creature("captain")));
+        fight.send("captain", TAKE_THE_HELM);
+
+        // Into the dock of Keucereus with everybody on board.
+        fight.act(() -> airship.setFuel(600));
+        steer(fight, voyages, airship, 0, -190_000, 240_000);
+        fight.playUntil(airship::isInDock);
+        voyages.log(airship);
+        fight.play(Duration.ofSeconds(3));
+        fight.require("it is gone", () -> !airship.isSpawned());
+        voyages.appear("captain");
+        voyages.appear("crew");
+        fight.play(A_MOMENT);
+    }
+
+    private static void steer(RecordedFight fight, Voyages voyages, Vehicle ship, int order, int x, int y) {
+        fight.send(
+                "captain",
+                "d03800 " + RecordedFight.hex(order) + " " + RecordedFight.hex(x) + " " + RecordedFight.hex(y));
+        voyages.play(ship, Duration.ofSeconds(4), Duration.ofSeconds(1));
+    }
+
+    private static void board(RecordedFight fight, String name) {
+        fight.send(name, "75 <ship> 64000000 00000000 14000000 c8000000 00000000 00000000");
+        fight.play(A_MOMENT);
+        fight.send(name, "53 <ship> 64000000 00000000 14000000");
+        fight.play(A_MOMENT);
+    }
+
+    private static boolean is(RecordedFight fight, BooleanSupplier question) {
+        final boolean[] answer = new boolean[1];
+        fight.act(() -> answer[0] = question.getAsBoolean());
+        return answer[0];
+    }
+
+    private static Location beside(Location place, int away) {
+        return new Location(place.getX() + away, place.getY(), place.getZ());
+    }
+}
