@@ -16,20 +16,26 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.engine.core.identity.EntityIds;
+import app.l2nx.engine.core.identity.IdentityRegistry;
+import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.engine.core.session.command.Command;
 import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.highfive.clan.ClanDepartures;
+import app.l2nx.highfive.clan.ClanFounding;
 import app.l2nx.highfive.clan.ClanInvitation;
 import app.l2nx.highfive.clan.ClanSubunit;
 import app.l2nx.highfive.clan.ClanSubunits;
 import app.l2nx.highfive.clan.view.ClanInvited;
+import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.clan.ClanAccess;
 import app.l2nx.highfive.entity.clan.ClanMember;
 import app.l2nx.highfive.managers.CastleManager;
+import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.ServerText;
@@ -37,6 +43,10 @@ import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.repository.character.CharacterRepository;
 import app.l2nx.highfive.request.PlayerRequests;
 import app.l2nx.highfive.request.RequestingPlayers;
+import java.time.Clock;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -48,6 +58,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.MockedStatic;
+import org.springframework.scheduling.TaskScheduler;
 
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
@@ -59,6 +70,11 @@ class ClanMembershipCommandsTest {
     private final Player ann = players.enter("Ann");
     private final Player bob = players.enter("Bob");
     private final Clan clan = mock(Clan.class);
+    private final List<Runnable> executor = new ArrayList<>();
+    private final ClanFounding founding = new ClanFounding(
+            mock(CharacterRepository.class),
+            new IdentityRegistry(new WireHandleAllocator(Clock.systemUTC(), Duration.ofMinutes(5))),
+            new BackgroundQueries(executor::add, mock(TaskScheduler.class)));
     private final ClanSubunits subunits = new ClanSubunits();
     private final ClanMember bobsMembership = mock(ClanMember.class);
     private final ClanDepartures departures =
@@ -152,6 +168,29 @@ class ClanMembershipCommandsTest {
 
         verify(clan).addClanMember(bob, 0);
         verify(castle, times(playing ? 0 : 1)).giveResidentialSkills(bob);
+    }
+
+    // Else they would be in both clans once theirs is stored.
+    @Test
+    void acceptance_shouldJoinNothing_whileTheirOwnClanIsBeingStored() {
+        when(ann.hasAccess(ClanAccess.INVITE_MEMBER)).thenReturn(true);
+        when(bob.getLevel()).thenReturn(10);
+        when(bob.getCharacterId()).thenReturn(EntityIds.next());
+        annInvitesBobInto(0);
+        final IdManager idManager = mock(IdManager.class);
+        when(idManager.getNextId()).thenReturn(268_435_456);
+        try (MockedStatic<ClanTable> table = mockStatic(ClanTable.class);
+                MockedStatic<IdManager> ids = mockStatic(IdManager.class)) {
+            table.when(ClanTable::getInstance).thenReturn(mock(ClanTable.class));
+            ids.when(IdManager::getInstance).thenReturn(idManager);
+            WorldLoopExtension.runInPass(() -> founding.found(bob, "Newcomers", _ -> {}));
+        }
+        assertThat(executor).as("the write of the clan").isNotEmpty();
+
+        bobAnswers(true);
+
+        verify(clan, never()).addClanMember(any(Player.class), anyInt());
+        verify(bob).tell(ServerText.INVITATION_NO_LONGER_VALID);
     }
 
     // The accepted one is refused for another reason than the answer.
