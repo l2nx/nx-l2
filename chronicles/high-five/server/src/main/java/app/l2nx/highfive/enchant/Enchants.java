@@ -108,7 +108,11 @@ public final class Enchants {
         player.tell(new EnchantSupportPlaced(supportHandle));
     }
 
-    /** @param afterABar the client shows a bar that has to fill first */
+    /**
+     * Decides how it ends before it takes the scroll, so a refusal costs nothing.
+     *
+     * @param afterABar the client shows a bar that has to fill first
+     */
     public static void enchant(Player player, int itemHandle, boolean afterABar) {
         if (itemHandle == 0) {
             return;
@@ -135,13 +139,19 @@ public final class Enchants {
             EnchantWindows.closeScroll(player);
             return;
         }
-        if (!data.isValid(item, supportData)
+        if (!item.isEnchantable()
+                || !data.isValid(item, supportData)
                 || (PlayerConfig.DISABLE_OVER_ENCHANTING && (item.getEnchantLevel() == data.getMaxEnchantLevel()))) {
             refuse(player, MessageKey.INAPPROPRIATE_ENCHANT_CONDITIONS);
             return;
         }
         if (afterABar && !EnchantWindows.isBarFull(player)) {
-            punish(player, "enchants with a program");
+            cancel(player);
+            return;
+        }
+        final EnchantResultType result = data.calculateSuccess(player, item, supportData);
+        if (result == EnchantResultType.ERROR) {
+            refuse(player, MessageKey.INAPPROPRIATE_ENCHANT_CONDITIONS);
             return;
         }
         final List<Transfer> price = new ArrayList<>(2);
@@ -150,20 +160,14 @@ public final class Enchants {
             price.add(Transfer.of(support, 1, player.getInventory(), null));
         }
         if (ItemTransfers.transfer(ItemProcessType.FEE, price, player, item) != null) {
-            player.tell(MessageKey.INCORRECT_ITEM_COUNT);
-            punish(player, "tried to enchant with a scroll or a support item it does not have");
+            refuse(player, MessageKey.INCORRECT_ITEM_COUNT);
             return;
         }
-        if ((item.getOwnerId() != player.getObjectId()) || !item.isEnchantable()) {
-            refuse(player, MessageKey.INAPPROPRIATE_ENCHANT_CONDITIONS);
-            return;
-        }
-        final EnchantResultType result = data.calculateSuccess(player, item, supportData);
         final int level = item.getEnchantLevel();
-        switch (result) {
-            case ERROR -> refuse(player, MessageKey.INAPPROPRIATE_ENCHANT_CONDITIONS);
-            case SUCCESS -> succeed(player, item, data);
-            case FAILURE -> fail(player, item, data);
+        if (result == EnchantResultType.SUCCESS) {
+            succeed(player, item, data);
+        } else {
+            fail(player, item, data);
         }
         write(result, player, item, level, scroll, support);
         player.getInventory().tellNow();
@@ -173,11 +177,6 @@ public final class Enchants {
 
     private static void refuse(Player player, MessageKey reason) {
         player.tell(reason);
-        cancel(player);
-    }
-
-    private static void punish(Player player, String why) {
-        PunishmentManager.handleIllegalPlayerAction(player, player + " " + why, GeneralConfig.DEFAULT_PUNISH);
         cancel(player);
     }
 
@@ -255,7 +254,7 @@ public final class Enchants {
         // Asked before the item is gone.
         final int crystals = item.getCrystalCount() - ((item.getTemplate().getCrystalCount() + 1) / 2);
         if (!ItemTransfers.take(ItemProcessType.DESTROY, player, item, item.getCount(), null)) {
-            punish(player, "keeps an item that a failed enchant destroys");
+            cancel(player);
             return;
         }
         final int crystalId = item.getTemplate().getCrystalItemId();
@@ -278,7 +277,7 @@ public final class Enchants {
 
     private static void write(
             EnchantResultType result, Player player, Item item, int levelBefore, Item scroll, Item support) {
-        if (GeneralConfig.LOG_ITEM_ENCHANTS && (result != EnchantResultType.ERROR)) {
+        if (GeneralConfig.LOG_ITEM_ENCHANTS) {
             ENCHANT_ITEMS_LOG.info(
                     "{}, character {} [{}], account {}, IP {}, {} [{}] +{} now +{}, scroll {}, support {}",
                     result,
