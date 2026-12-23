@@ -6,8 +6,8 @@ package app.l2nx.highfive.partition;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyCollection;
-import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -27,7 +27,6 @@ import app.l2nx.highfive.security.SecondaryPasswords;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Duration;
 import java.util.ArrayDeque;
-import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -42,6 +41,7 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.data.jdbc.core.JdbcAggregateOperations;
+import org.springframework.data.jdbc.core.convert.DataAccessStrategy;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.PlatformTransactionManager;
 
@@ -52,6 +52,7 @@ class LoadedGameAccountsTest {
     private static final String POINTS = "PRIME_POINTS";
 
     private final JdbcAggregateOperations template = mock(JdbcAggregateOperations.class);
+    private final DataAccessStrategy updates = mock(DataAccessStrategy.class);
     private final AccountVariableRepository variableRows = mock(AccountVariableRepository.class);
     private final LoadedGameAccounts registry = new LoadedGameAccounts();
     private final UUID accountId = EntityIds.next();
@@ -63,7 +64,8 @@ class LoadedGameAccountsTest {
     void setUp() {
         new AccountVariablesManager(template, variableRows);
         when(template.insertAll(anyCollection())).thenAnswer(call -> call.getArgument(0));
-        when(template.updateAll(anyCollection())).thenAnswer(call -> call.getArgument(0));
+        when(template.getDataAccessStrategy()).thenReturn(updates);
+        when(updates.update(any(), any())).thenReturn(true);
     }
 
     private AccountVariables attach(Player player, Map<String, String> snapshot) {
@@ -91,13 +93,11 @@ class LoadedGameAccountsTest {
         WorldLoopExtension.passAfter(Duration.ZERO);
     }
 
-    // The writer hands over a view of the changed rows, not a list.
-    private Collection<AccountVariable> points(int value) {
-        final AccountVariable row = AccountVariable.builder()
+    private AccountVariable points(int value) {
+        return AccountVariable.builder()
                 .id(new AccountVariable.Key(accountId, POINTS))
                 .content(String.valueOf(value))
                 .build();
-        return argThat(rows -> List.copyOf(rows).equals(List.of(row)));
     }
 
     @Nested
@@ -154,7 +154,7 @@ class LoadedGameAccountsTest {
 
             detach(trader);
 
-            verify(template).updateAll(points(40));
+            verify(updates).update(points(40), AccountVariable.class);
             assertThat(held()).isFalse();
             assertThat(registered()).isEmpty();
         }
@@ -164,8 +164,8 @@ class LoadedGameAccountsTest {
             final AccountVariables live = attach(trader, Map.of(POINTS, "100"));
             spend(live, 40);
             doThrow(new DataAccessResourceFailureException("database down"))
-                    .when(template)
-                    .updateAll(anyCollection());
+                    .when(updates)
+                    .update(any(), any());
 
             detach(trader);
 
@@ -186,14 +186,14 @@ class LoadedGameAccountsTest {
                             .content("100")
                             .build()));
             doThrow(new DataAccessResourceFailureException("database down"))
-                    .doAnswer(call -> call.getArgument(0))
-                    .when(template)
-                    .updateAll(anyCollection());
+                    .doReturn(true)
+                    .when(updates)
+                    .update(any(), any());
             detach(trader);
 
             WorldLoopExtension.passAfter(Duration.ofSeconds(1));
 
-            verify(template, times(2)).updateAll(points(40));
+            verify(updates, times(2)).update(points(40), AccountVariable.class);
             assertThat(held()).isFalse();
             assertThat(registered()).isEmpty();
         }
@@ -213,7 +213,7 @@ class LoadedGameAccountsTest {
                 runWrites(writes);
                 runWrites(writes);
 
-                verify(template).updateAll(points(30));
+                verify(updates).update(points(30), AccountVariable.class);
                 assertThat(held()).isFalse();
                 assertThat(registered()).isEmpty();
             } finally {

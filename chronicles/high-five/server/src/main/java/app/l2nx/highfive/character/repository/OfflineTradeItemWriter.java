@@ -9,6 +9,7 @@ import app.l2nx.highfive.repository.offline.model.OfflineTradeItem;
 import java.util.Collection;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.data.jdbc.core.JdbcAggregateOperations;
 import org.springframework.data.util.Streamable;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -37,16 +38,22 @@ public class OfflineTradeItemWriter implements PartWriter<OfflineTradeItem> {
 
     @Override
     public List<OfflineTradeItem> update(List<OfflineTradeItem> rows) {
-        rows.forEach(row -> jdbcClient
-                .sql(UPDATE)
-                .params(
-                        row.itemCount(),
-                        row.price(),
-                        row.sortOrder(),
-                        row.id().characterId(),
-                        row.id().itemId(),
-                        row.id().targetId())
-                .update());
+        for (OfflineTradeItem row : rows) {
+            final int updated = jdbcClient
+                    .sql(UPDATE)
+                    .params(
+                            row.itemCount(),
+                            row.price(),
+                            row.sortOrder(),
+                            row.id().characterId(),
+                            row.id().itemId(),
+                            row.id().targetId())
+                    .update();
+            if (updated == 0) {
+                throw new OptimisticLockingFailureException(
+                        "character_offline_trade_items has no row %s to update".formatted(row.id()));
+            }
+        }
         return rows;
     }
 

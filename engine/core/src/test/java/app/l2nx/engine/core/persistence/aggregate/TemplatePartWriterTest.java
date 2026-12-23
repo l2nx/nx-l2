@@ -5,6 +5,7 @@
 package app.l2nx.engine.core.persistence.aggregate;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import app.l2nx.database.PostgresDatabase;
 import app.l2nx.engine.core.identity.EntityIds;
@@ -15,6 +16,7 @@ import javax.sql.DataSource;
 import lombok.Builder;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.relational.core.mapping.Embedded;
 import org.springframework.data.relational.core.mapping.Table;
@@ -76,6 +78,15 @@ class TemplatePartWriterTest {
             writer.update(List.of(row(2, 25)));
 
             assertThat(amounts()).containsExactly(10, 25);
+        }
+
+        @Test
+        void update_shouldFailAndNameTheRow_whenItIsNoLongerThere() {
+            writer.insert(List.of(row(1, 10)));
+
+            assertThatThrownBy(() -> writer.update(List.of(row(1, 15), row(2, 25))))
+                    .isInstanceOf(OptimisticLockingFailureException.class)
+                    .hasMessageContainingAll("slot_rows", ownerId.toString(), "slot=2");
         }
     }
 
