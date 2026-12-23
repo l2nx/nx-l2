@@ -8,6 +8,7 @@ import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.repository.pet.model.PetEntity;
 import java.time.Instant;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import lombok.Builder;
@@ -50,6 +51,15 @@ public record ItemEntity(
     public ItemEntity {
         elementals = elementals == null ? Set.of() : Set.copyOf(elementals);
         variables = variables == null ? Set.of() : Set.copyOf(variables);
+    }
+
+    /** Whether the rows beside the one of the item are the same. */
+    public boolean hasTheChildrenOf(ItemEntity other) {
+        return Objects.equals(augmentation, other.augmentation)
+                && elementals.equals(other.elementals)
+                && variables.equals(other.variables)
+                && Objects.equals(pet, other.pet)
+                && Objects.equals(ground, other.ground);
     }
 
     /**

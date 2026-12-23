@@ -20,6 +20,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 
 // A start of the ground in another test deletes the rows of dropped items.
 @ResourceLock("ground_items")
@@ -27,7 +28,11 @@ class PlatformIdTest extends RepositoryTest {
     private static final int ADENA = 57;
 
     private final ItemRepository items = new ItemRepository(
-            JDBC, registry, SpringDataJdbc.over(DATA_SOURCE).template(), new PetRepository(JDBC, registry));
+            JDBC,
+            new NamedParameterJdbcTemplate(JDBC_TEMPLATE),
+            registry,
+            SpringDataJdbc.over(DATA_SOURCE).template(),
+            new PetRepository(JDBC, registry));
 
     @Test
     void insert_shouldNumberEveryKindFromOneSpace() {
