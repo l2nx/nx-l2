@@ -54,7 +54,6 @@ import app.l2nx.highfive.repository.minigame.MonsterRaceBetRepository;
 import app.l2nx.highfive.repository.minigame.MonsterRaceRepository;
 import app.l2nx.highfive.repository.minigame.model.MonsterRaceBet;
 import app.l2nx.highfive.repository.minigame.model.MonsterRaceResult;
-import it.unimi.dsi.fastutil.ints.Int2LongAVLTreeMap;
 import it.unimi.dsi.fastutil.ints.Int2LongLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2LongMap;
 import java.util.ArrayList;
@@ -542,15 +541,13 @@ public class MonsterRaceManager {
     protected void calculateOdds() {
         odds.clear();
 
-        final Int2LongMap sortedLanes = new Int2LongAVLTreeMap(betsPerLane);
-
         long sumOfAllLanes = 0;
-        for (Int2LongMap.Entry lane : sortedLanes.int2LongEntrySet()) {
-            sumOfAllLanes += lane.getLongValue();
+        for (int lane = 1; lane <= LANES; lane++) {
+            sumOfAllLanes += betsPerLane.get(lane);
         }
 
-        for (Int2LongMap.Entry lane : sortedLanes.int2LongEntrySet()) {
-            final long amount = lane.getLongValue();
+        for (int lane = 1; lane <= LANES; lane++) {
+            final long amount = betsPerLane.get(lane);
             odds.add((amount == 0) ? 0D : Math.max(1.25, (sumOfAllLanes * 0.7) / amount));
         }
     }
