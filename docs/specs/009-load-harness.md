@@ -638,6 +638,8 @@ and checks that no crash loses or doubles one ([spec 003, persistence §4.3](003
   It has to wait for that commit (`EarlierWrites`): the sender comes back without the item, and the receiver takes it. A mail, because it changes no row of a character. For those a start waits anyway, when it marks everybody as offline.
 - **A seed repeats what the bots try, not how the threads meet** (`-Pcrash.seed`), so a failure may not come back. `-Pcrash.round=late-commits` plays only the round of that name, on a database of its own. A failed run
   keeps the commits, the server logs and the journal as the artifact `crash-run-<round>` or `crash-run-seed-<n>`.
+- **No round may update a row that is gone** ("has no row" in the log of the server, [#632](https://github.com/l2nx/nx-l2/issues/632)), those with late commits and a refused
+  value included. The next save repairs it, but no failure explains it: somebody has deleted a row and the memory of its holder does not know.
 - **It can fail:** without the fix of [#328](https://github.com/l2nx/nx-l2/issues/328) the laws break one commit before the dropped stack
   leaves `items`, and without the fix
   of [#40](https://github.com/l2nx/nx-l2/issues/40), in the days of a separate ground row, items lay on the ground and in a bag after the start. Without the
