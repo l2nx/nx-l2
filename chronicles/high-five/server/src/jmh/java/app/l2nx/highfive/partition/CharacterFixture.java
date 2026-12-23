@@ -276,6 +276,10 @@ final class CharacterFixture implements AutoCloseable {
         return loop;
     }
 
+    Player player() {
+        return player;
+    }
+
     ManualGameClock clock() {
         return clock;
     }
