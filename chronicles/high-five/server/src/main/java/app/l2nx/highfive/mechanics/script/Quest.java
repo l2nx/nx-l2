@@ -2462,6 +2462,8 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
                         final ZoneType template = ZoneManager.getInstance().getZoneById(id);
                         if (template != null) {
                             listeners.add(this.listeners.add(action.apply(template)));
+                        } else {
+                            log.warn("Script {} waits for zone {}, which is not in the datapack", getName(), id);
                         }
                         break;
                     }
@@ -2556,6 +2558,8 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
                         final ZoneType template = ZoneManager.getInstance().getZoneById(id);
                         if (template != null) {
                             listeners.add(this.listeners.add(action.apply(template)));
+                        } else {
+                            log.warn("Script {} waits for zone {}, which is not in the datapack", getName(), id);
                         }
                         break;
                     }
