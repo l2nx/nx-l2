@@ -12,7 +12,7 @@ import java.util.Collections;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-/** No recorded session has this packet: the layout comes from the client's scripts, the reader from l2-protocol. */
+/** No real client confirms this packet: the layout comes from the client's scripts, the reader from l2-protocol. */
 class SExCharInfoTest {
     private static final int LOOKS_BYTES = 417;
     private static final int PLACE_BYTES = 32;

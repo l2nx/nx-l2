@@ -11,7 +11,7 @@ import lombok.Builder;
 
 /**
  * The whole own state of a character. The client also takes a part of the components, told by the mask; this record
- * always writes the 22 that a recorded server sends.
+ * always writes the 22 that a real 557 client confirms.
  *
  * @param relation the bits of a clan leader and of the sides of a siege
  */
@@ -184,7 +184,7 @@ public record SUserInfo(
         sized(out, this::writeMovement);
         sized(out, this::writeColors);
         sized(out, this::writeInventoryLimit);
-        // The client's count is one short of the bytes, in every recorded frame.
+        // The client's count is one short of the bytes, as a real 557 client confirms.
         out.setIntLE(size, out.writerIndex() - counted - 1);
     }
 

@@ -20,7 +20,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 
 class ActionPacketsTest {
     @ParameterizedTest
-    @MethodSource({"recorded", "notConfirmedByAClient"})
+    @MethodSource({"confirmedByAClient", "notConfirmedByAClient"})
     void write_shouldBeTheFrame(WirePacket packet, String expected) {
         final ByteBuf out = Unpooled.buffer();
         packet.write(out);
@@ -28,7 +28,7 @@ class ActionPacketsTest {
         assertThat(ByteBufUtil.hexDump(out)).isEqualTo(expected);
     }
 
-    static Stream<Arguments> recorded() {
+    static Stream<Arguments> confirmedByAClient() {
         return Stream.of(
                 argumentSet("heading", new SExRotation(7, 8), "fec500" + "07000000" + "08000000"),
                 argumentSet(

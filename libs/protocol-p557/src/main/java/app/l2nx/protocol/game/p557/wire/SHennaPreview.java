@@ -7,7 +7,7 @@ package app.l2nx.protocol.game.p557.wire;
 import io.netty.buffer.ByteBuf;
 import lombok.Builder;
 
-/** One henna before it is drawn or erased. No frame of it was recorded. */
+/** One henna before it is drawn or erased. No real client confirms it. */
 @Builder(toBuilder = true)
 public record SHennaPreview(
         boolean erased,

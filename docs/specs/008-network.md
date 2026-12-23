@@ -536,7 +536,7 @@ Delivery 1 adds what the High Five lobby does not have or still serves by a lega
   Five client is shown the nearest look it has.
 - **What proves it:** golden bytes with made-up values, a `p557` completeness test, the load bot against a running
   server. The bot shares our records, so it proves that both sides agree, not that the stock client accepts the bytes.
-  A layout never seen in a capture is marked so in its test name until a real 557 client confirms it.
+  A layout no real client confirms is marked so in its test name until one does.
 
 Delivery 2a:
 
@@ -549,9 +549,8 @@ Delivery 2a:
 | `C_SAY2`, `C_SNOOP_QUIT`           | `SendChat`, `StopSnooping`     | `ChatMessage`, `NpcSpoke`, `LineSnooped`, `MessageShown` (exist) |
 | `C_MOVE_TO_LOCATION`, `C_VALIDATE_POSITION`, `C_CAN_NOT_MOVE_ANYMORE` | `MoveTo`, `ReportPosition`, `MoveBlocked` | `PositionCorrected`, `Despawned` (exist) |
 
-- **The key mapping is answered before the client enters the world** in every recorded session, with an empty mapping
-  too, so it comes first. The manor list is not a condition: one recorded server never answers it and the client goes
-  on. It is answered because the client asks for it and its manor windows read it: from memory, and only
+- **The key mapping is answered before the client enters the world**, with an empty mapping
+  too: a real 557 client confirms this order. The manor list is not a condition: the client goes on without an answer. It is answered because the client asks for it and its manor windows read it: from memory, and only
   for a selected character, the state the client asks in.
 - **A key mapping is opaque bytes of one client.** The commands carry the id of the format they are in and the game
   stores one mapping per format, so a player who changes clients loses neither. Rejected: one stored mapping for both,
@@ -559,7 +558,7 @@ Delivery 2a:
   bounded: at most 12 KiB, a longer one is refused, the upload and the request for it each cost ten of the rate limit,
   and the bytes go into `character_key_mappings`, one row per format, which write-behind saves with the character,
   never into a statement per packet. The table checks the same size. Rejected: a variable of the character, a store of
-  named strings that is being taken apart. The limit is ours: stock clients upload up to 8.6 KiB, and a frame holds 16 KiB. The slice is
+  named strings that is being taken apart. The limit is ours: the key mapping of a real client fits it, and a frame holds 16 KiB. The slice is
   `shortcut`. The High Five client keeps its legacy packets and its player variable until `p267` is removed: moving
   them would be work on code about to go.
 - **A chat channel the client has and the game has not** (the world channel) is counted as unsupported and dropped.
@@ -597,8 +596,8 @@ The place is read through `PlaceView`. No movement packet carries a speed: the c
 shown, so a viewer gets an object before its movement, and `RunningChanged` goes out at once. Any other change of speed waits for its turn in
 the replication phase ([replication.md §3.1](003-engine-core/replication.md#31-changed-state)).
 
-A component of the own state whose group has no view yet is sent as zeros, not left out: recorded sessions start with all of them, and whether
-the client takes less is not known.
+A component of the own state whose group has no view yet is sent as zeros, not left out: a real 557 client confirms the whole state, and whether
+it takes less is not known.
 
 Delivery 2d, for both protocols, in the slice `replication`:
 
@@ -642,10 +641,10 @@ Delivery 2e, for both protocols: click, target, links of a dialog, leaving from 
 Own state, for both protocols: `OwnStateShown` in the slice `character`, for the player alone.
 
 - **It is always the whole state.** `OWN_STATE` is one change of the replication queue and does not tell which part changed. The client also takes
-  single components, as recorded servers send them for HP and exp; parts come when their traffic is measured to matter. Entering the world sends the
+  single components, which a real 557 client confirms for HP and exp; parts come when their traffic is measured to matter. Entering the world sends the
   event at once, everything else waits for its turn in the queue ([replication.md §3.1](003-engine-core/replication.md#31-changed-state)).
 - **The event carries the read-only views** of `world.view`, one per group of [entities.md §1.6](003-engine-core/entities.md#16-contact-with-the-other-parts), and no copy: it is mapped while it is sent, on the world loop.
-- **`p557`:** `S_USER_INFO` with the 22 components a recorded server sends, `S_EX_USER_INFO_INVENWEIGHT`, `S_EX_USER_INFO_EQUIPSLOT`, `S_EX_USER_INFO_CUBIC` and
+- **`p557`:** `S_USER_INFO` with the 22 components a real 557 client confirms, `S_EX_USER_INFO_INVENWEIGHT`, `S_EX_USER_INFO_EQUIPSLOT`, `S_EX_USER_INFO_CUBIC` and
   `S_EX_USER_INFO_ABNORMALVISUALEFFECT`. The store and the party room are sent as zeros until the group activity has its view. `S_EX_USER_INFO_EQUIPSLOT` tells empty slots too, or the client would keep an item that was taken off.
 - **`p267`:** its two packets as before, read from the character of the viewer and not from the views.
 - **`OwnVitalsShown`** goes out for HP, MP and CP alone (`S_STATUS_UPDATE`), from the same queue as the change `STATUS`: before a death or a revival it is
@@ -666,30 +665,30 @@ Shortcuts and skills, for both protocols:
 - **Macros** are saved and deleted by `SaveMacro` and `DeleteMacro` from either protocol. The 557 client is told `MacroDeleted` before the new list; that it keeps a macro missing in the list otherwise is
   how the reference server treats it, not seen with a real client.
 - **Casts:** `CastStarted` and `SkillAnimationPlayed` are both `S_MAGIC_SKILL_USE`, `CastLaunched` is `S_MAGIC_SKILL_LAUNCHED`, `CastCancelled` is `S_MAGIC_SKILL_CANCELED`. The point on the ground goes with the cast of a
-  ground skill only; High Five used to repeat the last one with every later cast. The recorded sessions have eight pictures and no cast: the time, the cooldown, the point and the level of an enchanted skill (packed with its
-  enchant in the launch, the last plain level in the start, as the reference server has it) are from no recording.
-- **Cooldowns:** the recorded sessions have only empty lists; the layout of a row is from no recording.
+  ground skill only; High Five used to repeat the last one with every later cast. A real 557 client confirms the picture alone. The time, the cooldown, the point and the level of an enchanted skill (packed with its
+  enchant in the launch, the last plain level in the start, as the reference server has it) are confirmed by none.
+- **Cooldowns:** a real 557 client confirms the empty list; no real client confirms the layout of a row.
 - **The level of an enchanted skill** is one number in High Five, 100 a route, and two in the 557 client: the last level of the skill and the enchant, 1,000 a route.
   `P557SkillLevel` turns one into the other, for messages too.
 
 Scene and vitality, for `p557`: every event of the slices `message`, `vitality` and `sevensigns`, the closed tutorial and the line on the screen.
 
-- **Confirmed by recorded sessions:** gestures, sounds, recommendations, the line on the screen. **By none,** so named in the test until a real client shows them:
+- **A real 557 client confirms** gestures, sounds, recommendations, the line on the screen. **By none,** so named in the test until a real client shows them:
   vitality points, the three packets of Nevit, music, the camera, an earthquake, the radar, the sky of the Seven Signs and the close of the tutorial window.
 - **The bar in the middle of the screen** (`GaugeShown`: a cast, the reload of a bow, breath, the mount) has the layout and the colours of High Five; a real 557 client confirms the layout.
-- **Recommendations** whose bonus time is over are told as in the recorded sessions, state 0, where High Five has a state of its own, 10.
-- **A turn of the camera, a sound of an object and a voice** have the layout of High Five. By no recorded session.
+- **Recommendations** whose bonus time is over are told as state 0, which a real 557 client confirms, where High Five has a state of its own, 10.
+- **A turn of the camera, a sound of an object and a voice** have the layout of High Five. No real client confirms them.
 - **A line on the screen** follows the rule of an NPC's speech: the id of the client's string, or our English text where this client has another text under the id.
 
-Summons, for `p557`: `SummonShown` is `S_EX_PET_INFO` (FE:161), whose layout behind the opcode is that of the recorded `S_NPC_INFO`; `OwnSummonShown` is `S_PET_INFO`, the window of the owner; `OwnSummonLeft` is
-`S_PET_DELETE`. A stranger is told the HP as a share of 100. No recorded session has any of the three.
+Summons, for `p557`: `SummonShown` is `S_EX_PET_INFO` (FE:161), whose layout behind the opcode is that of `S_NPC_INFO`, which a real 557 client confirms; `OwnSummonShown` is `S_PET_INFO`, the window of the owner; `OwnSummonLeft` is
+`S_PET_DELETE`. A stranger is told the HP as a share of 100. No real client confirms any of the three.
 
 Items on the ground, for `p557`: `GroundItemShown` is `S_SPAWN_ITEM`, `GroundItemFell` is `S_DROP_ITEM`, `GroundItemTaken` is `S_GET_ITEM`. The event carries the enchant and the
 augmentation of the item too; the High Five client has no field for them. A real 557 client confirms all three.
 
 The window of a quest (`S_EX_NPC_QUEST_HTML_MESSAGE`) and of the tutorial (`S_TUTORIAL_SHOW_HTML`), for `p557`: `HtmlDialogShown` as in High Five, the tutorial with the
 kind of its window before the page. A click in the tutorial is `FollowTutorialLink` for both protocols: `C_TUTORIAL_LINK_HTML` (a number, then the link; also the button that closes
-the window) and `C_TUTORIAL_PASS_CMD_TO_SERVER`. No recorded session has any of the four.
+the window) and `C_TUTORIAL_PASS_CMD_TO_SERVER`. No real client confirms any of the four.
 
 Actions of a character, for both protocols: the command `UseAction` of the slice `character`, by the number of the action.
 
@@ -745,21 +744,21 @@ The bag, for both protocols: `ShowInventory`, `UseItem`, `TakeOffItem`, `DropIte
 
 Fishing and bookmarks, for `p557`:
 
-- **`BookmarksShown`** is `S_EX_USER_BOOKMARK`; a recorded session has it for a player without bookmarks.
-- **The four events of fishing** have the packets of High Five under their names, the group of the fish in one byte and without the button of the ranking. No recorded session has any: whether the window of the fight
+- **`BookmarksShown`** is `S_EX_USER_BOOKMARK`; a real 557 client confirms it for a player without bookmarks.
+- **The four events of fishing** have the packets of High Five under their names, the group of the fish in one byte and without the button of the ranking. No real client confirms them: whether the window of the fight
   still exists in this client is not known. The rod in the player's own hands (`S_EX_USER_INFO_FISHING`) is own state and comes with the view of the group activity.
 
 The inventory, for `p557` (the events are those of the slice `item`):
 
 - **`InventoryChanged`** becomes `S_INVENTORY_UPDATE`, **`InventoryShown`** the two parts of `S_ITEMLIST` and the two of `S_EX_QUEST_ITEMLIST`. After either follow
   `S_EX_ADENA_INVEN_COUNT` (adena and used slots) and `S_EX_USER_INFO_INVENWEIGHT`: this client does not count them itself.
-- **`PetBagShown`** becomes `S_PET_ITEMLIST` (0xB3) and **`PetBagChanged`** `S_PET_INVENTORY_UPDATE` (0xB4), items as in the inventory, counted in two bytes. No recorded session has them, nor the four client packets of the bag
+- **`PetBagShown`** becomes `S_PET_ITEMLIST` (0xB3) and **`PetBagChanged`** `S_PET_INVENTORY_UPDATE` (0xB4), items as in the inventory, counted in two bytes. No real client confirms them, nor the four client packets of the bag
   (capability `pet-bag`).
 - **Not shown,** since the client's item has no place for it: the options an enchant adds, and the second custom type (lottery and race tickets).
 - **The client sorts, the server remembers** (`ArrangeInventory`): the 557 client sends the place of every item after each change of its bag,
   so the packet costs four of the rate limit and only a changed place is stored. A worn item keeps its slot. More places than the player has items, and a slot past 254, are left out.
 - **An item linked in the chat** (`ShowLinkedItem`, `LinkedItemShown`) is shown to anybody, once its owner has linked it. No client has confirmed the answer of 557.
-- **A block of quest items is not told:** no recorded frame has one, so its layout is a guess. The game refuses the use of a blocked item anyway.
+- **A block of quest items is not told:** no real client confirms one, so its layout is a guess. The game refuses the use of a blocked item anyway.
 
 The load bot module is `tools/load/protocol-p557`. Its session does not assume that every frame is decoded: a light bot
 that reads only frame headers is planned for the largest runs. It has to run by the thousand, so its memory per bot and

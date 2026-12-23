@@ -12,4 +12,4 @@
 - **The map of a fortress always has one mark for each barracks.** With fewer than three commanders configured the old packet was shorter than it said. All fortresses of the datapack have three or four.
 - **An unknown fortress is refused without a line in the log;** the client chooses the number.
 - **Kept as they were:** the request for the castles also brings the places of the party; no answer comes while no cursed weapon has appeared; the control room of a large fortress is shown as taken.
-- **557:** numbers and layouts come from servers of protocols near 557; no recording has them.
+- **557:** numbers and layouts come from servers of protocols near 557; no real client confirms them.

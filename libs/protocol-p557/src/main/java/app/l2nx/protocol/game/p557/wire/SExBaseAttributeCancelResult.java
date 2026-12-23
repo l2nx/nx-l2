@@ -6,7 +6,7 @@ package app.l2nx.protocol.game.p557.wire;
 
 import io.netty.buffer.ByteBuf;
 
-/** An attribute is off. No frame of it was recorded. */
+/** An attribute is off. No real client confirms it. */
 public record SExBaseAttributeCancelResult(int objectId, int attribute) implements WirePacket {
     private static final int SUCCESS = 1;
 

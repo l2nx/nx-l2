@@ -20,7 +20,7 @@ class SceneVitalityAndFishingPacketsTest {
     private static final String ZERO = "00000000";
 
     @ParameterizedTest
-    @MethodSource({"recorded", "notConfirmedByAClient"})
+    @MethodSource({"confirmedByAClient", "notConfirmedByAClient"})
     void write_shouldBeTheFrame(WirePacket packet, String expected) {
         final ByteBuf out = Unpooled.buffer();
         packet.write(out);
@@ -28,7 +28,7 @@ class SceneVitalityAndFishingPacketsTest {
         assertThat(ByteBufUtil.hexDump(out)).isEqualTo(expected);
     }
 
-    static Stream<Arguments> recorded() {
+    static Stream<Arguments> confirmedByAClient() {
         return Stream.of(
                 argumentSet("gesture", new SSocialAction(7, 2), "27" + "07000000" + "02000000" + ZERO),
                 argumentSet("sound", SPlaySound.of(0, "A"), "9e" + ZERO + "41000000" + ZERO.repeat(5)),

@@ -256,7 +256,7 @@ class P557AdapterTest {
     }
 
     @Test
-    void keyFrame_shouldHaveTheLengthAndFlagsOfTheRecordedOne() {
+    void keyFrame_shouldHaveTheLengthAndFlagsOfOneAClientConfirms() {
         final byte[] key = HexFormat.of().parseHex("0102030405060708c8279301a16c3197");
 
         assertThat(payload(adapter.keyFrame(UnpooledByteBufAllocator.DEFAULT, key)))

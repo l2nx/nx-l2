@@ -8,7 +8,7 @@ import io.netty.buffer.ByteBuf;
 import lombok.Builder;
 
 /**
- * How much the player may hold. The layout is that of the reference server, no frame of it was recorded.
+ * How much the player may hold. The layout is that of the reference server, no real client confirms it.
  *
  * @param bagFromSkills part of the bag that comes from skills
  */

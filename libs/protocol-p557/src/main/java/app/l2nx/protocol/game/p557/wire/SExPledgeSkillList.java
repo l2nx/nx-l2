@@ -7,7 +7,7 @@ package app.l2nx.protocol.game.p557.wire;
 import io.netty.buffer.ByteBuf;
 import java.util.List;
 
-/** The skills of the clan and of its units. The layout is that of the reference server, no frame of it was recorded. */
+/** The skills of the clan and of its units. The layout is that of the reference server, no real client confirms it. */
 public record SExPledgeSkillList(List<Skill> skills, List<SubunitSkill> subunitSkills) implements WirePacket {
     public SExPledgeSkillList {
         skills = List.copyOf(skills);
