@@ -72,17 +72,25 @@ public class BuffInfo {
 
     private boolean finished;
 
+    private final boolean landed;
+
     public BuffInfo(Creature effector, Creature effected, Skill skill) {
+        this(effector, effected, skill, false);
+    }
+
+    /** @param landed the skill had hit before, and the turn of this target has come only now */
+    BuffInfo(Creature effector, Creature effected, Skill skill, boolean landed) {
+        this.landed = landed;
         this.effector = effector;
         this.effected = effected;
         this.skill = skill;
         timing = new EffectTiming(Formulas.calcEffectAbnormalTime(effector, effected, skill), gameNow());
     }
 
-    /** One that has died does no damage any more. */
+    /** One that has died does no damage any more, except by a hit that had landed while it lived. */
     public boolean mayDamage() {
         WorldPartition.assertOwner();
-        return !effector.isAlikeDead();
+        return landed || !effector.isAlikeDead();
     }
 
     public Creature getEffector() {
