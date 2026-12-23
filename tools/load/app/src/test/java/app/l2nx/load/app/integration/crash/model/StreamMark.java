@@ -18,6 +18,8 @@ public enum StreamMark {
     MORTALS_STORED,
     /** What the character who enchants begins with is there. */
     ENCHANTER_STORED,
+    /** What the character who augments weapons and enchants a skill begins with is there. */
+    SMITH_STORED,
     /** No server is running and one is about to start. */
     STARTING,
     /** The server about to start keeps the items on the ground over a restart. */

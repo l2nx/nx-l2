@@ -171,6 +171,26 @@ final class SeededItems {
         }
     }
 
+    /** Two weapons, and enough of everything for all rounds. */
+    static void storeForTheSmith(Connection connection, String character) throws SQLException {
+        store(
+                connection,
+                character,
+                Map.of(
+                        SmithLaws.LIFE_STONE,
+                        2_000L,
+                        SmithLaws.GEMSTONE,
+                        2_000L * SmithLaws.GEMSTONES,
+                        SmithLaws.BOOK,
+                        1_000L,
+                        SmithLaws.UNTRAIN_BOOK,
+                        1_000L,
+                        ADENA,
+                        2_000_000_000L));
+        insert(connection, character, SmithLaws.WEAPON, 1, 0, 5);
+        insert(connection, character, SmithLaws.WEAPON, 1, 0, 6);
+    }
+
     /** The server must be down. What was left on the ground goes too: nobody else sees it there. */
     static void fillBag(Connection connection, String character, int slots) throws SQLException {
         try (PreparedStatement statement = connection.prepareStatement("""

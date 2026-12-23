@@ -5,6 +5,7 @@
 package app.l2nx.load.app.integration.crash;
 
 import app.l2nx.load.app.integration.client.HeldItem;
+import app.l2nx.load.app.integration.crash.model.Told;
 import app.l2nx.load.app.integration.crash.model.Workbench;
 import io.netty.buffer.ByteBuf;
 import io.netty.channel.EventLoop;
@@ -69,7 +70,7 @@ final class EnchantClient extends TownClient {
 
     private final SplittableRandom random;
     /** What it began with and what it had after each enchant. */
-    private final List<Told> told = new ArrayList<>();
+    private final List<Told<Workbench>> told = new ArrayList<>();
 
     private Workbench has;
     private boolean plays = true;
@@ -107,7 +108,7 @@ final class EnchantClient extends TownClient {
     }
 
     /** Called on the event loop. */
-    List<Told> told() {
+    List<Told<Workbench>> told() {
         return List.copyOf(told);
     }
 
@@ -252,7 +253,7 @@ final class EnchantClient extends TownClient {
         has = state;
         askedAt = System.nanoTime();
         step = Step.LOOK;
-        told.add(new Told(state, System.nanoTime()));
+        told.add(new Told<>(state, System.nanoTime()));
     }
 
     /** What it has once the enchant has ended like this. */
@@ -334,9 +335,6 @@ final class EnchantClient extends TownClient {
             default -> {}
         }
     }
-
-    /** @param at nanoseconds of {@link System#nanoTime()} */
-    record Told(Workbench has, long at) {}
 
     private record Result(int number, long crystals) {}
 

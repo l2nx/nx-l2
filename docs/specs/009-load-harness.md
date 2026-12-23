@@ -583,6 +583,9 @@ and checks that no crash loses or doubles one ([spec 003, persistence §4.3](003
   back with all its experience. After each commit (`DeathLaws`) experience, karma and the thing have gone together, no thing is there twice or
   missing, and a resurrection gives back once what the death took. Once in each round a save of the victim is held at its commit while the
   thing is taken: whoever took it may not be stored before the death. The next server finds the victim as the kill left it, dead or alive.
+- **One character augments weapons and enchants a skill** (`SmithClient`): a roll, a removal, the first step of a skill and back, one after
+  another beside a blacksmith. After every commit the stones and books that are gone explain the gemstones, the adena, the SP, the augmented
+  weapons and the level of the skill, whole or not at all (`SmithLaws`).
 - **Two characters hunt** (`LootScenes`), alone or in a party with each way to share, monsters of the test that always leave the same: loot by
   hand and by itself, with a full bag, from a swept body, and handed on over the ground. Of what monsters left there is never less than
   before between two starts (`LootLaws`); after each turn both bags are stored as they are, and never more than all monsters together left. With
@@ -660,7 +663,8 @@ and checks that no crash loses or doubles one ([spec 003, persistence §4.3](003
   play there, only in `ground-saved` and `ground-not-saved`; `crash-all` plays all together. **Where a new scene goes:** a character of its own
   that plays beside the bots costs a round nearly nothing and goes into the `ground-*` rounds; a scene the bots have to come to rest for goes into
   `come-backs-*`. Two of those stay where they are, as they belong to one kind of ground round: the value the database refuses and the pets that
-  die. A part that takes longer than ten minutes is split.
+  die. A part that takes longer than ten minutes is split: the character of the round `smith` plays beside the bots as well, and has a part of its own
+  because those of the `ground-*` rounds were full.
   A round that looks at restored traders and is the first one gets them by a short round before it (`traders-leave`).
   `check` leaves both out.
 - **The packets of the bots are numbers in the test,** an exception from §1: the wire library has no records for items, trade and pets of
