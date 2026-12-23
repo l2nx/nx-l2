@@ -8,7 +8,10 @@ import app.l2nx.highfive.boot.integration.recording.WornRecord.Given;
 import app.l2nx.highfive.data.holders.ArmorSet;
 import app.l2nx.highfive.data.xml.ArmorSetData;
 import app.l2nx.highfive.data.xml.ItemData;
+import app.l2nx.highfive.data.xml.SkillData;
+import app.l2nx.highfive.data.xml.TransformData;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.enums.BodyPart;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
@@ -42,15 +45,19 @@ public final class WornScenes {
     /** Its skill waits half a minute after the ring is put on. */
     private static final int RING_WITH_A_DELAY = 10_140;
 
+    private static final int AGGRESSION = 28;
+    private static final int AURA_OF_HATE = 18;
+    private static final int TWO_HANDED_WEAPON_MASTERY = 293;
+    private static final int DIVINE_WARRIOR = 312;
     private static final int BLESSED_WEAPON_SCROLL_S = 6_577;
     private static final int BLESSED_ARMOR_SCROLL_A = 6_570;
 
     private WornScenes() {}
 
     /** @param level of the character: below 76 it may lack the expertise for the grade of an item */
-    public record Scene(int level, Consumer<WornRecord> wearing) {
+    public record Scene(PlayerClass playerClass, int level, Consumer<WornRecord> wearing) {
         public List<String> play(RecordedFight fight, Function<Player, Map<String, Double>> stats) {
-            final WornRecord record = new WornRecord(fight, stats, level);
+            final WornRecord record = new WornRecord(fight, stats, playerClass, level);
             wearing.accept(record);
             return record.lines();
         }
@@ -74,10 +81,16 @@ public final class WornScenes {
         scenes.put("formal wear over a weapon", record -> onAndOff(record, 0, SWORD, CHEST, 6_408));
 
         final Map<String, Scene> all = new LinkedHashMap<>();
-        scenes.forEach((name, wearing) -> all.put(name, new Scene(HIGHEST, wearing)));
+        scenes.forEach((name, wearing) -> all.put(name, new Scene(PlayerClass.WARRIOR, HIGHEST, wearing)));
         all.put(
                 "grade above the expertise",
-                new Scene(40, record -> onAndOff(record, 0, SWORD, CHEST, SHIELD, DUAL_SWORD)));
+                new Scene(PlayerClass.WARRIOR, 40, record -> onAndOff(record, 0, SWORD, CHEST, SHIELD, DUAL_SWORD)));
+        all.put(
+                "active skills of the class in a transformation",
+                new Scene(PlayerClass.PHOENIX_KNIGHT, HIGHEST, WornScenes::activeSkillsTransformed));
+        all.put(
+                "passive skill of the class in a transformation",
+                new Scene(PlayerClass.TITAN, HIGHEST, WornScenes::passiveSkillTransformed));
         return all;
     }
 
@@ -170,9 +183,39 @@ public final class WornScenes {
         return template.isEquipable() && (template.getBodyPart() != BodyPart.NONE);
     }
 
+    /** One is learned to the end, the other one enchanted. */
+    private static void activeSkillsTransformed(WornRecord record) {
+        learn(record, AGGRESSION, 49);
+        learn(record, AURA_OF_HATE, 101);
+        transformAndBack(record);
+    }
+
+    /** Not learned, then learned lower than the level of the transformation, then enchanted. */
+    private static void passiveSkillTransformed(WornRecord record) {
+        transformAndBack(record);
+        for (int level : new int[] {8, 101}) {
+            learn(record, TWO_HANDED_WEAPON_MASTERY, level);
+            transformAndBack(record);
+        }
+    }
+
+    private static void learn(WornRecord record, int skill, int level) {
+        record.happens(
+                "learn " + skill + " " + level,
+                player -> player.addSkill(SkillData.getInstance().getSkill(skill, level), true));
+    }
+
+    private static void transformAndBack(WornRecord record) {
+        record.happens("transform", player -> TransformData.getInstance().transformPlayer(DIVINE_WARRIOR, player));
+        // The skills come with the list for the client.
+        record.waitFor(Duration.ofSeconds(1));
+        record.happens("back", Player::untransform);
+        record.waitFor(Duration.ofSeconds(1));
+    }
+
     /** Every item on and off by itself; those that do the same share a line. */
     public static List<String> items(RecordedFight fight, Function<Player, Map<String, Double>> stats) {
-        final WornRecord record = new WornRecord(fight, stats, HIGHEST);
+        final WornRecord record = new WornRecord(fight, stats, PlayerClass.WARRIOR, HIGHEST);
         final Map<String, List<String>> does = new LinkedHashMap<>();
         for (int template : everyItem()) {
             final Given item = record.give(template);
@@ -205,7 +248,7 @@ public final class WornScenes {
         return ItemData.getInstance().getAllArmorsId().stream()
                 .filter(ArmorSetData.getInstance()::isArmorSet)
                 .sorted()
-                .map(chest -> new Scene(HIGHEST, record -> recordSet(record, chest)))
+                .map(chest -> new Scene(PlayerClass.WARRIOR, HIGHEST, record -> recordSet(record, chest)))
                 .toList();
     }
 

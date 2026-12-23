@@ -1,0 +1,8 @@
+transform | +skill 293=20 | fe:005f c7 32 fe:00da 5f 32 fe:00da
+back | nothing | fe:005f c7 32 fe:00da 5f
+learn 293 8 | skill 293=20>8 | 32 fe:00da 85
+transform | skill 293=8>20 | fe:005f c7 32 fe:00da 5f 32 fe:00da 85
+back | nothing | fe:005f c7 32 fe:00da 5f
+learn 293 101 | skill 293=20>101 | 32 fe:00da 85
+transform | skill 293=101>20 | fe:005f c7 32 fe:00da 5f 32 fe:00da 85
+back | nothing | fe:005f c7 32 fe:00da 5f

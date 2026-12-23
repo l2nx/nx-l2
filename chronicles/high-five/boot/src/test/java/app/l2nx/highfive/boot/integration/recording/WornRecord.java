@@ -21,6 +21,7 @@ import java.util.Map;
 import java.util.SortedMap;
 import java.util.TreeMap;
 import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
@@ -45,11 +46,11 @@ public final class WornRecord {
     private final List<String> lines = new ArrayList<>();
     private SortedMap<String, String> now;
 
-    WornRecord(RecordedFight fight, Function<Player, Map<String, Double>> stats, int level) {
+    WornRecord(RecordedFight fight, Function<Player, Map<String, Double>> stats, PlayerClass playerClass, int level) {
         this.fight = fight;
         this.stats = stats;
         fight.act(() -> {
-            hero = fight.player(HERO, PlayerClass.WARRIOR, level, 1);
+            hero = fight.player(HERO, playerClass, level, 1);
             // From here on the client is told of every change.
             hero.getInventory().showFirst();
             began = ClockBridge.gameMillis();
@@ -136,6 +137,11 @@ public final class WornRecord {
             began = ClockBridge.gameMillis();
         });
         now = look();
+    }
+
+    /** Something else that happens to the character. */
+    void happens(String what, Consumer<Player> change) {
+        step(what, () -> change.accept(hero));
     }
 
     void waitFor(Duration time) {
