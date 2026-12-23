@@ -18,7 +18,6 @@ import app.l2nx.highfive.entity.SavedRows;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.item.Henna;
-import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.henna.repository.CharacterHennaRepository;
 import app.l2nx.highfive.henna.repository.HennaTable;
@@ -63,7 +62,6 @@ class HennaMerchantTest {
     private static final int STRONG = 20;
     private static final int WISE = 21;
     private static final int STRONG_DYE = 4445;
-    private static final int WISE_DYE = 4446;
 
     private final HeldItems items = new HeldItems();
     private final CharacterHennaRepository rows = mock(CharacterHennaRepository.class);
@@ -71,7 +69,7 @@ class HennaMerchantTest {
     private final Hennas hennas = new Hennas(table);
     private final Player player = mock(Player.class);
     private final Henna strong = henna(STRONG, STRONG_DYE, PlayerClass.GLADIATOR);
-    private final Henna wise = henna(WISE, WISE_DYE, PlayerClass.SORCERER);
+    private final Henna wise = henna(WISE, STRONG_DYE, PlayerClass.SORCERER);
     private MockedStatic<HennaData> hennaData;
 
     private static Henna henna(int symbol, int dye, PlayerClass wearer) {
@@ -91,7 +89,6 @@ class HennaMerchantTest {
     @BeforeEach
     void setUp() {
         items.template(STRONG_DYE, "is_stackable", true);
-        items.template(WISE_DYE, "is_stackable", true);
         items.giveBag(player, 80, 20, 1_000);
         final HennaData data = mock(HennaData.class);
         when(data.getHenna(STRONG)).thenReturn(strong);
@@ -137,6 +134,20 @@ class HennaMerchantTest {
 
     private void erase(int symbol) {
         WorldLoopExtension.runInPass(() -> HennaMerchant.erase(player, symbol));
+    }
+
+    /** As by a mail in flight. */
+    private void whileReserved(int itemId, Runnable deed) {
+        WorldLoopExtension.runInPass(() -> {
+            final IntList handle =
+                    IntList.of(player.getInventory().getItemByItemId(itemId).getObjectId());
+            WorldPartition.pendingItems().reserve(handle);
+            try {
+                deed.run();
+            } finally {
+                WorldPartition.pendingItems().release(handle);
+            }
+        });
     }
 
     private long held(int itemId) {
@@ -188,17 +199,7 @@ class HennaMerchantTest {
         @ValueSource(booleans = {false, true})
         void draw_shouldTakeNothing_whenAMailInFlightReservedTheDyesOrTheAdena(boolean adenaPending) {
             has(10, 100);
-            WorldLoopExtension.runInPass(() -> {
-                final Item stack =
-                        player.getInventory().getItemByItemId(adenaPending ? Inventory.ADENA_ID : STRONG_DYE);
-                final IntList handle = IntList.of(stack.getObjectId());
-                WorldPartition.pendingItems().reserve(handle);
-                try {
-                    HennaMerchant.draw(player, STRONG);
-                } finally {
-                    WorldPartition.pendingItems().release(handle);
-                }
-            });
+            whileReserved(adenaPending ? Inventory.ADENA_ID : STRONG_DYE, () -> HennaMerchant.draw(player, STRONG));
 
             assertThat(symbols()).isEmpty();
             assertThat(held(STRONG_DYE)).isEqualTo(10);
@@ -260,17 +261,7 @@ class HennaMerchantTest {
         void erase_shouldLeaveTheSymbol_whenAMailInFlightReservedTheAdena() {
             has(0, 50);
             drawn(strong);
-            WorldLoopExtension.runInPass(() -> {
-                final IntList handle = IntList.of(player.getInventory()
-                        .getItemByItemId(Inventory.ADENA_ID)
-                        .getObjectId());
-                WorldPartition.pendingItems().reserve(handle);
-                try {
-                    HennaMerchant.erase(player, STRONG);
-                } finally {
-                    WorldPartition.pendingItems().release(handle);
-                }
-            });
+            whileReserved(Inventory.ADENA_ID, () -> HennaMerchant.erase(player, STRONG));
 
             assertThat(symbols()).containsExactly(strong);
             assertThat(held(STRONG_DYE)).isZero();

@@ -16,7 +16,6 @@ import app.l2nx.highfive.henna.view.HennaOffersShown;
 import app.l2nx.highfive.henna.view.HennaPreviewShown;
 import app.l2nx.highfive.henna.view.HennaPreviewShown.BaseStats;
 import app.l2nx.highfive.henna.view.HennaPrice;
-import app.l2nx.highfive.henna.view.HennaPrice.HennaPriceBuilder;
 import app.l2nx.highfive.html.Talks;
 import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.item.Items;
@@ -33,7 +32,7 @@ public final class HennaMerchant {
                 player.getAdena(),
                 HennaData.getInstance().getHennaList(player.getPlayerClass()).stream()
                         .filter(henna -> player.getInventory().getItemByItemId(henna.getDyeItemId()) != null)
-                        .map(henna -> priceOfDrawing(player, henna))
+                        .map(henna -> price(player, henna, false))
                         .toList()));
     }
 
@@ -41,7 +40,7 @@ public final class HennaMerchant {
         player.tell(new DrawnHennasShown(
                 player.getAdena(),
                 Hennas.getInstance().drawnOn(player).stream()
-                        .map(henna -> priceOfErasing(player, henna))
+                        .map(henna -> price(player, henna, true))
                         .toList()));
     }
 
@@ -56,7 +55,7 @@ public final class HennaMerchant {
         final int change = erased ? -1 : 1;
         player.tell(HennaPreviewShown.builder()
                 .erased(erased)
-                .price(erased ? priceOfErasing(player, henna) : priceOfDrawing(player, henna))
+                .price(price(player, henna, erased))
                 .adena(player.getAdena())
                 .now(BaseStats.builder()
                         .str(player.getSTR())
@@ -120,25 +119,14 @@ public final class HennaMerchant {
         player.tell(ActionCancelled.INSTANCE);
     }
 
-    private static HennaPrice priceOfDrawing(Player player, Henna henna) {
-        return price(player, henna)
-                .dyes(henna.getWearCount())
-                .fee(henna.getWearFee())
-                .build();
-    }
-
-    private static HennaPrice priceOfErasing(Player player, Henna henna) {
-        return price(player, henna)
-                .dyes(henna.getCancelCount())
-                .fee(henna.getCancelFee())
-                .build();
-    }
-
-    private static HennaPriceBuilder price(Player player, Henna henna) {
+    private static HennaPrice price(Player player, Henna henna, boolean erased) {
         return HennaPrice.builder()
                 .hennaId(henna.getDyeId())
                 .dyeTemplateId(henna.getDyeItemId())
+                .dyes(erased ? henna.getCancelCount() : henna.getWearCount())
                 .dyesHeld(player.getInventory().getInventoryItemCount(henna.getDyeItemId(), -1))
-                .allowed(henna.isAllowedClass(player.getPlayerClass()));
+                .fee(erased ? henna.getCancelFee() : henna.getWearFee())
+                .allowed(henna.isAllowedClass(player.getPlayerClass()))
+                .build();
     }
 }

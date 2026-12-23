@@ -1074,20 +1074,14 @@ class CrashRunTest {
                 }
             }
         }
-        final int hennas;
-        try (Statement statement = connection.createStatement();
-                ResultSet row = statement.executeQuery("""
-                    SELECT count(*) FROM game.character_hennas JOIN game.characters ON character_id = id
-                    WHERE name = '%s'""".formatted(EnchantClient.NAME))) {
-            row.next();
-            hennas = row.getInt(1);
-        }
         return Workbench.builder()
                 .scrolls(pieces.getOrDefault(EnchantLaws.SCROLL, 0L))
                 .blessedScrolls(pieces.getOrDefault(EnchantLaws.BLESSED_SCROLL, 0L))
                 .levels(levels)
                 .crystals(pieces.getOrDefault(EnchantLaws.CRYSTAL, 0L))
-                .hennas(hennas)
+                .hennas((int) count(connection, """
+                        SELECT count(*) FROM game.character_hennas JOIN game.characters ON character_id = id
+                        WHERE name = '%s'""".formatted(EnchantClient.NAME)))
                 .dyes(pieces.getOrDefault(HennaLaws.DYE, 0L))
                 .adena(pieces.getOrDefault(SeededItems.ADENA, 0L))
                 .build();

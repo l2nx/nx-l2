@@ -68,7 +68,7 @@ final class EnchantClient extends TownClient {
     private final List<Told> told = new ArrayList<>();
 
     private Workbench has;
-    private Step step = Step.LOOK;
+    private Step step;
     private HeldItem necklace;
     private boolean blessed;
     private boolean answered;
@@ -137,8 +137,6 @@ final class EnchantClient extends TownClient {
             case HENNA_END -> {
                 if (isAnswered(draws ? "a henna" : "the end of a henna")) {
                     tell(afterTheHenna());
-                    askedAt = System.nanoTime();
-                    step = Step.LOOK;
                 }
             }
             case PUT -> {
@@ -165,8 +163,6 @@ final class EnchantClient extends TownClient {
                     assertPatience("the end of an enchant");
                 } else {
                     tell(after(result));
-                    askedAt = System.nanoTime();
-                    step = Step.LOOK;
                 }
             }
         }
@@ -227,6 +223,8 @@ final class EnchantClient extends TownClient {
 
     private void tell(Workbench state) {
         has = state;
+        askedAt = System.nanoTime();
+        step = Step.LOOK;
         told.add(new Told(state, System.nanoTime()));
     }
 
