@@ -764,6 +764,18 @@ Looking for a party, for both protocols: the commands and events of the slice `m
 - **No real client confirms the layouts of the answers of `p557`,** nor that `D0:31` names classes by their ids alone.
 - **`D0:5E`** dissolves a room of a command channel. The client sends it without having one, so it is dropped without counting as unsupported.
 
+The command channel, for both protocols: commands and events of the slice `party` (capability `command-channel`).
+
+| Client packet | Command | View event | `p557` |
+| --- | --- | --- | --- |
+| `D0:06` | `InviteToCommandChannel` | `ChannelInvited` | `FE:1A` |
+| `D0:07` | `AnswerCommandChannelInvitation` | `ChannelOpened`, `ChannelPartyChanged` | `FE:12`, `FE:5C` |
+| `D0:08` | `DismissPartyFromChannel` | `ChannelClosed` | `FE:13` |
+| `D0:2D` | `ShowPartyOfChannel` | `ChannelPartyShown` | `FE:4C` |
+| `/channelinfo` | `RunUserCommand` | `ChannelShown` | `FE:31` |
+
+- **No real client confirms the layouts of the answers of `p557`.** The answer to an invitation has a second number there, which is not read.
+
 The bag, for both protocols: `ShowInventory`, `UseItem`, `TakeOffItem`, `DropItem`, `DestroyItem` and `SwitchAutoShots` of the slice `inventory`; `AutoShotsSwitched` tells which shots are used by themselves, `GroupReuseShown` how long items that share a reuse wait.
 
 - **The number in `C_UNEQUIP_ITEM` is the mask of a part of the body,** in either protocol. The server takes off what it finds worn there.
