@@ -279,6 +279,12 @@ public class AttackableAI extends CreatureAI {
         }
     }
 
+    private boolean isAsleep() {
+        final WorldRegion region = actor.getWorldRegion();
+        return (region == null)
+                || !(region.areNeighborsActive() || getActiveChar().isSleepless());
+    }
+
     protected void thinkCast() {
         if (checkTargetLost(getCastTarget())) {
             setCastTarget(null);
@@ -305,8 +311,7 @@ public class AttackableAI extends CreatureAI {
      */
     protected void thinkActive() {
         // Check if region and its neighbors are active.
-        final WorldRegion region = actor.getWorldRegion();
-        if ((region == null) || !region.areNeighborsActive()) {
+        if (isAsleep()) {
             return;
         }
 
@@ -713,8 +718,7 @@ public class AttackableAI extends CreatureAI {
         }
 
         // Check if region and its neighbors are active.
-        final WorldRegion region = actor.getWorldRegion();
-        if ((region == null) || !region.areNeighborsActive()) {
+        if (isAsleep()) {
             return;
         }
 
