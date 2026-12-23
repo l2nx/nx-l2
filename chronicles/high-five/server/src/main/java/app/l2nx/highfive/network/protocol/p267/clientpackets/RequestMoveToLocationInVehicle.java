@@ -27,6 +27,7 @@ import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.entity.actor.instance.Boat;
 import app.l2nx.highfive.entity.item.type.WeaponType;
 import app.l2nx.highfive.managers.BoatManager;
@@ -81,7 +82,9 @@ public class RequestMoveToLocationInVehicle extends ClientPacket {
             return;
         }
 
-        if (player.isSitting() || player.isMovementDisabled()) {
+        if (player.isSitting()
+                || player.isMovementDisabled()
+                || (player.getStat().getMoveSpeed() <= 0)) {
             player.tell(ActionCancelled.INSTANCE);
             return;
         }
@@ -100,8 +103,16 @@ public class RequestMoveToLocationInVehicle extends ClientPacket {
             return;
         }
 
-        if (!player.isInBoat() || (player.getBoat().getObjectId() != boatId)) {
-            // The client may walk on the deck before it says that it has boarded.
+        if (!Vehicle.isOnDeck(targetX, targetY, targetZ) || !Vehicle.isOnDeck(originX, originY, originZ)) {
+            player.tell(ActionCancelled.INSTANCE);
+            return;
+        }
+
+        final Location pos = new Location(targetX, targetY, targetZ);
+        final Location originPos = new Location(originX, originY, originZ);
+        if (player.isInBoat() && (player.getBoat().getObjectId() == boatId)) {
+            player.setInVehiclePosition(pos);
+        } else {
             final Boat boat = BoatManager.getInstance().getBoat(boatId);
             if (player.isTeleporting()
                     || (boat == null)
@@ -110,14 +121,9 @@ public class RequestMoveToLocationInVehicle extends ClientPacket {
                 player.tell(ActionCancelled.INSTANCE);
                 return;
             }
-
-            player.setVehicle(boat);
-            player.revalidateZone(true);
+            boat.expect(player, Math.hypot((double) targetX - originX, (double) targetY - originY));
         }
 
-        final Location pos = new Location(targetX, targetY, targetZ);
-        final Location originPos = new Location(originX, originY, originZ);
-        player.setInVehiclePosition(pos);
-        player.broadcastPacket(new MoveToLocationInVehicle(player, pos, originPos));
+        player.broadcastPacket(new MoveToLocationInVehicle(player, boatId, pos, originPos));
     }
 }
