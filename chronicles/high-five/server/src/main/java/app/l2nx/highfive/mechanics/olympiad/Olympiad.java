@@ -47,6 +47,7 @@ import app.l2nx.highfive.mechanics.events.ListenersContainer;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
+import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.character.CharacterVariableRepository;
 import app.l2nx.highfive.repository.olympiad.OlympiadFightRepository;
@@ -62,14 +63,15 @@ import app.l2nx.highfive.util.StatSet;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
-import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.function.BinaryOperator;
 import lombok.extern.slf4j.Slf4j;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -341,7 +343,7 @@ public class Olympiad extends ListenersContainer implements CharacterRowHolder {
     }
 
     /** Ranks the nobles of the period that ended: the passes they get for it go by the rank. */
-    private void rankNobles() {
+    void rankNobles() {
         nobleRanks.clear();
         final List<Integer> ranked = snapshot.entrySet().stream()
                 .filter(noble -> noble.getValue().getInt(COMP_DONE) >= OlympiadConfig.OLYMPIAD_MIN_MATCHES)
@@ -380,12 +382,15 @@ public class Olympiad extends ListenersContainer implements CharacterRowHolder {
         }
     }
 
-    /** Once per period end: the passes are a one time conversion of the points, which it zeroes. */
-    private void grantPasses() {
+    /**
+     * Once per period end: the passes are a one time conversion of the points, which it zeroes. Who gets how many is
+     * settled at once, only the storing takes turns.
+     */
+    void grantPasses() {
         for (int noblesId : nobleStats.keySet()) {
             final int points = getNoblessePasses(noblesId);
             if (points > 0) {
-                storePasses(noblesId, points);
+                MassWork.run(MassWork.Kind.CROWD, () -> storePasses(noblesId, points));
             }
         }
     }
@@ -476,8 +481,11 @@ public class Olympiad extends ListenersContainer implements CharacterRowHolder {
             final Calendar validationEnd = ClockBridge.calendar();
             Olympiad.this.validationEnd = validationEnd.getTimeInMillis() + OlympiadConfig.OLYMPIAD_VPERIOD;
 
-            rankNobles();
-            grantPasses();
+            // With thousands of nobles as long as all the rest of this pass.
+            MassWork.run(MassWork.Kind.CROWD, () -> {
+                rankNobles();
+                grantPasses();
+            });
             scheduledValdationTask = WorldPartition.loop()
                     .schedule(new ValidationEndTask(), getMillisToValidationEnd(), TimeUnit.MILLISECONDS);
         }
@@ -923,14 +931,18 @@ public class Olympiad extends ListenersContainer implements CharacterRowHolder {
         }
     }
 
-    /** The best noble of the class with the matches it takes and a win. */
-    Optional<Integer> findHeroCandidate(int classId) {
-        return nobleStats.entrySet().stream()
-                .filter(noble -> noble.getValue().getInt(CLASS_ID) == classId)
-                .filter(noble -> noble.getValue().getInt(COMP_DONE) >= OlympiadConfig.OLYMPIAD_MIN_MATCHES)
-                .filter(noble -> noble.getValue().getInt(COMP_WON) > 0)
-                .min(Entry.comparingByValue(RANKING))
-                .map(Entry::getKey);
+    /** @return for each class the best noble with the matches it takes and a win */
+    Map<Integer, Integer> findHeroCandidates() {
+        final Map<Integer, Entry<Integer, StatSet>> best = new HashMap<>();
+        for (Entry<Integer, StatSet> noble : nobleStats.entrySet()) {
+            final StatSet stats = noble.getValue();
+            if ((stats.getInt(COMP_DONE) >= OlympiadConfig.OLYMPIAD_MIN_MATCHES) && (stats.getInt(COMP_WON) > 0)) {
+                best.merge(stats.getInt(CLASS_ID), noble, BinaryOperator.minBy(Entry.comparingByValue(RANKING)));
+            }
+        }
+        final Map<Integer, Integer> candidates = new HashMap<>();
+        best.forEach((classId, noble) -> candidates.put(classId, noble.getKey()));
+        return candidates;
     }
 
     protected void sortHerosToBe() {
@@ -938,7 +950,8 @@ public class Olympiad extends ListenersContainer implements CharacterRowHolder {
             return;
         }
 
-        OLYMPIAD_LOG.info("Noble,charid,classid,compDone,points");
+        // Thousands of lines at once fill the queue of the log, and the world would wait for it.
+        MassWork.run(MassWork.Kind.CROWD, () -> OLYMPIAD_LOG.info("Noble,charid,classid,compDone,points"));
         StatSet nobleInfo;
         for (Entry<Integer, StatSet> entry : nobleStats.entrySet()) {
             nobleInfo = entry.getValue();
@@ -952,21 +965,25 @@ public class Olympiad extends ListenersContainer implements CharacterRowHolder {
             final int points = nobleInfo.getInt(POINTS);
             final int compDone = nobleInfo.getInt(COMP_DONE);
 
-            OLYMPIAD_LOG.info("{},{},{},{},{}", charName, charId, classId, compDone, points);
+            MassWork.run(
+                    MassWork.Kind.CROWD,
+                    () -> OLYMPIAD_LOG.info("{},{},{},{},{}", charName, charId, classId, compDone, points));
         }
 
         StatSet hero;
         final List<StatSet> soulHounds = new ArrayList<>();
+        final Map<Integer, Integer> candidates = findHeroCandidates();
         for (int element : HERO_IDS) {
-            final Integer candidate = findHeroCandidate(element).orElse(null);
+            final Integer candidate = candidates.get(element);
             if (candidate != null) {
                 hero = new StatSet();
                 hero.set(CLASS_ID, element);
                 hero.set(CHAR_ID, candidate);
                 hero.set(CHAR_NAME, CharInfoTable.getInstance().getNameById(candidate));
 
-                OLYMPIAD_LOG.info(
-                        "Hero {},{},{}", hero.getString(CHAR_NAME), hero.getInt(CHAR_ID), hero.getInt(CLASS_ID));
+                final String heroName = hero.getString(CHAR_NAME);
+                MassWork.run(
+                        MassWork.Kind.CROWD, () -> OLYMPIAD_LOG.info("Hero {},{},{}", heroName, candidate, element));
                 if ((element == 132) || (element == 133)) // Male & Female Soulhounds rank as one hero class
                 {
                     hero = nobleStats.get(hero.getInt(CHAR_ID));
