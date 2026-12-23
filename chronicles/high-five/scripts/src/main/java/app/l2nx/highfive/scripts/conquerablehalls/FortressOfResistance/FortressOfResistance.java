@@ -110,7 +110,7 @@ public class FortressOfResistance extends ClanHallSiegeEngine {
         }
 
         final int clanId = player.getClanId();
-        if (clanId > 0) {
+        if ((clanId > 0) && !ownsAnotherHall(player.getClan())) {
             final long clanDmg = (damageToNurka.containsKey(clanId)) ? damageToNurka.get(clanId) + damage : damage;
             damageToNurka.put(clanId, clanDmg);
         }
@@ -147,6 +147,7 @@ public class FortressOfResistance extends ClanHallSiegeEngine {
 
     @Override
     protected void onSiegeStarts() {
+        damageToNurka.clear();
         final int chance = getRandom(100);
         final Spawn nurka = nurkas.get(chance < 30 ? 0 : chance < 70 ? 1 : 2);
         nurka.startRespawn();
