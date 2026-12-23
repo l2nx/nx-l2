@@ -16,6 +16,8 @@ The order is the one in which a player of protocol 557 is stuck. Every delivery 
 - [x] 2.1 Before anything moves, a commit of its own: `CreatureDied` right after the creature is marked dead, items still in the bag and effects still on. Tests: fishing, Kratei's Cube and Underground Coliseum end as before,
       also when the killer dies in the same pass; a listener that throws cuts off neither the other listeners nor the steps of the death. `docs/specs/003-engine-core/entities.md` says so.
 - [ ] 2.2 `Death`: common steps, exp loss; what falls out of the bag is a call to a class of the loot slice, made only without a cursed weapon or a flag; the rest of `Player.die`.
+      What a death changes of its player (experience, items, karma, penalty) is one step of the world and one save; a crash test ends the server during deaths, not only after them. The order in which others learn of a death
+      (hits that wait, a summon, siege, olympiad, quests) is written down and held by a test. The measured scenes with many deaths take no longer than before.
 - [x] 2.3 `ReturnToRestartPoint` against what was offered; a test for a point not offered, one no longer allowed, and a siege attacker who waits.
 - [x] 2.4 `DeathShown`, `Revived` and `ReturnToRestartPoint` for both protocols; `sendStatus` before the first two.
 
@@ -51,13 +53,21 @@ Then the casts:
 
 - [x] 5.1 `QuestionAsked`, `AnswerQuestion`; the nine places that ask use it; tests for a second, a late and a foreign answer.
 - [x] 5.2 The offer of a resurrection leaves `Player` (`Resurrections`): open as long as its question is.
-- [ ] 5.3 Death penalty and feigned death leave `Player`.
+- [x] 5.3 The death penalty, the experience a death has cost and playing dead leave `Player`: `DeathPenalty`, `LostExp`, `FakeDeaths`.
 
-## 6. Icons (delivery 4)
+## 6. Health and what can be hit (delivery 5, before the icons)
 
-- [ ] 6.1 `AbnormalsShown` in the replication phase; `DispelAbnormal`.
+The order from here: 5.3, 2.2, this section, the icons, 3.4, the proof. A door is the first kind on it: it has health and a defence and no effects, casts or movement, so it shows what the interface does not need.
 
-## 7. Proof and docs
+- [ ] 6.1 The page of the design, accepted before code, with the cost of a hit before and after: health is read more often than anything else.
+- [ ] 6.2 `vitals` and `Damageable`; `Creature` on them.
+- [ ] 6.3 `Door` on `WorldObject` with them (#350, with the owner of the doors).
 
-- [ ] 7.1 Benchmarks of the sum of all deliveries against dfb70a9af.
-- [ ] 7.2 `combat` and `skill` in `wiring-layout.md`; the capabilities in `docs/CLAUDE.md`; the terms cooldown, cast-launch and question in the glossary.
+## 7. Icons (delivery 4)
+
+- [ ] 7.1 `AbnormalsShown` in the replication phase; `DispelAbnormal`.
+
+## 8. Proof and docs
+
+- [ ] 8.1 Benchmarks of the sum of all deliveries against dfb70a9af.
+- [ ] 8.2 `combat` and `skill` in `wiring-layout.md`; the capabilities in `docs/CLAUDE.md`; the terms cooldown, cast-launch and question in the glossary.
