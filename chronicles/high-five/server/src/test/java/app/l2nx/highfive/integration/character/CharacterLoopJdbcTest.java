@@ -55,6 +55,7 @@ import app.l2nx.highfive.shortcut.Macros;
 import app.l2nx.highfive.shortcut.Shortcut;
 import app.l2nx.highfive.shortcut.ShortcutType;
 import app.l2nx.highfive.shortcut.Shortcuts;
+import app.l2nx.highfive.subclass.Subclasses;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -217,8 +218,8 @@ class CharacterLoopJdbcTest extends CharacterLoopFixture {
 
     private void switchClass(Player player) {
         WorldLoopExtension.runInPass(() -> {
-            player.setActiveClass(1);
-            player.setActiveClass(0);
+            Subclasses.change(player, 1);
+            Subclasses.change(player, 0);
         });
     }
 
