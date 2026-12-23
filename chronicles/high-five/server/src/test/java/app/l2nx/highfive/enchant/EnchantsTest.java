@@ -24,7 +24,11 @@ import app.l2nx.highfive.entity.item.enchant.EnchantSupportItem;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.item.HeldItems;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.network.protocol.p267.clientpackets.ClientPacket;
 import app.l2nx.highfive.network.protocol.p267.clientpackets.RequestEnchantItem;
+import app.l2nx.highfive.network.protocol.p267.clientpackets.RequestExCancelEnchantItem;
+import app.l2nx.highfive.network.protocol.p267.clientpackets.RequestExTryToPutEnchantSupportItem;
+import app.l2nx.highfive.network.protocol.p267.clientpackets.RequestExTryToPutEnchantTargetItem;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.EnchantResult;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import io.netty.buffer.ByteBuf;
@@ -39,6 +43,7 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -122,8 +127,14 @@ class EnchantsTest {
     }
 
     private void enchant(Item item) {
-        final ByteBuf frame = Unpooled.buffer().writeIntLE(item.getObjectId());
-        final RequestEnchantItem packet = new RequestEnchantItem();
+        run(new RequestEnchantItem(), item);
+    }
+
+    private void run(ClientPacket packet, Item... named) {
+        final ByteBuf frame = Unpooled.buffer();
+        for (Item item : named) {
+            frame.writeIntLE(item.getObjectId());
+        }
         try {
             packet.decode(client, frame);
         } finally {
@@ -232,6 +243,46 @@ class EnchantsTest {
         ends(EnchantResultType.SUCCESS);
 
         assertThat(level()).isEqualTo(3);
+        assertThat(held(SCROLL)).isEqualTo(10);
+        assertThat(told()).containsExactly(2, 0, 0);
+    }
+
+    @ParameterizedTest(name = "fits: {0}")
+    @ValueSource(booleans = {true, false})
+    void putItem_shouldTakeOnlyWhatTheScrollIsFor(boolean fits) {
+        when(scrollData.isValid(any(), any())).thenReturn(fits);
+
+        final boolean enchanting = WorldLoopExtension.callInPass(() -> {
+            EnchantWindows.openWithScroll(player, scrolls);
+            run(new RequestExTryToPutEnchantTargetItem(), sword);
+            return EnchantWindows.isEnchanting(player);
+        });
+
+        assertThat(enchanting).isEqualTo(fits);
+        assertThat(isWindowOpen()).isEqualTo(fits);
+    }
+
+    @ParameterizedTest(name = "fits: {0}")
+    @ValueSource(booleans = {true, false})
+    void putSupport_shouldTakeOnlyWhatGoesWithTheScroll(boolean fits) {
+        final Item support = WorldLoopExtension.callInPass(
+                () -> items.hold(player.getInventory(), items.template(SUPPORT, "is_stackable", true), 5));
+        when(scrollData.isValid(any(), any())).thenReturn(fits);
+
+        final Item placed = WorldLoopExtension.callInPass(() -> {
+            run(new RequestExTryToPutEnchantSupportItem(), support, sword);
+            return EnchantWindows.supportOf(player);
+        });
+
+        assertThat(placed).isSameAs(fits ? support : null);
+        assertThat(isWindowOpen()).isTrue();
+    }
+
+    @Test
+    void cancel_shouldCloseTheWindow_andTakeNothing() {
+        WorldLoopExtension.runInPass(() -> run(new RequestExCancelEnchantItem()));
+
+        assertThat(isWindowOpen()).isFalse();
         assertThat(held(SCROLL)).isEqualTo(10);
         assertThat(told()).containsExactly(2, 0, 0);
     }
