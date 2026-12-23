@@ -32,6 +32,7 @@ import app.l2nx.highfive.WorldLoader;
 import app.l2nx.highfive.WorldShutdown;
 import app.l2nx.highfive.boot.architecture.time.FileReadRules;
 import app.l2nx.highfive.boot.integration.recording.DamageCases;
+import app.l2nx.highfive.boot.integration.recording.DoorCases;
 import app.l2nx.highfive.boot.integration.recording.FightScenes;
 import app.l2nx.highfive.boot.integration.recording.FightSpeeds;
 import app.l2nx.highfive.boot.integration.recording.KarmaDeath;
@@ -813,6 +814,21 @@ class HighFiveApplicationTest extends BootSmokeTest {
                                 .lines()
                                 .toList());
             }
+        }
+
+        /** What a gate and a wall make of a blow, a skill and every effect there is. */
+        @Test
+        void door_shouldTakeWhatIsRecorded() throws IOException {
+            final List<String> actual = new ArrayList<>();
+            DoorCases.all()
+                    .forEach((name, scene) -> StatCalculation.onLoop(() -> RecordedFight.stage(
+                            context,
+                            StatScenario::player,
+                            name.hashCode(),
+                            fight -> actual.add(name + ": " + scene.apply(fight)))));
+
+            write(ofTheRun("fights"), "door-cases.txt", actual);
+            assertThat(actual).isEqualTo(recorded("/door-cases.txt"));
         }
 
         // No client can tell whether another one got its packet before or after.
