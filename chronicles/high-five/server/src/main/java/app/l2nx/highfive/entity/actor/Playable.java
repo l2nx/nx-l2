@@ -27,7 +27,6 @@ import app.l2nx.highfive.combat.Resurrections;
 import app.l2nx.highfive.combat.view.StatusIconsShown;
 import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
 import app.l2nx.highfive.entity.actor.stat.PlayableStat;
-import app.l2nx.highfive.entity.actor.status.PlayableStatus;
 import app.l2nx.highfive.entity.actor.templates.CreatureTemplate;
 import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
@@ -88,18 +87,6 @@ public abstract class Playable extends Creature {
     public void initCharStat() {
         WorldPartition.assertOwner();
         setStat(new PlayableStat(this));
-    }
-
-    @Override
-    public PlayableStatus getStatus() {
-        WorldPartition.assertOwner();
-        return (PlayableStatus) super.getStatus();
-    }
-
-    @Override
-    public void initCharStatus() {
-        WorldPartition.assertOwner();
-        setStatus(new PlayableStatus(this));
     }
 
     @Override

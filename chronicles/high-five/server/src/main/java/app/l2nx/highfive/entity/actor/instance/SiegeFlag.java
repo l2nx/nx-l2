@@ -24,11 +24,11 @@ package app.l2nx.highfive.entity.actor.instance;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.action.view.ActionCancelled;
+import app.l2nx.highfive.combat.DamageRule;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
-import app.l2nx.highfive.entity.actor.status.SiegeFlagStatus;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.managers.CHSiegeManager;
@@ -46,7 +46,7 @@ import app.l2nx.highfive.world.combat.Hostility;
 import java.util.concurrent.TimeUnit;
 
 @SingleWriter
-public class SiegeFlag extends Npc {
+public class SiegeFlag extends Npc implements DamageRule {
     private Clan clan;
     private Siegable siege;
 
@@ -104,11 +104,6 @@ public class SiegeFlag extends Npc {
         setInvul(false);
     }
 
-    public boolean isAdvancedHeadquarter() {
-        WorldPartition.assertOwner();
-        return advancedHeadquarter;
-    }
-
     void setCanTalk(boolean canTalk) {
         WorldPartition.assertOwner();
         this.canTalk = canTalk;
@@ -158,21 +153,21 @@ public class SiegeFlag extends Npc {
     }
 
     @Override
-    public SiegeFlagStatus getStatus() {
+    public boolean canBeHurtBy(Creature attacker, boolean overTime, Skill skill) {
         WorldPartition.assertOwner();
-        return (SiegeFlagStatus) super.getStatus();
+        return true;
     }
 
     @Override
-    public void initCharStatus() {
+    public double takenOf(double damage) {
         WorldPartition.assertOwner();
-        setStatus(new SiegeFlagStatus(this));
+        return advancedHeadquarter ? damage / 2 : damage;
     }
 
+    /** The clan is called to help, once in a while. */
     @Override
-    public void reduceCurrentHp(double damage, Creature attacker, Skill skill) {
+    public void struck() {
         WorldPartition.assertOwner();
-        super.reduceCurrentHp(damage, attacker, skill);
         if (canTalk()
                 && (((getCastle() != null) && getCastle().getSiege().isInProgress())
                         || ((getFort() != null) && getFort().getSiege().isInProgress())
