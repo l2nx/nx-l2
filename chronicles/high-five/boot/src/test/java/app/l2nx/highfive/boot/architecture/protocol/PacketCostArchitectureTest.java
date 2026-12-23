@@ -32,8 +32,8 @@ class PacketCostArchitectureTest {
     /** The appearance of a player goes out at most ten times a second, however often it is marked. */
     private static final String SHOWS = "broadcast(?!UserInfo$).*|resend|sendToAll|forEachViewer(Port)?";
 
-    /** Each needs what cannot be repeated at will: a scroll, an invitation, a party in the channel, a clan to leave. */
-    private static final Set<String> BOUNDED = Set.of("RequestEnchantItem", "RequestExOustFromMPCC");
+    /** Each needs what cannot be repeated at will: an invitation, a party in the channel, a clan to leave. */
+    private static final Set<String> BOUNDED = Set.of("RequestExOustFromMPCC");
 
     /** TODO: a limit for each when the work on boats is done; the set only gets smaller. */
     private static final Set<String> NOT_YET =

@@ -62,6 +62,10 @@ import app.l2nx.highfive.combat.command.AttackTarget;
 import app.l2nx.highfive.combat.command.ReturnToRestartPoint;
 import app.l2nx.highfive.cursedweapon.command.ListCursedWeapons;
 import app.l2nx.highfive.cursedweapon.command.LocateCursedWeapons;
+import app.l2nx.highfive.enchant.command.CancelEnchant;
+import app.l2nx.highfive.enchant.command.EnchantItem;
+import app.l2nx.highfive.enchant.command.PutEnchantItem;
+import app.l2nx.highfive.enchant.command.PutEnchantSupport;
 import app.l2nx.highfive.exchange.command.AnswerExchange;
 import app.l2nx.highfive.exchange.command.AskForExchange;
 import app.l2nx.highfive.exchange.command.ConfirmExchange;
@@ -96,6 +100,7 @@ import app.l2nx.highfive.network.protocol.p557.decoder.ChatDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.ClanDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.CombatDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.CursedWeaponDecoders;
+import app.l2nx.highfive.network.protocol.p557.decoder.EnchantDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.ExchangeDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.FriendDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.HtmlDecoders;
@@ -277,6 +282,7 @@ final class P557Inbound {
     private static final int FORTRESSES = 0x3A;
     private static final int CLAN_HALLS = 0x3B;
     private static final int SEEDS = 0x60;
+    private static final int CANCEL_ENCHANT = 0x4B;
     private static final int CLOSE_SELL_STORE = 0x96;
     private static final int CLOSE_BUY_STORE = 0x9C;
 
@@ -487,6 +493,16 @@ final class P557Inbound {
         table.command(CUnequipItem.OPCODE, TakeOffItem.class, InventoryDecoders::unequip);
         table.command(CDropItem.OPCODE, DropItem.class, InventoryDecoders::drop);
         table.command(GameClientOpcode.USE_ITEM.opcode(), UseItem.class, InventoryDecoders::use);
+        table.command(GameClientOpcode.REQUEST_ENCHANT_ITEM.opcode(), EnchantItem.class, EnchantDecoders::enchant);
+        table.exCommand(
+                GameClientExOpcode.EX_TRY_TO_PUT_ENCHANT_TARGET_ITEM.opcode(),
+                PutEnchantItem.class,
+                EnchantDecoders::putItem);
+        table.exCommand(
+                GameClientExOpcode.EX_TRY_TO_PUT_ENCHANT_SUPPORT_ITEM.opcode(),
+                PutEnchantSupport.class,
+                EnchantDecoders::putSupport);
+        table.exCommand(CANCEL_ENCHANT, CancelEnchant.class, EnchantDecoders::cancel);
         table.command(CDestroyItem.OPCODE, DestroyItem.class, InventoryDecoders::destroy);
         table.exCommand(CExAutoSoulshot.EX_OPCODE, SwitchAutoShots.class, InventoryDecoders::autoSoulshot);
     }

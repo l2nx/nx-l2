@@ -1,0 +1,22 @@
+# Enchanting an item is one slice for both clients
+
+## Why
+
+- A packet of the High Five client held the rules of enchanting, eight hundred lines of them, half of it copies of one log line. The client of 557 could not enchant at all.
+
+## What Changes
+
+- `enchant/Enchants` holds the rules: what goes into the window, how an enchant ends, what the item becomes.
+- Both clients have the same commands and are told the same events: the window opens, the item and the support item are in, the enchant has ended.
+- The log has one line for every enchant.
+
+## Impact
+
+- **Code:** the slice `enchant`; four packets of High Five are gone.
+- **Players:** none with High Five. The client of 557 can enchant.
+- **Data:** none.
+
+## Out of scope
+
+- Enchanting a skill and augmentation.
+- The windows only 557 has: a series of enchants, points, joining two items.

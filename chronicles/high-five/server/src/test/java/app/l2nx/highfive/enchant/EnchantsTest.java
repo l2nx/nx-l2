@@ -12,10 +12,14 @@ import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.xml.EnchantItemData;
+import app.l2nx.highfive.enchant.view.EnchantEnded;
+import app.l2nx.highfive.enchant.view.EnchantEnded.End;
+import app.l2nx.highfive.enchant.view.ScrollEnchantCancelled;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.IllegalActionPunishmentType;
 import app.l2nx.highfive.entity.item.enchant.EnchantResultType;
@@ -23,17 +27,7 @@ import app.l2nx.highfive.entity.item.enchant.EnchantScroll;
 import app.l2nx.highfive.entity.item.enchant.EnchantSupportItem;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.item.HeldItems;
-import app.l2nx.highfive.network.GameClient;
-import app.l2nx.highfive.network.protocol.p267.clientpackets.ClientPacket;
-import app.l2nx.highfive.network.protocol.p267.clientpackets.RequestEnchantItem;
-import app.l2nx.highfive.network.protocol.p267.clientpackets.RequestExCancelEnchantItem;
-import app.l2nx.highfive.network.protocol.p267.clientpackets.RequestExTryToPutEnchantSupportItem;
-import app.l2nx.highfive.network.protocol.p267.clientpackets.RequestExTryToPutEnchantTargetItem;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.EnchantResult;
 import app.l2nx.highfive.partition.WorldLoopExtension;
-import io.netty.buffer.ByteBuf;
-import io.netty.buffer.Unpooled;
-import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -46,7 +40,6 @@ import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
-import org.springframework.test.util.ReflectionTestUtils;
 
 /** Every end of an enchant, with real items: what is left of the item, the scroll and the support item. */
 @ExtendWith(WorldLoopExtension.class)
@@ -61,7 +54,6 @@ class EnchantsTest {
     /** Of a sword of grade D. */
     private static final int CRYSTAL = 1_458;
 
-    private final GameClient client = mock(GameClient.class);
     private final EnchantScroll scrollData = mock(EnchantScroll.class);
     private final EnchantSupportItem supportData = mock(EnchantSupportItem.class);
     private int[] blacklist;
@@ -91,8 +83,6 @@ class EnchantsTest {
         items.template(CRYSTAL, "is_stackable", true);
         WorldLoopExtension.runInPass(() -> {
             player = items.player(80, 100, 1_000_000);
-            when(player.isOnline()).thenReturn(true);
-            when(client.getPlayer()).thenReturn(player);
             sword = items.hold(
                     player.getInventory(),
                     items.weapon(
@@ -127,20 +117,7 @@ class EnchantsTest {
     }
 
     private void enchant(Item item) {
-        run(new RequestEnchantItem(), item);
-    }
-
-    private void run(ClientPacket packet, Item... named) {
-        final ByteBuf frame = Unpooled.buffer();
-        for (Item item : named) {
-            frame.writeIntLE(item.getObjectId());
-        }
-        try {
-            packet.decode(client, frame);
-        } finally {
-            frame.release();
-        }
-        packet.run();
+        Enchants.enchant(player, item.getObjectId(), true);
     }
 
     private long held(int itemId) {
@@ -151,15 +128,17 @@ class EnchantsTest {
         return WorldLoopExtension.callInPass(sword::getEnchantLevel);
     }
 
-    /** What the client was told last: the number of the end, the crystals and how many. */
-    private List<Object> told() {
-        final ArgumentCaptor<EnchantResult> packets = ArgumentCaptor.forClass(EnchantResult.class);
-        verify(player, atLeast(1)).sendPacket(packets.capture());
-        final EnchantResult last = packets.getValue();
-        return List.of(
-                ReflectionTestUtils.getField(last, "result"),
-                ReflectionTestUtils.getField(last, "crystal"),
-                ReflectionTestUtils.getField(last, "count"));
+    private ViewEvent told() {
+        final ArgumentCaptor<ViewEvent> events = ArgumentCaptor.forClass(ViewEvent.class);
+        verify(player, atLeast(1)).tell(events.capture());
+        return events.getAllValues().stream()
+                .filter(event -> (event instanceof EnchantEnded) || (event instanceof ScrollEnchantCancelled))
+                .reduce((_, last) -> last)
+                .orElseThrow();
+    }
+
+    private static EnchantEnded ended(End end, int level) {
+        return EnchantEnded.builder().end(end).level(level).build();
     }
 
     private boolean isWindowOpen() {
@@ -172,7 +151,7 @@ class EnchantsTest {
 
         assertThat(level()).isEqualTo(4);
         assertThat(held(SCROLL)).isEqualTo(9);
-        assertThat(told()).containsExactly(0, 0, 0);
+        assertThat(told()).isEqualTo(ended(End.SUCCEEDED, 4));
         assertThat(isWindowOpen()).isFalse();
     }
 
@@ -184,7 +163,7 @@ class EnchantsTest {
         assertThat(held(SCROLL)).isEqualTo(9);
         final long crystals = held(CRYSTAL);
         assertThat(crystals).isPositive();
-        assertThat(told()).containsExactly(1, CRYSTAL, (int) crystals);
+        assertThat(told()).isEqualTo(new EnchantEnded(End.DESTROYED, CRYSTAL, (int) crystals, 0));
     }
 
     @Test
@@ -196,7 +175,7 @@ class EnchantsTest {
         assertThat(held(SWORD)).isOne();
         assertThat(level()).isZero();
         assertThat(held(SCROLL)).isEqualTo(9);
-        assertThat(told()).containsExactly(3, 0, 0);
+        assertThat(told()).isEqualTo(ended(End.RESET, 0));
     }
 
     @Test
@@ -207,7 +186,7 @@ class EnchantsTest {
 
         assertThat(level()).isEqualTo(3);
         assertThat(held(SCROLL)).isEqualTo(9);
-        assertThat(told()).containsExactly(5, 0, 0);
+        assertThat(told()).isEqualTo(ended(End.RETAINED, 3));
     }
 
     @ParameterizedTest
@@ -232,7 +211,7 @@ class EnchantsTest {
 
         assertThat(level()).isEqualTo(3);
         assertThat(held(SCROLL)).isEqualTo(10);
-        assertThat(told()).containsExactly(2, 0, 0);
+        assertThat(told()).isEqualTo(new ScrollEnchantCancelled());
         assertThat(isWindowOpen()).isFalse();
     }
 
@@ -244,7 +223,7 @@ class EnchantsTest {
 
         assertThat(level()).isEqualTo(3);
         assertThat(held(SCROLL)).isEqualTo(10);
-        assertThat(told()).containsExactly(2, 0, 0);
+        assertThat(told()).isEqualTo(new ScrollEnchantCancelled());
     }
 
     @ParameterizedTest(name = "fits: {0}")
@@ -254,7 +233,7 @@ class EnchantsTest {
 
         final boolean enchanting = WorldLoopExtension.callInPass(() -> {
             EnchantWindows.openWithScroll(player, scrolls);
-            run(new RequestExTryToPutEnchantTargetItem(), sword);
+            Enchants.putItem(player, sword.getObjectId());
             return EnchantWindows.isEnchanting(player);
         });
 
@@ -270,7 +249,7 @@ class EnchantsTest {
         when(scrollData.isValid(any(), any())).thenReturn(fits);
 
         final Item placed = WorldLoopExtension.callInPass(() -> {
-            run(new RequestExTryToPutEnchantSupportItem(), support, sword);
+            Enchants.putSupport(player, support.getObjectId(), sword.getObjectId());
             return EnchantWindows.supportOf(player);
         });
 
@@ -280,10 +259,10 @@ class EnchantsTest {
 
     @Test
     void cancel_shouldCloseTheWindow_andTakeNothing() {
-        WorldLoopExtension.runInPass(() -> run(new RequestExCancelEnchantItem()));
+        WorldLoopExtension.runInPass(() -> Enchants.cancel(player));
 
         assertThat(isWindowOpen()).isFalse();
         assertThat(held(SCROLL)).isEqualTo(10);
-        assertThat(told()).containsExactly(2, 0, 0);
+        assertThat(told()).isEqualTo(new ScrollEnchantCancelled());
     }
 }

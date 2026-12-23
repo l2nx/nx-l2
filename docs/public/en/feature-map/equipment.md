@@ -121,7 +121,7 @@ fail rewards (Ess) · enchant log.
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/clientpackets/RequestEnchantItem.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/data/xml/{EnchantItemData,EnchantItemGroupsData,EnchantItemHPBonusData}.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/item/enchant/{EnchantScroll,EnchantSupportItem}.java`, `nx-l2:chronicles/high-five/datapack/data/{EnchantItemData,EnchantItemGroups}.xml`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/enchant/Enchants.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/data/xml/{EnchantItemData,EnchantItemGroupsData,EnchantItemHPBonusData}.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/item/enchant/{EnchantScroll,EnchantSupportItem}.java`, `nx-l2:chronicles/high-five/datapack/data/{EnchantItemData,EnchantItemGroups}.xml`
 - `mobius-il:java/org/l2jmobius/gameserver/network/clientpackets/RequestEnchantItem.java`, `mobius-il:dist/game/data/EnchantItemData.xml`, `mobius-il:dist/game/data/EnchantItemGroups.xml`; aCis: `acis:aCis_gameserver/java/net/sf/l2j/gameserver/network/clientpackets/{RequestEnchantItem,AbstractEnchantPacket}.java`, `acis:aCis_gameserver/config/players.properties`
 - `mobius-ess:java/org/l2jmobius/gameserver/network/clientpackets/enchant/single/*`, `mobius-ess:java/org/l2jmobius/gameserver/network/clientpackets/enchant/RequestEnchantItem.java`, `mobius-ess:java/org/l2jmobius/gameserver/entity/item/enchant/{EnchantScroll,EnchantScrollGroup,EnchantSupportItem}.java`
 
