@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -30,6 +34,8 @@ import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.siege.SiegeSides;
+import app.l2nx.highfive.world.view.StandingView.SiegeSide;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 
@@ -85,7 +91,9 @@ public class DamageZone extends ZoneType {
             final Player player = creature.controller();
             final Castle castle = getCastle();
             if (castle != null) {
-                if (!(castle.getSiege().isInProgress() && (player != null) && (player.getSiegeState() != 2))) {
+                if (!(castle.getSiege().isInProgress()
+                        && (player != null)
+                        && (SiegeSides.of(player, castle.getResidenceId()) != SiegeSide.DEFENDER))) {
                     return;
                 }
             }
@@ -157,7 +165,7 @@ public class DamageZone extends ZoneType {
                 for (Creature character : inside) {
                     if ((character instanceof Player player) && !character.isDead()) {
                         if (siege) {
-                            if ((player != null) && player.isInSiege() && (player.getSiegeState() == 2)) {
+                            if (SiegeSides.of(player, castle.getResidenceId()) == SiegeSide.DEFENDER) {
                                 continue;
                             }
                         }

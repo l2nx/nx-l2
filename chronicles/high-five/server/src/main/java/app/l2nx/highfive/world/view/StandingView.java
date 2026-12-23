@@ -27,6 +27,10 @@ public interface StandingView {
         ATTACKER,
         DEFENDER,
         /** The attacker of a territory war. */
-        TERRITORY_ATTACKER
+        TERRITORY_ATTACKER;
+
+        public boolean attacks() {
+            return this != DEFENDER;
+        }
     }
 }

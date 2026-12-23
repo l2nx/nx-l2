@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -24,9 +28,10 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.managers.HandysBlockCheckerManager;
-import app.l2nx.highfive.managers.TerritoryWarManager;
+import app.l2nx.highfive.mechanics.siege.Siegable;
 import app.l2nx.highfive.minigame.BlockChecker;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.siege.SiegeSides;
 
 /**
  * What a player is to one viewer, packed: it is asked for every viewer, and mostly to find that nothing has changed.
@@ -35,7 +40,6 @@ import app.l2nx.highfive.partition.WorldPartition;
  */
 public record Relations(int bits) {
     private static final int PARTY_PLACE_SHIFT = 16;
-    private static final int ATTACKS = 1;
 
     public static Relations of(Player player, Player viewer) {
         WorldPartition.assertOwner();
@@ -85,16 +89,13 @@ public record Relations(int bits) {
     }
 
     private static int siege(Player player, Player viewer) {
-        if (player.getSiegeState() == 0) {
-            return 0;
+        final Siegable siege = SiegeSides.shownSiege(player);
+        if (siege == null) {
+            return SiegeSides.shown(player) == null ? 0 : bit(Relation.TERRITORY_WAR);
         }
-        if (TerritoryWarManager.getInstance().getRegisteredTerritoryId(player) != 0) {
-            return bit(Relation.TERRITORY_WAR);
-        }
-        final boolean sameSide = player.getSiegeState() == viewer.getSiegeState();
         return bit(Relation.IN_SIEGE)
-                | bit(sameSide ? Relation.SIEGE_ALLY : Relation.SIEGE_ENEMY)
-                | (player.getSiegeState() == ATTACKS ? bit(Relation.SIEGE_ATTACKER) : 0);
+                | bit(SiegeSides.areAllies(siege, player, viewer) ? Relation.SIEGE_ALLY : Relation.SIEGE_ENEMY)
+                | (siege.checkIsAttacker(player.getClan()) ? bit(Relation.SIEGE_ATTACKER) : 0);
     }
 
     private static int war(Player player, Player viewer) {

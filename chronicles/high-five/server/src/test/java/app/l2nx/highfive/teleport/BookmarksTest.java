@@ -23,13 +23,16 @@ import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.SavedRows;
 import app.l2nx.highfive.entity.WorldTestObjects;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
 import app.l2nx.highfive.entity.zone.ZoneId;
+import app.l2nx.highfive.mechanics.siege.Siege;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.siege.SiegeSides;
 import app.l2nx.highfive.teleport.repository.BookmarkTable;
 import app.l2nx.highfive.teleport.repository.CharacterTeleportBookmark;
 import app.l2nx.highfive.teleport.repository.CharacterTeleportBookmarkRepository;
@@ -60,6 +63,7 @@ class BookmarksTest {
     private static final UUID CHARACTER_ID = UUID.fromString("00000000-0000-7000-8000-000000000001");
     private static final int SCROLL = 13016;
     private static final int FLAG = 20033;
+    private static final int CASTLE = 3;
 
     private final CharacterTeleportBookmarkRepository stored = mock(CharacterTeleportBookmarkRepository.class);
     private final BookmarkTable table = new BookmarkTable(stored);
@@ -81,6 +85,7 @@ class BookmarksTest {
 
     @AfterEach
     void restore() {
+        WorldLoopExtension.runInPass(() -> SiegeSides.ended(CASTLE));
         GeneralConfig.BOOKMARK_CONSUME_ITEM_ID = consumed;
     }
 
@@ -308,7 +313,7 @@ class BookmarksTest {
     private static Stream<Arguments> states() {
         return Stream.of(
                 obstacle(player -> when(player.isInCombat()).thenReturn(true), MessageKey.BOOKMARK_IN_BATTLE),
-                obstacle(player -> when(player.isInSiege()).thenReturn(true), MessageKey.BOOKMARK_IN_SIEGE),
+                obstacle(BookmarksTest::takePartInASiege, MessageKey.BOOKMARK_IN_SIEGE),
                 obstacle(
                         player -> WorldLoopExtension.runInPass(() -> Duels.agree(player)), MessageKey.BOOKMARK_IN_DUEL),
                 obstacle(player -> when(player.isFlying()).thenReturn(true), MessageKey.BOOKMARK_WHILE_FLYING),
@@ -318,6 +323,14 @@ class BookmarksTest {
                 obstacle(player -> when(player.isParalyzed()).thenReturn(true), MessageKey.BOOKMARK_WHILE_PARALYZED),
                 obstacle(player -> when(player.isDead()).thenReturn(true), MessageKey.BOOKMARK_WHILE_DEAD),
                 obstacle(player -> when(player.isInWater()).thenReturn(true), MessageKey.BOOKMARK_UNDER_WATER));
+    }
+
+    private static void takePartInASiege(Player player) {
+        final Clan clan = mock(Clan.class);
+        when(player.getClan()).thenReturn(clan);
+        final Siege siege = mock(Siege.class);
+        when(siege.checkIsAttacker(clan)).thenReturn(true);
+        WorldLoopExtension.runInPass(() -> SiegeSides.begun(CASTLE, siege));
     }
 
     private static Arguments zone(ZoneId zone, MessageKey refusal) {

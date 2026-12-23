@@ -24,6 +24,8 @@ public final class SiegeSides {
     private static final ComponentKey<SiegePlace> PLACE = ComponentKey.of(SiegePlace.class);
     // By residence. Empty for most of the week, and asked for every pair of players in sight.
     private static final Int2ObjectMap<Siegable> RUNNING = new Int2ObjectLinkedOpenHashMap<>();
+    // Null between two wars. It takes the place of every other siege.
+    private static TerritoryWarManager territoryWar;
 
     private SiegeSides() {}
 
@@ -38,6 +40,16 @@ public final class SiegeSides {
     public static void ended(int residenceId) {
         WorldPartition.assertOwner();
         RUNNING.remove(residenceId);
+    }
+
+    public static void territoryWarBegun(TerritoryWarManager war) {
+        WorldPartition.assertOwner();
+        territoryWar = war;
+    }
+
+    public static void territoryWarEnded() {
+        WorldPartition.assertOwner();
+        territoryWar = null;
     }
 
     /** Into the active siege zone of the residence. */
@@ -55,27 +67,27 @@ public final class SiegeSides {
     /** @return {@code null} for who takes no part in it; in a territory war all castles and forts are one battlefield */
     public static SiegeSide of(Player player, int residenceId) {
         WorldPartition.assertOwner();
-        if (TerritoryWarManager.getInstance().isTWInProgress()) {
-            return sideInTheTerritoryWar(player);
-        }
-        return sideIn(RUNNING.get(residenceId), player);
+        return territoryWar == null ? sideIn(RUNNING.get(residenceId), player) : sideInTheTerritoryWar(player);
     }
 
     /** What others see wherever the player is. @return {@code null} for who takes part in nothing */
     public static SiegeSide shown(Player player) {
         WorldPartition.assertOwner();
-        return TerritoryWarManager.getInstance().isTWInProgress()
-                ? sideInTheTerritoryWar(player)
-                : sideIn(shownSiege(player), player);
+        return territoryWar == null ? sideIn(shownSiege(player), player) : sideInTheTerritoryWar(player);
     }
 
     /** The player stands in the zone of a siege it takes part in. */
     public static boolean takesPartHere(Player player) {
-        final SiegePlace place = PLACE.get(player);
-        return (place != null) && (of(player, place.residenceId()) != null);
+        return here(player) != null;
     }
 
-    /** The siege one of the two stands in, the first before the second. @return {@code null} in a territory war too */
+    /** @return {@code null} outside every siege zone too */
+    public static SiegeSide here(Player player) {
+        final SiegePlace place = PLACE.get(player);
+        return place == null ? null : of(player, place.residenceId());
+    }
+
+    /** The siege one of the two stands in, the first before the second. */
     public static Siegable around(Player player, Player other) {
         final Siegable siege = siegeAt(player);
         return siege != null ? siege : siegeAt(other);
@@ -84,11 +96,11 @@ public final class SiegeSides {
     /**
      * The one the player stands in and takes part in, else a castle before a fort before a clan hall: the client has room for one.
      *
-     * @return {@code null} for who takes part in none
+     * @return {@code null} for who takes part in none, and in a territory war
      */
     public static Siegable shownSiege(Player player) {
         WorldPartition.assertOwner();
-        if (RUNNING.isEmpty() || (player.getClan() == null)) {
+        if (RUNNING.isEmpty() || (territoryWar != null) || (player.getClan() == null)) {
             return null;
         }
         final Siegable here = siegeAt(player);
@@ -133,9 +145,7 @@ public final class SiegeSides {
     }
 
     private static SiegeSide sideInTheTerritoryWar(Player player) {
-        return TerritoryWarManager.getInstance().getRegisteredTerritoryId(player) == 0
-                ? null
-                : SiegeSide.TERRITORY_ATTACKER;
+        return territoryWar.getRegisteredTerritoryId(player) == 0 ? null : SiegeSide.TERRITORY_ATTACKER;
     }
 
     private static int rank(Siegable siege) {
