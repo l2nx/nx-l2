@@ -26,21 +26,24 @@ import lombok.extern.slf4j.Slf4j;
 
 /**
  * Charges every frame before any handler can drop it. A frame over a bucket stops reading until the debt is paid
- * (TCP holds the client back, nothing is dropped); too many throttles in a minute, or a debt over a minute, close it.
+ * (TCP holds the client back, nothing is dropped). Not the number of pauses closes it but the time they take: after one
+ * stall of the network an honest client is paused several times in a row, each time shorter.
  */
 @Slf4j
 public final class RateLimit extends ChannelInboundHandlerAdapter {
     private static final RateLimitedLog RATE = RateLimitedLog.everyTenSeconds();
 
     private static final Duration SECOND = Duration.ofSeconds(1);
-    private static final Duration THROTTLE_WINDOW = Duration.ofMinutes(1);
+    private static final Duration PAUSE_WINDOW = Duration.ofMinutes(1);
 
     private final NetworkProperties.RateLimits limits;
     private ChannelHandlerContext ctx;
     private Ticker ticker;
     private Bucket packets;
     private Bucket bytes;
-    private Bucket throttles;
+    /** Nanoseconds the connection may still stand paused. */
+    private Bucket pauses;
+
     private boolean throttled;
     private long resumeAt;
     private ScheduledFuture<?> resumption;
@@ -71,7 +74,8 @@ public final class RateLimit extends ChannelInboundHandlerAdapter {
         packets = bucket(limits.packets().burst(), limits.packets().perSecond(), SECOND, time);
         bytes = bucket(
                 limits.bytes().burst().toBytes(), limits.bytes().perSecond().toBytes(), SECOND, time);
-        throttles = bucket(limits.throttlesBeforeClose(), limits.throttlesBeforeClose(), THROTTLE_WINDOW, time);
+        final long allowed = limits.pausedBeforeClose().toNanos();
+        pauses = bucket(allowed, allowed, PAUSE_WINDOW, time);
     }
 
     @Override
@@ -103,19 +107,21 @@ public final class RateLimit extends ChannelInboundHandlerAdapter {
             return true;
         }
         final long now = ticker.nanoTime();
-        resumeAt = Math.max(resumeAt, now + wait);
+        final long pausedUntil = throttled ? resumeAt : now;
+        resumeAt = Math.max(pausedUntil, now + wait);
         final RateLimitBucket bucket = packetWait > 0 ? RateLimitBucket.PACKETS : RateLimitBucket.BYTES;
         // One read of tiny frames can owe minutes: paused that long, the connection would outlive any idle check.
-        if ((resumeAt - now) > THROTTLE_WINDOW.toNanos()) {
+        if ((resumeAt - now) > PAUSE_WINDOW.toNanos()) {
+            return flood(channel, bucket);
+        }
+        final long longer = resumeAt - pausedUntil;
+        if ((longer > 0) && !ReadingPauses.isExcused(channel) && !pauses.tryConsume(longer)) {
             return flood(channel, bucket);
         }
         if (throttled) {
             return true;
         }
 
-        if (!ReadingPauses.isExcused(channel) && !throttles.tryConsume(1)) {
-            return flood(channel, bucket);
-        }
         Connections.metrics(channel).rateLimited(bucket, RateLimitOutcome.THROTTLED);
         throttled = true;
         ReadingPauses.pause(channel, ReadingPauses.Pause.RATE_LIMIT);

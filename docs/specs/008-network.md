@@ -70,9 +70,9 @@ The GS-link is configured by Spring Boot's gRPC properties (`spring.grpc.server.
 | `inbound-queue-limit`                  | 256            | items that wait before the server stops reading from the client (§5)                                                                                                                        |
 | `packets-per-drain`                    | 16             | items one session drain run executes before the session is `AUTHED` (§5)                                                                           |
 | `max-concurrent-drains`                | 32             | session drains of sessions not yet `AUTHED` running at once (§5)                                                                                   |
-| `rate-limit.packets.burst` / `.per-second` | 80 / 40 (login 16 / 8) | inbound frames per connection, at the pipeline edge (§5); over it the connection is throttled                                      |
+| `rate-limit.packets.burst` / `.per-second` | 200 / 100 (login 16 / 8) | inbound frames per connection, at the pipeline edge (§5); over it the connection is throttled                                      |
 | `rate-limit.bytes.burst` / `.per-second`   | 256 KB / 64 KB (login 16 KB / 8 KB) | inbound bytes per connection, the same way; the burst is at least `max-frame`                                         |
-| `rate-limit.throttles-before-close`    | 3              | throttles within one minute that close the connection as a flood                                                                                   |
+| `rate-limit.paused-before-close`       | 30 s           | how long a connection may stand paused for its rate within a minute; longer closes it as a flood                                                   |
 | `decode-error-limit.count` / `.window` | 10 / 60 s      | decode errors after authentication, and failed commands or packets, tolerated per session before the connection is closed                          |
 | `write-buffer-low` / `-high`           | 32 KB / 128 KB | Netty write watermarks                                                                                                                             |
 | `outbound-limit`                       | 1 MB           | pending outbound bytes per connection (queue, open buffer and channel buffer)                                                                      |
@@ -116,14 +116,20 @@ Game connection, in order:
      bytes into two Bucket4j local buckets of the connection, before anything can drop it (an empty keep-alive, an
      unknown, ignored or unauthenticated packet), so garbage costs the same as a packet. A frame over a bucket is
      still passed on and leaves a debt: the connection stops reading (auto-read off, TCP pushes back on the client)
-     until the debt is paid, so a legitimate burst only waits and nothing is lost. More than
-     `rate-limit.throttles-before-close` throttles within a minute, or a debt longer than that minute (one read can
-     carry thousands of small frames), close the connection as a `flood`. While a
+     until the debt is paid, so a legitimate burst only waits and nothing is lost. Pauses longer than
+     `rate-limit.paused-before-close` within a minute (the allowance comes back evenly over the minute), or a debt longer than
+     that minute (one read can carry thousands of small frames), close the connection as a `flood`. The number of pauses
+     closes nothing: after one stall of the network an honest client is paused several times in a row, each time shorter
+     ([#644](https://github.com/l2nx/nx-l2/issues/644)). While a
      connection is not reading, a read idle neither pings nor counts a miss, and the shutdown's stop of reading wins
      over a pending resume. The game protocol charges the expensive packets more after the opcode lookup (chat
-     `Say2`, a followed `bypass` link, trade, private store and `MultiSellChoose` 4 in all, the move request 2), on
+     `Say2`, a followed `bypass` link, trade, private store and `MultiSellChoose` 10 in all, the lists and letters of the mail too, and what goes to everybody around, a step,
+     a position, an order to a summon, 2), on
      the same bucket; gameplay intervals stay with the datapack's flood protectors. Industry baseline: L2J's packet
      queue (burst 13, peak 80, 40 a second on average), Paper's packet limiter (about 70 a second).
+     The rate is twice what the fastest honest client needs: the 267 client sends a step every 47 ms while an arrow key is
+     held, so 43 packets a second for the steps, and a position report, an attack or a skill besides. The burst covers the
+     names and crests of the clans in a crowd that comes into view, asked for all at once (a real 557 client confirms).
 3. **Cipher decoder:** decrypts the frame in place; the frame is a retained slice of the decoder's cumulation and is
    writable.
 4. **Idle, outbound queue, deadlines:** the outbound queue frames and encrypts what leaves (§6). Steps 2 to 4 are one
@@ -163,10 +169,10 @@ Game connection, in order:
    it ([#578](https://github.com/l2nx/nx-l2/issues/578)):
    - The server stops reading (auto-read off, TCP holds the client back) and reads on once half of the queue has run.
      Nothing is lost. The limit is not a hard one: what has been read already still comes in past it, and the rate limit
-     bounds it: at worst about 2,600 items of one client, some 250 KB by estimate, so 2.5 GB for 10,000 clients at once. That
+     bounds it: at worst about 6,200 items of one client, some 600 KB by estimate, so 6 GB for 10,000 clients at once. That
      needs a world that stands still, so there is no lower limit. `l2nx.session.backlogs` counts the pauses.
    - What the client has sent meanwhile comes all at once when the server reads on, over the burst of the rate limit. It waits as
-     any debt, but for a minute after a backlog such a throttle does not count towards `rate-limit.throttles-before-close`: else
+     any debt, but for a minute after a backlog such a pause does not count towards `rate-limit.paused-before-close`: else
      a server that falls behind again and again would close an honest client after all. A debt over a minute still closes. A
      client that is over its rate when the queue fills has filled it itself, by one burst, and gets no such minute.
    - A pause has a reason (`ReadingPauses`): the rate limit, a backlog, the shutdown. The connection is read again when the last
@@ -806,7 +812,7 @@ The inventory, for `p557` (the events are those of the slice `item`):
   (capability `pet-bag`).
 - **Not shown,** since the client's item has no place for it: the options an enchant adds, and the second custom type (lottery and race tickets).
 - **The client sorts, the server remembers** (`ArrangeInventory`): the 557 client sends the place of every item after each change of its bag,
-  so the packet costs four of the rate limit and only a changed place is stored. A worn item keeps its slot. More places than the player has items, and a slot past 254, are left out.
+  so the packet costs ten of the rate limit and only a changed place is stored. A worn item keeps its slot. More places than the player has items, and a slot past 254, are left out.
 - **An item linked in the chat** (`ShowLinkedItem`, `LinkedItemShown`) is shown to anybody, once its owner has linked it. No client has confirmed the answer of 557.
 - **A block of quest items is not told:** no real client confirms one, so its layout is a guess. The game refuses the use of a blocked item anyway.
 

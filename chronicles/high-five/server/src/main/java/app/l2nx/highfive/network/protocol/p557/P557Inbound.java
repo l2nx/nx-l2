@@ -395,6 +395,10 @@ final class P557Inbound {
     private static final int REMOVE_ENCHANT_SUPPORT = 0x0E7;
     private static final int CLOSE_SELL_STORE = 0x96;
     private static final int CLOSE_BUY_STORE = 0x9C;
+    // Packets of the rate limit on top of the one every frame pays, as for the High Five client.
+    private static final int COSTLY = 9;
+    private static final int SHOWN = 1;
+    private static final int KEY_MAPPING = 24;
 
     private static final InboundDecoder PING_ANSWER = (frame, connection) -> OpcodeTable.CONSUMED;
 
@@ -469,18 +473,20 @@ final class P557Inbound {
         pet(table);
         store(table);
         recipes(table);
-        // As for the High Five client; a key mapping is up to 12 KiB either way.
-        table.extraCost(CSay2.OPCODE, 3);
-        table.extraCost(GameClientOpcode.PASS_CMD_TO_SERVER.opcode(), 3);
-        table.extraCost(CMoveToLocation.OPCODE, 1);
-        table.exExtraCost(CExTargetActionMenu.EX_OPCODE, 1);
+        table.extraCost(CSay2.OPCODE, COSTLY);
+        table.extraCost(GameClientOpcode.PASS_CMD_TO_SERVER.opcode(), COSTLY);
+        table.extraCost(CMoveToLocation.OPCODE, SHOWN);
+        table.extraCost(GameClientOpcode.VALIDATE_POSITION.opcode(), SHOWN);
+        table.extraCost(ICON_ACTION, SHOWN);
+        table.exExtraCost(CExTargetActionMenu.EX_OPCODE, SHOWN);
         // Every item of the bag, each time it changes.
-        table.exExtraCost(CExSaveInventoryOrder.EX_OPCODE, 3);
+        table.exExtraCost(CExSaveInventoryOrder.EX_OPCODE, COSTLY);
         for (int exchange : new int[] {CTradeRequest.OPCODE, CTradeAdd.OPCODE, CTradeDone.OPCODE, CTradeStart.OPCODE}) {
-            table.extraCost(exchange, 3);
+            table.extraCost(exchange, COSTLY);
         }
-        table.exExtraCost(CExSaveUiSetting.EX_OPCODE, 9);
-        table.exExtraCost(GameClientExOpcode.EX_LOAD_UI_SETTING.opcode(), 9);
+        // Up to 12 KiB either way.
+        table.exExtraCost(CExSaveUiSetting.EX_OPCODE, KEY_MAPPING);
+        table.exExtraCost(GameClientExOpcode.EX_LOAD_UI_SETTING.opcode(), KEY_MAPPING);
         for (int opcode = 0; opcode < EX_PREFIX; opcode++) {
             if (!table.has(opcode)) {
                 table.route(opcode, RouteKind.IGNORE, unsupported(name(opcode)));
@@ -519,6 +525,15 @@ final class P557Inbound {
         table.exCommand(CExRequestSentPost.EX_OPCODE, OpenSentMail.class, MailDecoders::requestSentPost);
         table.exCommand(
                 GameClientExOpcode.EX_CANCEL_SEND_POST.opcode(), CancelMail.class, MailDecoders::cancelSendPost);
+        // Each reads the database.
+        for (int read : new int[] {
+            CExRequestReceivedPostList.EX_OPCODE,
+            GameClientExOpcode.EX_REQUEST_RECEIVED_POST.opcode(),
+            GameClientExOpcode.EX_REQUEST_SENT_POST_LIST.opcode(),
+            CExRequestSentPost.EX_OPCODE
+        }) {
+            table.exExtraCost(read, COSTLY);
+        }
     }
 
     private static void clan(OpcodeTable.Builder table) {
@@ -683,7 +698,7 @@ final class P557Inbound {
         table.command(SHOW_WORKSHOP, ShowWorkshop.class, RecipeDecoders::show);
         table.command(SHOW_WORKSHOP_CRAFT, ShowWorkshopCraft.class, RecipeDecoders::showOffer);
         table.command(ORDER_CRAFT, OrderCraft.class, RecipeDecoders::order);
-        table.extraCost(OPEN_WORKSHOP, 3);
+        table.extraCost(OPEN_WORKSHOP, COSTLY);
     }
 
     private static void store(OpcodeTable.Builder table) {
@@ -706,9 +721,9 @@ final class P557Inbound {
             CPrivateStoreSetMsg.SELL_OPCODE,
             CPrivateStoreSetMsg.BUY_OPCODE
         }) {
-            table.extraCost(opcode, 3);
+            table.extraCost(opcode, COSTLY);
         }
-        table.exExtraCost(CPrivateStoreSetMsg.PACKAGE_EX_OPCODE, 3);
+        table.exExtraCost(CPrivateStoreSetMsg.PACKAGE_EX_OPCODE, COSTLY);
     }
 
     private static InboundDecoder unsupported(String name) {
@@ -750,8 +765,8 @@ final class P557Inbound {
         // Sent again and again without a room.
         table.exRoute(DISMISS_CHANNEL_ROOM, RouteKind.IGNORE, (frame, connection) -> OpcodeTable.IGNORED);
         // The server looks through every room, or everybody who seeks a party.
-        table.extraCost(PARTY_ROOMS, 3);
-        table.extraCost(ENTER_PARTY_ROOM, 3);
-        table.exExtraCost(PARTY_SEEKERS, 3);
+        table.extraCost(PARTY_ROOMS, COSTLY);
+        table.extraCost(ENTER_PARTY_ROOM, COSTLY);
+        table.exExtraCost(PARTY_SEEKERS, COSTLY);
     }
 }

@@ -41,12 +41,12 @@ l2nx:
   network:
     rate-limit:
       packets:
-        burst: 80
-        per-second: 40
+        burst: 200
+        per-second: 100
       bytes:
         burst: 256KB
         per-second: 64KB
-      throttles-before-close: 3
+      paused-before-close: 30s
   password:
     # The secondary password: a hash takes a core from the world loop for its time, and few players send one at once.
     max-concurrent-hashes: 2

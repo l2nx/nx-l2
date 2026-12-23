@@ -412,10 +412,11 @@ public final class P267Inbound {
     private static final Set<Integer> OLD_ACTIONS = Set.of(67, 68, 69, 70);
     private static final InboundDecoder ACTION = P267Inbound::action;
     private static final InboundDecoder PING_ANSWER = (frame, connection) -> OpcodeTable.CONSUMED;
-    // A chat line reaches every player around, a bypass runs a script, a trade or store packet moves items: four
-    // packets of the rate limit each. A move click costs two, the client repeats it while the mouse is held.
-    private static final int COSTLY = 3;
-    private static final int MOVE = 1;
+    // A chat line reaches every player around, a bypass runs a script, a trade or store packet moves items: ten packets
+    // of the rate limit each. A step, a position or an order goes to everybody around and costs two: the client sends
+    // some twenty steps a second while an arrow key is held.
+    private static final int COSTLY = 9;
+    private static final int SHOWN = 1;
 
     private P267Inbound() {}
 
@@ -458,7 +459,16 @@ public final class P267Inbound {
     private static void costs(OpcodeTable.Builder table) {
         table.extraCost(GameClientOpcode.SAY2.opcode(), COSTLY);
         table.extraCost(REQUEST_BYPASS, COSTLY);
-        table.extraCost(GameClientOpcode.MOVE_TO_LOCATION.opcode(), MOVE);
+        for (int shown : new int[] {
+            GameClientOpcode.MOVE_TO_LOCATION.opcode(),
+            GameClientOpcode.VALIDATE_POSITION.opcode(),
+            ClientPackets.REQUEST_ACTION_USE.getPacketId(),
+            ClientPackets.REQUEST_GET_ON_VEHICLE.getPacketId(),
+            ClientPackets.REQUEST_GET_OFF_VEHICLE.getPacketId(),
+            ClientPackets.REQUEST_MOVE_TO_LOCATION_IN_VEHICLE.getPacketId()
+        }) {
+            table.extraCost(shown, SHOWN);
+        }
         for (int deal : new int[] {
             TRADE_REQUEST,
             ADD_TRADE_ITEM,
@@ -697,6 +707,15 @@ public final class P267Inbound {
         table.exCommand(GameClientExOpcode.EX_REQUEST_SENT_POST.opcode(), OpenSentMail.class, MailDecoders::sentPost);
         table.exCommand(
                 GameClientExOpcode.EX_CANCEL_SEND_POST.opcode(), CancelMail.class, MailDecoders::cancelPostAttachment);
+        // Each reads the database.
+        for (int read : new int[] {
+            GameClientExOpcode.EX_REQUEST_RECEIVED_POST_LIST.opcode(),
+            GameClientExOpcode.EX_REQUEST_RECEIVED_POST.opcode(),
+            GameClientExOpcode.EX_REQUEST_SENT_POST_LIST.opcode(),
+            GameClientExOpcode.EX_REQUEST_SENT_POST.opcode()
+        }) {
+            table.exExtraCost(read, COSTLY);
+        }
     }
 
     /** The airship is still behind the old packet. */
@@ -759,8 +778,8 @@ public final class P267Inbound {
         table.exCommand(PARTY_SEEKERS, ListPartySeekers.class, MatchingDecoders::listSeekers);
         table.exCommand(STOP_SEEKING_PARTY, StopSeekingParty.class, MatchingDecoders::stopSeeking);
         // The server looks through every room, or everybody who seeks a party.
-        table.extraCost(PARTY_ROOMS, 3);
-        table.extraCost(ENTER_PARTY_ROOM, 3);
-        table.exExtraCost(PARTY_SEEKERS, 3);
+        table.extraCost(PARTY_ROOMS, COSTLY);
+        table.extraCost(ENTER_PARTY_ROOM, COSTLY);
+        table.exExtraCost(PARTY_SEEKERS, COSTLY);
     }
 }

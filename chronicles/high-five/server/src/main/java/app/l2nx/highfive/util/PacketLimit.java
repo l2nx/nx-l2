@@ -6,7 +6,7 @@ package app.l2nx.highfive.util;
 
 /**
  * How often one client may send what costs far more than it takes to send: each kind has a limit of its own, so turning
- * around takes nothing from gestures. The numbers are above what a person does and below the 40 packets a second the
+ * around takes nothing from gestures. The numbers are above what a person does and below the 100 packets a second the
  * network lets through.
  */
 public enum PacketLimit {

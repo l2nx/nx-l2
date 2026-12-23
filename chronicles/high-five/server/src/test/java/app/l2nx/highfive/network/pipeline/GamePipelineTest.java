@@ -35,6 +35,7 @@ import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufUtil;
 import io.netty.buffer.Unpooled;
 import io.netty.channel.embedded.EmbeddedChannel;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -49,6 +50,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class GamePipelineTest {
     private static final byte[] KEY = {
@@ -498,7 +500,7 @@ class GamePipelineTest {
         }
 
         @ParameterizedTest(name = "{0}")
-        @CsvSource({"Say2, 73, 11", "MoveBackwardToLocation, 15, 21", "ValidatePosition, 89, 41"})
+        @CsvSource({"Say2, 73, 5", "MoveBackwardToLocation, 15, 21", "ValidatePosition, 89, 21", "Attack, 1, 41"})
         void opcodeCost_shouldThrottleABurstOfACostlyPacketSooner(String name, int opcode, int throttledAt) {
             channel = handshaken(
                     Session.Limits.of(NetworkProperties.defaults()),
@@ -513,6 +515,58 @@ class GamePipelineTest {
             } while (channel.config().isAutoRead() && (sent < 100));
 
             assertThat(sent).isEqualTo(throttledAt);
+        }
+
+        /** The pace of a client whose player holds an arrow key; the network holds everything back for a while in between. */
+        @ParameterizedTest(name = "{0} s")
+        @ValueSource(ints = {0, 2, 5, 15})
+        void walkByTheKeys_shouldNeverCloseTheConnection_howeverLongTheNetworkStalls(int stallSeconds) {
+            play(Duration.ofMillis(47), Duration.ofSeconds(stallSeconds));
+
+            assertThat(channel.isOpen()).isTrue();
+        }
+
+        @Test
+        void steps_shouldCloseTheConnection_whenNoClientCouldSendSoMany() {
+            play(Duration.ofMillis(10), Duration.ZERO);
+
+            assertThat(Connections.closeReason(channel)).isEqualTo(CloseReason.FLOOD);
+        }
+
+        /** Two minutes of steps, with a position report, an attack and a skill every second. */
+        private void play(Duration stepEvery, Duration stall) {
+            // Before authentication a packet costs the same, and needs no handler.
+            channel = handshaken(
+                    Session.Limits.of(NetworkProperties.defaults()),
+                    Runnable::run,
+                    new P267Adapter(new P267Mappers(List.of())),
+                    NetworkProperties.defaults().toBuilder()
+                            .authTimeout(Duration.ofHours(1))
+                            .build());
+            final long stallFrom = 30_000;
+            final long stallTo = stallFrom + stall.toMillis();
+            final ByteBuf onTheWay = Unpooled.buffer();
+
+            for (long milli = 0; (milli < 120_000) && channel.isOpen(); milli++) {
+                if ((milli % stepEvery.toMillis()) == 0) {
+                    onTheWay.writeBytes(encrypted(command(0x0F, 0)));
+                }
+                final long inSecond = milli % 1_000;
+                if (inSecond == 100) {
+                    onTheWay.writeBytes(encrypted(command(0x59, 0)));
+                } else if (inSecond == 400) {
+                    onTheWay.writeBytes(encrypted(command(0x01, 0)));
+                } else if (inSecond == 700) {
+                    onTheWay.writeBytes(encrypted(command(0x39, 0)));
+                }
+                final boolean stalled = (milli >= stallFrom) && (milli < stallTo);
+                if (!stalled && channel.config().isAutoRead() && onTheWay.isReadable()) {
+                    channel.writeInbound(onTheWay.readBytes(onTheWay.readableBytes()));
+                }
+                channel.advanceTimeBy(1, TimeUnit.MILLISECONDS);
+                channel.runScheduledPendingTasks();
+            }
+            onTheWay.release();
         }
 
         private static NetworkProperties packets(int burst, int perSecond) {

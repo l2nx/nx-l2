@@ -91,20 +91,35 @@ class RateLimitTest {
     @Nested
     class Close {
         @Test
-        void channelRead_shouldCloseAsFlood_whenThrottlesExceedTheLimitWithinAMinute() {
+        void channelRead_shouldCloseAsFlood_whenTheConnectionWasPausedLongerThanAllowed() {
             channel = channel(packets(1, 1));
-            for (int i = 0; i < 3; i++) {
-                read(2);
-                advance(Duration.ofSeconds(2));
-            }
-            assertThat(channel.isOpen()).isTrue();
+            read(21);
+            advance(Duration.ofSeconds(20));
+            assertThat(channel.config().isAutoRead()).isTrue();
 
-            read(2);
+            // 10 s are left and 10 came back meanwhile.
+            read(20);
+            assertThat(channel.isOpen()).as("20 s more").isTrue();
+            read(1);
 
             assertThat(channel.isOpen()).isFalse();
             assertThat(Connections.closeReason(channel)).isEqualTo(CloseReason.FLOOD);
-            assertThat(rateLimited("packets", "throttled")).isEqualTo(3.0);
+            assertThat(rateLimited("packets", "throttled")).isEqualTo(2.0);
             assertThat(rateLimited("packets", "closed")).isEqualTo(1.0);
+        }
+
+        /** One stall of the network brings such a row: what comes during a pause is over the empty bucket again. */
+        @Test
+        void channelRead_shouldKeepTheConnection_howeverManyShortPausesItGets() {
+            channel = channel(packets(1, 1));
+
+            for (int i = 0; i < 30; i++) {
+                read(2);
+                advance(Duration.ofSeconds(2));
+            }
+
+            assertThat(rateLimited("packets", "throttled")).isEqualTo(30.0);
+            assertThat(channel.isOpen()).isTrue();
         }
 
         /** Each time the server reads on, all comes at once that the client has sent at its usual pace. */
@@ -131,7 +146,7 @@ class RateLimitTest {
             channel = channel(packets(80, 40));
 
             for (int i = 0; (i < 10) && channel.isOpen(); i++) {
-                channel.writeInbound(frames(340));
+                channel.writeInbound(frames(460));
                 ReadingPauses.pause(channel, ReadingPauses.Pause.BACKLOG);
                 advance(Duration.ofMillis(50));
                 ReadingPauses.resume(channel, ReadingPauses.Pause.BACKLOG);
@@ -148,10 +163,7 @@ class RateLimitTest {
             ReadingPauses.resume(channel, ReadingPauses.Pause.BACKLOG);
             advance(Duration.ofSeconds(61));
 
-            for (int i = 0; i < 4; i++) {
-                read(2);
-                advance(Duration.ofSeconds(2));
-            }
+            read(32);
 
             assertThat(Connections.closeReason(channel)).isEqualTo(CloseReason.FLOOD);
         }
@@ -159,6 +171,9 @@ class RateLimitTest {
         @Test
         void channelRead_shouldCloseAsFlood_whenTheDebtExceedsAMinute() {
             channel = channel(packets(1, 1));
+            // A client that catches up with the server is not closed for its pauses.
+            ReadingPauses.pause(channel, ReadingPauses.Pause.BACKLOG);
+            ReadingPauses.resume(channel, ReadingPauses.Pause.BACKLOG);
 
             channel.writeInbound(frames(60));
             assertThat(channel.isOpen()).as("59 s of debt").isTrue();
@@ -180,19 +195,6 @@ class RateLimitTest {
 
             assertThat(channel.runScheduledPendingTasks()).isEqualTo(-1);
         }
-
-        @Test
-        void channelRead_shouldKeepTheConnection_whenThrottlesAreSpreadOverMoreThanAMinute() {
-            channel = channel(packets(1, 1));
-
-            for (int i = 0; i < 6; i++) {
-                read(2);
-                advance(Duration.ofSeconds(30));
-            }
-
-            assertThat(channel.isOpen()).isTrue();
-            assertThat(rateLimited("packets", "throttled")).isEqualTo(6.0);
-        }
     }
 
     @Nested
@@ -212,10 +214,10 @@ class RateLimitTest {
 
         @Test
         void charge_shouldReturnFalse_whenItsThrottleClosesTheConnection() {
-            channel = channel(packets(1, 1).toBuilder().throttlesBeforeClose(1).build());
+            channel = channel(packets(1, 1).toBuilder()
+                    .pausedBeforeClose(Duration.ofSeconds(1))
+                    .build());
             read(2);
-            advance(Duration.ofSeconds(2));
-            read(1);
 
             assertThat(RateLimit.charge(channel, 1)).isFalse();
             assertThat(Connections.closeReason(channel)).isEqualTo(CloseReason.FLOOD);

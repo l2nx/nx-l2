@@ -223,26 +223,29 @@ class P267InboundRoutesTest {
 
         static Stream<Arguments> costs() {
             return Stream.of(
-                    Arguments.of("MULTI_SELL_CHOOSE", new int[] {0xB0}, 3),
-                    Arguments.of("REQUEST_PRIVATE_STORE_MANAGE_SELL", new int[] {0x30}, 3),
-                    Arguments.of("SET_PRIVATE_STORE_LIST_SELL", new int[] {0x31}, 3),
-                    Arguments.of("REQUEST_PRIVATE_STORE_QUIT_SELL", new int[] {0x96}, 3),
-                    Arguments.of("SET_PRIVATE_STORE_MSG_SELL", new int[] {0x97}, 3),
-                    Arguments.of("REQUEST_PRIVATE_STORE_MANAGE_BUY", new int[] {0x99}, 3),
-                    Arguments.of("SET_PRIVATE_STORE_LIST_BUY", new int[] {0x9A}, 3),
-                    Arguments.of("REQUEST_PRIVATE_STORE_QUIT_BUY", new int[] {0x9C}, 3),
-                    Arguments.of("SET_PRIVATE_STORE_MSG_BUY", new int[] {0x9D}, 3),
-                    Arguments.of("SAY2", new int[] {0x49}, 3),
-                    Arguments.of("BYPASS", new int[] {0x23}, 3),
-                    Arguments.of("REQUEST_PRIVATE_STORE_BUY", new int[] {0x83}, 3),
-                    Arguments.of("REQUEST_PRIVATE_STORE_SELL", new int[] {0x9F}, 3),
-                    Arguments.of("TRADE_REQUEST", new int[] {0x1A}, 3),
-                    Arguments.of("ADD_TRADE_ITEM", new int[] {0x1B}, 3),
-                    Arguments.of("TRADE_DONE", new int[] {0x1C}, 3),
-                    Arguments.of("ANSWER_TRADE_REQUEST", new int[] {0x55}, 3),
-                    Arguments.of("SET_PRIVATE_STORE_WHOLE_MSG", new int[] {P267Inbound.EX_PREFIX, 0x4A}, 3),
+                    Arguments.of("MULTI_SELL_CHOOSE", new int[] {0xB0}, 9),
+                    Arguments.of("REQUEST_PRIVATE_STORE_MANAGE_SELL", new int[] {0x30}, 9),
+                    Arguments.of("SET_PRIVATE_STORE_LIST_SELL", new int[] {0x31}, 9),
+                    Arguments.of("REQUEST_PRIVATE_STORE_QUIT_SELL", new int[] {0x96}, 9),
+                    Arguments.of("SET_PRIVATE_STORE_MSG_SELL", new int[] {0x97}, 9),
+                    Arguments.of("REQUEST_PRIVATE_STORE_MANAGE_BUY", new int[] {0x99}, 9),
+                    Arguments.of("SET_PRIVATE_STORE_LIST_BUY", new int[] {0x9A}, 9),
+                    Arguments.of("REQUEST_PRIVATE_STORE_QUIT_BUY", new int[] {0x9C}, 9),
+                    Arguments.of("SET_PRIVATE_STORE_MSG_BUY", new int[] {0x9D}, 9),
+                    Arguments.of("SAY2", new int[] {0x49}, 9),
+                    Arguments.of("BYPASS", new int[] {0x23}, 9),
+                    Arguments.of("REQUEST_PRIVATE_STORE_BUY", new int[] {0x83}, 9),
+                    Arguments.of("REQUEST_PRIVATE_STORE_SELL", new int[] {0x9F}, 9),
+                    Arguments.of("TRADE_REQUEST", new int[] {0x1A}, 9),
+                    Arguments.of("ADD_TRADE_ITEM", new int[] {0x1B}, 9),
+                    Arguments.of("TRADE_DONE", new int[] {0x1C}, 9),
+                    Arguments.of("ANSWER_TRADE_REQUEST", new int[] {0x55}, 9),
+                    Arguments.of("SET_PRIVATE_STORE_WHOLE_MSG", new int[] {P267Inbound.EX_PREFIX, 0x4A}, 9),
                     Arguments.of("MOVE_BACKWARD_TO_LOCATION", new int[] {0x0F}, 1),
-                    Arguments.of("VALIDATE_POSITION", new int[] {0x59}, 0));
+                    Arguments.of("VALIDATE_POSITION", new int[] {0x59}, 1),
+                    Arguments.of("REQUEST_ACTION_USE", new int[] {0x56}, 1),
+                    Arguments.of("REQUEST_GET_ON_VEHICLE", new int[] {0x53}, 1),
+                    Arguments.of("ATTACK", new int[] {0x01}, 0));
         }
     }
 
