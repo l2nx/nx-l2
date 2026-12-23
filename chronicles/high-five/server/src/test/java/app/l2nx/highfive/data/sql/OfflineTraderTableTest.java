@@ -166,10 +166,39 @@ class OfflineTraderTableTest {
     @Nested
     class EnteredOfflineMode {
         private final boolean tradeEnabled = OfflineTradeConfig.OFFLINE_TRADE_ENABLE;
+        private final boolean craftEnabled = OfflineTradeConfig.OFFLINE_CRAFT_ENABLE;
 
         @AfterEach
         void restoreConfig() {
             OfflineTradeConfig.OFFLINE_TRADE_ENABLE = tradeEnabled;
+            OfflineTradeConfig.OFFLINE_CRAFT_ENABLE = craftEnabled;
+        }
+
+        @ParameterizedTest(name = "{0}, trade {1}, craft {2}")
+        @CsvSource({
+            "SELL, true, false, true",
+            "PACKAGE_SELL, false, true, false",
+            "BUY, true, false, true",
+            "MANUFACTURE, true, false, false",
+            "MANUFACTURE, false, true, true"
+        })
+        void enteredOfflineMode_shouldAskTheSettingThatKeepsTheStore(
+                PrivateStoreType kind, boolean trade, boolean craft, boolean expected) {
+            OfflineTradeConfig.OFFLINE_TRADE_ENABLE = trade;
+            OfflineTradeConfig.OFFLINE_CRAFT_ENABLE = craft;
+            when(trader.getClient()).thenReturn(mock(GameClient.class));
+
+            final boolean actual;
+            try (MockedStatic<OlympiadManager> olympiad = mockStatic(OlympiadManager.class)) {
+                olympiad.when(OlympiadManager::getInstance).thenReturn(mock(OlympiadManager.class));
+                actual = WorldLoopExtension.callInPass(() -> {
+                    PlayTimes.startWith(trader, 0, null);
+                    PrivateStores.open(trader, kind);
+                    return table.enteredOfflineMode(trader);
+                });
+            }
+
+            assertThat(actual).isEqualTo(expected);
         }
 
         @Test

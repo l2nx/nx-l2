@@ -8,6 +8,7 @@ import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.custom.ChampionMonstersConfig;
 import app.l2nx.highfive.config.custom.OfflineTradeConfig;
+import app.l2nx.highfive.data.sql.OfflineTraderTable;
 import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.actor.Attackable;
@@ -252,16 +253,10 @@ public final class Damage {
     }
 
     private static boolean isSafeInItsStore(Player player) {
-        if (!OfflineTradeConfig.OFFLINE_MODE_NO_DAMAGE
-                || (player.getClient() == null)
-                || !player.getClient().isDetached()) {
-            return false;
-        }
-        return switch (PrivateStores.kindOf(player)) {
-            case SELL, BUY -> OfflineTradeConfig.OFFLINE_TRADE_ENABLE;
-            case MANUFACTURE -> OfflineTradeConfig.OFFLINE_CRAFT_ENABLE;
-            default -> false;
-        };
+        return OfflineTradeConfig.OFFLINE_MODE_NO_DAMAGE
+                && (player.getClient() != null)
+                && player.getClient().isDetached()
+                && OfflineTraderTable.isStoreKept(PrivateStores.kindOf(player));
     }
 
     private static void disturb(Player player, Manner manner) {
