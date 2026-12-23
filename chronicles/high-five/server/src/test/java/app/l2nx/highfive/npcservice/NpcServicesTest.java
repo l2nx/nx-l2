@@ -46,7 +46,7 @@ class NpcServicesTest {
             World.addObject(symbolMaker);
             World.addObject(blacksmith);
             NpcServices.open(player, NpcService.HENNA_DRAW, symbolMaker);
-            NpcServices.open(player, NpcService.AUGMENT, blacksmith);
+            NpcServices.open(player, NpcService.ATTRIBUTE_RELEASE, blacksmith);
         });
     }
 
@@ -63,9 +63,9 @@ class NpcServicesTest {
         when(symbolMaker.canInteract(player)).thenReturn(false);
 
         assertThat(admits(NpcService.HENNA_DRAW)).isFalse();
-        assertThat(admits(NpcService.AUGMENT)).isTrue();
-        assertThat(admits(NpcService.AUGMENT)).as("used again").isTrue();
-        assertThat(admits(NpcService.AUGMENT_CANCEL)).as("never opened").isFalse();
+        assertThat(admits(NpcService.ATTRIBUTE_RELEASE)).isTrue();
+        assertThat(admits(NpcService.ATTRIBUTE_RELEASE)).as("used again").isTrue();
+        assertThat(admits(NpcService.HENNA_ERASE)).as("never opened").isFalse();
     }
 
     @Test
@@ -96,7 +96,7 @@ class NpcServicesTest {
     void admits_shouldLetAGameMasterDoWithoutAnNpc() {
         when(player.isGM()).thenReturn(true);
 
-        assertThat(admits(NpcService.AUGMENT_CANCEL)).isTrue();
+        assertThat(admits(NpcService.HENNA_ERASE)).isTrue();
     }
 
     @Test
@@ -104,7 +104,7 @@ class NpcServicesTest {
         WorldLoopExtension.runInPass(() -> NpcServices.closeAll(player));
 
         assertThat(admits(NpcService.HENNA_DRAW)).isFalse();
-        assertThat(admits(NpcService.AUGMENT)).isFalse();
+        assertThat(admits(NpcService.ATTRIBUTE_RELEASE)).isFalse();
     }
 
     @Test

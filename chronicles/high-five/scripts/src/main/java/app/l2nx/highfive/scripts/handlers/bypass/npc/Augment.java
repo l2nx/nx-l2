@@ -27,8 +27,6 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IBypassHandler;
-import app.l2nx.highfive.npcservice.NpcService;
-import app.l2nx.highfive.npcservice.NpcServices;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
@@ -37,19 +35,17 @@ public class Augment implements IBypassHandler {
 
     @Override
     public boolean onCommand(String command, Player player, Creature target) {
-        if (!(target instanceof Npc npc)) {
+        if (!(target instanceof Npc)) {
             return false;
         }
 
         try {
             switch (Integer.parseInt(command.substring(8, 9).trim())) {
                 case 1: {
-                    NpcServices.open(player, NpcService.AUGMENT, npc);
                     Augmentations.showWindow(player, false);
                     return true;
                 }
                 case 2: {
-                    NpcServices.open(player, NpcService.AUGMENT_CANCEL, npc);
                     Augmentations.showWindow(player, true);
                     return true;
                 }

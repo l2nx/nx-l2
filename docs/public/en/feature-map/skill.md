@@ -124,7 +124,7 @@ SP extraction, guaranteed enchant. Sub-features: routes · safe · untrain · ch
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/data/xml/EnchantSkillGroupsData.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mechanics/skill/holders/EnchantSkillLearn.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/clientpackets/RequestExEnchantSkill.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/clientpackets/RequestExEnchantSkillSafe.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/clientpackets/RequestExEnchantSkillUntrain.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/clientpackets/RequestExEnchantSkillRouteChange.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/data/xml/EnchantSkillGroupsData.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mechanics/skill/holders/EnchantSkillLearn.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/enchant/SkillEnchants.java`
 - `mobius-il:java/org/l2jmobius/gameserver/data/xml/EnchantSkillTreeData.java`, `mobius-il:dist/game/data/EnchantSkillTreeData.xml`, `mobius-il:dist/game/data/scripts/handlers/bypass/npc/EnchantSkillList.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/data/xml/SkillEnchantData.java`, `mobius-ess:java/org/l2jmobius/gameserver/network/clientpackets/newskillenchant/RequestExSkillEnchantCharge.java`, `mobius-ess:java/org/l2jmobius/gameserver/network/clientpackets/skillenchantextract/RequestExtractSkillEnchant.java`, `mobius-ess:java/org/l2jmobius/gameserver/network/clientpackets/skillenchantguarantee/RequestSkillEnchantConfirm.java`
 
