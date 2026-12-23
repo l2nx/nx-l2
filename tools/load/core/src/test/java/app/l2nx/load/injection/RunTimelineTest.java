@@ -46,6 +46,15 @@ class RunTimelineTest {
             assertThat(timeline.startAt(index)).isEqualTo(at(expectedMillis));
         }
 
+        @ParameterizedTest(name = "load bot {0} enters {1} ms after the ramp")
+        @CsvSource({"0, 0", "1, 500", "2, 1000", "3, 1500"})
+        void entersAt_shouldSpreadLoadBotsEvenlyAfterTheRamp(int index, long expectedMillis) {
+            final long rampOver = timeline.startAt(3) + timeline.startAt(1) - timeline.startAt(0);
+
+            assertThat(timeline.entersAt(index, Duration.ofSeconds(2)))
+                    .isEqualTo(rampOver + TimeUnit.MILLISECONDS.toNanos(expectedMillis));
+        }
+
         @ParameterizedTest(name = "load bot {0} leaves at {1} ms")
         @CsvSource({"0, 13000", "1, 14000", "2, 15000", "3, 16000"})
         void leaveAt_shouldSpreadLoadBotsEvenlyOverTheRampDown(int index, long expectedMillis) {

@@ -24,6 +24,7 @@ public final class FakeScenario implements LoadScenario {
     private final Runnable onAction;
     private MeasuredPhase measuredPhase = MeasuredPhase.STEADY;
     private LoadBotState finalState = LoadBotState.IN_GAME;
+    private Duration entersWithin;
     private boolean idle;
     private CreateCharacter character;
     private Set<IntentKind> mustSucceed = Set.of();
@@ -40,6 +41,16 @@ public final class FakeScenario implements LoadScenario {
     public FakeScenario measuredPhase(MeasuredPhase phase) {
         measuredPhase = phase;
         return this;
+    }
+
+    public FakeScenario entersWithin(Duration value) {
+        entersWithin = value;
+        return this;
+    }
+
+    @Override
+    public Duration entersWithin() {
+        return entersWithin;
     }
 
     public FakeScenario mustSucceed(IntentKind... kinds) {

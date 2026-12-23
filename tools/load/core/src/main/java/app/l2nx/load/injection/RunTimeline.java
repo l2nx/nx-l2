@@ -160,6 +160,12 @@ public final class RunTimeline {
         return levelEnds[added / increment] + share(levelRampNanos, added % increment, increment);
     }
 
+    /** When a load bot that waited on the server list chooses its server: spread over {@code within} after the ramp. */
+    public long entersAt(int index, Duration within) {
+        checkIndex(index);
+        return start + rampNanos + share(within.toNanos(), index, bots);
+    }
+
     public long leaveAt(int index) {
         checkIndex(index);
         return steadyEnd + share(rampDownNanos, index, bots);
