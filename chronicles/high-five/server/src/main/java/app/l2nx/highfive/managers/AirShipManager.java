@@ -47,6 +47,7 @@ import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.jdbc.core.JdbcAggregateOperations;
@@ -56,6 +57,8 @@ import org.springframework.stereotype.Component;
 @Component
 @SingleWriter
 public class AirShipManager {
+    private static final UUID AGGREGATE_ID = AggregateIds.named(AirshipLicensesAggregate.TYPE);
+
     private static AirShipManager instance;
 
     private static class AirShipTeleportList {
@@ -183,6 +186,7 @@ public class AirShipManager {
         return airShipsInfo.containsKey(ownerId);
     }
 
+    /** Commits with the licence the move takes for it. */
     public void registerLicense(int ownerId) {
         WorldPartition.assertOwner();
         if (airShipsInfo.containsKey(ownerId)) {
@@ -192,6 +196,7 @@ public class AirShipManager {
         final StatSet info = new StatSet();
         info.set("fuel", 600);
         airShipsInfo.put(ownerId, info);
+        WorldPartition.writeBehind().join(AGGREGATE_ID);
     }
 
     /**
@@ -274,7 +279,7 @@ public class AirShipManager {
 
         WorldPartition.writeBehind()
                 .register(new AirshipLicensesAggregate(
-                        AggregateIds.named(AirshipLicensesAggregate.TYPE),
+                        AGGREGATE_ID,
                         List.of(AggregatePart.keyed(
                                 "airships",
                                 stored,
