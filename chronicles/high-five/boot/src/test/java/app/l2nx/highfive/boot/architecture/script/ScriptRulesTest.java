@@ -35,6 +35,16 @@ class ScriptRulesTest {
     }
 
     @Test
+    void changingState_shouldFail_whenAScriptRemembersAFightOrItsVisitors() {
+        assertThat(hasViolation(ScriptRules.SCRIPTS_KEEP_NO_CHANGING_STATE, ScriptFixtures.KeepsAFight.class))
+                .isTrue();
+        assertThat(hasViolation(ScriptRules.SCRIPTS_KEEP_NO_CHANGING_STATE, ScriptFixtures.CountsVisitors.class))
+                .isTrue();
+        assertThat(hasViolation(ScriptRules.SCRIPTS_KEEP_NO_CHANGING_STATE, ScriptFixtures.KnowsItsPlaces.class))
+                .isFalse();
+    }
+
+    @Test
     void services_shouldFail_whenAScriptReachesGlobalStateItself() {
         assertThat(hasViolation(ScriptRules.SCRIPTS_TAKE_SERVICES, ScriptFixtures.ReachesTheWorld.class))
                 .isTrue();
