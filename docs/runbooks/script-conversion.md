@@ -47,6 +47,7 @@ three to four minutes for a long one (23,000). One run per quest would pay the t
 | `startQuestTimer("NAME", ms, npc, player)` and its `case` | `timers.with(npc, player).after(Duration, code)`, or `every` |
 | `cancelQuestTimer` by name | keep the `TimerScope` of the phase, `cancelAll()` |
 | `scriptValue`, `NpcVariables`, a map by NPC | `ScriptState<T>`, a small class with named fields |
+| a `busy` flag while an NPC a player has called is there | `CalledNpc`; one for each bookshelf or instance: `ScriptState<CalledNpc>`. The timer that sends it away belongs to the NPC, not to the player |
 | `getVariables().getLong(...)` of the player | `CharacterValue` |
 | fields and `static` fields of one fight | one object for the fight, made at its begin |
 | `InstanceManager.getWorld(npc)` and a check for `null` | `reflections.define(...)`; its handlers run only inside |

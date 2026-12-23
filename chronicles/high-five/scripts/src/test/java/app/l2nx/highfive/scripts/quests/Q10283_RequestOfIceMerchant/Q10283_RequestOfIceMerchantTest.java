@@ -22,6 +22,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.scripts.quests.QuestFields;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
@@ -54,6 +55,7 @@ class Q10283_RequestOfIceMerchantTest {
 
     @BeforeEach
     void stubTheWorld() {
+        QuestFields.fill(quest, Q10283_RequestOfIceMerchant.class);
         doAnswer(call -> leaving.add(call.getArgument(2)))
                 .when(quest)
                 .startQuestTimer(anyString(), anyLong(), any(), any());
@@ -120,6 +122,10 @@ class Q10283_RequestOfIceMerchantTest {
     private static Npc npc(int npcId) {
         final Npc npc = mock(Npc.class);
         when(npc.getId()).thenReturn(npcId);
+        when(npc.deleteMe()).thenAnswer(_ -> {
+            when(npc.isDecayed()).thenReturn(true);
+            return true;
+        });
         return npc;
     }
 }

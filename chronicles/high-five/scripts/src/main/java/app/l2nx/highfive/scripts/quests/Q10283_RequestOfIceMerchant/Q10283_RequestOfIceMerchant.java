@@ -27,6 +27,7 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
+import app.l2nx.highfive.script.CalledNpc;
 import app.l2nx.highfive.scripts.quests.Q00115_TheOtherSideOfTruth.Q00115_TheOtherSideOfTruth;
 
 /**
@@ -46,8 +47,7 @@ public class Q10283_RequestOfIceMerchant extends Quest {
     private static final long JINIA_STAYS_MILLIS = 180_000;
 
     // Variables
-    private boolean busy = false;
-    private int talker = 0;
+    private final CalledNpc jinia = new CalledNpc();
 
     public Q10283_RequestOfIceMerchant() {
         super(10283);
@@ -58,8 +58,6 @@ public class Q10283_RequestOfIceMerchant extends Quest {
     @Override
     public String onEvent(String event, Npc npc, Player player) {
         if ((npc.getId() == JINIA) && "DESPAWN".equals(event)) {
-            busy = false;
-            talker = 0;
             npc.deleteMe();
             return super.onEvent(event, npc, player);
         }
@@ -98,14 +96,13 @@ public class Q10283_RequestOfIceMerchant extends Quest {
             }
             case "32022-02.html": {
                 if (qs.isMemoState(2)) {
-                    if (!busy) {
-                        busy = true;
-                        talker = player.getObjectId();
+                    if (!jinia.isThere()) {
                         qs.setCond(3);
-                        final Npc jinia = addSpawn(JINIA, 104476, -107535, -3688, 44954, false, 0, false);
-                        startQuestTimer("DESPAWN", JINIA_STAYS_MILLIS, jinia, null);
+                        final Npc spawned = addSpawn(JINIA, 104476, -107535, -3688, 44954, false, 0, false);
+                        jinia.set(spawned, player);
+                        startQuestTimer("DESPAWN", JINIA_STAYS_MILLIS, spawned, null);
                     } else {
-                        htmltext = (talker == player.getObjectId() ? event : "32022-03.html");
+                        htmltext = jinia.isCalledBy(player) ? event : "32022-03.html";
                     }
                 }
                 break;
@@ -166,7 +163,7 @@ public class Q10283_RequestOfIceMerchant extends Quest {
                 }
                 case JINIA: {
                     if (qs.isMemoState(2)) {
-                        htmltext = (talker == player.getObjectId() ? "32760-01.html" : "32760-05.html");
+                        htmltext = jinia.isCalledBy(player) ? "32760-01.html" : "32760-05.html";
                     }
                     break;
                 }

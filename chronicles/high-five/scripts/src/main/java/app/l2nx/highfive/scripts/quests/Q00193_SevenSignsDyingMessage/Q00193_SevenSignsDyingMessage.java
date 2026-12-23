@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -31,6 +35,7 @@ import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.network.enums.Movie;
+import app.l2nx.highfive.script.CalledNpc;
 import app.l2nx.highfive.scripts.quests.Q00192_SevenSignsSeriesOfDoubt.Q00192_SevenSignsSeriesOfDoubt;
 
 /**
@@ -52,7 +57,7 @@ public class Q00193_SevenSignsDyingMessage extends Quest {
 
     // Misc
     private static final int MIN_LEVEL = 79;
-    private boolean busy = false;
+    private final CalledNpc evilThoughts = new CalledNpc();
 
     // Skill
     private static final SkillHolder NPC_HEAL = new SkillHolder(4065, 8);
@@ -69,7 +74,6 @@ public class Q00193_SevenSignsDyingMessage extends Quest {
     public String onEvent(String event, Npc npc, Player player) {
         if ((npc.getId() == SHILENS_EVIL_THOUGHTS) && "despawn".equals(event)) {
             if (!npc.isDead()) {
-                busy = false;
                 npc.say(ChatType.NPC_GENERAL, NpcStringId.NEXT_TIME_YOU_WILL_NOT_ESCAPE);
                 npc.deleteMe();
             }
@@ -142,8 +146,9 @@ public class Q00193_SevenSignsDyingMessage extends Quest {
             }
             case "fight": {
                 htmltext = "32569-14.html";
-                if (qs.isCond(4)) {
-                    busy = true;
+                if (evilThoughts.isThere()) {
+                    htmltext = "32569-13.html";
+                } else if (qs.isCond(4)) {
                     npc.say(
                             ChatType.NPC_GENERAL,
                             NpcStringId.S1_THAT_STRANGER_MUST_BE_DEFEATED_HERE_IS_THE_ULTIMATE_HELP,
@@ -155,11 +160,16 @@ public class Q00193_SevenSignsDyingMessage extends Quest {
                     monster.setRunning();
                     monster.addDamageHate(player, 0, 999);
                     monster.getAI().setIntentionAttack(player);
+                    evilThoughts.set(monster, player);
                     startQuestTimer("despawn", 300000, monster, null);
                 }
                 break;
             }
             case "heal": {
+                if (!evilThoughts.isThere() || !evilThoughts.isCalledBy(player)) {
+                    return null;
+                }
+
                 if (!npc.isInsideRadius3D(player, 600)) {
                     npc.say(ChatType.NPC_GENERAL, NpcStringId.LOOK_HERE_S1_DON_T_FALL_TOO_FAR_BEHIND, player.getName());
                 } else if (!player.isDead()) {
@@ -201,9 +211,6 @@ public class Q00193_SevenSignsDyingMessage extends Quest {
             qs.setCond(5);
         }
 
-        busy = false;
-        cancelQuestTimers("despawn");
-        cancelQuestTimers("heal");
         npc.say(
                 ChatType.NPC_GENERAL,
                 NpcStringId.S1_YOU_MAY_HAVE_WON_THIS_TIME_BUT_NEXT_TIME_I_WILL_SURELY_CAPTURE_YOU,
@@ -255,7 +262,7 @@ public class Q00193_SevenSignsDyingMessage extends Quest {
                                 break;
                             }
                             case 4: {
-                                htmltext = busy ? "32569-13.html" : "32569-08.html";
+                                htmltext = evilThoughts.isThere() ? "32569-13.html" : "32569-08.html";
                                 break;
                             }
                             case 5: {
