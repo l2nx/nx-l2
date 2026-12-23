@@ -593,7 +593,10 @@ loop runs during play. Each manager moves by one of four routes, chosen by what 
     row of its castle's mercenaries before it is stored.
   - **Olympiad, heroes, Seven Signs, bosses, raid points and the fishing championship** (E4 group G3) are one aggregate
   per manager. The olympiad holds the last period's ranking (`olympiad_nobles_eom`) in memory as a part, so the
-  leaderboards, hero candidates and last-period points answer from memory. A spawned boss is saved with its live HP,
+  leaderboards, hero candidates and last-period points answer from memory. The passes a period earns its nobles
+  (`olympiad_passes`) are an aggregate of their own, so that a claim does not compare every noble: they are stored in the
+  commit that ends the period, with the heroes, and removed in the commit that puts the items into the bag. So nobody is
+  paid twice or not at all ([#552](https://github.com/l2nx/nx-l2/issues/552)). A spawned boss is saved with its live HP,
   MP and position, so the last state survives a stop without a save of its own; a runtime respawn rebuilds from memory,
   since the database lags it.
 - **Items no loaded character holds** (a clan warehouse, an unloaded owner, a ground item that vanishes) join the
@@ -730,7 +733,7 @@ rolled-back operation. Mechanism: [spec 013 §6](../013-l2nx-adapter.md#6-events
     ([spec 010 §3.4](../010-mail/spec.md#34-chronicle-spi));
   - **loop writers that pick the database for an absent character** (clan member removal and dissolution, pledge
     type, power grade, leader change, apprentice and sponsor resets, academy master assignment, castle circlet
-    removal, olympiad passes, hero items, cursed weapon removal,
+    removal, hero items, cursed weapon removal,
     `destroyItemsOfTemplate`, admin teleport, repair, clan penalties, access level): wait
     until the character is settled, then decide online or offline again, so a character in the world takes the
     in-memory path (`OfflineRows.whenSettled`); the offline path writes off the loop under the character's in-flight

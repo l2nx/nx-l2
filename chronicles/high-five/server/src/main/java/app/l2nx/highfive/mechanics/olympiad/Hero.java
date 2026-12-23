@@ -42,6 +42,7 @@ import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.data.xml.ClassListData;
 import app.l2nx.highfive.data.xml.NpcData;
+import app.l2nx.highfive.entity.PlayerLifecycles;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
@@ -76,6 +77,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -601,7 +603,9 @@ public class Hero implements CharacterRowHolder {
 
     public void computeNewHeroes(List<StatSet> newHeroes) {
         WorldPartition.assertOwner();
+        WorldPartition.writeBehind().join(AGGREGATE_ID);
 
+        final Set<UUID> online = new HashSet<>();
         try (ScratchBuffers.Snapshot<Integer> formerHeroes = ScratchBuffers.snapshot(heroes.keySet())) {
             for (Integer objectId : formerHeroes) {
                 final Player player = World.getPlayer(objectId);
@@ -609,13 +613,15 @@ public class Hero implements CharacterRowHolder {
                     continue;
                 }
 
-                player.setHero(false);
-
-                destroyHeroItems(player);
+                online.add(player.getCharacterId());
+                PlayerLifecycles.guarded("end as a hero", player, () -> {
+                    player.setHero(false);
+                    destroyHeroItems(player);
+                });
             }
         }
 
-        deleteItemsInDb();
+        deleteItemsInDb(online);
         heroes.clear();
 
         if (newHeroes.isEmpty()) {
@@ -723,25 +729,28 @@ public class Hero implements CharacterRowHolder {
      * The items of absent owners go in one statement off the loop; a busy owner's rows stay, since its load may hold
      * them already, and are removed once it settles, in memory when it entered the world.
      */
-    private void deleteItemsInDb() {
-        deleteStoredItems(ScheduledRetry.pauses());
+    private void deleteItemsInDb(Set<UUID> online) {
+        deleteStoredItems(online, ScheduledRetry.pauses());
         worldMail.purgeItemTemplates(HERO_ITEM_IDS);
     }
 
     // A failed delete is tried again on a loop timer, with the owners busy then: one that loaded meanwhile holds rows.
-    private void deleteStoredItems(BackOffExecution pauses) {
-        final Set<UUID> busy = Set.copyOf(WorldPartition.loadedCharacters().busy());
+    // The saves of the former heroes online delete theirs: a row gone before would fail the save of the whole end.
+    private void deleteStoredItems(Set<UUID> online, BackOffExecution pauses) {
+        final Set<UUID> spared = new HashSet<>(WorldPartition.loadedCharacters().busy());
+        spared.addAll(online);
         queries.run(
                 () -> {
-                    itemRepository.deleteExceptStaff(HERO_ITEM_IDS, busy);
-                    return itemRepository.findOwnersOfTemplates(HERO_ITEM_IDS, busy);
+                    itemRepository.deleteExceptStaff(HERO_ITEM_IDS, spared);
+                    return itemRepository.findOwnersOfTemplates(HERO_ITEM_IDS, spared);
                 },
                 WorldPartition::offer,
                 holders -> holders.forEach(this::removeHeroItems),
                 failure -> {
                     final long pause = pauses.nextBackOff();
                     log.warn("Hero items of absent owners not deleted, tried again in {} ms", pause, failure);
-                    WorldPartition.loop().schedule(() -> deleteStoredItems(pauses), pause, TimeUnit.MILLISECONDS);
+                    WorldPartition.loop()
+                            .schedule(() -> deleteStoredItems(online, pauses), pause, TimeUnit.MILLISECONDS);
                 });
     }
 

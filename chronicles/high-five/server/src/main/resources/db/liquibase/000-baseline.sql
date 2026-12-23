@@ -985,6 +985,12 @@ CREATE TABLE olympiad_nobles_eom (
     competitions_drawn integer NOT NULL CHECK (competitions_drawn >= 0)
 );
 
+-- What a noble has earned in a period and not yet taken: stored with the end of the period, removed with the claim.
+CREATE TABLE olympiad_passes (
+    character_id uuid   PRIMARY KEY REFERENCES characters (id) ON DELETE CASCADE,
+    passes       bigint NOT NULL CHECK (passes > 0)
+);
+
 CREATE TABLE olympiad_fights (
     -- Given by the server: a write repeated after a lost answer finds its row.
     id                  uuid        PRIMARY KEY,
