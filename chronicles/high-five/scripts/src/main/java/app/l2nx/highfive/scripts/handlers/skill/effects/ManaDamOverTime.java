@@ -28,6 +28,7 @@ import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.util.StatSet;
+import app.l2nx.highfive.world.combat.Hostility;
 
 /**
  * Mana Damage Over Time effect implementation.
@@ -53,7 +54,9 @@ public class ManaDamOverTime extends AbstractEffect {
             return false;
         }
 
-        effected.reduceCurrentMp(manaDam);
+        if (Hostility.takesDamage(effected)) {
+            effected.reduceCurrentMp(manaDam);
+        }
         return skill.isToggle();
     }
 }
