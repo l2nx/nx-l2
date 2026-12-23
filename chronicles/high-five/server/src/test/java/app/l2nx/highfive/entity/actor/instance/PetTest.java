@@ -107,7 +107,11 @@ class PetTest {
 
     @AfterEach
     void leaveTheWorld() {
-        WorldLoopExtension.runInPass(() -> World.removePet(MASTER_HANDLE));
+        WorldLoopExtension.runInPass(() -> {
+            World.removePet(MASTER_HANDLE);
+            // The next registry hands out the same first ids.
+            LiveItems.forgetAll();
+        });
     }
 
     @Nested
