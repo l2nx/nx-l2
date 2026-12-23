@@ -310,8 +310,33 @@ class GroundItemsTest {
                             t.scene.held.hold(t.bag, t.scene.adena, 950);
                             return t.onTheGround(t.scene.adena, 100);
                         },
-                        "bag 1000: ADENA_EARNED, YOU_HAVE_EXCEEDED_YOUR_OUT_OF_POCKET_ADENA_LIMIT",
-                        "bag 1000: YOUR_PET_PICKED_UP_S1_ADENA"),
+                        "ground 100 and bag 950: cancelled, YOU_HAVE_EXCEEDED_YOUR_OUT_OF_POCKET_ADENA_LIMIT",
+                        "ground 100 and bag 950: cancelled, YOU_HAVE_EXCEEDED_YOUR_OUT_OF_POCKET_ADENA_LIMIT"),
+                row(
+                        "adena, one of the party cannot hold their share",
+                        t -> {
+                            t.scene.inAParty(PartyDistributionType.RANDOM);
+                            t.scene.held.hold(t.scene.member.getInventory(), t.scene.adena, 980);
+                            return t.onTheGround(t.scene.adena, 100);
+                        },
+                        "bag 100 and member 980:"
+                                + " member: YOU_HAVE_EXCEEDED_YOUR_OUT_OF_POCKET_ADENA_LIMIT, ADENA_EARNED",
+                        "player 100 and member 980: member: YOU_HAVE_EXCEEDED_YOUR_OUT_OF_POCKET_ADENA_LIMIT,"
+                                + " YOUR_PET_PICKED_UP_S1_ADENA, ADENA_EARNED"),
+                row(
+                        "adena, nobody of the party can hold it",
+                        t -> {
+                            t.scene.inAParty(PartyDistributionType.RANDOM);
+                            t.scene.held.hold(t.player.getInventory(), t.scene.adena, 950);
+                            t.scene.held.hold(t.scene.member.getInventory(), t.scene.adena, 980);
+                            return t.onTheGround(t.scene.adena, 100);
+                        },
+                        "ground 100 and bag 950 and member 980:"
+                                + " member: YOU_HAVE_EXCEEDED_YOUR_OUT_OF_POCKET_ADENA_LIMIT,"
+                                + " YOU_HAVE_EXCEEDED_YOUR_OUT_OF_POCKET_ADENA_LIMIT, cancelled",
+                        "ground 100 and player 950 and member 980:"
+                                + " member: YOU_HAVE_EXCEEDED_YOUR_OUT_OF_POCKET_ADENA_LIMIT,"
+                                + " YOU_HAVE_EXCEEDED_YOUR_OUT_OF_POCKET_ADENA_LIMIT, cancelled"),
                 row(
                         "protected for another",
                         t -> t.protectedFor(mock(Player.class)),

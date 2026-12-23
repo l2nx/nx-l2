@@ -213,14 +213,15 @@ class MonsterLootTest {
                         "more adena than fits",
                         t -> t.scene.held.hold(t.bag, t.scene.adena, 950),
                         t -> new ItemHolder(t.scene.adena.getId(), 100),
-                        "bag 1000: ADENA_EARNED, YOU_HAVE_EXCEEDED_YOUR_OUT_OF_POCKET_ADENA_LIMIT",
+                        "ground 100 protected and bag 950:"
+                                + " YOU_HAVE_EXCEEDED_YOUR_OUT_OF_POCKET_ADENA_LIMIT, YOU_HAVE_DROPPED_S1",
                         "ground 100 protected and bag 950:"),
                 row(
                         "adena at the limit",
                         t -> t.scene.held.hold(t.bag, t.scene.adena, LootScene.MAX_ADENA),
                         t -> new ItemHolder(t.scene.adena.getId(), 100),
-                        "bag 1000: YOU_HAVE_FAILED_TO_EARN_S1_ADENA,"
-                                + " YOU_HAVE_EXCEEDED_YOUR_OUT_OF_POCKET_ADENA_LIMIT",
+                        "ground 100 protected and bag 1000:"
+                                + " YOU_HAVE_EXCEEDED_YOUR_OUT_OF_POCKET_ADENA_LIMIT, YOU_HAVE_DROPPED_S1",
                         "ground 100 protected and bag 1000:"),
                 row(
                         "no room",
@@ -277,13 +278,25 @@ class MonsterLootTest {
                         "bag 50 and member 50: ADENA_EARNED, member: ADENA_EARNED",
                         "ground 100 protected:"),
                 row(
+                        "more adena than fits anybody of a party",
+                        t -> {
+                            t.scene.inAParty(PartyDistributionType.RANDOM);
+                            t.scene.held.hold(t.bag, t.scene.adena, 980);
+                            t.scene.held.hold(t.scene.member.getInventory(), t.scene.adena, 980);
+                        },
+                        t -> new ItemHolder(t.scene.adena.getId(), 100),
+                        "ground 100 protected and bag 980 and member 980:"
+                                + " YOU_HAVE_EXCEEDED_YOUR_OUT_OF_POCKET_ADENA_LIMIT,"
+                                + " member: YOU_HAVE_EXCEEDED_YOUR_OUT_OF_POCKET_ADENA_LIMIT, YOU_HAVE_DROPPED_S1",
+                        "ground 100 protected and bag 980 and member 980:"),
+                row(
                         "more adena than fits one of a party",
                         t -> {
                             t.scene.inAParty(PartyDistributionType.RANDOM);
                             t.scene.held.hold(t.bag, t.scene.adena, 980);
                         },
                         t -> new ItemHolder(t.scene.adena.getId(), 100),
-                        "bag 1000 and member 50: ADENA_EARNED, YOU_HAVE_EXCEEDED_YOUR_OUT_OF_POCKET_ADENA_LIMIT,"
+                        "bag 980 and member 100: YOU_HAVE_EXCEEDED_YOUR_OUT_OF_POCKET_ADENA_LIMIT,"
                                 + " member: ADENA_EARNED",
                         "ground 100 protected and bag 980:"),
                 row(

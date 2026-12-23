@@ -23,7 +23,12 @@ public final class PartyLoot {
 
     private PartyLoot() {}
 
-    /** To be asked once for an item: a party that takes turns goes on to the next member. */
+    /**
+     * To be asked once for an item: a party that takes turns goes on to the next member. A member whose purse cannot hold
+     * its share of adena is told so, and the others share it.
+     *
+     * @return empty when it is adena and nobody near can hold it
+     */
     public static List<Share> shares(
             Party party, Player finder, int itemTemplateId, long count, boolean spoil, WorldObject at) {
         if (itemTemplateId == Inventory.ADENA_ID) {
@@ -57,13 +62,29 @@ public final class PartyLoot {
     }
 
     private static List<Share> sharesOfAdena(Party party, Player finder, long count, WorldObject at) {
-        final List<Player> near = new ArrayList<>(party.getMemberCount());
-        party.collectMembers(near);
-        near.removeIf(member -> !isNear(member, at));
-        if (near.isEmpty()) {
+        final List<Player> taking = new ArrayList<>(party.getMemberCount());
+        party.collectMembers(taking);
+        taking.removeIf(member -> !isNear(member, at));
+        if (taking.isEmpty()) {
             return List.of(new Share(finder, count));
         }
 
+        while (!taking.isEmpty()) {
+            final List<Share> shares = split(count, taking);
+            final List<Player> full = shares.stream()
+                    .filter(share -> !share.player().getInventory().hasRoomForAdena(share.count()))
+                    .map(Share::player)
+                    .toList();
+            if (full.isEmpty()) {
+                return shares;
+            }
+            full.forEach(member -> member.tell(MessageKey.YOU_HAVE_EXCEEDED_YOUR_OUT_OF_POCKET_ADENA_LIMIT));
+            taking.removeAll(full);
+        }
+        return List.of();
+    }
+
+    private static List<Share> split(long count, List<Player> near) {
         final long base = count / near.size();
         final long remainder = count % near.size();
         // The remainder goes one adena each to the members from a random one on, wrapping around the list.
