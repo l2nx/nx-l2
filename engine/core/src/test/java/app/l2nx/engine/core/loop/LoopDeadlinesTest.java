@@ -144,6 +144,15 @@ class LoopDeadlinesTest {
             logs.close();
         }
 
+        /** Without those of the loops that other tests run at the same time. */
+        private List<String> ownMessages() {
+            final String thread = Thread.currentThread().getName();
+            return logs.events().stream()
+                    .filter(event -> event.getThreadName().equals(thread))
+                    .map(ILoggingEvent::getFormattedMessage)
+                    .toList();
+        }
+
         private record HeavyTask(MockClock clock, Duration cost, String text) implements Runnable {
             @Override
             public void run() {
@@ -159,8 +168,7 @@ class LoopDeadlinesTest {
 
             budgeted.runPass(T0);
 
-            assertThat(logs.events())
-                    .extracting(ILoggingEvent::getFormattedMessage)
+            assertThat(ownMessages())
                     .anySatisfy(message ->
                             assertThat(message).endsWith("slowest task 50.00 ms: " + HeavyTask.class.getName()));
         }
@@ -177,10 +185,7 @@ class LoopDeadlinesTest {
             budgeted.execute(new HeavyTask(monotonic, budget.multipliedBy(2), "a task alone"));
             budgeted.runPass(T0 + cadence.toMillis() + 1);
 
-            assertThat(logs.events())
-                    .extracting(ILoggingEvent::getFormattedMessage)
-                    // Loops of other tests log at the same time.
-                    .filteredOn(message -> message.startsWith("Loop budgeted pass"))
+            assertThat(ownMessages())
                     .satisfiesExactly(
                             systems -> assertThat(systems)
                                     .contains("slowest system 50.00 ms: slow; slowest task 0.00 ms: none"),
@@ -197,8 +202,7 @@ class LoopDeadlinesTest {
 
             final double limitMillis =
                     (ManagementFactory.getThreadMXBean().getCurrentThreadCpuTime() - before) / 1_000_000.0;
-            assertThat(logs.events())
-                    .extracting(ILoggingEvent::getFormattedMessage)
+            assertThat(ownMessages())
                     .filteredOn(message -> message.contains("over the"))
                     .singleElement(InstanceOfAssertFactories.STRING)
                     .satisfies(message -> {
