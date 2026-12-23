@@ -12,6 +12,7 @@ import lombok.Builder;
  *
  * @param baseClassId the class created, which must be a starting class
  * @param skillId a single-target skill of the class at {@link #LEVEL}: the fighter's needs the starting sword
+ * @param townSkillId a skill on oneself that is cheap and ready again within 3 s, so it can be cast for a whole run
  * @param areaSkillId {@code null} for a class whose area skills need charges or another weapon
  * @param slowSkillId {@code null} for a class without one
  */
@@ -22,6 +23,7 @@ public record CharacterKit(
         int classId,
         int skillId,
         int selfBuffSkillId,
+        int townSkillId,
         Integer areaSkillId,
         Integer slowSkillId,
         int itemId,
@@ -42,24 +44,26 @@ public record CharacterKit(
 
     private static final int HUMAN = 0;
 
-    /** Gladiator with Fatal Strike and War Cry, and no-grade soulshots. */
+    /** Gladiator with Fatal Strike, War Cry and Detect Insect Weakness, and no-grade soulshots. */
     private static final CharacterKit FIGHTER = CharacterKit.builder()
             .race(HUMAN)
             .baseClassId(0)
             .classId(2)
             .skillId(190)
             .selfBuffSkillId(78)
+            .townSkillId(75)
             .itemId(1835)
             .itemCount(1_000)
             .build();
 
-    /** Sorcerer with Prominence, Seed of Fire, Aura Flash and Slow, and no-grade spiritshots. */
+    /** Sorcerer with Prominence, Seed of Fire, Aura Flash, Slow and Self Heal, and no-grade spiritshots. */
     private static final CharacterKit MAGE = CharacterKit.builder()
             .race(HUMAN)
             .baseClassId(10)
             .classId(12)
             .skillId(1230)
             .selfBuffSkillId(1285)
+            .townSkillId(1216)
             .areaSkillId(1417)
             .slowSkillId(1160)
             .itemId(2509)

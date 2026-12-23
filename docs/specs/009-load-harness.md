@@ -156,6 +156,7 @@ gate settings, so one scenario runs at any size and against any baseline. Ids ca
 | `load-battle-heavy` | the same crowd at higher rates, with area skills, slows and load bots that leave and come back; its capacity is recorded, not a target (§5.1)                                                                                                                                                                                                                                                                                                                                           |
 | `load-boss`         | the crowd of `load-battle` around one epic boss: a single target for everybody (§5.2)                                                                                                                                                                                                                                                                                                                                                                                                   |
 | `load-gathering`    | the crowd before the fight: everybody walks every 4 s and nobody hits, the most movement a crowd makes (§5.2)                                                                                                                                                                                                                                                                                                                                                                           |
+| `load-town`         | a crowd that lives in a town: most stand, `l2nx.load.town.walk-percent` of them walk and `buff-percent` cast on themselves (§5.2) |
 
 `Attack` is sent only when a load bot has no live target: the server repeats the attack by itself, so a second click
 would be acknowledged by a hit already on its way and record a false latency. `UseSkill` is the steady combat intent.
@@ -230,6 +231,11 @@ all of them on its hate list and sends its HP to all of them, and the fighters s
 
 **`load-gathering`, the same place without a fight.** During a hit or a cast the server refuses a walk, and the next attack takes its place, so a fighting crowd walks less than its rates say.
 The traffic of movement is therefore measured in a crowd that only walks, as before a siege: every load bot once in 4 s, 150 to 400 units.
+
+**`load-town`, a crowd that lives in a town, most of it standing.** `walk-percent` of it walk and `buff-percent` cast on themselves; the defaults are an example, a run sets its own.
+A walker sets a goal once in `walk-every`, 4 s by default, 150 to 400 units away; with 70 ms it is a player who walks with the keys (the client sends a goal every 45 to 95 ms), with 30 ms a client close to the packet limit of the server; a caster casts once in 4 s a skill on itself that costs little mana, so that it needs no potion. Who sits sends one packet
+and then costs what a standing one does, so sitting is no role. Three runs tell the price of each: nobody moves, only the walkers, only the casters. The difference to the first,
+divided by the walks or casts and by the viewers they reach, is the price of one for one viewer. With more than `near-viewers` in one place the far ones see the walks and not the casts.
 
 ### 5.3 `load-roam` and `load-pve` play in the fields
 

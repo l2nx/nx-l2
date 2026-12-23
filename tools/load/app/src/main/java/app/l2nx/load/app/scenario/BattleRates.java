@@ -47,4 +47,8 @@ record BattleRates(
             .haste(NEVER)
             .boots(NEVER)
             .build();
+
+    /** Casts on itself again and again and does nothing else. */
+    static final BattleRates BUFFS_ONLY =
+            WALKS_ONLY.toBuilder().walk(NEVER).selfBuff(8).build();
 }

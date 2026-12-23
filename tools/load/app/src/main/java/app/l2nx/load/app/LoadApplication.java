@@ -7,6 +7,7 @@ package app.l2nx.load.app;
 import app.l2nx.load.app.memory.InMemoryProtocol;
 import app.l2nx.load.app.prometheus.PrometheusClient;
 import app.l2nx.load.app.scenario.LoginStormLoadScenario;
+import app.l2nx.load.app.scenario.TownLoadScenario;
 import app.l2nx.load.protocol.c621.C621Settings;
 import app.l2nx.load.protocol.p267.P267Protocol;
 import app.l2nx.load.protocol.p557.P557Protocol;
@@ -35,6 +36,14 @@ public class LoadApplication {
     LoginStormLoadScenario loginStormLoadScenario(LoadProperties properties) {
         return new LoginStormLoadScenario(
                 properties.loginStorm().finalState(), properties.loginStorm().entersWithin());
+    }
+
+    @Bean
+    TownLoadScenario townLoadScenario(LoadProperties properties) {
+        return new TownLoadScenario(
+                properties.town().walkPercent(),
+                properties.town().walkEvery(),
+                properties.town().buffPercent());
     }
 
     @Bean
