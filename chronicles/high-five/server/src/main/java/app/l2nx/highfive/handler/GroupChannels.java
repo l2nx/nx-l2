@@ -105,7 +105,7 @@ class GroupChannels {
     ChatChannel battlefieldChannel() {
         return ofGroup(ChatType.BATTLEFIELD)
                 .refusal(silentUnless(
-                        speaker -> TerritoryWarManager.getInstance().isTWChannelOpen() && (speaker.getSiegeSide() > 0)))
+                        speaker -> TerritoryWarManager.getInstance().getRegisteredTerritoryId(speaker) > 0))
                 .audience(GroupChannels::sideOf)
                 .build();
     }
@@ -152,8 +152,10 @@ class GroupChannels {
     }
 
     private static Collection<Player> sideOf(Player speaker) {
+        final TerritoryWarManager wars = TerritoryWarManager.getInstance();
+        final int territoryId = wars.getRegisteredTerritoryId(speaker);
         return World.getPlayers().stream()
-                .filter(player -> player.getSiegeSide() == speaker.getSiegeSide())
+                .filter(player -> wars.getRegisteredTerritoryId(player) == territoryId)
                 .toList();
     }
 }

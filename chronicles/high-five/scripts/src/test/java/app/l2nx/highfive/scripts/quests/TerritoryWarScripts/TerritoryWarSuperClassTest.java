@@ -63,7 +63,9 @@ class TerritoryWarSuperClassTest {
     private final Player fighter = mock(Player.class);
     private final QuestState territory = mock(QuestState.class);
     private final QuestState kill = mock(QuestState.class);
+    private final TerritoryWarManager manager = mock(TerritoryWarManager.class);
     private MockedStatic<QuestLog> questLog;
+    private MockedStatic<TerritoryWarManager> wars;
 
     @BeforeEach
     void putTheFighterIntoTheWorld() {
@@ -74,7 +76,9 @@ class TerritoryWarSuperClassTest {
         when(fighter.getLevel()).thenReturn(80);
         when(fighter.getObjectId()).thenReturn(0x10000001);
         when(fighter.isPlayer()).thenReturn(true);
-        when(fighter.getSiegeSide()).thenReturn(TERRITORY);
+        wars = mockStatic(TerritoryWarManager.class);
+        wars.when(TerritoryWarManager::getInstance).thenReturn(manager);
+        when(manager.getRegisteredTerritoryId(fighter)).thenReturn(TERRITORY);
         when(fighter.getQuestState("territory")).thenReturn(territory);
         when(fighter.getQuestState("kill")).thenReturn(kill);
         questLog = mockStatic(QuestLog.class);
@@ -85,6 +89,7 @@ class TerritoryWarSuperClassTest {
     void forget() {
         WorldLoopExtension.runInPass(() -> World.removeObject(fighter));
         questLog.close();
+        wars.close();
         TerritoryWarSuperClassLoader.getForTheSakeScripts().clear();
         TerritoryWarSuperClassLoader.getKillTheScripts().clear();
     }
@@ -173,15 +178,11 @@ class TerritoryWarSuperClassTest {
         private final Player killer = mock(Player.class);
         private final Player victim = mock(Player.class);
         private final QuestState ofTheVictim = mock(QuestState.class);
-        private final TerritoryWarManager manager = mock(TerritoryWarManager.class);
-        private MockedStatic<TerritoryWarManager> managers;
         private MockedStatic<Quest> gifts;
         private QuestProgress progress;
 
         @BeforeEach
         void meetInTheWar() {
-            managers = mockStatic(TerritoryWarManager.class);
-            managers.when(TerritoryWarManager::getInstance).thenReturn(manager);
             gifts = mockStatic(Quest.class);
             war.npcString = new NpcStringId[] {
                 NpcStringId.YOU_HAVE_DEFEATED_S2_OF_S1_KNIGHTS, NpcStringId.YOU_WEAKENED_THE_ENEMY_S_DEFENSE
@@ -190,17 +191,16 @@ class TerritoryWarSuperClassTest {
             progress.set("kill", 0);
             progress.set("max", KILLS);
             when(killer.asPlayer()).thenReturn(killer);
-            when(killer.getSiegeSide()).thenReturn(TERRITORY);
+            when(manager.getRegisteredTerritoryId(killer)).thenReturn(TERRITORY);
             when(victim.isPlayer()).thenReturn(true);
             when(victim.getLevel()).thenReturn(61);
-            when(victim.getSiegeSide()).thenReturn(ENEMY_TERRITORY);
+            when(manager.getRegisteredTerritoryId(victim)).thenReturn(ENEMY_TERRITORY);
             when(ofTheVictim.getPlayer()).thenReturn(victim);
         }
 
         @AfterEach
         void close() {
             gifts.close();
-            managers.close();
         }
 
         private void kill(int times) {
@@ -229,7 +229,7 @@ class TerritoryWarSuperClassTest {
         @ParameterizedTest(name = "the killer of territory {0}, the victim of level {1}")
         @CsvSource({ENEMY_TERRITORY + ", 61", "0, 61", TERRITORY + ", 60"})
         void onDeath_shouldNotCount_theOwnSideAndTheWeak(int side, int level) {
-            when(killer.getSiegeSide()).thenReturn(side);
+            when(manager.getRegisteredTerritoryId(killer)).thenReturn(side);
             when(victim.getLevel()).thenReturn(level);
 
             kill(KILLS);
@@ -246,7 +246,7 @@ class TerritoryWarSuperClassTest {
                     .when(party)
                     .collectMembers(any());
             when(killer.getParty()).thenReturn(party);
-            when(member.getSiegeSide()).thenReturn(TERRITORY);
+            when(manager.getRegisteredTerritoryId(member)).thenReturn(TERRITORY);
             when(member.getX()).thenReturn(near ? 0 : 50_000);
             final QuestProgress ofTheMember = QuestProgress.of(member);
             ofTheMember.set("max", KILLS);
