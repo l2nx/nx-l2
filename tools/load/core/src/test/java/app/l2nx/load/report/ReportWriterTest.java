@@ -221,7 +221,7 @@ class ReportWriterTest {
                     .contains("Linux amd64, kernel 6.8.0, CPU AMD Ryzen 5 5600X, 6 logical cores, cpuset 0-5,"
                             + " JVM OpenJDK 25")
                     .contains("server started {game=2026-10-21T08:00:00Z}")
-                    .containsPattern("MOVE_TO\\s+1000\\s+997\\s+2\\s+1\\s+4\\.00\\s+11\\.50\\s+20\\.00\\s+25\\.00")
+                    .containsPattern("MOVE_TO\\s+1000\\s+997\\s+2\\s+1\\s+2\\s+4\\.00\\s+11\\.50\\s+20\\.00\\s+25\\.00")
                     .containsPattern("lifecycle step\\s+count")
                     .containsPattern("LOGIN_AUTH\\s+20\\s+1\\s+3\\.00\\s+40\\.00\\s+60\\.00\\s+61\\.00")
                     .containsPattern("world-0\\s+6000\\s+5\\.000\\s+20\\.000\\s+-\\s+3\\s+0\\s+0\\s+2"
@@ -235,7 +235,7 @@ class ReportWriterTest {
                     .contains("MoveBackwardToLocation mean 0.100 ms")
                     .containsPattern(
                             "app\\.l2nx\\.highfive\\.movement\\.command\\.MoveTo\\s+1000\\s+0\\.040\\s+1\\.200\\s+2\\.500")
-                    .contains("report version 4");
+                    .contains("report version 5");
         }
 
         @Test
@@ -453,6 +453,7 @@ class ReportWriterTest {
                                 .acknowledged(997)
                                 .timeouts(2)
                                 .errors(1)
+                                .givenUp(2)
                                 .p50Millis(4)
                                 .p99Millis(11.5)
                                 .p999Millis(20)

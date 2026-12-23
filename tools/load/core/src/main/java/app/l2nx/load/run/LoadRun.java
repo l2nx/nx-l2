@@ -281,6 +281,12 @@ public final class LoadRun {
         final List<InvalidReason> reasons = new ArrayList<>();
         if (lagP99 > settings.maxGeneratorLagP99().toNanos()) {
             reasons.add(InvalidReason.GENERATOR_LAG);
+            // A late generator misses the answers itself, so only a punctual one tells who was never answered.
+        } else if (scenario.requires().stream().map(intents::get).anyMatch(LoadRun::neverAcknowledged)
+                || scenario.mustSucceed().stream()
+                        .map(intents::get)
+                        .anyMatch(stats -> stats == null || stats.acknowledged() == 0)) {
+            reasons.add(InvalidReason.INTENT_NEVER_ACKNOWLEDGED);
         }
         final List<LevelStats> levels = levels(settings, timeline, lag, loadBots, levelWindows, levelServers);
         return RunSummary.builder()
@@ -326,6 +332,11 @@ public final class LoadRun {
                                         settings.gate().maxTimeoutAndErrorShare(),
                                         settings.gate().maxNotAtFinalStateShare()))
                 .build();
+    }
+
+    /** @param stats {@code null} for a kind no load bot sent */
+    private static boolean neverAcknowledged(IntentStats stats) {
+        return stats != null && stats.sent() > 0 && stats.acknowledged() == 0;
     }
 
     /**

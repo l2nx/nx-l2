@@ -18,6 +18,11 @@ public interface LoadScenario {
 
     Set<IntentKind> requires();
 
+    /** What the scenario consists of: a run in which the server never did it is invalid, also when no load bot tried. */
+    default Set<IntentKind> mustSucceed() {
+        return Set.of();
+    }
+
     default MeasuredPhase measuredPhase() {
         return MeasuredPhase.STEADY;
     }

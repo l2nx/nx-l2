@@ -26,6 +26,7 @@ public final class FakeScenario implements LoadScenario {
     private LoadBotState finalState = LoadBotState.IN_GAME;
     private boolean idle;
     private CreateCharacter character;
+    private Set<IntentKind> mustSucceed = Set.of();
 
     public FakeScenario(Duration interval, Duration jitter) {
         this(interval, jitter, () -> {});
@@ -38,6 +39,11 @@ public final class FakeScenario implements LoadScenario {
 
     public FakeScenario measuredPhase(MeasuredPhase phase) {
         measuredPhase = phase;
+        return this;
+    }
+
+    public FakeScenario mustSucceed(IntentKind... kinds) {
+        mustSucceed = Set.of(kinds);
         return this;
     }
 
@@ -79,6 +85,11 @@ public final class FakeScenario implements LoadScenario {
     @Override
     public Set<IntentKind> requires() {
         return Set.of(IntentKind.MOVE_TO);
+    }
+
+    @Override
+    public Set<IntentKind> mustSucceed() {
+        return mustSucceed;
     }
 
     @Override
