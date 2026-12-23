@@ -29,6 +29,7 @@ import app.l2nx.highfive.entity.actor.enums.creature.Race;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.mechanics.script.QuestState;
+import app.l2nx.highfive.partition.WorldPartition;
 
 @SingleWriter
 public class VillageMasterKamael extends VillageMaster {
@@ -37,7 +38,8 @@ public class VillageMasterKamael extends VillageMaster {
     }
 
     @Override
-    protected String getSubClassMenu(Race race) {
+    public String getSubClassMenu(Race race) {
+        WorldPartition.assertOwner();
         if (PlayerConfig.ALT_GAME_SUBCLASS_EVERYWHERE || (race == Race.KAMAEL)) {
             return "data/html/villagemaster/SubClass.htm";
         }
@@ -46,12 +48,14 @@ public class VillageMasterKamael extends VillageMaster {
     }
 
     @Override
-    protected String getSubClassFail() {
+    public String getSubClassFail() {
+        WorldPartition.assertOwner();
         return "data/html/villagemaster/SubClass_Fail_Kamael.htm";
     }
 
     @Override
-    protected boolean checkQuests(Player player) {
+    public boolean checkQuests(Player player) {
+        WorldPartition.assertOwner();
         if (player.isNoble()) {
             return true;
         }
