@@ -7,6 +7,8 @@ package app.l2nx.highfive.boot.integration;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
 import static org.awaitility.Awaitility.await;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.times;
@@ -18,6 +20,7 @@ import app.l2nx.boot.ServerExit;
 import app.l2nx.boot.ServerExitCode;
 import app.l2nx.boot.integration.BootSmokeTest;
 import app.l2nx.database.PostgresDatabase;
+import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.partition.PartitionRuntime;
 import app.l2nx.engine.core.session.SessionFactory;
 import app.l2nx.engine.core.session.command.CommandDispatcher;
@@ -175,6 +178,7 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.stubbing.Stubber;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.availability.AvailabilityChangeEvent;
@@ -1147,6 +1151,10 @@ class HighFiveApplicationTest extends BootSmokeTest {
                         final Clan winner = clanOf(killer, 1_002, 100);
                         when(loser.isAtWarWith(1_002)).thenReturn(atWar);
                         when(winner.isAtWarWith(1_001)).thenReturn(atWar);
+                        final UUID idOfTheLoser =
+                                joinsItsSave(doAnswer -> doAnswer.when(loser).takeReputationScore(anyInt()));
+                        final UUID idOfTheWinner =
+                                joinsItsSave(doAnswer -> doAnswer.when(winner).addReputationScore(anyInt()));
                         try {
                             dead.doDie(killer);
                         } finally {
@@ -1158,7 +1166,25 @@ class HighFiveApplicationTest extends BootSmokeTest {
                                 .addReputationScore(FeatureConfig.REPUTATION_SCORE_PER_KILL);
                         verify(loser, times(taken ? 1 : 0))
                                 .takeReputationScore(FeatureConfig.REPUTATION_SCORE_PER_KILL);
+                        // The players keep saves of their own, or a siege would tie everybody in it together.
+                        assertThat(Stream.of(
+                                                idOfTheLoser,
+                                                idOfTheWinner,
+                                                dead.getCharacterId(),
+                                                killer.getCharacterId())
+                                        .filter(WorldPartition.writeBehind()::isLinked))
+                                .isEqualTo(given && taken ? List.of(idOfTheLoser, idOfTheWinner) : List.of());
                     })));
+        }
+
+        /** As a clan does with each change of its reputation. */
+        private static UUID joinsItsSave(Consumer<Stubber> change) {
+            final UUID id = EntityIds.next();
+            change.accept(doAnswer(_ -> {
+                WorldPartition.writeBehind().join(id);
+                return null;
+            }));
+            return id;
         }
 
         private static Clan clanOf(Player member, int handle, int reputation) {

@@ -27,6 +27,7 @@ import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.taskmanagers.DecayTaskManager;
 import app.l2nx.highfive.vitality.Nevit;
 
@@ -159,12 +160,15 @@ public final class Death {
                 || !AntiFeedManager.getInstance().check(killer, dead)) {
             return;
         }
-        if (loser.getReputationScore() > 0) {
-            winner.addReputationScore(FeatureConfig.REPUTATION_SCORE_PER_KILL);
-        }
-        if (winner.getReputationScore() > 0) {
-            loser.takeReputationScore(FeatureConfig.REPUTATION_SCORE_PER_KILL);
-        }
+        // Stored for both clans or for none. Only these two are in it: the players have saves of their own.
+        WorldPartition.writeBehind().move(() -> {
+            if (loser.getReputationScore() > 0) {
+                winner.addReputationScore(FeatureConfig.REPUTATION_SCORE_PER_KILL);
+            }
+            if (winner.getReputationScore() > 0) {
+                loser.takeReputationScore(FeatureConfig.REPUTATION_SCORE_PER_KILL);
+            }
+        });
     }
 
     private static void endWhatServedIt(Player dead) {
