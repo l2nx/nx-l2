@@ -137,9 +137,10 @@ class BackgroundQueriesTest {
     class RunAfter {
         @Test
         void runAfter_shouldRunTheQueryAfterThePause() {
+            final List<RuntimeException> failures = new ArrayList<>();
             final BackgroundQueries queries = new BackgroundQueries(Runnable::run, scheduler);
 
-            queries.runAfter(Duration.ofSeconds(5), () -> "rows", Runnable::run, delivered::add);
+            queries.runAfter(Duration.ofSeconds(5), () -> "rows", Runnable::run, delivered::add, failures::add);
             assertThat(delivered).isEmpty();
             final ArgumentCaptor<Runnable> task = ArgumentCaptor.forClass(Runnable.class);
             final ArgumentCaptor<Instant> start = ArgumentCaptor.forClass(Instant.class);
@@ -148,6 +149,7 @@ class BackgroundQueriesTest {
 
             assertThat(start.getValue()).isEqualTo(Instant.EPOCH.plus(Duration.ofSeconds(5)));
             assertThat(delivered).containsExactly("rows");
+            assertThat(failures).isEmpty();
         }
     }
 

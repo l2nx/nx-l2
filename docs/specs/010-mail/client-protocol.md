@@ -96,6 +96,9 @@ already taken" in protocol 267. So a settled mail shows its snapshot with an act
 - Cancel on a settled mail answers system message 3030 ("You cannot cancel sent mail since the recipient received
   it.").
 - Return stays hidden: `ReturnAble` is 0 once the mail is settled.
+- A list that is still open may show a mail that was cancelled, returned or taken meanwhile and is not in the box any
+  more. Receive and Return answer 3382 for it, Cancel 3030; the same for a mail that is somebody else's or unknown, so
+  the answer tells nothing of other mails.
 - Receive on a mail whose live items were destroyed outside mail settles it `DESTROYED` and answers
   `MailNotice.ATTACHMENTS_DESTROYED`, shown as system message 3381 ("The offer on the product has already been
   retracted."): the client has no message for attachments that no longer exist, and this one says the goods are gone

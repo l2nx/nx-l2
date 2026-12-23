@@ -8,6 +8,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
 
+import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.persistence.value.ValueTransactionSubmitter;
 import app.l2nx.engine.core.persistence.value.item.CommittedItemRow;
 import app.l2nx.engine.core.persistence.value.item.Holder;
@@ -138,6 +139,29 @@ class CancelAndReturnFlowTest {
         }
 
         @Test
+        void handle_shouldRefuseAlreadyReceived_whenTheReceiverReturnedTheMail() {
+            final UUID mailId = attachedMail(MailType.PLAYER);
+            MailHandlers.returnMail(world).handle(receiver, new ReturnMail(mailId));
+
+            MailHandlers.cancel(world).handle(sender, new CancelMail(mailId));
+
+            assertThat(FakeParticipants.port(sender).events())
+                    .endsWith(MailRefused.of(MailAction.CANCEL, MailRefusal.ALREADY_RECEIVED));
+        }
+
+        @Test
+        void handle_shouldAnswerTheSame_whenSomebodyElseSentTheMailOrItDoesNotExist() {
+            final UUID mailId = attachedMail(MailType.PLAYER);
+
+            MailHandlers.cancel(world).handle(receiver, new CancelMail(mailId));
+            MailHandlers.cancel(world).handle(receiver, new CancelMail(EntityIds.next()));
+
+            final MailRefused refused = MailRefused.of(MailAction.CANCEL, MailRefusal.ALREADY_RECEIVED);
+            assertThat(FakeParticipants.port(receiver).events()).containsExactly(refused, refused);
+            assertThat(world.row(mailId).attachments()).isEqualTo(AttachmentState.ATTACHED);
+        }
+
+        @Test
         void handle_shouldRefuseBusy_whenTheSenderIsInAnotherTransaction() {
             final UUID mailId = attachedMail(MailType.PLAYER);
             world.participants.occupy(sender.characterId());
@@ -209,6 +233,29 @@ class CancelAndReturnFlowTest {
                             MailDone.of(MailNotice.RETURNED));
             assertThat(FakeParticipants.port(sender).events())
                     .containsExactly(MailArrived.FRESH, MailDone.of(MailNotice.RETURNED_TO_YOU, "Receiver"));
+        }
+
+        @Test
+        void handle_shouldRefuseAlreadyReceived_whenTheSenderCancelledTheMail() {
+            final UUID mailId = attachedMail(MailType.PLAYER);
+            MailHandlers.cancel(world).handle(sender, new CancelMail(mailId));
+
+            MailHandlers.returnMail(world).handle(receiver, new ReturnMail(mailId));
+
+            assertThat(FakeParticipants.port(receiver).events())
+                    .endsWith(MailRefused.of(MailAction.RETURN, MailRefusal.ALREADY_RECEIVED));
+        }
+
+        @Test
+        void handle_shouldAnswerTheSame_whenTheMailIsSomebodyElsesOrDoesNotExist() {
+            final UUID mailId = attachedMail(MailType.PLAYER);
+
+            MailHandlers.returnMail(world).handle(sender, new ReturnMail(mailId));
+            MailHandlers.returnMail(world).handle(sender, new ReturnMail(EntityIds.next()));
+
+            final MailRefused refused = MailRefused.of(MailAction.RETURN, MailRefusal.ALREADY_RECEIVED);
+            assertThat(FakeParticipants.port(sender).events()).containsExactly(refused, refused);
+            assertThat(world.row(mailId).attachments()).isEqualTo(AttachmentState.ATTACHED);
         }
 
         @Test

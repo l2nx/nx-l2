@@ -23,6 +23,7 @@ import app.l2nx.engine.mail.MailRules;
 import app.l2nx.engine.mail.MailSettings;
 import app.l2nx.engine.mail.ParticipantState;
 import app.l2nx.engine.mail.ReserveResult;
+import app.l2nx.engine.mail.UnreadMail;
 import app.l2nx.engine.mail.repository.CancelTransaction;
 import app.l2nx.engine.mail.repository.MailAttachmentRepository;
 import app.l2nx.engine.mail.repository.MailRepository;
@@ -40,10 +41,8 @@ import java.util.List;
 import java.util.UUID;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
-@Slf4j
 @Component
 @RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 class CancelMailHandler implements ContextCommandHandler<MailActor, CancelMail> {
@@ -68,14 +67,18 @@ class CancelMailHandler implements ContextCommandHandler<MailActor, CancelMail> 
             actor.port().emit(MailRefused.of(MailAction.CANCEL, MailRefusal.DISABLED));
             return;
         }
+        final UnreadMail unread = UnreadMail.builder()
+                .participants(participants)
+                .actor(actor)
+                .action(MailAction.CANCEL)
+                .mailId(command.mailId())
+                .build();
         queries.run(
                 () -> mails.findSent(command.mailId(), actor.characterId())
                         .map(row -> new Loaded(row, attachments.findByMail(row.id()))),
                 participants.loop(),
-                loaded -> loaded.ifPresentOrElse(
-                        mail -> cancelIfPresent(actor, mail),
-                        () -> log.debug(
-                                "{} asked to cancel mail {} that is not in its box", actor.name(), command.mailId())));
+                loaded -> loaded.ifPresentOrElse(mail -> cancelIfPresent(actor, mail), unread::missing),
+                unread.failed());
     }
 
     // A sender that left the world while the mail was read has nobody to answer and nothing reserved.
