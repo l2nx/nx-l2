@@ -231,6 +231,7 @@ public class PartingBenchmark {
     private ManualGameClock clock;
     private boolean finished;
     private final List<Long> starts = new ArrayList<>();
+    private final List<Long> cpus = new ArrayList<>();
 
     /** As the server does it, in passes with the budget of the queue: the time of the longest, which the others wait for. */
     @Benchmark
@@ -238,6 +239,7 @@ public class PartingBenchmark {
         final MassWork whole = MassWork.swap(new MassWork(System::nanoTime));
         final List<Long> passes = new ArrayList<>();
         starts.clear();
+        cpus.clear();
         try {
             finished = false;
             final long began = System.nanoTime();
@@ -258,6 +260,8 @@ public class PartingBenchmark {
                             .append(at)
                             .append('=')
                             .append(passes.get(at) / 1_000)
+                            .append('c')
+                            .append(cpus.get(at) / 1_000)
                             .append('@')
                             .append(starts.get(at)));
             final long sum = passes.stream().mapToLong(Long::longValue).sum();
@@ -279,11 +283,14 @@ public class PartingBenchmark {
 
     private void pass(List<Long> passes, Runnable work) {
         starts.add(java.lang.management.ManagementFactory.getRuntimeMXBean().getUptime());
+        final java.lang.management.ThreadMXBean threads = java.lang.management.ManagementFactory.getThreadMXBean();
+        final long cpuBefore = threads.getCurrentThreadCpuTime();
         final long start = System.nanoTime();
         WorldPartition.loop().execute(work);
         WorldPartition.loop().runPass(clock.gameMillis());
         final long took = System.nanoTime() - start;
         passes.add(took);
+        cpus.add(threads.getCurrentThreadCpuTime() - cpuBefore);
         // The clients take what is sent meanwhile.
         connections.drain();
         clock.advance(java.time.Duration.ofMillis(Math.max(1, took / 1_000_000)));
