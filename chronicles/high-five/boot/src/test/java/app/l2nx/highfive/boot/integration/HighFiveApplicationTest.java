@@ -52,6 +52,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.actor.instance.EffectPoint;
 import app.l2nx.highfive.entity.actor.instance.Monster;
+import app.l2nx.highfive.entity.actor.instance.Servitor;
 import app.l2nx.highfive.entity.actor.instance.Trap;
 import app.l2nx.highfive.entity.actor.stat.StatChanges;
 import app.l2nx.highfive.entity.clan.Clan;
@@ -1237,6 +1238,41 @@ class HighFiveApplicationTest extends BootSmokeTest {
             });
 
             assertThat(outcome).succeedsWithin(Duration.ofMinutes(1)).isEqualTo("done");
+        }
+    }
+
+    /** A mount is hungry with its own hunger, whoever else walks beside its rider. */
+    @Nested
+    @Order(3)
+    class Mounts {
+        private static final int WYVERN = 12_621;
+        private static final int SERVITOR = 14_111;
+
+        @ParameterizedTest(name = "a servitor beside it: {0}")
+        @ValueSource(booleans = {false, true})
+        void mount_shouldGrowHungry(boolean withServitor) {
+            StatCalculation.onLoop(() -> RecordedFight.stage(context, StatScenario::player, 1, fight -> {
+                final int[] full = new int[1];
+                fight.act(() -> {
+                    final Player rider = fight.player("rider", PlayerClass.WARRIOR, 1);
+                    if (withServitor) {
+                        final Servitor servitor =
+                                new Servitor(NpcData.getInstance().getTemplate(SERVITOR), rider);
+                        rider.setPet(servitor);
+                        fight.place("servitor", servitor, 10);
+                    }
+                    assertThat(rider.mount(WYVERN, 0, true)).isTrue();
+                    full[0] = rider.getCurrentFeed();
+                    assertThat(full[0]).isPositive();
+                });
+                fight.play(Duration.ofSeconds(11));
+
+                fight.act(() -> {
+                    final Player rider = fight.creature("rider");
+                    assertThat(rider.getCurrentFeed()).isLessThan(full[0]);
+                    rider.dismount();
+                });
+            }));
         }
     }
 
