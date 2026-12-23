@@ -23,6 +23,7 @@ import app.l2nx.engine.geo.GeoEngine;
 import app.l2nx.engine.geo.GeoPoint;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.instance.Boat;
 import app.l2nx.highfive.entity.actor.stat.PlayerStat;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.entity.zone.type.WaterZone;
@@ -104,6 +105,23 @@ class ReportPositionHandlerTest {
                     player, ReportPosition.builder().x(0).y(0).z(7).heading(8).build());
 
             verifyNoInteractions(places);
+        }
+
+        /** An honest client was pulled out of the water back on the pier. */
+        @ParameterizedTest(name = "an open way: {0}")
+        @ValueSource(booleans = {true, false})
+        void handle_shouldTakeOverThePlaceBesideTheBoat_whenThePlayerHasNotGotOnBoard(boolean open) {
+            when(places.followStraight(player, 233, REAL_X + 220, 0, 0)).thenReturn(open);
+            when(player.changedState(ReplicationLane.MOVEMENT)).thenReturn(new ChangedState());
+            try (MockedStatic<Boat> boat = mockStatic(Boat.class)) {
+                boat.when(() -> Boat.unitsToMissedDeck(player, REAL_X + 220, 0, 0))
+                        .thenReturn(233.0);
+                WorldLoopExtension.runInPass(
+                        () -> handle(ReportPosition.builder().x(REAL_X + 220).build()));
+            }
+
+            verify(places, times(open ? 0 : 1))
+                    .correct(eq(player), anyInt(), anyInt(), anyInt(), eq(ReportedPlaces.Reason.DRIFT));
         }
 
         /** The server took over any place farther away than a second of movement. */
