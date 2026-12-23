@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: MIT
+ */
+/*
  * SPDX-License-Identifier: MIT
  *
  * Copyright (c) 2013 L2jMobius
@@ -607,11 +611,14 @@ public class HallOfSufferingAttack extends Script {
                     world.setParameter("tag", 13786);
                 }
 
+                for (Npc twin : List.of(world.getKlanikus(), world.getKlodekus())) {
+                    cancelQuestTimer("ressurectTwin", twin, null);
+                    cancelQuestTimer("spawnBossGuards", twin, null);
+                    cancelQuestTimer("isTwinSeparated", twin, null);
+                }
+
                 world.setKlanikus(null);
                 world.setKlodekus(null);
-                cancelQuestTimers("ressurectTwin");
-                cancelQuestTimers("spawnBossGuards");
-                cancelQuestTimers("isTwinSeparated");
                 addSpawn(
                         TEPIOS,
                         TEPIOS_SPAWN[0],
