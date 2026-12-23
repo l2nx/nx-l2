@@ -52,6 +52,7 @@ import app.l2nx.highfive.entity.itemcontainer.ItemContainer;
 import app.l2nx.highfive.entity.itemcontainer.PetInventory;
 import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.item.KeptPetItems;
 import app.l2nx.highfive.mail.WorldMail;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.References;
@@ -395,7 +396,7 @@ public class ItemManager {
                     yield pet.useUp(ItemProcessType.DESTROY, item, count);
                 }
                 final Player master = World.getPlayer(ownerId);
-                yield (master != null) && master.destroyKeptPetItem(ItemProcessType.DESTROY, item);
+                yield (master != null) && KeptPetItems.destroy(master, ItemProcessType.DESTROY, item);
             }
             case VOID -> {
                 if (!(World.findObject(item.getObjectId()) instanceof GroundItem ground) || !ground.decayMe()) {

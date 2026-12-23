@@ -75,6 +75,7 @@ import app.l2nx.highfive.entity.itemcontainer.PetInventory;
 import app.l2nx.highfive.friend.FriendLists;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.handler.CommunityBoardHandler;
+import app.l2nx.highfive.item.KeptPetItems;
 import app.l2nx.highfive.managers.AccountVariablesManager;
 import app.l2nx.highfive.managers.CursedWeaponsManager;
 import app.l2nx.highfive.managers.IdManager;
@@ -665,7 +666,7 @@ class PlayerLoadTest {
         }
 
         private static List<Integer> waiting(Player player) {
-            return player.takePetItems().stream().map(Item::getId).toList();
+            return KeptPetItems.takeFrom(player).stream().map(Item::getId).toList();
         }
 
         @Test
@@ -707,7 +708,7 @@ class PlayerLoadTest {
 
         /** An event that ends takes its items by the registry, also those no pet carries at the time. */
         @Test
-        void destroyKeptPetItem_shouldDestroyAnItemFoundInMemory_onlyOnce() {
+        void destroy_shouldDestroyAnItemFoundInMemory_onlyOnce() {
             inWorld(() -> {
                 knowPetTemplates();
                 final Player player = Player.load(withControlItem(stored));
@@ -715,9 +716,9 @@ class PlayerLoadTest {
                         LiveItems.all(item -> item.getId() == SWORD_ID).getFirst();
                 final UUID swordId = sword.getPersistentId();
 
-                assertThat(player.destroyKeptPetItem(ItemProcessType.DESTROY, sword))
+                assertThat(KeptPetItems.destroy(player, ItemProcessType.DESTROY, sword))
                         .isTrue();
-                assertThat(player.destroyKeptPetItem(ItemProcessType.DESTROY, sword))
+                assertThat(KeptPetItems.destroy(player, ItemProcessType.DESTROY, sword))
                         .isFalse();
 
                 assertThat(LiveItems.find(sword.getObjectId())).isNull();
@@ -816,7 +817,7 @@ class PlayerLoadTest {
 
                 assertThat(swordsOf(after)).hasSize(1).containsExactlyElementsOf(bag.getItems());
                 assertThat(swordsOf(after).getFirst().getHolder()).isSameAs(after.getItemHolding());
-                assertThat(after.takePetItems()).isEmpty();
+                assertThat(KeptPetItems.takeFrom(after)).isEmpty();
             });
         }
 
@@ -847,7 +848,7 @@ class PlayerLoadTest {
                     assertThat(sword.getPersistentId()).isEqualTo(swordId);
                     assertThat(sword.getHolder()).isSameAs(after.getItemHolding());
                 });
-                assertThat(after.takePetItems()).hasSize(1);
+                assertThat(KeptPetItems.takeFrom(after)).hasSize(1);
             });
         }
 
@@ -862,7 +863,7 @@ class PlayerLoadTest {
                 assertThat(swordsOf(after))
                         .hasSize(1)
                         .allSatisfy(sword -> assertThat(sword.getItemLocation()).isEqualTo(ItemLocation.INVENTORY));
-                assertThat(after.takePetItems()).isEmpty();
+                assertThat(KeptPetItems.takeFrom(after)).isEmpty();
             });
         }
     }

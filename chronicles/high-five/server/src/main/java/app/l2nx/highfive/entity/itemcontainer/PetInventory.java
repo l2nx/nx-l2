@@ -36,6 +36,7 @@ import app.l2nx.highfive.entity.item.instance.ItemHolding;
 import app.l2nx.highfive.entity.item.instance.LiveItems;
 import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.item.ItemTransfers.Transfer;
+import app.l2nx.highfive.item.KeptPetItems;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.item.model.ItemEntity;
@@ -111,7 +112,7 @@ public class PetInventory extends Inventory {
     @Override
     public void restore() {
         WorldPartition.assertOwner();
-        restoreKept(owner.getOwner().takePetItems());
+        restoreKept(KeptPetItems.takeFrom(owner.getOwner()));
 
         try (Snapshot<Item> items = ScratchBuffers.snapshot(liveItems())) {
             for (Item item : items) {
@@ -139,7 +140,7 @@ public class PetInventory extends Inventory {
                 if (item != null) {
                     LiveItems.add(item);
                     // One by one: a load that fails half way forgets what its master keeps.
-                    master.keepPetItems(List.of(item));
+                    KeptPetItems.keep(master, List.of(item));
                     items.add(item);
                 }
             }
@@ -155,12 +156,12 @@ public class PetInventory extends Inventory {
      */
     public static void giveWithoutControlItem(Player master) {
         WorldPartition.assertOwner();
-        final List<Item> items = master.takePetItems();
+        final List<Item> items = KeptPetItems.takeFrom(master);
         if (items.isEmpty()) {
             return;
         }
         if (hasControlItem(master)) {
-            master.keepPetItems(items);
+            KeptPetItems.keep(master, items);
             return;
         }
 
@@ -173,7 +174,7 @@ public class PetInventory extends Inventory {
                 }
             }
         } finally {
-            master.keepPetItems(left);
+            KeptPetItems.keep(master, left);
             master.setPetInvItems(!left.isEmpty());
         }
     }
@@ -193,7 +194,7 @@ public class PetInventory extends Inventory {
         final List<Item> items = new ArrayList<>();
         collectItemsIncludingPending(items, _ -> true);
         items.forEach(Item::stopAllTasks);
-        owner.getOwner().keepPetItems(items);
+        KeptPetItems.keep(owner.getOwner(), items);
         clearItems();
     }
 

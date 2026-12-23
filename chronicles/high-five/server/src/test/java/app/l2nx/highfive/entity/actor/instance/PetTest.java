@@ -43,6 +43,7 @@ import app.l2nx.highfive.entity.itemcontainer.PlayerFreight;
 import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
 import app.l2nx.highfive.entity.itemcontainer.PlayerWarehouse;
 import app.l2nx.highfive.geo.Geo;
+import app.l2nx.highfive.item.KeptPetItems;
 import app.l2nx.highfive.mail.WorldMail;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.ItemManager;
@@ -249,7 +250,7 @@ class PetTest {
             when(masterInventory.getItems()).thenReturn(List.of());
             when(master.getWarehouse()).thenReturn(mock(PlayerWarehouse.class));
             when(master.getFreight()).thenReturn(mock(PlayerFreight.class));
-            when(master.takePetItems()).thenReturn(List.of(held));
+            WorldLoopExtension.runInPass(() -> KeptPetItems.keep(master, List.of(held)));
 
             WorldLoopExtension.runInPass(() -> {
                 final int renewed = registry.renewHandle(control.getPersistentId());
