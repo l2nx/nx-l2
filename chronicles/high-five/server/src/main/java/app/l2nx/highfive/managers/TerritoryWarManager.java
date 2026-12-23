@@ -113,8 +113,11 @@ public class TerritoryWarManager implements Siegable {
     private boolean spawnWardsWhenTwIsNotInProgress;
     private boolean returnWardsWhenTwStarts;
 
-    private final Int2ObjectMap<List<Clan>> registeredClans = new Int2ObjectLinkedOpenHashMap<>();
-    private final Int2ObjectMap<List<Integer>> registeredMercenaries = new Int2ObjectLinkedOpenHashMap<>();
+    // For the coming war or the one that runs.
+    private TerritoryRegistrations registered = new TerritoryRegistrations();
+    // While the channel is open: from 20 minutes before a war until 10 minutes after it, when others may register for
+    // the next.
+    private TerritoryRegistrations fighting;
     private final Int2ObjectMap<Territory> territoryList = new Int2ObjectLinkedOpenHashMap<>();
     protected IntSet disguisedPlayers = new IntOpenHashSet();
 
@@ -126,7 +129,6 @@ public class TerritoryWarManager implements Siegable {
 
     protected boolean registrationOver = true;
 
-    protected boolean twChannelOpen = false;
     boolean twInProgress = false;
     protected ScheduledFuture<?> scheduledStartTWTask = null;
     protected ScheduledFuture<?> scheduledEndTWTask = null;
@@ -148,7 +150,10 @@ public class TerritoryWarManager implements Siegable {
 
     public int getRegisteredTerritoryId(Player player) {
         WorldPartition.assertOwner();
-        if ((player == null) || !twChannelOpen || (player.getLevel() < playerMinLevel)) {
+        if ((fighting == null)
+                || (player == null)
+                || (player.getLevel() < playerMinLevel)
+                || (player.getPlayerClass().level() < 2)) {
             return 0;
         }
 
@@ -158,35 +163,25 @@ public class TerritoryWarManager implements Siegable {
                 return clan.getCastleId() + 80;
             }
 
-            for (int cId : registeredClans.keySet()) {
-                if (registeredClans.get(cId).contains(clan)) {
-                    return cId + 80;
-                }
+            final int castleId = fighting.castleOf(clan);
+            if (castleId > 0) {
+                return castleId + 80;
             }
         }
 
-        for (int cId : registeredMercenaries.keySet()) {
-            if (registeredMercenaries.get(cId).contains(player.getObjectId())) {
-                return cId + 80;
-            }
-        }
-
-        return 0;
+        final int castleId = fighting.castleOfMercenary(player.getObjectId());
+        return castleId == 0 ? 0 : castleId + 80;
     }
 
     public boolean isAllyField(Player player, int fieldId) {
         WorldPartition.assertOwner();
-        if ((player == null) || (player.getSiegeSide() == 0)) {
+        final int territoryId = getRegisteredTerritoryId(player);
+        if (territoryId == 0) {
             return false;
-        } else if ((player.getSiegeSide() - 80) == fieldId) {
-            return true;
-        } else if ((fieldId > 100)
-                && territoryList.containsKey((player.getSiegeSide() - 80))
-                && (territoryList.get((player.getSiegeSide() - 80)).getFortId() == fieldId)) {
-            return true;
         }
-
-        return false;
+        final int castleId = territoryId - 80;
+        final Territory territory = territoryList.get(castleId);
+        return (castleId == fieldId) || ((fieldId > 100) && (territory != null) && (territory.getFortId() == fieldId));
     }
 
     public boolean checkIsRegistered(int castleId, Clan clan) {
@@ -199,32 +194,14 @@ public class TerritoryWarManager implements Siegable {
             return (castleId == -1 ? true : (clan.getCastleId() == castleId));
         }
 
-        if (castleId == -1) {
-            for (int cId : registeredClans.keySet()) {
-                if (registeredClans.get(cId).contains(clan)) {
-                    return true;
-                }
-            }
-
-            return false;
-        }
-
-        return registeredClans.get(castleId).contains(clan);
+        final int registeredFor = registered.castleOf(clan);
+        return castleId == -1 ? registeredFor > 0 : registeredFor == castleId;
     }
 
     public boolean checkIsRegistered(int castleId, int objId) {
         WorldPartition.assertOwner();
-        if (castleId == -1) {
-            for (int cId : registeredMercenaries.keySet()) {
-                if (registeredMercenaries.get(cId).contains(objId)) {
-                    return true;
-                }
-            }
-
-            return false;
-        }
-
-        return registeredMercenaries.get(castleId).contains(objId);
+        final int registeredFor = registered.castleOfMercenary(objId);
+        return castleId == -1 ? registeredFor > 0 : registeredFor == castleId;
     }
 
     public Territory getTerritory(int castleId) {
@@ -244,13 +221,10 @@ public class TerritoryWarManager implements Siegable {
         return ret;
     }
 
-    /**
-     * @return a read-only copy, {@code null} when no clan ever registered for the castle
-     */
+    /** A read-only copy. */
     public List<Clan> getRegisteredClans(int castleId) {
         WorldPartition.assertOwner();
-        final List<Clan> clans = registeredClans.get(castleId);
-        return clans == null ? null : List.copyOf(clans);
+        return registered.clansOf(castleId);
     }
 
     public void addDisguisedPlayer(int playerObjId) {
@@ -263,13 +237,10 @@ public class TerritoryWarManager implements Siegable {
         return disguisedPlayers.contains(playerObjId);
     }
 
-    /**
-     * @return a read-only copy, {@code null} when no mercenary ever registered for the castle
-     */
+    /** A read-only copy. */
     public List<Integer> getRegisteredMercenaries(int castleId) {
         WorldPartition.assertOwner();
-        final List<Integer> mercenaries = registeredMercenaries.get(castleId);
-        return mercenaries == null ? null : List.copyOf(mercenaries);
+        return registered.mercenariesOf(castleId);
     }
 
     public long getTWStartTimeInMillis() {
@@ -338,49 +309,34 @@ public class TerritoryWarManager implements Siegable {
 
     public boolean isTWChannelOpen() {
         WorldPartition.assertOwner();
-        return twChannelOpen;
+        return fighting != null;
     }
 
     public void registerClan(int castleId, Clan clan) {
         WorldPartition.assertOwner();
-        if ((clan == null)
-                || ((registeredClans.get(castleId) != null)
-                        && registeredClans.get(castleId).contains(clan))) {
-            return;
+        if (clan != null) {
+            registered.register(castleId, clan);
         }
-
-        registeredClans.putIfAbsent(castleId, new ArrayList<>());
-        registeredClans.get(castleId).add(clan);
     }
 
     public void registerMerc(int castleId, Player player) {
         WorldPartition.assertOwner();
-        if ((player == null)
-                || (player.getLevel() < playerMinLevel)
-                || ((registeredMercenaries.get(castleId) != null)
-                        && registeredMercenaries.get(castleId).contains(player.getObjectId()))) {
-            return;
+        if ((player != null) && (player.getLevel() >= playerMinLevel)) {
+            registered.registerMercenary(castleId, player.getObjectId());
         }
-
-        registeredMercenaries.putIfAbsent(castleId, new ArrayList<>());
-        registeredMercenaries.get(castleId).add(player.getObjectId());
     }
 
     public void removeClan(int castleId, Clan clan) {
         WorldPartition.assertOwner();
-        if ((clan != null) && (registeredClans.get(castleId) != null)) {
-            registeredClans.get(castleId).remove(clan);
+        if (clan != null) {
+            registered.remove(castleId, clan);
         }
     }
 
     public void removeMerc(int castleId, Player player) {
         WorldPartition.assertOwner();
-        if ((player != null)
-                && (registeredMercenaries.get(castleId) != null)
-                && registeredMercenaries.get(castleId).contains(player.getObjectId())) {
-            registeredMercenaries
-                    .get(castleId)
-                    .remove(registeredMercenaries.get(castleId).indexOf(player.getObjectId()));
+        if (player != null) {
+            registered.removeMercenary(castleId, player.getObjectId());
         }
     }
 
@@ -563,7 +519,8 @@ public class TerritoryWarManager implements Siegable {
 
     public void giveTWQuestPoint(Player player) {
         WorldPartition.assertOwner();
-        participantPoints.putIfAbsent(player.getObjectId(), new Integer[] {player.getSiegeSide(), 0, 0, 0, 0, 0, 0});
+        participantPoints.putIfAbsent(
+                player.getObjectId(), new Integer[] {getRegisteredTerritoryId(player), 0, 0, 0, 0, 0, 0});
         participantPoints.get(player.getObjectId())[2]++;
     }
 
@@ -577,24 +534,24 @@ public class TerritoryWarManager implements Siegable {
             try (Snapshot<Player> members = ScratchBuffers.empty()) {
                 killer.getParty().collectMembers(members);
                 for (Player pl : members) {
-                    if ((pl.getSiegeSide() == victimSide)
-                            || (pl.getSiegeSide() == 0)
+                    final int territoryId = getRegisteredTerritoryId(pl);
+                    if ((territoryId == victimSide)
+                            || (territoryId == 0)
                             || !LocationUtil.checkIfInRange(2000, killer, pl, false)) {
                         continue;
                     }
 
-                    participantPoints.putIfAbsent(
-                            pl.getObjectId(), new Integer[] {pl.getSiegeSide(), 0, 0, 0, 0, 0, 0});
+                    participantPoints.putIfAbsent(pl.getObjectId(), new Integer[] {territoryId, 0, 0, 0, 0, 0, 0});
                     participantPoints.get(pl.getObjectId())[type]++;
                 }
             }
         } else {
-            if ((killer.getSiegeSide() == victimSide) || (killer.getSiegeSide() == 0)) {
+            final int territoryId = getRegisteredTerritoryId(killer);
+            if ((territoryId == victimSide) || (territoryId == 0)) {
                 return;
             }
 
-            participantPoints.putIfAbsent(
-                    killer.getObjectId(), new Integer[] {killer.getSiegeSide(), 0, 0, 0, 0, 0, 0});
+            participantPoints.putIfAbsent(killer.getObjectId(), new Integer[] {territoryId, 0, 0, 0, 0, 0, 0});
             participantPoints.get(killer.getObjectId())[type]++;
         }
     }
@@ -647,7 +604,8 @@ public class TerritoryWarManager implements Siegable {
 
     public void debugReward(Player player) {
         WorldPartition.assertOwner();
-        player.sendMessage("Registred TerrId: " + player.getSiegeSide());
+        final int territoryId = getRegisteredTerritoryId(player);
+        player.sendMessage("Registred TerrId: " + territoryId);
         if (participantPoints.containsKey(player.getObjectId())) {
             final Integer[] temp = participantPoints.get(player.getObjectId());
             player.sendMessage("TerrId: " + temp[0]);
@@ -661,12 +619,11 @@ public class TerritoryWarManager implements Siegable {
             player.sendMessage("No points for you!");
         }
 
-        if (territoryList.containsKey(player.getSiegeSide() - 80)) {
+        if (territoryList.containsKey(territoryId - 80)) {
             player.sendMessage("Your Territory's jobs:");
+            player.sendMessage("npcKill: " + territoryList.get(territoryId - 80).getQuestDone()[0]);
             player.sendMessage(
-                    "npcKill: " + territoryList.get(player.getSiegeSide() - 80).getQuestDone()[0]);
-            player.sendMessage("WardCaptured: "
-                    + territoryList.get(player.getSiegeSide() - 80).getQuestDone()[1]);
+                    "WardCaptured: " + territoryList.get(territoryId - 80).getQuestDone()[1]);
         }
     }
 
@@ -697,11 +654,15 @@ public class TerritoryWarManager implements Siegable {
     public List<TerritoryRegistration> registrationRows() {
         WorldPartition.assertOwner();
         final List<TerritoryRegistration> rows = new ArrayList<>();
-        registeredClans.forEach((castleId, clans) -> clans.forEach(
-                clan -> rows.add(registration(castleId, clan.getPersistentId(), TerritoryRegistrantType.CLAN))));
-        registeredMercenaries.forEach((castleId, mercenaries) -> mercenaries.forEach(objectId -> IdManager.getInstance()
-                .findId(objectId)
-                .ifPresent(id -> rows.add(registration(castleId, id, TerritoryRegistrantType.MERCENARY)))));
+        for (Clan clan : registered.clans()) {
+            rows.add(registration(registered.castleOf(clan), clan.getPersistentId(), TerritoryRegistrantType.CLAN));
+        }
+        for (int objectId : registered.mercenaries()) {
+            IdManager.getInstance()
+                    .findId(objectId)
+                    .ifPresent(id -> rows.add(registration(
+                            registered.castleOfMercenary(objectId), id, TerritoryRegistrantType.MERCENARY)));
+        }
         return rows;
     }
 
@@ -795,14 +756,10 @@ public class TerritoryWarManager implements Siegable {
             if (registration.registrantType() == TerritoryRegistrantType.CLAN) {
                 final Clan clan = ClanTable.getInstance().getClan(registeredId);
                 if (clan != null) {
-                    registeredClans
-                            .computeIfAbsent(castleId, k -> new ArrayList<>())
-                            .add(clan);
+                    registered.register(castleId, clan);
                 }
             } else {
-                registeredMercenaries
-                        .computeIfAbsent(castleId, k -> new ArrayList<>())
-                        .add(registeredId);
+                registered.registerMercenary(castleId, registeredId);
             }
         }
 
@@ -990,8 +947,7 @@ public class TerritoryWarManager implements Siegable {
 
         clanFlags.clear();
 
-        registeredClans.clear();
-        registeredMercenaries.clear();
+        registered = new TerritoryRegistrations();
 
         setNextTWDate();
         World.broadcastToAllOnlinePlayers(MessageShown.of(MessageKey.TERRITORY_WAR_HAS_ENDED));
@@ -1030,88 +986,22 @@ public class TerritoryWarManager implements Siegable {
             twQuest.setOnEnterWorld(twInProgress);
         }
 
-        for (int castleId : registeredClans.keySet()) {
-            for (Clan clan : registeredClans.get(castleId)) {
-                for (Player player : clan.getOnlineMembers(0)) {
-                    if (clear) {
-                        player.setSiegeState((byte) 0);
-                        if (!twChannelOpen) {
-                            player.setSiegeSide(0);
-                        }
-                    } else {
-                        if ((player.getLevel() < playerMinLevel)
-                                || (player.getPlayerClass().level() < 2)) {
-                            continue;
-                        }
-
-                        if (twInProgress) {
-                            player.setSiegeState((byte) 1);
-                        }
-
-                        player.setSiegeSide(80 + castleId);
-                    }
-
-                    player.updateUserInfo();
-                    changed.add(player);
+        forEachParticipant(player -> {
+            final int territoryId = getRegisteredTerritoryId(player);
+            if (clear) {
+                player.setSiegeState((byte) 0);
+                player.setSiegeSide(territoryId);
+            } else if (territoryId > 0) {
+                if (twInProgress) {
+                    player.setSiegeState((byte) 1);
                 }
+                player.setSiegeSide(territoryId);
+            } else {
+                return;
             }
-        }
-
-        for (int castleId : registeredMercenaries.keySet()) {
-            for (int objId : registeredMercenaries.get(castleId)) {
-                final Player player = World.getPlayer(objId);
-                if (player == null) {
-                    continue;
-                }
-
-                if (clear) {
-                    player.setSiegeState((byte) 0);
-                    if (!twChannelOpen) {
-                        player.setSiegeSide(0);
-                    }
-                } else {
-                    if (twInProgress) {
-                        player.setSiegeState((byte) 1);
-                    }
-
-                    player.setSiegeSide(80 + castleId);
-                }
-
-                player.updateUserInfo();
-                changed.add(player);
-            }
-        }
-
-        for (Territory terr : territoryList.values()) {
-            if (terr.getOwnerClan() != null) {
-                for (Player player : terr.getOwnerClan().getOnlineMembers(0)) {
-                    if (player == null) {
-                        continue;
-                    }
-
-                    if (clear) {
-                        player.setSiegeState((byte) 0);
-                        if (!twChannelOpen) {
-                            player.setSiegeSide(0);
-                        }
-                    } else {
-                        if ((player.getLevel() < playerMinLevel)
-                                || (player.getPlayerClass().level() < 2)) {
-                            continue;
-                        }
-
-                        if (twInProgress) {
-                            player.setSiegeState((byte) 1);
-                        }
-
-                        player.setSiegeSide(80 + terr.getCastleId());
-                    }
-
-                    player.updateUserInfo();
-                    changed.add(player);
-                }
-            }
-        }
+            player.updateUserInfo();
+            changed.add(player);
+        });
         // Before the war only the side of each is noted, which nobody else sees.
         if (clear || twInProgress) {
             RelationUpdates.changed(changed);
@@ -1123,7 +1013,7 @@ public class TerritoryWarManager implements Siegable {
         public void run() {
             if (twInProgress) {
                 for (Player player : World.getPlayers()) {
-                    if ((player != null) && (player.getSiegeSide() > 0)) {
+                    if (getRegisteredTerritoryId(player) > 0) {
                         giveTWPoint(player, 1000, 6);
                     }
                 }
@@ -1156,7 +1046,7 @@ public class TerritoryWarManager implements Siegable {
                             MessageKey
                                     .THE_TERRITORY_WAR_WILL_BEGIN_IN_20_MINUTES_TERRITORY_RELATED_FUNCTIONS_I_E_BATTLEFIELD_CHANNEL_DISGUISE_SCROLLS_TRANSFORMATIONS_ETC_CAN_NOW_BE_USED);
                     World.broadcastToAllOnlinePlayers(sm.build());
-                    twChannelOpen = true;
+                    fighting = registered;
                     registrationOver = true;
                     updatePlayerTWStateFlags(false);
                     scheduledStartTWTask = WorldPartition.loop()
@@ -1165,7 +1055,7 @@ public class TerritoryWarManager implements Siegable {
                     final MessageShownBuilder sm =
                             MessageShown.builder(MessageKey.THE_TERRITORY_WAR_BEGINS_IN_10_MINUTES);
                     World.broadcastToAllOnlinePlayers(sm.build());
-                    twChannelOpen = true;
+                    fighting = registered;
                     registrationOver = true;
                     updatePlayerTWStateFlags(false);
                     scheduledStartTWTask = WorldPartition.loop()
@@ -1174,7 +1064,7 @@ public class TerritoryWarManager implements Siegable {
                     final MessageShownBuilder sm =
                             MessageShown.builder(MessageKey.THE_TERRITORY_WAR_BEGINS_IN_5_MINUTES);
                     World.broadcastToAllOnlinePlayers(sm.build());
-                    twChannelOpen = true;
+                    fighting = registered;
                     registrationOver = true;
                     updatePlayerTWStateFlags(false);
                     scheduledStartTWTask = WorldPartition.loop()
@@ -1183,13 +1073,13 @@ public class TerritoryWarManager implements Siegable {
                     final MessageShownBuilder sm =
                             MessageShown.builder(MessageKey.THE_TERRITORY_WAR_BEGINS_IN_1_MINUTE);
                     World.broadcastToAllOnlinePlayers(sm.build());
-                    twChannelOpen = true;
+                    fighting = registered;
                     registrationOver = true;
                     updatePlayerTWStateFlags(false);
                     scheduledStartTWTask = WorldPartition.loop()
                             .schedule(new ScheduleStartTWTask(), timeRemaining, TimeUnit.MILLISECONDS);
                 } else if ((timeRemaining + warLength) > 0) {
-                    twChannelOpen = true;
+                    fighting = registered;
                     registrationOver = true;
                     startTerritoryWar();
                     scheduledEndTWTask =
@@ -1262,9 +1152,11 @@ public class TerritoryWarManager implements Siegable {
 
         @Override
         public void run() {
-            twChannelOpen = false;
+            final List<Player> fighters = new ArrayList<>();
+            forEachParticipant(fighters::add);
+            fighting = null;
             disguisedPlayers.clear();
-            updatePlayerTWStateFlags(true);
+            fighters.forEach(fighter -> fighter.setSiegeSide(0));
         }
     }
 
@@ -1293,20 +1185,15 @@ public class TerritoryWarManager implements Siegable {
             }
         }
 
-        for (List<Clan> list : registeredClans.values()) {
-            for (Clan c : list) {
-                for (Player member : c.getOnlineMembers(0)) {
-                    action.accept(member);
-                }
-            }
+        final TerritoryRegistrations registrations = fighting == null ? registered : fighting;
+        for (Clan clan : registrations.clans()) {
+            clan.getOnlineMembers(0).forEach(action);
         }
 
-        for (List<Integer> list : registeredMercenaries.values()) {
-            for (int objId : list) {
-                final Player player = World.getPlayer(objId);
-                if ((player != null) && ((player.getClan() == null) || !checkIsRegistered(-1, player.getClan()))) {
-                    action.accept(player);
-                }
+        for (int objId : registrations.mercenaries()) {
+            final Player player = World.getPlayer(objId);
+            if ((player != null) && ((player.getClan() == null) || (registrations.castleOf(player.getClan()) == 0))) {
+                action.accept(player);
             }
         }
     }

@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: MIT
+ */
+/*
  * SPDX-License-Identifier: MIT
  *
  * Copyright (c) 2013 L2jMobius
@@ -86,7 +90,7 @@ public class TerritoryWard extends Attackable implements DamageRule {
             return false;
         }
 
-        if (actingPlayer.getSiegeSide() == 0) {
+        if (TerritoryWarManager.getInstance().getRegisteredTerritoryId(actingPlayer) == 0) {
             return false;
         }
 
@@ -114,7 +118,8 @@ public class TerritoryWard extends Attackable implements DamageRule {
         final app.l2nx.highfive.mechanics.siege.TerritoryWard ward =
                 TerritoryWarManager.getInstance().getTerritoryWard(getId() - 36491);
         if (killer instanceof Player player) {
-            if ((player.getSiegeSide() > 0) && !player.isCombatFlagEquipped()) {
+            if ((TerritoryWarManager.getInstance().getRegisteredTerritoryId(player) > 0)
+                    && !player.isCombatFlagEquipped()) {
                 ward.activate(player, ItemTransfers.give(ItemProcessType.PICKUP, player, getId() - 23012, 1, null));
             } else {
                 ward.spawnMe();

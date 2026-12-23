@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: MIT
+ */
+/*
  * SPDX-License-Identifier: MIT
  *
  * Copyright (c) 2013 L2jMobius
@@ -25,6 +29,7 @@ package app.l2nx.highfive.mechanics.conditions;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.ItemTemplate;
+import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.mechanics.skill.Skill;
 
 /**
@@ -48,6 +53,6 @@ public class ConditionPlayerSiegeSide extends Condition {
             return false;
         }
 
-        return player.getSiegeSide() == siegeSide;
+        return TerritoryWarManager.getInstance().getRegisteredTerritoryId(player) == siegeSide;
     }
 }
