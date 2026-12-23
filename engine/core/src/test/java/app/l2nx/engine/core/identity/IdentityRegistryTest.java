@@ -6,15 +6,46 @@ package app.l2nx.engine.core.identity;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.lang.reflect.Field;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 class IdentityRegistryTest {
     private final IdentityRegistry registry =
             new IdentityRegistry(new WireHandleAllocator(Clock.systemUTC(), Duration.ofMinutes(5)));
+
+    /** A resize copies the whole map in the thread that adds an entry, the world loop. */
+    @Nested
+    class Construct {
+        @Test
+        void constructor_shouldGiveBothMapsRoomForTheExpectedEntities_soThatTheyNeverGrow() throws Exception {
+            final int expected = 50_000;
+            final IdentityRegistry sized =
+                    new IdentityRegistry(new WireHandleAllocator(Clock.systemUTC(), Duration.ofMinutes(5)), expected);
+            sized.handleOf(EntityIds.next());
+            final int handles = tableLength(sized, "handles");
+            final int ids = tableLength(sized, "ids");
+
+            for (int i = 1; i < expected; i++) {
+                sized.handleOf(EntityIds.next());
+            }
+
+            assertThat(tableLength(sized, "handles")).isEqualTo(handles);
+            assertThat(tableLength(sized, "ids")).isEqualTo(ids);
+        }
+
+        private int tableLength(IdentityRegistry registry, String name) throws ReflectiveOperationException {
+            final Field map = IdentityRegistry.class.getDeclaredField(name);
+            map.setAccessible(true);
+            final Field table = ConcurrentHashMap.class.getDeclaredField("table");
+            table.setAccessible(true);
+            return ((Object[]) table.get(map.get(registry))).length;
+        }
+    }
 
     @Nested
     class HandleOf {
