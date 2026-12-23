@@ -6338,7 +6338,7 @@ public class Player extends Playable {
             return;
         }
 
-        Replication.tell(seeing, PlayerShown.of(this));
+        Replication.tell(this, seeing, PlayerShown.of(this));
         if (inBoat) {
             new GetOnVehicle(getObjectId(), getBoat().getObjectId(), inVehiclePosition).sendToAll(seeing);
         } else if (isInAirShip()) {
@@ -6355,7 +6355,7 @@ public class Player extends Playable {
 
         // Required for showing mount transformations to players that just entered the game.
         if (isTransformed()) {
-            Replication.tell(seeing, PlayerShown.of(this));
+            Replication.tell(this, seeing, PlayerShown.of(this));
         }
     }
 

@@ -319,6 +319,7 @@ public abstract class AbstractAI {
         WorldPartition.assertOwner();
         if (actor.isMoving()) {
             Replication.tell(
+                    actor,
                     viewers,
                     (clientMovingToPawnOffset != 0) && isFollowing()
                             ? MovementStarted.toward(actor, followTarget, clientMovingToPawnOffset)
