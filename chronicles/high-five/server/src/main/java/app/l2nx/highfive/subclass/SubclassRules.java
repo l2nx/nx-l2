@@ -11,6 +11,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.actor.instance.VillageMaster;
+import app.l2nx.highfive.playerclass.PlayerClasses;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
@@ -51,13 +52,14 @@ final class SubclassRules {
 
     private static boolean has(Player player, PlayerClass playerClass) {
         return player.getPlayerClass().equalsOrChildOf(playerClass)
-                || player.getSubClasses().values().stream()
+                || PlayerClasses.of(player).getAll().values().stream()
                         .anyMatch(subclass -> subclass.getPlayerClass().equalsOrChildOf(playerClass));
     }
 
     /** By the base class, the race and the sex. Nothing before the second transfer of the base class. */
     private static Set<PlayerClass> possible(Player player) {
-        final PlayerClass active = PlayerClass.getPlayerClass(player.getBaseClass());
+        final PlayerClass active =
+                PlayerClass.getPlayerClass(PlayerClasses.of(player).getBase());
         final PlayerClass base = active.level() > 2 ? active.getParent() : active;
         final CategoryData categories = CategoryData.getInstance();
         if (!categories.isInCategory(CategoryType.THIRD_CLASS_GROUP, base.getId())) {
@@ -88,20 +90,23 @@ final class SubclassRules {
         return switch (playerClass) {
             case MALE_SOULBREAKER -> !player.getAppearance().isFemale();
             case FEMALE_SOULBREAKER -> player.getAppearance().isFemale();
-            case INSPECTOR -> player.hasSubClass(2) && (player.getSubClass(2).getLevel() >= LEAST_LEVEL);
+            case INSPECTOR ->
+                PlayerClasses.of(player).has(2)
+                        && (PlayerClasses.of(player).get(2).getLevel() >= LEAST_LEVEL);
             default -> true;
         };
     }
 
     static boolean hasRoom(Player player) {
-        return player.getTotalSubClasses() < PlayerConfig.MAX_SUBCLASS;
+        return PlayerClasses.of(player).getAll().size() < PlayerConfig.MAX_SUBCLASS;
     }
 
     /** The quests stand for the first subclass and for each further one. */
     static boolean mayAdd(Player player, VillageMaster trainer) {
         return hasRoom(player)
                 && (player.getLevel() >= LEAST_LEVEL)
-                && player.getSubClasses().values().stream().allMatch(subclass -> subclass.getLevel() >= LEAST_LEVEL)
+                && PlayerClasses.of(player).getAll().values().stream()
+                        .allMatch(subclass -> subclass.getLevel() >= LEAST_LEVEL)
                 && (PlayerConfig.ALT_GAME_SUBCLASS_WITHOUT_QUESTS || trainer.checkQuests(player));
     }
 }

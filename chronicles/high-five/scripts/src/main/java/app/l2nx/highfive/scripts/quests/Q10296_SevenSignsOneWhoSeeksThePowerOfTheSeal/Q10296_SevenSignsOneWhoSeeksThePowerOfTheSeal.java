@@ -23,6 +23,7 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
+import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.scripts.quests.Q10295_SevenSignsSolinasTomb.Q10295_SevenSignsSolinasTomb;
 
 /**
@@ -99,7 +100,7 @@ public class Q10296_SevenSignsOneWhoSeeksThePowerOfTheSeal extends Quest {
             }
             case "32597-03.html": {
                 if (qs.isMemoState(5)) {
-                    if (player.isSubClassActive()) {
+                    if (PlayerClasses.of(player).isSubclassInPlay()) {
                         htmltext = event;
                     } else {
                         addExpAndSp(player, 125000000, 12500000);

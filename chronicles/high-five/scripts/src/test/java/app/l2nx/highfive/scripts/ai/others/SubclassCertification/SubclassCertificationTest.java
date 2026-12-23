@@ -26,6 +26,7 @@ import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.variables.PlayerVariables;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.playerclass.PlayerClasses;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;
@@ -56,7 +57,7 @@ class SubclassCertificationTest {
             when(player.getInventory()).thenReturn(inventory);
             when(player.getPort()).thenReturn(ClientPort.DETACHED);
             when(player.getLevel()).thenReturn(65);
-            when(player.getClassIndex()).thenReturn(1);
+            WorldLoopExtension.runInPass(() -> PlayerClasses.setIndex(player, 1));
             final SubclassCertification script = mock(SubclassCertification.class, CALLS_REAL_METHODS);
             doReturn(mock(QuestState.class)).when(script).getQuestState(player, false);
             final ItemData items = mock(ItemData.class);

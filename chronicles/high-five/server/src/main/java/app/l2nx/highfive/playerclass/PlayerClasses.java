@@ -6,6 +6,10 @@ package app.l2nx.highfive.playerclass;
 
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.playerclass.model.ClassSet;
+import app.l2nx.highfive.repository.character.model.CharacterSubclass;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.List;
 
 /**
  * The classes of a character: everybody reads them here. Only the slice {@code subclass} changes them, since a change is
@@ -16,6 +20,22 @@ public final class PlayerClasses {
 
     public static PlayedClasses of(Player player) {
         return classes(player);
+    }
+
+    /** The subclasses as they are stored. */
+    public static List<CharacterSubclass> rows(Player player) {
+        final Collection<Subclass> subclasses = classes(player).getAll().values();
+        final List<CharacterSubclass> rows = new ArrayList<>(subclasses.size());
+        for (Subclass subclass : subclasses) {
+            rows.add(CharacterSubclass.builder()
+                    .id(new CharacterSubclass.Key(player.getCharacterId(), subclass.getClassIndex()))
+                    .classId(subclass.getId())
+                    .exp(subclass.getExp())
+                    .sp(subclass.getSp())
+                    .level(subclass.getLevel())
+                    .build());
+        }
+        return rows;
     }
 
     public static void setBase(Player player, int classId) {
@@ -46,9 +66,12 @@ public final class PlayerClasses {
     }
 
     private static ClassSet classes(Player player) {
-        if (ClassSet.KEY.get(player) == null) {
-            ClassSet.KEY.attach(player, new ClassSet());
+        final ClassSet present = ClassSet.KEY.get(player);
+        if (present != null) {
+            return present;
         }
-        return ClassSet.KEY.get(player);
+        final ClassSet classes = new ClassSet();
+        ClassSet.KEY.attach(player, classes);
+        return classes;
     }
 }

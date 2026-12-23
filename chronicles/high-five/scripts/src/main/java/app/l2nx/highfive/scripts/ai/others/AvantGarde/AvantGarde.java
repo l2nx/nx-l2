@@ -38,6 +38,7 @@ import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.skill.LearnedSkills;
 import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.scripts.custom.Validators.SubClassSkills;
 import app.l2nx.highfive.shop.Multisells;
 import app.l2nx.highfive.skill.SkillLearning;
@@ -106,7 +107,7 @@ public class AvantGarde extends Script {
                     htmltext = "32323-04.html";
                 }
 
-                if (player.isSubClassActive()) {
+                if (PlayerClasses.of(player).isSubclassInPlay()) {
                     htmltext = "32323-08.html";
                 } else {
                     boolean hasItems = false;
@@ -126,9 +127,9 @@ public class AvantGarde extends Script {
                 break;
             }
             case "CancelCertification": {
-                if (!player.hasSubClasses()) {
+                if (PlayerClasses.of(player).getAll().isEmpty()) {
                     htmltext = "32323-07.html";
-                } else if (player.isSubClassActive()) {
+                } else if (PlayerClasses.of(player).isSubclassInPlay()) {
                     htmltext = "32323-08.html";
                 } else if (player.getAdena() < PlayerConfig.FEE_DELETE_SUBCLASS_SKILLS) {
                     htmltext = "32323-08no.html";

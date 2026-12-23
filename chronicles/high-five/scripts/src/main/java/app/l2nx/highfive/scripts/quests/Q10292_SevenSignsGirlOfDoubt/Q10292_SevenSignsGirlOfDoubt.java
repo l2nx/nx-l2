@@ -24,6 +24,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
+import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.scripts.quests.Q00198_SevenSignsEmbryo.Q00198_SevenSignsEmbryo;
 import app.l2nx.highfive.util.ArrayUtil;
 
@@ -280,7 +281,7 @@ public class Q10292_SevenSignsGirlOfDoubt extends Quest {
                             break;
                         }
                         case 8: {
-                            if (player.isSubClassActive()) {
+                            if (PlayerClasses.of(player).isSubclassInPlay()) {
                                 htmltext = "32784-15.html";
                             } else {
                                 addExpAndSp(player, 10000000, 1000000);

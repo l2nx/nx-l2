@@ -19,11 +19,12 @@ import app.l2nx.highfive.entity.actor.appearance.PlayerAppearance;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.actor.instance.VillageMaster;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.playerclass.Subclass;
+import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Map;
+import java.util.List;
 import java.util.Set;
-import java.util.TreeMap;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -73,19 +74,20 @@ class SubclassRulesTest {
         final Player player = mock(Player.class);
         final PlayerAppearance appearance = mock(PlayerAppearance.class);
         when(appearance.isFemale()).thenReturn(female);
-        final Map<Integer, Subclass> held = new TreeMap<>();
+        final List<Subclass> held = new ArrayList<>();
         for (int i = 0; i < subclasses.length; i++) {
             final Subclass holder = mock(Subclass.class);
             when(holder.getPlayerClass()).thenReturn(subclasses[i]);
-            held.put(i + 1, holder);
+            when(holder.getClassIndex()).thenReturn(i + 1);
+            held.add(holder);
         }
         when(player.getAppearance()).thenReturn(appearance);
-        when(player.getBaseClass()).thenReturn(base.getId());
         when(player.getPlayerClass()).thenReturn(base);
         when(player.getRace()).thenReturn(base.getRace());
-        when(player.getSubClasses()).thenReturn(held);
-        when(player.hasSubClass(anyInt())).thenAnswer(call -> held.containsKey(call.<Integer>getArgument(0)));
-        when(player.getSubClass(anyInt())).thenAnswer(call -> held.get(call.<Integer>getArgument(0)));
+        WorldLoopExtension.runInPass(() -> {
+            PlayerClasses.setBase(player, base.getId());
+            held.forEach(subclass -> PlayerClasses.put(player, subclass));
+        });
         return player;
     }
 
@@ -128,7 +130,9 @@ class SubclassRulesTest {
     void inspector_shouldNeedASecondSubclassOfLevel75(byte level, boolean available) {
         final Player player =
                 player(PlayerClass.BERSERKER, true, PlayerClass.ARBALESTER, PlayerClass.FEMALE_SOULBREAKER);
-        when(player.getSubClass(2).getLevel()).thenReturn(level);
+        final Subclass second =
+                WorldLoopExtension.callInPass(() -> PlayerClasses.of(player).get(2));
+        when(second.getLevel()).thenReturn(level);
 
         assertThat(mayBecome(player, PlayerClass.INSPECTOR)).isEqualTo(available);
     }

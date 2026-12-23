@@ -24,6 +24,7 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.mechanics.script.Script;
+import app.l2nx.highfive.subclass.ClassTransfers;
 
 /**
  * Elf Human class transfer AI.
@@ -147,7 +148,7 @@ public class ElfHumanFighterChange2 extends Script {
                 }
             } else if (hasQuestItems(player, MARK_OF_CHALLENGER, MARK_OF_TRUST, MARK_OF_DUELIST)) {
                 takeItems(player, -1, MARK_OF_CHALLENGER, MARK_OF_TRUST, MARK_OF_DUELIST);
-                player.setPlayerClass(GLADIATOR);
+                ClassTransfers.transfer(player, GLADIATOR);
 
                 // SystemMessage and cast skill is done by setClassId.
                 player.broadcastUserInfo();
@@ -165,7 +166,7 @@ public class ElfHumanFighterChange2 extends Script {
                 }
             } else if (hasQuestItems(player, MARK_OF_CHALLENGER, MARK_OF_TRUST, MARK_OF_CHAMPION)) {
                 takeItems(player, -1, MARK_OF_CHALLENGER, MARK_OF_TRUST, MARK_OF_CHAMPION);
-                player.setPlayerClass(WARLORD);
+                ClassTransfers.transfer(player, WARLORD);
 
                 // SystemMessage and cast skill is done by setClassId.
                 player.broadcastUserInfo();
@@ -183,7 +184,7 @@ public class ElfHumanFighterChange2 extends Script {
                 }
             } else if (hasQuestItems(player, MARK_OF_DUTY, MARK_OF_TRUST, MARK_OF_HEALER)) {
                 takeItems(player, -1, MARK_OF_DUTY, MARK_OF_TRUST, MARK_OF_HEALER);
-                player.setPlayerClass(PALADIN);
+                ClassTransfers.transfer(player, PALADIN);
 
                 // SystemMessage and cast skill is done by setClassId.
                 player.broadcastUserInfo();
@@ -201,7 +202,7 @@ public class ElfHumanFighterChange2 extends Script {
                 }
             } else if (hasQuestItems(player, MARK_OF_DUTY, MARK_OF_TRUST, MARK_OF_WITCHCRAFT)) {
                 takeItems(player, -1, MARK_OF_DUTY, MARK_OF_TRUST, MARK_OF_WITCHCRAFT);
-                player.setPlayerClass(DARK_AVENGER);
+                ClassTransfers.transfer(player, DARK_AVENGER);
 
                 // SystemMessage and cast skill is done by setClassId.
                 player.broadcastUserInfo();
@@ -219,7 +220,7 @@ public class ElfHumanFighterChange2 extends Script {
                 }
             } else if (hasQuestItems(player, MARK_OF_SEEKER, MARK_OF_TRUST, MARK_OF_SEARCHER)) {
                 takeItems(player, -1, MARK_OF_SEEKER, MARK_OF_TRUST, MARK_OF_SEARCHER);
-                player.setPlayerClass(TREASURE_HUNTER);
+                ClassTransfers.transfer(player, TREASURE_HUNTER);
 
                 // SystemMessage and cast skill is done by setClassId.
                 player.broadcastUserInfo();
@@ -237,7 +238,7 @@ public class ElfHumanFighterChange2 extends Script {
                 }
             } else if (hasQuestItems(player, MARK_OF_SEEKER, MARK_OF_TRUST, MARK_OF_SAGITTARIUS)) {
                 takeItems(player, -1, MARK_OF_SEEKER, MARK_OF_TRUST, MARK_OF_SAGITTARIUS);
-                player.setPlayerClass(HAWKEYE);
+                ClassTransfers.transfer(player, HAWKEYE);
 
                 // SystemMessage and cast skill is done by setClassId.
                 player.broadcastUserInfo();
@@ -255,7 +256,7 @@ public class ElfHumanFighterChange2 extends Script {
                 }
             } else if (hasQuestItems(player, MARK_OF_DUTY, MARK_OF_LIFE, MARK_OF_HEALER)) {
                 takeItems(player, -1, MARK_OF_DUTY, MARK_OF_LIFE, MARK_OF_HEALER);
-                player.setPlayerClass(TEMPLE_KNIGHT);
+                ClassTransfers.transfer(player, TEMPLE_KNIGHT);
 
                 // SystemMessage and cast skill is done by setClassId.
                 player.broadcastUserInfo();
@@ -273,7 +274,7 @@ public class ElfHumanFighterChange2 extends Script {
                 }
             } else if (hasQuestItems(player, MARK_OF_CHALLENGER, MARK_OF_LIFE, MARK_OF_DUELIST)) {
                 takeItems(player, -1, MARK_OF_CHALLENGER, MARK_OF_LIFE, MARK_OF_DUELIST);
-                player.setPlayerClass(SWORDSINGER);
+                ClassTransfers.transfer(player, SWORDSINGER);
 
                 // SystemMessage and cast skill is done by setClassId.
                 player.broadcastUserInfo();
@@ -291,7 +292,7 @@ public class ElfHumanFighterChange2 extends Script {
                 }
             } else if (hasQuestItems(player, MARK_OF_SEEKER, MARK_OF_LIFE, MARK_OF_SEARCHER)) {
                 takeItems(player, -1, MARK_OF_SEEKER, MARK_OF_LIFE, MARK_OF_SEARCHER);
-                player.setPlayerClass(PLAINS_WALKER);
+                ClassTransfers.transfer(player, PLAINS_WALKER);
 
                 // SystemMessage and cast skill is done by setClassId.
                 player.broadcastUserInfo();
@@ -309,7 +310,7 @@ public class ElfHumanFighterChange2 extends Script {
                 }
             } else if (hasQuestItems(player, MARK_OF_SEEKER, MARK_OF_LIFE, MARK_OF_SAGITTARIUS)) {
                 takeItems(player, -1, MARK_OF_SEEKER, MARK_OF_LIFE, MARK_OF_SAGITTARIUS);
-                player.setPlayerClass(SILVER_RANGER);
+                ClassTransfers.transfer(player, SILVER_RANGER);
 
                 // SystemMessage and cast skill is done by setClassId.
                 player.broadcastUserInfo();

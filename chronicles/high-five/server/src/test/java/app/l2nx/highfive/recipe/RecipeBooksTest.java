@@ -17,6 +17,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.recipe.RecipeList;
 import app.l2nx.highfive.mechanics.skill.CommonSkill;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.recipe.repository.CharacterRecipe;
 import app.l2nx.highfive.recipe.repository.CharacterRecipeRepository;
 import app.l2nx.highfive.recipe.repository.RecipeBookTable;
@@ -95,7 +96,7 @@ class RecipeBooksTest {
 
             assertThat(holds(10)).as("common").isTrue();
             assertThat(holds(11)).as("dwarven of another class").isFalse();
-            when(player.getClassIndex()).thenReturn(1);
+            WorldLoopExtension.runInPass(() -> PlayerClasses.setIndex(player, 1));
 
             assertThat(holds(10)).as("common in the other class").isTrue();
             assertThat(holds(11)).as("dwarven of the class").isTrue();
@@ -123,7 +124,7 @@ class RecipeBooksTest {
     class Learn {
         @Test
         void learn_shouldKeepADwarvenRecipeForTheActiveClass_andACommonOneForAll() {
-            when(player.getClassIndex()).thenReturn(1);
+            WorldLoopExtension.runInPass(() -> PlayerClasses.setIndex(player, 1));
 
             with(List.of(row(0, 9, true)), () -> {
                 RecipeBooks.learn(player, recipe(10, false));

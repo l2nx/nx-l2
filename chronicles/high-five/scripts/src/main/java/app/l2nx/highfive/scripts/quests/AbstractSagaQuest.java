@@ -38,6 +38,7 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.script.OldScriptEvents;
 import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
+import app.l2nx.highfive.subclass.ClassTransfers;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -172,7 +173,7 @@ public abstract class AbstractSagaQuest extends Quest {
                     giveAdena(player, 5000000, true);
                     giveItems(player, 6622, 1);
                     final int playerClass = getPlayerClass(player);
-                    player.setPlayerClass(playerClass);
+                    ClassTransfers.transfer(player, playerClass);
                     player.broadcastUserInfo();
                     cast(npc, player, 4339, 1);
                     st.exitQuest(false);
@@ -839,7 +840,7 @@ public abstract class AbstractSagaQuest extends Quest {
                                 giveAdena(player, 5000000, true);
                                 giveItems(player, 6622, 1); // XXX rewardItems?
                                 final int playerClass = getPlayerClass(player);
-                                player.setPlayerClass(playerClass);
+                                ClassTransfers.transfer(player, playerClass);
                                 player.broadcastUserInfo();
                                 cast(npc, player, 4339, 1);
                             }

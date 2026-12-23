@@ -26,6 +26,7 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.playerclass.PlayerClasses;
 
 /**
  * The Class ConditionPlayerSubclass.
@@ -48,6 +49,6 @@ public class ConditionPlayerSubclass extends Condition {
             return true;
         }
 
-        return player.isSubClassActive() == value;
+        return PlayerClasses.of(player).isSubclassInPlay() == value;
     }
 }

@@ -25,6 +25,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.mechanics.script.Script;
+import app.l2nx.highfive.subclass.ClassTransfers;
 
 /**
  * Elf Human class transfer AI
@@ -165,7 +166,7 @@ public class ElfHumanWizardChange1 extends Script {
                 }
             } else if (hasQuestItems(player, BEAD_OF_SEASON)) {
                 takeItems(player, BEAD_OF_SEASON, -1);
-                player.setPlayerClass(WIZARD);
+                ClassTransfers.transfer(player, WIZARD);
 
                 // SystemMessage and cast skill is done by setClassId.
                 player.broadcastUserInfo();
@@ -183,7 +184,7 @@ public class ElfHumanWizardChange1 extends Script {
                 }
             } else if (hasQuestItems(player, MARK_OF_FAITH)) {
                 takeItems(player, MARK_OF_FAITH, -1);
-                player.setPlayerClass(CLERIC);
+                ClassTransfers.transfer(player, CLERIC);
 
                 // SystemMessage and cast skill is done by setClassId.
                 player.broadcastUserInfo();
@@ -201,7 +202,7 @@ public class ElfHumanWizardChange1 extends Script {
                 }
             } else if (hasQuestItems(player, ETERNITY_DIAMOND)) {
                 takeItems(player, ETERNITY_DIAMOND, -1);
-                player.setPlayerClass(ELVEN_WIZARD);
+                ClassTransfers.transfer(player, ELVEN_WIZARD);
 
                 // SystemMessage and cast skill is done by setClassId.
                 player.broadcastUserInfo();
@@ -219,7 +220,7 @@ public class ElfHumanWizardChange1 extends Script {
                 }
             } else if (hasQuestItems(player, LEAF_OF_ORACLE)) {
                 takeItems(player, LEAF_OF_ORACLE, -1);
-                player.setPlayerClass(ORACLE);
+                ClassTransfers.transfer(player, ORACLE);
 
                 // SystemMessage and cast skill is done by setClassId.
                 player.broadcastUserInfo();

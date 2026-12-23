@@ -79,7 +79,7 @@ public final class ClassTransfers {
                 ItemTransfers.give(ItemProcessType.REWARD, player, 8181, 1, null);
             }
 
-            if (player.isSubClassActive()) {
+            if (PlayerClasses.of(player).isSubclassInPlay()) {
                 classes.get(classes.getIndex()).setPlayerClass(classId);
             } else {
                 PlayerClasses.setBase(player, classId);
@@ -138,7 +138,7 @@ public final class ClassTransfers {
                         OnPlayerProfessionChange.builder()
                                 .player(player)
                                 .template(player.getTemplate())
-                                .subClass(player.isSubClassActive())
+                                .subClass(PlayerClasses.of(player).isSubclassInPlay())
                                 .build(),
                         player);
     }
