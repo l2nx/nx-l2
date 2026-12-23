@@ -316,7 +316,7 @@ public class Q00217_TestimonyOfTrust extends Quest {
                                 qs.setCond(7);
                             }
                         } else {
-                            giveItems(killer, GIANT_APHID, 1);
+                            collectItems(killer, GIANT_APHID, 1);
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
                         }
                     }
@@ -336,7 +336,7 @@ public class Q00217_TestimonyOfTrust extends Quest {
                                 qs.setCond(7);
                             }
                         } else {
-                            giveItems(killer, GIANT_APHID, 1);
+                            collectItems(killer, GIANT_APHID, 1);
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
                         }
                     }
@@ -355,7 +355,7 @@ public class Q00217_TestimonyOfTrust extends Quest {
                                 qs.setCond(7);
                             }
                         } else {
-                            giveItems(killer, STAKATOS_FLUIDS, 1);
+                            collectItems(killer, STAKATOS_FLUIDS, 1);
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
                         }
                     }
@@ -374,7 +374,7 @@ public class Q00217_TestimonyOfTrust extends Quest {
                                 qs.setCond(7);
                             }
                         } else {
-                            giveItems(killer, STAKATOS_FLUIDS, 1);
+                            collectItems(killer, STAKATOS_FLUIDS, 1);
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
                         }
                     }
@@ -402,7 +402,7 @@ public class Q00217_TestimonyOfTrust extends Quest {
                                 qs.setCond(7);
                             }
                         } else {
-                            giveItems(killer, BLOOD_OF_GUARDIAN_BASILISK, 1);
+                            collectItems(killer, BLOOD_OF_GUARDIAN_BASILISK, 1);
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
                         }
                     }
@@ -410,7 +410,7 @@ public class Q00217_TestimonyOfTrust extends Quest {
                 }
                 case WINDSUS: {
                     if (qs.isMemoState(11) && (getQuestItemsCount(killer, PARASITE_OF_LOTA) < 10)) {
-                        giveItems(killer, PARASITE_OF_LOTA, 2);
+                        collectItems(killer, PARASITE_OF_LOTA, 2);
                         if (getQuestItemsCount(killer, PARASITE_OF_LOTA) >= 10) {
                             qs.setMemoState(12);
                             qs.setCond(15, true);

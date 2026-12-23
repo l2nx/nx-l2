@@ -126,7 +126,7 @@ public class Q00034_InSearchOfCloth extends Quest {
         final QuestState qs = getRandomPartyMemberState(player, 4, npc);
         if ((qs != null) && getRandomBoolean()) {
             final Player member = qs.getPlayer();
-            giveItems(member, SPINNERET, 1);
+            collectItems(member, SPINNERET, 1);
             if (getQuestItemsCount(member, SPINNERET) >= SPINNERET_COUNT) {
                 qs.setCond(5, true);
             } else {

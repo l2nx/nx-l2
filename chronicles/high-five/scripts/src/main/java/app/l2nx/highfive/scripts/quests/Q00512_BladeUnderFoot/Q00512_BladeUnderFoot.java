@@ -98,7 +98,7 @@ public class Q00512_BladeUnderFoot extends Quest {
                 itemCount /= playerCount;
             }
 
-            giveItems(player, FRAGMENT_OF_THE_DUNGEON_LEADER_MARK, itemCount);
+            collectItems(player, FRAGMENT_OF_THE_DUNGEON_LEADER_MARK, itemCount);
             playSound(player, QuestSound.ITEMSOUND_QUEST_MIDDLE);
         }
     }
@@ -151,7 +151,7 @@ public class Q00512_BladeUnderFoot extends Quest {
             if (player.getParty() != null) {
                 executeForEachPlayer(player, npc, isSummon, true, false);
             } else {
-                giveItems(
+                collectItems(
                         player,
                         FRAGMENT_OF_THE_DUNGEON_LEADER_MARK,
                         RAID_BOSSES.get(npc.getId()).getFirstChance());

@@ -151,9 +151,9 @@ public class Q00617_GatherTheFlames extends Quest {
 
         final Player partyMember = qs.getPlayer();
         if (getRandom(1000) < MOBS.get(npc.getId())) {
-            giveItems(partyMember, TORCH, 2);
+            collectItems(partyMember, TORCH, 2);
         } else {
-            giveItems(partyMember, TORCH, 1);
+            collectItems(partyMember, TORCH, 1);
         }
 
         playSound(partyMember, QuestSound.ITEMSOUND_QUEST_ITEMGET);

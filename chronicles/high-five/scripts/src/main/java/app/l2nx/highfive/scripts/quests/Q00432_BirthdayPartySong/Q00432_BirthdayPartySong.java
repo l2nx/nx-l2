@@ -87,7 +87,7 @@ public class Q00432_BirthdayPartySong extends Quest {
     public void onKill(Npc npc, Player player, boolean isSummon) {
         final QuestState qs = getQuestState(player, false);
         if ((qs != null) && qs.isCond(1) && getRandomBoolean()) {
-            giveItems(player, RED_CRYSTAL, 1);
+            collectItems(player, RED_CRYSTAL, 1);
             if (getQuestItemsCount(player, RED_CRYSTAL) >= 50) {
                 qs.setCond(2, true);
             } else {

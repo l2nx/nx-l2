@@ -113,7 +113,7 @@ public class Q00042_HelpTheUncle extends Quest {
     public void onKill(Npc npc, Player player, boolean isSummon) {
         final QuestState qs = getQuestState(player, false);
         if ((qs != null) && qs.isCond(2)) {
-            giveItems(player, MAP_PIECE, 1);
+            collectItems(player, MAP_PIECE, 1);
             if (getQuestItemsCount(player, MAP_PIECE) >= 30) {
                 qs.setCond(3, true);
             } else {

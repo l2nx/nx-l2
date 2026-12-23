@@ -155,7 +155,7 @@ public class Q00709_PathToBecomingALordDion extends Quest {
                 && isLordAvailable(8, qs)
                 && ArrayUtil.contains(MANDRAGORAS, npc.getId())
                 && (getQuestItemsCount(killer, MANDRAGORA_ROOT) < 100)) {
-            giveItems(killer, MANDRAGORA_ROOT, 1);
+            collectItems(killer, MANDRAGORA_ROOT, 1);
         }
     }
 

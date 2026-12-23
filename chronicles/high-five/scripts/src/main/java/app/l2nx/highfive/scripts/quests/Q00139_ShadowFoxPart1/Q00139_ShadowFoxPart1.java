@@ -152,7 +152,7 @@ public class Q00139_ShadowFoxPart1 extends Quest {
         final Player member = qs.getPlayer();
         if (!qs.isSet("talk") && (getRandom(100) < DROP_CHANCE)) {
             final int itemId = (getRandom(11) == 0) ? CHEST : FRAGMENT;
-            giveItems(member, itemId, 1);
+            collectItems(member, itemId, 1);
             playSound(member, QuestSound.ITEMSOUND_QUEST_ITEMGET);
         }
     }

@@ -91,7 +91,7 @@ public class Q00645_GhostsOfBatur extends Quest {
         final QuestState qs = getRandomPartyMemberState(killer, 1, npc);
         if ((qs != null) && (getRandom(1000) < CHANCES[npc.getId() - CONTAMINATED_MOREK_WARRIOR])) {
             final Player player = qs.getPlayer();
-            giveItems(player, CURSED_BURIAL_ITEMS, 1);
+            collectItems(player, CURSED_BURIAL_ITEMS, 1);
             if (qs.isCond(1) && (getQuestItemsCount(player, CURSED_BURIAL_ITEMS) >= 500)) {
                 qs.setCond(2, true);
             } else {

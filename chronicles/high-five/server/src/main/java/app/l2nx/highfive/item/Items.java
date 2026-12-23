@@ -97,17 +97,25 @@ public class Items {
     }
 
     /**
-     * As many as written; of a quest item as many as its rate makes of that.
+     * As many as written: what an NPC hands over, a key, a mark.
      *
      * @return the item it went into, {@code null} when nothing was given
      */
     public Item give(Player player, int itemId, long count) {
+        return ItemData.getInstance().getTemplate(itemId) == null
+                ? null
+                : grant(ItemProcessType.QUEST, player, itemId, count, player.getTarget());
+    }
+
+    /**
+     * What a monster drops for a quest: of a quest item as many as its rate makes of the count.
+     *
+     * @return the item it went into, {@code null} when nothing was given
+     */
+    public Item collect(Player player, int itemId, long count) {
         final ItemTemplate template = ItemData.getInstance().getTemplate(itemId);
-        if (template == null) {
-            return null;
-        }
         // Of nothing left by a rate below 1 the player hears nothing.
-        return grant(ItemProcessType.QUEST, player, itemId, atRate(template, count), player.getTarget());
+        return template == null ? null : give(player, itemId, atRate(template, count));
     }
 
     /** Gives with the sound of a quest item found. */
@@ -317,10 +325,7 @@ public class Items {
         final List<Transfer> deal = new ArrayList<>(goods.size() + 1);
         deal.add(Transfer.take(cost.getId(), cost.getCount(), inventory));
         for (ItemHolder item : goods) {
-            final long count = atRate(ItemData.getInstance().getTemplate(item.getId()), item.getCount());
-            if (count > 0) {
-                deal.add(Transfer.give(item.getId(), count, inventory));
-            }
+            deal.add(Transfer.give(item.getId(), item.getCount(), inventory));
         }
 
         final Refusal refusal = ItemTransfers.transfer(ItemProcessType.QUEST, deal, player, player.getTarget());

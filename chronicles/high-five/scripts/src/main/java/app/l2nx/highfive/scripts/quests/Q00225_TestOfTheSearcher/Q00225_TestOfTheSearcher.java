@@ -250,7 +250,7 @@ public class Q00225_TestOfTheSearcher extends Quest {
                     if (hasQuestItems(killer, JAXS_DIARY) && !hasQuestItems(killer, MAKELS_MAP)) {
                         if (getQuestItemsCount(killer, TORN_MAP_PIECE_2ND) < 3) {
                             if (getRandom(100) < 50) {
-                                giveItems(killer, TORN_MAP_PIECE_2ND, 1);
+                                collectItems(killer, TORN_MAP_PIECE_2ND, 1);
                                 playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
                             }
                         } else if (getRandom(100) < 50) {
@@ -267,7 +267,7 @@ public class Q00225_TestOfTheSearcher extends Quest {
                 case ROAD_SCAVENGER: {
                     if (hasQuestItems(killer, JAXS_DIARY) && !hasQuestItems(killer, SOLTS_MAP)) {
                         if (getQuestItemsCount(killer, TORN_MAP_PIECE_1ST) < 3) {
-                            giveItems(killer, TORN_MAP_PIECE_1ST, 1);
+                            collectItems(killer, TORN_MAP_PIECE_1ST, 1);
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
                         } else {
                             takeItems(killer, TORN_MAP_PIECE_1ST, -1);
@@ -282,7 +282,7 @@ public class Q00225_TestOfTheSearcher extends Quest {
                 }
                 case GIANT_FUNGUS: {
                     if (hasQuestItems(killer, TYRAS_CONTRACT) && (getQuestItemsCount(killer, RED_SPORE_DUST) < 10)) {
-                        giveItems(killer, RED_SPORE_DUST, 1);
+                        collectItems(killer, RED_SPORE_DUST, 1);
                         if (getQuestItemsCount(killer, RED_SPORE_DUST) >= 10) {
                             qs.setCond(11, true);
                         } else {
@@ -293,7 +293,7 @@ public class Q00225_TestOfTheSearcher extends Quest {
                 }
                 case DELU_LIZARDMAN_SHAMAN: {
                     if (hasQuestItems(killer, LEIRYNNS_1ST_ORDER) && (getQuestItemsCount(killer, DELU_TOTEM) < 10)) {
-                        giveItems(killer, DELU_TOTEM, 1);
+                        collectItems(killer, DELU_TOTEM, 1);
                         if (getQuestItemsCount(killer, RED_SPORE_DUST) >= 10) {
                             qs.setCond(4, true);
                         } else {

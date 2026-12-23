@@ -168,7 +168,7 @@ public class Q00242_PossessorOfAPreciousSoul2 extends Quest {
 
         final Player partyMember = st.getPlayer();
         if (st.isCond(9) && (getQuestItemsCount(partyMember, ORB_OF_BINDING) < 4)) {
-            giveItems(partyMember, ORB_OF_BINDING, 1);
+            collectItems(partyMember, ORB_OF_BINDING, 1);
             playSound(partyMember, QuestSound.ITEMSOUND_QUEST_ITEMGET);
         }
 

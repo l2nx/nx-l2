@@ -100,9 +100,9 @@ public class Q00273_InvadersOfTheHolyLand extends Quest {
         final QuestState qs = getQuestState(killer, false);
         if (qs != null) {
             if (getRandom(100) <= MONSTERS.get(npc.getId())) {
-                giveItems(killer, BLACK_SOULSTONE, 1);
+                collectItems(killer, BLACK_SOULSTONE, 1);
             } else {
-                giveItems(killer, RED_SOULSTONE, 1);
+                collectItems(killer, RED_SOULSTONE, 1);
             }
 
             playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);

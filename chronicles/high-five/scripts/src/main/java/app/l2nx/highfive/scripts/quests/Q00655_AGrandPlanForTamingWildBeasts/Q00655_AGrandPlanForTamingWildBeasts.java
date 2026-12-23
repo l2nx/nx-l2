@@ -86,7 +86,7 @@ public class Q00655_AGrandPlanForTamingWildBeasts extends Quest {
     public static void checkCrystalofPurity(Player player) {
         final QuestState st = player.getQuestState(Q00655_AGrandPlanForTamingWildBeasts.class.getSimpleName());
         if ((st != null) && st.isCond(1) && (getQuestItemsCount(player, STONE) < 10)) {
-            giveItems(player, STONE, 1);
+            collectItems(player, STONE, 1);
         }
     }
 }

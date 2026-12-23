@@ -79,7 +79,7 @@ public class Q00159_ProtectTheWaterSource extends Quest {
                     if ((getRandom(100) < 40)
                             && hasQuestItems(killer, HYACINTH_CHARM)
                             && !hasQuestItems(killer, PLAGUE_DUST)) {
-                        giveItems(killer, PLAGUE_DUST, 1);
+                        collectItems(killer, PLAGUE_DUST, 1);
                         qs.setCond(2, true);
                     }
                     break;
@@ -87,7 +87,7 @@ public class Q00159_ProtectTheWaterSource extends Quest {
                 case 3: {
                     long dust = getQuestItemsCount(killer, PLAGUE_DUST);
                     if ((getRandom(100) < 40) && (dust < 5) && hasQuestItems(killer, HYACINTH_CHARM2)) {
-                        giveItems(killer, PLAGUE_DUST, 1);
+                        collectItems(killer, PLAGUE_DUST, 1);
                         if ((++dust) >= 5) {
                             qs.setCond(4, true);
                         } else {

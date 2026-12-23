@@ -600,11 +600,11 @@ public class Q00333_HuntOfTheBlackLion extends Quest {
                 case MARSH_STAKATO: {
                     if (hasQuestItems(killer, SOPHYAS_4TH_ORDER)) {
                         if (getRandom(100) < 55) {
-                            giveItems(killer, STAKATO_TALON, 1);
+                            collectItems(killer, STAKATO_TALON, 1);
                         }
 
                         if (getRandom(100) < 12) {
-                            giveItems(killer, CARGO_BOX_4TH, 1);
+                            collectItems(killer, CARGO_BOX_4TH, 1);
                         }
 
                         if ((getRandom(100) < 2) && hasQuestItems(killer, SOPHYAS_4TH_ORDER)) {
@@ -616,11 +616,11 @@ public class Q00333_HuntOfTheBlackLion extends Quest {
                 case NEER_CRAWLER: {
                     if (hasQuestItems(killer, SOPHYAS_1ST_ORDER)) {
                         if (getRandom(2) == 0) {
-                            giveItems(killer, UNDEAD_ASH, 1);
+                            collectItems(killer, UNDEAD_ASH, 1);
                         }
 
                         if (getRandom(100) < 11) {
-                            giveItems(killer, CARGO_BOX_1ST, 1);
+                            collectItems(killer, CARGO_BOX_1ST, 1);
                         }
                     }
                     break;
@@ -628,11 +628,11 @@ public class Q00333_HuntOfTheBlackLion extends Quest {
                 case SPECTER: {
                     if (hasQuestItems(killer, SOPHYAS_1ST_ORDER)) {
                         if (getRandom(100) < 60) {
-                            giveItems(killer, UNDEAD_ASH, 1);
+                            collectItems(killer, UNDEAD_ASH, 1);
                         }
 
                         if (getRandom(100) < 8) {
-                            giveItems(killer, CARGO_BOX_1ST, 1);
+                            collectItems(killer, CARGO_BOX_1ST, 1);
                         }
                     }
                     break;
@@ -640,11 +640,11 @@ public class Q00333_HuntOfTheBlackLion extends Quest {
                 case SORROW_MAIDEN: {
                     if (hasQuestItems(killer, SOPHYAS_1ST_ORDER)) {
                         if (getRandom(100) < 60) {
-                            giveItems(killer, UNDEAD_ASH, 1);
+                            collectItems(killer, UNDEAD_ASH, 1);
                         }
 
                         if (getRandom(100) < 9) {
-                            giveItems(killer, CARGO_BOX_1ST, 1);
+                            collectItems(killer, CARGO_BOX_1ST, 1);
                         }
                     }
                     break;
@@ -652,11 +652,11 @@ public class Q00333_HuntOfTheBlackLion extends Quest {
                 case NEER_CRAWLER_BERSERKER: {
                     if (hasQuestItems(killer, SOPHYAS_1ST_ORDER)) {
                         if (getRandom(2) == 0) {
-                            giveItems(killer, UNDEAD_ASH, 1);
+                            collectItems(killer, UNDEAD_ASH, 1);
                         }
 
                         if (getRandom(100) < 12) {
-                            giveItems(killer, CARGO_BOX_1ST, 1);
+                            collectItems(killer, CARGO_BOX_1ST, 1);
                         }
                     }
                     break;
@@ -664,11 +664,11 @@ public class Q00333_HuntOfTheBlackLion extends Quest {
                 case STRAIN: {
                     if (hasQuestItems(killer, SOPHYAS_1ST_ORDER)) {
                         if (getRandom(2) == 0) {
-                            giveItems(killer, UNDEAD_ASH, 1);
+                            collectItems(killer, UNDEAD_ASH, 1);
                         }
 
                         if (getRandom(100) < 13) {
-                            giveItems(killer, CARGO_BOX_1ST, 1);
+                            collectItems(killer, CARGO_BOX_1ST, 1);
                         }
                     }
                     break;
@@ -676,11 +676,11 @@ public class Q00333_HuntOfTheBlackLion extends Quest {
                 case GHOUL: {
                     if (hasQuestItems(killer, SOPHYAS_1ST_ORDER)) {
                         if (getRandom(2) == 0) {
-                            giveItems(killer, UNDEAD_ASH, 1);
+                            collectItems(killer, UNDEAD_ASH, 1);
                         }
 
                         if (getRandom(100) < 15) {
-                            giveItems(killer, CARGO_BOX_1ST, 1);
+                            collectItems(killer, CARGO_BOX_1ST, 1);
                         }
                     }
                     break;
@@ -688,11 +688,11 @@ public class Q00333_HuntOfTheBlackLion extends Quest {
                 case OL_MAHUM_GUERILLA: {
                     if (hasQuestItems(killer, SOPHYAS_2ND_ORDER)) {
                         if (getRandom(2) == 0) {
-                            giveItems(killer, BLOODY_AXE_INSIGNIA, 1);
+                            collectItems(killer, BLOODY_AXE_INSIGNIA, 1);
                         }
 
                         if (getRandom(100) < 9) {
-                            giveItems(killer, CARGO_BOX_2ND, 1);
+                            collectItems(killer, CARGO_BOX_2ND, 1);
                         }
                     }
                     break;
@@ -700,11 +700,11 @@ public class Q00333_HuntOfTheBlackLion extends Quest {
                 case OL_MAHUM_RAIDER: {
                     if (hasQuestItems(killer, SOPHYAS_2ND_ORDER)) {
                         if (getRandom(2) == 0) {
-                            giveItems(killer, BLOODY_AXE_INSIGNIA, 1);
+                            collectItems(killer, BLOODY_AXE_INSIGNIA, 1);
                         }
 
                         if (getRandom(100) < 10) {
-                            giveItems(killer, CARGO_BOX_2ND, 1);
+                            collectItems(killer, CARGO_BOX_2ND, 1);
                         }
                     }
                     break;
@@ -712,11 +712,11 @@ public class Q00333_HuntOfTheBlackLion extends Quest {
                 case OL_MAHUM_MARKSMAN: {
                     if (hasQuestItems(killer, SOPHYAS_2ND_ORDER)) {
                         if (getRandom(2) == 0) {
-                            giveItems(killer, BLOODY_AXE_INSIGNIA, 1);
+                            collectItems(killer, BLOODY_AXE_INSIGNIA, 1);
                         }
 
                         if (getRandom(100) < 11) {
-                            giveItems(killer, CARGO_BOX_2ND, 1);
+                            collectItems(killer, CARGO_BOX_2ND, 1);
                         }
                     }
                     break;
@@ -724,11 +724,11 @@ public class Q00333_HuntOfTheBlackLion extends Quest {
                 case OL_MAHUM_SERGEANT: {
                     if (hasQuestItems(killer, SOPHYAS_2ND_ORDER)) {
                         if (getRandom(2) == 0) {
-                            giveItems(killer, BLOODY_AXE_INSIGNIA, 1);
+                            collectItems(killer, BLOODY_AXE_INSIGNIA, 1);
                         }
 
                         if (getRandom(100) < 12) {
-                            giveItems(killer, CARGO_BOX_2ND, 1);
+                            collectItems(killer, CARGO_BOX_2ND, 1);
                         }
                     }
                     break;
@@ -736,11 +736,11 @@ public class Q00333_HuntOfTheBlackLion extends Quest {
                 case OL_MAHUM_CAPTAIN: {
                     if (hasQuestItems(killer, SOPHYAS_2ND_ORDER)) {
                         if (getRandom(2) == 0) {
-                            giveItems(killer, BLOODY_AXE_INSIGNIA, 1);
+                            collectItems(killer, BLOODY_AXE_INSIGNIA, 1);
                         }
 
                         if (getRandom(100) < 13) {
-                            giveItems(killer, CARGO_BOX_2ND, 1);
+                            collectItems(killer, CARGO_BOX_2ND, 1);
                         }
                     }
                     break;
@@ -748,11 +748,11 @@ public class Q00333_HuntOfTheBlackLion extends Quest {
                 case MARSH_STAKATO_WORKER: {
                     if (hasQuestItems(killer, SOPHYAS_4TH_ORDER)) {
                         if (getRandom(100) < 60) {
-                            giveItems(killer, STAKATO_TALON, 1);
+                            collectItems(killer, STAKATO_TALON, 1);
                         }
 
                         if (getRandom(100) < 13) {
-                            giveItems(killer, CARGO_BOX_4TH, 1);
+                            collectItems(killer, CARGO_BOX_4TH, 1);
                         }
 
                         if ((getRandom(100) < 2) && hasQuestItems(killer, SOPHYAS_4TH_ORDER)) {
@@ -764,11 +764,11 @@ public class Q00333_HuntOfTheBlackLion extends Quest {
                 case MARSH_STAKATO_SOLDIER: {
                     if (hasQuestItems(killer, SOPHYAS_4TH_ORDER)) {
                         if (getRandom(100) < 56) {
-                            giveItems(killer, STAKATO_TALON, 1);
+                            collectItems(killer, STAKATO_TALON, 1);
                         }
 
                         if (getRandom(100) < 14) {
-                            giveItems(killer, CARGO_BOX_4TH, 1);
+                            collectItems(killer, CARGO_BOX_4TH, 1);
                         }
 
                         if ((getRandom(100) < 2) && hasQuestItems(killer, SOPHYAS_4TH_ORDER)) {
@@ -780,11 +780,11 @@ public class Q00333_HuntOfTheBlackLion extends Quest {
                 case MARSH_STAKATO_DRONE: {
                     if (hasQuestItems(killer, SOPHYAS_4TH_ORDER)) {
                         if (getRandom(100) < 60) {
-                            giveItems(killer, STAKATO_TALON, 1);
+                            collectItems(killer, STAKATO_TALON, 1);
                         }
 
                         if (getRandom(100) < 15) {
-                            giveItems(killer, CARGO_BOX_4TH, 1);
+                            collectItems(killer, CARGO_BOX_4TH, 1);
                         }
 
                         if ((getRandom(100) < 2) && hasQuestItems(killer, SOPHYAS_4TH_ORDER)) {
@@ -797,11 +797,11 @@ public class Q00333_HuntOfTheBlackLion extends Quest {
                 case DELU_LIZARDMAN_SCOUT: {
                     if (hasQuestItems(killer, SOPHYAS_3RD_ORDER)) {
                         if (getRandom(2) == 0) {
-                            giveItems(killer, DELU_LIZARDMAN_FANG, 1);
+                            collectItems(killer, DELU_LIZARDMAN_FANG, 1);
                         }
 
                         if (getRandom(100) < 14) {
-                            giveItems(killer, CARGO_BOX_3RD, 1);
+                            collectItems(killer, CARGO_BOX_3RD, 1);
                         }
                     }
 
@@ -814,11 +814,11 @@ public class Q00333_HuntOfTheBlackLion extends Quest {
                 case DELU_LIZARDMAN_WARRIOR: {
                     if (hasQuestItems(killer, SOPHYAS_3RD_ORDER)) {
                         if (getRandom(2) == 0) {
-                            giveItems(killer, DELU_LIZARDMAN_FANG, 1);
+                            collectItems(killer, DELU_LIZARDMAN_FANG, 1);
                         }
 
                         if (getRandom(100) < 15) {
-                            giveItems(killer, CARGO_BOX_3RD, 1);
+                            collectItems(killer, CARGO_BOX_3RD, 1);
                         }
                     }
 
@@ -830,14 +830,14 @@ public class Q00333_HuntOfTheBlackLion extends Quest {
                 }
                 case DELU_LIZARDMAN_HEADHUNTER: {
                     if (hasQuestItems(killer, SOPHYAS_3RD_ORDER)) {
-                        giveItems(killer, DELU_LIZARDMAN_FANG, 4);
+                        collectItems(killer, DELU_LIZARDMAN_FANG, 4);
                         playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_ITEMGET);
                     }
                     break;
                 }
                 case MARSH_STAKATO_MARQUESS: {
                     if (hasQuestItems(killer, SOPHYAS_4TH_ORDER)) {
-                        giveItems(killer, STAKATO_TALON, 8);
+                        collectItems(killer, STAKATO_TALON, 8);
                         playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_ITEMGET);
                     }
                     break;

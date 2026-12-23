@@ -237,7 +237,7 @@ public class Q00228_TestOfMagus extends Quest {
                 case HARPY: {
                     if (hasQuestItems(killer, SCORE_OF_ELEMENTS, SYLPH_CHARM)
                             && (getQuestItemsCount(killer, HARPYS_FEATHER) < 20)) {
-                        giveItems(killer, HARPYS_FEATHER, 1);
+                        collectItems(killer, HARPYS_FEATHER, 1);
                         if (getQuestItemsCount(killer, HARPYS_FEATHER) >= 20) {
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
                         } else {
@@ -253,7 +253,7 @@ public class Q00228_TestOfMagus extends Quest {
                 case MARSH_STAKATO_DRONE: {
                     if (hasQuestItems(killer, SCORE_OF_ELEMENTS, UNDINE_CHARM)
                             && (getQuestItemsCount(killer, DAZZLING_DROP) < 20)) {
-                        giveItems(killer, DAZZLING_DROP, 1);
+                        collectItems(killer, DAZZLING_DROP, 1);
                         if (getQuestItemsCount(killer, DAZZLING_DROP) >= 20) {
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
                         } else {
@@ -266,7 +266,7 @@ public class Q00228_TestOfMagus extends Quest {
                     if (hasQuestItems(killer, SCORE_OF_ELEMENTS, SYLPH_CHARM)
                             && (getQuestItemsCount(killer, WYRMS_WINGBONE) < 10)
                             && getRandomBoolean()) {
-                        giveItems(killer, WYRMS_WINGBONE, 1);
+                        collectItems(killer, WYRMS_WINGBONE, 1);
                         if (getQuestItemsCount(killer, WYRMS_WINGBONE) >= 10) {
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
                         } else {
@@ -279,7 +279,7 @@ public class Q00228_TestOfMagus extends Quest {
                     if (hasQuestItems(killer, SCORE_OF_ELEMENTS, SYLPH_CHARM)
                             && (getQuestItemsCount(killer, WINDSUS_MANE) < 10)
                             && getRandomBoolean()) {
-                        giveItems(killer, WINDSUS_MANE, 1);
+                        collectItems(killer, WINDSUS_MANE, 1);
                         if (getQuestItemsCount(killer, WINDSUS_MANE) >= 10) {
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
                         } else {
@@ -291,7 +291,7 @@ public class Q00228_TestOfMagus extends Quest {
                 case ENCHANTED_MONSTEREYE: {
                     if (hasQuestItems(killer, SCORE_OF_ELEMENTS, SERPENT_CHARM)
                             && (getQuestItemsCount(killer, ENCHANTED_MONSTER_EYE_SHELL) < 10)) {
-                        giveItems(killer, ENCHANTED_MONSTER_EYE_SHELL, 1);
+                        collectItems(killer, ENCHANTED_MONSTER_EYE_SHELL, 1);
                         if (getQuestItemsCount(killer, ENCHANTED_MONSTER_EYE_SHELL) >= 10) {
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
                         } else {
@@ -303,7 +303,7 @@ public class Q00228_TestOfMagus extends Quest {
                 case ENCHANTED_STOLEN_GOLEM: {
                     if (hasQuestItems(killer, SCORE_OF_ELEMENTS, SERPENT_CHARM)
                             && (getQuestItemsCount(killer, ENCHANTED_GOLEM_POWDER) < 10)) {
-                        giveItems(killer, ENCHANTED_GOLEM_POWDER, 1);
+                        collectItems(killer, ENCHANTED_GOLEM_POWDER, 1);
                         if (getQuestItemsCount(killer, ENCHANTED_GOLEM_POWDER) >= 10) {
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
                         } else {
@@ -315,7 +315,7 @@ public class Q00228_TestOfMagus extends Quest {
                 case ENCHANTED_IRON_GOLEM: {
                     if (hasQuestItems(killer, SCORE_OF_ELEMENTS, SERPENT_CHARM)
                             && (getQuestItemsCount(killer, ENCHANTED_IRON_GOLEM_SCRAP) < 10)) {
-                        giveItems(killer, ENCHANTED_IRON_GOLEM_SCRAP, 1);
+                        collectItems(killer, ENCHANTED_IRON_GOLEM_SCRAP, 1);
                         if (getQuestItemsCount(killer, ENCHANTED_IRON_GOLEM_SCRAP) >= 10) {
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
                         } else {
@@ -367,7 +367,7 @@ public class Q00228_TestOfMagus extends Quest {
                     if (hasQuestItems(killer, SCORE_OF_ELEMENTS, SALAMANDER_CHARM)
                             && (getQuestItemsCount(killer, FLAME_CRYSTAL) < 5)
                             && getRandomBoolean()) {
-                        giveItems(killer, FLAME_CRYSTAL, 1);
+                        collectItems(killer, FLAME_CRYSTAL, 1);
                         if (getQuestItemsCount(killer, FLAME_CRYSTAL) >= 5) {
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
                         } else {

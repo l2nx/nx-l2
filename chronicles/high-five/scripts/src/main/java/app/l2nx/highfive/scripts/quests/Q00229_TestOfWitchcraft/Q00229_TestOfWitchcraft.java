@@ -424,7 +424,7 @@ public class Q00229_TestOfWitchcraft extends Quest {
                 case DIRE_WYRM: {
                     if (hasQuestItems(killer, ALEXANDRIAS_BOOK, IKERS_LIST)
                             && (getQuestItemsCount(killer, DIRE_WYRM_FANG) < 20)) {
-                        giveItems(killer, DIRE_WYRM_FANG, 1);
+                        collectItems(killer, DIRE_WYRM_FANG, 1);
                         if (getQuestItemsCount(killer, DIRE_WYRM_FANG) >= 20) {
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
                         } else {
@@ -436,7 +436,7 @@ public class Q00229_TestOfWitchcraft extends Quest {
                 case ENCHANTED_STONE_GOLEM: {
                     if (hasQuestItems(killer, ALEXANDRIAS_BOOK, IKERS_LIST)
                             && (getQuestItemsCount(killer, ENCHANTED_STONE_GOLEM_HEARTSTONE) < 20)) {
-                        giveItems(killer, ENCHANTED_STONE_GOLEM_HEARTSTONE, 1);
+                        collectItems(killer, ENCHANTED_STONE_GOLEM_HEARTSTONE, 1);
                         if (getQuestItemsCount(killer, ENCHANTED_STONE_GOLEM_HEARTSTONE) >= 20) {
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
                         } else {
@@ -453,7 +453,7 @@ public class Q00229_TestOfWitchcraft extends Quest {
                 case LETO_LIZARDMAN_OVERLORD: {
                     if (hasQuestItems(killer, ALEXANDRIAS_BOOK, IKERS_LIST)
                             && (getQuestItemsCount(killer, LETO_LIZARDMAN_CHARM) < 20)) {
-                        giveItems(killer, LETO_LIZARDMAN_CHARM, 1);
+                        collectItems(killer, LETO_LIZARDMAN_CHARM, 1);
                         if (getQuestItemsCount(killer, LETO_LIZARDMAN_CHARM) >= 20) {
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
                         } else {
@@ -467,7 +467,7 @@ public class Q00229_TestOfWitchcraft extends Quest {
                     if (hasQuestItems(killer, VADINS_CRUCIFIX)
                             && (getRandom(100) < 50)
                             && (getQuestItemsCount(killer, TAMLIN_ORC_AMULET) < 20)) {
-                        giveItems(killer, TAMLIN_ORC_AMULET, 1);
+                        collectItems(killer, TAMLIN_ORC_AMULET, 1);
                         if (getQuestItemsCount(killer, TAMLIN_ORC_AMULET) >= 20) {
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
                         } else {

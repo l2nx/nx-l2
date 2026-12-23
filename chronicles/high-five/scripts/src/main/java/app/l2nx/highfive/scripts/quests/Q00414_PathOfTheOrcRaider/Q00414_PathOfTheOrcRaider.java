@@ -166,7 +166,7 @@ public class Q00414_PathOfTheOrcRaider extends Quest {
                             takeItems(killer, GREEN_BLOOD, -1);
                             addAttackDesire(addSpawn(KURUKA_RATMAN_LEADER, npc, true, 0, true), killer);
                         } else {
-                            giveItems(killer, GREEN_BLOOD, 1);
+                            collectItems(killer, GREEN_BLOOD, 1);
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
                         }
                     }
@@ -176,7 +176,7 @@ public class Q00414_PathOfTheOrcRaider extends Quest {
                     if (hasQuestItems(killer, GOBLIN_DWELLING_MAP)
                             && (getQuestItemsCount(killer, KURUKA_RATMAN_TOOTH) < 10)) {
                         takeItems(killer, GREEN_BLOOD, -1);
-                        giveItems(killer, KURUKA_RATMAN_TOOTH, 1);
+                        collectItems(killer, KURUKA_RATMAN_TOOTH, 1);
                         if (getQuestItemsCount(killer, KURUKA_RATMAN_TOOTH) >= 10) {
                             qs.setCond(2, true);
                         } else {

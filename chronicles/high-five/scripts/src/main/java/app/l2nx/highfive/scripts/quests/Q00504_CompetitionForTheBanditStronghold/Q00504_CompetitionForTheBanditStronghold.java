@@ -98,7 +98,7 @@ public final class Q00504_CompetitionForTheBanditStronghold extends Quest {
         }
 
         if (st.isStarted() && st.isCond(1)) {
-            giveItems(killer, TARLK_AMULET, 1);
+            collectItems(killer, TARLK_AMULET, 1);
             if (getQuestItemsCount(killer, TARLK_AMULET) < 30) {
                 playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
             } else {

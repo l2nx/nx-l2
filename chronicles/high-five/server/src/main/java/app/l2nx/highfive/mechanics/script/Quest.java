@@ -3086,6 +3086,18 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
     }
 
     /**
+     * Gives what a monster drops for the quest: of a quest item as many as the rate of quest items makes of the count.
+     * {@link #giveItems(Player, int, long)} gives as many as written.
+     */
+    public static void collectItems(Player player, int itemId, long count) {
+        ITEMS.collect(player, itemId, count);
+    }
+
+    protected static void collectItems(Player player, ItemHolder holder) {
+        collectItems(player, holder.getId(), holder.getCount());
+    }
+
+    /**
      * @param player
      * @param itemId
      * @param count

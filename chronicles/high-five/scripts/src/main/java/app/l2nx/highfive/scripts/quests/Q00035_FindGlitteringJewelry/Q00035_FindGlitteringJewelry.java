@@ -114,7 +114,7 @@ public class Q00035_FindGlitteringJewelry extends Quest {
         final QuestState qs = getRandomPartyMemberState(player, 2, npc);
         if ((qs != null) && getRandomBoolean()) {
             final Player member = qs.getPlayer();
-            giveItems(member, ROUGH_JEWEL, 1);
+            collectItems(member, ROUGH_JEWEL, 1);
             if (getQuestItemsCount(member, ROUGH_JEWEL) >= JEWEL_COUNT) {
                 qs.setCond(3, true);
             } else {

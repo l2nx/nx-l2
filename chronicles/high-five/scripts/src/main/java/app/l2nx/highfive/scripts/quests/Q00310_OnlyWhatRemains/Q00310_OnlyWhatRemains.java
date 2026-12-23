@@ -116,7 +116,7 @@ public class Q00310_OnlyWhatRemains extends Quest {
 
         final Player partyMember = qs.getPlayer();
         if (getRandom(1000) < MOBS.get(npc.getId())) {
-            giveItems(partyMember, DIRTY_BEAD, 1);
+            collectItems(partyMember, DIRTY_BEAD, 1);
             playSound(partyMember, QuestSound.ITEMSOUND_QUEST_ITEMGET);
         }
     }

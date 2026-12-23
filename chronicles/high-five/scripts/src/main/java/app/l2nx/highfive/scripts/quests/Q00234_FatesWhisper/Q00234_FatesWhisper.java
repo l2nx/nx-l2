@@ -1157,7 +1157,7 @@ public class Q00234_FatesWhisper extends Quest {
                     final Player member = qs.getPlayer();
                     if (member != null) {
                         takeItems(member, Q_WHITE_FABRIC_Q0234, 1);
-                        giveItems(member, Q_BLOODY_FABRIC_Q0234, 1);
+                        collectItems(member, Q_BLOODY_FABRIC_Q0234, 1);
                         if (getQuestItemsCount(member, Q_BLOODY_FABRIC_Q0234) >= 30) {
                             qs.setCond(9, true);
                             qs.showQuestionMark(234);

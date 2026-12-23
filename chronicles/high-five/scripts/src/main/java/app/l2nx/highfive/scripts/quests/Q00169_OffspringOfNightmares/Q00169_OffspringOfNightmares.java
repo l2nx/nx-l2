@@ -121,7 +121,7 @@ public class Q00169_OffspringOfNightmares extends Quest {
                 giveItems(killer, PERFECT_SKULL, 1);
                 qs.setCond(2, true);
             } else if (getRandom(10) > 4) {
-                giveItems(killer, CRACKED_SKULL, 1);
+                collectItems(killer, CRACKED_SKULL, 1);
                 playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
             }
         }

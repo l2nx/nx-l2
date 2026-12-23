@@ -233,9 +233,9 @@ public class Q00660_AidingTheFloranVillage extends Quest {
                 giveItemRandomly(qs.getPlayer(), npc, item.getId(), item.getCount(), 0, item.getChance(), true);
             } else {
                 if (getRandom(100) < DELU_LIZARDMAN_COMMANDER_DOUBLE_ITEM_CHANCE) {
-                    giveItems(qs.getPlayer(), DELU_LIZARDMANS_SCALE, 2);
+                    collectItems(qs.getPlayer(), DELU_LIZARDMANS_SCALE, 2);
                 } else {
-                    giveItems(qs.getPlayer(), DELU_LIZARDMANS_SCALE, 1);
+                    collectItems(qs.getPlayer(), DELU_LIZARDMANS_SCALE, 1);
                 }
 
                 playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_MIDDLE);

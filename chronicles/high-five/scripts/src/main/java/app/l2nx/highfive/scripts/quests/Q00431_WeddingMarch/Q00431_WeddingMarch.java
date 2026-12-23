@@ -86,7 +86,7 @@ public class Q00431_WeddingMarch extends Quest {
         final QuestState qs = getRandomPartyMemberState(player, 1, npc);
         if ((qs != null) && getRandomBoolean()) {
             final Player member = qs.getPlayer();
-            giveItems(member, SILVER_CRYSTAL, 1);
+            collectItems(member, SILVER_CRYSTAL, 1);
             if (getQuestItemsCount(member, SILVER_CRYSTAL) >= CRYSTAL_COUNT) {
                 qs.setCond(2, true);
             } else {

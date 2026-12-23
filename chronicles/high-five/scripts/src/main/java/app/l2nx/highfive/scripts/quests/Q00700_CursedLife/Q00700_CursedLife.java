@@ -167,7 +167,7 @@ public class Q00700_CursedLife extends Quest {
                     amount = getRandom(49) + 76;
                 }
 
-                giveItems(player, SWALLOWED_BONES, amount);
+                collectItems(player, SWALLOWED_BONES, amount);
                 chance = getRandom(1000);
                 if (chance < 520) {
                     amount = 1;
@@ -183,7 +183,7 @@ public class Q00700_CursedLife extends Quest {
                     amount = getRandom(8) + 6;
                 }
 
-                giveItems(player, SWALLOWED_STERNUM, amount);
+                collectItems(player, SWALLOWED_STERNUM, amount);
                 chance = getRandom(1000);
                 if (chance < 185) {
                     amount = getRandom(2) + 1;
@@ -197,19 +197,19 @@ public class Q00700_CursedLife extends Quest {
                     amount = getRandom(6) + 17;
                 }
 
-                giveItems(player, SWALLOWED_SKULL, amount);
+                collectItems(player, SWALLOWED_SKULL, amount);
                 playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
             } else {
                 final Integer[] chances = MONSTERS.get(npc.getId());
                 final int chance = getRandom(1000);
                 if (chance < chances[0]) {
-                    giveItems(player, SWALLOWED_BONES, 1);
+                    collectItems(player, SWALLOWED_BONES, 1);
                     playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
                 } else if (chance < chances[1]) {
-                    giveItems(player, SWALLOWED_STERNUM, 1);
+                    collectItems(player, SWALLOWED_STERNUM, 1);
                     playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
                 } else if (chance < chances[2]) {
-                    giveItems(player, SWALLOWED_SKULL, 1);
+                    collectItems(player, SWALLOWED_SKULL, 1);
                     playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
                 }
             }

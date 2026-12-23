@@ -210,7 +210,7 @@ public class Q00171_ActsOfEvil extends Quest {
                     if (qs.isMemoState(10)
                             && (getQuestItemsCount(killer, OL_MAHUM_CAPTAINS_HEAD) < 30)
                             && (getRandom(100) <= 49)) {
-                        giveItems(killer, OL_MAHUM_CAPTAINS_HEAD, 1);
+                        collectItems(killer, OL_MAHUM_CAPTAINS_HEAD, 1);
                         if (getQuestItemsCount(killer, OL_MAHUM_CAPTAINS_HEAD) >= 30) {
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
                         } else {
@@ -236,7 +236,7 @@ public class Q00171_ActsOfEvil extends Quest {
                 case TUREK_ORC_ARCHER: {
                     if (qs.isMemoState(2) && (getQuestItemsCount(killer, BLADE_MOLD) < 20)) {
                         if (getRandom(100) < 53) {
-                            giveItems(killer, BLADE_MOLD, 1);
+                            collectItems(killer, BLADE_MOLD, 1);
                             if (getQuestItemsCount(killer, BLADE_MOLD) >= 20) {
                                 playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
                             } else {
@@ -257,7 +257,7 @@ public class Q00171_ActsOfEvil extends Quest {
                 case TUREK_ORC_SKIRMISHER: {
                     if (qs.isMemoState(2) && (getQuestItemsCount(killer, BLADE_MOLD) < 20)) {
                         if (getRandom(100) < 55) {
-                            giveItems(killer, BLADE_MOLD, 1);
+                            collectItems(killer, BLADE_MOLD, 1);
                             if (getQuestItemsCount(killer, BLADE_MOLD) >= 20) {
                                 playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
                             } else {
@@ -278,7 +278,7 @@ public class Q00171_ActsOfEvil extends Quest {
                 case TUREK_ORC_SUPPLIER: {
                     if (qs.isMemoState(2) && (getQuestItemsCount(killer, BLADE_MOLD) < 20)) {
                         if (getRandom(100) < 51) {
-                            giveItems(killer, BLADE_MOLD, 1);
+                            collectItems(killer, BLADE_MOLD, 1);
                             if (getQuestItemsCount(killer, BLADE_MOLD) >= 20) {
                                 playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
                             } else {
@@ -299,7 +299,7 @@ public class Q00171_ActsOfEvil extends Quest {
                 case TUREK_ORC_FOOTMAN: {
                     if (qs.isMemoState(2) && (getQuestItemsCount(killer, BLADE_MOLD) < 20)) {
                         if (getRandom(2) < 1) {
-                            giveItems(killer, BLADE_MOLD, 1);
+                            collectItems(killer, BLADE_MOLD, 1);
                             if (getQuestItemsCount(killer, BLADE_MOLD) >= 20) {
                                 playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
                             } else {

@@ -159,7 +159,7 @@ public class Q00287_FiguringItOut extends Quest {
 
         final Player partyMember = qs.getPlayer();
         if (getRandom(1000) < MONSTERS.get(npc.getId())) {
-            giveItems(partyMember, VIAL_OF_TANTA_BLOOD, 1);
+            collectItems(partyMember, VIAL_OF_TANTA_BLOOD, 1);
             playSound(partyMember, QuestSound.ITEMSOUND_QUEST_ITEMGET);
         }
     }

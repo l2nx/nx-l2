@@ -204,7 +204,7 @@ public class Q00422_RepentYourSins extends Quest {
             switch (npc.getId()) {
                 case SCAVENGER_WERERAT: {
                     if (qs.isMemoState(5) && (getQuestItemsCount(killer, RATMAN_SCAVENGERS_SKULL) < 10)) {
-                        giveItems(killer, RATMAN_SCAVENGERS_SKULL, 1);
+                        collectItems(killer, RATMAN_SCAVENGERS_SKULL, 1);
                         if (getQuestItemsCount(killer, RATMAN_SCAVENGERS_SKULL) >= 10) {
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
                         } else {
@@ -222,7 +222,7 @@ public class Q00422_RepentYourSins extends Quest {
                 }
                 case TUREK_WAR_HOUND: {
                     if (qs.isMemoState(6) && (getQuestItemsCount(killer, TUREK_WAR_HOUNDS_TAIL) < 10)) {
-                        giveItems(killer, TUREK_WAR_HOUNDS_TAIL, 1);
+                        collectItems(killer, TUREK_WAR_HOUNDS_TAIL, 1);
                         if (getQuestItemsCount(killer, TUREK_WAR_HOUNDS_TAIL) >= 10) {
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
                         } else {
@@ -233,7 +233,7 @@ public class Q00422_RepentYourSins extends Quest {
                 }
                 case TRISALIM_TARANTULA: {
                     if (qs.isMemoState(8) && (getQuestItemsCount(killer, TRISALIM_TARANTULAS_VENOM_SAC) < 3)) {
-                        giveItems(killer, TRISALIM_TARANTULAS_VENOM_SAC, 1);
+                        collectItems(killer, TRISALIM_TARANTULAS_VENOM_SAC, 1);
                         if (getQuestItemsCount(killer, TRISALIM_TARANTULAS_VENOM_SAC) >= 3) {
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
                         } else {

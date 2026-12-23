@@ -120,7 +120,7 @@ public class Q00259_RequestFromTheFarmOwner extends Quest {
     public void onKill(Npc npc, Player killer, boolean isSummon) {
         final QuestState qs = getQuestState(killer, false);
         if (qs != null) {
-            giveItems(killer, SPIDER_SKIN, 1);
+            collectItems(killer, SPIDER_SKIN, 1);
             playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
         }
     }

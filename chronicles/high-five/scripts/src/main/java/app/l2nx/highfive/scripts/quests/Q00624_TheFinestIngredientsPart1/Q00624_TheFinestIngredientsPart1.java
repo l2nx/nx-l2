@@ -101,7 +101,7 @@ public class Q00624_TheFinestIngredientsPart1 extends Quest {
             final long count = getQuestItemsCount(partyMember, item);
             if ((count + 1) >= 50) {
                 if (count < 50) {
-                    giveItems(partyMember, item, 50 - count);
+                    collectItems(partyMember, item, 50 - count);
                     playSound(partyMember, QuestSound.ITEMSOUND_QUEST_FANFARE_MIDDLE);
                 }
 
@@ -109,7 +109,7 @@ public class Q00624_TheFinestIngredientsPart1 extends Quest {
                     qs.setCond(2, true);
                 }
             } else {
-                giveItems(partyMember, item, 1);
+                collectItems(partyMember, item, 1);
                 playSound(partyMember, QuestSound.ITEMSOUND_QUEST_ITEMGET);
             }
         }

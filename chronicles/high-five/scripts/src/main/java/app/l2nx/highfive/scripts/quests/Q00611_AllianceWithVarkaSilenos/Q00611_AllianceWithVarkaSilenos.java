@@ -276,7 +276,7 @@ public class Q00611_AllianceWithVarkaSilenos extends Quest {
                     && (qs.getCond() < 6)
                     && canGetItem(qs, info.getItemId())
                     && (getRandom(1000) < info.getChance())) {
-                giveItems(member, info.getItemId(), 1);
+                collectItems(member, info.getItemId(), 1);
             }
         }
     }

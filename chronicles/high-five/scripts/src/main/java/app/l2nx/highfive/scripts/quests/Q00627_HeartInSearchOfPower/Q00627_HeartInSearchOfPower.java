@@ -170,7 +170,7 @@ public class Q00627_HeartInSearchOfPower extends Quest {
         final QuestState qs = getRandomPartyMemberState(killer, 1, npc);
         if ((qs != null) && (getRandom(1000) < MONSTERS.get(npc.getId()))) {
             final Player partyMember = qs.getPlayer();
-            giveItems(partyMember, BEAD_OF_OBEDIENCE, 1);
+            collectItems(partyMember, BEAD_OF_OBEDIENCE, 1);
             if (getQuestItemsCount(partyMember, BEAD_OF_OBEDIENCE) < BEAD_OF_OBEDIENCE_COUNT_REQUIRED) {
                 playSound(partyMember, QuestSound.ITEMSOUND_QUEST_ITEMGET);
             } else {

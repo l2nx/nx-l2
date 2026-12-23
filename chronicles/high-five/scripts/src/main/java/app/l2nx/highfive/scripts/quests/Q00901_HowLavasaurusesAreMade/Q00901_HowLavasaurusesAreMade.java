@@ -193,7 +193,7 @@ public class Q00901_HowLavasaurusesAreMade extends Quest {
     private void giveQuestItems(QuestState qs, int itemId) {
         final Player player = qs.getPlayer();
         if (getQuestItemsCount(player, itemId) < 10) {
-            giveItems(player, itemId, 1);
+            collectItems(player, itemId, 1);
             playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
         } else if (gotAllQuestItems(player)) {
             qs.setCond(2, true);
