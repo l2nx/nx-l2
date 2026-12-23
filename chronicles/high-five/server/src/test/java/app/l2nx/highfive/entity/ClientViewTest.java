@@ -25,6 +25,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.mechanics.stats.Stats;
+import app.l2nx.highfive.partition.BusyMassWork;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.replication.view.Despawned;
 import app.l2nx.highfive.replication.view.PlayerShown;
@@ -116,6 +117,34 @@ class ClientViewTest {
         @Override
         public void sendInfo(Player player) {
             sent.add("info");
+        }
+    }
+
+    @Test
+    void hide_shouldLeaveTheTableOfAnIdleViewerToAPieceOfItsOwn_whenACrowdLeaves() {
+        final AtomicReference<ClientView> idle = new AtomicReference<>();
+
+        try (BusyMassWork work = new BusyMassWork()) {
+            inWorld(() -> {
+                final ClientView view = new ClientView(viewerIn(near));
+                idle.set(view);
+                final List<Seen> crowd = new ArrayList<>();
+                for (int i = 0; i < 100; i++) {
+                    final Seen object = new Seen(OBJECT_ID + i);
+                    object.setSpawned(true);
+                    crowd.add(object);
+                    view.show(object);
+                }
+                assertThat(view.objects()).hasSize(100);
+                crowd.forEach(view::hide);
+                assertThat(view.objects()).isEmpty();
+                assertThat(view.isTooLarge()).isTrue();
+            });
+
+            work.end();
+
+            WorldLoopExtension.runInPass(
+                    () -> assertThat(idle.get().isTooLarge()).isFalse());
         }
     }
 
