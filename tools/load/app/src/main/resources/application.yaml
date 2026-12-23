@@ -36,6 +36,10 @@ l2nx:
       password: load
     login-storm:
       final-state: IN_GAME
+    town:
+      walk-percent: 10
+      walk-every: 4s
+      buff-percent: 10
     in-memory:
       step-delay: 10ms
       ack-latency: 5ms

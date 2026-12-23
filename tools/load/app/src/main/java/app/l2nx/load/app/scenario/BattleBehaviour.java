@@ -158,7 +158,7 @@ final class BattleBehaviour implements LoadBehaviour {
         // Ahead of the skills: a mage casts for most of its time, and would hardly ever get to walk.
         if (walk.due(random)) {
             target = NO_TARGET;
-            return new MoveTo(inTheRing(bot.position(), random));
+            return new MoveTo(inTheRing(center, radius, bot.position(), random));
         }
         if (target != NO_TARGET) {
             if (slow.due(random)) {
@@ -203,7 +203,7 @@ final class BattleBehaviour implements LoadBehaviour {
         return nearest;
     }
 
-    private Position inTheRing(Position here, RandomGenerator random) {
+    static Position inTheRing(Position center, int radius, Position here, RandomGenerator random) {
         final double angle = random.nextDouble(2 * Math.PI);
         final double length = random.nextDouble(WALK_MIN, WALK_MAX);
         final double x = here.x() - center.x() + length * Math.cos(angle);
