@@ -141,6 +141,10 @@ public final class WorldLoopExtension
         }
     }
 
+    /**
+     * Until nothing is left to write. A save that fails is tried again here and put right: whoever tests what a save writes
+     * asserts that none has failed.
+     */
     public static void settle(Queue<Runnable> executor) {
         passAfter(Duration.ZERO);
         while (!executor.isEmpty()) {

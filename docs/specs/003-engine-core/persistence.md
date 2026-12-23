@@ -199,6 +199,9 @@ retries it from outside and nothing is delivered after its commit, so it needs n
   same transaction. Bidding stops in memory before the transaction, so no bid changes the winner meanwhile; the
   finish waits until the winner is settled, holds it in flight, and is tried again after a pause (`ScheduledRetry`)
   while the winner is in another write or the transaction failed.
+- **A test of a save allows no failed save** but the one it makes fail itself: it counts them and expects none. The next try
+  reconciles with the database and puts the rows right, so the end is as it should be although the save was wrong. Six
+  cases of `HeldAgainTest` were green like that without the code they were written for.
 - **Each linked-move transfer is pinned by a test of its own flow:** a failed write leaves every side at its
   committed state and the retry commits all of them, so the move neither loses nor duplicates an item.
 - **Rejected:** every transfer on value transactions (the first E3 plan). Where a linked move already commits all
