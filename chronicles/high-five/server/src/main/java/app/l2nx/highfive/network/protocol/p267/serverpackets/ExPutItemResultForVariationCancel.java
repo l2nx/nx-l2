@@ -22,33 +22,25 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.augmentation.view.RemovalPriceShown;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.network.codec.PacketWriter;
 
 public class ExPutItemResultForVariationCancel extends ServerPacket {
-    private final int itemObjId;
-    private final int itemId;
-    private final int itemAug1;
-    private final int itemAug2;
-    private final int price;
+    private final RemovalPriceShown shown;
 
-    public ExPutItemResultForVariationCancel(Item item, int price) {
-        itemObjId = item.getObjectId();
-        itemId = item.getDisplayId();
-        this.price = price;
-        itemAug1 = ((short) item.getAugmentation().getAugmentationId());
-        itemAug2 = item.getAugmentation().getAugmentationId() >> 16;
+    public ExPutItemResultForVariationCancel(RemovalPriceShown shown) {
+        this.shown = shown;
     }
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.EX_PUT_ITEM_RESULT_FOR_VARIATION_CANCEL.writeId(this, buffer);
-        buffer.writeInt(itemObjId);
-        buffer.writeInt(itemId);
-        buffer.writeInt(itemAug1);
-        buffer.writeInt(itemAug2);
-        buffer.writeLong(price);
+        buffer.writeInt(shown.itemHandle());
+        buffer.writeInt(shown.itemTemplateId());
+        buffer.writeInt(shown.option1());
+        buffer.writeInt(shown.option2());
+        buffer.writeLong(shown.adena());
         buffer.writeInt(1);
     }
 }
