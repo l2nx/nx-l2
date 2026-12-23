@@ -61,6 +61,7 @@ final class ShopClient extends TownClient {
 
     private int refunds;
     private int deals;
+    private int refusals;
     private int lists;
     private String page = "";
     /** The numbers of what the server has said since the last page. */
@@ -108,6 +109,11 @@ final class ShopClient extends TownClient {
     /** How many deals the merchant has agreed to. */
     int deals() {
         return deals;
+    }
+
+    /** How many deals the merchant has refused and closed the window for. */
+    int refusals() {
+        return refusals;
     }
 
     /** What the server showed and said last, for a step that does not come to its end. */
@@ -269,16 +275,24 @@ final class ShopClient extends TownClient {
     }
 
     private void readOwnGoods(ByteBuf in) {
-        for (int left = in.readUnsignedShortLE(); left > 0; left--) {
+        final int toSell = in.readUnsignedShortLE();
+        for (int left = toSell; left > 0; left--) {
             HeldItem.read(in);
             in.skipBytes(Long.BYTES); // price
         }
-        refunds = in.readUnsignedShortLE();
-        for (int left = refunds; left > 0; left--) {
+        final int toTakeBack = in.readUnsignedShortLE();
+        for (int left = toTakeBack; left > 0; left--) {
             HeldItem.read(in);
             in.skipBytes(Integer.BYTES + Long.BYTES); // position, price
         }
-        if (in.readByte() != 0) {
+        final boolean closed = in.readByte() != 0;
+        // What a deal has moved is in one of the lists; a refusal closes the window with both empty.
+        if (closed && toSell == 0 && toTakeBack == 0) {
+            refusals++;
+            return;
+        }
+        refunds = toTakeBack;
+        if (closed) {
             deals++;
         }
     }

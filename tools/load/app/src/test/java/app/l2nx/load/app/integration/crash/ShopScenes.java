@@ -222,15 +222,19 @@ final class ShopScenes {
     private void raceForTheLastPiece() throws Exception {
         final int template = lastPieces.removeFirst();
         final int deals = sum(shop.deals(), buyer.deals());
+        final int refusals = sum(shop.refusals(), buyer.refusals());
         final int lists = sum(shop.lists(), buyer.lists());
         loop.submit(() -> List.of(shop, buyer).forEach(client -> client.buy(template, 1)))
                 .sync();
         CrashRunTest.await(
                 "one of two has the last piece " + template + ", the other one a new list",
-                () -> loop.submit(() -> "%d deals, %d lists"
-                                .formatted(shop.deals() + buyer.deals() - deals, shop.lists() + buyer.lists() - lists))
+                () -> loop.submit(() -> "%d deals, %d refusals, %d lists"
+                                .formatted(
+                                        shop.deals() + buyer.deals() - deals,
+                                        shop.refusals() + buyer.refusals() - refusals,
+                                        shop.lists() + buyer.lists() - lists))
                         .get(),
-                "1 deals, 1 lists"::equals);
+                "1 deals, 1 refusals, 1 lists"::equals);
         // The bag may follow the answer.
         CrashRunTest.await(
                 "the last piece " + template + " is in one bag", () -> having(template), names -> names.size() == 1);
