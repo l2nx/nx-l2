@@ -48,6 +48,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.jdbc.core.JdbcAggregateOperations;
@@ -232,7 +233,7 @@ public class MercTicketManager {
             final int castleId = castle.getResidenceId();
             WorldPartition.writeBehind()
                     .register(new CastleMercenariesAggregate(
-                            AggregateIds.named(CastleMercenariesAggregate.TYPE, castleId),
+                            aggregateId(castleId),
                             List.of(AggregatePart.keyed(
                                     "castle_mercenaries",
                                     storedByCastle.getOrDefault(castleId, List.of()),
@@ -282,24 +283,35 @@ public class MercTicketManager {
         return List.copyOf(mercenaries.getOrDefault(castleId, List.of()));
     }
 
+    private static UUID aggregateId(int castleId) {
+        return AggregateIds.named(CastleMercenariesAggregate.TYPE, castleId);
+    }
+
     private List<CastleMercenary> hired(int castleId) {
         return mercenaries.computeIfAbsent(castleId, id -> new ArrayList<>());
     }
 
+    /** Commits with the ticket the move takes for it. */
     public void saveMercenary(CastleMercenary mercenary) {
         WorldPartition.assertOwner();
         hired(mercenary.castleId()).add(mercenary);
+        WorldPartition.writeBehind().join(aggregateId(mercenary.castleId()));
     }
 
-    /** A picked-up ticket knows only its mercenary's npc and spot, so every mercenary hired there goes. */
+    /**
+     * A picked-up ticket knows only its mercenary's npc and spot, so every mercenary hired there goes. Commits with the ticket
+     * the move gives back.
+     */
     public void deleteMercenary(int npcId, int x, int y, int z) {
         WorldPartition.assertOwner();
-        mercenaries
-                .values()
-                .forEach(hired -> hired.removeIf(mercenary -> (mercenary.npcId() == npcId)
-                        && (mercenary.x() == x)
-                        && (mercenary.y() == y)
-                        && (mercenary.z() == z)));
+        mercenaries.forEach((castleId, hired) -> {
+            if (hired.removeIf(mercenary -> (mercenary.npcId() == npcId)
+                    && (mercenary.x() == x)
+                    && (mercenary.y() == y)
+                    && (mercenary.z() == z))) {
+                WorldPartition.writeBehind().join(aggregateId(castleId));
+            }
+        });
     }
 
     public void deleteMercenaries(int castleId) {
