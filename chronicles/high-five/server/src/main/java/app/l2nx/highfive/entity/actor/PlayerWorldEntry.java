@@ -84,7 +84,6 @@ import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.login.LoginService;
 import app.l2nx.highfive.mail.WorldMail;
 import app.l2nx.highfive.managers.AntiFeedManager;
-import app.l2nx.highfive.managers.CHSiegeManager;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.managers.CursedWeaponsManager;
 import app.l2nx.highfive.managers.DimensionalRiftManager;
@@ -96,15 +95,10 @@ import app.l2nx.highfive.managers.PcCafePointsManager;
 import app.l2nx.highfive.managers.PetitionManager;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.managers.ServerRestartManager;
-import app.l2nx.highfive.managers.SiegeManager;
-import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.mechanics.punishment.PunishmentType;
 import app.l2nx.highfive.mechanics.sevensigns.SevenSigns;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.Fort;
-import app.l2nx.highfive.mechanics.siege.FortSiege;
-import app.l2nx.highfive.mechanics.siege.Siege;
-import app.l2nx.highfive.mechanics.siege.clanhalls.SiegableHall;
 import app.l2nx.highfive.mechanics.skill.CommonSkill;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.variables.AccountVariables;
@@ -333,47 +327,6 @@ public final class PlayerWorldEntry {
                 player.tell(sm.build());
             }
 
-            for (Siege siege : SiegeManager.getInstance().getSieges()) {
-                if (!siege.isInProgress()) {
-                    continue;
-                }
-
-                if (siege.checkIsAttacker(clan)) {
-                    player.setSiegeState((byte) 1);
-                    player.setSiegeSide(siege.getCastle().getResidenceId());
-                } else if (siege.checkIsDefender(clan)) {
-                    player.setSiegeState((byte) 2);
-                    player.setSiegeSide(siege.getCastle().getResidenceId());
-                }
-            }
-
-            for (FortSiege siege : FortSiegeManager.getInstance().getSieges()) {
-                if (!siege.isInProgress()) {
-                    continue;
-                }
-
-                if (siege.checkIsAttacker(clan)) {
-                    player.setSiegeState((byte) 1);
-                    player.setSiegeSide(siege.getFort().getResidenceId());
-                } else if (siege.checkIsDefender(clan)) {
-                    player.setSiegeState((byte) 2);
-                    player.setSiegeSide(siege.getFort().getResidenceId());
-                }
-            }
-
-            for (SiegableHall hall :
-                    CHSiegeManager.getInstance().getConquerableHalls().values()) {
-                if (!hall.isInSiege()) {
-                    continue;
-                }
-
-                if (hall.isRegistered(clan)) {
-                    player.setSiegeState((byte) 1);
-                    player.setSiegeSide(hall.getId());
-                    player.setInHideoutSiege(true);
-                }
-            }
-
             ClanWindows.show(player);
             player.tell(new ClanStatusShown(clan.getLeaderId(), ClanDetails.of(clan)));
 
@@ -392,14 +345,6 @@ public final class PlayerWorldEntry {
             }
 
             showClanNotice = clan.isNoticeEnabled();
-        }
-
-        if (TerritoryWarManager.getInstance().getRegisteredTerritoryId(player) > 0) {
-            if (TerritoryWarManager.getInstance().isTWInProgress()) {
-                player.setSiegeState((byte) 1);
-            }
-
-            player.setSiegeSide(TerritoryWarManager.getInstance().getRegisteredTerritoryId(player));
         }
 
         SevenSigns.getInstance().giveSkillOfStrife(player);

@@ -61,7 +61,6 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.partition.WorldPartition;
-import app.l2nx.highfive.replication.RelationUpdates;
 import app.l2nx.highfive.repository.territory.TerritoryRegistrationRepository;
 import app.l2nx.highfive.repository.territory.TerritoryStateRepository;
 import app.l2nx.highfive.repository.territory.model.TerritoryRegistrantType;
@@ -795,7 +794,7 @@ public class TerritoryWarManager implements Siegable {
 
         twInProgress = true;
         SiegeSides.territoryWarBegun(this);
-        updatePlayerTWStateFlags(false);
+        tellFighters();
 
         for (Territory t : activeTerritoryList) {
             final Castle castle = CastleManager.getInstance().getCastleById(t.getCastleId());
@@ -881,7 +880,7 @@ public class TerritoryWarManager implements Siegable {
             }
         }
 
-        updatePlayerTWStateFlags(true);
+        tellFighters();
 
         try (Snapshot<TerritoryWard> wards = ScratchBuffers.snapshot(allTerritoryWards)) {
             for (TerritoryWard twWard : wards) {
@@ -969,33 +968,14 @@ public class TerritoryWarManager implements Siegable {
         setTWStartTimeInMillis(cal.getTimeInMillis());
     }
 
-    protected void updatePlayerTWStateFlags(boolean clear) {
-        final List<Player> changed = new ArrayList<>();
+    private void tellFighters() {
         final Quest twQuest = ScriptManager.getInstance().getScript(qn);
         if (twQuest != null) {
             twQuest.setOnEnterWorld(twInProgress);
         }
-
-        forEachParticipant(player -> {
-            final int territoryId = getRegisteredTerritoryId(player);
-            if (clear) {
-                player.setSiegeState((byte) 0);
-                player.setSiegeSide(territoryId);
-            } else if (territoryId > 0) {
-                if (twInProgress) {
-                    player.setSiegeState((byte) 1);
-                }
-                player.setSiegeSide(territoryId);
-            } else {
-                return;
-            }
-            player.updateUserInfo();
-            changed.add(player);
-        });
-        // Before the war only the side of each is noted, which nobody else sees.
-        if (clear || twInProgress) {
-            RelationUpdates.changed(changed);
-        }
+        final List<Player> fighters = new ArrayList<>();
+        forEachParticipant(fighters::add);
+        SiegeSides.tell(fighters);
     }
 
     protected class RewardOnlineParticipants implements Runnable {
@@ -1038,7 +1018,6 @@ public class TerritoryWarManager implements Siegable {
                     World.broadcastToAllOnlinePlayers(sm.build());
                     fighting = registered;
                     registrationOver = true;
-                    updatePlayerTWStateFlags(false);
                     scheduledStartTWTask = WorldPartition.loop()
                             .schedule(new ScheduleStartTWTask(), timeRemaining - 600000, TimeUnit.MILLISECONDS);
                 } else if ((timeRemaining <= 600000) && (timeRemaining > 300000)) {
@@ -1047,7 +1026,6 @@ public class TerritoryWarManager implements Siegable {
                     World.broadcastToAllOnlinePlayers(sm.build());
                     fighting = registered;
                     registrationOver = true;
-                    updatePlayerTWStateFlags(false);
                     scheduledStartTWTask = WorldPartition.loop()
                             .schedule(new ScheduleStartTWTask(), timeRemaining - 300000, TimeUnit.MILLISECONDS);
                 } else if ((timeRemaining <= 300000) && (timeRemaining > 60000)) {
@@ -1056,7 +1034,6 @@ public class TerritoryWarManager implements Siegable {
                     World.broadcastToAllOnlinePlayers(sm.build());
                     fighting = registered;
                     registrationOver = true;
-                    updatePlayerTWStateFlags(false);
                     scheduledStartTWTask = WorldPartition.loop()
                             .schedule(new ScheduleStartTWTask(), timeRemaining - 60000, TimeUnit.MILLISECONDS);
                 } else if ((timeRemaining <= 60000) && (timeRemaining > 0)) {
@@ -1065,7 +1042,6 @@ public class TerritoryWarManager implements Siegable {
                     World.broadcastToAllOnlinePlayers(sm.build());
                     fighting = registered;
                     registrationOver = true;
-                    updatePlayerTWStateFlags(false);
                     scheduledStartTWTask = WorldPartition.loop()
                             .schedule(new ScheduleStartTWTask(), timeRemaining, TimeUnit.MILLISECONDS);
                 } else if ((timeRemaining + warLength) > 0) {
@@ -1142,10 +1118,7 @@ public class TerritoryWarManager implements Siegable {
 
         @Override
         public void run() {
-            final List<Player> fighters = new ArrayList<>();
-            forEachParticipant(fighters::add);
             fighting = null;
-            fighters.forEach(fighter -> fighter.setSiegeSide(0));
         }
     }
 

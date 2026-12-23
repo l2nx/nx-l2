@@ -60,7 +60,6 @@ import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.MassWork.Kind;
 import app.l2nx.highfive.partition.WorldPartition;
-import app.l2nx.highfive.replication.RelationUpdates;
 import app.l2nx.highfive.siege.SiegeSides;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
@@ -182,7 +181,7 @@ public class FortSiege implements Siegable {
         unSpawnFlags();
 
         SiegeSides.ended(fort.getResidenceId());
-        updatePlayerSiegeStateFlags(true);
+        tellMembers();
 
         final int ownerId = fort.getOwnerClan() != null ? fort.getOwnerClan().getId() : -1;
         fort.getZone().banishForeigners(ownerId);
@@ -259,7 +258,7 @@ public class FortSiege implements Siegable {
         sentAway = 0;
         loadSiegeClan();
         SiegeSides.begun(fort.getResidenceId(), this);
-        updatePlayerSiegeStateFlags(false);
+        tellMembers();
         teleportPlayer(FortTeleportWhoType.Attacker, TeleportWhereType.TOWN); // Teleport to the closest town.
         MassWork.run(Kind.CROWD, () -> beginWithoutEnemies(Siege.MOST_ROUNDS));
     }
@@ -332,67 +331,15 @@ public class FortSiege implements Siegable {
         clan.broadcastToOnlineMembers(sm);
     }
 
-    public void updatePlayerSiegeStateFlags(boolean clear) {
-        WorldPartition.assertOwner();
-        final List<Player> changed = new ArrayList<>();
-        Clan clan;
-        try (ScratchBuffers.Snapshot<SiegeClan> registered = ScratchBuffers.snapshot(attackers.values())) {
-            for (SiegeClan siegeclan : registered) {
-                clan = ClanTable.getInstance().getClan(siegeclan.getClanId());
-                for (Player member : clan.getOnlineMembers(0)) {
-                    if (clear) {
-                        member.setSiegeState((byte) 0);
-                        member.setSiegeSide(0);
-                        member.setInSiege(false);
-                        member.stopFameTask();
-                    } else {
-                        member.setSiegeState((byte) 1);
-                        member.setSiegeSide(fort.getResidenceId());
-                        if (checkIfInZone(member)) {
-                            member.setInSiege(true);
-                            member.startFameTask(
-                                    PlayerConfig.FORTRESS_ZONE_FAME_TASK_FREQUENCY * 1000,
-                                    PlayerConfig.FORTRESS_ZONE_FAME_AQUIRE_POINTS);
-                        }
-                    }
-
-                    member.updateUserInfo();
-                    changed.add(member);
-                }
-            }
+    private void tellMembers() {
+        final List<Player> members = new ArrayList<>();
+        for (int clanId : attackers.keySet()) {
+            members.addAll(ClanTable.getInstance().getClan(clanId).getOnlineMembers(0));
         }
-
-        if (fort.getOwnerClan() == null) {
-            RelationUpdates.changed(changed);
-            return;
+        if (fort.getOwnerClan() != null) {
+            members.addAll(fort.getOwnerClan().getOnlineMembers(0));
         }
-
-        clan = ClanTable.getInstance().getClan(getFort().getOwnerClan().getId());
-        for (Player member : clan.getOnlineMembers(0)) {
-            if (member == null) {
-                continue;
-            }
-
-            if (clear) {
-                member.setSiegeState((byte) 0);
-                member.setSiegeSide(0);
-                member.setInSiege(false);
-                member.stopFameTask();
-            } else {
-                member.setSiegeState((byte) 2);
-                member.setSiegeSide(fort.getResidenceId());
-                if (checkIfInZone(member)) {
-                    member.setInSiege(true);
-                    member.startFameTask(
-                            PlayerConfig.FORTRESS_ZONE_FAME_TASK_FREQUENCY * 1000,
-                            PlayerConfig.FORTRESS_ZONE_FAME_AQUIRE_POINTS);
-                }
-            }
-
-            member.updateUserInfo();
-            changed.add(member);
-        }
-        RelationUpdates.changed(changed);
+        SiegeSides.tell(members);
     }
 
     /**
