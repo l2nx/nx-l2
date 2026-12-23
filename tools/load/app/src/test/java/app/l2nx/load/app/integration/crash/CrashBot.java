@@ -123,6 +123,9 @@ final class CrashBot extends StoreClient {
     /** Until what a bot asked out of a mail has come, a lost answer included; nobody would see it come afterwards. */
     private static final long LETTER_NANOS = TimeUnit.SECONDS.toNanos(15);
 
+    /** Longer than the few steps to an item on the ground take. Not every refusal has an answer. */
+    private static final long PICK_UP_NANOS = TimeUnit.SECONDS.toNanos(2);
+
     /** Longer than a bot takes to its next turn, in which it answers. */
     private static final long TRADE_REQUEST_NANOS = TimeUnit.SECONDS.toNanos(3);
 
@@ -244,6 +247,10 @@ final class CrashBot extends StoreClient {
 
     private long letterAskedAt = System.nanoTime() - LETTER_NANOS;
     private boolean letterUnderway;
+    /** The item on the ground it went for last. */
+    private int pickUpAsked;
+
+    private long pickUpAskedAt;
 
     /** When it asked for the deposit or the mail that is not answered yet. */
     private long askedAt;
@@ -306,6 +313,18 @@ final class CrashBot extends StoreClient {
         }
     }
 
+    /**
+     * Of a bot in the midst of its play: what it asked for last may still change its bag, and once it is gone nobody sees
+     * that. So it goes when the server has answered all of it.
+     */
+    private void leaveOnceAnswered() {
+        leavesNow = true;
+        errand.clear();
+        storeTurns = Math.min(storeTurns, 1);
+        answersLeft = ANSWERS_TO_REST + (answerAsked ? 1 : 0);
+        askForAnAnswer();
+    }
+
     private void goOut() {
         left = true;
         leave();
@@ -334,7 +353,7 @@ final class CrashBot extends StoreClient {
 
     /** Called on the event loop. */
     boolean isIdle() {
-        return resting && answersLeft == 0 && isFree() && !isLetterUnderway() && !isStandingUp();
+        return resting && answersLeft == 0 && isFree() && !isStandingUp();
     }
 
     /** The other may still agree, and then a trade opens. Not every refusal has an answer. */
@@ -345,6 +364,11 @@ final class CrashBot extends StoreClient {
     /** What it asked out of a mail, or back, comes after a commit. Not every refusal is known here. */
     private boolean isLetterUnderway() {
         return letterUnderway && System.nanoTime() - letterAskedAt < LETTER_NANOS;
+    }
+
+    /** The item is in the bag of somebody at the end of the pass in which it leaves the ground. */
+    private boolean isPickUpUnderway() {
+        return ground().containsKey(pickUpAsked) && System.nanoTime() - pickUpAskedAt < PICK_UP_NANOS;
     }
 
     /** A refused freight has no answer. */
@@ -359,6 +383,8 @@ final class CrashBot extends StoreClient {
                 && deposit == null
                 && !mailUnanswered
                 && !isFreightUnderway()
+                && !isLetterUnderway()
+                && !isPickUpUnderway()
                 && takeBack == null
                 && storeTurns == 0
                 && !isSeated()
@@ -667,7 +693,9 @@ final class CrashBot extends StoreClient {
         } else if (isSeated()) {
             awaitStanding();
         } else if (leavesNow) {
-            if (!isFreightUnderway()) {
+            if (answersLeft > 0) {
+                askForAnAnswer();
+            } else if (isFree()) {
                 goOut();
                 return;
             }
@@ -693,7 +721,7 @@ final class CrashBot extends StoreClient {
      * server handles them in their order, so all of them are done when it answers this one.
      */
     private void askForAnAnswer() {
-        if (answersLeft > 0 && !answerAsked && isFree() && !isLetterUnderway()) {
+        if (answersLeft > 0 && !answerAsked && isFree()) {
             answerAsked = true;
             write(out -> out.writeByte(SHOW_MAP));
         }
@@ -959,6 +987,8 @@ final class CrashBot extends StoreClient {
         final GroundItem item = oneOnTheGround();
         if (item != null) {
             requested(item.templateId(), self);
+            pickUpAsked = item.objectId();
+            pickUpAskedAt = System.nanoTime();
             click(item.objectId());
         }
     }
@@ -1271,7 +1301,7 @@ final class CrashBot extends StoreClient {
 
     /** Called on the event loop. What a bot that does not come to rest still waits for. */
     String unfinished() {
-        return "%s: answers left %d, trade %s, requester %d, deposit %s, mail %s, store %d, seated %s, errand %d"
+        return "%s: answers left %d, trade %s, requester %d, deposit %s, mail %s, letter %s, pick up %s, store %d, seated %s, errand %d"
                 .formatted(
                         account(),
                         answersLeft,
@@ -1279,6 +1309,8 @@ final class CrashBot extends StoreClient {
                         tradeRequester,
                         deposit != null,
                         mailUnanswered,
+                        isLetterUnderway(),
+                        isPickUpUnderway(),
                         storeTurns,
                         isSeated(),
                         errand.size());
@@ -1588,6 +1620,12 @@ final class CrashBot extends StoreClient {
                 if (answerAsked) {
                     answerAsked = false;
                     answersLeft--;
+                    if (leavesNow && !left) {
+                        askForAnAnswer();
+                        if (answersLeft == 0 && isFree()) {
+                            goOut();
+                        }
+                    }
                 }
             }
             case TRADE_STARTED -> {
@@ -1646,14 +1684,16 @@ final class CrashBot extends StoreClient {
             case PET_INVENTORY_UPDATE -> petBagChanged(() -> update(petBag, own));
             default -> {}
         }
+        if (left || leavesNow) {
+            return;
+        }
         final Set<Integer> held = templates(bag());
-        if (!left
-                && !leavesNow
-                && (leavesAfterExchange && hasExchanged()
-                        || leavesWith != null && leavesWith.equals(held(leavesWith.keySet()))
-                        || leavesOnceItGave && !held.containsAll(heldBefore)
-                        || leavesOnceItGot && !heldBefore.containsAll(held))) {
+        if (leavesAfterExchange && hasExchanged()
+                || leavesWith != null && leavesWith.equals(held(leavesWith.keySet()))) {
             leaveNow();
+        } else if (leavesOnceItGave && !held.containsAll(heldBefore)
+                || leavesOnceItGot && !heldBefore.containsAll(held)) {
+            leaveOnceAnswered();
         }
     }
 
