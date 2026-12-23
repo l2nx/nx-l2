@@ -174,7 +174,7 @@
 				<run ground="1" />
 			</speed>
 		</stats>
-		<status attackable="false" canBeSown="true" />
+		<status canBeSown="true" />
 		<skillList>
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
 			<skill id="4409" level="1" /> <!-- MP Increase (1x) -->
@@ -209,7 +209,7 @@
 				<run ground="1" />
 			</speed>
 		</stats>
-		<status attackable="false" canBeSown="true" />
+		<status canBeSown="true" />
 		<skillList>
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
 			<skill id="4409" level="1" /> <!-- MP Increase (1x) -->
@@ -244,7 +244,7 @@
 				<run ground="1" />
 			</speed>
 		</stats>
-		<status attackable="false" canBeSown="true" />
+		<status canBeSown="true" />
 		<skillList>
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
 			<skill id="4409" level="1" /> <!-- MP Increase (1x) -->
@@ -279,7 +279,7 @@
 				<run ground="1" />
 			</speed>
 		</stats>
-		<status attackable="false" canBeSown="true" />
+		<status canBeSown="true" />
 		<skillList>
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
 			<skill id="4409" level="1" /> <!-- MP Increase (1x) -->
@@ -999,7 +999,7 @@
 				<run ground="1" />
 			</speed>
 		</stats>
-		<status attackable="false" undying="false" canBeSown="true" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4408" level="9" /> <!-- HP Increase (1/2x) -->
 			<skill id="4409" level="1" /> <!-- MP Increase (1x) -->
@@ -1036,7 +1036,7 @@
 				<run ground="1" />
 			</speed>
 		</stats>
-		<status attackable="false" canBeSown="true" />
+		<status canBeSown="true" />
 		<skillList>
 			<skill id="4408" level="9" /> <!-- HP Increase (1/2x) -->
 			<skill id="4409" level="1" /> <!-- MP Increase (1x) -->
@@ -1073,7 +1073,7 @@
 				<run ground="1" />
 			</speed>
 		</stats>
-		<status attackable="false" canBeSown="true" />
+		<status canBeSown="true" />
 		<skillList>
 			<skill id="4408" level="9" /> <!-- HP Increase (1/2x) -->
 			<skill id="4409" level="1" /> <!-- MP Increase (1x) -->
@@ -1148,7 +1148,7 @@
 				<run ground="1" />
 			</speed>
 		</stats>
-		<status attackable="false" undying="false" canBeSown="true" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4408" level="9" /> <!-- HP Increase (1/2x) -->
 			<skill id="4409" level="1" /> <!-- MP Increase (1x) -->
@@ -3672,7 +3672,7 @@
 				<run ground="1" />
 			</speed>
 		</stats>
-		<status attackable="false" canBeSown="true" />
+		<status canBeSown="true" />
 		<skillList>
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
 			<skill id="4409" level="1" /> <!-- MP Increase (1x) -->
@@ -3743,7 +3743,7 @@
 				<run ground="1" />
 			</speed>
 		</stats>
-		<status attackable="false" canBeSown="true" />
+		<status canBeSown="true" />
 		<skillList>
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
 			<skill id="4409" level="1" /> <!-- MP Increase (1x) -->
@@ -3984,7 +3984,7 @@
 				<run ground="1" />
 			</speed>
 		</stats>
-		<status attackable="false" canBeSown="true" />
+		<status canBeSown="true" />
 		<skillList>
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
 			<skill id="4409" level="1" /> <!-- MP Increase (1x) -->
@@ -4019,7 +4019,7 @@
 				<run ground="1" />
 			</speed>
 		</stats>
-		<status attackable="false" canBeSown="true" />
+		<status canBeSown="true" />
 		<skillList>
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
 			<skill id="4409" level="1" /> <!-- MP Increase (1x) -->
@@ -4234,7 +4234,7 @@
 				<run ground="120" />
 			</speed>
 		</stats>
-		<status attackable="false" canBeSown="true" />
+		<status canBeSown="true" />
 		<skillList>
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
 			<skill id="4409" level="1" /> <!-- MP Increase (1x) -->
@@ -4269,7 +4269,7 @@
 				<run ground="220" />
 			</speed>
 		</stats>
-		<status attackable="false" canBeSown="true" />
+		<status canBeSown="true" />
 		<skillList>
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
 			<skill id="4409" level="1" /> <!-- MP Increase (1x) -->
@@ -4304,7 +4304,7 @@
 				<run ground="1" />
 			</speed>
 		</stats>
-		<status attackable="false" canMove="false" canBeSown="true" />
+		<status canMove="false" canBeSown="true" />
 		<skillList>
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
 			<skill id="4409" level="1" /> <!-- MP Increase (1x) -->
@@ -4346,7 +4346,7 @@
 				<run ground="1" />
 			</speed>
 		</stats>
-		<status attackable="false" canMove="false" canBeSown="true" />
+		<status canMove="false" canBeSown="true" />
 		<skillList>
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
 			<skill id="4409" level="1" /> <!-- MP Increase (1x) -->
@@ -4388,7 +4388,7 @@
 				<run ground="1" />
 			</speed>
 		</stats>
-		<status attackable="false" canMove="false" canBeSown="true" />
+		<status canMove="false" canBeSown="true" />
 		<skillList>
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
 			<skill id="4409" level="1" /> <!-- MP Increase (1x) -->
@@ -4430,7 +4430,7 @@
 				<run ground="1" />
 			</speed>
 		</stats>
-		<status attackable="false" canMove="false" canBeSown="true" />
+		<status canMove="false" canBeSown="true" />
 		<skillList>
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
 			<skill id="4409" level="1" /> <!-- MP Increase (1x) -->
@@ -4472,7 +4472,7 @@
 				<run ground="1" />
 			</speed>
 		</stats>
-		<status attackable="false" canMove="false" canBeSown="true" />
+		<status canMove="false" canBeSown="true" />
 		<skillList>
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
 			<skill id="4409" level="1" /> <!-- MP Increase (1x) -->
@@ -4514,7 +4514,7 @@
 				<run ground="1" />
 			</speed>
 		</stats>
-		<status attackable="false" canMove="false" canBeSown="true" />
+		<status canMove="false" canBeSown="true" />
 		<skillList>
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
 			<skill id="4409" level="1" /> <!-- MP Increase (1x) -->
@@ -4556,7 +4556,7 @@
 				<run ground="1" />
 			</speed>
 		</stats>
-		<status attackable="false" talkable="false" flying="true" canMove="false" canBeSown="true" />
+		<status talkable="false" flying="true" canMove="false" canBeSown="true" />
 		<skillList>
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
 			<skill id="4409" level="1" /> <!-- MP Increase (1x) -->
@@ -4598,7 +4598,7 @@
 				<run ground="1" />
 			</speed>
 		</stats>
-		<status attackable="false" talkable="false" flying="true" canMove="false" canBeSown="true" />
+		<status talkable="false" flying="true" canMove="false" canBeSown="true" />
 		<skillList>
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
 			<skill id="4409" level="1" /> <!-- MP Increase (1x) -->
@@ -4640,7 +4640,7 @@
 				<run ground="1" />
 			</speed>
 		</stats>
-		<status attackable="false" talkable="false" flying="true" canMove="false" canBeSown="true" />
+		<status talkable="false" flying="true" canMove="false" canBeSown="true" />
 		<skillList>
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
 			<skill id="4409" level="1" /> <!-- MP Increase (1x) -->
@@ -4682,7 +4682,7 @@
 				<run ground="1" />
 			</speed>
 		</stats>
-		<status attackable="false" talkable="false" flying="true" canMove="false" canBeSown="true" />
+		<status talkable="false" flying="true" canMove="false" canBeSown="true" />
 		<skillList>
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
 			<skill id="4409" level="1" /> <!-- MP Increase (1x) -->
@@ -4724,7 +4724,7 @@
 				<run ground="1" />
 			</speed>
 		</stats>
-		<status attackable="false" talkable="false" flying="true" canMove="false" canBeSown="true" />
+		<status talkable="false" flying="true" canMove="false" canBeSown="true" />
 		<skillList>
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
 			<skill id="4409" level="1" /> <!-- MP Increase (1x) -->
@@ -4766,7 +4766,7 @@
 				<run ground="1" />
 			</speed>
 		</stats>
-		<status attackable="false" talkable="false" flying="true" canMove="false" canBeSown="true" />
+		<status talkable="false" flying="true" canMove="false" canBeSown="true" />
 		<skillList>
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
 			<skill id="4409" level="1" /> <!-- MP Increase (1x) -->
@@ -4808,7 +4808,7 @@
 				<run ground="1" />
 			</speed>
 		</stats>
-		<status attackable="false" talkable="false" flying="true" canMove="false" canBeSown="true" />
+		<status talkable="false" flying="true" canMove="false" canBeSown="true" />
 		<skillList>
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
 			<skill id="4409" level="1" /> <!-- MP Increase (1x) -->
@@ -4850,7 +4850,7 @@
 				<run ground="1" />
 			</speed>
 		</stats>
-		<status attackable="false" talkable="false" flying="true" canMove="false" canBeSown="true" />
+		<status talkable="false" flying="true" canMove="false" canBeSown="true" />
 		<skillList>
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
 			<skill id="4409" level="1" /> <!-- MP Increase (1x) -->
@@ -4892,7 +4892,7 @@
 				<run ground="1" />
 			</speed>
 		</stats>
-		<status attackable="false" talkable="false" flying="true" canMove="false" canBeSown="true" />
+		<status talkable="false" flying="true" canMove="false" canBeSown="true" />
 		<skillList>
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
 			<skill id="4409" level="1" /> <!-- MP Increase (1x) -->

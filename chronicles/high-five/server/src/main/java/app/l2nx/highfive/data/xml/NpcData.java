@@ -346,7 +346,6 @@ public class NpcData implements IXmlReader {
                                 }
                                 case "status": {
                                     set.set("unique", parseBoolean(attrs, "unique"));
-                                    set.set("attackable", parseBoolean(attrs, "attackable"));
                                     set.set("targetable", parseBoolean(attrs, "targetable"));
                                     set.set("talkable", parseBoolean(attrs, "talkable"));
                                     set.set("undying", parseBoolean(attrs, "undying"));

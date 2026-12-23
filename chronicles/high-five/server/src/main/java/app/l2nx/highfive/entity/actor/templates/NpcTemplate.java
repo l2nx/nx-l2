@@ -122,9 +122,6 @@ public class NpcTemplate extends CreatureTemplate {
     private boolean unique;
 
     @Getter
-    private boolean attackable;
-
-    @Getter
     private boolean targetable;
 
     @Getter
@@ -260,7 +257,6 @@ public class NpcTemplate extends CreatureTemplate {
         sp = set.getDouble("sp", 0);
         raidPoints = set.getDouble("raidPoints", 0);
         unique = set.getBoolean("unique", false);
-        attackable = set.getBoolean("attackable", true);
         targetable = set.getBoolean("targetable", true);
         talkable = set.getBoolean("talkable", true);
         questMonster = title.contains("Quest");

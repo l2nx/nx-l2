@@ -17,7 +17,7 @@
 				<run ground="132" />
 			</speed>
 		</stats>
-		<status talkable="false" attackable="true" />
+		<status talkable="false" />
 		<fakePlayer classId="88" hair="0" hairColor="0" face="0" equipRHand="5706" equipHead="2419" equipGloves="5774" equipChest="2383" equipFeet="5786" />
 		<ai type="FIGHTER" clanHelpRange="1000" aggroRange="1000" isAggressive="true"> <!-- FIGHTER, ARCHER, BALANCED, MAGE, HEALER -->
 			<clanList>
