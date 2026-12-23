@@ -7,10 +7,9 @@ package app.l2nx.highfive.playerclass.model;
 import app.l2nx.highfive.entity.ComponentKey;
 import app.l2nx.highfive.playerclass.PlayedClasses;
 import app.l2nx.highfive.playerclass.Subclass;
-import it.unimi.dsi.fastutil.ints.Int2ObjectRBTreeMap;
-import it.unimi.dsi.fastutil.ints.Int2ObjectSortedMap;
-import it.unimi.dsi.fastutil.ints.Int2ObjectSortedMaps;
-import java.util.Map;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -18,7 +17,8 @@ import lombok.Setter;
 public final class ClassSet implements PlayedClasses {
     public static final ComponentKey<ClassSet> KEY = ComponentKey.of(ClassSet.class);
 
-    private final Int2ObjectSortedMap<Subclass> subclasses = new Int2ObjectRBTreeMap<>();
+    // Immutable, in the order of the index: read far more often than changed, and only a few.
+    private List<Subclass> subclasses = List.of();
 
     @Getter
     @Setter
@@ -38,19 +38,33 @@ public final class ClassSet implements PlayedClasses {
 
     @Override
     public Subclass get(int index) {
-        return subclasses.get(index);
+        for (Subclass subclass : subclasses) {
+            if (subclass.getClassIndex() == index) {
+                return subclass;
+            }
+        }
+        return null;
     }
 
     @Override
-    public Map<Integer, Subclass> getAll() {
-        return Int2ObjectSortedMaps.unmodifiable(new Int2ObjectRBTreeMap<>(subclasses));
+    public List<Subclass> getAll() {
+        return subclasses;
     }
 
     public void put(Subclass subclass) {
-        subclasses.put(subclass.getClassIndex(), subclass);
+        final List<Subclass> next = without(subclass.getClassIndex());
+        next.add(subclass);
+        next.sort(Comparator.comparingInt(Subclass::getClassIndex));
+        subclasses = List.copyOf(next);
     }
 
     public void remove(int index) {
-        subclasses.remove(index);
+        subclasses = List.copyOf(without(index));
+    }
+
+    private List<Subclass> without(int index) {
+        final List<Subclass> others = new ArrayList<>(subclasses);
+        others.removeIf(subclass -> subclass.getClassIndex() == index);
+        return others;
     }
 }

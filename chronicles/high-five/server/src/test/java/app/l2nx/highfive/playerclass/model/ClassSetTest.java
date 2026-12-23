@@ -11,7 +11,7 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.playerclass.Subclass;
-import java.util.Map;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
@@ -22,22 +22,48 @@ import org.junit.jupiter.api.parallel.ResourceLock;
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
 class ClassSetTest {
+    private static Subclass at(int index) {
+        final Subclass subclass = mock(Subclass.class);
+        when(subclass.getClassIndex()).thenReturn(index);
+        return subclass;
+    }
+
+    @Test
+    void get_shouldAskForTheIndexOfTheClass_notForItsPlace() {
+        final ClassSet classes = new ClassSet();
+        final Subclass first = at(1);
+        final Subclass third = at(3);
+        final Subclass instead = at(3);
+
+        WorldLoopExtension.runInPass(() -> {
+            classes.put(first);
+            classes.put(at(2));
+            classes.put(third);
+            classes.remove(2);
+
+            assertThat(classes.get(1)).isSameAs(first);
+            assertThat(classes.get(2)).isNull();
+            assertThat(classes.get(3)).isSameAs(third);
+
+            classes.put(instead);
+            assertThat(classes.getAll()).containsExactly(first, instead);
+        });
+    }
+
     @Test
     void getAll_shouldBeAReadOnlySnapshotByIndex() {
         final ClassSet classes = new ClassSet();
 
-        final Map<Integer, Subclass> actual = WorldLoopExtension.callInPass(() -> {
+        final List<Subclass> actual = WorldLoopExtension.callInPass(() -> {
             for (int index : new int[] {3, 1, 2}) {
-                final Subclass subclass = mock(Subclass.class);
-                when(subclass.getClassIndex()).thenReturn(index);
-                classes.put(subclass);
+                classes.put(at(index));
             }
-            final Map<Integer, Subclass> all = classes.getAll();
+            final List<Subclass> all = classes.getAll();
             classes.remove(2);
             return all;
         });
 
-        assertThat(actual.keySet()).containsExactly(1, 2, 3);
-        assertThatThrownBy(() -> actual.remove(1)).isInstanceOf(UnsupportedOperationException.class);
+        assertThat(actual).extracting(Subclass::getClassIndex).containsExactly(1, 2, 3);
+        assertThatThrownBy(actual::clear).isInstanceOf(UnsupportedOperationException.class);
     }
 }

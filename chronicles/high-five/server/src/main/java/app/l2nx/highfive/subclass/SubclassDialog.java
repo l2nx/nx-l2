@@ -150,7 +150,7 @@ public final class SubclassDialog {
                 PlayerClass.getPlayerClass(PlayerClasses.of(player).getBase()))) {
             list.append(link(5, 0, PlayerClasses.of(player).getBase()));
         }
-        for (Subclass subclass : PlayerClasses.of(player).getAll().values()) {
+        for (Subclass subclass : PlayerClasses.of(player).getAll()) {
             if (trainer.checkVillageMaster(subclass.getPlayerClass())) {
                 list.append(link(5, subclass.getClassIndex(), subclass.getId()));
             }
@@ -170,7 +170,7 @@ public final class SubclassDialog {
         if (PlayerClasses.of(player).getAll().size() > 3) {
             final StringBuilder list = new StringBuilder();
             int number = 1;
-            for (Subclass subclass : PlayerClasses.of(player).getAll().values()) {
+            for (Subclass subclass : PlayerClasses.of(player).getAll()) {
                 list.append("Sub-class ")
                         .append(number++)
                         .append("<br>")
