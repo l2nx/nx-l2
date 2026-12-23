@@ -46,7 +46,9 @@ public final class MassWork {
         /** What a boss leaves. */
         LOOT,
         /** What the hour changes: the creatures of day and night, and who feels it. */
-        HOUR
+        HOUR,
+        /** A piece of what a player has ordered to be crafted. */
+        CRAFT
     }
 
     /** Between two portions: up to half of the loop, so that a siege of thousands opens in seconds. */
