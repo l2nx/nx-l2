@@ -105,7 +105,7 @@ class HennaMerchantTest {
         when(player.getINT()).thenReturn(21);
         when(player.getWIT()).thenReturn(11);
         when(player.getMEN()).thenReturn(25);
-        when(rows.findAllByCharacterId(any())).thenReturn(List.of());
+        when(rows.findAllByCharacterIds(any())).thenReturn(List.of());
         WorldLoopExtension.runInPass(() -> hennas.loaded(player, SavedRows.read(List.of(table), UUID.randomUUID())));
     }
 

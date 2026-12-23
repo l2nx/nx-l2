@@ -12,8 +12,10 @@ import app.l2nx.engine.core.persistence.aggregate.Aggregate;
 import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
 import app.l2nx.engine.core.persistence.aggregate.AggregateWriter;
 import app.l2nx.engine.core.persistence.aggregate.CommitMode;
+import app.l2nx.engine.core.persistence.aggregate.HolderReader;
 import app.l2nx.engine.core.persistence.aggregate.SaveOutcome;
 import app.l2nx.engine.core.persistence.aggregate.TemplatePartWriter;
+import app.l2nx.highfive.character.repository.ItemRows;
 import app.l2nx.highfive.character.repository.ItemsPart;
 import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
@@ -41,6 +43,7 @@ import java.util.Random;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.Collectors;
 import org.junit.jupiter.api.RepeatedTest;
 import org.junit.jupiter.api.RepetitionInfo;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -105,7 +108,7 @@ class RefusedItemsTest extends RepositoryTest {
                                             () -> characters.findById(id).stream()
                                                     .toList()),
                                     new ItemsPart(id, () -> List.copyOf(bag), holding, registry)
-                                            .part(List.of(), items, held -> items.findHeld(id, held)),
+                                            .part(List.of(), items, new HolderReader<>(id, new ItemRows(items))),
                                     AggregatePart.keyed(
                                             "character_item_reuses",
                                             List.of(),
@@ -138,7 +141,8 @@ class RefusedItemsTest extends RepositoryTest {
         }
 
         private Map<UUID, ItemEntity> database() {
-            return items.findHeld(id, Set.of());
+            return items.findHeld(Set.of(id), Set.of()).stream()
+                    .collect(Collectors.toMap(ItemEntity::id, item -> item));
         }
 
         private void heal() {
