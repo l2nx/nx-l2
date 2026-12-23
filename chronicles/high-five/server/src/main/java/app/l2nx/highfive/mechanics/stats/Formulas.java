@@ -83,18 +83,13 @@ public class Formulas {
     /** Without the copy that {@link TraitType#values} makes for every blow. */
     private static final TraitType[] TRAITS = TraitType.values();
 
-    private static final int HP_REGENERATE_PERIOD = 3000; // 3 secs
+    public static final int REGENERATION_MILLIS = 3_000;
 
     public static final byte SHIELD_DEFENSE_FAILED = 0;
     public static final byte SHIELD_DEFENSE_SUCCEED = 1;
     public static final byte SHIELD_DEFENSE_PERFECT_BLOCK = 2;
 
     private static final byte MELEE_ATTACK_RANGE = 40;
-
-    /** 3 s for creatures, 5 min for doors. */
-    public static int getRegeneratePeriod(Creature creature) {
-        return creature.isDoor() ? HP_REGENERATE_PERIOD * 100 : HP_REGENERATE_PERIOD;
-    }
 
     public static double calcHpRegen(Creature creature) {
         double init = (creature instanceof Player player)

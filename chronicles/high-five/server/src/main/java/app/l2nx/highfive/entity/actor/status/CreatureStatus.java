@@ -128,8 +128,9 @@ public class CreatureStatus {
 
     public void startHpMpRegeneration() {
         WorldPartition.assertOwner();
-        if ((regTask == null) && !vitals.isDead() && activeChar.isSpawned()) {
-            final int period = Formulas.getRegeneratePeriod(activeChar);
+        // A door is repaired, it does not heal.
+        if ((regTask == null) && !vitals.isDead() && activeChar.isSpawned() && !activeChar.isDoor()) {
+            final int period = Formulas.REGENERATION_MILLIS;
 
             regTask = WorldPartition.loop()
                     .scheduleAtFixedRate(this::doRegeneration, period, period, TimeUnit.MILLISECONDS);

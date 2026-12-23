@@ -267,9 +267,9 @@ public class AdminFightCalculator implements IAdminCommandHandler {
 
         // HP restored per 100 seconds.
         final double maxHp1 = npc1.getMaxHp();
-        final int hp1 = (int) ((Formulas.calcHpRegen(npc1) * 100000) / Formulas.getRegeneratePeriod(npc1));
+        final int hp1 = (int) ((Formulas.calcHpRegen(npc1) * 100000) / Formulas.REGENERATION_MILLIS);
         final double maxHp2 = npc2.getMaxHp();
-        final int hp2 = (int) ((Formulas.calcHpRegen(npc2) * 100000) / Formulas.getRegeneratePeriod(npc2));
+        final int hp2 = (int) ((Formulas.calcHpRegen(npc2) * 100000) / Formulas.REGENERATION_MILLIS);
         final HtmlDialog adminReply = new HtmlDialog();
         final StringBuilder replyMSG = new StringBuilder(1000);
         replyMSG.append("<html><title>Selected mobs to fight</title><body><table>");
