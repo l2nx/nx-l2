@@ -191,7 +191,7 @@ public abstract class AbstractAI {
             if (!walk(pawn, pawn.getX(), pawn.getY(), pawn.getZ(), offset)) {
                 return;
             }
-            if (actor.isAttackable() && !actor.isMoving()) {
+            if ((actor.isAttackable() || actor.isSummon()) && !actor.isMoving()) {
                 clientMovingToPawnOffset = 0;
                 return;
             }
