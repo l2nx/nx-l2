@@ -162,4 +162,29 @@ class DoorsTest {
 
         assertThat(areOpen(door)).containsExactly(true);
     }
+
+    /** The first wait is the other way round: a closed door waits its closing time before it opens. */
+    @Test
+    void startClock_shouldOpenAndCloseTheDoor_byItsTimes() {
+        final Door door = door(1, 15);
+        when(door.getTemplate().getOpenTime()).thenReturn(20);
+        when(door.isOpenableByTime()).thenReturn(true);
+
+        WorldLoopExtension.runInPass(() -> Doors.startClock(door));
+
+        assertThat(secondsUntilItMoves(door)).as("closed at first").isEqualTo(15);
+        assertThat(secondsUntilItMoves(door)).as("open").isEqualTo(15);
+        assertThat(secondsUntilItMoves(door)).as("closed").isEqualTo(20);
+        assertThat(secondsUntilItMoves(door)).as("open again").isEqualTo(15);
+    }
+
+    private static int secondsUntilItMoves(Door door) {
+        final List<Boolean> before = areOpen(door);
+        int seconds = 0;
+        while (areOpen(door).equals(before) && (seconds < 60)) {
+            WorldLoopExtension.passAfter(Duration.ofSeconds(1));
+            seconds++;
+        }
+        return seconds;
+    }
 }
