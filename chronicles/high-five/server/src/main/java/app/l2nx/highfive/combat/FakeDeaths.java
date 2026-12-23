@@ -70,7 +70,6 @@ public final class FakeDeaths {
     /** Ends the effect, and with it the player gets up. */
     public static void getUp(Player player) {
         player.stopEffects(EffectType.FAKE_DEATH);
-        rise(player);
     }
 
     /** Before the damage is done, where the server is set so that a blow gives the player away. */
