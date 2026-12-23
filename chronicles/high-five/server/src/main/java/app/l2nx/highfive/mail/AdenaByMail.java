@@ -10,7 +10,7 @@ import app.l2nx.engine.core.persistence.aggregate.SaveOutcome;
 import app.l2nx.engine.mail.MailType;
 import app.l2nx.engine.mail.NewItem;
 import app.l2nx.engine.mail.SystemMail;
-import app.l2nx.highfive.entity.itemcontainer.Inventory;
+import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.List;

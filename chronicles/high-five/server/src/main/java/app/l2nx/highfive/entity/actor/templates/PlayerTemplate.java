@@ -23,7 +23,7 @@ import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.data.xml.ExperienceData;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
-import app.l2nx.highfive.entity.itemcontainer.Inventory;
+import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.util.StatSet;
 import java.util.HashMap;
 import java.util.List;

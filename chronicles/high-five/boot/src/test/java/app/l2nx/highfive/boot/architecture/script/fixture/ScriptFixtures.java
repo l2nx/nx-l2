@@ -7,7 +7,7 @@ package app.l2nx.highfive.boot.architecture.script.fixture;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
+import app.l2nx.highfive.item.PlayerInventory;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.script.Click;
 import app.l2nx.highfive.script.Script;

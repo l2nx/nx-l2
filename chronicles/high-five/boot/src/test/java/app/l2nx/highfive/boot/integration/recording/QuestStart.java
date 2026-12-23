@@ -7,7 +7,7 @@ package app.l2nx.highfive.boot.integration.recording;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.item.ItemTemplate;
-import app.l2nx.highfive.entity.itemcontainer.Inventory;
+import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.mechanics.script.State;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;

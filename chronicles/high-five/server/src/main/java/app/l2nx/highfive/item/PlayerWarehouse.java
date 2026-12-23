@@ -20,21 +20,20 @@
  * WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
  * IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
-package app.l2nx.highfive.entity.itemcontainer;
+package app.l2nx.highfive.item;
 
 import app.l2nx.engine.core.loop.SingleWriter;
-import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.entity.item.instance.ItemHolding;
-import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.partition.WorldPartition;
 
 @SingleWriter
-public class PlayerFreight extends ItemContainer {
+public class PlayerWarehouse extends Warehouse {
+
     private final Player owner;
 
-    public PlayerFreight(Player owner) {
+    public PlayerWarehouse(Player owner) {
         this.owner = owner;
     }
 
@@ -50,32 +49,20 @@ public class PlayerFreight extends ItemContainer {
     }
 
     @Override
-    public int getOwnerId() {
+    public String getName() {
         WorldPartition.assertOwner();
-        return owner.getObjectId();
+        return "Warehouse";
     }
 
     @Override
     public ItemLocation getBaseLocation() {
         WorldPartition.assertOwner();
-        return ItemLocation.FREIGHT;
-    }
-
-    @Override
-    public String getName() {
-        WorldPartition.assertOwner();
-        return "Freight";
+        return ItemLocation.WAREHOUSE;
     }
 
     @Override
     public boolean validateCapacity(long slots) {
         WorldPartition.assertOwner();
-        return (liveItems().size() + slots)
-                <= (PlayerConfig.ALT_FREIGHT_SLOTS + (int) owner.calcStat(Stat.FREIGHT_LIM, 0, null, null));
-    }
-
-    @Override
-    public void refreshWeight() {
-        WorldPartition.assertOwner();
+        return (liveItems().size() + slots) <= owner.getWareHouseLimit();
     }
 }

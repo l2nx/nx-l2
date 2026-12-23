@@ -24,9 +24,9 @@ package app.l2nx.highfive.entity.zone.form;
 
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.Location;
-import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.zone.ZoneForm;
 import app.l2nx.highfive.geo.Geo;
+import app.l2nx.highfive.item.Inventory;
 import java.util.random.RandomGenerator;
 import lombok.Getter;
 

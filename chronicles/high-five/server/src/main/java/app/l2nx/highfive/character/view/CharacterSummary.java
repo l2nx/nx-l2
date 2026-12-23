@@ -24,7 +24,7 @@ package app.l2nx.highfive.character.view;
 
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
 import app.l2nx.highfive.entity.actor.enums.player.Sex;
-import app.l2nx.highfive.entity.itemcontainer.Inventory;
+import app.l2nx.highfive.item.Inventory;
 import java.util.List;
 import lombok.Builder;
 
