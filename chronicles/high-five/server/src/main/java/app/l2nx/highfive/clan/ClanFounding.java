@@ -59,6 +59,12 @@ public class ClanFounding {
         return instance;
     }
 
+    /** Their clan is being stored: they belong to it already, and may join no other. */
+    public boolean isFounding(Player player) {
+        WorldPartition.assertOwner();
+        return founders.contains(player.getObjectId());
+    }
+
     /** @param founded whether the player leads the new clan; they are told why not */
     public void found(Player founder, String name, Consumer<Boolean> founded) {
         WorldPartition.assertOwner();

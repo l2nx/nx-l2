@@ -30,7 +30,7 @@ The server SHALL let a member with the right to it give a title to a member of t
 
 ### Requirement: A clan is stored with its founder
 
-The server SHALL store a new clan and the membership of its founder in one commit, and SHALL show the clan to nobody before it.
+The server SHALL store a new clan and the membership of its founder in one commit, and SHALL show the clan to nobody before it. Until then the founder SHALL be able to join no other clan.
 
 #### Scenario: Killed in between
 
