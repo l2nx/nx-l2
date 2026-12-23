@@ -38,6 +38,7 @@ final class EnchantClient extends TownClient {
     private static final int DRAW = 0x6F;
     private static final int ERASE = 0x72;
 
+    private static final int PAGE = 0x19;
     private static final int HENNAS = 0xE5;
     private static final int DRAWN_HENNAS = 0xE6;
     private static final int HENNA_OFFERS = 0xEE;
@@ -72,6 +73,9 @@ final class EnchantClient extends TownClient {
     private HeldItem necklace;
     private boolean blessed;
     private boolean answered;
+    /** The opcodes since it asked, with the messages. */
+    private final List<String> got = new ArrayList<>();
+
     private boolean draws;
     private int hennas;
     private Result result;
@@ -127,6 +131,13 @@ final class EnchantClient extends TownClient {
                     assertPatience("the bag " + has + ", but " + bench());
                 }
             }
+            case SYMBOL_MAKER -> {
+                // The server refuses a link of a page it has not shown yet.
+                if (isAnswered("the page of the symbol maker")) {
+                    await(Step.HENNA);
+                    followScript("Script SymbolMaker " + (draws ? "Draw" : "Remove"));
+                }
+            }
             case HENNA -> {
                 if (isAnswered("the hennas of the symbol maker")) {
                     ask(
@@ -171,13 +182,10 @@ final class EnchantClient extends TownClient {
 
     private void openSymbolMaker() {
         draws = has.hennas() == 0 || (has.hennas() < HENNA_SLOTS && random.nextBoolean());
-        answered = false;
-        askedAt = System.nanoTime();
-        step = Step.HENNA;
+        await(Step.SYMBOL_MAKER);
         // The first click selects the NPC, the second one talks to it.
         clickNpc(SYMBOL_MAKER);
         clickNpc(SYMBOL_MAKER);
-        followScript("Script SymbolMaker " + (draws ? "Draw" : "Remove"));
     }
 
     private Workbench afterTheHenna() {
@@ -208,10 +216,15 @@ final class EnchantClient extends TownClient {
     }
 
     private void ask(Step next, Consumer<ByteBuf> packet) {
+        await(next);
+        write(packet);
+    }
+
+    private void await(Step next) {
         answered = false;
+        got.clear();
         askedAt = System.nanoTime();
         step = next;
-        write(packet);
     }
 
     private boolean isAnswered(String awaited) {
@@ -274,7 +287,8 @@ final class EnchantClient extends TownClient {
 
     private void assertPatience(String awaited) {
         if (System.nanoTime() - askedAt > PATIENCE_NANOS) {
-            throw new IllegalStateException(NAME + " did not get " + awaited + " after " + told.size() + " states");
+            throw new IllegalStateException(
+                    NAME + " did not get " + awaited + " after " + told.size() + " states, got since it asked: " + got);
         }
     }
 
@@ -282,8 +296,9 @@ final class EnchantClient extends TownClient {
     protected void received(int opcode, ByteBuf body) {
         final ByteBuf own = body.slice();
         super.received(opcode, body);
+        got.add(Integer.toHexString(opcode) + (opcode == SYSTEM_MESSAGE ? ":" + own.getIntLE(own.readerIndex()) : ""));
         switch (opcode) {
-            case CHOOSE_ITEM, HENNA_OFFERS, DRAWN_HENNAS -> answered = true;
+            case PAGE, CHOOSE_ITEM, HENNA_OFFERS, DRAWN_HENNAS -> answered = true;
             case HENNAS -> {
                 own.skipBytes(6 * Byte.BYTES + Integer.BYTES); // the stats, the slots
                 hennas = own.readIntLE();
@@ -313,6 +328,7 @@ final class EnchantClient extends TownClient {
 
     private enum Step {
         LOOK,
+        SYMBOL_MAKER,
         HENNA,
         HENNA_END,
         PUT,
