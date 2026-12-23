@@ -6,6 +6,7 @@ package app.l2nx.highfive.partition;
 
 import app.l2nx.engine.core.loop.Loop;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.logging.RateLimitedLog;
 import java.time.Duration;
 import java.util.ArrayDeque;
 import java.util.Arrays;
@@ -50,6 +51,8 @@ public final class MassWork {
     static final Duration SHARE = Duration.ofMillis(5);
 
     private static final int LONG_QUEUE = 100;
+    private static final Duration LONG_WAIT = Duration.ofSeconds(1);
+    private static final RateLimitedLog RATE = RateLimitedLog.everyTenSeconds();
 
     // Not volatile: written in the startup pass of the world loop and read only on that loop.
     private static MassWork installed;
@@ -65,8 +68,11 @@ public final class MassWork {
     private boolean wakeUpDue;
     private boolean stopping;
 
-    /** @param of who gets something by it, {@code null} for nobody */
-    private record Piece(Player of, Runnable work) {}
+    /**
+     * @param of who gets something by it, {@code null} for nobody
+     * @param since the game time it was asked for
+     */
+    private record Piece(Kind kind, Player of, Runnable work, long since) {}
 
     /** @param nanoClock measures the share */
     public MassWork(LongSupplier nanoClock) {
@@ -86,13 +92,13 @@ public final class MassWork {
      */
     public static void run(Kind kind, Runnable piece) {
         WorldPartition.assertOwner();
-        installed.add(kind, new Piece(null, piece));
+        installed.add(kind, null, piece);
     }
 
     /** As {@link #run(Kind, Runnable)}, but never later than {@link #finish(Player)}. */
     public static void run(Kind kind, Player of, Runnable piece) {
         WorldPartition.assertOwner();
-        installed.add(kind, new Piece(of, piece));
+        installed.add(kind, of, piece);
     }
 
     /**
@@ -145,7 +151,13 @@ public final class MassWork {
         return installed.queues.get(Kind.PLAYER.ordinal()).size() >= LONG_QUEUE;
     }
 
-    private void add(Kind kind, Piece piece) {
+    /** Read for the metrics by another thread: a moment late is no matter. */
+    int waiting(Kind kind) {
+        return queues.get(kind.ordinal()).size();
+    }
+
+    private void add(Kind kind, Player of, Runnable work) {
+        final Piece piece = new Piece(kind, of, work, WorldPartition.loop().gameNow());
         if (stopping) {
             runOne(piece);
             return;
@@ -194,11 +206,20 @@ public final class MassWork {
         running = true;
         try {
             while (anyWaits() && hasTime()) {
-                runTimed(next());
+                final Piece piece = next();
+                warnOfLongWait(piece);
+                runTimed(piece);
             }
         } finally {
             running = false;
             wakeUp();
+        }
+    }
+
+    private void warnOfLongWait(Piece piece) {
+        final long waited = WorldPartition.loop().gameNow() - piece.since();
+        if ((waited > LONG_WAIT.toMillis()) && RATE.tryAcquire(piece.kind().name())) {
+            log.warn("Mass work {} has waited for {} ms, {} more wait", piece.kind(), waited, waiting(piece.kind()));
         }
     }
 
