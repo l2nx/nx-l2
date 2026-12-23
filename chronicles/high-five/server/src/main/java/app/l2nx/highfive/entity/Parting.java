@@ -7,62 +7,137 @@ package app.l2nx.highfive.entity;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Playable;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.network.GameClientGroup.Lane;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.MassWork.Kind;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.ArrayList;
 import java.util.BitSet;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 
 /**
- * Many who are sent away together. One by one each would take itself out of the views of all the others, so first they stop seeing each other,
- * each in one pass over its own viewers and its own view, and then go in turn.
+ * Many who are sent away together. One by one each would take itself out of the views of all the others. So each waits for its turn in an
+ * instance of its own, where nothing reaches it and it reaches nobody, and everybody who was near forgets all of them in one piece.
  */
 public final class Parting {
+    // Below every instance there is; -1 stands for all of them.
+    private static final int FIRST_ROOM = -2;
+
     // By the number of a view, while it has one.
     private final BitSet numbers = new BitSet();
-    private final List<Player> players = new ArrayList<>();
+    private final List<Leaver> leavers = new ArrayList<>();
+    private boolean forgotten;
 
     private Parting() {}
 
     /**
      * As {@link MassWork#forEach}.
      *
-     * @param stillDue asked at the beginning and when its turn comes; who stays after all is shown the others who stay
+     * @param stillDue asked at the beginning and when its turn comes; who stays after all is shown to the others again, and they to it
      * @param piece takes the player away from here
      */
     public static void sendAway(Iterable<Player> players, Predicate<Player> stillDue, Consumer<Player> piece) {
         WorldPartition.assertOwner();
         final Parting parting = new Parting();
+        final Set<Player> staying = new LinkedHashSet<>();
+        final Runnable gathering = () -> parting.gather(players, stillDue, staying);
+        // Before the first piece, and counted with the pieces that follow.
+        if (!MassWork.runNow(Kind.CROWD, gathering)) {
+            gathering.run();
+        }
+        if (parting.leavers.isEmpty()) {
+            return;
+        }
+        parting.leavers.forEach(leaver -> MassWork.run(Kind.CROWD, () -> parting.vanish(leaver)));
+        staying.forEach(player -> MassWork.run(Kind.CROWD, () -> parting.forgetThem(player)));
+        MassWork.run(Kind.CROWD, () -> parting.forgotten = true);
+        parting.leavers.forEach(
+                leaver -> MassWork.run(Kind.CROWD, leaver.player, () -> parting.go(leaver, stillDue, piece)));
+    }
+
+    private void gather(Iterable<Player> players, Predicate<Player> stillDue, Set<Player> staying) {
         for (Player player : players) {
             if (player.isOnline() && !player.isTeleporting() && stillDue.test(player)) {
-                parting.join(player);
+                join(player);
             }
         }
-        parting.players.forEach(player -> MassWork.run(Kind.CROWD, () -> parting.leaveTheirViews(player)));
-        parting.players.forEach(
-                player -> MassWork.run(Kind.CROWD, () -> player.clientView().part()));
-        MassWork.forEach(players, stillDue, player -> {
-            player.clientView().endParting(parting);
-            piece.accept(player);
-        });
-        parting.players.forEach(player -> MassWork.run(Kind.CROWD, () -> parting.stay(player)));
+        findOthers(staying);
     }
 
-    /** Both are being sent away together and do not see each other any more: no blow lands from nowhere. A cast that has begun does. */
-    public static boolean haveParted(Creature one, WorldObject other) {
-        WorldPartition.assertOwner();
-        final Player viewer = one.controller();
-        return viewer != null
-                && other.controller() != null
-                && viewer.clientView().partsFrom(other);
+    /** It waits to be sent away. What it would put into the world meanwhile, a trap or a servitor, would not wait with it. */
+    public static boolean isInRoom(WorldObject object) {
+        return object.getInstanceId() <= FIRST_ROOM;
     }
+
+    /** @return where the others see what falls from the creature: for one that waits, the instance it came from */
+    public static int instanceAround(Creature creature) {
+        WorldPartition.assertOwner();
+        return isInRoom(creature) ? creature.controller().clientView().cameFrom() : creature.getInstanceId();
+    }
+
+    private static final class Leaver {
+        private final Player player;
+        // Null for a player without one. The player loses it before it leaves the game.
+        private final GameClient client;
+        private final List<Vanished> vanished = new ArrayList<>(2);
+
+        private Leaver(Player player) {
+            this.player = player;
+            client = player.getClient();
+        }
+
+        private int room() {
+            return FIRST_ROOM - player.getObjectId();
+        }
+    }
+
+    /** @param viewers those who still have it in their views, until everybody has forgotten */
+    private record Vanished(WorldObject shown, Viewers viewers) {}
 
     private void join(Player player) {
-        if (player.clientView().join(this)) {
-            players.add(player);
+        if (!player.clientView().join(this)) {
+            return;
+        }
+        final Leaver leaver = new Leaver(player);
+        leavers.add(leaver);
+        if (leaver.client != null) {
+            // What the player asks for waits with it: a step, a thing it drops, a shop, a letter.
+            leaver.client.session().hold();
+        }
+        // At once for all of them, so that nobody begins to see one who is about to go.
+        for (WorldObject own : ownOf(player)) {
+            own.moveToInstance(leaver.room());
+        }
+    }
+
+    private static List<Playable> ownOf(Player player) {
+        return player.hasSummon() ? List.of(player, player.getSummon()) : List.of(player);
+    }
+
+    /** The players who may have one of the leavers in view, or are in the view of one. */
+    private void findOthers(Set<Player> others) {
+        final Set<WorldRegion> own = new LinkedHashSet<>();
+        for (Leaver leaver : leavers) {
+            for (WorldObject shown : ownOf(leaver.player)) {
+                if (shown.getWorldRegion() != null) {
+                    own.add(shown.getWorldRegion());
+                }
+            }
+        }
+        final Set<WorldRegion> near = new LinkedHashSet<>();
+        own.forEach(region -> near.addAll(region.getSurroundingRegions()));
+        for (WorldRegion region : near) {
+            for (WorldObject object : region.visibleObjectsView()) {
+                final Player player = object instanceof Playable ? object.controller() : null;
+                if (player != null && !includes(player)) {
+                    others.add(player);
+                }
+            }
         }
     }
 
@@ -74,54 +149,105 @@ public final class Parting {
         numbers.clear(number);
     }
 
-    BitSet numbersWithout(Player player) {
-        final BitSet others = (BitSet) numbers.clone();
-        final int number = player.clientView().number();
-        if (number >= 0) {
-            others.clear(number);
-        }
-        return others;
+    BitSet numbers() {
+        return numbers;
     }
 
     boolean includes(Player player) {
         return player.clientView().isParting(this);
     }
 
-    private void leaveTheirViews(Player player) {
-        if (!includes(player)) {
+    private void vanish(Leaver leaver) {
+        if (!includes(leaver.player)) {
             return;
         }
-        leaveTheirViews((Playable) player);
-        if (player.hasSummon()) {
-            leaveTheirViews(player.getSummon());
+        for (Playable own : ownOf(leaver.player)) {
+            // First, so that nobody is told of the rest.
+            vanish(own, leaver);
+            own.stopMove(null);
+            own.abortAttack();
+            own.abortCast();
+            own.setTarget(null);
+            if (own.hasAI()) {
+                own.getAI().setIntentionActive();
+            }
         }
     }
 
-    private void leaveTheirViews(Playable shown) {
-        final WorldObject seen = shown;
-        final Viewers gone = seen.takeOutViewers(this);
+    private static void vanish(WorldObject shown, Leaver leaver) {
+        final Player owner = leaver.player;
+        final Lane lane = owner.clientView().lane();
+        final boolean isSeenByOwner = owner.clientView().contains(shown);
+        final Viewers viewers = shown.dropViewers();
+        if (viewers == null) {
+            return;
+        }
+        if (isSeenByOwner) {
+            viewers.remove(owner, lane);
+            shown.addViewer(owner, lane);
+        }
+        shown.sendDespawn(viewers::forEachPort);
+        leaver.vanished.add(new Vanished(shown, viewers));
+    }
+
+    private void forgetThem(Player player) {
+        for (Playable own : ownOf(player)) {
+            leaveTheirViews(own);
+            final WorldObject target = own.getTarget();
+            if (isWaiting(target)) {
+                World.forget(own, target);
+            }
+            if (own.hasAI()) {
+                own.getAI().forgetTargets(Parting::isWaiting);
+            }
+        }
+        player.clientView().part();
+    }
+
+    private void leaveTheirViews(WorldObject shown) {
+        final Viewers gone = shown.takeOutViewers(this);
         if (gone != null) {
-            seen.sendDespawn(gone::forEachPort);
-        }
-        final WorldObject target = shown.getTarget();
-        if (isOfAnother(target, shown)) {
-            World.forget(shown, target);
-        }
-        if (shown.hasAI()) {
-            shown.getAI().forgetTargets(aimedAt -> isOfAnother(aimedAt, shown));
+            shown.sendDespawn(gone::forEachPort);
         }
     }
 
-    private boolean isOfAnother(WorldObject target, Creature shown) {
-        final Player other = target == null ? null : target.controller();
-        return other != null && other != shown.controller() && includes(other);
+    private static boolean isWaiting(WorldObject target) {
+        return target instanceof Playable && isInRoom(target);
     }
 
-    private void stay(Player player) {
+    private void go(Leaver leaver, Predicate<Player> stillDue, Consumer<Player> piece) {
+        final Player player = leaver.player;
+        if (forgotten) {
+            player.clientView().part();
+        } else {
+            // It dies or leaves the game before its turn: whoever has not forgotten it does so now.
+            leaver.vanished.forEach(vanished ->
+                    vanished.viewers.forEach(viewer -> viewer.clientView().forget(vanished.shown)));
+        }
+        for (WorldObject own : ownOf(player)) {
+            if (own.getInstanceId() == leaver.room()) {
+                own.moveToInstance(player.clientView().cameFrom());
+            }
+        }
         player.clientView().endParting(this);
-        // Also whose teleport has failed. Who is on its way sees everybody when it arrives.
-        if (player.isOnline() && player.isSpawned()) {
-            player.clientView().waitForTurn();
+        if (leaver.client != null) {
+            leaver.client.session().release();
+        }
+        try {
+            if (player.isOnline() && !player.isTeleporting() && stillDue.test(player)) {
+                piece.accept(player);
+            }
+        } finally {
+            // Whose teleport has failed too. Who is on its way sees everybody when it arrives.
+            if (player.isOnline() && player.isSpawned()) {
+                for (Playable own : ownOf(player)) {
+                    World.updateVisibility(own);
+                    if (own.hasAI()) {
+                        // A summon could not follow its owner.
+                        own.getAI().setIntentionActive();
+                    }
+                }
+            }
         }
     }
 }
