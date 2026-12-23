@@ -24,10 +24,10 @@ package app.l2nx.highfive.movement.command;
 
 import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.engine.core.session.command.ContextResolver;
+import app.l2nx.engine.geo.GeoPoint;
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.data.xml.DoorData;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.geo.Geo;
@@ -35,15 +35,21 @@ import app.l2nx.highfive.managers.ZoneBuildManager;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.movement.MoveInput;
+import app.l2nx.highfive.movement.ReportedPlaces;
 import app.l2nx.highfive.session.GameContexts;
 import org.springframework.stereotype.Component;
 
 @Component
 class MoveToHandler implements ContextCommandHandler<Player, MoveTo> {
-    private static final int KEYBOARD_SYNC_RANGE_SQ = 1_000 * 1_000;
     private static final int MAX_MOVE_RANGE_SQ = 9_900 * 9_900;
     private static final int TELE_MODE_ONCE = 1;
     private static final int TELE_MODE_ZONE_BUILD = 3;
+
+    private final ReportedPlaces places;
+
+    MoveToHandler(ReportedPlaces places) {
+        this.places = places;
+    }
 
     @Override
     public ContextResolver<Player> context() {
@@ -66,6 +72,12 @@ class MoveToHandler implements ContextCommandHandler<Player, MoveTo> {
             return;
         }
 
+        // A waiting boat is walked off before the client says that it gets off, a boat at sea is not.
+        if (player.isInVehicle() && player.getVehicle().isMoving()) {
+            player.getPort().emit(ActionCancelled.INSTANCE);
+            return;
+        }
+
         final int targetX = command.targetX();
         final int targetY = command.targetY();
         final int targetZ = command.targetZ();
@@ -81,9 +93,12 @@ class MoveToHandler implements ContextCommandHandler<Player, MoveTo> {
         }
 
         // A door between the last server position and the current one is the door logout exploit.
-        if (DoorData.getInstance()
-                .checkIfDoorsBetween(player.getLastServerPosition(), player.getLocation(), player.getInstanceId())) {
-            player.stopMove(player.getLastServerPosition());
+        final Location last = player.getLastServerPosition();
+        if (Geo.obstructed(
+                new GeoPoint(last.getX(), last.getY(), last.getZ()),
+                new GeoPoint(player.getX(), player.getY(), player.getZ()),
+                player.getInstanceId())) {
+            player.stopMove(last);
             player.getPort().emit(ActionCancelled.INSTANCE);
             return;
         }
@@ -96,15 +111,11 @@ class MoveToHandler implements ContextCommandHandler<Player, MoveTo> {
                 return;
             }
 
-            // In double: an int square wraps, so an origin 65536 away would pass as near and teleport the player.
-            final double dx = (double) command.originX() - player.getX();
-            final double dy = (double) command.originY() - player.getY();
-            if (((dx * dx) + (dy * dy)) < KEYBOARD_SYNC_RANGE_SQ) {
-                player.setSyncedXYZ(command.originX(), command.originY(), command.originZ());
+            // On board its place is that of the vehicle, and the client means one on the deck.
+            if (!player.isBlinkActive() && !player.isInVehicle()) {
+                places.follow(player, command.originX(), command.originY(), command.originZ());
             }
-
             player.setCursorKeyMovement(true);
-            player.setLastServerPosition(player.getX(), player.getY(), player.getZ());
         }
 
         final int teleMode = player.getTeleMode();

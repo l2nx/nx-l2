@@ -25,9 +25,11 @@ package app.l2nx.highfive.network.protocol.p267.clientpackets;
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.entity.actor.instance.Boat;
 import app.l2nx.highfive.managers.BoatManager;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.GetOnVehicle;
+import app.l2nx.highfive.util.PacketLimit;
 
 /**
  * @version $Revision: 1.1.4.3 $ $Date: 2005/03/27 15:29:30 $
@@ -49,28 +51,22 @@ public class RequestGetOnVehicle extends ClientPacket {
             return;
         }
 
-        if (player.isTeleporting()) {
+        if (!getClient().getFloodProtectors().admits(PacketLimit.DECK)) {
             player.tell(ActionCancelled.INSTANCE);
             return;
         }
 
-        Boat boat;
-        if (player.isInBoat()) {
-            boat = player.getBoat();
-            if ((boat.getObjectId() != boatId) || !boat.isWith(player)) {
-                player.tell(ActionCancelled.INSTANCE);
-                return;
-            }
-        } else {
-            boat = BoatManager.getInstance().getBoat(boatId);
-            if ((boat == null) || boat.isMoving() || !player.isInsideRadius3D(boat, 1000)) {
-                player.tell(ActionCancelled.INSTANCE);
-                return;
-            }
+        final Boat boat =
+                player.isInBoat() ? player.getBoat() : BoatManager.getInstance().getBoat(boatId);
+        if ((boat == null)
+                || (boat.getObjectId() != boatId)
+                || !boat.admits(player)
+                || !Vehicle.isOnDeck(pos.getX(), pos.getY(), pos.getZ())) {
+            player.tell(ActionCancelled.INSTANCE);
+            return;
         }
 
-        player.setInVehiclePosition(pos);
-        player.setVehicle(boat);
+        boat.takeOnBoard(player, pos);
         player.broadcastPacket(new GetOnVehicle(player.getObjectId(), boat.getObjectId(), pos));
         player.setXYZ(boat.getX(), boat.getY(), boat.getZ());
         player.revalidateZone(true);

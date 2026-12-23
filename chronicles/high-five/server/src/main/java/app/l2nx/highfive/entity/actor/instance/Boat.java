@@ -26,16 +26,22 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
 import app.l2nx.highfive.entity.actor.templates.CreatureTemplate;
+import app.l2nx.highfive.entity.zone.ZoneId;
+import app.l2nx.highfive.movement.view.WentAshore;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.VehicleDeparture;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.VehicleInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.VehicleStarted;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.replication.Replication;
+import java.util.concurrent.TimeUnit;
 
 /**
  * @author Maktakien, DS
  */
 @SingleWriter
 public class Boat extends Vehicle {
+    /** What a client may be late with its word that it is on board. */
+    private static final int LATE_BOARDING_MILLIS = 2_000;
 
     public Boat(CreatureTemplate template) {
         super(template);
@@ -64,6 +70,56 @@ public class Boat extends Vehicle {
         }
 
         return result;
+    }
+
+    /** Whether the player may be on deck: it rides, or it is next to the boat while the boat waits. */
+    public boolean admits(Player player) {
+        WorldPartition.assertOwner();
+        if (player.isTeleporting() || !isWith(player)) {
+            return false;
+        }
+        if (isMoving()) {
+            return getPassengers().contains(player);
+        }
+        return !player.isJailed()
+                && !player.isAlikeDead()
+                && !player.isCastingNow()
+                && !player.isInOlympiadMode()
+                && !player.isInsideZone(ZoneId.SIEGE);
+    }
+
+    /**
+     * The player walks from the pier to the deck, and its client will say when it is there. One that the side of the boat
+     * stops says nothing any more, not even where it is, until it is told that it is ashore.
+     *
+     * @param units the way
+     */
+    public void expect(Player player, double units) {
+        WorldPartition.assertOwner();
+        final long walk = (long) ((units * 1_000) / player.getStat().getMoveSpeed());
+        final long wait = walk + LATE_BOARDING_MILLIS;
+        Boarding.KEY.attach(player, new Boarding(WorldPartition.loop().gameNow() + wait));
+        WorldPartition.loop().schedule(() -> leaveAshore(player), wait, TimeUnit.MILLISECONDS);
+    }
+
+    private void leaveAshore(Player player) {
+        final Boarding boarding = Boarding.KEY.get(player);
+        if ((boarding == null) || (WorldPartition.loop().gameNow() < boarding.untilGameMillis())) {
+            return;
+        }
+        Boarding.KEY.detach(player);
+        if (player.isOnline()) {
+            Replication.emit(
+                    player,
+                    new WentAshore(player.getObjectId(), getObjectId(), player.getX(), player.getY(), player.getZ()));
+        }
+    }
+
+    public void takeOnBoard(Player player, Location deck) {
+        WorldPartition.assertOwner();
+        Boarding.KEY.detach(player);
+        player.setInVehiclePosition(deck);
+        player.setVehicle(this);
     }
 
     @Override

@@ -4,7 +4,7 @@
  */
 package app.l2nx.highfive.replication.system;
 
-import app.l2nx.highfive.replication.Receivers;
+import app.l2nx.highfive.replication.ReplicationLane;
 import io.micrometer.core.instrument.DistributionSummary;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Timer;
@@ -14,34 +14,34 @@ import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
 public final class ReplicationMetrics {
-    private static final String RECEIVERS = "receivers";
+    private static final String LANE = "lane";
 
-    private final Map<Receivers, Timer> wait = new EnumMap<>(Receivers.class);
-    private final Map<Receivers, DistributionSummary> waiting = new EnumMap<>(Receivers.class);
+    private final Map<ReplicationLane, Timer> wait = new EnumMap<>(ReplicationLane.class);
+    private final Map<ReplicationLane, DistributionSummary> waiting = new EnumMap<>(ReplicationLane.class);
 
     public ReplicationMetrics(MeterRegistry registry) {
-        for (Receivers receivers : Receivers.values()) {
-            final String tag = receivers.name().toLowerCase(Locale.ROOT);
+        for (ReplicationLane lane : ReplicationLane.values()) {
+            final String tag = lane.name().toLowerCase(Locale.ROOT);
             waiting.put(
-                    receivers,
+                    lane,
                     DistributionSummary.builder("l2nx.replication.waiting")
                             .description("Creatures left waiting for their interval or for the budget of the next pass")
-                            .tag(RECEIVERS, tag)
+                            .tag(LANE, tag)
                             .register(registry));
             wait.put(
-                    receivers,
+                    lane,
                     Timer.builder("l2nx.replication.wait")
                             .description("Longest wait of a change sent in a pass")
-                            .tag(RECEIVERS, tag)
+                            .tag(LANE, tag)
                             .register(registry));
         }
     }
 
-    void waiting(Receivers receivers, int creatures) {
-        waiting.get(receivers).record(creatures);
+    void waiting(ReplicationLane lane, int creatures) {
+        waiting.get(lane).record(creatures);
     }
 
-    void sent(Receivers receivers, long longestWaitMillis) {
-        wait.get(receivers).record(longestWaitMillis, TimeUnit.MILLISECONDS);
+    void sent(ReplicationLane lane, long longestWaitMillis) {
+        wait.get(lane).record(longestWaitMillis, TimeUnit.MILLISECONDS);
     }
 }

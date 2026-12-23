@@ -89,6 +89,7 @@ knows, plus the routing of events to the clients that know the object.
 | Change          | Sent                                             | To                                                                                                                                  |
 | --------------- | ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
 | `STATUS`        | HP, MP, CP of a player; HP of anyone else        | a player itself, its party, duel and olympiad windows; who targets an NPC or a summon; the owner of a summon                          |
+| `MOVEMENT`      | where a player walks to, or that it stands       | the viewers                                                                                                                           |
 | `SPEED`         | attack and cast speed                            | the viewers; `APPEARANCE` covers it                                                                                                 |
 | `APPEARANCE`    | what others see of it, relation where it changed | the viewers                                                                                                                         |
 | `OWN_STATE`     | a player's own full state                        | the player                                                                                                                          |
@@ -96,27 +97,27 @@ knows, plus the routing of events to the clients that know the object.
 | `PARTY_EFFECTS` | effect icons                                     | the same without the player; `EFFECTS` covers it                                                                                    |
 | `RELATIONS`     | what every player in its view is to a player     | the player alone; marked for many at once, a siege that begins or ends                                                              |
 
-- **Two queues by receivers:** changes for a few (`STATUS`, `OWN_STATE`, `EFFECTS`, `PARTY_EFFECTS`) and changes for every
-  viewer (`APPEARANCE`, `SPEED`). A pass serves the first queue, then the second: an appearance in a siege costs about 3 ms
-  of the loop, and 2,000 of them in one queue would hold everybody's HP for seconds. The HP of a door goes to all its
-  viewers, so a door marks its appearance.
-- **A third queue, `RELATIONS`,** serves viewers and not the shown: a siege that begins changes what 2,500 players are to each other, 6.25 million answers. One packet for each took
+- **Queues (`ReplicationLane`), served in this order:** changes for a few (`STATUS`, `OWN_STATE`, `EFFECTS`,
+  `PARTY_EFFECTS`), the movement of players, and looks for every viewer (`APPEARANCE`, `SPEED`), then the relations. An appearance in a siege
+  costs about 3 ms of the loop, and 2,000 of them in one queue would hold everybody's HP and steps for seconds. The HP of a
+  door goes to all its viewers, so a door marks its appearance.
+- **The last queue, `RELATIONS`,** serves viewers and not the shown: a siege that begins changes what 2,500 players are to each other, 6.25 million answers. One packet for each took
   1.3 µs with its answer, 8 s of the loop in one pass (measured, JMH); the answer alone takes 180 ns. So each client is told in its turn, all changed answers in one go, in packets of up to 400 (8 KB). Twenty clients in
   50 ms, however many passes that is, are at most 1 MB, 20 MB/s, and a fifth of the loop; the last of 2,500 waits about 6 s. It comes after the other queues, so nobody's HP waits for it, with a budget of its own once in an interval, or a fight would leave it nothing. The present target of each is told in the next pass, a newly selected one at the click (`Targets.show`): an attack by an old answer costs karma.
   Rejected: telling far viewers later, as their looks: whom one may attack is shown at any distance (`client-view-crowd`).
 - **When:** a throttle with a leading edge, per creature and queue. If the interval of the queue (`l2nx.replication.interval`,
   50 ms by default, [#42](https://github.com/l2nx/nx-l2/issues/42); for the viewers `appearance-interval`, 100 ms, since
-  the appearance is the largest packet and goes to the most clients) has passed since the last send, the change leaves
+  the appearance is the largest packet and goes to the most clients; for movement `movement-interval`, 100 ms) has passed since the last send, the change leaves
   in the replication phase of the same pass; otherwise it waits until the interval has passed. So a first hit or a single
   buff has no delay, and a creature under fire still sends at most once per interval. The send waits for the
   replication phase, since stats are final only after the side effects. While a creature waits, one loop timer at the
   earliest due time wakes the loop. Rejected: a fixed 50 ms grid (up to 50 ms of delay on a single change, and the client
   takes the speed of its cast animation from its own state); every pass (under load passes follow each other within
   milliseconds, [execution.md §1](execution.md#1-partition-loop)); a timer per creature and kind.
-- **A pass has a budget** (`pass-budget`, 10 ms) for both queues together: a siege that starts changes thousands of
+- **A pass has a budget** (`pass-budget`, 10 ms) for all queues together: a siege that starts changes thousands of
   appearances at once, each for thousands of viewers. What does not fit waits for a pass one millisecond later, after
   the input that came meanwhile. A creature leaves its queue with its send and joins the end when it changes again, and
-  each queue sends at least one creature per pass, so none is starved. Meters, by `receivers` (`few`, `viewers`, `relations`):
+  each queue sends at least one creature per pass, so none is starved. Meters, by `lane` (`few`, `movement`, `viewers`, `relations`):
   `l2nx.replication.waiting` (creatures) and `l2nx.replication.wait` (the longest wait of a pass, its interval included).
 - **Order:** within a queue, creatures in the order they were marked, over a copy; a mark set while sending waits for its
   interval, or goes in the same pass when it falls into the queue served next. A creature that fails is logged and costs only its own send.
@@ -127,6 +128,15 @@ knows, plus the routing of events to the clients that know the object.
   front of `Die` it would take the fall away. No other event does: an attack that flushed the HP would undo the
   coalescing in the fight, where it matters most. A faked death and the death shown on entering the world change no
   HP. A spawn carries the state of its moment, and a mark still pending repeats it at most once.
+- **The movement of a player** goes to its own client with every order, at once. The viewers get the last event when the
+  interval is over: a client may order about 40 times a second, and each order would go to thousands. An honest player
+  orders less often and loses nothing. The event itself waits, not a flag, so that a way toward somebody stays one. A
+  corrected place goes after a way that waits, or not at all while the player walks: the way starts from the place of its
+  moment. Anything else the viewers get of the player sends a waiting movement first, since a stop behind a hit or a cast
+  would end the animation. Monsters, summons and vehicles get their orders from the server and send at once.
+- **An arrival is not sent.** Every client has the goal since the creature set out and walks its copy there. Until
+  2026-12-22 the way was sent again from the goal to the goal: 10,457 ways for 6,001 orders of 200 walking bots. A walk
+  toward somebody still ends with a stop, and a vehicle still repeats its way.
 - **A movement does not send a waiting appearance first.** The client moves an object at the speed it was last shown, so
   a haste that comes with the first step shows for up to an interval too slow, about 3 units of way at 100 ms. Rejected: sending
   it ahead, as `Die` does with the HP. An appearance costs about 3 ms of the loop for 2,000 viewers, and 500

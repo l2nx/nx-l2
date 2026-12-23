@@ -19,10 +19,15 @@
  */
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
+import app.l2nx.engine.geo.GeoPoint;
 import app.l2nx.highfive.action.view.ActionCancelled;
+import app.l2nx.highfive.ai.Intention;
+import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.movement.Routes;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.GetOffVehicle;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.StopMoveInVehicle;
+import app.l2nx.highfive.util.PacketLimit;
 
 /**
  * @author Maktakien
@@ -48,12 +53,25 @@ public class RequestGetOffVehicle extends ClientPacket {
             return;
         }
 
+        if (!getClient().getFloodProtectors().admits(PacketLimit.DECK)) {
+            player.tell(ActionCancelled.INSTANCE);
+            return;
+        }
+
         if (!player.isInBoat()
                 || (player.getBoat().getObjectId() != boatId)
                 || player.getBoat().isMoving()
-                || !player.isInsideRadius3D(x, y, z, 1000)) {
+                || !player.isInsideRadius3D(x, y, z, 1000)
+                || !player.getBoat().isNear(x, y, z)) {
             player.tell(ActionCancelled.INSTANCE);
             return;
+        }
+
+        final boolean walking = player.isMoving();
+        final Location goal =
+                new Location(player.getXdestination(), player.getYdestination(), player.getZdestination());
+        if (walking) {
+            player.stopMove(null);
         }
 
         player.broadcastPacket(new StopMoveInVehicle(player, boatId));
@@ -61,7 +79,15 @@ public class RequestGetOffVehicle extends ClientPacket {
         player.setInVehiclePosition(null);
         player.tell(ActionCancelled.INSTANCE);
         player.broadcastPacket(new GetOffVehicle(player.getObjectId(), boatId, x, y, z));
-        player.setXYZ(x, y, z);
+        final GeoPoint ashore = Routes.ashore(new GeoPoint(x, y, z));
+        player.setXYZ(ashore.x(), ashore.y(), ashore.z());
         player.revalidateZone(true);
+
+        // On board it walked without the geodata, ashore the ground has the say.
+        if (walking && (player.getAI().getIntention() == Intention.MOVE_TO)) {
+            player.getAI().setIntentionMoveTo(goal);
+        } else if (walking) {
+            player.getAI().notifyActionThink();
+        }
     }
 }

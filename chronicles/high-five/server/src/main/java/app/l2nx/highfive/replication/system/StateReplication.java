@@ -11,7 +11,7 @@ import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.ChangedState;
-import app.l2nx.highfive.replication.Receivers;
+import app.l2nx.highfive.replication.ReplicationLane;
 import app.l2nx.highfive.replication.StateChange;
 import app.l2nx.highfive.replication.StateSender;
 import it.unimi.dsi.fastutil.objects.ReferenceLinkedOpenHashSet;
@@ -36,7 +36,7 @@ public final class StateReplication {
     private static final int RELATIONS_PER_INTERVAL = 20;
 
     // In the order they are served.
-    private final List<Lane> lanes;
+    private final List<LaneQueue> queues;
     private final long budgetNanos;
     private final ReplicationMetrics metrics;
     private final LongSupplier nanoClock;
@@ -44,8 +44,8 @@ public final class StateReplication {
     private long wakeUpAt = NO_WAKE_UP;
 
     @RequiredArgsConstructor
-    private static final class Lane {
-        private final Receivers receivers;
+    private static final class LaneQueue {
+        private final ReplicationLane lane;
         private final Duration interval;
         private final int mostPerInterval;
         private long restsUntil = Long.MIN_VALUE;
@@ -55,11 +55,11 @@ public final class StateReplication {
     /** @param nanoClock measures the budget of a pass */
     public StateReplication(
             ReplicationProperties properties, ReplicationMetrics metrics, LongSupplier nanoClock, StateSender sender) {
-        lanes = Arrays.stream(Receivers.values())
-                .map(receivers -> new Lane(
-                        receivers,
-                        properties.interval(receivers),
-                        receivers == Receivers.RELATIONS ? RELATIONS_PER_INTERVAL : Integer.MAX_VALUE))
+        queues = Arrays.stream(ReplicationLane.values())
+                .map(lane -> new LaneQueue(
+                        lane,
+                        properties.interval(lane),
+                        lane == ReplicationLane.RELATIONS ? RELATIONS_PER_INTERVAL : Integer.MAX_VALUE))
                 .toList();
         budgetNanos = properties.passBudget().toNanos();
         this.metrics = metrics;
@@ -74,9 +74,8 @@ public final class StateReplication {
 
     public void mark(Creature creature, StateChange change) {
         WorldPartition.assertOwner();
-        creature.changedState(change.receivers())
-                .add(change, WorldPartition.loop().gameNow());
-        lane(change).waiting.add(creature);
+        creature.changedState(change.lane()).add(change, WorldPartition.loop().gameNow());
+        queue(change).waiting.add(creature);
     }
 
     public void forget(Creature creature) {
@@ -97,18 +96,18 @@ public final class StateReplication {
 
     public void sendNow(Creature creature, StateChange change) {
         WorldPartition.assertOwner();
-        final ChangedState state = creature.changedState(change.receivers());
+        final ChangedState state = creature.changedState(change.lane());
         if (!state.take(change, WorldPartition.loop().gameNow())) {
             return;
         }
         if (state.isEmpty()) {
-            lane(change).waiting.remove(creature);
+            queue(change).waiting.remove(creature);
         }
         send(creature, Set.of(change));
     }
 
-    private Lane lane(StateChange change) {
-        return lanes.get(change.receivers().ordinal());
+    private LaneQueue queue(StateChange change) {
+        return queues.get(change.lane().ordinal());
     }
 
     private void run(Loop world, long now) {
@@ -117,20 +116,20 @@ public final class StateReplication {
         }
         final long start = nanoClock.getAsLong();
         long next = NO_WAKE_UP;
-        for (int i = 0; i < lanes.size(); i++) {
-            final Lane lane = lanes.get(i);
+        for (int i = 0; i < queues.size(); i++) {
+            final LaneQueue queue = queues.get(i);
             // The answers have a budget of their own, once in an interval: in the fight they are for, the others leave
             // nothing.
-            final boolean ownBudget = lane.receivers == Receivers.RELATIONS;
+            final boolean ownBudget = queue.lane == ReplicationLane.RELATIONS;
             // The rest of the pass belongs to the input and the systems of the next one.
             final long budget = Math.min(budgetNanos, world.passNanosLeft());
-            next = Math.min(next, serve(lane, now, ownBudget ? nanoClock.getAsLong() : start, budget));
+            next = Math.min(next, serve(queue, now, ownBudget ? nanoClock.getAsLong() : start, budget));
         }
         // Whatever a send marked, in either queue.
-        for (int i = 0; i < lanes.size(); i++) {
-            final Lane lane = lanes.get(i);
-            if (!lane.waiting.isEmpty()) {
-                next = Math.min(next, now + lane.interval.toMillis());
+        for (int i = 0; i < queues.size(); i++) {
+            final LaneQueue queue = queues.get(i);
+            if (!queue.waiting.isEmpty()) {
+                next = Math.min(next, now + queue.interval.toMillis());
             }
         }
         if (next < wakeUpAt) {
@@ -141,33 +140,33 @@ public final class StateReplication {
     }
 
     /** Returns the game time at which the first of those left may go. */
-    private long serve(Lane lane, long now, long start, long budget) {
-        if (lane.waiting.isEmpty()) {
+    private long serve(LaneQueue queue, long now, long start, long budget) {
+        if (queue.waiting.isEmpty()) {
             return NO_WAKE_UP;
         }
-        if (now < lane.restsUntil) {
-            return lane.restsUntil;
+        if (now < queue.restsUntil) {
+            return queue.restsUntil;
         }
 
         long next = NO_WAKE_UP;
         long longestWait = -1;
         int sent = 0;
         // A send may mark this creature or another one again.
-        try (ScratchBuffers.Snapshot<Creature> walk = ScratchBuffers.snapshot(lane.waiting)) {
+        try (ScratchBuffers.Snapshot<Creature> walk = ScratchBuffers.snapshot(queue.waiting)) {
             for (int i = 0; i < walk.size(); i++) {
                 final Creature creature = walk.get(i);
-                final ChangedState state = creature.changedState(lane.receivers);
-                final long dueAt = state.dueAt(lane.interval);
+                final ChangedState state = creature.changedState(queue.lane);
+                final long dueAt = state.dueAt(queue.interval);
                 if (dueAt > now) {
                     next = Math.min(next, dueAt);
                     continue;
                 }
-                // At least one per pass, or a lane before it could starve this one.
+                // At least one per pass, or a queue before it could starve this one.
                 if ((longestWait >= 0) && (nanoClock.getAsLong() - start >= budget)) {
                     next = now + 1;
                     break;
                 }
-                if (sent == lane.mostPerInterval) {
+                if (sent == queue.mostPerInterval) {
                     next = now + 1;
                     break;
                 }
@@ -175,19 +174,19 @@ public final class StateReplication {
                 // A mark of the startup work is later than the time of its pass.
                 longestWait = Math.max(longestWait, Math.max(0, now - state.waitingSince()));
                 // Marked again during the send, it goes behind the others.
-                lane.waiting.remove(creature);
+                queue.waiting.remove(creature);
                 send(creature, state.takeAll(now));
             }
         }
-        if (lane.receivers == Receivers.RELATIONS && sent > 0) {
+        if (queue.lane == ReplicationLane.RELATIONS && sent > 0) {
             // Passes follow each other within a millisecond while a crowd fights: the limit is one of time, not of a
             // pass.
-            lane.restsUntil = now + lane.interval.toMillis();
-            next = lane.waiting.isEmpty() ? NO_WAKE_UP : lane.restsUntil;
+            queue.restsUntil = now + queue.interval.toMillis();
+            next = queue.waiting.isEmpty() ? NO_WAKE_UP : queue.restsUntil;
         }
-        metrics.waiting(lane.receivers, lane.waiting.size());
+        metrics.waiting(queue.lane, queue.waiting.size());
         if (longestWait >= 0) {
-            metrics.sent(lane.receivers, longestWait);
+            metrics.sent(queue.lane, longestWait);
         }
         return next;
     }

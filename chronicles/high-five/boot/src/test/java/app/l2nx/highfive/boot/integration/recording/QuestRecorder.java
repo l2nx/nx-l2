@@ -104,8 +104,8 @@ final class QuestRecorder {
     // Some quests take trophies without a limit.
     private static final int MAX_KILLS_OF_HUNT = 5_000;
     private static final Duration LIMIT_OF_QUEST = Duration.ofHours(1);
-    private static final ReplicationProperties REPLICATION =
-            new ReplicationProperties(Duration.ofSeconds(1), Duration.ofSeconds(1), Duration.ofMillis(10));
+    private static final ReplicationProperties REPLICATION = new ReplicationProperties(
+            Duration.ofSeconds(1), Duration.ofSeconds(1), Duration.ofSeconds(1), Duration.ofMillis(10));
     private static final int FULL_HEALTH = 100;
     // On both sides of each share of health the scripts ask for.
     private static final List<Integer> HEALTH_IN_A_FIGHT = List.of(FULL_HEALTH, 75, 35, 25, 5);

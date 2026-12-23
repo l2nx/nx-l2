@@ -1,0 +1,218 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.replication;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.CALLS_REAL_METHODS;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
+import app.l2nx.engine.core.session.outbound.ClientPort;
+import app.l2nx.engine.core.session.outbound.RecordingPort;
+import app.l2nx.engine.core.session.outbound.ViewEvent;
+import app.l2nx.highfive.ai.PlayerAI;
+import app.l2nx.highfive.clock.ClockBridgeExtension;
+import app.l2nx.highfive.entity.Location;
+import app.l2nx.highfive.entity.WorldRegion;
+import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.stat.PlayerStat;
+import app.l2nx.highfive.movement.Destination;
+import app.l2nx.highfive.movement.Movement;
+import app.l2nx.highfive.movement.system.MovementSystems;
+import app.l2nx.highfive.movement.view.MovementStarted;
+import app.l2nx.highfive.movement.view.MovementStopped;
+import app.l2nx.highfive.movement.view.PositionCorrected;
+import app.l2nx.highfive.movement.view.RunningChanged;
+import app.l2nx.highfive.partition.WorldLoopExtension;
+import java.time.Duration;
+import java.util.List;
+import java.util.function.Consumer;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.parallel.Execution;
+import org.junit.jupiter.api.parallel.ExecutionMode;
+import org.junit.jupiter.api.parallel.ResourceLock;
+import org.springframework.test.util.ReflectionTestUtils;
+
+/** What the clients see of the orders one client gives its player. */
+@ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
+@Execution(ExecutionMode.SAME_THREAD)
+@ResourceLock(ClockBridgeExtension.LOCK)
+@ResourceLock(WorldLoopExtension.LOCK)
+class MovementBroadcastTest {
+    private static final Duration INTERVAL = WorldLoopExtension.MOVEMENT_INTERVAL;
+
+    private final RecordingPort own = new RecordingPort();
+    private final RecordingPort viewer = new RecordingPort();
+    private final Player player = mock(Player.class, CALLS_REAL_METHODS);
+
+    @BeforeEach
+    void playerInView() {
+        final PlayerStat stat = mock(PlayerStat.class);
+        when(stat.getMoveSpeed()).thenReturn(200.0);
+        ReflectionTestUtils.setField(player, "stat", stat);
+        ReflectionTestUtils.setField(player, "location", new Location(100, 0, 0));
+        doReturn(mock(WorldRegion.class)).when(player).getWorldRegion();
+        doReturn(false).when(player).isMovementDisabled();
+        doReturn(false).when(player).isInsideZone(any());
+        doNothing().when(player).setLastServerPosition(anyInt(), anyInt(), anyInt());
+        doReturn(own).when(player).getPort();
+        doAnswer(call -> {
+                    call.<Consumer<ClientPort>>getArgument(0).accept(viewer);
+                    return null;
+                })
+                .when(player)
+                .forEachViewerPort(any());
+        WorldLoopExtension.runInPass(() -> {
+            Movement.bind(mock(MovementSystems.class));
+            ReflectionTestUtils.setField(player, "ai", new PlayerAI(player));
+        });
+    }
+
+    @AfterEach
+    void unbind() {
+        WorldLoopExtension.runInPass(() -> Movement.bind(null));
+    }
+
+    private void order(int x) {
+        WorldLoopExtension.runInPass(() -> {
+            player.moveToLocation(x, 0, 0, 0);
+            player.broadcastMoveToLocation();
+        });
+    }
+
+    private void stop() {
+        WorldLoopExtension.runInPass(() -> player.stopMove(null));
+    }
+
+    private void place() {
+        WorldLoopExtension.runInPass(() -> Replication.emitPlaceToViewers(player, PositionCorrected.of(player)));
+    }
+
+    private static List<Object> movements(RecordingPort port) {
+        return port.events().stream().map(MovementBroadcastTest::shown).toList();
+    }
+
+    private static Object shown(ViewEvent event) {
+        return event instanceof MovementStarted started && started.destination() instanceof Destination.Point point
+                ? point.x()
+                : event.getClass().getSimpleName();
+    }
+
+    @Test
+    void moveToLocation_shouldReachTheViewersInTheSamePass_whenItIsTheFirst() {
+        order(500);
+
+        assertThat(movements(own)).containsExactly(500);
+        assertThat(movements(viewer)).containsExactly(500);
+    }
+
+    @Test
+    void moveToLocation_shouldReachTheViewersOncePerInterval_whenTheClientOrdersFortyTimesASecond() {
+        for (int i = 1; i <= 40; i++) {
+            order(1_000 + i);
+            WorldLoopExtension.passAfter(Duration.ofMillis(25));
+        }
+        WorldLoopExtension.passAfter(INTERVAL);
+
+        assertThat(movements(own)).hasSize(40);
+        assertThat(movements(viewer)).hasSizeBetween(10, 11).endsWith(1_040);
+    }
+
+    @Test
+    void stopMove_shouldCountAsAMovement_whenItTakesTurnsWithAnOrder() {
+        order(500);
+        stop();
+        order(600);
+        stop();
+        WorldLoopExtension.passAfter(INTERVAL);
+
+        assertThat(movements(own)).containsExactly(500, "MovementStopped", 600, "MovementStopped");
+        assertThat(movements(viewer)).containsExactly(500, "MovementStopped");
+    }
+
+    /** Every client has the goal since the player set out: a stop would put a copy that is still short of it there. */
+    @Test
+    void arrival_shouldTellNobodyAnything() {
+        ReflectionTestUtils.setField(player, "spawned", true);
+        doNothing().when(player).revalidateZone(anyBoolean());
+        order(110);
+        WorldLoopExtension.passAfter(INTERVAL);
+
+        final boolean arrived = WorldLoopExtension.callInPass(() -> {
+            final boolean there = player.updatePosition();
+            player.moveToNextRoutePoint();
+            return there;
+        });
+        WorldLoopExtension.passAfter(INTERVAL);
+
+        assertThat(arrived).isTrue();
+        assertThat(movements(own)).containsExactly(110);
+        assertThat(movements(viewer)).containsExactly(110);
+    }
+
+    @Test
+    void emitPlaceToViewers_shouldAddNothing_whileThePlayerWalks() {
+        order(500);
+        order(600);
+        place();
+        WorldLoopExtension.passAfter(INTERVAL);
+
+        assertThat(movements(own)).containsExactly(500, 600);
+        assertThat(movements(viewer)).containsExactly(500, 600);
+    }
+
+    /** Or the viewers would see it go back to where its way ended. */
+    @Test
+    void emitPlaceToViewers_shouldFollowTheWaitingWay_whenThePlayerHasArrived() {
+        order(500);
+        stop();
+        place();
+        WorldLoopExtension.passAfter(INTERVAL);
+        place();
+        WorldLoopExtension.passAfter(INTERVAL);
+
+        assertThat(movements(viewer)).containsExactly(500, "MovementStopped", "PositionCorrected", "PositionCorrected");
+    }
+
+    /** A stop behind a hit or a cast would end its animation. */
+    @Test
+    void emit_shouldSendAWaitingMovementFirst() {
+        order(500);
+        stop();
+
+        WorldLoopExtension.runInPass(() -> Replication.emit(player, new RunningChanged(1, true)));
+        WorldLoopExtension.passAfter(INTERVAL);
+
+        assertThat(movements(viewer)).containsExactly(500, "MovementStopped", "RunningChanged");
+    }
+
+    @Test
+    void emitMovement_shouldGoToAllAtOnce_whenNoClientGivesTheOrders() {
+        final Creature monster = mock(Creature.class);
+        doAnswer(call -> {
+                    call.<Consumer<ClientPort>>getArgument(0).accept(viewer);
+                    return null;
+                })
+                .when(monster)
+                .forEachViewerPort(any());
+
+        WorldLoopExtension.runInPass(() -> {
+            Replication.emitMovement(monster, MovementStopped.of(monster));
+            Replication.emitMovement(monster, MovementStopped.of(monster));
+        });
+
+        assertThat(viewer.events()).hasSize(2);
+    }
+}

@@ -6,15 +6,21 @@ package app.l2nx.highfive.movement;
 
 import app.l2nx.engine.geo.GeoPath;
 import app.l2nx.engine.geo.GeoPoint;
+import app.l2nx.engine.geo.classic.geodata.Geodata;
 import app.l2nx.highfive.ai.Intention;
 import app.l2nx.highfive.entity.ComponentKey;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
+import app.l2nx.highfive.entity.WorldRegion;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Door;
+import app.l2nx.highfive.entity.zone.ZoneId;
+import app.l2nx.highfive.entity.zone.ZoneType;
+import app.l2nx.highfive.entity.zone.type.WaterZone;
 import app.l2nx.highfive.geo.Geo;
+import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.MassWork.Kind;
 import java.util.ArrayList;
@@ -30,8 +36,43 @@ import lombok.Builder;
 public final class Routes {
     private static final ComponentKey<WayAround> WAY_AROUND = ComponentKey.of(WayAround.class);
     private static final ComponentKey<LastPathSearch> LAST_PATH_SEARCH = ComponentKey.of(LastPathSearch.class);
+    private static final int NO_WATER = Integer.MIN_VALUE;
+
+    /** What one steps up or down without a jump. */
+    private static final int STEP_HEIGHT = 64;
+
+    private static final int[][] SIDES = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {1, -1}, {-1, 1}, {-1, -1}};
+
+    /** The next two cells. */
+    private static final int[] BESIDE = {Geodata.CELL_SIZE, 2 * Geodata.CELL_SIZE};
 
     private Routes() {}
+
+    /**
+     * Where somebody gets off a boat. The client steps on the rim of the pier, which for the geodata is the cell beside it,
+     * high above the bottom of the sea, and no way leads up from there.
+     *
+     * @return the footing next to the place, or the place itself over open water
+     */
+    public static GeoPoint ashore(GeoPoint place) {
+        if (!Geo.covers(place.x(), place.y()) || isFooting(place.x(), place.y(), place.z())) {
+            return place;
+        }
+        for (int step : BESIDE) {
+            for (int[] side : SIDES) {
+                final int x = place.x() + (side[0] * step);
+                final int y = place.y() + (side[1] * step);
+                if (Geo.covers(x, y) && isFooting(x, y, place.z())) {
+                    return new GeoPoint(x, y, Geo.height(x, y, place.z()));
+                }
+            }
+        }
+        return place;
+    }
+
+    private static boolean isFooting(int x, int y, int z) {
+        return Math.abs(Geo.height(x, y, z) - z) <= STEP_HEIGHT;
+    }
 
     /** An attack or a cast is on its way to the target. */
     public static boolean hasPendingTargetAction(Creature creature) {
@@ -64,6 +105,9 @@ public final class Routes {
         if ((path == null) || !path.complete()) {
             return Route.straight(List.of());
         }
+        if (creature.isSummon()) {
+            return beforeDoors(creature, path, endBefore(creature, path.turns(), goal, distance), goal);
+        }
         if (!creature.isPlayer()) {
             final List<GeoPoint> turns = endBefore(creature, path.turns(), goal, distance);
             return Route.along(turns, turns.size() < path.turns().size());
@@ -92,11 +136,94 @@ public final class Routes {
         final GeoPath path = search(creature, target);
         final List<GeoPoint> wanted =
                 path.complete() ? endBefore(creature, path.turns(), target, distance) : path.turns();
-        final List<GeoPoint> open = openTurns(creature, wanted, target);
+        return beforeDoors(creature, path, wanted, target);
+    }
+
+    private static Route beforeDoors(Creature creature, GeoPath path, List<GeoPoint> wanted, GeoPoint goal) {
+        final List<GeoPoint> open = openTurns(creature, attackedDoor(creature), wanted, goal);
         return open.isEmpty()
                 ? Route.STAND
                 : Route.along(
                         open, !path.complete() || (open.size() < path.turns().size()));
+    }
+
+    /** The place a tenth of a second ahead on the way that is left, by the way itself: a client turns its player at will. */
+    public static GeoPoint ahead(Creature creature, double dx, double dy) {
+        final double left = Math.hypot(dx, dy);
+        final double part = left == 0 ? 0 : Math.min(1, creature.getStat().getMoveSpeed() / 10 / left);
+        return new GeoPoint(creature.getX() + (int) (dx * part), creature.getY() + (int) (dy * part), creature.getZ());
+    }
+
+    /** Whether a player is in water; the moat of a castle is walked. */
+    public static boolean swims(Player player) {
+        return player.isInsideZone(ZoneId.WATER)
+                && !player.isInsideZone(ZoneId.CASTLE)
+                && !player.isFlying()
+                && !player.isInVehicle()
+                // Ashore the flag goes up to 100 units late.
+                && (surfaceOver(player) != NO_WATER);
+    }
+
+    /** The highest surface of the waters the player is in, as they overlap in places. */
+    private static int surfaceOver(Player player) {
+        int surface = NO_WATER;
+        for (ZoneType zone : ZoneManager.getInstance().getZones(player)) {
+            if (zone instanceof WaterZone water) {
+                surface = Math.max(surface, water.getWaterZ());
+            }
+        }
+        return surface;
+    }
+
+    /** Whether nothing bars the way of a player to a place next to it. */
+    public static boolean canStep(Player player, GeoPoint ahead) {
+        if (swims(player)) {
+            final GeoPoint reached = swim(player, ahead.x(), ahead.y(), player.getZ());
+            return (reached.x() == ahead.x()) && (reached.y() == ahead.y());
+        }
+        final GeoPoint here = placeOf(player);
+        return Geo.canMove(here.x(), here.y(), here.z(), ahead.x(), ahead.y(), here.z(), player.getInstanceId());
+    }
+
+    /** Where a straight swim gets, not above the water unless the ground is. */
+    public static GeoPoint swim(Player player, int x, int y, int z) {
+        return Geo.swim(placeOf(player), new GeoPoint(x, y, Math.min(z, surfaceOver(player))), player.getInstanceId());
+    }
+
+    /**
+     * The height of a step on a way that nothing planned: that of the ground, onto which a player may fall and be hurt, or
+     * the one it has when the ground lies under water.
+     */
+    public static int comeDown(Player player, int x, int y) {
+        final int z = player.getZ();
+        final int ground = Geo.height(x, y, z);
+        if (ground >= z) {
+            return ground;
+        }
+
+        if (!player.isInsideZone(ZoneId.CASTLE)) {
+            // By the surface: the zones of the open sea end above its bottom.
+            for (ZoneType zone : ZoneManager.getInstance().getZones(x, y)) {
+                if ((zone instanceof WaterZone water)
+                        && (water.getWaterZ() > ground)
+                        // Its own flag comes up to 100 units late.
+                        && ((water.getWaterZ() <= z)
+                                || player.isInsideZone(ZoneId.WATER)
+                                || water.isInsideZone(player.getX(), player.getY(), z))) {
+                    return Math.min(z, water.getWaterZ());
+                }
+            }
+        }
+        player.isFalling(ground);
+        return ground;
+    }
+
+    /** Whether a closed door or a fence stands on the step it is about to take; a summon passes the door it attacks. */
+    public static boolean meetsADoor(Creature creature, GeoPoint next) {
+        final WorldRegion region = creature.getWorldRegion();
+        return (region != null)
+                && (region.hasDoors() || region.hasFences())
+                && isObstructed(creature, creature.isSummon() ? attackedDoor(creature) : null, placeOf(creature), next);
     }
 
     /**
@@ -106,10 +233,12 @@ public final class Routes {
     public static boolean cannotGetNearer(Creature creature, WorldObject target) {
         final LastPathSearch known = LAST_PATH_SEARCH.get(creature);
         final GeoPoint goal = placeOf(target);
+        // Not the door its AI attacks: in the middle of a swing that is the one before.
+        final Door attacked = hasPendingTargetAction(creature) && (target instanceof Door door) ? door : null;
         return (known != null)
                 && known.from().equals(placeOf(creature))
                 && known.goal().equals(goal)
-                && openTurns(creature, known.path().turns(), goal).isEmpty();
+                && openTurns(creature, attacked, known.path().turns(), goal).isEmpty();
     }
 
     /**
@@ -125,9 +254,21 @@ public final class Routes {
         return (path == null) || path.complete();
     }
 
-    /** A door closed before the next turn of a monster in pursuit. */
+    /** A door closed before the next turn of a monster in pursuit or of a summon. */
     public static boolean isBarred(Creature creature, GeoPoint next) {
-        return isPursuing(creature) && openTurns(creature, List.of(next), next).isEmpty();
+        return (isPursuing(creature) || creature.isSummon())
+                && isObstructed(creature, attackedDoor(creature), placeOf(creature), next);
+    }
+
+    /** A closed door or a fence, but the door the creature attacks: it has to get to that one. */
+    private static boolean isObstructed(Creature creature, Door attacked, GeoPoint from, GeoPoint to) {
+        return creature.isSummon() || (attacked != null)
+                ? Geo.obstructed(from, to, creature.getInstanceId(), attacked)
+                : Geo.obstructed(from, to, creature.getInstanceId());
+    }
+
+    private static Door attackedDoor(Creature creature) {
+        return hasPendingTargetAction(creature) && (creature.getAI().getTarget() instanceof Door door) ? door : null;
     }
 
     /** Remembers an order carried out by a way around; any other order, {@code null} too, forgets the last one. */
@@ -279,16 +420,12 @@ public final class Routes {
      * The turns before the first closed door or fence, as a search knows the terrain only. None when that leaves only a
      * place no nearer than this one: the monster would walk to and fro.
      */
-    private static List<GeoPoint> openTurns(Creature creature, List<GeoPoint> turns, GeoPoint goal) {
-        if (creature.getAI().getTarget() instanceof Door) {
-            return turns;
-        }
-
+    private static List<GeoPoint> openTurns(Creature creature, Door attacked, List<GeoPoint> turns, GeoPoint goal) {
         final GeoPoint start = placeOf(creature);
         GeoPoint from = start;
         for (int i = 0; i < turns.size(); i++) {
             final GeoPoint next = turns.get(i);
-            if (Geo.obstructed(from, next, creature.getInstanceId())) {
+            if (isObstructed(creature, attacked, from, next)) {
                 return (i > 0) && (distance(from, goal) < distance(start, goal)) ? turns.subList(0, i) : List.of();
             }
             from = next;

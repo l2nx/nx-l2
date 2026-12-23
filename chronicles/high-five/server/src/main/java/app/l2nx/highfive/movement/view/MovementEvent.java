@@ -4,11 +4,10 @@
  */
 package app.l2nx.highfive.movement.view;
 
-import app.l2nx.engine.core.session.outbound.ViewEvent;
-import app.l2nx.highfive.replication.CrowdEvent;
+import app.l2nx.highfive.replication.view.CrowdViewEvent;
 
 /** Says where an object walks or stands. */
-public interface MovementEvent extends ViewEvent, CrowdEvent {
+public interface MovementEvent extends CrowdViewEvent {
     @Override
     default Kind crowdKind() {
         return Kind.MOVEMENT;

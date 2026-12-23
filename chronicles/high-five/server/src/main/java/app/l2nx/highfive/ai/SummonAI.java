@@ -25,6 +25,7 @@ package app.l2nx.highfive.ai;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.entity.actor.instance.Pet;
 import app.l2nx.highfive.entity.item.instance.GroundItem;
@@ -84,11 +85,13 @@ public class SummonAI extends PlayableAI implements Runnable {
 
     @Override
     public void setIntentionActive() {
-        if (startFollow) {
-            startAvoidTask();
-            setIntentionFollow(actor.asSummon().getOwner());
+        startAvoidTask();
+        final Player owner = actor.asSummon().getOwner();
+        // Out of reach it is not followed, and an attack that ends here would go on asking for the way. Who follows it
+        // already goes on doing so.
+        if (startFollow && (owner != null) && ((getIntention() == Intention.FOLLOW) || Routes.canReach(actor, owner))) {
+            setIntentionFollow(owner);
         } else {
-            startAvoidTask();
             super.setIntentionActive();
         }
     }
