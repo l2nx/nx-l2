@@ -220,6 +220,11 @@ public abstract class ZoneType extends ListenersContainer {
         return parsed;
     }
 
+    /** Whoever stands still when the zone is switched on would not be in it otherwise. */
+    protected boolean knowsWhoIsInsideWhileOff() {
+        return false;
+    }
+
     protected boolean isAffected(Creature creature) {
         if (instanceTemplateId > 0) {
             final InstanceWorld world = InstanceManager.getInstance().getWorld(creature);
@@ -228,7 +233,7 @@ public abstract class ZoneType extends ListenersContainer {
             }
         }
 
-        if (!enabled) {
+        if (!enabled && !knowsWhoIsInsideWhileOff()) {
             return false;
         }
 
