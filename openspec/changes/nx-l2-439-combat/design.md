@@ -7,7 +7,8 @@ Read on dfb70a9af. `[M]` counted by a script over the code, `[C]` calculated fro
 | Slice, component | State | Rules that move in | From `Creature` `[M]` | From `Player` `[M]` |
 | --- | --- | --- | --- | --- |
 | `combat`, `Attacks` | end of the swing and of the bow's reload, who has attacked it, attack stance | swing, landing of a blow, stance, charging of shots | 4 fields, 31 methods, 839 lines | 1, 15, 193 |
-| `combat`, `Death` | pending revive, may it revive, restart points offered, exp before death, feigned death, death penalty | exp loss, dropped items, resurrection, restart point | 2, up to 12, 203 | 9, 28, 585 |
+| `combat`, `RestartPoints`, `Resurrections`, `LostExp`, `DeathPenalty`, `FakeDeaths` | restart points offered, resurrection offered, exp before death, death penalty, fake death | restart point, resurrection, exp loss | 2, up to 12, 203 | 9, 28, 585, with `Death` |
+| `death`, `Death` | | what the death of a player costs and ends, in its order | | |
 | `skill`, `Casts` | the main cast, the side cast, trigger skills, channelling, the queued skill | conditions, start, launch, hit, end | 10, 35, 1,230 | 4, 14, 511 |
 | `skill`, `Cooldowns` | cooldowns of skills and items, "all skills off" | | 5, 20, 130 | with `Casts` |
 
@@ -28,6 +29,9 @@ No class over 600 lines.
    was detached is covered too. Its three listeners of today (fishing, Kratei's Cube, Underground Coliseum) take nothing from the later steps. An exception of a listener cuts off neither the others nor the steps that now come after it: `DomainEventMulticaster` holds it already. Rejected: through the AI, which may be detached; a second event for the
    beginning of a death, as nobody needs the end.
 6. **`skill` may use `combat`, not the other way.** Rejected: one slice, which would have about 15 classes at its root.
+   **The death of a player is a slice of its own, `death`, that nobody but `Player` asks.** Its price depends on the blessing of Nevit (`vitality`) and drops items (`loot`), and both reach `combat` through `character` and `skill`: in `combat`
+   it would close a circle. What others ask about a death, the lost experience, the penalty and fake death, stays in `combat`. Rejected: listeners of `CreatureDied`, as the steps depend on each other's order: what falls and the penalty are
+   reckoned from the karma the player had, so the karma goes last. `HighFiveApplicationTest.Deaths` holds the order.
 7. **`isDead`, `doDie`, `doCast` stay on `Creature` for now.** `isDead` is asked in 432 places `[M]`, by every monster that thinks; the other two wait for the script API. The steps of a death by type stay
    overrides of `die` (20 `[M]`): they are what a door, a pet or a boss is.
 8. **A picture is not a cast.** Potions, soulshots and scenes send the packet of a cast without one. They are `SkillAnimationPlayed` with a row of its own in `CrowdEvent.Kind`; both events are written as the same packet.

@@ -233,7 +233,8 @@ these systems need the creature: as separate slices they would form a cycle, whi
   listener finds the items still in the bag and the effects still on, and a cast is over before either goes. A listener that fails is logged and counted by `DomainEventMulticaster`, and the steps go
   on. Slices react to it: clan reputation, arena points, announcements. A reaction that revives or moves the dead is a task of its own, after the steps. Rewards stay in the side-effect phase (§4).
   Listeners never depend on each other's order. Where one step decides about another (a player who drops a cursed weapon loses no items to karma), both are
-  steps of `DeathSystem`, not listeners.
+  steps of `DeathSystem`, not listeners. For a player these steps are `Death` in the slice `death` already: the kill is rewarded and announced; a cursed weapon or a flag falls, or else items, clan reputation and experience go;
+  cubics, a channelled skill and the agathion end; the death penalty may rise; the karma goes last, since what falls and the penalty are reckoned from it.
 - **Scripts** keep receiving `Player`, `Npc` and `Creature`. Actions move from the entity to the script context (§7):
   `npc.doCast(skill)` becomes `ctx.casting().cast(npc, skill)`.
 
