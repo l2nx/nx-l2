@@ -8,6 +8,7 @@ import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
+import app.l2nx.highfive.entity.item.holders.Elementals;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.item.ItemTransfers;
@@ -25,6 +26,7 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
+import org.springframework.test.util.ReflectionTestUtils;
 
 /**
  * What putting on and taking off does to a character. A line is the step, what changed (skills, stats, worn items and
@@ -80,6 +82,29 @@ public final class WornRecord {
         });
         waitFor(UNTIL_THE_CLIENT_KNOWS);
         return given[0];
+    }
+
+    /** Until then the server checks neither a cloak nor what else asks for a player in the world. */
+    void enterWorld() {
+        fight.act(hero::setEnteredWorld);
+    }
+
+    void receive(int template) {
+        step("receive " + template, () -> fight.give(hero, template, 1));
+    }
+
+    void lose(int template) {
+        step("lose " + template, () -> ItemTransfers.take(ItemProcessType.NONE, hero, template, 1, null));
+    }
+
+    /** After a login, which reads the items anew. */
+    Given held(int template) {
+        final Given[] held = new Given[1];
+        fight.act(() -> {
+            final Item item = hero.getInventory().getItemByItemId(template);
+            held[0] = new Given(template, item.getObjectId(), item);
+        });
+        return held[0];
     }
 
     boolean isWorn(Given given) {
@@ -192,6 +217,12 @@ public final class WornRecord {
                     seen.put("ready " + skill.getId(), String.valueOf(ClockBridge.gameMillis() + left - began));
                 }
             }
+            for (byte element = Elementals.FIRE; element <= Elementals.DARK; element++) {
+                final String name = Elementals.getElementName(element);
+                noteUnlessZero(seen, "attack " + name, hero.getAttackElementValue(element));
+                noteUnlessZero(seen, "defence " + name, hero.getDefenseElementValue(element));
+            }
+            triggers().keySet().forEach(id -> seen.put("trigger " + id, "yes"));
             for (int slot = 0; slot < Inventory.PAPERDOLL_TOTALSLOTS; slot++) {
                 final Item worn = hero.getInventory().getPaperdollItem(slot);
                 if (worn != null) {
@@ -200,6 +231,17 @@ public final class WornRecord {
             }
         });
         return seen;
+    }
+
+    private static void noteUnlessZero(Map<String, String> seen, String name, int value) {
+        if (value != 0) {
+            seen.put(name, String.valueOf(value));
+        }
+    }
+
+    // Nothing in the game asks for them but the hit that casts them.
+    private Map<?, ?> triggers() {
+        return (Map<?, ?>) ReflectionTestUtils.getField(hero, "triggerSkills");
     }
 
     private static String difference(SortedMap<String, String> before, SortedMap<String, String> after) {
