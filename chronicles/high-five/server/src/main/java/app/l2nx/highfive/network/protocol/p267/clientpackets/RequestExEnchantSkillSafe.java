@@ -100,9 +100,9 @@ public class RequestExEnchantSkillSafe extends ClientPacket {
             return;
         }
 
-        final int costMultiplier = EnchantSkillGroupsData.SAFE_ENCHANT_COST_MULTIPLIER;
+        final int costMultiplier = GeneralConfig.SAFE_ENCHANT_COST_MULTIPLIER;
         final EnchantSkillLearn s = EnchantSkillGroupsData.getInstance().getSkillEnchantmentBySkillId(skillId);
-        if (s == null) {
+        if ((s == null) || !s.hasStep(skillLevel)) {
             return;
         }
 
@@ -169,7 +169,9 @@ public class RequestExEnchantSkillSafe extends ClientPacket {
             player.sendSkillList();
             final int afterEnchantSkillLevel = Skills.levelFrom(player, SkillSource.LEARNED, skillId);
             player.sendPacket(new ExEnchantSkillInfo(skillId, afterEnchantSkillLevel));
-            player.sendPacket(new ExEnchantSkillInfoDetail(1, skillId, afterEnchantSkillLevel + 1, player));
+            if (!s.isMaxEnchant(afterEnchantSkillLevel)) {
+                player.sendPacket(new ExEnchantSkillInfoDetail(1, skillId, afterEnchantSkillLevel + 1, player));
+            }
             Shortcuts.changeSkillLevel(player, skillId, afterEnchantSkillLevel);
         } else {
             player.tell(MessageKey.YOU_DO_NOT_HAVE_ENOUGH_SP_TO_ENCHANT_THAT_SKILL);

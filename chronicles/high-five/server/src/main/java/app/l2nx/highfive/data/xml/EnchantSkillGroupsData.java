@@ -19,7 +19,6 @@
  */
 package app.l2nx.highfive.data.xml;
 
-import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.EnchantSkillGroup;
@@ -40,8 +39,6 @@ import org.w3c.dom.Node;
  */
 @Slf4j
 public class EnchantSkillGroupsData implements IXmlReader {
-    public static final int NORMAL_ENCHANT_COST_MULTIPLIER = GeneralConfig.NORMAL_ENCHANT_COST_MULTIPLIER;
-    public static final int SAFE_ENCHANT_COST_MULTIPLIER = GeneralConfig.SAFE_ENCHANT_COST_MULTIPLIER;
 
     public static final int NORMAL_ENCHANT_BOOK = 6622;
     public static final int SAFE_ENCHANT_BOOK = 9627;
