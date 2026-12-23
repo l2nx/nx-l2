@@ -46,6 +46,8 @@ import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /** The ground gives back after a restart what lay there, and an item is never in two places or in none. */
 class ItemsOnTheGroundJdbcTest extends CharacterLoopFixture {
@@ -198,6 +200,24 @@ class ItemsOnTheGroundJdbcTest extends CharacterLoopFixture {
         WorldLoopExtension.settle(executor);
 
         assertThat(rowsOnGround()).isZero();
+    }
+
+    @ParameterizedTest(name = "of an epic: {0}")
+    @ValueSource(booleans = {true, false})
+    void take_shouldBeStoredAtOnce_onlyWhenAnEpicLeftTheItem(boolean epic) {
+        final Player picker = login(insertCharacter());
+        final GroundItem loot = loot(monster);
+
+        WorldLoopExtension.runInPass(() -> {
+            if (epic) {
+                loot.setLeftByAnEpic();
+            }
+            GroundItems.take(picker, loot);
+        });
+        WorldLoopExtension.settle(executor);
+        restart();
+
+        assertThat(carried(picker, STONE_ID)).isEqualTo(epic ? 1 : 0);
     }
 
     @Test
