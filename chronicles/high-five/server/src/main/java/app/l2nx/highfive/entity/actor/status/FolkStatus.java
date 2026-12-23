@@ -30,7 +30,7 @@ import app.l2nx.highfive.entity.actor.instance.Folk;
 import app.l2nx.highfive.partition.WorldPartition;
 
 @SingleWriter
-public class FolkStatus extends NpcStatus {
+public class FolkStatus extends CreatureStatus {
     public FolkStatus(Npc activeChar) {
         super(activeChar);
     }

@@ -4,8 +4,12 @@
  */
 package app.l2nx.highfive.boot.architecture.ownership;
 
+import static com.tngtech.archunit.core.domain.JavaClass.Predicates.implement;
+import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAPackage;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 
+import app.l2nx.highfive.combat.Damage;
+import app.l2nx.highfive.combat.DamageRule;
 import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.combat.Vitals;
 import app.l2nx.highfive.entity.actor.status.CreatureStatus;
@@ -29,4 +33,13 @@ class VitalsArchitectureTest {
             .orShould()
             .callMethod(Vitals.class, "setCp", double.class, double.class)
             .because("viewers, regeneration and the stats that depend on the health learn of a change from Health");
+
+    /** Neither the modules nor the creatures of a siege. */
+    @ArchTest
+    static final ArchRule damageKnowsNoSiege = noClasses()
+            .that()
+            .belongToAnyOf(Damage.class, DamageRule.class, Health.class, Vitals.class)
+            .should()
+            .dependOnClassesThat(resideInAPackage("..siege..").or(implement(DamageRule.class)))
+            .because("a door, a flag or a ward answers for itself, through DamageRule");
 }

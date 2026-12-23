@@ -24,6 +24,7 @@ package app.l2nx.highfive.entity.actor.instance;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.action.view.ActionCancelled;
+import app.l2nx.highfive.combat.DamageRule;
 import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
@@ -42,7 +43,7 @@ import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
 @SingleWriter
-public class TerritoryWard extends Attackable {
+public class TerritoryWard extends Attackable implements DamageRule {
     public TerritoryWard(NpcTemplate template) {
         super(template);
         setDisposition(Disposition.FEATURE);
@@ -67,40 +68,38 @@ public class TerritoryWard extends Attackable {
     }
 
     @Override
-    public void reduceCurrentHp(double damage, Creature attacker, boolean awake, boolean isDOT, Skill skill) {
+    public boolean canBeHurtBy(Creature attacker, boolean overTime, Skill skill) {
         WorldPartition.assertOwner();
-        if ((skill != null) || !TerritoryWarManager.getInstance().isTWInProgress()) {
-            return;
+        if (overTime
+                || (skill != null)
+                || (attacker == null)
+                || !TerritoryWarManager.getInstance().isTWInProgress()) {
+            return false;
         }
 
         final Player actingPlayer = attacker.controller();
         if (actingPlayer == null) {
-            return;
+            return false;
         }
 
         if (actingPlayer.isCombatFlagEquipped()) {
-            return;
+            return false;
         }
 
         if (actingPlayer.getSiegeSide() == 0) {
-            return;
+            return false;
         }
 
         if (getCastle() == null) {
-            return;
+            return false;
         }
 
         if (TerritoryWarManager.getInstance()
                 .isAllyField(actingPlayer, getCastle().getResidenceId())) {
-            return;
+            return false;
         }
 
-        super.reduceCurrentHp(damage, attacker, awake, isDOT, skill);
-    }
-
-    @Override
-    public void reduceCurrentHpByDOT(double i, Creature attacker, Skill skill) {
-        WorldPartition.assertOwner();
+        return true;
     }
 
     @Override

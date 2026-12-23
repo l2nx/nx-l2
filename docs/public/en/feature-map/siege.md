@@ -85,7 +85,7 @@ Sub-features: flag placement limits (max flags per clan) · respawn at flag · f
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/instance/SiegeFlag.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/status/SiegeFlagStatus.java`, `nx-l2:chronicles/high-five/datapack/data/zones/castle_hq.xml`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/instance/SiegeFlag.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/combat/Damage.java`, `nx-l2:chronicles/high-five/datapack/data/zones/castle_hq.xml`
 - `mobius-il:java/org/l2jmobius/gameserver/entity/actor/instance/SiegeFlag.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/entity/actor/instance/SiegeFlag.java`
 
