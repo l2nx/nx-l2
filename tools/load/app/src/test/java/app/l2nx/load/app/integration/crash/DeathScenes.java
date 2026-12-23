@@ -20,10 +20,12 @@ import java.time.Duration;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
+import java.util.Objects;
 import java.util.SplittableRandom;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
@@ -278,6 +280,12 @@ final class DeathScenes {
         await(client.account() + " sees the thing", () -> client.ground().containsKey(fallen.objectId()));
         client.click(fallen.objectId());
         await(client.account() + " has taken it", () -> things(client).size() == before + 1);
+        // Else the next step takes it for the thing that falls then.
+        await(
+                "nobody sees it lie there any more",
+                () -> Stream.of(victim, picker)
+                        .filter(Objects::nonNull)
+                        .noneMatch(player -> player.ground().containsKey(fallen.objectId())));
     }
 
     private void raise() throws Exception {
