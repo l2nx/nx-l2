@@ -20,10 +20,14 @@ import app.l2nx.highfive.shortcut.view.MacroShown;
 import app.l2nx.highfive.shortcut.view.ShortcutShown;
 import app.l2nx.highfive.shortcut.view.ShortcutsShown;
 import app.l2nx.highfive.skill.CastPoint;
+import app.l2nx.highfive.skill.view.AbnormalsShown;
 import app.l2nx.highfive.skill.view.CastCancelled;
 import app.l2nx.highfive.skill.view.CastLaunched;
 import app.l2nx.highfive.skill.view.CastStarted;
 import app.l2nx.highfive.skill.view.CooldownsShown;
+import app.l2nx.highfive.skill.view.EffectIcon;
+import app.l2nx.highfive.skill.view.HealingPotionShown;
+import app.l2nx.highfive.skill.view.ParticipantAbnormalsShown;
 import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
 import app.l2nx.highfive.skill.view.SkillsShown;
 import app.l2nx.highfive.skill.view.SkillsShown.ShownSkill;
@@ -31,7 +35,11 @@ import app.l2nx.highfive.world.view.PlaceView;
 import app.l2nx.protocol.game.p557.serverpackets.SMagicSkillCanceled;
 import app.l2nx.protocol.game.p557.serverpackets.SMagicSkillLaunched;
 import app.l2nx.protocol.game.p557.serverpackets.SMagicSkillUse;
+import app.l2nx.protocol.game.p557.wire.AbnormalIcon;
+import app.l2nx.protocol.game.p557.wire.SAbnormalStatusUpdate;
+import app.l2nx.protocol.game.p557.wire.SExOlympiadSpelledInfo;
 import app.l2nx.protocol.game.p557.wire.SMacroList;
+import app.l2nx.protocol.game.p557.wire.SShortBuffStatusUpdate;
 import app.l2nx.protocol.game.p557.wire.SShortcutInit;
 import app.l2nx.protocol.game.p557.wire.SShortcutRegister;
 import app.l2nx.protocol.game.p557.wire.SSkillCoolTime;
@@ -133,6 +141,20 @@ class ShortcutAndSkillMappersTest {
                         .reuseGroup(-1)
                         .ofSummon(true)
                         .build()));
+    }
+
+    @Test
+    void abnormals_shouldSplitTheLevelOfAnEnchantedSkill() {
+        final List<EffectIcon> icons = List.of(new EffectIcon(3, 102, 30), new EffectIcon(4, 1, null));
+        final List<AbnormalIcon> expected = List.of(new AbnormalIcon(3, 37, 1_002, 30), new AbnormalIcon(4, 1, 0, -1));
+        final List<ViewMapping<?>> rows = new SkillMappers(skills).rows();
+
+        assertThat(Rows.packet(rows, new AbnormalsShown(icons))).isEqualTo(new SAbnormalStatusUpdate(expected));
+        assertThat(Rows.packet(rows, new ParticipantAbnormalsShown(9, icons)))
+                .isEqualTo(new SExOlympiadSpelledInfo(9, expected));
+        assertThat(Rows.packet(rows, new HealingPotionShown(null))).isEqualTo(new SShortBuffStatusUpdate(null));
+        assertThat(Rows.packet(rows, new HealingPotionShown(icons.getFirst())))
+                .isEqualTo(new SShortBuffStatusUpdate(expected.getFirst()));
     }
 
     @Test

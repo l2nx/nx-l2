@@ -35,9 +35,6 @@ app.l2nx.highfive.entity.actor.PlayerWorldEntry references app.l2nx.highfive.net
 app.l2nx.highfive.entity.actor.PlayerWorldEntry references app.l2nx.highfive.network.protocol.p267.serverpackets.ValidateLocation
 app.l2nx.highfive.entity.actor.Summon references app.l2nx.highfive.network.protocol.p267.serverpackets.PetItemList
 app.l2nx.highfive.entity.actor.Summon references app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket
-app.l2nx.highfive.entity.actor.holders.creature.EffectList references app.l2nx.highfive.network.protocol.p267.serverpackets.AbnormalStatusUpdate
-app.l2nx.highfive.entity.actor.holders.creature.EffectList references app.l2nx.highfive.network.protocol.p267.serverpackets.ExOlympiadSpelledInfo
-app.l2nx.highfive.entity.actor.holders.creature.EffectList references app.l2nx.highfive.network.protocol.p267.serverpackets.ShortBuffStatusUpdate
 app.l2nx.highfive.entity.actor.holders.player.ArenaParticipantsHolder references app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket
 app.l2nx.highfive.entity.actor.holders.player.CursedWeapon references app.l2nx.highfive.network.protocol.p267.serverpackets.Earthquake
 app.l2nx.highfive.entity.actor.holders.player.CursedWeapon references app.l2nx.highfive.network.protocol.p267.serverpackets.ExRedSky

@@ -65,7 +65,7 @@ The order from here: 5.3, 2.2, this section, the icons, 3.4, the proof. A door i
 
 ## 7. Icons (delivery 4)
 
-- [ ] 7.1 `AbnormalsShown` in the replication phase; `DispelAbnormal`.
+- [x] 7.1 `AbnormalsShown` in the replication phase; `DispelAbnormal`.
 
 ## 8. Proof and docs
 

@@ -8,7 +8,6 @@ import static app.l2nx.highfive.network.protocol.ViewMapping.shared;
 
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.network.protocol.ViewMapping;
-import app.l2nx.highfive.network.protocol.p557.P557SkillLevel;
 import app.l2nx.highfive.party.PartyAnswer;
 import app.l2nx.highfive.party.view.PartyClosed;
 import app.l2nx.highfive.party.view.PartyDistributionAsked;
@@ -25,7 +24,6 @@ import app.l2nx.highfive.party.view.PartySummonChanged;
 import app.l2nx.highfive.party.view.PartySummonLeft;
 import app.l2nx.highfive.party.view.PartySummonShown;
 import app.l2nx.highfive.party.view.PartySummonView;
-import app.l2nx.highfive.skill.view.EffectIcon;
 import app.l2nx.highfive.skill.view.PartyMemberAbnormalsShown;
 import app.l2nx.highfive.world.view.VitalsView;
 import app.l2nx.protocol.game.p557.wire.PartyMember;
@@ -172,20 +170,7 @@ final class PartyMappers implements P557Table {
     }
 
     private SPartySpelledInfo effects(PartyMemberAbnormalsShown event) {
-        return new SPartySpelledInfo(
-                event.kind().ordinal(),
-                event.handle(),
-                event.icons().stream().map(this::icon).toList());
-    }
-
-    private SPartySpelledInfo.Icon icon(EffectIcon icon) {
-        final P557SkillLevel level = P557SkillLevel.of(icon.skillId(), icon.level(), skills);
-        return SPartySpelledInfo.Icon.builder()
-                .skillId(icon.skillId())
-                .level(level.level())
-                .subLevel(level.subLevel())
-                .secondsLeft(icon.secondsLeft() == null ? -1 : icon.secondsLeft())
-                .build();
+        return new SPartySpelledInfo(event.kind().ordinal(), event.handle(), EffectIcons.of(event.icons(), skills));
     }
 
     private static int numberOf(PartyAnswer answer) {

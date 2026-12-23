@@ -88,7 +88,6 @@ public enum ExClientPackets {
     REQUEST_DUEL_SURRENDER(0x45, RequestDuelSurrender::new),
     REQUEST_EX_ENCHANT_SKILL_INFO_DETAIL(0x46, RequestExEnchantSkillInfoDetail::new),
     REQUEST_PVP_MATCH_RECORD(0x49, null),
-    REQUEST_DISPEL(0x4B, RequestDispel::new),
     REQUEST_EX_TRY_TO_PUT_ENCHANT_TARGET_ITEM(0x4C, RequestExTryToPutEnchantTargetItem::new),
     REQUEST_EX_TRY_TO_PUT_ENCHANT_SUPPORT_ITEM(0x4D, RequestExTryToPutEnchantSupportItem::new),
     REQUEST_EX_CANCEL_ENCHANT_ITEM(0x4E, RequestExCancelEnchantItem::new),

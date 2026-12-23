@@ -62,7 +62,10 @@ No class over 600 lines.
 | `SkillAnimationPlayed` | creature, target, both places, skill, level, time | viewers | ANIMATION, new, far viewers as CAST |
 | `GaugeShown` | player, cast, reload, breath or mount, whole and remaining time | the player | - |
 | `CooldownsShown` | skill, level, whole and remaining time | the player | - |
-| `AbnormalsShown` | skill, level, abnormal type, remaining time | the player | - |
+| `AbnormalsShown` | icons: skill, level, remaining time | the player | - |
+| `HealingPotionShown` | icon, or none | the player | - |
+| `ParticipantAbnormalsShown` | creature, icons | those who watch the Olympiad game | - |
+| `PartyMemberAbnormalsShown` | creature, icons without toggles | the party; the owner of a summon sees its toggles too | - |
 
 Times are durations. The blows of an `AttackStarted` are never empty. Fields nobody in the game uses yet (attack without moving, the button of the action bar, the group of a cooldown) are not carried. A skill that a blow sets off is a `SkillAnimationPlayed` and a `CastLaunched`.
 
@@ -73,7 +76,9 @@ Commands: `AttackTarget`, `ReturnToRestartPoint`, `AnswerQuestion`, `UseSkill` (
 - One event, one frame per protocol for all viewers: `Replication.emit(creature, event)`. An event holds handles and places, no creature.
 - **New: `emit(creature, event, targets)`.** Targets who are far get the same frame, only when the rule of the kind is `NEVER`: with `AT_ONCE` they are among the viewers already. A target and its summon are one client and
   get it once. To be a target does not make a viewer see the caster whole; only an attack does (`attacked`). `toFarTargets` goes with its last call.
-- `AbnormalsShown` is made in the replication phase, where the packet is made today, so ten buffs are one event.
+- `AbnormalsShown` is made in the replication phase, where the packet is made today, so ten buffs are one event. `skill/AbnormalIcons` says who sees them; `EffectList` only gives the icons.
+- **`DispelAbnormal` names a creature and an icon, and nothing else is taken from the client:** whether the effect may go is asked of the one that is there. Of two with the same icon the first that may go is taken. A debuff, a transformation, what stays after death and a
+  dance (`DanceCancelBuff`) are refused without a word; for one that is gone the icons are shown again at the end of the pass.
 - **`sendStatus` stays right before `DeathShown` and `Revived`,** or the HP on the screen lags behind the death.
 
 - **A skill at more than 20 is `CrowdHit`,** a piece of `MassWork` for each target. Those of the dragons have no limit; the songs of Pa'agrio, with 50 and more, come there too. The shots are those of the hit. All its targets are noted before the first turn, and whoever another is killing just then is left to that one.

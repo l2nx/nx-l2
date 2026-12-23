@@ -13,11 +13,14 @@ import app.l2nx.highfive.network.protocol.p557.P557SkillLevel;
 import app.l2nx.highfive.network.protocol.p557.P557SkillTrees;
 import app.l2nx.highfive.skill.CastPoint;
 import app.l2nx.highfive.skill.SkillTreeKind;
+import app.l2nx.highfive.skill.view.AbnormalsShown;
 import app.l2nx.highfive.skill.view.CastCancelled;
 import app.l2nx.highfive.skill.view.CastLaunched;
 import app.l2nx.highfive.skill.view.CastPaid;
 import app.l2nx.highfive.skill.view.CastStarted;
 import app.l2nx.highfive.skill.view.CooldownsShown;
+import app.l2nx.highfive.skill.view.HealingPotionShown;
+import app.l2nx.highfive.skill.view.ParticipantAbnormalsShown;
 import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
 import app.l2nx.highfive.skill.view.SkillLearned;
 import app.l2nx.highfive.skill.view.SkillToLearnShown;
@@ -31,10 +34,13 @@ import app.l2nx.protocol.game.p557.serverpackets.SMagicSkillLaunched;
 import app.l2nx.protocol.game.p557.serverpackets.SMagicSkillUse;
 import app.l2nx.protocol.game.p557.serverpackets.SStatusUpdate;
 import app.l2nx.protocol.game.p557.serverpackets.SStatusUpdate.Attribute;
+import app.l2nx.protocol.game.p557.wire.SAbnormalStatusUpdate;
 import app.l2nx.protocol.game.p557.wire.SAcquireSkillDone;
 import app.l2nx.protocol.game.p557.wire.SAcquireSkillInfo;
 import app.l2nx.protocol.game.p557.wire.SExAcquirableSkillListByClass;
+import app.l2nx.protocol.game.p557.wire.SExOlympiadSpelledInfo;
 import app.l2nx.protocol.game.p557.wire.SExPledgeSkillList;
+import app.l2nx.protocol.game.p557.wire.SShortBuffStatusUpdate;
 import app.l2nx.protocol.game.p557.wire.SSkillCoolTime;
 import app.l2nx.protocol.game.p557.wire.SSkillList;
 import java.util.ArrayList;
@@ -55,6 +61,14 @@ final class SkillMappers implements P557Table {
     @Override
     public List<ViewMapping<?>> rows() {
         return List.of(
+                shared(AbnormalsShown.class, event -> new SAbnormalStatusUpdate(EffectIcons.of(event.icons(), skills))),
+                shared(
+                        HealingPotionShown.class,
+                        event -> new SShortBuffStatusUpdate(
+                                event.icon() == null ? null : EffectIcons.of(event.icon(), skills))),
+                shared(
+                        ParticipantAbnormalsShown.class,
+                        event -> new SExOlympiadSpelledInfo(event.handle(), EffectIcons.of(event.icons(), skills))),
                 shared(CastStarted.class, this::started),
                 shared(CastLaunched.class, this::launched),
                 shared(CastPaid.class, SkillMappers::paid),
