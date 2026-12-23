@@ -27,6 +27,9 @@ How to move one quest, boss, instanced zone or event from `Quest` and its subcla
 two minutes for the build and the start of the server, and then about 100 to 150 cases a second: half a minute for a short quest (2,800 cases),
 three to four minutes for a long one (23,000). One run per quest would pay the two minutes twice for each.
 
+**A run that did not record every quest it was asked for is red** and names them; the others are recorded all the same. Never hide its exit code in a script or
+a CI step: a comparison with half a record finds nothing.
+
 ## 2. Old and new
 
 | Old | New |
