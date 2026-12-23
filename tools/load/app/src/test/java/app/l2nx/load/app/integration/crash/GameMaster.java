@@ -37,8 +37,17 @@ final class GameMaster extends GameClient {
         command("res", objectId);
     }
 
+    void heal(int objectId) {
+        command("heal", objectId);
+    }
+
     void setKarma(int characterObjectId, int karma) {
         command("setkarma " + karma, characterObjectId);
+    }
+
+    /** Beside itself; it does not come again. */
+    void spawnOnce(int npc) {
+        command("spawn_once " + npc, objectId());
     }
 
     /** Of the weapon the character has in its hand. */

@@ -485,6 +485,16 @@ and checks that no crash loses or doubles one ([spec 003, persistence §4.3](003
   scrolls that are gone, the levels and the crystals have to explain each other (`EnchantLaws`): no level without a scroll, no scroll that did nothing, a broken necklace gone for exactly the crystals of its level, once.
   The hennas and the dyes tell how often one was drawn and erased, and the adena that is gone has to be the fees of exactly that (`HennaLaws`).
   After a kill it has what it was told, but for the last seconds. Not covered: safe scrolls, support items, attributes and the hennas a change of the class erases.
+- **One character with karma dies again and again** (`DeathScenes`), killed by a game master in each round without late answers, and always
+  loses one thing. Another one takes it, or it lies there, or the dead one leaves the game first; then the game master brings the dead one
+  back with all its experience. After each commit (`DeathLaws`) experience, karma and the thing have gone together, no thing is there twice or
+  missing, and a resurrection gives back once what the death took. Once in each round a save of the victim is held at its commit while the
+  thing is taken: whoever took it may not be stored before the death. The next server finds the victim as the kill left it, dead or alive.
+- **Two characters hunt** (`LootScenes`), alone or in a party with each way to share, monsters of the test that always leave the same: loot by
+  hand and by itself, with a full bag, from a swept body, and handed on over the ground. Of what monsters left there is never less than
+  before between two starts (`LootLaws`); after each turn both bags are stored as they are, and never more than all monsters together left. With
+  a saved ground the first save of what lies there is held once in each round while it is taken. Not covered: raids, command channels, herbs,
+  events and a second sweep of the same body.
 - **One character only changes its classes** (`SubclassClient`), at a village master in each round without late answers: it adds a subclass, changes to another one and
   replaces one, every 2.5 to 6 seconds, by the links a page offers. In each class it puts down a shortcut that names the class. The laws (`SubclassLaws`) hold after every commit:
   the class in play is one it has; skills and shortcuts stored at a class index are of the class at that index; a new class has skills; level, experience and SP of the base class never change;

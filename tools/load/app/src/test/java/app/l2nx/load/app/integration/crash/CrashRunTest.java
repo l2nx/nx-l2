@@ -157,6 +157,7 @@ class CrashRunTest {
     private static final Duration INVITATION = Duration.ofSeconds(3);
 
     private static final int FEWEST_DEATHS = 5;
+    private static final int FEWEST_HUNTS = 10;
 
     /** Who logs out with a store in each round; one comes back before the kill. */
     private static final int TRADERS = 3;
@@ -302,6 +303,7 @@ class CrashRunTest {
                         "KarmaRateDropItem", "100",
                         "KarmaRateDropEquip", "100",
                         "KarmaRateDropEquipWeapon", "100"));
+        servers.addNpcs(LootScenes.MONSTER_FILE, LootScenes.MONSTER_DATA);
         servers.configureGame("Custom/OfflineTrade.ini", Map.of("RestoreOffliners", "True"));
         servers.configureGame(
                 "Player.ini",
@@ -413,6 +415,7 @@ class CrashRunTest {
         LateCommits.install(connection);
         shops.install();
         DeathScenes.install(connection);
+        LootScenes.install(connection);
         for (Round round : rounds) {
             if (round.tradersRestored() && traders.isEmpty()) {
                 leaveTraders(connection, loop);
@@ -498,6 +501,7 @@ class CrashRunTest {
                 List.of(GameMaster.NAME, QuestClient.NAME, LearnClient.NAME, SubclassClient.NAME, EnchantClient.NAME));
         others.addAll(ShopClient.NAMES);
         others.addAll(DeathScenes.NAMES);
+        others.addAll(LootScenes.NAMES);
         for (String name : others) {
             final GameClient client = new GameClient(
                     loop,
@@ -707,6 +711,9 @@ class CrashRunTest {
 
     private void startGame(Connection connection, Round round) throws Exception {
         servers.configureGame("General.ini", Map.of("SaveDroppedItem", round.groundSaved() ? "True" : "False"));
+        servers.configureGame(
+                "Player.ini",
+                Map.of("AutoLoot", round.groundSaved() ? "False" : "True", "MaximumSlotsForDwarf", "200"));
         CommitStream.mark(connection, StreamMark.STARTING);
         if (round.groundSaved()) {
             CommitStream.mark(connection, StreamMark.GROUND_SAVED);
@@ -732,6 +739,7 @@ class CrashRunTest {
                 connection,
                 "UPDATE game.characters SET %s WHERE name = '%s'".formatted(SubclassClient.PLACE, SubclassClient.NAME));
         DeathScenes.store(connection);
+        LootScenes.store(connection, round.groundSaved());
         CommitStream.mark(connection, StreamMark.MORTALS_STORED);
         execute(
                 connection,
@@ -867,6 +875,7 @@ class CrashRunTest {
             shops.play();
         }
         final DeathScenes deaths = round.lateCommits() ? null : enterDeaths(connection, loop);
+        final LootScenes hunts = round.lateCommits() ? null : enterHunts(connection, loop, round.groundSaved());
         if (round.petsDie()) {
             // Before the duties begin: what happens here must happen once more in play.
             leaveDeadPets(connection, loop, bots);
@@ -979,6 +988,10 @@ class CrashRunTest {
                     deaths.assertNotBroken();
                     return deaths.turns() >= FEWEST_DEATHS;
                 });
+                await("hunts", () -> {
+                    hunts.assertNotBroken();
+                    return hunts.turns() >= FEWEST_HUNTS && hunts.swept() > 0;
+                });
             }
         } catch (AssertionError e) {
             assertItemLawsBefore(connection, e);
@@ -1011,13 +1024,16 @@ class CrashRunTest {
         if (!round.lateCommits()) {
             shops.assertNotBroken();
             deaths.assertNotBroken();
+            hunts.assertNotBroken();
             deaths.stop();
+            hunts.stop();
         }
         final Instant killedAt = Instant.now();
         final long killedAtNanos = System.nanoTime();
         killGame(connection);
         if (deaths != null) {
             deaths.awaitEnd();
+            hunts.awaitEnd();
             wholeDeaths += deaths.turns();
         }
         final Map<Integer, Holder> stored = holders(connection);
@@ -1058,6 +1074,8 @@ class CrashRunTest {
         assertLessonsStored(connection, lessons(loop, learners), killedAtNanos);
         if (deaths != null) {
             deaths.assertNoHangingWait(LOSS_ALLOWANCE);
+            hunts.assertNoHangingWait(LOSS_ALLOWANCE);
+            hunts.assertNothingDoubled(connection);
         }
         shops.assertLastPiecesStored();
         if (!round.lateCommits()) {
@@ -1095,6 +1113,23 @@ class CrashRunTest {
             broken.addSuppressed(missing);
             throw broken;
         }
+    }
+
+    private LootScenes enterHunts(Connection connection, EventLoop loop, boolean isGroundSaved) throws Exception {
+        final LootScenes hunts = new LootScenes(
+                loop,
+                database.createConnection(""),
+                random.split(),
+                () -> protocol(servers.loginPort(), servers.serverId()),
+                isGroundSaved);
+        try {
+            hunts.enter();
+        } catch (AssertionError e) {
+            assertItemLawsBefore(connection, e);
+            throw e;
+        }
+        hunts.play();
+        return hunts;
     }
 
     private DeathScenes enterDeaths(Connection connection, EventLoop loop) throws Exception {
@@ -1616,6 +1651,7 @@ class CrashRunTest {
     private void tradeWhatTheDatabaseRefuses(
             Connection connection, EventLoop loop, List<CrashBot> bots, Journal journal, Duties duties, Round round)
             throws Exception {
+        LootScenes.awaitNoHeldSave(connection);
         execute(
                 connection,
                 "ALTER TABLE game.items ADD CONSTRAINT %s CHECK (enchant_level <> %d)"
@@ -1641,6 +1677,7 @@ class CrashRunTest {
                 .as("the stored enchant level of item %d", weapon)
                 .isNotEqualTo(SeededItems.REFUSED_ENCHANT_LEVEL);
         CommitStream.mark(connection, StreamMark.REFUSED_VALUE_TAKEN);
+        LootScenes.awaitNoHeldSave(connection);
         execute(connection, "ALTER TABLE game.items DROP CONSTRAINT " + REFUSING_CONSTRAINT);
         await(
                 "the refused value is saved",
@@ -2704,11 +2741,13 @@ class CrashRunTest {
         final LearningLaws learning = new LearningLaws(LearnClient.NAME, classPrices, clanPrices);
         final ShopLaws shopping = new ShopLaws(Set.copyOf(ShopClient.NAMES), shopGoods);
         final SubclassLaws classes = new SubclassLaws(SubclassClient.NAME, classTrees);
+        final LootLaws loot = new LootLaws(LootScenes.TEMPLATES);
         final DeathLaws dying = new DeathLaws(DeathScenes.VICTIM, DeathScenes.THING);
         final EnchantLaws enchants = new EnchantLaws(EnchantClient.NAME);
         final HennaLaws hennas = new HennaLaws(EnchantClient.NAME);
         commits.forEach(commit -> {
             dying.accept(commit);
+            loot.accept(commit);
             laws.accept(hennas.accept(shopping.accept(commit)));
             learning.accept(commit);
             classes.accept(commit);
@@ -2729,6 +2768,7 @@ class CrashRunTest {
                 .isTrue();
         assertThat(classes.violation()).as("the laws of the classes").isEmpty();
         assertThat(dying.violation()).as("the laws of a death").isEmpty();
+        assertThat(loot.violation()).as("the laws of loot").isEmpty();
         assertThat(dying.deaths()).as("deaths the laws have seen").isGreaterThanOrEqualTo(wholeDeaths);
         log.info("{} deaths and {} resurrections stored", dying.deaths(), dying.resurrections());
         assertThat(enchants.hasBegun())

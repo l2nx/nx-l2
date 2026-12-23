@@ -1,0 +1,89 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.load.app.integration.crash;
+
+import app.l2nx.protocol.codec.Wire;
+import io.netty.buffer.ByteBuf;
+import io.netty.channel.EventLoop;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+
+/** Hunts, alone or in a party it is asked into, and spoils. */
+final class HunterClient extends TownClient {
+    private static final int USE_SKILL = 0x39;
+    private static final int INVITE = 0x42;
+    private static final int ANSWER_INVITATION = 0x43;
+    private static final int LEAVE_PARTY = 0x44;
+
+    private static final int NPC_INFO = 0x0C;
+    private static final int INVITED = 0x39;
+    private static final int PARTY = 0x4E;
+    private static final int MEMBER_JOINED = 0x4F;
+    private static final int PARTY_CLOSED = 0x50;
+    private static final int MEMBER_LEFT = 0x51;
+    private static final int SYSTEM_MESSAGE = 0x62;
+    private static final int SPOILED = 612;
+
+    /** The object ids of all NPCs it has ever seen: the server gives none a second time within minutes. */
+    private final Set<Integer> seen = ConcurrentHashMap.newKeySet();
+
+    private volatile boolean inParty;
+    private volatile boolean hasSpoiled;
+
+    HunterClient(EventLoop loop, String name) {
+        super(loop, name, null, 0);
+    }
+
+    /** @param distribution how the party shares what it finds */
+    void invite(HunterClient other, int distribution) {
+        write(out -> {
+            out.writeByte(INVITE);
+            Wire.writeString(out, other.account());
+            out.writeIntLE(distribution);
+        });
+    }
+
+    void leaveParty() {
+        write(out -> out.writeByte(LEAVE_PARTY));
+    }
+
+    boolean isInParty() {
+        return inParty;
+    }
+
+    /** On what it has selected. */
+    void useSkill(int skill) {
+        hasSpoiled = false;
+        write(out -> out.writeByte(USE_SKILL).writeIntLE(skill).writeIntLE(0).writeByte(0));
+    }
+
+    /** Whether its last skill has made a monster sweepable. */
+    boolean hasSpoiled() {
+        return hasSpoiled;
+    }
+
+    Set<Integer> seen() {
+        return Set.copyOf(seen);
+    }
+
+    @Override
+    protected void received(int opcode, ByteBuf body) {
+        final ByteBuf own = body.slice();
+        super.received(opcode, body);
+        switch (opcode) {
+            case NPC_INFO -> seen.add(own.readIntLE());
+            case INVITED -> write(out -> out.writeByte(ANSWER_INVITATION).writeIntLE(1));
+            case PARTY, MEMBER_JOINED -> inParty = true;
+            // Of two there is none left when one goes.
+            case PARTY_CLOSED, MEMBER_LEFT -> inParty = false;
+            case SYSTEM_MESSAGE -> {
+                if (own.readIntLE() == SPOILED) {
+                    hasSpoiled = true;
+                }
+            }
+            default -> {}
+        }
+    }
+}

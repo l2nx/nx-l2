@@ -73,6 +73,18 @@ public final class LocalServers implements AutoCloseable {
                                 "<corpseTime>" + corpseTime.toSeconds() + "</corpseTime>"));
     }
 
+    /** Takes effect at the next start. */
+    public void addNpcs(String npcFile, String npcs) throws IOException {
+        Files.writeString(
+                gameDistribution
+                        .resolve("data")
+                        .resolve("stats")
+                        .resolve("npcs")
+                        .resolve("custom")
+                        .resolve(npcFile),
+                npcs);
+    }
+
     /** Every change of an item with its reason. Takes effect at the next start. */
     public void enableItemLog() throws IOException {
         Files.deleteIfExists(itemLog());
