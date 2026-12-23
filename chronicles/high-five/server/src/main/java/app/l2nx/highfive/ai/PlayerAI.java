@@ -26,7 +26,6 @@ import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.instance.StaticObject;
 import app.l2nx.highfive.entity.item.instance.GroundItem;
 import app.l2nx.highfive.interfaces.ILocational;
 import app.l2nx.highfive.loot.GroundItems;
@@ -339,7 +338,7 @@ public class PlayerAI extends PlayableAI {
             return;
         }
 
-        final Creature target = getCastTarget();
+        final WorldObject target = getCastTarget();
         if ((skill.getTargetType() == TargetType.GROUND) && (actor instanceof Player player)) {
             if (maybeMoveToPosition(player.getCurrentSkillWorldPosition(), actor.getMagicalAttackRange(skill))) {
                 return;
@@ -402,7 +401,7 @@ public class PlayerAI extends PlayableAI {
             return;
         }
 
-        if (!(target instanceof StaticObject)) {
+        if (target.isCreature()) {
             actor.controller().doInteract(target.asCreature());
         }
 

@@ -34,7 +34,7 @@ import lombok.Builder;
  */
 @Builder(toBuilder = true)
 public record OnCreatureSkillUse(
-        Creature caster, Skill skill, boolean simultaneously, Creature target, List<WorldObject> targets)
+        Creature caster, Skill skill, boolean simultaneously, WorldObject target, List<WorldObject> targets)
         implements IBaseEvent {
     // The cast keeps changing its target list; the list may hold null, so List.copyOf does not fit.
     public OnCreatureSkillUse {

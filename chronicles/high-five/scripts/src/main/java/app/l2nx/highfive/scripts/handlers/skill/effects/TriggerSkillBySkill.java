@@ -81,8 +81,8 @@ public class TriggerSkillBySkill extends AbstractEffect {
         }
 
         final Skill triggerSkill = skill.getSkill();
-        for (WorldObject triggerTarget :
-                targetHandler.getTargetList(triggerSkill, event.caster(), false, event.target())) {
+        for (WorldObject triggerTarget : targetHandler.getTargetList(
+                triggerSkill, event.caster(), false, event.target().asCreature())) {
             if ((triggerTarget == null) || !triggerTarget.isCreature()) {
                 continue;
             }

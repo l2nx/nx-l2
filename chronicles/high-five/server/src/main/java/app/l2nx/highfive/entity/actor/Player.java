@@ -2641,6 +2641,9 @@ public class Player extends Playable {
             }
             target.addStatusListener(this);
             Targets.show(this, target);
+        } else if (newTarget != null) {
+            getPort().emit(PositionCorrected.of(newTarget));
+            Targets.show(this, newTarget);
         }
 
         if ((newTarget == null) && (getTarget() != null)) {
@@ -4694,6 +4697,12 @@ public class Player extends Playable {
         }
 
         if (target == null) {
+            tell(ActionCancelled.INSTANCE);
+            return false;
+        }
+
+        if (!target.isCreature() && (sklTargetType != TargetType.FLAGPOLE)) {
+            tell(MessageKey.INVALID_TARGET);
             tell(ActionCancelled.INSTANCE);
             return false;
         }

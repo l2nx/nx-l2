@@ -253,7 +253,8 @@ public class BotReportTable implements CharacterRowHolder {
         }
 
         final Creature bot = target.asCreature();
-        if ((!bot.isPlayer() && !bot.isFakePlayer())
+        if ((bot == null)
+                || (!bot.isPlayer() && !bot.isFakePlayer())
                 || (bot.isFakePlayer()
                         && !bot.asNpc().getTemplate().getFakePlayerInfo().isTalkable())
                 || (target.getObjectId() == reporter.getObjectId())) {
