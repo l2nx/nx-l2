@@ -13,7 +13,10 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.session.outbound.ClientPort;
+import app.l2nx.engine.core.session.outbound.RecordingPort;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExCloseMPCC;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExMPCCPartyInfoUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExOpenMPCC;
@@ -236,6 +239,20 @@ class CommandChannelTest {
             for (Player member : List.of(firstLeader, firstMember, secondLeader, thirdMember)) {
                 verify(member, times(1)).sendPacket(isA(ExCloseMPCC.class));
             }
+        }
+
+        @Test
+        void disbandChannel_shouldTellEverybodyOnce_andNobodyOfAnotherPartyThatLeaves() {
+            final Channel channel = channelOfThree();
+            final RecordingPort port = new RecordingPort();
+            when(firstMember.getPort()).thenReturn(port);
+
+            WorldLoopExtension.runInPass(() -> channel.channel().disbandChannel());
+
+            assertThat(port.events())
+                    .containsExactly(MessageShown.of(MessageKey.THE_COMMAND_CHANNEL_HAS_BEEN_DISBANDED));
+            // Of the two that joined after its own.
+            verify(firstMember, times(2)).sendPacket(isA(ExMPCCPartyInfoUpdate.class));
         }
     }
 }
