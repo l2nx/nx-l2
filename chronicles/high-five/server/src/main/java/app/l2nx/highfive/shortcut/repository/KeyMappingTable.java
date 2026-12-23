@@ -7,6 +7,7 @@ package app.l2nx.highfive.shortcut.repository;
 import app.l2nx.highfive.entity.PlayerTable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.shortcut.model.StoredKeyMappings;
+import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -23,8 +24,13 @@ public class KeyMappingTable implements PlayerTable<CharacterKeyMapping.Key, Cha
     }
 
     @Override
-    public List<CharacterKeyMapping> read(UUID characterId) {
-        return keyMappings.findAllByCharacterId(characterId);
+    public List<CharacterKeyMapping> read(Collection<UUID> characterIds) {
+        return keyMappings.findAllByCharacterIds(characterIds);
+    }
+
+    @Override
+    public UUID characterOf(CharacterKeyMapping row) {
+        return row.id().characterId();
     }
 
     @Override

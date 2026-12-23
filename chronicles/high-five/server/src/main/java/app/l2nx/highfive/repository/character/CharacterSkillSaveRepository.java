@@ -15,8 +15,12 @@ import org.springframework.data.repository.ListCrudRepository;
 
 public interface CharacterSkillSaveRepository extends ListCrudRepository<CharacterSkillSave, CharacterSkillSave.Key> {
     /** @return the saves of every class, each class in the order its effects are given back */
-    @Query("SELECT * FROM character_skill_saves WHERE character_id = :characterId ORDER BY class_index, buff_order")
-    List<CharacterSkillSave> findAllByCharacterId(UUID characterId);
+    default List<CharacterSkillSave> findAllByCharacterId(UUID characterId) {
+        return findAllByCharacterIds(List.of(characterId));
+    }
+
+    @Query("SELECT * FROM character_skill_saves WHERE character_id IN (:characterIds) ORDER BY class_index, buff_order")
+    List<CharacterSkillSave> findAllByCharacterIds(Collection<UUID> characterIds);
 
     @Modifying
     @Query("DELETE FROM character_skill_saves WHERE skill_id = :skillId")
