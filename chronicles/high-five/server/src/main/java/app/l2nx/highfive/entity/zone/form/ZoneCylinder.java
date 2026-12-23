@@ -47,8 +47,6 @@ public class ZoneCylinder extends ZoneForm {
     private final int rad;
     private final int radS;
 
-    private final Location centerPoint;
-
     public ZoneCylinder(int x, int y, int z1, int z2, int rad) {
         this.x = x;
         this.y = y;
@@ -56,7 +54,6 @@ public class ZoneCylinder extends ZoneForm {
         highZ = z2;
         this.rad = rad;
         radS = rad * rad;
-        centerPoint = new Location(this.x, this.y, (lowZ + highZ) / 2);
     }
 
     @Override
@@ -138,12 +135,6 @@ public class ZoneCylinder extends ZoneForm {
                     y + (int) (Math.sin(angle * i) * rad),
                     z);
         }
-    }
-
-    // A copy, so a caller that moves the point leaves the center of the zone as it is.
-    @Override
-    public Location getCenterPoint() {
-        return centerPoint.clone();
     }
 
     @Override

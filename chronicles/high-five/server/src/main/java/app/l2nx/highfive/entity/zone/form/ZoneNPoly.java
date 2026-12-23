@@ -44,42 +44,11 @@ public class ZoneNPoly extends ZoneForm {
     @Getter
     private final int highZ;
 
-    private final Location centerPoint;
-
     public ZoneNPoly(int[] x, int[] y, int z1, int z2) {
         p = new Polygon(x, y, x.length);
 
         lowZ = Math.min(z1, z2);
         highZ = Math.max(z1, z2);
-
-        double area = 0;
-        double cx = 0;
-        double cy = 0;
-        for (int i = 0; i < p.npoints; i++) {
-            final int nextIndex = (i + 1) % p.npoints;
-            final double crossProduct = (p.xpoints[i] * p.ypoints[nextIndex]) - (p.xpoints[nextIndex] * p.ypoints[i]);
-            area += crossProduct;
-            cx += (p.xpoints[i] + p.xpoints[nextIndex]) * crossProduct;
-            cy += (p.ypoints[i] + p.ypoints[nextIndex]) * crossProduct;
-        }
-
-        area /= 2.0;
-        if (area == 0) {
-            cx = 0;
-            cy = 0;
-            for (int i = 0; i < p.npoints; i++) {
-                cx += p.xpoints[i];
-                cy += p.ypoints[i];
-            }
-
-            cx /= p.npoints;
-            cy /= p.npoints;
-        } else {
-            cx /= (6.0 * area);
-            cy /= (6.0 * area);
-        }
-
-        centerPoint = new Location((int) cx, (int) cy, (lowZ + highZ) / 2);
     }
 
     @Override
@@ -129,12 +98,6 @@ public class ZoneNPoly extends ZoneForm {
                         z);
             }
         }
-    }
-
-    // A copy, so a caller that moves the point leaves the center of the zone as it is.
-    @Override
-    public Location getCenterPoint() {
-        return centerPoint.clone();
     }
 
     @Override
