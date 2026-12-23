@@ -20,6 +20,7 @@ import app.l2nx.highfive.repository.character.model.CharacterSlotRow;
 import app.l2nx.highfive.repository.character.model.CharacterSummaryRow;
 import app.l2nx.highfive.repository.character.model.ClanPlace;
 import app.l2nx.highfive.repository.character.model.Faction;
+import app.l2nx.highfive.repository.clan.model.ClanRow;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
@@ -113,6 +114,7 @@ public class CharacterRepository {
         FROM characters
         WHERE clan_id = ?\
         """;
+    private static final String JOIN_CLAN = "UPDATE characters SET clan_id = ? WHERE id = ?";
     private static final String UPDATE_CLAN_PLACE =
             "UPDATE characters SET pledge_type = ?, apprentice_id = ?, sponsor_id = ? WHERE id = ? AND clan_id = ?";
     private static final String UPDATE_POWER_GRADE = "UPDATE characters SET power_grade = ? WHERE id = ?";
@@ -403,6 +405,17 @@ public class CharacterRepository {
                                 .build())
                         .list())
                 .orElse(List.of());
+    }
+
+    /** Its leader is in it from the first moment on: a crash leaves no clan without a member, which would keep its name. */
+    @Transactional
+    public void foundClan(ClanRow clan) {
+        template.insert(clan);
+        jdbcClient
+                .sql(JOIN_CLAN)
+                .param(clan.id())
+                .param(clan.leaderCharacterId())
+                .update();
     }
 
     @Transactional

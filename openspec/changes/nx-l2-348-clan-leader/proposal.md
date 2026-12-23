@@ -12,6 +12,7 @@
 - A clan without a leader can be given one.
 - Naming, withdrawing and changing the leader are in the slice `clan`.
 - So are founding a clan and dissolving it.
+- A clan is stored in one commit with the membership of its founder: a crash left one without members before, which kept its name for ever.
 - A player of the 557 client gives titles; a game master with it looks into a clan.
 
 ## Impact

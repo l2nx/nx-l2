@@ -50,6 +50,7 @@ abstract class ClanLoopFixture extends CharacterLoopFixture {
     ClanDepartures departures;
     ClanMemberPairs pairs;
     ClanDissolution dissolution;
+    CharacterRepository characters;
     UUID clanId;
     UUID officerId;
     UUID memberId;
@@ -67,7 +68,7 @@ abstract class ClanLoopFixture extends CharacterLoopFixture {
                         ClanHallTable.class,
                         SiegeManager.class)
                 .forEach(type -> bound.add(bind(type)));
-        final CharacterRepository characters = inTransactions(new CharacterRepository(JDBC, registry, DATA.template()));
+        characters = inTransactions(new CharacterRepository(JDBC, registry, DATA.template()));
         table = new ClanTable(
                 DATA.repository(ClanRepository.class),
                 DATA.repository(ClanNoticeRepository.class),
