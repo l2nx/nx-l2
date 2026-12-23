@@ -64,7 +64,6 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.SiegeInfo;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.MassWork.Kind;
 import app.l2nx.highfive.partition.WorldPartition;
-import app.l2nx.highfive.replication.RelationUpdates;
 import app.l2nx.highfive.siege.SiegeSides;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
@@ -367,7 +366,7 @@ public class Siege implements Siegable {
         ending = false;
         inProgress = false; // Flag so that siege instance can be started.
         SiegeSides.ended(castle.getResidenceId());
-        updatePlayerSiegeStateFlags(true);
+        tellMembers();
         saveCastleSiege(); // Save castle specific data.
         clearSiegeClan();
         removeTowers(); // Remove all towers from this castle.
@@ -508,7 +507,7 @@ public class Siege implements Siegable {
         controlTowerCount = 0; // Each new siege midvictory CT are completely respawned.
         spawnControlTower();
         spawnFlameTower();
-        updatePlayerSiegeStateFlags(false);
+        tellMembers();
 
         // Notify to scripts.
         if (EventDispatcher.getInstance().hasListener(EventType.ON_CASTLE_SIEGE_OWNER_CHANGE, castle)) {
@@ -547,7 +546,7 @@ public class Siege implements Siegable {
             sentAway = 0;
             loadSiegeClan();
             SiegeSides.begun(castle.getResidenceId(), this);
-            updatePlayerSiegeStateFlags(false);
+            tellMembers();
             teleportPlayer(SiegeTeleportWhoType.NotOwner, TeleportWhereType.TOWN); // Teleport to the closest town.
             MassWork.run(Kind.CROWD, () -> beginWithoutEnemies(MOST_ROUNDS));
         }
@@ -639,74 +638,14 @@ public class Siege implements Siegable {
         }
     }
 
-    public void updatePlayerSiegeStateFlags(boolean clear) {
-        WorldPartition.assertOwner();
-        final List<Player> changed = new ArrayList<>();
-        Clan clan;
-        try (Snapshot<SiegeClan> registered = ScratchBuffers.snapshot(attackers.values())) {
-            for (SiegeClan siegeclan : registered) {
-                if (siegeclan == null) {
-                    continue;
-                }
-
-                clan = ClanTable.getInstance().getClan(siegeclan.getClanId());
-                for (Player member : clan.getOnlineMembers(0)) {
-                    if (clear) {
-                        member.setSiegeState((byte) 0);
-                        member.setSiegeSide(0);
-                        member.setInSiege(false);
-                        member.stopFameTask();
-                    } else {
-                        member.setSiegeState((byte) 1);
-                        member.setSiegeSide(getCastle().getResidenceId());
-                        if (checkIfInZone(member)) {
-                            member.setInSiege(true);
-                            member.startFameTask(
-                                    PlayerConfig.CASTLE_ZONE_FAME_TASK_FREQUENCY * 1000,
-                                    PlayerConfig.CASTLE_ZONE_FAME_AQUIRE_POINTS);
-                        }
-                    }
-
-                    member.updateUserInfo();
-                    changed.add(member);
-                }
+    private void tellMembers() {
+        final List<Player> members = new ArrayList<>();
+        for (Int2ObjectMap<SiegeClan> side : List.of(attackers, defenders)) {
+            for (int clanId : side.keySet()) {
+                members.addAll(ClanTable.getInstance().getClan(clanId).getOnlineMembers(0));
             }
         }
-
-        try (Snapshot<SiegeClan> registered = ScratchBuffers.snapshot(defenders.values())) {
-            for (SiegeClan siegeclan : registered) {
-                if (siegeclan == null) {
-                    continue;
-                }
-
-                clan = ClanTable.getInstance().getClan(siegeclan.getClanId());
-                for (Player member : clan.getOnlineMembers(0)) {
-                    if (member == null) {
-                        continue;
-                    }
-
-                    if (clear) {
-                        member.setSiegeState((byte) 0);
-                        member.setSiegeSide(0);
-                        member.setInSiege(false);
-                        member.stopFameTask();
-                    } else {
-                        member.setSiegeState((byte) 2);
-                        member.setSiegeSide(getCastle().getResidenceId());
-                        if (checkIfInZone(member)) {
-                            member.setInSiege(true);
-                            member.startFameTask(
-                                    PlayerConfig.CASTLE_ZONE_FAME_TASK_FREQUENCY * 1000,
-                                    PlayerConfig.CASTLE_ZONE_FAME_AQUIRE_POINTS);
-                        }
-                    }
-
-                    member.updateUserInfo();
-                    changed.add(member);
-                }
-            }
-        }
-        RelationUpdates.changed(changed);
+        SiegeSides.tell(members);
     }
 
     /**

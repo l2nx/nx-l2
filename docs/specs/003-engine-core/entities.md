@@ -89,8 +89,10 @@ flowchart LR
     - a peace zone protects from both sides: it is enough that the attacker, its master or the target is in one;
     - a summon is judged by its master, as attacker and as target;
     - a command channel is spared like a party, but opponents of an olympiad match or an event fight even if they share one;
-    - allies in a siege are read from the registration of the siege, in a territory war from the territory, never from the siege state stored in the
-      player: a fort siege overwrites that state, and joining or leaving a clan does not update it. A click, a forced attack, a skill, an area skill
+    - the side in a siege is never stored in a player ([#394](https://github.com/l2nx/nx-l2/issues/394)): a clan takes part in several sieges at once, and
+      its members come and go. `SiegeSides` in `siege` answers from the registration of the siege, in a territory war from the territory; a player keeps only the
+      siege zone it stands in. The sign of an ally over a player follows the same rule as the attack. Who takes part in several sieges and stands in none
+      of them shows its side at a castle before a fort before a clan hall: our choice, the client has room for one. A click, a forced attack, a skill, an area skill
       and a cubic get the same answer, and it holds both ways when only one of the two is in the siege zone. In the siege of a fort or a clan hall only area
       skills and cubics spare the own side;
     - no harmful skill, trap or area reaches the opponent before the olympiad match starts;
