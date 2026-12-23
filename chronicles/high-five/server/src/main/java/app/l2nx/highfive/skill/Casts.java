@@ -175,9 +175,8 @@ public final class Casts {
             return false;
         }
         show(cast, target, cooldown);
-        if (skill.hasEffects(EffectScope.START)) {
-            skill.applyEffectScope(
-                    EffectScope.START, new BuffInfo(caster, skill.receiverAt(caster, target), skill), true, false);
+        if (skill.hasEffects(EffectScope.START) && (skill.receiverAt(caster, target) instanceof Creature receiver)) {
+            skill.applyEffectScope(EffectScope.START, new BuffInfo(caster, receiver, skill), true, false);
         }
         if (cast.ended) {
             return true;

@@ -41,12 +41,7 @@ public class DetectHiddenObjects extends AbstractEffect {
     }
 
     @Override
-    public void onStart(Creature effector, Creature effected, Skill skill) {
-        if (!effected.isDoor()) {
-            return;
-        }
-
-        final Door door = effected.asDoor();
+    public void onDoor(Creature effector, Door door, Skill skill) {
         if (door.getTemplate().isStealth()) {
             door.setMeshIndex(1);
             door.setTargetable(door.getTemplate().getOpenType() != 0);

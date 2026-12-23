@@ -32,6 +32,7 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Damageable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Cubic;
+import app.l2nx.highfive.entity.actor.instance.Door;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.item.enums.ShotType;
 import app.l2nx.highfive.entity.zone.ZoneId;
@@ -868,7 +869,9 @@ public class Skill {
 
     private void activateSkill(Creature caster, Cubic cubic, Collection<WorldObject> targets) {
         for (WorldObject target : targets) {
-            activateAt(caster, receiverAt(caster, target), false);
+            if (receiverAt(caster, target) instanceof Damageable receiver) {
+                activateAt(caster, receiver, false);
+            }
         }
         activateAtSelf(caster);
         if (cubic == null) {
@@ -878,12 +881,31 @@ public class Skill {
     }
 
     /** Who gets the effects of a skill aimed at the target: a flag pole can have none, so the caster does. */
-    public Creature receiverAt(Creature caster, WorldObject target) {
-        return targetType == TargetType.FLAGPOLE ? caster : target.asCreature();
+    public WorldObject receiverAt(Creature caster, WorldObject target) {
+        return targetType == TargetType.FLAGPOLE ? caster : target;
     }
 
     /** @param landed the skill had hit before, and the turn of this target has come only now */
-    public void activateAt(Creature caster, Creature target, boolean landed) {
+    public void activateAt(Creature caster, Damageable target, boolean landed) {
+        switch (target) {
+            case Door door -> activateAtDoor(caster, door, landed);
+            case Creature creature -> activateAtCreature(caster, creature, landed);
+        }
+    }
+
+    private void activateAtDoor(Creature caster, Door door, boolean landed) {
+        if (!hasEffects(EffectScope.GENERAL)) {
+            return;
+        }
+        for (AbstractEffect effect : getEffects(EffectScope.GENERAL)) {
+            // As for a creature: who has died does no damage any more.
+            if ((effect != null) && (!(effect instanceof DamageEffect) || landed || !caster.isAlikeDead())) {
+                effect.onDoor(caster, door, this);
+            }
+        }
+    }
+
+    private void activateAtCreature(Creature caster, Creature target, boolean landed) {
         if (Formulas.calcBuffDebuffReflection(target, this)) {
             // If skill is reflected instant effects should be casted on target and continuous effects on caster.
             applyEffects(target, caster, false, 0);

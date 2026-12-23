@@ -26,6 +26,7 @@ import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureDamag
 import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureDamageReceived;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
+import app.l2nx.highfive.mechanics.stats.Formulas;
 import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
@@ -117,14 +118,22 @@ public final class Damage {
         }
     }
 
+    /** It may break off what the target is doing. */
+    public static void disturb(Damageable target, double damage) {
+        if ((target instanceof Creature creature) && !creature.isRaid() && Formulas.calcAtkBreak(creature, damage)) {
+            creature.breakAttack();
+            creature.breakCast();
+        }
+    }
+
     /** Tells the scripts and the skills that wait for it, after the damage and even when a rule of the target let none through. */
     public static void announce(
             Damageable target, double damage, Creature attacker, Skill skill, boolean critical, boolean overTime) {
         if (!Hostility.takesDamage(target)) {
             return;
         }
-        if ((damage > 0) && (target instanceof Creature creature)) {
-            FakeDeaths.getUpWhenHurt(creature);
+        if (damage > 0) {
+            FakeDeaths.getUpWhenHurt(target);
         }
         if ((attacker != null)
                 && EventDispatcher.getInstance().hasListener(EventType.ON_CREATURE_DAMAGE_DEALT, attacker)) {

@@ -21,6 +21,7 @@ package app.l2nx.highfive.scripts.handlers.skill.effects;
 
 import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Damageable;
 import app.l2nx.highfive.entity.item.enums.ShotType;
 import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.DamageEffect;
@@ -42,12 +43,12 @@ public class MagicalDamageMp extends DamageEffect {
     }
 
     @Override
-    public boolean calcSuccess(Creature effector, Creature effected, Skill skill) {
-        if (effected.isInvul()) {
+    protected boolean lands(Creature effector, Damageable effected, Skill skill) {
+        if (!(effected instanceof Creature target) || target.isInvul()) {
             return false;
         }
 
-        if (!Formulas.calcMagicAffected(effector, effected, skill)) {
+        if (!Formulas.calcMagicAffected(effector, target, skill)) {
             if (effector.isPlayer()) {
                 effector.tell(MessageKey.YOUR_ATTACK_HAS_FAILED);
             }
@@ -71,7 +72,9 @@ public class MagicalDamageMp extends DamageEffect {
     }
 
     @Override
-    public void onStart(Creature effector, Creature effected, Skill skill) {
+    protected void hurt(Creature effector, Damageable target, Skill skill) {
+        // Only one with MP gets here.
+        final Creature effected = (Creature) target;
         final boolean sps = skill.useSpiritShot() && effector.isChargedShot(ShotType.SPIRITSHOTS);
         final boolean bss = skill.useSpiritShot() && effector.isChargedShot(ShotType.BLESSED_SPIRITSHOTS);
         final byte shld = Formulas.calcShldUse(effector, effected, skill);

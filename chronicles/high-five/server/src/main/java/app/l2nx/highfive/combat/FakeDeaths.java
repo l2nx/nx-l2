@@ -10,6 +10,7 @@ import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.ComponentKey;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Damageable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.effects.EffectType;
 import app.l2nx.highfive.movement.Posture;
@@ -76,7 +77,7 @@ public final class FakeDeaths {
     }
 
     /** Before the damage is done, where the server is set so that a blow gives the player away. */
-    public static void getUpWhenHurt(Creature hurt) {
+    public static void getUpWhenHurt(Damageable hurt) {
         if (PlayerConfig.FAKE_DEATH_DAMAGE_STAND && (hurt instanceof Player player) && isLying(player)) {
             getUp(player);
         }

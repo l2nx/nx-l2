@@ -19,17 +19,15 @@
  */
 package app.l2nx.highfive.scripts.handlers.skill.effects;
 
-import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.combat.Damage;
 import app.l2nx.highfive.combat.FakeDeaths;
 import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Damageable;
 import app.l2nx.highfive.entity.item.enums.ShotType;
 import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.DamageEffect;
 import app.l2nx.highfive.mechanics.effects.EffectType;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.stats.Formulas;
-import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.util.StatSet;
 
 /**
@@ -47,7 +45,7 @@ public class MagicalDamageByAbnormal extends DamageEffect {
     }
 
     @Override
-    public void onStart(Creature effector, Creature effected, Skill skill) {
+    protected void hurt(Creature effector, Damageable effected, Skill skill) {
         FakeDeaths.getUpWhenHurt(effected);
 
         final boolean sps = skill.useSpiritShot() && effector.isChargedShot(ShotType.SPIRITSHOTS);
@@ -56,22 +54,8 @@ public class MagicalDamageByAbnormal extends DamageEffect {
         final byte shld = Formulas.calcShldUse(effector, effected, skill);
         int damage = (int) Formulas.calcMagicDam(effector, effected, skill, shld, sps, bss, mcrit);
 
-        damage *= (((effected.getBuffCount() * 0.3) + 1.3) / 4);
-        if (damage > 0) {
-            if (!effected.isRaid() && Formulas.calcAtkBreak(effected, damage)) {
-                effected.breakAttack();
-                effected.breakCast();
-            }
-
-            if (effected.calcStat(Stat.VENGEANCE_SKILL_MAGIC_DAMAGE, 0, effected, skill)
-                    > ClockBridge.random().nextInt(100)) {
-                effector.reduceCurrentHp(damage, effected, skill);
-                Damage.announce(effector, damage, effected, skill, mcrit, false);
-            } else {
-                effected.reduceCurrentHp(damage, effector, skill);
-                Damage.announce(effected, damage, effector, skill, mcrit, false);
-                effector.sendDamageMessage(effected, damage, mcrit, false, false);
-            }
-        }
+        final int buffs = effected instanceof Creature creature ? creature.getBuffCount() : 0;
+        damage *= (((buffs * 0.3) + 1.3) / 4);
+        hurtByMagic(effector, effected, damage, skill, mcrit);
     }
 }

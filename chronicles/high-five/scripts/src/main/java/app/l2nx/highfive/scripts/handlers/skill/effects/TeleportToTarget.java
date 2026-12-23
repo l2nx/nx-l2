@@ -21,6 +21,8 @@ package app.l2nx.highfive.scripts.handlers.skill.effects;
 
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Damageable;
+import app.l2nx.highfive.entity.actor.instance.Door;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
@@ -58,10 +60,17 @@ public class TeleportToTarget extends AbstractEffect {
 
     @Override
     public void onStart(Creature effector, Creature effected, Skill skill) {
-        if (effected == null) {
-            return;
+        if (effected != null) {
+            moveBehind(effector, effected);
         }
+    }
 
+    @Override
+    public void onDoor(Creature effector, Door door, Skill skill) {
+        moveBehind(effector, door);
+    }
+
+    private static void moveBehind(Creature effector, Damageable effected) {
         final int px = effected.getX();
         final int py = effected.getY();
         double ph = LocationUtil.convertHeadingToDegree(effected.getHeading());

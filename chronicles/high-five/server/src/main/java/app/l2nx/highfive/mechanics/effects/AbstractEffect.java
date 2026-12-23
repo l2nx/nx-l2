@@ -24,6 +24,7 @@ package app.l2nx.highfive.mechanics.effects;
 
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.instance.Door;
 import app.l2nx.highfive.handler.EffectHandler;
 import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.skill.Skill;
@@ -163,6 +164,9 @@ public abstract class AbstractEffect {
     }
 
     public void onStart(Creature effector, Creature effected, Skill skill) {}
+
+    /** At a door, which takes no effect that lasts. Most have nothing to do there. */
+    public void onDoor(Creature effector, Door door, Skill skill) {}
 
     /**
      * Called on each tick.<br>
