@@ -46,6 +46,7 @@ import app.l2nx.highfive.entity.actor.instance.Trap;
 import app.l2nx.highfive.entity.actor.stat.StatChanges;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
+import app.l2nx.highfive.entity.item.enums.ShotType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.fishing.Angling;
@@ -81,6 +82,7 @@ import app.l2nx.highfive.script.ScriptLoader;
 import app.l2nx.highfive.script.ScriptState;
 import app.l2nx.highfive.script.Scripts;
 import app.l2nx.highfive.session.SessionKey;
+import app.l2nx.highfive.skill.Hits;
 import app.l2nx.highfive.world.combat.CreatureDied;
 import app.l2nx.network.config.NetworkProperties;
 import app.l2nx.protocol.codec.crypt.GameXorCipher;
@@ -968,6 +970,159 @@ class HighFiveApplicationTest extends BootSmokeTest {
                     return target.deleteMe();
                 });
             }
+        }
+    }
+
+    /** A skill at more than {@code CrowdHit.AT_ONCE}: some are hit at once, the turn of the others comes later. */
+    @Nested
+    @Order(3)
+    class CrowdHits {
+        private static final int CROWD = 30;
+        private static final int ANTHARAS_STUN = 4_106;
+        // It does nothing but damage: what hurts later would hide a blow that never came.
+        private static final int BREATH_ATTACK = 4_110;
+
+        @Test
+        void hit_shouldHurtTheLastInTheQueue_whenTheBossDiesInTheSamePass() {
+            atACrowdOfPlayers((fight, boss, crowd) -> {
+                fight.act(() -> {
+                    hit(boss, ANTHARAS_STUN, crowd);
+                    assertThat(unhurt(crowd)).isNotEmpty();
+                    boss.doDie(null);
+                });
+                fight.play(Duration.ofSeconds(3));
+
+                fight.act(() -> assertThat(unhurt(crowd)).isEmpty());
+            });
+        }
+
+        @Test
+        void hit_shouldHurtTheLastInTheQueue_whenThePlayerDiedAndWentToTheVillage() {
+            stage(fight -> {
+                final List<Creature> crowd = new ArrayList<>();
+                fight.act(() -> {
+                    fight.player("hero", PlayerClass.MAGE, 1);
+                    for (int i = 0; i < CROWD; i++) {
+                        final Creature monster = fight.monster("monster" + i, 20 + i);
+                        monster.disableCoreAI(true);
+                        crowd.add(monster);
+                    }
+                });
+                fight.act(() -> {
+                    final Player hero = fight.creature("hero");
+                    hit(hero, BREATH_ATTACK, crowd);
+                    assertThat(unhurt(crowd)).isNotEmpty();
+                    hero.doDie(null);
+                    hero.teleToLocation(83_400, 147_943, -3_404);
+                });
+                fight.play(Duration.ofSeconds(3));
+
+                fight.act(() -> assertThat(unhurt(crowd)).isEmpty());
+            });
+        }
+
+        @Test
+        void hit_shouldSpareTheRest_whenTheBossIsGone() {
+            atACrowdOfPlayers((fight, boss, crowd) -> {
+                final List<Creature> spared = new ArrayList<>();
+                fight.act(() -> {
+                    hit(boss, ANTHARAS_STUN, crowd);
+                    spared.addAll(unhurt(crowd));
+                    boss.deleteMe();
+                });
+                fight.play(Duration.ofSeconds(3));
+
+                fight.act(() -> assertThat(unhurt(crowd)).isNotEmpty().containsExactlyElementsOf(spared));
+            });
+        }
+
+        @Test
+        void hit_shouldHurtAPlayerAtOnce_whenItLeavesBeforeItsTurn() {
+            atACrowdOfPlayers((fight, boss, crowd) -> fight.act(() -> {
+                hit(boss, ANTHARAS_STUN, crowd);
+                final Creature last = crowd.getLast();
+                assertThat(unhurt(crowd)).contains(last);
+
+                MassWork.finish(last.controller());
+
+                assertThat(unhurt(crowd)).isNotEmpty().doesNotContain(last);
+            }));
+        }
+
+        @Test
+        void hit_shouldSpareAPlayer_whenItWasTeleportedBeforeItsTurn() {
+            atACrowdOfPlayers((fight, boss, crowd) -> {
+                fight.act(() -> {
+                    hit(boss, ANTHARAS_STUN, crowd);
+                    crowd.getLast().setXYZ(5_000, 1, 0);
+                    crowd.get(CROWD - 2).setXYZ(500, 1, 0);
+                });
+                fight.play(Duration.ofSeconds(3));
+
+                fight.act(() -> assertThat(unhurt(crowd)).containsExactly(crowd.getLast()));
+            });
+        }
+
+        @Test
+        void hit_shouldLeaveTheNextShotCharged_whenItIsLoadedBeforeTheLastTurn() {
+            atACrowdOfPlayers((fight, boss, crowd) -> {
+                fight.act(() -> {
+                    boss.setChargedShot(ShotType.SOULSHOTS, true);
+                    hit(boss, ANTHARAS_STUN, crowd);
+                    boss.setChargedShot(ShotType.SOULSHOTS, true);
+                    boss.setChargedShot(ShotType.SPIRITSHOTS, false);
+                });
+                fight.play(Duration.ofSeconds(3));
+
+                fight.act(() -> {
+                    assertThat(unhurt(crowd)).isEmpty();
+                    assertThat(boss.isChargedShot(ShotType.SOULSHOTS)).isTrue();
+                    assertThat(boss.isChargedShot(ShotType.SPIRITSHOTS)).isFalse();
+                });
+            });
+        }
+
+        private void atACrowdOfPlayers(AtACrowd scene) {
+            stage(fight -> {
+                final List<Creature> crowd = new ArrayList<>();
+                fight.act(() -> {
+                    fight.monster("boss", 1).disableCoreAI(true);
+                    for (int i = 0; i < CROWD; i++) {
+                        final Creature player = fight.player("player" + i, PlayerClass.WARRIOR, 20 + i);
+                        player.setMortal(false);
+                        crowd.add(player);
+                    }
+                });
+                scene.play(fight, fight.creature("boss"), crowd);
+            });
+        }
+
+        // Each piece takes half of what an interval has for all.
+        private void stage(Consumer<RecordedFight> scene) {
+            StatCalculation.onLoop(() -> RecordedFight.stage(context, StatScenario::player, 1, fight -> {
+                final long[] nanos = new long[1];
+                final MassWork before = MassWork.swap(new MassWork(() -> nanos[0] += 3_000_000));
+                try {
+                    scene.accept(fight);
+                } finally {
+                    MassWork.swap(before);
+                }
+            }));
+        }
+
+        private static void hit(Creature caster, int skillId, List<Creature> crowd) {
+            Hits.hit(caster, SkillData.getInstance().getSkill(skillId, 1), new ArrayList<>(crowd));
+        }
+
+        private static List<Creature> unhurt(List<Creature> crowd) {
+            return crowd.stream()
+                    .filter(creature -> creature.getCurrentHp() >= creature.getMaxHp())
+                    .toList();
+        }
+
+        @FunctionalInterface
+        private interface AtACrowd {
+            void play(RecordedFight fight, Creature boss, List<Creature> crowd);
         }
     }
 
