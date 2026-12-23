@@ -55,6 +55,9 @@ class P557BagTest {
     private static final int SHIRT = 1_146;
     private static final int POTION = 1_060;
     private static final int SCROLL = 736;
+    private static final int S_GRADE_WEAPON = 6_364;
+    private static final int S_GRADE_SCROLL = 959;
+    private static final int FIRE_STONE = 9_546;
 
     private final PostgreSQLContainer database = new PostgreSQLContainer(PostgresDatabase.IMAGE);
     private LocalServers servers;
@@ -70,6 +73,7 @@ class P557BagTest {
         final Path logs = Files.createTempDirectory(Files.createDirectories(Path.of("build", "p557-bag")), "run");
         servers = new LocalServers(database, database.getDatabaseName(), logs);
         servers.enableGameAssertions();
+        servers.configureGame("Player.ini", Map.of("EnchantChanceElementStone", "100"));
         // The seed profile creates accounts and lets everybody use the commands of a game master.
         servers.startLogin("login", "load,load-seed");
         servers.startGame("game", "load,load-seed");
@@ -100,10 +104,13 @@ class P557BagTest {
                     "scrolls by the command of a game master",
                     () -> count(player.bag().values(), SCROLL) == 3);
 
+            enchant(player);
+
             player.destroy(held(player, SHIRT).objectId(), 1);
             until(player, "the shirt destroyed", () -> count(player.bag().values(), SHIRT) == 0);
 
             final Map<Integer, HeldItem> before = Map.copyOf(player.bag());
+            final Map<Integer, Integer> attributes = Map.copyOf(player.attributes());
             player.leave();
             await("the player gone").atMost(PATIENCE).until(player::hasLeft);
             try (BagClient back = new BagClient(group.next(), "newcomer", false)) {
@@ -111,6 +118,7 @@ class P557BagTest {
                 until(back, "the bag after the login", back::isInGame);
 
                 assertThat(back.bag()).isEqualTo(before);
+                assertThat(back.attributes()).isEqualTo(attributes);
             }
         }
     }
@@ -146,6 +154,30 @@ class P557BagTest {
                 "seen by the neighbour",
                 () -> neighbour.ground().values().stream()
                         .anyMatch(item -> (item.templateId() == POTION) && (item.objectId() != dropped)));
+    }
+
+    /** The first three levels of a weapon never fail, and {@link #start} lets no stone fail. */
+    private static void enchant(BagClient player) {
+        player.command("create_item " + S_GRADE_WEAPON + " 1");
+        player.command("create_item " + S_GRADE_SCROLL + " 1");
+        player.command("create_item " + FIRE_STONE + " 5");
+        until(player, "a weapon, a scroll and stones", () -> count(player.bag().values(), FIRE_STONE) == 5);
+        final int weapon = held(player, S_GRADE_WEAPON).objectId();
+
+        player.use(held(player, S_GRADE_SCROLL).objectId());
+        until(player, "the window of the scroll", player::isScrollWindowOpen);
+        player.putIntoTheScrollWindow(weapon);
+        until(player, "the weapon in it", () -> player.itemToEnchant() == weapon);
+        player.enchant(weapon);
+        until(player, "enchanted", () -> held(player, S_GRADE_WEAPON).enchantLevel() == 1);
+        until(player, "the scroll gone", () -> count(player.bag().values(), S_GRADE_SCROLL) == 0);
+
+        player.use(held(player, FIRE_STONE).objectId());
+        until(player, "the window of the stone", () -> player.itemsForTheStone().contains(weapon));
+        player.addAttribute(weapon, 3);
+        until(player, "three stones gone", () -> count(player.bag().values(), FIRE_STONE) == 2);
+        // The first stone gives 20, each other 5.
+        until(player, "the attribute", () -> player.attributes().getOrDefault(weapon, 0) == 30);
     }
 
     /** Stands where the player does: new characters begin at different places of the village. */

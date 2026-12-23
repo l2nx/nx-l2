@@ -6,9 +6,15 @@ package app.l2nx.load.app.integration.client;
 
 import app.l2nx.load.bot.model.Position;
 import app.l2nx.protocol.game.p557.clientpackets.CAction;
+import app.l2nx.protocol.game.p557.clientpackets.CExChooseInventoryAttributeItem;
+import app.l2nx.protocol.game.p557.clientpackets.CExTryToPutEnchantTargetItem;
+import app.l2nx.protocol.game.p557.clientpackets.CRequestEnchantItem;
 import app.l2nx.protocol.game.p557.clientpackets.CUseItem;
+import app.l2nx.protocol.game.p557.serverpackets.GameServerExOpcode;
 import app.l2nx.protocol.game.p557.serverpackets.GameServerOpcode;
 import app.l2nx.protocol.game.p557.serverpackets.Item;
+import app.l2nx.protocol.game.p557.serverpackets.SExChooseInventoryAttributeItem;
+import app.l2nx.protocol.game.p557.serverpackets.SExPutEnchantTargetItemResult;
 import app.l2nx.protocol.game.p557.serverpackets.SInventoryUpdate;
 import app.l2nx.protocol.game.p557.serverpackets.SItemlist;
 import app.l2nx.protocol.game.p557.serverpackets.SUserInfo;
@@ -22,6 +28,7 @@ import io.netty.buffer.ByteBuf;
 import io.netty.channel.EventLoop;
 import java.util.Collections;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 /** Keeps what the server says of its bag and of the ground, as the client draws them. */
@@ -29,9 +36,16 @@ public final class BagClient extends P557Client {
     private static final int SPAWN_ITEM = 0x05;
     private static final int DELETE_OBJECT = 0x08;
     private static final int DROP_ITEM = 0x16;
+    private static final int EXTENDED = 0xFE;
 
     private final Map<Integer, HeldItem> bag = new ConcurrentHashMap<>();
     private final Map<Integer, GroundItem> ground = new ConcurrentHashMap<>();
+    /** Power of the attack attribute by object id, for the items that have one. */
+    private final Map<Integer, Integer> attributes = new ConcurrentHashMap<>();
+
+    private volatile boolean scrollWindow;
+    private volatile int itemToEnchant;
+    private volatile Set<Integer> itemsForTheStone = Set.of();
     private volatile Position position;
     private volatile boolean listed;
 
@@ -58,7 +72,39 @@ public final class BagClient extends P557Client {
         return Collections.unmodifiableMap(ground);
     }
 
-    /** Wears it, takes it off or consumes it. */
+    /** By object id. */
+    public Map<Integer, Integer> attributes() {
+        return Collections.unmodifiableMap(attributes);
+    }
+
+    /** Whether the server has opened the window of a scroll that was used. */
+    public boolean isScrollWindowOpen() {
+        return scrollWindow;
+    }
+
+    /** @return object id of the item the server has let into that window */
+    public int itemToEnchant() {
+        return itemToEnchant;
+    }
+
+    /** @return object ids of what the window of a stone that was used offers */
+    public Set<Integer> itemsForTheStone() {
+        return itemsForTheStone;
+    }
+
+    public void putIntoTheScrollWindow(int itemObjectId) {
+        write(new CExTryToPutEnchantTargetItem(itemObjectId)::encode);
+    }
+
+    public void enchant(int itemObjectId) {
+        write(new CRequestEnchantItem(itemObjectId)::encode);
+    }
+
+    public void addAttribute(int itemObjectId, long stones) {
+        write(new CExChooseInventoryAttributeItem(itemObjectId, stones)::encode);
+    }
+
+    /** Wears it, takes it off, consumes it or opens the window of a scroll or a stone. */
     public void use(int itemObjectId) {
         write(new CUseItem(itemObjectId, false)::encode);
     }
@@ -106,6 +152,19 @@ public final class BagClient extends P557Client {
             ground.put(item.objectId(), new GroundItem(item.objectId(), item.itemId()));
         } else if (opcode == DELETE_OBJECT) {
             ground.remove(SDeleteObject.read(body).objectId());
+        } else if (opcode == GameServerOpcode.CHOOSE_INVENTORY_ITEM.opcode()) {
+            scrollWindow = true;
+        } else if (opcode == EXTENDED) {
+            receivedExtended(body.readUnsignedShortLE(), body);
+        }
+    }
+
+    private void receivedExtended(int opcode, ByteBuf body) {
+        if (opcode == GameServerExOpcode.EX_PUT_ENCHANT_TARGET_ITEM_RESULT.opcode()) {
+            itemToEnchant = SExPutEnchantTargetItemResult.read(body).objectId();
+        } else if (opcode == GameServerExOpcode.EX_CHOOSE_INVENTORY_ATTRIBUTE_ITEM.opcode()) {
+            itemsForTheStone =
+                    Set.copyOf(SExChooseInventoryAttributeItem.read(body).itemObjectIds());
         }
     }
 
@@ -125,6 +184,9 @@ public final class BagClient extends P557Client {
     }
 
     private void hold(Item item) {
+        if (item.attribute() != null) {
+            attributes.put(item.objectId(), item.attribute().attackPower());
+        }
         bag.put(
                 item.objectId(),
                 HeldItem.builder()
