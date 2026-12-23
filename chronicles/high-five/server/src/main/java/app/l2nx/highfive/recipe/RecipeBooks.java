@@ -110,6 +110,14 @@ public class RecipeBooks implements PlayerLifecycle {
         RecipeBook.KEY.attach(player, new RecipeBook(common, dwarven));
     }
 
+    @Override
+    public void classRemoved(Player player, int classIndex) {
+        final RecipeBook book = RecipeBook.KEY.get(player);
+        final Map<Integer, List<Integer>> dwarven = new HashMap<>(book.dwarven());
+        dwarven.remove(classIndex);
+        RecipeBook.KEY.attach(player, new RecipeBook(book.common(), dwarven));
+    }
+
     /** Replaces the common recipes and the dwarven ones of the active class; those of the other classes stay. */
     private static void change(Player player, List<Integer> common, List<Integer> dwarvenOfClass) {
         final Map<Integer, List<Integer>> dwarven =
