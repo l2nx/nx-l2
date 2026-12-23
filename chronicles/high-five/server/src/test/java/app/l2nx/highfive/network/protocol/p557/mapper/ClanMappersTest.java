@@ -14,6 +14,7 @@ import app.l2nx.highfive.clan.view.AllianceShown.AlliedClan;
 import app.l2nx.highfive.clan.view.ClanChanged;
 import app.l2nx.highfive.clan.view.ClanClosed;
 import app.l2nx.highfive.clan.view.ClanDetails;
+import app.l2nx.highfive.clan.view.ClanInspected;
 import app.l2nx.highfive.clan.view.ClanInvited;
 import app.l2nx.highfive.clan.view.ClanJoined;
 import app.l2nx.highfive.clan.view.ClanMemberChanged;
@@ -23,6 +24,7 @@ import app.l2nx.highfive.clan.view.ClanMemberShown;
 import app.l2nx.highfive.clan.view.ClanMemberView;
 import app.l2nx.highfive.clan.view.ClanNamed;
 import app.l2nx.highfive.clan.view.ClanShown;
+import app.l2nx.highfive.clan.view.ClanStatusShown;
 import app.l2nx.highfive.clan.view.ClanSubunitView;
 import app.l2nx.highfive.clan.view.CrestShown;
 import app.l2nx.highfive.clan.view.MemberRankShown;
@@ -99,6 +101,13 @@ class ClanMappersTest {
                                 "fe410001000000ffffffff470000000000",
                                 "5c42000000140000000a000000000000000000000000000000ffffffff00")),
                 arguments(new ClanJoined(1), List.of("2d01000000")),
+                arguments(
+                        new ClanStatusShown(0x11, CLAN),
+                        List.of("cdSERVER110000000100000002000000090000000a0000000000000000000000")),
+                arguments(
+                        new ClanInspected("P", new ClanShown(CLAN, List.of(), List.of(HERE, AWAY))),
+                        List.of(
+                                "960000000050000000010000000000000057000000410000000200000005000000030000000400000006000000070000000800000000000000000000000000000009000000550000000a000000010000000000000002000000410000005500000058000000010000000100000011000000000000000042000000140000000a0000000000000000000000000000000100000000")),
                 arguments(new AllianceInvited(0x11, "A", "U"), List.of("bb1100000055000000000041000000")),
                 arguments(
                         new AllianceShown("U", "W", "A", List.of(new AlliedClan("W", 5, "A", 10, 3))),

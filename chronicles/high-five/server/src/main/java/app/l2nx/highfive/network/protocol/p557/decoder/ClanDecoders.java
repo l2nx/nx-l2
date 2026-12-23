@@ -9,6 +9,7 @@ import app.l2nx.highfive.clan.command.AnswerClanInvitation;
 import app.l2nx.highfive.clan.command.AskClanName;
 import app.l2nx.highfive.clan.command.AskCrest;
 import app.l2nx.highfive.clan.command.ChangeSponsor;
+import app.l2nx.highfive.clan.command.ChangeTitle;
 import app.l2nx.highfive.clan.command.DeclareWar;
 import app.l2nx.highfive.clan.command.DissolveAlliance;
 import app.l2nx.highfive.clan.command.EndWar;
@@ -40,6 +41,7 @@ import app.l2nx.protocol.game.p557.wire.CExSetPledgePowerGrade;
 import app.l2nx.protocol.game.p557.wire.CExViewPledgeMemberInfo;
 import app.l2nx.protocol.game.p557.wire.CExViewPledgePower;
 import app.l2nx.protocol.game.p557.wire.CExViewPledgeWarlist;
+import app.l2nx.protocol.game.p557.wire.CGiveNickname;
 import app.l2nx.protocol.game.p557.wire.CJoinAlliance;
 import app.l2nx.protocol.game.p557.wire.CJoinPledge;
 import app.l2nx.protocol.game.p557.wire.CManagePledgePower;
@@ -152,6 +154,11 @@ public final class ClanDecoders {
 
     public static Object showAlliance(ByteBuf frame, GameConnection connection) {
         return new ShowAlliance();
+    }
+
+    public static Object title(ByteBuf frame, GameConnection connection) {
+        final CGiveNickname packet = CGiveNickname.decode(frame);
+        return new ChangeTitle(packet.target(), packet.title());
     }
 
     public static Object declareWar(ByteBuf frame, GameConnection connection) {

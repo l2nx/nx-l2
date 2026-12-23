@@ -18,7 +18,6 @@ import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldTestObjects;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
-import app.l2nx.highfive.entity.clan.ClanAccess;
 import app.l2nx.highfive.entity.clan.ClanMember;
 import app.l2nx.highfive.entity.groups.CommandChannel;
 import app.l2nx.highfive.entity.groups.Party;
@@ -34,7 +33,6 @@ import java.util.List;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Named;
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
@@ -91,14 +89,6 @@ class ClanRightsTest {
         when(party.getDistributionType()).thenReturn(PartyDistributionType.FINDERS_KEEPERS);
         when(party.getPlayerByName("Bob")).thenReturn(target);
         when(party.containsPlayer(target)).thenReturn(true);
-    }
-
-    @Test
-    void run_shouldGiveATitle_onlyWithTheRight() {
-        runWithoutAndWith(
-                () -> when(member.hasAccess(ClanAccess.ASSIGN_TITLE)).thenReturn(true),
-                new RequestGiveNickName(),
-                List.of("Bob", "Title"));
     }
 
     static Stream<Arguments> packetsOfTheChannelLeader() {

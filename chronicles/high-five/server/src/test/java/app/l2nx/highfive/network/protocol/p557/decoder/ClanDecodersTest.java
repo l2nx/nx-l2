@@ -12,6 +12,7 @@ import app.l2nx.highfive.clan.command.AnswerClanInvitation;
 import app.l2nx.highfive.clan.command.AskClanName;
 import app.l2nx.highfive.clan.command.AskCrest;
 import app.l2nx.highfive.clan.command.ChangeSponsor;
+import app.l2nx.highfive.clan.command.ChangeTitle;
 import app.l2nx.highfive.clan.command.DeclareWar;
 import app.l2nx.highfive.clan.command.DissolveAlliance;
 import app.l2nx.highfive.clan.command.EndWar;
@@ -46,6 +47,7 @@ class ClanDecodersTest {
         assertThat(ClanDecoders.answer(body("00000000"), null)).isEqualTo(new AnswerClanInvitation(false));
         assertThat(ClanDecoders.leave(body(""), null)).isEqualTo(new LeaveClan());
         assertThat(ClanDecoders.expel(body("42006f0062000000"), null)).isEqualTo(new ExpelFromClan("Bob"));
+        assertThat(ClanDecoders.title(body("42006f006200000054000000"), null)).isEqualTo(new ChangeTitle("Bob", "T"));
         assertThat(ClanDecoders.show(body(""), null)).isEqualTo(new ShowClan());
     }
 

@@ -505,7 +505,7 @@ Sub-features: set own title · clan-given title · title colour custom.
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/clientpackets/RequestGiveNickName.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/custom/PvpTitleColorConfig.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/clan/command/ChangeTitleHandler.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/custom/PvpTitleColorConfig.java`
 - `mobius-il:java/org/l2jmobius/gameserver/network/clientpackets/RequestGiveNickName.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/network/clientpackets/RequestGiveNickName.java`
 
