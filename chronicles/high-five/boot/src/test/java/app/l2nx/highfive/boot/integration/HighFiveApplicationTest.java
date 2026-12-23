@@ -1323,26 +1323,23 @@ class HighFiveApplicationTest extends BootSmokeTest {
 
         private final Map<String, WorldObject> all = new LinkedHashMap<>();
 
-        @BeforeEach
-        void meet() {
-            StatCalculation.onLoop(() -> {
-                final Player leaver = player(1);
-                final Servitor servitor = new Servitor(NpcData.getInstance().getTemplate(SERVITOR), leaver);
-                leaver.setPet(servitor);
-                servitor.spawnMe(20, 1, 0);
-                final Player other = player(40);
-                final Monster monster = new Monster(NpcData.getInstance().getTemplate(MONSTER));
-                monster.spawnMe(60, 1, 0);
-                final Item sword =
-                        other.getInventory().addItem(ItemProcessType.REWARD, LONG_SWORD, 1, other, null);
-                all.put("leaver", leaver);
-                all.put("servitor", servitor);
-                all.put("other", other);
-                all.put("monster", monster);
-                all.put("item", GroundItems.put(other, sword, 1, 30, 1, 0));
-                all.put("far", player(100_000));
-                return null;
-            });
+        /** In the pass of the test: a servitor without a time to live is gone in the next one. */
+        private void meet() {
+            final Player leaver = player(1);
+            final Servitor servitor = new Servitor(NpcData.getInstance().getTemplate(SERVITOR), leaver);
+            leaver.setPet(servitor);
+            servitor.spawnMe(20, 1, 0);
+            final Player other = player(40);
+            final Monster monster = new Monster(NpcData.getInstance().getTemplate(MONSTER));
+            monster.spawnMe(60, 1, 0);
+            final Item sword =
+                    other.getInventory().addItem(ItemProcessType.REWARD, LONG_SWORD, 1, other, null);
+            all.put("leaver", leaver);
+            all.put("servitor", servitor);
+            all.put("other", other);
+            all.put("monster", monster);
+            all.put("item", GroundItems.put(other, sword, 1, 30, 1, 0));
+            all.put("far", player(100_000));
         }
 
         @AfterEach
@@ -1371,7 +1368,9 @@ class HighFiveApplicationTest extends BootSmokeTest {
         @ParameterizedTest(name = "by a teleport: {0}")
         @ValueSource(booleans = {true, false})
         void decayMe_shouldEndWhatAimsAtWhoLeaves_andWhatItAimsAt(boolean teleports) {
-            final List<String> actual = StatCalculation.onLoop(() -> Stream.of(
+            final List<String> actual = StatCalculation.onLoop(() -> {
+                meet();
+                return Stream.of(
                             "leaver other",
                             "leaver monster",
                             "leaver item",
@@ -1384,7 +1383,8 @@ class HighFiveApplicationTest extends BootSmokeTest {
                             "other monster")
                     .flatMap(pair -> Stream.of("leaver", "monster")
                             .map(leaving -> pair + " / " + leaving + ":" + left(pair.split(" "), leaving, teleports)))
-                    .toList());
+                    .toList();
+            });
 
             assertThat(actual).containsExactlyElementsOf(teleports ? List.of("BY TELEPORT") : List.of("OUT"));
         }
