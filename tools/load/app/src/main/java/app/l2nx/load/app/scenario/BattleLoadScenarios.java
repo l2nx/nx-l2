@@ -23,4 +23,9 @@ class BattleLoadScenarios {
     BattleLoadScenario boss() {
         return BattleLoadScenario.BOSS;
     }
+
+    @Bean
+    BattleLoadScenario gathering() {
+        return BattleLoadScenario.GATHERING;
+    }
 }
