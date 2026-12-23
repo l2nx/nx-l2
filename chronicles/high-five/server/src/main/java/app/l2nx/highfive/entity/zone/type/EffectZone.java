@@ -35,8 +35,11 @@ import app.l2nx.highfive.entity.zone.ZoneType;
 import app.l2nx.highfive.mechanics.skill.BuffInfo;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
+import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.WorldPartition;
 import it.unimi.dsi.fastutil.ints.Int2IntLinkedOpenHashMap;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+import java.util.List;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import lombok.extern.slf4j.Slf4j;
@@ -48,6 +51,12 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 @SingleWriter
 public class EffectZone extends ZoneType {
+    /** So many get their effects in the tick itself. */
+    private static final int AT_ONCE = 200;
+
+    /** Of a crowd, whose members all lie apart in memory: less than a millisecond of three effects. */
+    private static final int PORTION = 100;
+
     private int chance;
 
     private int initialDelay;
@@ -57,6 +66,9 @@ public class EffectZone extends ZoneType {
     private boolean removeEffectsOnExit;
     private Int2IntLinkedOpenHashMap skills;
     private ScheduledFuture<?> task;
+
+    /** The tick that has not reached the whole crowd yet, {@code null} when there is none. */
+    private Walk walk;
 
     public EffectZone(int id) {
         super(id, InstanceType.Playable);
@@ -146,6 +158,7 @@ public class EffectZone extends ZoneType {
         }
 
         super.setEnabled(enabled);
+        walk = null;
         try (Snapshot<Creature> inside = ScratchBuffers.empty()) {
             collectCharactersInside(inside);
             for (Creature creature : inside) {
@@ -324,26 +337,78 @@ public class EffectZone extends ZoneType {
                 return;
             }
 
+            // The next tick comes for whoever this one has not reached: ticks that pile up would never end.
+            if (walk != null) {
+                return;
+            }
+
+            if (getCharacterCount() > AT_ONCE) {
+                walk = new Walk();
+                MassWork.run(MassWork.Kind.HIT, walk::next);
+                return;
+            }
+
             // Applying a skill may change the creatures inside or the skills, so both walks run over copies.
             try (Snapshot<Creature> inside = ScratchBuffers.empty();
                     IntSnapshot skillIds = ScratchBuffers.intSnapshot(skills.keySet())) {
                 collectCharactersInside(inside);
-                for (Creature character : inside) {
-                    if (actsOn(character) && (ClockBridge.random().nextInt(100) < chance)) {
-                        for (int i = 0; i < skillIds.size(); i++) {
-                            final int skillId = skillIds.getInt(i);
-                            if (!skills.containsKey(skillId)) {
-                                continue;
-                            }
+                for (Creature creature : inside) {
+                    giveAll(creature, skillIds);
+                }
+            }
+        }
+    }
 
-                            final Skill skill = SkillData.getInstance().getSkill(skillId, skills.get(skillId));
-                            if ((skill != null)
-                                    && (bypassConditions || skill.checkCondition(character, character, false))) {
-                                give(character, skill);
-                            }
-                        }
+    /** One tick over a crowd. Whoever enters meanwhile waits for the next tick. */
+    private final class Walk {
+        private final List<Creature> crowd = new ObjectArrayList<>();
+        private int reached;
+
+        private Walk() {
+            collectCharactersInside(crowd);
+        }
+
+        private void next() {
+            // The zone was switched off.
+            if (walk != this) {
+                return;
+            }
+
+            try (IntSnapshot skillIds = ScratchBuffers.intSnapshot(skills.keySet())) {
+                final int end = Math.min(reached + PORTION, crowd.size());
+                while (reached < end) {
+                    final Creature creature = crowd.get(reached++);
+                    if (isCharacterInZone(creature)) {
+                        giveAll(creature, skillIds);
                     }
                 }
+            } finally {
+                // Also after a failure, or the zone would never act again.
+                if (walk == this) {
+                    if (reached < crowd.size()) {
+                        MassWork.run(MassWork.Kind.HIT, this::next);
+                    } else {
+                        walk = null;
+                    }
+                }
+            }
+        }
+    }
+
+    private void giveAll(Creature creature, IntSnapshot skillIds) {
+        if (!actsOn(creature) || (ClockBridge.random().nextInt(100) >= chance)) {
+            return;
+        }
+
+        for (int i = 0; i < skillIds.size(); i++) {
+            final int skillId = skillIds.getInt(i);
+            if (!skills.containsKey(skillId)) {
+                continue;
+            }
+
+            final Skill skill = SkillData.getInstance().getSkill(skillId, skills.get(skillId));
+            if ((skill != null) && (bypassConditions || skill.checkCondition(creature, creature, false))) {
+                give(creature, skill);
             }
         }
     }

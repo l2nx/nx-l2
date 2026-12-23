@@ -16,6 +16,7 @@ import app.l2nx.highfive.entity.zone.type.EffectZone;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.effects.EffectType;
 import app.l2nx.highfive.mechanics.skill.AbnormalType;
+import app.l2nx.highfive.mechanics.skill.BuffInfo;
 import app.l2nx.highfive.mechanics.skill.EffectScope;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.SkillOperateType;
@@ -46,7 +47,10 @@ import org.openjdk.jmh.annotations.State;
 import org.openjdk.jmh.annotations.TearDown;
 import org.openjdk.jmh.annotations.Warmup;
 
-/** The pass of the world in which one zone, such as a room of the Den of Evil, renews its effects on a crowd of players. */
+/**
+ * The passes of the world in which one zone, such as a room of the Den of Evil, gives a crowd of players its effects: the first of a tick
+ * and those that serve the rest of the crowd. The last line of a run tells how long the last player waited.
+ */
 @BenchmarkMode({Mode.AverageTime, Mode.SampleTime})
 @OutputTimeUnit(TimeUnit.MICROSECONDS)
 @Fork(
@@ -61,6 +65,7 @@ public class EffectZoneCrowdBenchmark {
     private static final Duration TICK = Duration.ofSeconds(9);
     private static final int FIRST_TYPE = 40;
     private static final int ENTRY_PASSES = 300;
+    private static final Duration BETWEEN_PORTIONS = Duration.ofMillis(10);
     private static final List<Stat> STATS = List.of(Stat.POWER_ATTACK_SPEED, Stat.POWER_ATTACK, Stat.CRITICAL_RATE);
 
     @Param({"250", "2500"})
@@ -79,6 +84,13 @@ public class EffectZoneCrowdBenchmark {
     private EffectZone zone;
     private Player last;
     private int level = 1;
+
+    /** Milliseconds of the game since the tick, 0 when everybody has the effect. */
+    private long waited;
+
+    private long waits;
+    private long longestWait;
+    private long ticks;
 
     @Setup
     public void setUp() {
@@ -162,8 +174,13 @@ public class EffectZoneCrowdBenchmark {
     }
 
     @Setup(Level.Invocation)
-    public void untilTheNextTick() {
+    public void untilTheNextPass() {
         connections.drain();
+        if (waited > 0) {
+            fixture.clock().advance(BETWEEN_PORTIONS);
+            return;
+        }
+
         if (another) {
             level = 3 - level;
             for (int i = 0; i < curses; i++) {
@@ -174,28 +191,38 @@ public class EffectZoneCrowdBenchmark {
     }
 
     @Benchmark
-    public void renewForEverybody() {
+    public void onePass() {
         fixture.loop().runPass(fixture.clock().gameMillis());
     }
 
     @TearDown(Level.Invocation)
     public void check() {
-        // The loop leaves to the next pass what did not fit into what one pass gives its timers.
-        if (isPassedOver()) {
-            fixture.loop().runPass(fixture.clock().gameMillis());
+        if (curses == 0) {
+            return;
         }
-        if (isPassedOver()) {
+
+        final BuffInfo effect = last.getEffectList().getBuffInfoBySkillId(FIRST_SKILL);
+        if ((effect != null)
+                && (effect.getTime() == EFFECT_SECONDS)
+                && (effect.getSkill().getLevel() == level)) {
+            longestWait = Math.max(longestWait, waited);
+            ticks++;
+            waits += waited;
+            waited = 0;
+            return;
+        }
+
+        waited += BETWEEN_PORTIONS.toMillis();
+        if (waited > TICK.toMillis()) {
             throw new IllegalStateException("The last player was passed over");
         }
     }
 
-    private boolean isPassedOver() {
-        return (curses > 0)
-                && (last.getEffectList().getBuffInfoBySkillId(FIRST_SKILL).getTime() != EFFECT_SECONDS);
-    }
-
     @TearDown
     public void tearDown() {
+        System.out.printf(
+                "%nThe last of %d players had %d effects (another level: %s) after %.1f ms of the game, at most %d, in %d ticks%n",
+                players, curses, another, (double) waits / Math.max(ticks, 1), longestWait, ticks);
         connections.close();
         fixture.close();
     }
