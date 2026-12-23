@@ -373,18 +373,21 @@ final class LootScenes extends TurnScenes {
     private void handOn(int template) throws Exception {
         final HunterClient from = held(hunter, template).isEmpty() ? friend : hunter;
         final HeldItem held = held(from, template).iterator().next();
-        final long before =
-                held(from, template).stream().mapToLong(HeldItem::count).sum();
+        final long before = countOf(from, template);
         final long part = random.nextLong(held.count()) + 1;
         from.drop(held.objectId(), part);
-        await(
+        // Nothing can be put down before the cast of the sweep is over.
+        awaitRepeating(
                 "a part of it is put down",
                 () -> lying(hunter, template) != null
                         && lying(friend, template) != null
-                        && held(from, template).stream()
-                                        .mapToLong(HeldItem::count)
-                                        .sum()
-                                == before - part);
+                        && countOf(from, template) == before - part,
+                CLICK_AGAIN,
+                () -> {
+                    if (countOf(from, template) == before) {
+                        from.drop(held.objectId(), part);
+                    }
+                });
         pickUp(!isGroundSaved || from == friend ? hunter : friend, template);
     }
 
@@ -413,8 +416,7 @@ final class LootScenes extends TurnScenes {
 
     private boolean isStored(HunterClient client) throws SQLException {
         for (int template : TEMPLATES) {
-            final long inTheBag =
-                    held(client, template).stream().mapToLong(HeldItem::count).sum();
+            final long inTheBag = countOf(client, template);
             if (stored(connection, template, " AND location = 'INVENTORY' AND owner.name = '" + client.account() + "'")
                     != inTheBag) {
                 return false;
@@ -457,6 +459,10 @@ final class LootScenes extends TurnScenes {
         return client.bag().values().stream()
                 .filter(item -> item.templateId() == template)
                 .toList();
+    }
+
+    private static long countOf(GameClient client, int template) {
+        return held(client, template).stream().mapToLong(HeldItem::count).sum();
     }
 
     private long inBags(int template) {
