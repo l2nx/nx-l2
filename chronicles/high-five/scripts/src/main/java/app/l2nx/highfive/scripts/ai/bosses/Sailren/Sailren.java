@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: MIT
+ */
+/*
  * SPDX-License-Identifier: MIT
  *
  * Copyright (c) 2013 L2jMobius
@@ -34,6 +38,12 @@ import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.zone.type.NoRestartZone;
 import app.l2nx.highfive.managers.GlobalVariablesManager;
 import app.l2nx.highfive.managers.ZoneManager;
+import app.l2nx.highfive.mechanics.events.EventType;
+import app.l2nx.highfive.mechanics.events.ListenerRegisterType;
+import app.l2nx.highfive.mechanics.events.annotations.Id;
+import app.l2nx.highfive.mechanics.events.annotations.RegisterEvent;
+import app.l2nx.highfive.mechanics.events.annotations.RegisterType;
+import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureDeath;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.message.view.CameraMoved;
@@ -452,6 +462,31 @@ public class Sailren extends Script {
         }
     }
 
+    /** Whoever killed it and wherever they stand. */
+    @RegisterEvent(EventType.ON_CREATURE_DEATH)
+    @RegisterType(ListenerRegisterType.NPC)
+    @Id(SAILREN_NPC_ID)
+    public void onDeathOfSailren(OnCreatureDeath event) {
+        raidStatus = STATUS_DEAD;
+
+        addSpawn(TELEPORT_CUBE_NPC_ID, TELEPORT_CUBE_SPAWN_LOCATION, false, TELEPORT_CUBE_LIFETIME_MILLIS);
+
+        final long respawnTime = ClockBridge.wallMillis() + RESPAWN_DELAY_MILLIS;
+        GlobalVariablesManager.getInstance().set(GLOBAL_VAR_RESPAWN_TIME, respawnTime);
+
+        cancelQuestTimer(EVENT_CHECK_INACTIVITY, null, null);
+        cancelQuestTimer(EVENT_TIMEOUT, null, null);
+
+        startQuestTimer(EVENT_CLEAR_STATUS, RESPAWN_DELAY_MILLIS, null, null);
+        startQuestTimer(EVENT_TIMEOUT, TELEPORT_CUBE_LIFETIME_MILLIS, null, null);
+    }
+
+    private void attackInTheLair(Npc npc, Player player) {
+        if (zone().isCharacterInZone(player)) {
+            addAttackDesire(npc, player);
+        }
+    }
+
     /**
      * Handles kill events for all actors involved in the Sailren encounter.<br>
      * Implements the staged progression:
@@ -467,32 +502,13 @@ public class Sailren extends Script {
      */
     @Override
     public void onKill(Npc npc, Player killer, boolean isSummon) {
-        if ((killer == null) || (zone() == null) || !zone().isCharacterInZone(killer)) {
-            return;
-        }
-
         switch (npc.getId()) {
-            case SAILREN_NPC_ID: {
-                raidStatus = STATUS_DEAD;
-
-                addSpawn(TELEPORT_CUBE_NPC_ID, TELEPORT_CUBE_SPAWN_LOCATION, false, TELEPORT_CUBE_LIFETIME_MILLIS);
-
-                final long respawnTime = ClockBridge.wallMillis() + RESPAWN_DELAY_MILLIS;
-                GlobalVariablesManager.getInstance().set(GLOBAL_VAR_RESPAWN_TIME, respawnTime);
-
-                cancelQuestTimer(EVENT_CHECK_INACTIVITY, null, null);
-                cancelQuestTimer(EVENT_TIMEOUT, null, null);
-
-                startQuestTimer(EVENT_CLEAR_STATUS, RESPAWN_DELAY_MILLIS, null, null);
-                startQuestTimer(EVENT_TIMEOUT, TELEPORT_CUBE_LIFETIME_MILLIS, null, null);
-                break;
-            }
             case VELOCIRAPTOR_NPC_ID: {
                 killCount++;
                 if (killCount == 3) {
                     final Npc pterosaur = addSpawn(PTEROSAUR_NPC_ID, PTEROSAUR_SPAWN_LOCATION, false, 0);
                     if (pterosaur != null) {
-                        addAttackDesire(pterosaur, killer);
+                        attackInTheLair(pterosaur, killer);
                     }
                     killCount = 0;
                 }
@@ -501,7 +517,7 @@ public class Sailren extends Script {
             case PTEROSAUR_NPC_ID: {
                 final Npc trex = addSpawn(TREX_NPC_ID, TREX_SPAWN_LOCATION, false, 0);
                 if (trex != null) {
-                    addAttackDesire(trex, killer);
+                    attackInTheLair(trex, killer);
                 }
                 break;
             }

@@ -85,7 +85,9 @@ import app.l2nx.highfive.login.ListingAttribute;
 import app.l2nx.highfive.login.LoginCommand;
 import app.l2nx.highfive.login.LoginPort;
 import app.l2nx.highfive.login.command.AuthenticationResult;
+import app.l2nx.highfive.managers.GrandBossManager;
 import app.l2nx.highfive.managers.IdManager;
+import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.events.EventDispatcher;
 import app.l2nx.highfive.mechanics.events.EventType;
@@ -463,6 +465,44 @@ class HighFiveApplicationTest extends BootSmokeTest {
                     .untilAsserted(() -> assertThat(get("/actuator/prometheus").body())
                             .containsPattern(
                                     "(?m)^l2nx_engine_pass_seconds_count\\{[^}]*loop=\"world\"[^}]*\\} [1-9]"));
+        }
+    }
+
+    @Nested
+    @Order(2)
+    class DeathOfABoss {
+        private static final int BAIUM = 29_020;
+        private static final int STONE_OF_BAIUM = 29_025;
+        private static final int ARCHANGEL = 29_021;
+        private static final int DEAD = 3;
+
+        @Autowired
+        JdbcClient jdbc;
+
+        /** The script hears of the death itself: a kill by an NPC is no kill of a player. */
+        @Test
+        void baium_shouldBeStoredAsDeadWithTheTimeOfHisReturn_whenAnNpcKilledHim() {
+            StatCalculation.onLoop(() -> {
+                final Location place = new Location(116_033, 17_447, 10_107);
+                try (StatScenario scenario = new StatScenario("player", StatCalculation.WARRIOR, 60, 0)) {
+                    ScriptManager.getInstance()
+                            .getScript("Baium")
+                            .notifyEvent("WAKE_UP", Quest.addSpawn(STONE_OF_BAIUM, place), scenario.owner);
+                }
+                return GrandBossManager.getInstance().getBoss(BAIUM).doDie(Quest.addSpawn(ARCHANGEL, place));
+            });
+
+            await().atMost(Duration.ofSeconds(30))
+                    .untilAsserted(() -> assertThat(
+                                    jdbc.sql("""
+                                    SELECT status, respawn_at > now() + interval '1 day' AS returns_later
+                                    FROM grand_boss_states WHERE npc_id = :boss
+                                    """).param("boss", BAIUM).query().listOfRows())
+                            .singleElement()
+                            .satisfies(row -> {
+                                assertThat(row).containsEntry("status", DEAD);
+                                assertThat(row).containsEntry("returns_later", true);
+                            }));
         }
     }
 

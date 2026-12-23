@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: MIT
+ */
+/*
  * SPDX-License-Identifier: MIT
  *
  * Copyright (c) 2013 L2jMobius
@@ -41,6 +45,12 @@ import app.l2nx.highfive.entity.actor.instance.GrandBoss;
 import app.l2nx.highfive.entity.zone.type.NoRestartZone;
 import app.l2nx.highfive.managers.GrandBossManager;
 import app.l2nx.highfive.managers.ZoneManager;
+import app.l2nx.highfive.mechanics.events.EventType;
+import app.l2nx.highfive.mechanics.events.ListenerRegisterType;
+import app.l2nx.highfive.mechanics.events.annotations.Id;
+import app.l2nx.highfive.mechanics.events.annotations.RegisterEvent;
+import app.l2nx.highfive.mechanics.events.annotations.RegisterType;
+import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureDeath;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
@@ -145,6 +155,8 @@ public class Baium extends Script {
     private static final String EVENT_DESPAWN_MINIONS = "DESPAWN_MINIONS";
     private static final String EVENT_MANAGE_SKILLS = "MANAGE_SKILLS";
 
+    private static final String WAKER = "WAKER";
+
     // Runtime state for Baium encounter.
     private GrandBoss baiumInstance;
     private static long lastAttackTime;
@@ -162,7 +174,6 @@ public class Baium extends Script {
         addTalkId(ANGELIC_VORTEX_NPC_ID, TELEPORT_CUBE_NPC_ID, BAIUM_STONE_NPC_ID);
         addStartNpc(ANGELIC_VORTEX_NPC_ID, TELEPORT_CUBE_NPC_ID, BAIUM_STONE_NPC_ID);
         addAttackId(BAIUM_NPC_ID, ARCHANGEL_NPC_ID);
-        addKillId(BAIUM_NPC_ID);
         addSpellFinishedId(BAIUM_NPC_ID);
         addCreatureSeeId(BAIUM_NPC_ID);
     }
@@ -275,7 +286,8 @@ public class Baium extends Script {
 
                     startQuestTimer(EVENT_WAKEUP_ACTION, 50, baiumInstance, null);
                     startQuestTimer(EVENT_MANAGE_EARTHQUAKE, 2000, baiumInstance, null);
-                    startQuestTimer(EVENT_SOCIAL_ACTION, 10000, baiumInstance, player);
+                    baiumInstance.getVariables().set(WAKER, player.getObjectId());
+                    startQuestTimer(EVENT_SOCIAL_ACTION, 10000, baiumInstance, null);
                     startQuestTimer(EVENT_CHECK_ATTACK, CHECK_ATTACK_INTERVAL_MILLIS, baiumInstance, null);
 
                     npc.deleteMe();
@@ -298,32 +310,32 @@ public class Baium extends Script {
             case EVENT_SOCIAL_ACTION: {
                 if (npc != null) {
                     rimZone().tell(GestureShown.of(npc, 3));
-                    startQuestTimer(EVENT_PLAYER_PORT, 6000, npc, player);
+                    startQuestTimer(EVENT_PLAYER_PORT, 6000, npc, null);
                 }
                 break;
             }
             case EVENT_PLAYER_PORT: {
                 if (npc != null) {
-                    if ((player != null) && player.isInsideRadius3D(npc, PLAYER_PORT_RADIUS)) {
-                        player.teleToLocation(LOCATION_BAIUM_GIFT);
-                        startQuestTimer(EVENT_PLAYER_KILL, 3000, npc, player);
+                    final Player waker = wakerOf(npc);
+                    if ((waker != null) && waker.isInsideRadius3D(npc, PLAYER_PORT_RADIUS)) {
+                        waker.teleToLocation(LOCATION_BAIUM_GIFT);
                     } else {
                         final Player randomPlayer = getRandomPlayer(npc);
                         if (randomPlayer != null) {
                             randomPlayer.teleToLocation(LOCATION_BAIUM_GIFT);
-                            startQuestTimer(EVENT_PLAYER_KILL, 3000, npc, randomPlayer);
-                        } else {
-                            startQuestTimer(EVENT_PLAYER_KILL, 3000, npc, null);
+                            npc.getVariables().set(WAKER, randomPlayer.getObjectId());
                         }
                     }
+                    startQuestTimer(EVENT_PLAYER_KILL, 3000, npc, null);
                 }
                 break;
             }
             case EVENT_PLAYER_KILL: {
-                if ((npc != null) && (player != null) && player.isInsideRadius3D(npc, PLAYER_PORT_RADIUS)) {
+                final Player waker = npc == null ? null : wakerOf(npc);
+                if ((waker != null) && waker.isInsideRadius3D(npc, PLAYER_PORT_RADIUS)) {
                     rimZone().tell(GestureShown.of(npc, 1));
-                    npc.say(ChatType.NPC_GENERAL, NpcStringId.HOW_DARE_YOU_WAKE_ME_NOW_YOU_SHALL_DIE, player.getName());
-                    npc.setTarget(player);
+                    npc.say(ChatType.NPC_GENERAL, NpcStringId.HOW_DARE_YOU_WAKE_ME_NOW_YOU_SHALL_DIE, waker.getName());
+                    npc.setTarget(waker);
                     npc.doCast(SKILL_BAIUM_PRESENT.getSkill());
                 }
 
@@ -339,7 +351,7 @@ public class Baium extends Script {
                     }
                 }
 
-                startQuestTimer(EVENT_SPAWN_ARCHANGELS, 8000, npc, player);
+                startQuestTimer(EVENT_SPAWN_ARCHANGELS, 8000, npc, null);
                 break;
             }
             // Archangel minion management.
@@ -356,8 +368,9 @@ public class Baium extends Script {
                     startQuestTimer(EVENT_SELECT_TARGET, SELECT_TARGET_INTERVAL_MILLIS, archangelNpc, null);
                 }
 
-                if ((player != null) && !player.isDead()) {
-                    addAttackDesire(npc, player);
+                final Player waker = wakerOf(npc);
+                if ((waker != null) && !waker.isDead()) {
+                    addAttackDesire(npc, waker);
                 } else {
                     final Player randomTarget = getRandomPlayer(npc);
                     if (randomTarget != null) {
@@ -570,19 +583,11 @@ public class Baium extends Script {
         }
     }
 
-    /**
-     * Handles Baium death, teleport cubes spawn and respawn scheduling.<br>
-     * Marks Baium as dead, persists next respawn time, spawns teleport cubes and initiates rooftop cleanup.
-     * @param npc The killed NPC.
-     * @param killer The player who killed.
-     * @param isSummon Flag for summon kill.
-     */
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        if (!rimZone().isCharacterInZone(killer)) {
-            return;
-        }
-
+    /** Whoever killed him and wherever they stand: an archangel is no player, and a poison works from afar. */
+    @RegisterEvent(EventType.ON_CREATURE_DEATH)
+    @RegisterType(ListenerRegisterType.NPC)
+    @Id(BAIUM_NPC_ID)
+    public void onDeathOfBaium(OnCreatureDeath event) {
         setStatus(STATUS_DEAD);
         addSpawn(TELEPORT_CUBE_NPC_ID, LOCATION_TELEPORT_CUBE, false, TELEPORT_CUBE_LIFETIME_MILLIS);
         rimZone().tell(new SoundPlayed("BS01_D"));
@@ -597,8 +602,13 @@ public class Baium extends Script {
         setRespawn(respawnDelayMillis);
         startQuestTimer(EVENT_CLEAR_STATUS, respawnDelayMillis, null, null);
         startQuestTimer(EVENT_CLEAR_ZONE, TELEPORT_CUBE_LIFETIME_MILLIS, null, null);
-        cancelQuestTimer(EVENT_CHECK_ATTACK, npc, null);
+        cancelQuestTimers(EVENT_CHECK_ATTACK);
         cancelQuestTimers(EVENT_SELECT_TARGET);
+    }
+
+    /** Null when they have left the world: the wake-up goes on without them. */
+    private static Player wakerOf(Npc baium) {
+        return World.getPlayer(baium.getVariables().getInt(WAKER, 0));
     }
 
     /**
