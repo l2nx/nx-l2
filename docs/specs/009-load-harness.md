@@ -468,7 +468,7 @@ and checks that no crash loses or doubles one ([spec 003, persistence §4.3](003
   their owners come. Warehouses open through the dialogs, as the server accepts no link it has not shown. Every item that does not stack has a template of its own, pet collars aside, so
   the wire, the journal and the database know it by one number. Chance decides when a way is taken, not
   whether: a round keeps the list of what has not happened yet (`Duties`), a bot with nothing to do takes one of these every other time, and the kill waits until
-  the list is empty. The round with late answers has no list; it waits for a drop and a value transaction that commit late. It starts with one mail that
+  the list is empty. The rounds `come-backs-*` have no list. Nor has the round with late answers; it waits for a drop and a value transaction that commit late. It starts with one mail that
   commits so late that the receiver takes its item while the server still does not know that it was sent. Every trader left in the database must be back after a start.
 - **A dwarf keeps a workshop** instead of a store, with one recipe: iron ore and stems for arrows, which never fails. Nothing else uses the ore up, so what is
   missing of it tells the number of crafts, and the same commit must have the other materials gone, the arrows there and, while goods are only sold, the price
@@ -562,6 +562,12 @@ and checks that no crash loses or doubles one ([spec 003, persistence §4.3](003
 - **Where it runs:** the job `crash` on `main`, `gate/train*` and by hand, each round in a job of its own with a database and
   servers of its own; `CrashRoundsTest` fails when a round has no job. The job `crash-all` is started by hand before a train
   goes to `main`: all rounds one after another on one database, which has outlived every kill before the last by then, with six seeds.
+  In the parts of `crash` the bots that leave in the middle of something and come back play in rounds of their own (`come-backs-*`), with a saved
+  and with an unsaved ground, as these scenes follow one another and took half of a round. The characters of their own that are described above do not
+  play there, only in `ground-saved` and `ground-not-saved`; `crash-all` plays all together. **Where a new scene goes:** a character of its own
+  that plays beside the bots costs a round nearly nothing and goes into the `ground-*` rounds; a scene the bots have to come to rest for goes into
+  `come-backs-*`. Two of those stay where they are, as they belong to one kind of ground round: the value the database refuses and the pets that
+  die. A part that takes longer than ten minutes is split.
   A round that looks at restored traders and is the first one gets them by a short round before it (`traders-leave`).
   `check` leaves both out.
 - **The packets of the bots are numbers in the test,** an exception from §1: the wire library has no records for items, trade and pets of

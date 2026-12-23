@@ -100,6 +100,8 @@ class CrashRunTest {
             .name("ground-not-saved")
             .goodsOnlySold(true)
             .petsDie(true)
+            .visitors(true)
+            .comeBacks(true)
             .build();
 
     private static final Round LATE_COMMITS = Round.builder()
@@ -113,7 +115,23 @@ class CrashRunTest {
             .name("ground-saved")
             .groundSaved(true)
             .refusedValue(true)
+            .visitors(true)
+            .comeBacks(true)
             .tradersRestored(true)
+            .build();
+
+    // In the parts the come-backs of the rounds with either ground are rounds of their own: they follow one another and
+    // take long.
+    private static final Round COME_BACKS_GROUND_NOT_SAVED = Round.builder()
+            .name("come-backs-ground-not-saved")
+            .goodsOnlySold(true)
+            .comeBacks(true)
+            .build();
+
+    private static final Round COME_BACKS_GROUND_SAVED = Round.builder()
+            .name("come-backs-ground-saved")
+            .groundSaved(true)
+            .comeBacks(true)
             .build();
 
     /** Before a round that wants traders put back: they open their stores, and the server is killed. */
@@ -326,7 +344,14 @@ class CrashRunTest {
     @Tag("crash-ground-not-saved")
     @Timeout(value = 14, unit = TimeUnit.MINUTES)
     void kill_shouldNeitherLoseNorDoubleAnItem_whenTheGroundIsNotSaved() throws Exception {
-        killAfterEach(List.of(GROUND_NOT_SAVED));
+        killAfterEach(List.of(withoutComeBacks(GROUND_NOT_SAVED)));
+    }
+
+    @Test
+    @Tag("crash-come-backs-ground-not-saved")
+    @Timeout(value = 14, unit = TimeUnit.MINUTES)
+    void kill_shouldNeitherLoseNorDoubleAnItem_whenBotsComeBackAndTheGroundIsNotSaved() throws Exception {
+        killAfterEach(List.of(COME_BACKS_GROUND_NOT_SAVED));
     }
 
     @Test
@@ -347,11 +372,22 @@ class CrashRunTest {
     @Tag("crash-ground-saved")
     @Timeout(value = 13, unit = TimeUnit.MINUTES)
     void kill_shouldNeitherLoseNorDoubleAnItem_whenTheGroundIsSaved() throws Exception {
-        killAfterEach(List.of(GROUND_SAVED));
+        killAfterEach(List.of(withoutComeBacks(GROUND_SAVED)));
+    }
+
+    @Test
+    @Tag("crash-come-backs-ground-saved")
+    @Timeout(value = 14, unit = TimeUnit.MINUTES)
+    void kill_shouldNeitherLoseNorDoubleAnItem_whenBotsComeBackAndTheGroundIsSaved() throws Exception {
+        killAfterEach(List.of(COME_BACKS_GROUND_SAVED));
+    }
+
+    private static Round withoutComeBacks(Round round) {
+        return round.toBuilder().comeBacks(false).build();
     }
 
     /**
-     * On one database, which has then outlived every kill before the last. A saved ground comes last: a round that does
+     * All that the parts have, on one database, which has then outlived every kill before the last. A saved ground comes last: a round that does
      * not save it would leave those items in the database, not the game.
      */
     @Test
@@ -441,8 +477,7 @@ class CrashRunTest {
         final LearnClient learner = enterLearner(connection, loop);
         learnTwice(connection, loop, learner, null);
         await("refusals of what it has", () -> isRefusedWhatItHas(loop, learner));
-        if (rounds.stream().anyMatch(round -> round != OPEN_COMMIT)) {
-            // That one has no lessons.
+        if (rounds.stream().anyMatch(round -> round.visitors() || round.lateCommits())) {
             final List<SkillLevel> learned = levels(storedSkills(connection, SKILLS));
             assertThat(classPrices.items(learned)).as("books paid for skills").isNotEmpty();
         }
@@ -864,23 +899,23 @@ class CrashRunTest {
         quester.enter(protocol(servers.loginPort(), servers.serverId()))
                 .get(ENTRY_TIMEOUT.toSeconds(), TimeUnit.SECONDS);
         loop.submit(quester::play).sync();
-        // Nor there: it would change on while the last saves are waited for.
-        final SubclassClient changing = round.lateCommits() ? null : enterChanging(connection, loop);
-        final EnchantClient enchanting = round.lateCommits() ? null : enterEnchanting(connection, loop);
+        // None in the round with late commits: they would go on while its last saves are waited for.
+        final SubclassClient changing = round.visitors() ? enterChanging(connection, loop) : null;
+        final EnchantClient enchanting = round.visitors() ? enterEnchanting(connection, loop) : null;
         final List<LearnClient> learners = new ArrayList<>();
-        if (!round.lateCommits()) {
+        if (round.visitors()) {
             learners.add(enterLearner(connection, loop));
             learnTwice(connection, loop, learners.getFirst(), BETWEEN_LESSONS);
             shops.enter(protocol(servers.loginPort(), servers.serverId()));
             shops.play();
         }
-        final DeathScenes deaths = round.lateCommits() ? null : enterDeaths(connection, loop);
-        final LootScenes hunts = round.lateCommits() ? null : enterHunts(connection, loop, round.groundSaved());
+        final DeathScenes deaths = round.visitors() ? enterDeaths(connection, loop) : null;
+        final LootScenes hunts = round.visitors() ? enterHunts(connection, loop, round.groundSaved()) : null;
         if (round.petsDie()) {
             // Before the duties begin: what happens here must happen once more in play.
             leaveDeadPets(connection, loop, bots);
         }
-        final Duties duties = new Duties(round.lateCommits() ? Set.of() : EnumSet.allOf(Duty.class));
+        final Duties duties = new Duties(round.visitors() ? EnumSet.allOf(Duty.class) : Set.of());
         final Journal journal = new Journal(InstantSource.system(), holders(connection), duties::moved);
         this.journal = journal;
         journalRound = round.name();
@@ -898,7 +933,7 @@ class CrashRunTest {
                     .sync();
             learners.addAll(comeBackDuringALateLesson(connection, loop));
         }
-        if (!round.lateCommits()) {
+        if (round.visitors()) {
             standUpWithoutAStore(loop, bots);
         }
         if (round.refusedValue()) {
@@ -946,7 +981,7 @@ class CrashRunTest {
                 .orElseThrow();
         comeBack(loop, bots, returning, journal, duties, round);
         traders = traders.stream().filter(name -> !name.equals(returning)).collect(Collectors.toSet());
-        if (!round.lateCommits()) {
+        if (round.comeBacks()) {
             leaveAndComeBackAfterMoves(connection, loop, bots, journal, duties, round);
             if (!round.goodsOnlySold()) {
                 // Adena on the ground belongs to nobody, and those rounds look at what everybody is worth.
@@ -976,6 +1011,9 @@ class CrashRunTest {
                     "enchants and hennas of " + EnchantClient.NAME,
                     () -> enchanting == null || deeds(loop, enchanting, enchanting::told) >= FEWEST_ENCHANTS);
             await("lessons of " + LearnClient.NAME, () -> {
+                if (learners.isEmpty()) {
+                    return true;
+                }
                 if (!isRefusedWhatItHas(loop, learners.getLast())) {
                     return false;
                 }
@@ -1021,7 +1059,7 @@ class CrashRunTest {
         }
 
         bots.forEach(CrashBot::assertNotBroken);
-        if (!round.lateCommits()) {
+        if (round.visitors()) {
             shops.assertNotBroken();
             deaths.assertNotBroken();
             hunts.assertNotBroken();
@@ -1078,7 +1116,7 @@ class CrashRunTest {
             hunts.assertNothingDoubled(connection);
         }
         shops.assertLastPiecesStored();
-        if (!round.lateCommits()) {
+        if (round.visitors()) {
             shops.assertDealsStored(killedAtNanos, LOSS_ALLOWANCE);
         }
         if (changing != null) {
