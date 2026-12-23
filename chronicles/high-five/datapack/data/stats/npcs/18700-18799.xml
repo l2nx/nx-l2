@@ -304,7 +304,7 @@
 				<run ground="1" />
 			</speed>
 		</stats>
-		<status undying="false" noSleepMode="true" canBeSown="true" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -3333,7 +3333,7 @@
 				<run ground="150" />
 			</speed>
 		</stats>
-		<status flying="true" noSleepMode="true" canBeSown="true" />
+		<status flying="true" canBeSown="true" />
 		<skillList>
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
 			<skill id="4409" level="1" /> <!-- MP Increase (1x) -->
