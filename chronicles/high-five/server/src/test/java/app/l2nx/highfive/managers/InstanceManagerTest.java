@@ -97,6 +97,20 @@ class InstanceManagerTest {
         }
 
         @Test
+        void createDynamicInstance_shouldStayOutOfReachOfATaskOfAnInstanceThatIsGone() {
+            final InstanceManager manager = WorldLoopExtension.callInPass(InstanceManager::new);
+            final int gone = WorldLoopExtension.callInPass(
+                    () -> manager.createDynamicInstance(0).getId());
+            WorldLoopExtension.runInPass(() -> manager.destroyInstance(gone));
+            final Instance next = WorldLoopExtension.callInPass(() -> manager.createDynamicInstance(0));
+
+            WorldLoopExtension.runInPass(() -> manager.destroyInstance(gone));
+
+            assertThat(WorldLoopExtension.callInPass(() -> manager.getInstance(next.getId())))
+                    .isSameAs(next);
+        }
+
+        @Test
         void createDynamicInstance_shouldBeEmpty_whenThereIsNoSuchTemplate() {
             WorldLoopExtension.runInPass(() -> {
                 final Instance made = new InstanceManager().createDynamicInstance(KAMALOKA);

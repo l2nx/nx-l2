@@ -66,7 +66,7 @@ public class InstanceManager implements IXmlReader {
     private final Int2ObjectLinkedOpenHashMap<Instance> instances = new Int2ObjectLinkedOpenHashMap<>();
     private final Int2ObjectLinkedOpenHashMap<InstanceWorld> instanceWorlds = new Int2ObjectLinkedOpenHashMap<>();
     private final Int2ObjectOpenHashMap<Life> lives = new Int2ObjectOpenHashMap<>();
-    private int dynamic = 300000;
+    private int nextNumber = 300000;
 
     // Static data: the load fills the loading maps and publishes read-only copies.
     private Int2ObjectMap<String> instanceIdNames = Int2ObjectMaps.emptyMap();
@@ -255,19 +255,15 @@ public class InstanceManager implements IXmlReader {
         return true;
     }
 
-    /** @param templateId {@code 0} or less creates an empty instance */
+    /**
+     * Its number is never given again: a delayed task of an instance long gone would find the next one under it.
+     *
+     * @param templateId {@code 0} or less creates an empty instance
+     */
     public Instance createDynamicInstance(int templateId) {
         WorldPartition.assertOwner();
-        while (instances.containsKey(dynamic)) {
-            dynamic++;
-            if (dynamic == Integer.MAX_VALUE) {
-                log.warn("More then {} instances created", (Integer.MAX_VALUE - 300000));
-                dynamic = 300000;
-            }
-        }
-
-        final Instance instance = new Instance(dynamic);
-        instances.put(dynamic, instance);
+        final Instance instance = new Instance(nextNumber++);
+        instances.put(instance.getId(), instance);
         if (templateId > 0) {
             apply(templateId, instance);
         }
