@@ -16,6 +16,9 @@ import org.springframework.stereotype.Component;
 
 @Component
 class ArrangeInventoryHandler implements ContextCommandHandler<Player, ArrangeInventory> {
+    /** A client is told a slot in one byte, whose last value means none. */
+    private static final int SLOTS = 255;
+
     @Override
     public ContextResolver<Player> context() {
         return GameContexts.WORLD;
@@ -24,7 +27,12 @@ class ArrangeInventoryHandler implements ContextCommandHandler<Player, ArrangeIn
     @Override
     public void handle(Player player, ArrangeInventory command) {
         final PlayerInventory inventory = player.getInventory();
-        for (Place place : command.places()) {
+        // Nobody has more places than items.
+        final int count = Math.min(command.places().size(), inventory.getSize());
+        for (Place place : command.places().subList(0, count)) {
+            if ((place.slot() < 0) || (place.slot() >= SLOTS)) {
+                continue;
+            }
             final Item item = inventory.getItemByObjectId(place.itemHandle());
             // The slot of a worn item is where it is worn.
             if ((item != null) && (item.getItemLocation() == ItemLocation.INVENTORY)) {
