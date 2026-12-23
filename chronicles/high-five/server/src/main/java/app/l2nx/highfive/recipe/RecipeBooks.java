@@ -63,15 +63,11 @@ public class RecipeBooks implements PlayerLifecycle {
     /** The caller has checked that the player does not hold the recipe yet and has room for it. */
     public static void learn(Player player, RecipeList recipe) {
         final RecipeBook book = RecipeBook.KEY.get(player);
+        final List<Integer> dwarven = book.dwarvenIdsOf(PlayerClasses.of(player).getIndex());
         if (recipe.isDwarvenRecipe()) {
-            final List<Integer> known =
-                    book.dwarvenIdsOf(PlayerClasses.of(player).getIndex());
-            change(player, book.common(), with(known, recipe.getId()));
+            change(player, book.common(), with(dwarven, recipe.getId()));
         } else {
-            change(
-                    player,
-                    with(book.common(), recipe.getId()),
-                    book.dwarvenIdsOf(PlayerClasses.of(player).getIndex()));
+            change(player, with(book.common(), recipe.getId()), dwarven);
         }
     }
 

@@ -51,9 +51,7 @@ class SubclassTest {
                     Named.of("getLevel", Subclass::getLevel),
                     Named.of("setLevel", subClass -> subClass.setLevel((byte) 50)),
                     Named.of("getClassIndex", Subclass::getClassIndex),
-                    Named.of("setClassIndex", subClass -> subClass.setClassIndex(2)),
-                    Named.of("incLevel", Subclass::incLevel),
-                    Named.of("decLevel", Subclass::decLevel));
+                    Named.of("setClassIndex", subClass -> subClass.setClassIndex(2)));
         }
     }
 

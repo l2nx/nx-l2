@@ -79,8 +79,8 @@ public final class ClassTransfers {
                 ItemTransfers.give(ItemProcessType.REWARD, player, 8181, 1, null);
             }
 
-            if (PlayerClasses.of(player).isSubclassInPlay()) {
-                classes.get(classes.getIndex()).setPlayerClass(classId);
+            if (classes.isSubclassInPlay()) {
+                classes.getInPlay().setPlayerClass(classId);
             } else {
                 PlayerClasses.setBase(player, classId);
             }
