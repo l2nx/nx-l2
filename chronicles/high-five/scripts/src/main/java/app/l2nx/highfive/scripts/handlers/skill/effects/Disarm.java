@@ -61,7 +61,7 @@ public class Disarm extends AbstractEffect {
         }
 
         final Item itemToDisarm = player.getInventory().getPaperdollItem(Inventory.PAPERDOLL_RHAND);
-        if (itemToDisarm == null) {
+        if ((itemToDisarm == null) || isFlag(itemToDisarm)) {
             return;
         }
 
@@ -90,6 +90,17 @@ public class Disarm extends AbstractEffect {
             return;
         }
 
+        // Taken up meanwhile.
+        final Item inHand = player.getInventory().getPaperdollItem(Inventory.PAPERDOLL_RHAND);
+        if ((inHand != null) && isFlag(inHand)) {
+            return;
+        }
+
         player.getInventory().equipItem(item);
+    }
+
+    /** A flag or a ward: whoever holds it cannot let go of it either. */
+    private static boolean isFlag(Item weapon) {
+        return weapon.isWeapon() && weapon.getWeaponItem().isForceEquip();
     }
 }

@@ -40,7 +40,8 @@ public final class EquipChecks {
         return true;
     }
 
-    private static boolean isBarred(Player player, Item item) {
+    /** What {@link #admits} asks without telling the player, for a change that has waited. */
+    public static boolean isBarred(Player player, Item item) {
         if (player.isCombatFlagEquipped() || (player.isCursedWeaponEquipped() && (item.getId() == FORMAL_WEAR))) {
             return true;
         }

@@ -5,12 +5,18 @@
 package app.l2nx.highfive.inventory.command;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.actor.Playable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.EtcItem;
@@ -54,6 +60,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 class UseItemHandlerTest {
     private static final int POTION_ID = 20_000_052;
     private static final int LURE_ID = 20_000_077;
+    private static final int SWORD_ID = 20_000_078;
 
     private final IdentityRegistry registry =
             new IdentityRegistry(new WireHandleAllocator(Clock.systemUTC(), Duration.ofMinutes(5)));
@@ -113,6 +120,31 @@ class UseItemHandlerTest {
             });
 
             assertThat(handler.used).isEqualTo(pending ? List.of() : List.of(stack[0]));
+        }
+    }
+
+    /** A weapon chosen during a hit goes into the hand when the hit has landed. */
+    @Nested
+    class EquipAfterTheHit {
+        private final Weapon sword =
+                new Weapon(new StatSet(Map.of("item_id", SWORD_ID, "name", "Sword", "bodypart", "rhand")));
+
+        @ParameterizedTest(name = "flag taken meanwhile: {0}")
+        @ValueSource(booleans = {false, true})
+        void use_shouldLeaveTheHandAlone_whenThePlayerHasTakenAFlagMeanwhile(boolean flag) {
+            when(player.getAttackEndTime()).thenAnswer(_ -> ClockBridge.gameMillis() + 100);
+            final Item weapon = WorldLoopExtension.callInPass(() -> {
+                final Item item = new Item(registry.allocateTransient(), sword);
+                inventory.addItem(ItemProcessType.NONE, item, null, null);
+                use(item);
+                return item;
+            });
+            verify(player, never()).useEquippableItem(any(), anyBoolean());
+            when(player.isCombatFlagEquipped()).thenReturn(flag);
+
+            WorldLoopExtension.passAfter(Duration.ofMillis(100));
+
+            verify(player, times(flag ? 0 : 1)).useEquippableItem(weapon, false);
         }
     }
 
