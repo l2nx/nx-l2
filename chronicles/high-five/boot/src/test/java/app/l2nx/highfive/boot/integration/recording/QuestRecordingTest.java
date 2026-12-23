@@ -120,6 +120,9 @@ class QuestRecordingTest extends BootSmokeTest {
             if (recorded.lines().isEmpty()) {
                 withoutCase.add(name);
             }
+            if (recorder.hidesParty(quest)) {
+                broken.add(name + ": its script names a party in a way QuestSources does not know");
+            }
             if (recorder.shouldMoveItems(quest, plan)
                     && recorded.lines().stream()
                             .noneMatch(line -> ITEM_MOVED.matcher(line).find())) {
