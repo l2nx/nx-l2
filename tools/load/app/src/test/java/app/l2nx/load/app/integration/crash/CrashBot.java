@@ -394,6 +394,17 @@ final class CrashBot extends StoreClient {
         leavesOnceItGot = true;
     }
 
+    /**
+     * It no longer leaves once an item has moved. Called on the event loop.
+     *
+     * @return whether it stays; one may be leaving already
+     */
+    boolean stayAfterAll() {
+        leavesOnceItGave = false;
+        leavesOnceItGot = false;
+        return !left && !leavesNow;
+    }
+
     /** Called on the event loop. In the next trade nothing but this item, 0 for none, and a part of a stack. */
     void offerOnly(int templateId) {
         nextOffer = templateId;

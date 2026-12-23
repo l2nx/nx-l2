@@ -2099,12 +2099,19 @@ class CrashRunTest {
             throws Exception {
         for (Consumer<CrashBot> moment :
                 List.<Consumer<CrashBot>>of(CrashBot::leaveOnceItGave, CrashBot::leaveOnceItGot)) {
-            final CrashBot leaving = pick(loop, bots, 1).getFirst();
-            loop.submit(() -> moment.accept(leaving)).sync();
+            // Chance may keep things from one for minutes.
+            final List<CrashBot> asked = pick(loop, bots, 3);
+            loop.submit(() -> asked.forEach(moment)).sync();
             await(
-                    leaving.account() + " has left after a move",
-                    () -> leaving.stopped().isDone());
-            playAgain(loop, bots, returnWithBag(connection, loop, leaving, () -> {}), journal, duties, round);
+                    "one of three has left after a move",
+                    () -> asked.stream().anyMatch(bot -> bot.stopped().isDone()));
+            final List<CrashBot> gone = loop.submit(() ->
+                            asked.stream().filter(bot -> !bot.stayAfterAll()).toList())
+                    .get();
+            for (CrashBot leaving : gone) {
+                await(leaving.account() + " has left", () -> leaving.stopped().isDone());
+                playAgain(loop, bots, returnWithBag(connection, loop, leaving, () -> {}), journal, duties, round);
+            }
         }
 
         final List<CrashBot> partners = atRest(loop, bots);
