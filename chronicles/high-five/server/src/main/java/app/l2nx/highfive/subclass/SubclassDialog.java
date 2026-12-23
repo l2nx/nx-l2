@@ -201,10 +201,10 @@ public final class SubclassDialog {
         if (!SubclassRules.mayAdd(player, trainer) || !SubclassRules.isAvailable(player, trainer, classId)) {
             return file(trainer, player, trainer.getSubClassFail());
         }
-        if (!player.addSubClass(classId, player.getTotalSubClasses() + 1)) {
+        if (!Subclasses.add(player, classId, player.getTotalSubClasses() + 1)) {
             return null;
         }
-        player.setActiveClass(player.getTotalSubClasses());
+        Subclasses.change(player, player.getTotalSubClasses());
         player.tell(MessageKey.THE_NEW_SUBCLASS_HAS_BEEN_ADDED);
         return page(trainer, player, "SubClass_AddOk.htm");
     }
@@ -222,7 +222,7 @@ public final class SubclassDialog {
         final PlayerClass next = classIndex == 0
                 ? PlayerClass.getPlayerClass(player.getBaseClass())
                 : player.getSubClass(classIndex).getPlayerClass();
-        if (trainer.checkVillageMaster(next) && player.setActiveClass(classIndex)) {
+        if (trainer.checkVillageMaster(next) && Subclasses.change(player, classIndex)) {
             player.tell(MessageKey.YOU_HAVE_SUCCESSFULLY_SWITCHED_TO_YOUR_SUBCLASS);
         }
         return null;
@@ -253,9 +253,9 @@ public final class SubclassDialog {
                 || !SubclassRules.isAvailable(player, trainer, classId)) {
             return null;
         }
-        if (!player.modifySubClass(classIndex, classId)) {
-            // modifySubClass() dropped the subclass from memory; a stale class index throws IndexOutOfBoundsException.
-            player.setActiveClass(0);
+        if (!Subclasses.replace(player, classIndex, classId)) {
+            // The replacement dropped the subclass from memory; a stale class index throws IndexOutOfBoundsException.
+            Subclasses.change(player, 0);
             player.tell(ServerText.SUBCLASS_NOT_ADDED);
             return null;
         }
@@ -263,7 +263,7 @@ public final class SubclassDialog {
         player.stopAllEffectsExceptThoseThatLastThroughDeath();
         player.stopAllEffectsNotStayOnSubclassChange();
         player.stopCubics();
-        player.setActiveClass(classIndex);
+        Subclasses.change(player, classIndex);
         player.tell(MessageKey.THE_NEW_SUBCLASS_HAS_BEEN_ADDED);
         final HtmlDialog page = page(trainer, player, "SubClass_ModifyOk.htm");
         page.replace("%name%", nameOf(classId));
