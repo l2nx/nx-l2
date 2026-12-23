@@ -24,7 +24,7 @@
  * WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
  * IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
-package app.l2nx.highfive.entity.itemcontainer;
+package app.l2nx.highfive.item;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.config.PlayerConfig;
@@ -37,10 +37,6 @@ import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.instance.ItemHolding;
 import app.l2nx.highfive.entity.item.type.EtcItemType;
 import app.l2nx.highfive.entity.item.type.WeaponType;
-import app.l2nx.highfive.item.GivenSkills;
-import app.l2nx.highfive.item.ItemViews;
-import app.l2nx.highfive.item.PlayerInventoryHooks;
-import app.l2nx.highfive.item.WatchedBag;
 import app.l2nx.highfive.item.view.InventoryChanged;
 import app.l2nx.highfive.item.view.InventoryShown;
 import app.l2nx.highfive.item.view.InventoryTotals;

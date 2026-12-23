@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 L2NX contributors
  * SPDX-License-Identifier: Apache-2.0
  */
-package app.l2nx.highfive.entity.itemcontainer;
+package app.l2nx.highfive.item;
 
 import app.l2nx.highfive.data.holders.ArmorSet;
 import app.l2nx.highfive.data.xml.ArmorSetData;

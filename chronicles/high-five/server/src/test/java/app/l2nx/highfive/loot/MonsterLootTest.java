@@ -24,7 +24,7 @@ import app.l2nx.highfive.entity.groups.PartyDistributionType;
 import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.entity.item.instance.GroundItem;
-import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
+import app.l2nx.highfive.item.PlayerInventory;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.WorldLoopExtension;

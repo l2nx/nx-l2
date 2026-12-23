@@ -14,7 +14,7 @@ import static org.mockito.Mockito.when;
 import app.l2nx.engine.mail.NewItem;
 import app.l2nx.engine.mail.SystemMail;
 import app.l2nx.engine.mail.SystemMailOutcome;
-import app.l2nx.highfive.entity.itemcontainer.Inventory;
+import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.time.Duration;
