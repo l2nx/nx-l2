@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: MIT
+ */
+/*
  * SPDX-License-Identifier: MIT
  *
  * Copyright (c) 2013 L2jMobius
@@ -387,7 +391,10 @@ public class Q00727_HopeWithinTheDarkness extends Quest {
     @Override
     public void onKill(Npc npc, Player player, boolean isSummon) {
         if ((npc.getId() >= NPC_KNIGHT) && (npc.getId() <= NPC_WARRIOR)) {
-            npc.say(ChatType.NPC_GENERAL, STRINGID_DIE[npc.getId() - 36562]);
+            // The words of the warrior are not known.
+            if (npc.getId() != NPC_WARRIOR) {
+                npc.say(ChatType.NPC_GENERAL, STRINGID_DIE[npc.getId() - NPC_KNIGHT]);
+            }
 
             // All other friendly NPCs do suicide - start timer
             startQuestTimer("suicide", 1500, npc, null);

@@ -7,10 +7,15 @@ package app.l2nx.highfive.scripts.quests.Q00727_HopeWithinTheDarkness;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.cache.HtmCache;
@@ -148,5 +153,18 @@ class Q00727_HopeWithinTheDarknessTest {
                         () -> killer.getInventory().getInventoryItemCount(KNIGHTS_EPAULETTE, -1)))
                 .isEqualTo(epaulettes);
         assertThat(ofTheKiller.hasEnded()).isEqualTo(epaulettes > 0);
+    }
+
+    @ParameterizedTest(name = "{1}")
+    @CsvSource({"36562, knight", "36563, ranger", "36564, mage", "36565, warrior"})
+    void onKill_shouldEndTheDefence_whoeverOfTheFourDies(int npcId, String name) {
+        doNothing().when(quest).startQuestTimer(anyString(), anyLong(), any(), any());
+        doNothing().when(quest).cancelQuestTimer(anyString(), any(), any());
+        final Npc defended = mock(Npc.class);
+        when(defended.getId()).thenReturn(npcId);
+
+        WorldLoopExtension.runInPass(() -> quest.onKill(defended, null, false));
+
+        verify(quest).startQuestTimer(eq("suicide"), anyLong(), eq(defended), any());
     }
 }
