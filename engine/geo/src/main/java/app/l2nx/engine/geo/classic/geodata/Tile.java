@@ -46,7 +46,7 @@ import java.util.Map;
  *
  * @author HorridoJoho, Mobius
  */
-final class Tile {
+public final class Tile {
     private static final int SIDE_BLOCKS = 256;
     private static final int BLOCK_SIDE = 8;
     private static final int BLOCK_CELLS = BLOCK_SIDE * BLOCK_SIDE;

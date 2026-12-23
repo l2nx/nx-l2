@@ -8,6 +8,7 @@ import static app.l2nx.engine.geo.classic.fixture.TestTile.TILE_X;
 import static app.l2nx.engine.geo.classic.fixture.TestTile.TILE_Y;
 import static app.l2nx.engine.geo.classic.fixture.TestTile.world;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import app.l2nx.engine.geo.classic.fixture.TestTile;
 import app.l2nx.engine.geo.classic.fixture.TestTile.Layer;
@@ -110,27 +111,26 @@ class GeodataTest {
     }
 
     @Nested
-    class ReloadTile {
+    class PutTile {
         @Test
-        void reloadTile_shouldDropTheEdits() throws IOException {
+        void putTile_shouldDropTheEdits() throws IOException {
             new TestTile().write(directory);
             final Geodata geodata = Geodata.load(directory);
             geodata.close(GEO_X, GEO_Y, 0, Direction.WEST);
 
-            assertThat(geodata.reloadTile(TILE_X, TILE_Y)).isTrue();
+            geodata.putTile(TILE_X, TILE_Y, geodata.readTile(TILE_X, TILE_Y));
 
             assertThat(geodata.openDirections(GEO_X, GEO_Y, 0)).isEqualTo(Direction.ALL);
         }
 
         @Test
-        void reloadTile_shouldKeepTheLoadedTile_whenTheFileIsCorrupted() throws IOException {
+        void readTile_shouldNameTheFile_whenItIsCorrupted() throws IOException {
             new TestTile().write(directory);
             final Geodata geodata = Geodata.load(directory);
             Files.write(directory.resolve(Geodata.fileName(TILE_X, TILE_Y)), new byte[] {9});
 
-            assertThat(geodata.reloadTile(TILE_X, TILE_Y)).isFalse();
-
-            assertThat(geodata.hasTile(TILE_X, TILE_Y)).isTrue();
+            assertThatThrownBy(() -> geodata.readTile(TILE_X, TILE_Y))
+                    .hasMessageContaining(Geodata.fileName(TILE_X, TILE_Y));
         }
     }
 }
