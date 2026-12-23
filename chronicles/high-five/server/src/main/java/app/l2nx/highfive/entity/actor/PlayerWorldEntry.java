@@ -126,6 +126,7 @@ import app.l2nx.highfive.script.OldScriptEvents;
 import app.l2nx.highfive.shortcut.Macros;
 import app.l2nx.highfive.shortcut.view.ShortcutsShown;
 import app.l2nx.highfive.skill.view.CooldownsShown;
+import app.l2nx.highfive.subclass.Subclasses;
 import app.l2nx.highfive.taskmanagers.GameTimeTaskManager;
 import app.l2nx.highfive.teleport.Bookmarks;
 import app.l2nx.highfive.vitality.Recommendations;
@@ -436,6 +437,7 @@ public final class PlayerWorldEntry {
         player.getPort().emit(StatusIconsShown.of(player));
 
         player.tell(StorageLimitsShown.of(player));
+        player.tell(Subclasses.shown(player));
         Friendships.getInstance().show(player);
         Blocks.getInstance().show(player);
         MessageShownBuilder sm = MessageShown.builder(MessageKey.YOUR_FRIEND_S1_JUST_LOGGED_IN);
