@@ -9,6 +9,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.entity.actor.Npc;
@@ -34,7 +35,8 @@ import org.mockito.MockedStatic;
 @ResourceLock(WorldLoopExtension.LOCK)
 class AbyssGazeTest {
     private static final Path PAGES = Path.of("data/scripts/ai/areas/Gracia/AI/NPC/AbyssGaze");
-    private static final Pattern ENTRANCE = Pattern.compile("(?s)<!--.*?-->|Script (HeartInfinity\\w+)");
+    private static final Pattern ENTRANCE =
+            Pattern.compile("(?s)<!--.*?-->|Script (HeartInfinity\\w+|AbyssGaze enter_seed)");
 
     @ParameterizedTest(name = "stage {0}: {1}")
     @CsvSource(
@@ -42,7 +44,7 @@ class AbyssGazeTest {
             value = {
                 "1, nowhere",
                 "2, HeartInfinityAttack",
-                "3, HeartInfinityAttack",
+                "3, AbyssGaze enter_seed",
                 "4, nowhere",
                 "5, HeartInfinityDefence"
             })
@@ -59,6 +61,24 @@ class AbyssGazeTest {
         }
 
         assertThat(entranceOf(Files.readString(PAGES.resolve(page)))).isEqualTo(expected);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"true, , 1", "false, 32539-1.htm, 0"})
+    void gatekeeper_shouldLeadIntoTheSeedOnlyWhileItIsOpen(boolean open, String expected, int led) {
+        final AbyssGaze script = mock(AbyssGaze.class, CALLS_REAL_METHODS);
+        final Player player = mock(Player.class);
+        when(player.getQuestState(anyString())).thenReturn(mock(QuestState.class));
+
+        try (MockedStatic<SeedOfInfinityManager> seed = mockStatic(SeedOfInfinityManager.class)) {
+            seed.when(SeedOfInfinityManager::isSeedOpen).thenReturn(open);
+
+            final String page =
+                    WorldLoopExtension.callInPass(() -> script.onEvent("enter_seed", mock(Npc.class), player));
+
+            assertThat(page).isEqualTo(expected);
+            seed.verify(() -> SeedOfInfinityManager.teleportInSeed(player), times(led));
+        }
     }
 
     private static String entranceOf(String page) {
