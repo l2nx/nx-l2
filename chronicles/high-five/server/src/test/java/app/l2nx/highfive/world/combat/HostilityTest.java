@@ -55,6 +55,7 @@ import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.FortSiege;
 import app.l2nx.highfive.mechanics.siege.Siegable;
 import app.l2nx.highfive.mechanics.siege.Siege;
+import app.l2nx.highfive.mechanics.siege.clanhalls.ClanHallSiegeEngine;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.siege.SiegeSides;
@@ -83,6 +84,7 @@ import org.mockito.MockedStatic;
 class HostilityTest {
     private static final int CASTLE_ID = 1;
     private static final int FORT_ID = 101;
+    private static final int HALL_ID = 21;
     private static final int ATTACKER_ID = 1;
     private static final int TARGET_ID = 2;
 
@@ -158,6 +160,8 @@ class HostilityTest {
         WorldLoopExtension.runInPass(() -> {
             SiegeSides.ended(CASTLE_ID);
             SiegeSides.ended(FORT_ID);
+            SiegeSides.ended(HALL_ID);
+            SiegeSides.territoryWarEnded();
         });
         castleManager.close();
         FactionSystemConfig.FACTION_SYSTEM_ENABLED = factions;
@@ -279,6 +283,7 @@ class HostilityTest {
     private void territories(int ofAttacker, int ofTarget) {
         Fact.SIEGE_ZONE.set.accept(this);
         when(war.isTWInProgress()).thenReturn(true);
+        WorldLoopExtension.runInPass(() -> SiegeSides.territoryWarBegun(war));
         when(war.getRegisteredTerritoryId(attacker)).thenReturn(ofAttacker);
         when(war.getRegisteredTerritoryId(target)).thenReturn(ofTarget);
     }
@@ -660,6 +665,25 @@ class HostilityTest {
                 assertThat(Hostility.areOnOneSiegeSide(attacker, target)).isTrue();
                 targetZones.clear();
                 assertThat(Hostility.areOnOneSiegeSide(attacker, target)).isFalse();
+            });
+        }
+
+        @Test
+        void areOnOneSiegeSide_shouldGoByTheRegistration_atAClanHallDuringATerritoryWar() {
+            both("clan", attackerClan, targetClan);
+            Fact.TWO_TERRITORIES.set.accept(HostilityTest.this);
+            final ClanHallSiegeEngine hallSiege = mock(ClanHallSiegeEngine.class);
+            when(hallSiege.checkIsAttacker(any(Clan.class))).thenReturn(true);
+
+            assertThat(WorldLoopExtension.callInPass(() -> Hostility.areOnOneSiegeSide(attacker, target)))
+                    .isFalse();
+            besiege(HALL_ID, hallSiege);
+
+            WorldLoopExtension.runInPass(() -> {
+                assertThat(Hostility.areOnOneSiegeSide(attacker, target)).isTrue();
+                assertThat(Hostility.areSiegeAllies(attacker, target)).isFalse();
+                when(war.getRegisteredTerritoryId(target)).thenReturn(81);
+                assertThat(Hostility.areSiegeAllies(attacker, target)).isFalse();
             });
         }
 

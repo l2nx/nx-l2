@@ -30,7 +30,6 @@ import app.l2nx.highfive.data.holders.SiegeGuardSpawn;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.data.xml.SiegableHallData;
 import app.l2nx.highfive.entity.Location;
-import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
@@ -46,7 +45,6 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.partition.WorldPartition;
-import app.l2nx.highfive.replication.RelationUpdates;
 import app.l2nx.highfive.repository.siege.model.ClanHallSiegeAttacker;
 import app.l2nx.highfive.repository.siege.model.FlagWarAttacker;
 import app.l2nx.highfive.repository.siege.model.FlagWarAttackerMember;
@@ -321,31 +319,22 @@ public abstract class ClanHallSiegeEngine extends Script implements Siegable {
         spawnSiegeGuards();
 
         SiegeSides.begun(hall.getId(), this);
-        final List<Player> begun = new ArrayList<>();
-        final byte state = 1;
-        try (ScratchBuffers.Snapshot<SiegeClan> registered = ScratchBuffers.snapshot(attackers.values())) {
-            for (SiegeClan sClan : registered) {
-                final Clan clan = ClanTable.getInstance().getClan(sClan.getClanId());
-                if (clan == null) {
-                    continue;
-                }
-
-                for (Player pc : clan.getOnlineMembers(0)) {
-                    pc.setSiegeState(state);
-                    pc.setSiegeSide(hall.getId());
-                    pc.updateUserInfo();
-                    begun.add(pc);
-                    pc.setInHideoutSiege(true);
-                }
-            }
-        }
-
-        RelationUpdates.changed(begun);
-        // Who stands inside takes part by the side set above.
+        tellMembers();
         hall.updateSiegeZone(true);
         hall.updateSiegeStatus(SiegeStatus.RUNNING);
         onSiegeStarts();
         scheduleSiegeEnd();
+    }
+
+    private void tellMembers() {
+        final List<Player> members = new ArrayList<>();
+        for (int clanId : attackers.keySet()) {
+            final Clan clan = ClanTable.getInstance().getClan(clanId);
+            if (clan != null) {
+                members.addAll(clan.getOnlineMembers(0));
+            }
+        }
+        SiegeSides.tell(members);
     }
 
     /** For lack of attackers: the registration for the next siege opens. */
@@ -388,27 +377,7 @@ public abstract class ClanHallSiegeEngine extends Script implements Siegable {
         hall.banishForeigners();
 
         SiegeSides.ended(hall.getId());
-        final List<Player> over = new ArrayList<>();
-        final byte state = 0;
-        try (ScratchBuffers.Snapshot<SiegeClan> registered = ScratchBuffers.snapshot(attackers.values())) {
-            for (SiegeClan sClan : registered) {
-                final Clan clan = ClanTable.getInstance().getClan(sClan.getClanId());
-                if (clan == null) {
-                    continue;
-                }
-
-                for (Player player : clan.getOnlineMembers(0)) {
-                    player.setSiegeState(state);
-                    player.setSiegeSide(0);
-                    player.setInSiege(false);
-                    player.updateUserInfo();
-                    over.add(player);
-                    player.setInHideoutSiege(false);
-                }
-            }
-        }
-
-        RelationUpdates.changed(over);
+        tellMembers();
 
         // Update pvp flag for winners when siege zone becomes inactive.
         for (Creature chr : hall.getSiegeZone().getCharactersInside()) {

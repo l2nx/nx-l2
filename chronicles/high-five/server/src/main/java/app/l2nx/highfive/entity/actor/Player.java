@@ -404,11 +404,6 @@ public class Player extends Playable {
 
     private ScheduledFuture<?> teleportWatchdog;
 
-    private byte siegeState = 0;
-
-    /** Id of the castle or fort the player is registered to siege. */
-    private int siegeSide = 0;
-
     private int curWeightPenalty = 0;
 
     private boolean in7sDungeon = false;
@@ -416,10 +411,6 @@ public class Player extends Playable {
     private final ContactList contactList = new ContactList(this);
 
     private boolean canFeed;
-
-    private boolean inSiege;
-
-    private boolean inHideoutSiege = false;
 
     private boolean inOlympiadMode = false;
 
@@ -719,26 +710,6 @@ public class Player extends Playable {
         return fame;
     }
 
-    public byte getSiegeState() {
-        WorldPartition.assertOwner();
-        return siegeState;
-    }
-
-    public void setSiegeState(byte siegeState) {
-        WorldPartition.assertOwner();
-        this.siegeState = siegeState;
-    }
-
-    public int getSiegeSide() {
-        WorldPartition.assertOwner();
-        return siegeSide;
-    }
-
-    public void setSiegeSide(int siegeSide) {
-        WorldPartition.assertOwner();
-        this.siegeSide = siegeSide;
-    }
-
     public boolean isIn7sDungeon() {
         WorldPartition.assertOwner();
         return in7sDungeon;
@@ -752,26 +723,6 @@ public class Player extends Playable {
     public ContactList getContactList() {
         WorldPartition.assertOwner();
         return contactList;
-    }
-
-    public boolean isInSiege() {
-        WorldPartition.assertOwner();
-        return inSiege;
-    }
-
-    public void setInSiege(boolean inSiege) {
-        WorldPartition.assertOwner();
-        this.inSiege = inSiege;
-    }
-
-    public boolean isInHideoutSiege() {
-        WorldPartition.assertOwner();
-        return inHideoutSiege;
-    }
-
-    public void setInHideoutSiege(boolean inHideoutSiege) {
-        WorldPartition.assertOwner();
-        this.inHideoutSiege = inHideoutSiege;
     }
 
     public boolean isInOlympiadMode() {
@@ -1429,11 +1380,6 @@ public class Player extends Playable {
     public QuestState getQuestState(String quest) {
         WorldPartition.assertOwner();
         return QuestLog.stateOf(this, quest);
-    }
-
-    public boolean isRegisteredOnThisSiegeField(int value) {
-        WorldPartition.assertOwner();
-        return (siegeSide == value) || ((siegeSide >= 81) && (siegeSide <= 89));
     }
 
     public void setPvpFlag(int pvpFlag) {
@@ -6373,14 +6319,6 @@ public class Player extends Playable {
     public boolean isInAllyWith(Creature target) {
         WorldPartition.assertOwner();
         return (getAllyId() != 0) && (target.getAllyId() != 0) && (getAllyId() == target.getAllyId());
-    }
-
-    public boolean isOnSameSiegeSideWith(Creature target) {
-        WorldPartition.assertOwner();
-        return (getSiegeState() > 0)
-                && isInsideZone(ZoneId.SIEGE)
-                && (getSiegeState() == target.getSiegeState())
-                && (getSiegeSide() == target.getSiegeSide());
     }
 
     public long getGamePoints() {
