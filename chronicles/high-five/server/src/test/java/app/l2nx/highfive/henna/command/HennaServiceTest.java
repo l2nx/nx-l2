@@ -7,8 +7,10 @@ package app.l2nx.highfive.henna.command;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.entity.WorldTestObjects;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.henna.HennaMerchant;
@@ -17,6 +19,7 @@ import app.l2nx.highfive.npcservice.NpcService;
 import app.l2nx.highfive.npcservice.NpcServices;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.util.FloodProtectors;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
@@ -52,5 +55,19 @@ class HennaServiceTest {
                 merchant.verify(() -> HennaMerchant.erase(player, 7), times(opened ? 1 : 0));
             }
         });
+    }
+
+    @Test
+    void handle_shouldAnswer_whenItIsRepeatedTooFast() {
+        final Player player = WorldTestObjects.player(1);
+        final GameClient client = mock(GameClient.class);
+        when(client.getFloodProtectors()).thenReturn(mock(FloodProtectors.class));
+        when(player.getClient()).thenReturn(client);
+
+        WorldLoopExtension.runInPass(() -> new DrawHennaHandler().handle(player, new DrawHenna(7)));
+        verify(player).tell(ActionCancelled.INSTANCE);
+
+        WorldLoopExtension.runInPass(() -> new EraseHennaHandler().handle(player, new EraseHenna(7)));
+        verify(player, times(2)).tell(ActionCancelled.INSTANCE);
     }
 }
