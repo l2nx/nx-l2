@@ -81,6 +81,8 @@ final class SeededItems {
     /** A light ring, for a bag that has to be full. Never counted. */
     static final int FILLER = 117;
 
+    private static final int NECKLACES = 70;
+
     private static final int ENCHANT_LEVELS = 4;
     /** None of the seeded ones; for a while the test database refuses it. */
     static final int REFUSED_ENCHANT_LEVEL = 7;
@@ -144,6 +146,14 @@ final class SeededItems {
         int slot = 0;
         for (Map.Entry<Integer, Long> piece : pieces.entrySet()) {
             insert(connection, character, piece.getKey(), piece.getValue(), 0, slot++);
+        }
+    }
+
+    /** Necklaces that may break at once, and enough of them for all rounds. */
+    static void storeEnchantables(Connection connection, String character) throws SQLException {
+        store(connection, character, Map.of(EnchantLaws.SCROLL, 2_000L, EnchantLaws.BLESSED_SCROLL, 2_000L));
+        for (int necklace = 0; necklace < NECKLACES; necklace++) {
+            insert(connection, character, EnchantLaws.NECKLACE, 1, EnchantLaws.SAFE_LEVEL, 2 + necklace);
         }
     }
 
