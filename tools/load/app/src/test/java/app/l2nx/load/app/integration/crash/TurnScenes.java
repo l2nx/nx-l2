@@ -88,7 +88,12 @@ abstract class TurnScenes {
     void assertNoHangingWait(Duration patience) {
         if (wait != null) {
             assertThat(Duration.ofNanos(stoppedAt - wait.since()))
-                    .as("the wait for \"%s\" when the server was killed", wait.event())
+                    .as(
+                            "the wait for \"%s\" when the server was killed; %s",
+                            wait.event(),
+                            players().stream()
+                                    .map(client -> client.account() + " " + client.whereabouts())
+                                    .toList())
                     .isLessThan(patience);
         }
     }

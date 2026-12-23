@@ -6,6 +6,7 @@ package app.l2nx.load.protocol;
 
 import app.l2nx.load.bot.intent.IntentKind;
 import app.l2nx.load.bot.model.LoadBotState;
+import app.l2nx.load.bot.model.Position;
 import app.l2nx.load.bot.observation.Observation;
 
 public interface SessionListener {
@@ -28,6 +29,9 @@ public interface SessionListener {
     void rejected(IntentKind kind);
 
     void failed(Throwable cause);
+
+    /** Where the client has just told the server that its character is. */
+    default void placeReported(Position place) {}
 
     /** One inbound frame was handled, {@code nanos} after {@code channelRead} of the bytes that carried it. */
     default void frameHandled(long nanos) {}
