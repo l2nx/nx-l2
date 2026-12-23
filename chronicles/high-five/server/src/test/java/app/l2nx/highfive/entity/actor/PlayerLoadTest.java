@@ -220,7 +220,7 @@ class PlayerLoadTest {
     // The world is static, and each test gives the same handles again.
     @AfterEach
     void forgetTheWorld() {
-        WorldLoopExtension.runInPass(() -> LiveItems.all(_ -> true).forEach(LiveItems::remove));
+        WorldLoopExtension.runInPass(LiveItems::forgetAll);
     }
 
     @Nested
@@ -712,8 +712,7 @@ class PlayerLoadTest {
             inWorld(() -> {
                 knowPetTemplates();
                 final Player player = Player.load(withControlItem(stored));
-                final Item sword =
-                        LiveItems.all(item -> item.getId() == SWORD_ID).getFirst();
+                final Item sword = LiveItems.of(SWORD_ID).getFirst();
                 final UUID swordId = sword.getPersistentId();
 
                 assertThat(KeptPetItems.destroy(player, ItemProcessType.DESTROY, sword))

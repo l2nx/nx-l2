@@ -7,8 +7,8 @@ package app.l2nx.highfive.entity.item.instance;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.partition.WorldPartition;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import java.util.List;
-import java.util.function.Predicate;
 
 /**
  * Every item in memory by its handle, wherever it is: in a bag, a warehouse, a refund, an auction or on the ground, where
@@ -21,13 +21,18 @@ public final class LiveItems {
     private static final int EXPECTED = 3_000_000;
 
     private static final Int2ObjectOpenHashMap<Item> BY_HANDLE = new Int2ObjectOpenHashMap<>(EXPECTED);
+    private static final Int2ObjectOpenHashMap<ObjectArrayList<Item>> BY_TEMPLATE = new Int2ObjectOpenHashMap<>();
 
     private LiveItems() {}
 
     /** Another item that has the handle already keeps it. */
     public static void add(Item item) {
         WorldPartition.assertOwner();
-        BY_HANDLE.putIfAbsent(item.getObjectId(), item);
+        if (BY_HANDLE.putIfAbsent(item.getObjectId(), item) == null) {
+            final ObjectArrayList<Item> alike = BY_TEMPLATE.computeIfAbsent(item.getId(), _ -> new ObjectArrayList<>());
+            item.placeAmongAlike = alike.size();
+            alike.add(item);
+        }
     }
 
     /** Only this very item, not another one that has its handle by now. */
@@ -35,6 +40,13 @@ public final class LiveItems {
         WorldPartition.assertOwner();
         if (BY_HANDLE.get(item.getObjectId()) == item) {
             BY_HANDLE.remove(item.getObjectId());
+            // The last one takes its place.
+            final ObjectArrayList<Item> alike = BY_TEMPLATE.get(item.getId());
+            final Item last = alike.removeLast();
+            if (last != item) {
+                alike.set(item.placeAmongAlike, last);
+                last.placeAmongAlike = item.placeAmongAlike;
+            }
         }
     }
 
@@ -44,9 +56,18 @@ public final class LiveItems {
         return BY_HANDLE.get(handle);
     }
 
-    public static List<Item> all(Predicate<Item> filter) {
+    /** All of a template, without a walk through the millions of others. */
+    public static List<Item> of(int itemId) {
         WorldPartition.assertOwner();
-        return BY_HANDLE.values().stream().filter(filter).toList();
+        final ObjectArrayList<Item> alike = BY_TEMPLATE.get(itemId);
+        return alike == null ? List.of() : List.copyOf(alike);
+    }
+
+    /** For tests: the next one gives the same handles again. */
+    public static void forgetAll() {
+        WorldPartition.assertOwner();
+        BY_HANDLE.clear();
+        BY_TEMPLATE.clear();
     }
 
     public static int size() {

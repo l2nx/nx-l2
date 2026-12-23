@@ -54,6 +54,7 @@ import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.item.KeptPetItems;
 import app.l2nx.highfive.mail.WorldMail;
+import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.References;
 import app.l2nx.highfive.repository.item.ItemRepository;
@@ -251,14 +252,29 @@ public class ItemManager {
     }
 
     /**
-     * Loaded items go in memory, their holders' saves delete their rows; the rows of the other owners go in one
-     * statement per template off the loop. An owner whose rows another read or write may hold meanwhile (a character
-     * loading or in a value transaction) keeps them until it settles, then loses them as its own write. Mail rows go
-     * through the mail ledger, once no transaction is in flight any more, so a claim finds them destroyed.
+     * In portions, as thousands may hold them. Loaded items go in memory, their holders' saves delete their rows; the
+     * rows of the other owners go in one statement per template off the loop. An owner whose rows another read or write
+     * may hold meanwhile (a character loading or in a value transaction) keeps them until it settles, then loses them as
+     * its own write. Mail rows go through the mail ledger, once no transaction is in flight any more, so a claim finds
+     * them destroyed.
      */
     public void destroyItemsOfTemplates(List<Integer> itemIds) {
         WorldPartition.assertOwner();
         final List<Integer> templates = List.copyOf(itemIds);
+        for (int itemId : templates) {
+            for (Item item : LiveItems.of(itemId)) {
+                MassWork.run(MassWork.Kind.CROWD, () -> {
+                    if (LiveItems.find(item.getObjectId()) == item) {
+                        destroyLoaded(item);
+                    }
+                });
+            }
+        }
+        // With those that were loaded meanwhile.
+        MassWork.run(MassWork.Kind.CROWD, () -> destroyTheRest(templates));
+    }
+
+    private void destroyTheRest(List<Integer> templates) {
         final InFlightAggregates inFlight = WorldPartition.inFlightAggregates();
         final Set<UUID> kept = keptOwners();
         forEachTemplate(templates, itemId -> destroyItemsOfTemplate(itemId, kept));
@@ -366,7 +382,7 @@ public class ItemManager {
     }
 
     private static List<Item> loadedItems(int itemId, Predicate<Item> filter) {
-        return LiveItems.all(item -> (item.getId() == itemId) && filter.test(item));
+        return LiveItems.of(itemId).stream().filter(filter).toList();
     }
 
     private static List<Integer> objectIds(List<Item> items) {

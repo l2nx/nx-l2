@@ -35,6 +35,7 @@ import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.instance.LiveItems;
 import app.l2nx.highfive.entity.itemcontainer.ItemContainer;
 import app.l2nx.highfive.mail.WorldMail;
+import app.l2nx.highfive.partition.BusyMassWork;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.character.CharacterRepository;
@@ -144,6 +145,33 @@ class ItemManagerTest {
             assertThat(WorldLoopExtension.callInPass(token::getCount)).isZero();
             assertThat(WorldLoopExtension.callInPass(token::getItemLocation)).isEqualTo(ItemLocation.VOID);
             assertThat(findItem(objectIdOf(token))).isNull();
+        }
+
+        /** An event ends with ten thousand online. */
+        @Test
+        void destroyItemsOfTemplates_shouldTakeTheItemsInPortions_andTheRowsAfterTheLastOne() {
+            final ItemContainer warehouse = loadClanWarehouse();
+            final Item first = item();
+            final Item second = item();
+            WorldLoopExtension.runInPass(() -> {
+                warehouse.addItem(ItemProcessType.NONE, first, null, null);
+                warehouse.addItem(ItemProcessType.NONE, second, null, null);
+            });
+
+            try (BusyMassWork busy = new BusyMassWork()) {
+                WorldLoopExtension.runInPass(() -> manager.destroyItemsOfTemplates(List.of(EVENT_ITEM)));
+                runOffLoop();
+                assertThat(WorldLoopExtension.callInPass(() -> LiveItems.of(EVENT_ITEM)))
+                        .isNotEmpty();
+                verify(items, never()).deleteByItemIdExcept(anyInt(), anyCollection(), anyCollection());
+
+                busy.end();
+            }
+            runOffLoop();
+
+            assertThat(WorldLoopExtension.callInPass(() -> LiveItems.of(EVENT_ITEM)))
+                    .isEmpty();
+            verify(items).deleteByItemIdExcept(EVENT_ITEM, List.of(), Set.of());
         }
 
         @Test
