@@ -418,6 +418,79 @@ class HighFiveApplicationTest extends BootSmokeTest {
         private static final int ENCHANT_OPTIONS_SHIRT = 21_580;
         private static final int TRANSFORM = 1;
 
+        @Test
+        void priceOfTheEndOfACycle() {
+            final String report = onLoop(() -> {
+                final StringBuilder told = new StringBuilder();
+                final var olympiad = app.l2nx.highfive.mechanics.olympiad.Olympiad.getInstance();
+                final java.util.Random random = new java.util.Random(1);
+                try {
+                    final var add = olympiad.getClass().getDeclaredMethod(
+                            "addNobleStats", int.class, app.l2nx.highfive.util.StatSet.class);
+                    add.setAccessible(true);
+                    final var names = app.l2nx.highfive.data.sql.CharInfoTable.getInstance();
+                    final var name = names.getClass().getDeclaredMethod("addName", int.class, String.class);
+                    name.setAccessible(true);
+                    for (int i = 0; i < 5_000; i++) {
+                        final var stats = new app.l2nx.highfive.util.StatSet();
+                        stats.set("class_id", 88 + random.nextInt(31));
+                        stats.set("char_name", "noble" + i);
+                        stats.set("olympiad_points", 1 + random.nextInt(200));
+                        stats.set("competitions_done", 11 + random.nextInt(60));
+                        stats.set("competitions_won", random.nextInt(30));
+                        stats.set("competitions_lost", 0);
+                        stats.set("competitions_drawn", 0);
+                        stats.set("competitions_done_week", 0);
+                        stats.set("competitions_done_week_classed", 0);
+                        stats.set("competitions_done_week_non_classed", 0);
+                        stats.set("competitions_done_week_team", 0);
+                        final int handle = app.l2nx.highfive.managers.IdManager.getInstance()
+                                .handleOf(app.l2nx.engine.core.identity.EntityIds.next());
+                        name.invoke(names, handle, "noble" + i);
+                        add.invoke(olympiad, handle, stats);
+                    }
+                    final var threads = ManagementFactory.getThreadMXBean();
+                    final var period = olympiad.getClass().getDeclaredField("period");
+                    period.setAccessible(true);
+                    period.set(olympiad, 1);
+                    for (String step : List.of("candidates", "sortHerosToBe", "resetData", "computeNewHeroes", "updateMonthlyData", "rankNobles", "grantPasses")) {
+                        final long cpu = threads.getCurrentThreadCpuTime();
+                        final long start = System.nanoTime();
+                        final var hero = app.l2nx.highfive.mechanics.olympiad.Hero.getInstance();
+                        switch (step) {
+                            case "candidates" -> {
+                                final var find = olympiad.getClass().getDeclaredMethod("findHeroCandidate", int.class);
+                                find.setAccessible(true);
+                                for (int id = 88; id < 122; id++) {
+                                    find.invoke(olympiad, id);
+                                }
+                            }
+                            case "resetData" -> hero.resetData();
+                            case "computeNewHeroes" -> {
+                                final var toBe = olympiad.getClass().getDeclaredField("heroesToBe");
+                                toBe.setAccessible(true);
+                                hero.computeNewHeroes((List<app.l2nx.highfive.util.StatSet>) toBe.get(olympiad));
+                            }
+                            default -> {
+                                final var method = olympiad.getClass().getDeclaredMethod(step);
+                                method.setAccessible(true);
+                                method.invoke(olympiad);
+                            }
+                        }
+                        told.append("PRICE %s %.1f ms, on the cpu %.1f; ".formatted(step,
+                                (System.nanoTime() - start) / 1e6, (threads.getCurrentThreadCpuTime() - cpu) / 1e6));
+                    }
+                    final long rows = System.nanoTime();
+                    final int count = olympiad.nobleRows().size() + olympiad.snapshotRows().size();
+                    told.append("PRICE rows of the save %d in %.1f ms; ".formatted(count, (System.nanoTime() - rows) / 1e6));
+                } catch (ReflectiveOperationException e) {
+                    throw new IllegalStateException(e);
+                }
+                return told.toString();
+            });
+            throw new AssertionError(report);
+        }
+
         private static <T> T onLoop(Supplier<T> work) {
             final CompletableFuture<T> done = new CompletableFuture<>();
             WorldPartition.offer(() -> {
