@@ -274,8 +274,18 @@ that a mass teleport neither stops the server nor floods the clients.
 
 | Key                                  | Default | Meaning                                                                                                             |
 | ------------------------------------ | ------- | ------------------------------------------------------------------------------------------------------------------- |
-| `l2nx.replication.view.fill-rate`    | `36MB`  | bytes a second for showing crowds to all clients together; raise it on a line faster than one gigabit               |
+| `l2nx.replication.view.fill-rate`    | `36MB`  | bytes a second for showing crowds to all clients together; raise it on a line faster than one gigabit, see below    |
 | `l2nx.replication.view.unsent-limit` | `512KB` | a client that has more than this still to take is passed over for a moment; below `l2nx.network.outbound-limit` |
+
+How long a crowd takes to appear when everybody arrives at once is set by this rate: characters shown × about 500 bytes / `fill-rate`. At 36 MB, a third of a gigabit line:
+
+| Players in one place | Each client knows its 400 nearest | Everybody knows everybody |
+| -------------------- | --------------------------------- | ------------------------- |
+| 500                  | about 3 s                         | about 4 s                 |
+| 1,000                | about 6 s                         | about 14 s                |
+| 2,500                | about 14 s                        | about 90 s                |
+
+Twice the rate halves the times and takes twice the line, and more of the processor while a crowd arrives. Leave room for the fight itself: a siege sends its own traffic at the same moment.
 
 A watchdog thread checks the running pass every 500 ms. A pass that never ends (an endless loop in a script) freezes
 the world, and the world cannot save from a frozen loop: `blocked-pass-exit` gives up the changes since the last save
