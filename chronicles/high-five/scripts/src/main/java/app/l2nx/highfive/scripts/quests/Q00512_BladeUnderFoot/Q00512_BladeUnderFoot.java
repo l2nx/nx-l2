@@ -91,7 +91,9 @@ public class Q00512_BladeUnderFoot extends Quest {
     @Override
     public void actionForEachPlayer(Player player, Npc npc, boolean isSummon) {
         final QuestState qs = getQuestState(player, false);
-        if ((qs != null) && LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, npc, player, false)) {
+        if ((qs != null)
+                && qs.isStarted()
+                && LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, npc, player, false)) {
             final int playerCount = player.getParty().getMemberCount();
             int itemCount = RAID_BOSSES.get(npc.getId()).getSecondChance();
             if (playerCount > 0) {
@@ -150,7 +152,7 @@ public class Q00512_BladeUnderFoot extends Quest {
         if (qs != null) {
             if (player.getParty() != null) {
                 executeForEachPlayer(player, npc, isSummon, true, false);
-            } else {
+            } else if (qs.isStarted()) {
                 collectItems(
                         player,
                         FRAGMENT_OF_THE_DUNGEON_LEADER_MARK,

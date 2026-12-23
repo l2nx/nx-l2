@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -29,6 +33,7 @@ import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.message.Radar;
+import app.l2nx.highfive.quest.PartyDraw;
 
 /**
  * Control Device of the Giants (307)
@@ -129,6 +134,11 @@ public class Q00307_ControlDeviceOfTheGiants extends Quest {
 
     @Override
     public void onKill(Npc npc, Player player, boolean isSummon) {
+        if (npc.getId() == HEKATON_PRIME) {
+            leadOnTheParty(npc, player);
+            return;
+        }
+
         final QuestState qs = getRandomPartyMemberState(player, 1, npc);
         if (qs == null) {
             return;
@@ -151,23 +161,32 @@ public class Q00307_ControlDeviceOfTheGiants extends Quest {
                 playSound(partyMember, QuestSound.ITEMSOUND_QUEST_ITEMGET);
                 break;
             }
-            case HEKATON_PRIME: {
-                if (player.isInParty()) {
-                    try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-                        player.getParty().collectMembers(members);
-                        for (Player pl : members) {
-                            final QuestState qst = getQuestState(pl, false);
-                            if ((qst != null) && qst.isCond(1)) {
-                                qst.setCond(2, true);
-                            }
-                        }
-                    }
+        }
+    }
 
-                    GlobalVariablesManager.getInstance()
-                            .set("GiantsControlDeviceRespawn", Long.toString(ClockBridge.wallMillis() + RESPAWN_DELAY));
+    /** All of it, not one drawn from it: a member far away takes nothing from the others. */
+    private void leadOnTheParty(Npc hekaton, Player killer) {
+        if (!killer.isInParty()) {
+            return;
+        }
+
+        boolean isForTheQuest = false;
+        try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
+            killer.getParty().collectMembers(members);
+            for (Player member : members) {
+                final QuestState qs = getQuestState(member, false);
+                if ((qs != null) && qs.isCond(1)) {
+                    isForTheQuest = true;
+                    if (PartyDraw.isInReach(member, killer, hekaton)) {
+                        qs.setCond(2, true);
+                    }
                 }
-                break;
             }
+        }
+
+        if (isForTheQuest) {
+            GlobalVariablesManager.getInstance()
+                    .set("GiantsControlDeviceRespawn", Long.toString(ClockBridge.wallMillis() + RESPAWN_DELAY));
         }
     }
 

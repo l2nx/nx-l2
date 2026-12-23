@@ -56,7 +56,7 @@ public final class PartyDraw {
     }
 
     /** The killer always is: the hook of a kill runs seconds after it, when they may have left the place. */
-    static boolean isInReach(Player member, Player killer, Npc npc) {
+    public static boolean isInReach(Player member, Player killer, Npc npc) {
         return (member == killer) || LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, member, npc, true);
     }
 }

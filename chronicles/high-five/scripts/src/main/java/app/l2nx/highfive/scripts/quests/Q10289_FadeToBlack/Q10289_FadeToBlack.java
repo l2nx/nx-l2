@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -19,13 +23,15 @@
  */
 package app.l2nx.highfive.scripts.quests.Q10289_FadeToBlack;
 
-import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
+import app.l2nx.highfive.quest.PartyDraw;
 import app.l2nx.highfive.scripts.quests.Q10288_SecretMission.Q10288_SecretMission;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Fade to Black (10289)
@@ -219,31 +225,30 @@ public class Q10289_FadeToBlack extends Quest {
 
     @Override
     public void onKill(Npc anays, Player killer, boolean isSummon) {
-        final QuestState qs = getRandomPartyMemberState(killer, -1, 3, anays);
-        if (qs != null) {
-            if (qs.getPlayer().isInParty()) {
-                // if player is in party, reward all members
-                final Party party = qs.getPlayer().getParty();
-                final int rnd = getRandom(party.getMemberCount());
-                int idx = 0;
-                try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-                    party.collectMembers(members);
-                    for (Player member : members) {
-                        // only one lucky player will get the good item, the rest will get the bad one
-                        rewardPlayer(getQuestState(member, false), idx == rnd);
-                        idx++;
-                    }
-                }
-            } else {
-                // if no party, the winner gets it all
-                rewardPlayer(qs, true);
-            }
+        final List<QuestState> rewarded = rewardedFor(anays, killer);
+        if (rewarded.isEmpty()) {
+            return;
         }
+
+        // only one lucky player will get the good item, the rest will get the bad one
+        final QuestState lucky = getRandomEntry(rewarded);
+        rewarded.forEach(qs -> rewardPlayer(qs, qs == lucky));
     }
 
-    @Override
-    public boolean checkPartyMember(QuestState qs, Npc npc) {
-        return qs.getCond() < 3;
+    /** Without those who are far away: the draw could fall on one of them, and nobody would get the good item. */
+    private List<QuestState> rewardedFor(Npc anays, Player killer) {
+        final List<Player> members = new ArrayList<>();
+        final Party party = killer.getParty();
+        if (party == null) {
+            members.add(killer);
+        } else {
+            party.collectMembers(members);
+        }
+        return members.stream()
+                .filter(member -> PartyDraw.isInReach(member, killer, anays))
+                .map(member -> getQuestState(member, false))
+                .filter(qs -> (qs != null) && qs.isCond(1))
+                .toList();
     }
 
     @Override
@@ -277,9 +282,7 @@ public class Q10289_FadeToBlack extends Quest {
     }
 
     private void rewardPlayer(QuestState qs, boolean isLucky) {
-        if ((qs != null) && qs.isCond(1)) {
-            giveItems(qs.getPlayer(), isLucky ? MARK_OF_SPLENDOR : MARK_OF_DARKNESS, 1);
-            qs.setCond(isLucky ? 3 : 2, true);
-        }
+        giveItems(qs.getPlayer(), isLucky ? MARK_OF_SPLENDOR : MARK_OF_DARKNESS, 1);
+        qs.setCond(isLucky ? 3 : 2, true);
     }
 }
