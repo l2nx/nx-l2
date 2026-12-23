@@ -1,0 +1,258 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.scripts.ai.areas.Gracia.instances;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.CALLS_REAL_METHODS;
+import static org.mockito.Mockito.RETURNS_DEFAULTS;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.when;
+
+import app.l2nx.highfive.ai.AttackableAI;
+import app.l2nx.highfive.ai.PlayerAI;
+import app.l2nx.highfive.data.xml.SkillData;
+import app.l2nx.highfive.door.Doors;
+import app.l2nx.highfive.entity.Location;
+import app.l2nx.highfive.entity.World;
+import app.l2nx.highfive.entity.actor.Npc;
+import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.instance.Door;
+import app.l2nx.highfive.entity.actor.instance.Monster;
+import app.l2nx.highfive.entity.instancezone.Instance;
+import app.l2nx.highfive.entity.instancezone.InstanceWorld;
+import app.l2nx.highfive.entity.spawns.Spawn;
+import app.l2nx.highfive.entity.zone.ZoneType;
+import app.l2nx.highfive.managers.InstanceManager;
+import app.l2nx.highfive.managers.SeedOfDestructionManager;
+import app.l2nx.highfive.managers.SeedOfInfinityManager;
+import app.l2nx.highfive.mechanics.script.Quest;
+import app.l2nx.highfive.mechanics.script.QuestState;
+import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.scripts.ai.areas.Gracia.instances.HallOfErosionAttack.HallOfErosionAttack;
+import app.l2nx.highfive.scripts.ai.areas.Gracia.instances.HeartInfinityDefence.HeartInfinityDefence;
+import app.l2nx.highfive.scripts.ai.areas.Gracia.instances.SeedOfDestruction.SeedOfDestruction;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
+import org.junit.jupiter.api.parallel.Execution;
+import org.junit.jupiter.api.parallel.ExecutionMode;
+import org.junit.jupiter.api.parallel.ResourceLock;
+import org.mockito.MockedStatic;
+
+/** Several groups play a hall at the same time or one after the other: what happens in one run is nothing to the others. */
+@Execution(ExecutionMode.SAME_THREAD)
+@ResourceLock(WorldLoopExtension.LOCK)
+class RunsSideBySideTest {
+    private static final int LIVING_TUMOR = 18708;
+    private static final int COHEMENES = 25634;
+    private static final int SOUL_WAGON = 22523;
+    private static final int WAGONS_TO_FAIL = 20;
+    private static final int TIAT = 29163;
+    private static final int THRONE_ZONE = 25253;
+    private static final Duration TUMORS_REVIVE = Duration.ofSeconds(201);
+
+    // A loop per test: a run leaves its timers scheduled.
+    @RegisterExtension
+    static final WorldLoopExtension LOOP = WorldLoopExtension.perTest();
+
+    private final InstanceManager manager = mock(InstanceManager.class);
+    private final Map<Integer, InstanceWorld> runs = new HashMap<>();
+    private final Map<Integer, Player> players = new HashMap<>();
+    private final List<Spawned> spawned = new ArrayList<>();
+    private final List<MockedStatic<?>> statics = new ArrayList<>();
+
+    @BeforeEach
+    void stubTheWorld() {
+        when(manager.createDynamicInstance(anyInt())).thenAnswer(_ -> {
+            final int instanceId = players.size();
+            final Instance instance = mock(Instance.class);
+            when(instance.getId()).thenReturn(instanceId);
+            when(instance.getDoor(anyInt())).thenReturn(mock(Door.class));
+            when(manager.getInstance(instanceId)).thenReturn(instance);
+            return instance;
+        });
+        doAnswer(call -> {
+                    final InstanceWorld run = call.getArgument(0);
+                    return runs.put(run.getInstanceId(), run);
+                })
+                .when(manager)
+                .addWorld(any());
+        when(manager.getWorld(any(Npc.class)))
+                .thenAnswer(call -> runs.get(call.<Npc>getArgument(0).getInstanceId()));
+        when(manager.getWorld(any(Player.class)))
+                .thenAnswer(call -> runs.get(call.<Player>getArgument(0).getInstanceId()));
+        final MockedStatic<InstanceManager> instances = mockStatic(InstanceManager.class);
+        instances.when(InstanceManager::getInstance).thenReturn(manager);
+        statics.add(instances);
+
+        final MockedStatic<World> world = mockStatic(World.class);
+        world.when(() -> World.getPlayer(anyInt())).thenAnswer(call -> players.get(call.<Integer>getArgument(0)));
+        statics.add(world);
+
+        final MockedStatic<SkillData> skills = mockStatic(SkillData.class);
+        skills.when(SkillData::getInstance).thenReturn(mock(SkillData.class));
+        statics.add(skills);
+        statics.add(mockStatic(Doors.class));
+        statics.add(mockStatic(SeedOfInfinityManager.class));
+        final SeedOfDestructionManager open = mock(SeedOfDestructionManager.class);
+        when(open.getSoDState()).thenReturn(1);
+        final MockedStatic<SeedOfDestructionManager> seedOfDestruction = mockStatic(SeedOfDestructionManager.class);
+        seedOfDestruction.when(SeedOfDestructionManager::getInstance).thenReturn(open);
+        statics.add(seedOfDestruction);
+        statics.add(mockStatic(Quest.class, call -> {
+            if (!call.getMethod().getName().equals("addSpawn")) {
+                return RETURNS_DEFAULTS.answer(call);
+            }
+            return spawn(call.getArgument(0), call.getArgument(call.getArguments().length - 1));
+        }));
+    }
+
+    @AfterEach
+    void closeStatics() {
+        statics.forEach(MockedStatic::close);
+    }
+
+    @Test
+    void hallOfErosionAttack_shouldReviveTheTumorsOfARun_whenAnotherRunWasWon() {
+        final Quest hall = script(HallOfErosionAttack.class);
+        enter(hall, 32537);
+        final Player second = enter(hall, 32537);
+        final Npc tumor = first(LIVING_TUMOR, 2);
+
+        WorldLoopExtension.runInPass(() -> {
+            hall.onKill(spawn(COHEMENES, 1), second, false);
+            hall.onKill(tumor, second, false);
+        });
+        final long before = count(LIVING_TUMOR, 2);
+        LOOP.passAfter(TUMORS_REVIVE);
+
+        assertThat(count(LIVING_TUMOR, 2)).isEqualTo(before + 1);
+    }
+
+    @Test
+    void heartOfInfinityDefence_shouldReviveTheTumorsOfARun_whenAnotherRunHasFailed() {
+        final Quest heart = script(HeartInfinityDefence.class);
+        enter(heart, 32539);
+        enter(heart, 32539);
+        LOOP.passAfter(Duration.ofSeconds(21));
+
+        WorldLoopExtension.runInPass(() -> {
+            for (int wagon = 0; wagon < WAGONS_TO_FAIL; wagon++) {
+                heart.onEnterZone(spawn(SOUL_WAGON, 1), mock(ZoneType.class));
+            }
+        });
+        LOOP.passAfter(TUMORS_REVIVE);
+
+        assertThat(count(LIVING_TUMOR, 1)).isZero();
+        assertThat(count(LIVING_TUMOR, 2)).isPositive();
+    }
+
+    @Test
+    void seedOfDestruction_shouldBringTiat_whenThePlayerWhoCameFirstHasLeft() {
+        final Quest seed = script(SeedOfDestruction.class);
+        final Player first = enter(seed, 32526);
+        final ZoneType throne = mock(ZoneType.class);
+        when(throne.getId()).thenReturn(THRONE_ZONE);
+
+        WorldLoopExtension.runInPass(() -> seed.onEnterZone(first, throne));
+        players.put(1, null);
+        LOOP.passAfter(Duration.ofSeconds(56));
+
+        assertThat(count(TIAT, 1)).isEqualTo(1);
+    }
+
+    @Test
+    void seedOfDestruction_shouldCallTheWarriorsInEachRun_whenTiatIsBelowHalf() {
+        final Quest seed = script(SeedOfDestruction.class);
+        final ZoneType throne = mock(ZoneType.class);
+        when(throne.getId()).thenReturn(THRONE_ZONE);
+        final List<Integer> called = new ArrayList<>();
+
+        for (int run = 1; run <= 2; run++) {
+            final Player player = enter(seed, 32526);
+            WorldLoopExtension.runInPass(() -> seed.onEnterZone(player, throne));
+            LOOP.passAfter(Duration.ofSeconds(56));
+            final Npc tiat = first(TIAT, run);
+            when(tiat.getMaxHp()).thenReturn(100);
+            when(tiat.getCurrentHp()).thenReturn(40.0);
+            final int before = spawned.size();
+            WorldLoopExtension.runInPass(() -> seed.onAttack(tiat, player, 1, false, null));
+            called.add(spawned.size() - before);
+        }
+
+        assertThat(called).allSatisfy(portals -> assertThat(portals).isPositive());
+    }
+
+    private Quest script(Class<? extends Quest> type) {
+        final Quest script = mock(type, CALLS_REAL_METHODS);
+        doAnswer(call -> spawn(call.getArgument(0), call.getArgument(2)))
+                .when(script)
+                .addSpawn(anyInt(), any(Location.class), anyInt());
+        doNothing().when(script).startQuestTimer(anyString(), anyLong(), any(), any());
+        doNothing().when(script).startQuestTimer(anyString(), anyLong(), any(), any(), anyBoolean());
+        return script;
+    }
+
+    /** As a game master, who needs no command channel. */
+    private Player enter(Quest script, int npcId) {
+        final int number = players.size() + 1;
+        final Player player = mock(Player.class);
+        when(player.isGM()).thenReturn(true);
+        when(player.getAI()).thenReturn(mock(PlayerAI.class));
+        when(player.isPlayer()).thenReturn(true);
+        when(player.asPlayer()).thenReturn(player);
+        when(player.getObjectId()).thenReturn(number);
+        when(player.getInstanceId()).thenReturn(number);
+        when(player.getQuestState(anyString())).thenReturn(mock(QuestState.class));
+        players.put(number, player);
+        final Npc npc = mock(Npc.class);
+        when(npc.getId()).thenReturn(npcId);
+        WorldLoopExtension.runInPass(() -> script.onTalk(npc, player));
+        return player;
+    }
+
+    private Npc first(int npcId, int instanceId) {
+        return spawned.stream()
+                .filter(npc -> (npc.npcId() == npcId) && (npc.instanceId() == instanceId))
+                .findFirst()
+                .orElseThrow()
+                .npc();
+    }
+
+    private long count(int npcId, int instanceId) {
+        return spawned.stream()
+                .filter(npc -> (npc.npcId() == npcId) && (npc.instanceId() == instanceId))
+                .count();
+    }
+
+    private Npc spawn(int npcId, int instanceId) {
+        final Monster npc = mock(Monster.class);
+        when(npc.getId()).thenReturn(npcId);
+        when(npc.getInstanceId()).thenReturn(instanceId);
+        when(npc.getSpawn()).thenReturn(mock(Spawn.class));
+        when(npc.getAI()).thenReturn(mock(AttackableAI.class));
+        when(npc.isAttackable()).thenReturn(true);
+        when(npc.asAttackable()).thenReturn(npc);
+        when(npc.asMonster()).thenReturn(npc);
+        spawned.add(new Spawned(npc, npcId, instanceId));
+        return npc;
+    }
+
+    private record Spawned(Npc npc, int npcId, int instanceId) {}
+}

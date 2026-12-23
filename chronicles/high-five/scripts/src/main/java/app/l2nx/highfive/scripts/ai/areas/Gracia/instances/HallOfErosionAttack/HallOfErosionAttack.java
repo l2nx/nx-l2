@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: MIT
+ */
+/*
  * SPDX-License-Identifier: MIT
  *
  * Copyright (c) 2013 L2jMobius
@@ -71,6 +75,8 @@ public class HallOfErosionAttack extends Script {
         private Npc deadTumor;
         private boolean bossAttacked = false;
         private long startTime = 0;
+        private boolean ended;
+        private long tumorRespawnTime = 180 * 1000;
 
         public void addTumorCount(int value) {
             WorldPartition.assertOwner();
@@ -164,9 +170,6 @@ public class HallOfErosionAttack extends Script {
     private static final int TUMOR_ALIVE = 18708;
     private static final int TUMOR_DEAD = 32535;
     private static int COHEMENES = 25634;
-
-    protected boolean conquestEnded = false;
-    private long tumorRespawnTime;
 
     private static final int[] ENTER_TELEPORT = {-179659, 211061, -12784};
 
@@ -282,8 +285,6 @@ public class HallOfErosionAttack extends Script {
         addKillId(TUMOR_ALIVE);
         addKillId(COHEMENES);
         addKillId(18711);
-
-        tumorRespawnTime = 180 * 1000;
     }
 
     private void teleportPlayer(Player player, int[] coords, int instanceId) {
@@ -572,7 +573,7 @@ public class HallOfErosionAttack extends Script {
                                     NpcStringId.YOU_HAVE_FAILED_AT_S1_S2_THE_INSTANCE_WILL_SHORTLY_EXPIRE,
                                     Duration.ofSeconds(8)));
                     finishInstance(world);
-                    conquestEnded = true;
+                    world.ended = true;
                     stopTumors(world);
                 }
             }
@@ -598,7 +599,9 @@ public class HallOfErosionAttack extends Script {
                 world.addDeadTumors(world.getDeadTumor());
                 WorldPartition.loop()
                         .schedule(
-                                new TumorRevival(world.getDeadTumor(), world), tumorRespawnTime, TimeUnit.MILLISECONDS);
+                                new TumorRevival(world.getDeadTumor(), world),
+                                world.tumorRespawnTime,
+                                TimeUnit.MILLISECONDS);
                 WorldPartition.loop()
                         .schedule(
                                 new RegenerationCoffinSpawn(world.getDeadTumor(), world), 20000, TimeUnit.MILLISECONDS);
@@ -650,14 +653,14 @@ public class HallOfErosionAttack extends Script {
                                         .CONGRATULATIONS_YOU_HAVE_SUCCEEDED_AT_S1_S2_THE_INSTANCE_WILL_SHORTLY_EXPIRE,
                                 Duration.ofSeconds(8)));
                 world.setCohemenes(null);
-                conquestEnded = true;
+                world.ended = true;
                 finishInstance(world);
                 stopTumors(world);
                 SeedOfInfinityManager.notifyCohemenesKill();
             }
 
             if (npc.getId() == 18711) {
-                tumorRespawnTime += 10 * 1000;
+                world.tumorRespawnTime += 10 * 1000;
             }
         }
     }
@@ -701,7 +704,7 @@ public class HallOfErosionAttack extends Script {
 
         @Override
         public void run() {
-            if (conquestEnded) {
+            if (world.ended) {
                 return;
             }
 
@@ -724,7 +727,7 @@ public class HallOfErosionAttack extends Script {
 
         @Override
         public void run() {
-            if (conquestEnded) {
+            if (world.ended) {
                 return;
             }
 
