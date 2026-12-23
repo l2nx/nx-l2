@@ -5,11 +5,19 @@
 package app.l2nx.highfive.config;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
+import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
+import java.net.ServerSocket;
+import java.net.URI;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.SecureRandom;
+import java.time.Duration;
 import java.util.HexFormat;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
@@ -20,6 +28,7 @@ import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
@@ -122,6 +131,47 @@ class ServerConfigTest {
             ServerConfig.loadHexid(file.toString());
 
             assertThat(ServerConfig.HEX_ID).isNull();
+        }
+    }
+
+    @Nested
+    class ExternalAddress {
+        private static final int TIMEOUT_MILLIS = 200;
+
+        @Test
+        void externalAddress_shouldBeTheLocalOne_whenTheSiteAcceptsAndSaysNothing() throws IOException {
+            try (ServerSocket silent = new ServerSocket(0, 1, InetAddress.getLoopbackAddress())) {
+                final String actual = assertTimeoutPreemptively(
+                        Duration.ofSeconds(20), () -> ServerConfig.externalAddress(site(silent), TIMEOUT_MILLIS));
+
+                assertThat(actual).isEqualTo("127.0.0.1");
+            }
+        }
+
+        @ParameterizedTest(name = "{0}")
+        @CsvSource({"203.0.113.7, 203.0.113.7", "<html>Log in to the network</html>, 127.0.0.1"})
+        void externalAddress_shouldBeWhatTheSiteSays_onlyWhenThatIsAnAddress(String answer, String expected)
+                throws IOException {
+            final HttpServer server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
+            server.createContext("/", exchange -> {
+                final byte[] body = (answer + "\n").getBytes(StandardCharsets.US_ASCII);
+                exchange.sendResponseHeaders(200, body.length);
+                exchange.getResponseBody().write(body);
+                exchange.close();
+            });
+            server.start();
+            try {
+                final URI site =
+                        URI.create("http://127.0.0.1:" + server.getAddress().getPort());
+
+                assertThat(ServerConfig.externalAddress(site, 5_000)).isEqualTo(expected);
+            } finally {
+                server.stop(0);
+            }
+        }
+
+        private static URI site(ServerSocket socket) {
+            return URI.create("http://127.0.0.1:" + socket.getLocalPort());
         }
     }
 }

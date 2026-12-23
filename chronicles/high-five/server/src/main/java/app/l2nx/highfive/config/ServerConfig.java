@@ -32,11 +32,12 @@ import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.io.UncheckedIOException;
 import java.net.Inet6Address;
+import java.net.InetAddress;
 import java.net.InterfaceAddress;
 import java.net.NetworkInterface;
 import java.net.SocketException;
 import java.net.URI;
-import java.net.URL;
+import java.net.URLConnection;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Paths;
@@ -67,6 +68,8 @@ public class ServerConfig {
     private static final String IPCONFIG_FILE = "./config/ipconfig.xml";
     private static final String CHAT_FILTER_FILE = "./config/chatfilter.txt";
     private static final String HEXID_FILE = "./config/hexid.txt";
+    private static final URI EXTERNAL_ADDRESS_SITE = URI.create("http://checkip.amazonaws.com");
+    private static final int EXTERNAL_ADDRESS_TIMEOUT_MILLIS = 3_000;
 
     public static String GAMESERVER_HOSTNAME;
     public static int PORT_GAME;
@@ -200,6 +203,26 @@ public class ServerConfig {
         PRECAUTIONARY_RESTART_CHECKS = config.getBoolean("PrecautionaryRestartChecks", true);
         PRECAUTIONARY_RESTART_PERCENTAGE = config.getInt("PrecautionaryRestartPercentage", 95);
         PRECAUTIONARY_RESTART_DELAY = config.getInt("PrecautionaryRestartDelay", 60) * 1000;
+    }
+
+    /** The site may be silent for ever, and the server must start without it. */
+    static String externalAddress(URI site, int timeoutMillis) {
+        try {
+            final URLConnection request = site.toURL().openConnection();
+            request.setConnectTimeout(timeoutMillis);
+            request.setReadTimeout(timeoutMillis);
+            try (BufferedReader in =
+                    new BufferedReader(new InputStreamReader(request.getInputStream(), StandardCharsets.US_ASCII))) {
+                return InetAddress.ofLiteral(String.valueOf(in.readLine())).getHostAddress();
+            }
+        } catch (IOException | IllegalArgumentException e) {
+            log.warn(
+                    "The external address of this server is not known ({}), players from outside cannot enter. Copy"
+                            + " config/default-ipconfig.xml to config/ipconfig.xml and write the address into"
+                            + " <gameserver address=\"...\">.",
+                    e.getMessage());
+            return "127.0.0.1";
+        }
     }
 
     static List<String> readChatFilter() throws IOException {
@@ -380,18 +403,7 @@ public class ServerConfig {
         }
 
         protected void autoIpConfig() {
-            String externalIp = "127.0.0.1";
-            try {
-                final URL autoIp = URI.create("http://checkip.amazonaws.com").toURL();
-                try (BufferedReader in = new BufferedReader(new InputStreamReader(autoIp.openStream()))) {
-                    externalIp = in.readLine();
-                }
-            } catch (IOException e) {
-                log.info("Failed to connect to checkip.amazonaws.com please check your internet connection using"
-                        + " 127.0.0.1!");
-                externalIp = "127.0.0.1";
-            }
-
+            final String externalIp = externalAddress(EXTERNAL_ADDRESS_SITE, EXTERNAL_ADDRESS_TIMEOUT_MILLIS);
             try {
                 final Enumeration<NetworkInterface> niList = NetworkInterface.getNetworkInterfaces();
                 while (niList.hasMoreElements()) {
