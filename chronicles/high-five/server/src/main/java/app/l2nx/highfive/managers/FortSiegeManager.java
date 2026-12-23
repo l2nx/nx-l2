@@ -42,7 +42,6 @@ import app.l2nx.highfive.mechanics.siege.CombatFlag;
 import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.mechanics.siege.FortSiege;
 import app.l2nx.highfive.mechanics.siege.FortSpawnHolder;
-import app.l2nx.highfive.mechanics.skill.CommonSkill;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
@@ -107,12 +106,6 @@ public class FortSiegeManager implements PickUpRule {
         instance = this;
     }
 
-    public void addSiegeSkills(Player character) {
-        WorldPartition.assertOwner();
-        character.addSkill(CommonSkill.SEAL_OF_RULER.getSkill(), false);
-        character.addSkill(CommonSkill.BUILD_HEADQUARTERS.getSkill(), false);
-    }
-
     public boolean checkIsRegistered(Clan clan, int fortid) {
         WorldPartition.assertOwner();
         if (clan == null) {
@@ -120,12 +113,6 @@ public class FortSiegeManager implements PickUpRule {
         }
 
         return siegeClans.getOrDefault(fortid, Set.of()).contains(clan.getId());
-    }
-
-    public void removeSiegeSkills(Player character) {
-        WorldPartition.assertOwner();
-        character.removeSkill(CommonSkill.SEAL_OF_RULER.getSkill());
-        character.removeSkill(CommonSkill.BUILD_HEADQUARTERS.getSkill());
     }
 
     /** Reads the fort siege clans once; the rows read become the first saved-rows of each fort's siege aggregate. */

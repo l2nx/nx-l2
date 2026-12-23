@@ -62,6 +62,7 @@ import app.l2nx.highfive.repository.clan.model.ClanSkill;
 import app.l2nx.highfive.repository.clan.model.ClanWar;
 import app.l2nx.highfive.repository.clan.model.SubPledgeRow;
 import app.l2nx.highfive.repository.residence.CastleStateRepository;
+import app.l2nx.highfive.skill.Skills;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import java.time.Clock;
 import java.time.Duration;
@@ -614,7 +615,8 @@ class ClanTest {
                 restored.removeClanMember(20, 0);
             });
 
-            verify(leaving).removeSkill(ofTheSubunit, false);
+            assertThat(WorldLoopExtension.callInPass(() -> Skills.known(leaving, 611)))
+                    .isNull();
             final InOrder order = inOrder(leaving);
             order.verify(leaving).setClan(null);
             order.verify(leaving).checkItemRestriction();

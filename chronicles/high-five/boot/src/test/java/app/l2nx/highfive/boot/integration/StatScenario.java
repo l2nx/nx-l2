@@ -35,6 +35,8 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.repository.character.model.CharacterEntity;
 import app.l2nx.highfive.repository.item.model.ItemEntity;
+import app.l2nx.highfive.skill.SkillSource;
+import app.l2nx.highfive.skill.Skills;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.EnumMap;
@@ -195,7 +197,7 @@ final class StatScenario implements AutoCloseable {
     private void give(Creature receiver, int skillId, int level) {
         final Skill skill = SkillData.getInstance().getSkill(skillId, level);
         if (skill.isPassive()) {
-            receiver.addSkill(skill);
+            Skills.add(receiver, SkillSource.LEARNED, skill);
             return;
         }
 

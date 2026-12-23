@@ -28,11 +28,13 @@ import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.mechanics.script.Script;
-import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.mechanics.skill.LearnedSkills;
 import app.l2nx.highfive.mechanics.skill.holders.SkillLearn;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.skill.SkillLearning;
+import app.l2nx.highfive.skill.SkillSource;
 import app.l2nx.highfive.skill.SkillTreeKind;
+import app.l2nx.highfive.skill.Skills;
 import java.util.Collection;
 
 /**
@@ -111,8 +113,7 @@ public class HealerTrainer extends Script {
                     final Collection<SkillLearn> skills = SkillTreeData.getInstance()
                             .getTransferSkillTree(player.getPlayerClass())
                             .values();
-                    final boolean hasSkills = skills.stream()
-                            .anyMatch(skillLearn -> player.getKnownSkill(skillLearn.getSkillId()) != null);
+                    final boolean hasSkills = skills.stream().anyMatch(skillLearn -> isLearned(player, skillLearn));
                     if (!hasSkills
                             || !Items.charge(
                                     ItemProcessType.FEE,
@@ -124,9 +125,8 @@ public class HealerTrainer extends Script {
                     }
 
                     for (SkillLearn skillLearn : skills) {
-                        final Skill skill = player.getKnownSkill(skillLearn.getSkillId());
-                        if (skill != null) {
-                            player.removeSkill(skill);
+                        if (isLearned(player, skillLearn)) {
+                            LearnedSkills.forget(player, skillLearn.getSkillId());
                             for (ItemHolder item : skillLearn.getRequiredItems()) {
                                 Items.grant(ItemProcessType.REFUND, player, item.getId(), item.getCount(), npc);
                             }
@@ -138,6 +138,11 @@ public class HealerTrainer extends Script {
         }
 
         return htmltext;
+    }
+
+    /** The stance of an Inquisitor gives one of these skills too, and nobody has paid for that one. */
+    private static boolean isLearned(Player player, SkillLearn skill) {
+        return Skills.levelFrom(player, SkillSource.LEARNED, skill.getSkillId()) > 0;
     }
 
     /**

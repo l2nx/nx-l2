@@ -15,6 +15,7 @@ import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.enums.BodyPart;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
+import app.l2nx.highfive.mechanics.skill.LearnedSkills;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -202,7 +203,7 @@ public final class WornScenes {
     private static void learn(WornRecord record, int skill, int level) {
         record.happens(
                 "learn " + skill + " " + level,
-                player -> player.addSkill(SkillData.getInstance().getSkill(skill, level), true));
+                player -> LearnedSkills.learn(player, SkillData.getInstance().getSkill(skill, level)));
     }
 
     private static void transformAndBack(WornRecord record) {

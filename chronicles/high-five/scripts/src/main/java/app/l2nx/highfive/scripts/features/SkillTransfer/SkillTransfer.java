@@ -34,8 +34,11 @@ import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerProfessionCancel;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerProfessionChange;
 import app.l2nx.highfive.mechanics.script.Script;
+import app.l2nx.highfive.mechanics.skill.LearnedSkills;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillLearn;
+import app.l2nx.highfive.skill.SkillSource;
+import app.l2nx.highfive.skill.Skills;
 
 /**
  * Skill Transfer feature.
@@ -105,16 +108,11 @@ public class SkillTransfer extends Script {
 
             long count = PORMANDERS[index].getCount()
                     - player.getInventory().getInventoryItemCount(PORMANDERS[index].getId(), -1, false);
-            for (Skill sk : player.getAllSkills()) {
+            for (Skill sk : Skills.from(player, SkillSource.LEARNED).values()) {
                 for (SkillLearn s : SkillTreeData.getInstance()
                         .getTransferSkillTree(player.getPlayerClass())
                         .values()) {
                     if (s.getSkillId() == sk.getId()) {
-                        // Holy Weapon allowed for Shilien Saint/Inquisitor stance
-                        if ((sk.getId() == 1043) && (index == 2) && player.isInStance()) {
-                            continue;
-                        }
-
                         count--;
                         if (count < 0) {
                             final String className = ClassListData.getInstance()
@@ -126,7 +124,7 @@ public class SkillTransfer extends Script {
                                             + sk.getId() + "/" + sk.getLevel() + "), class:" + className,
                                     IllegalActionPunishmentType.BROADCAST);
                             if (GeneralConfig.SKILL_CHECK_REMOVE) {
-                                player.removeSkill(sk);
+                                LearnedSkills.forget(player, sk.getId());
                             }
                         }
                     }

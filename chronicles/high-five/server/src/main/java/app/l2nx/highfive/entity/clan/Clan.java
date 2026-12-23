@@ -544,11 +544,11 @@ public class Clan {
 
     private void leftWhileOnline(Player player, long joinPenaltyEndsAt) {
         if (player.getObjectId() == getLeaderId()) {
-            SiegeManager.getInstance().removeSiegeSkills(player, getCastleId() > 0);
+            SiegeManager.getInstance().removeSiegeSkills(player);
             player.setClanCreateExpiryTime(foundingPenaltyFromNow());
         }
 
-        ClanSkillGrants.take(player, this);
+        ClanSkillGrants.take(player);
 
         if (getCastleId() > 0) {
             final Castle castle = CastleManager.getInstance().getCastleByOwner(this);

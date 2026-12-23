@@ -1,6 +1,6 @@
-put on 9592 | +skill 3325=1, +slot 16=9592+0 | 62 32 fe:00da 21 85 5f
+put on 9592 | +skill 3325=1, +slot 16=9592+0 | 62 32 fe:00da 21 5f
 put on 9914 | +ready 3271=31500, +skill 3271=1, +slot 17=9914+0 | c7 62 32 fe:00da 21 5f
 put on 9915 | +ready 3277=31800, +skill 3277=1, +slot 18=9915+0 | c7 62 32 fe:00da 21 5f
 take off 9592 | -ready 3271=31500, -ready 3277=31800, -skill 3271=1, -skill 3277=1, -skill 3325=1, -slot 16=9592+0, -slot 17=9914+0, -slot 18=9915+0 | 62 62 32 fe:00da 21 85 5f
-put on again 9592 | +skill 3325=1, +slot 16=9592+0 | 62 32 fe:00da 21 85 5f
+put on again 9592 | +skill 3325=1, +slot 16=9592+0 | 62 32 fe:00da 21 5f
 take off 9592 | -skill 3325=1, -slot 16=9592+0 | 62 62 32 fe:00da 21 85 5f

@@ -286,7 +286,7 @@ class CreateCharacterHandler implements ContextCommandHandler<GameClient, Create
 
         for (SkillLearn skill :
                 SkillTreeData.getInstance().getAvailableSkills(newChar, newChar.getPlayerClass(), false, true)) {
-            newChar.addSkill(SkillData.getInstance().getSkill(skill.getSkillId(), skill.getSkillLevel()), true);
+            LearnedSkills.learn(newChar, SkillData.getInstance().getSkill(skill.getSkillId(), skill.getSkillLevel()));
         }
 
         // After everything that raises the maximums.

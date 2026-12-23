@@ -61,6 +61,7 @@ import app.l2nx.highfive.handler.ItemHandler;
 import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.ItemManager;
+import app.l2nx.highfive.mechanics.skill.CommonSkill;
 import app.l2nx.highfive.mechanics.skill.EffectScope;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.StoredEffect;
@@ -72,6 +73,8 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ExChangeNpcState;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.pet.model.PetEntity;
 import app.l2nx.highfive.repository.pet.model.PetSkillSave;
+import app.l2nx.highfive.skill.SkillSource;
+import app.l2nx.highfive.skill.Skills;
 import app.l2nx.highfive.taskmanagers.DecayTaskManager;
 import java.util.ArrayList;
 import java.util.List;
@@ -771,10 +774,14 @@ public class Pet extends Summon {
             if (curWeightPenalty != newWeightPenalty) {
                 curWeightPenalty = newWeightPenalty;
                 if (newWeightPenalty > 0) {
-                    addSkill(SkillData.getInstance().getSkill(4270, newWeightPenalty));
+                    Skills.grant(
+                            this,
+                            SkillSource.WEIGHT,
+                            List.of(SkillData.getInstance()
+                                    .getSkill(CommonSkill.WEIGHT_PENALTY.getId(), newWeightPenalty)));
                     setOverloaded(getCurrentLoad() >= maxLoad);
                 } else {
-                    removeSkill(getKnownSkill(4270), true);
+                    Skills.revoke(this, SkillSource.WEIGHT);
                     setOverloaded(false);
                 }
             }

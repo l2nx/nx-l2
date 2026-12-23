@@ -5,7 +5,6 @@
 package app.l2nx.highfive.entity.actor;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
@@ -18,7 +17,6 @@ import app.l2nx.highfive.chat.ChatService;
 import app.l2nx.highfive.data.GmListTable;
 import app.l2nx.highfive.data.holders.AccessLevel;
 import app.l2nx.highfive.data.xml.AdminData;
-import app.l2nx.highfive.data.xml.SkillTreeData;
 import app.l2nx.highfive.entity.actor.holders.creature.EffectList;
 import app.l2nx.highfive.entity.actor.stat.PlayerStat;
 import app.l2nx.highfive.exchange.Exchanges;
@@ -30,6 +28,8 @@ import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.question.Question;
 import app.l2nx.highfive.question.Questions;
+import app.l2nx.highfive.skill.SkillSource;
+import app.l2nx.highfive.skill.Skills;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -58,9 +58,11 @@ class GameMasterStatesTest {
     private final AdminData rights = mock(AdminData.class);
     private final GmListTable table = mock(GmListTable.class);
     private final ChatService chat = mock(ChatService.class);
+    private static final int OWN_SKILL = 3;
+    private static final int GAME_MASTER_SKILL = 7_041;
+
     private final Skill gameMasterSkill = mock(Skill.class);
     private final Skill ownSkill = mock(Skill.class);
-    private final SkillTreeData skillTrees = mock(SkillTreeData.class);
     private final EffectList effects = mock(EffectList.class);
     private final PlayerStat stat = mock(PlayerStat.class);
     private final PetitionManager petitions = mock(PetitionManager.class);
@@ -75,11 +77,14 @@ class GameMasterStatesTest {
     @BeforeEach
     void haveSkills() {
         when(player.getAccessLevel()).thenReturn(level);
-        when(gameMasterSkill.getId()).thenReturn(7029);
-        when(skillTrees.isGMSkill(7029, -1)).thenReturn(true);
+        when(gameMasterSkill.getId()).thenReturn(GAME_MASTER_SKILL);
         when(player.getEffectList()).thenReturn(effects);
         when(player.getStat()).thenReturn(stat);
-        when(player.getAllSkills()).thenReturn(List.of(gameMasterSkill, ownSkill));
+        when(ownSkill.getId()).thenReturn(OWN_SKILL);
+        WorldLoopExtension.runInPass(() -> {
+            Skills.add(player, SkillSource.GAME_MASTER, gameMasterSkill);
+            Skills.add(player, SkillSource.LEARNED, ownSkill);
+        });
     }
 
     static Stream<Arguments> states() {
@@ -182,13 +187,17 @@ class GameMasterStatesTest {
         verify(player, never()).setSilenceMode(anyBoolean());
     }
 
+    private Set<Integer> knownSkills() {
+        return WorldLoopExtension.callInPass(() -> Skills.all(player)).keySet();
+    }
+
     @Test
     void rightsChanged_shouldTakeTheListEntryAndTheSkills_whenThePlayerIsNoGameMasterAnyMore() {
         rightsChanged(false, Set.of());
 
         verify(table).deleteGm(player);
-        verify(player).removeSkill(gameMasterSkill, false);
-        verify(player, never()).removeSkill(ownSkill, false);
+        assertThat(knownSkills()).containsOnly(OWN_SKILL);
+        verify(player).sendSkillList();
     }
 
     @Test
@@ -196,7 +205,7 @@ class GameMasterStatesTest {
         rightsChanged(true, Set.of());
 
         verify(table).addNewGm(player);
-        verify(player, never()).removeSkill(any(), anyBoolean());
+        assertThat(knownSkills()).containsOnly(GAME_MASTER_SKILL, OWN_SKILL);
     }
 
     @Test
@@ -225,12 +234,10 @@ class GameMasterStatesTest {
         try (MockedStatic<AdminData> data = mockStatic(AdminData.class);
                 MockedStatic<GmListTable> tables = mockStatic(GmListTable.class);
                 MockedStatic<ChatService> service = mockStatic(ChatService.class);
-                MockedStatic<SkillTreeData> trees = mockStatic(SkillTreeData.class);
                 MockedStatic<PetitionManager> petitionManager = mockStatic(PetitionManager.class)) {
             data.when(AdminData::getInstance).thenReturn(adminData);
             tables.when(GmListTable::getInstance).thenReturn(table);
             service.when(ChatService::getInstance).thenReturn(chat);
-            trees.when(SkillTreeData::getInstance).thenReturn(skillTrees);
             petitionManager.when(PetitionManager::getInstance).thenReturn(petitions);
             WorldLoopExtension.runInPass(() -> GameMasterStates.rightsChanged(player));
         }

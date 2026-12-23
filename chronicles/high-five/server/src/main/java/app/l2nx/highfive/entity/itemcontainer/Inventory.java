@@ -49,6 +49,8 @@ import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.item.model.ItemEntity;
 import app.l2nx.highfive.skill.Cooldowns;
+import app.l2nx.highfive.skill.SkillSource;
+import app.l2nx.highfive.skill.Skills;
 import app.l2nx.highfive.skill.view.CooldownsShown;
 import app.l2nx.highfive.trade.PrivateStores;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -224,7 +226,7 @@ public abstract class Inventory extends ItemContainer {
             if (item.getEnchantLevel() >= 4) {
                 enchant4Skill = it.getEnchant4Skill();
                 if (enchant4Skill != null) {
-                    player.removeSkill(enchant4Skill, false, enchant4Skill.isPassive());
+                    Skills.remove(player, SkillSource.ITEM, enchant4Skill.getId());
                     update = true;
                 }
             }
@@ -240,7 +242,7 @@ public abstract class Inventory extends ItemContainer {
 
                     itemSkill = skillInfo.getSkill();
                     if (itemSkill != null) {
-                        player.removeSkill(itemSkill, false, itemSkill.isPassive());
+                        Skills.remove(player, SkillSource.ITEM, itemSkill.getId());
                         update = true;
                     } else {
                         log.warn("Inventory.ItemSkillsListener.Weapon: Incorrect skill: {}.", skillInfo);
@@ -262,7 +264,7 @@ public abstract class Inventory extends ItemContainer {
 
                             itemSkill = sk.getSkill();
                             if (itemSkill != null) {
-                                player.addSkill(itemSkill, false);
+                                Skills.add(player, SkillSource.ITEM, itemSkill);
                                 if (itemSkill.isActive()) {
                                     if (Cooldowns.leftMillis(player, itemSkill) == 0) {
                                         final int equipDelay = item.getEquipReuseDelay();
@@ -315,7 +317,7 @@ public abstract class Inventory extends ItemContainer {
             if (item.getEnchantLevel() >= 4) {
                 enchant4Skill = it.getEnchant4Skill();
                 if (enchant4Skill != null) {
-                    player.addSkill(enchant4Skill, false);
+                    Skills.add(player, SkillSource.ITEM, enchant4Skill);
                     update = true;
                 }
             }
@@ -331,7 +333,7 @@ public abstract class Inventory extends ItemContainer {
 
                     itemSkill = skillInfo.getSkill();
                     if (itemSkill != null) {
-                        player.addSkill(itemSkill, false);
+                        Skills.add(player, SkillSource.ITEM, itemSkill);
                         if (itemSkill.isActive()) {
                             if (Cooldowns.leftMillis(player, itemSkill) == 0) {
                                 final int equipDelay = item.getEquipReuseDelay();
@@ -392,7 +394,7 @@ public abstract class Inventory extends ItemContainer {
                         for (SkillHolder holder : skills) {
                             itemSkill = holder.getSkill();
                             if (itemSkill != null) {
-                                player.addSkill(itemSkill, false);
+                                Skills.add(player, SkillSource.ITEM, itemSkill);
                                 if (itemSkill.isActive()) {
                                     if (Cooldowns.leftMillis(player, itemSkill) == 0) {
                                         final int equipDelay = item.getEquipReuseDelay();
@@ -414,7 +416,7 @@ public abstract class Inventory extends ItemContainer {
                     if (armorSet.containShield(player)) {
                         for (SkillHolder holder : armorSet.getShieldSkillId()) {
                             if (holder.getSkill() != null) {
-                                player.addSkill(holder.getSkill(), false);
+                                Skills.add(player, SkillSource.ITEM, holder.getSkill());
                                 update = true;
                             } else {
                                 log.warn("Inventory.ArmorSetListener: Incorrect skill: {}.", holder);
@@ -425,7 +427,7 @@ public abstract class Inventory extends ItemContainer {
                     if (armorSet.isEnchanted6(player)) {
                         for (SkillHolder holder : armorSet.getEnchant6skillId()) {
                             if (holder.getSkill() != null) {
-                                player.addSkill(holder.getSkill(), false);
+                                Skills.add(player, SkillSource.ITEM, holder.getSkill());
                                 update = true;
                             } else {
                                 log.warn("Inventory.ArmorSetListener: Incorrect skill: {}.", holder);
@@ -436,7 +438,7 @@ public abstract class Inventory extends ItemContainer {
             } else if (armorSet.containShield(item.getId())) {
                 for (SkillHolder holder : armorSet.getShieldSkillId()) {
                     if (holder.getSkill() != null) {
-                        player.addSkill(holder.getSkill(), false);
+                        Skills.add(player, SkillSource.ITEM, holder.getSkill());
                         update = true;
                     } else {
                         log.warn("Inventory.ArmorSetListener: Incorrect skill: {}.", holder);
@@ -500,7 +502,7 @@ public abstract class Inventory extends ItemContainer {
                     for (SkillHolder holder : skills) {
                         itemSkill = holder.getSkill();
                         if (itemSkill != null) {
-                            player.removeSkill(itemSkill, false, itemSkill.isPassive());
+                            Skills.remove(player, SkillSource.ITEM, itemSkill.getId());
                         } else {
                             log.warn("Inventory.ArmorSetListener: Incorrect skill: {}.", holder);
                         }
@@ -511,7 +513,7 @@ public abstract class Inventory extends ItemContainer {
                     for (SkillHolder holder : shieldSkill) {
                         itemSkill = holder.getSkill();
                         if (itemSkill != null) {
-                            player.removeSkill(itemSkill, false, itemSkill.isPassive());
+                            Skills.remove(player, SkillSource.ITEM, itemSkill.getId());
                         } else {
                             log.warn("Inventory.ArmorSetListener: Incorrect skill: {}.", holder);
                         }
@@ -522,7 +524,7 @@ public abstract class Inventory extends ItemContainer {
                     for (SkillHolder holder : skillId6) {
                         itemSkill = holder.getSkill();
                         if (itemSkill != null) {
-                            player.removeSkill(itemSkill, false, itemSkill.isPassive());
+                            Skills.remove(player, SkillSource.ITEM, itemSkill.getId());
                         } else {
                             log.warn("Inventory.ArmorSetListener: Incorrect skill: {}.", holder);
                         }

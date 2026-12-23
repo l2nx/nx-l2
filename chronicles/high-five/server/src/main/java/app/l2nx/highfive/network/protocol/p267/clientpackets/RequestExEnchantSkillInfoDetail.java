@@ -23,6 +23,8 @@ import app.l2nx.highfive.data.xml.EnchantSkillGroupsData;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.skill.holders.EnchantSkillLearn;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExEnchantSkillInfoDetail;
+import app.l2nx.highfive.skill.SkillSource;
+import app.l2nx.highfive.skill.Skills;
 
 /**
  * Format (ch) ddd c: (id) 0xD0 h: (subid) 0x31 d: type d: skill id d: skill level
@@ -60,7 +62,7 @@ public class RequestExEnchantSkillInfoDetail extends ClientPacket {
             reqskillLevel = skillLevel; // change route
         }
 
-        final int playerskillLevel = player.getSkillLevel(skillId);
+        final int playerskillLevel = Skills.levelFrom(player, SkillSource.LEARNED, skillId);
 
         // does not have such skill
         if (playerskillLevel == 0) {

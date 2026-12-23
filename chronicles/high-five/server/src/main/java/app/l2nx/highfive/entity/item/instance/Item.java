@@ -81,6 +81,8 @@ import app.l2nx.highfive.repository.item.model.ItemEntity;
 import app.l2nx.highfive.repository.item.model.ItemRow;
 import app.l2nx.highfive.repository.pet.model.PetEntity;
 import app.l2nx.highfive.skill.Casts;
+import app.l2nx.highfive.skill.SkillSource;
+import app.l2nx.highfive.skill.Skills;
 import app.l2nx.highfive.taskmanagers.ItemLifeTimeTaskManager;
 import app.l2nx.highfive.taskmanagers.ItemManaTaskManager;
 import app.l2nx.highfive.util.GMAudit;
@@ -1287,7 +1289,7 @@ public class Item {
         for (SkillHolder holder : template.getSkills()) {
             final Skill skill = holder.getSkill();
             if (skill.isPassive()) {
-                player.addSkill(skill, false);
+                Skills.add(player, SkillSource.ITEM, skill);
             }
         }
     }
@@ -1303,7 +1305,7 @@ public class Item {
             for (SkillHolder holder : template.getSkills()) {
                 final Skill skill = holder.getSkill();
                 if (skill.isPassive()) {
-                    player.removeSkill(skill, false, true);
+                    Skills.remove(player, SkillSource.ITEM, skill.getId());
                 }
             }
         }

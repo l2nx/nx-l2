@@ -21,13 +21,20 @@ import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.mechanics.effects.EffectType;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.targets.TargetType;
+import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.skill.CastPoint;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.parallel.Execution;
+import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.mockito.MockedStatic;
 
+@ExtendWith(WorldLoopExtension.class)
+@Execution(ExecutionMode.SAME_THREAD)
+@ResourceLock(WorldLoopExtension.LOCK)
 class UseSkillHandlerTest {
     private static final int SKILL_ID = 1419;
 
@@ -83,23 +90,14 @@ class UseSkillHandlerTest {
     }
 
     @Test
-    void handle_shouldFindASkillByTheIdItIsShownUnder() {
-        when(player.getCustomSkill(7)).thenReturn(skill);
-        when(skill.getTargetType()).thenReturn(TargetType.ONE);
-
-        new UseSkillHandler().handle(player, new UseSkill(7, null, true, true));
-
-        verify(player).useMagic(skill, true, true);
-    }
-
-    @Test
     void handle_shouldStopTheWalk_forABuffOfOneself() {
         final CreatureAI ai = mock(CreatureAI.class);
         when(player.getAI()).thenReturn(ai);
         when(skill.isContinuous()).thenReturn(true);
         when(skill.getTargetType()).thenReturn(TargetType.SELF);
 
-        new UseSkillHandler().handle(player, new UseSkill(SKILL_ID, null, false, false));
+        WorldLoopExtension.runInPass(
+                () -> new UseSkillHandler().handle(player, new UseSkill(SKILL_ID, null, false, false)));
 
         verify(ai).setIntentionMoveTo(player.getLocation());
         verify(player).useMagic(skill, false, false);
@@ -107,7 +105,7 @@ class UseSkillHandlerTest {
 
     @Test
     void handle_shouldRefuseASkillThePlayerHasNot() {
-        new UseSkillHandler().handle(player, new UseSkill(7, null, false, false));
+        WorldLoopExtension.runInPass(() -> new UseSkillHandler().handle(player, new UseSkill(7, null, false, false)));
 
         verify(player).tell(ActionCancelled.INSTANCE);
         verify(player, never()).useMagic(any(), anyBoolean(), anyBoolean());
@@ -118,7 +116,8 @@ class UseSkillHandlerTest {
         when(skill.isToggle()).thenReturn(true);
         when(player.isMounted()).thenReturn(true);
 
-        new UseSkillHandler().handle(player, new UseSkill(SKILL_ID, null, false, false));
+        WorldLoopExtension.runInPass(
+                () -> new UseSkillHandler().handle(player, new UseSkill(SKILL_ID, null, false, false)));
 
         verify(player).tell(ActionCancelled.INSTANCE);
         verify(player, never()).useMagic(any(), anyBoolean(), anyBoolean());
@@ -133,7 +132,8 @@ class UseSkillHandlerTest {
             when(player.getKarma()).thenReturn(1);
             when(skill.hasEffectType(EffectType.TELEPORT)).thenReturn(true);
 
-            new UseSkillHandler().handle(player, new UseSkill(SKILL_ID, null, false, false));
+            WorldLoopExtension.runInPass(
+                    () -> new UseSkillHandler().handle(player, new UseSkill(SKILL_ID, null, false, false)));
         } finally {
             PlayerConfig.ALT_GAME_KARMA_PLAYER_CAN_TELEPORT = allowed;
         }
@@ -143,6 +143,7 @@ class UseSkillHandlerTest {
     }
 
     private void send(int x, int y, int z) {
-        new UseSkillHandler().handle(player, new UseSkill(SKILL_ID, new CastPoint(x, y, z), false, false));
+        WorldLoopExtension.runInPass(() ->
+                new UseSkillHandler().handle(player, new UseSkill(SKILL_ID, new CastPoint(x, y, z), false, false)));
     }
 }

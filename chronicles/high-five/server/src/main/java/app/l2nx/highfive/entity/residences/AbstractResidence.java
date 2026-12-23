@@ -25,8 +25,11 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.zone.type.ResidenceZone;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.events.ListenersContainer;
+import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.skill.SkillSource;
+import app.l2nx.highfive.skill.Skills;
 import java.util.List;
 
 /**
@@ -38,7 +41,6 @@ public abstract class AbstractResidence extends ListenersContainer {
 
     private String name;
 
-    // Fixed by the skill tree at construction, so granting walks it without a copy.
     private final List<SkillHolder> residentialSkills;
 
     public AbstractResidence(int residenceId) {
@@ -73,16 +75,16 @@ public abstract class AbstractResidence extends ListenersContainer {
 
     public void giveResidentialSkills(Player player) {
         WorldPartition.assertOwner();
-        for (SkillHolder sh : residentialSkills) {
-            player.addSkill(sh.getSkill(), false);
-        }
+        Skills.grant(player, SkillSource.RESIDENCE, residentialSkills());
     }
 
     public void removeResidentialSkills(Player player) {
         WorldPartition.assertOwner();
-        for (SkillHolder sh : residentialSkills) {
-            player.removeSkill(sh.getSkill(), false);
-        }
+        Skills.revoke(player, SkillSource.RESIDENCE);
+    }
+
+    protected List<Skill> residentialSkills() {
+        return residentialSkills.stream().map(SkillHolder::getSkill).toList();
     }
 
     @Override

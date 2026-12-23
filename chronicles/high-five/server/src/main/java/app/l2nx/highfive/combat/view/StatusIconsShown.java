@@ -9,6 +9,7 @@ import app.l2nx.highfive.block.BlockLists;
 import app.l2nx.highfive.combat.DeathPenalty;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.zone.ZoneId;
+import app.l2nx.highfive.mechanics.skill.CommonSkill;
 import lombok.Builder;
 
 /**
@@ -40,8 +41,8 @@ public record StatusIconsShown(
                 .charges(player.getCharges())
                 .souls(player.getChargedSouls())
                 .weightPenalty(player.getWeightPenalty())
-                .weaponPenalty(player.getExpertiseWeaponPenalty())
-                .armorPenalty(player.getExpertiseArmorPenalty())
+                .weaponPenalty(player.getSkillLevel(CommonSkill.WEAPON_GRADE_PENALTY.getId()))
+                .armorPenalty(player.getSkillLevel(CommonSkill.ARMOR_GRADE_PENALTY.getId()))
                 .deathPenalty(DeathPenalty.levelOf(player))
                 .chatBlocked(BlockLists.refusesAll(player) || player.isChatBanned() || player.isSilenceMode())
                 .dangerArea(player.isInsideZone(ZoneId.DANGER_AREA))

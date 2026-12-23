@@ -43,6 +43,7 @@ import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.MassWork.Kind;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.skill.Skills;
 import java.time.Instant;
 import java.time.LocalTime;
 import java.time.ZonedDateTime;
@@ -117,7 +118,7 @@ public class GameTimeTaskManager {
             player.tell(MessageShown.builder(MessageKey.IT_IS_NOW_MIDNIGHT_AND_THE_EFFECT_OF_S1_CAN_BE_FELT)
                     .skill(shadowSense.getId(), shadowSense.getLevel())
                     .build());
-            player.addSkill(shadowSense, false);
+            Skills.renew(player, shadowSense.getId());
         } else {
             player.tell(MessageShown.builder(MessageKey.IT_IS_DAWN_AND_THE_EFFECT_OF_S1_WILL_NOW_DISAPPEAR)
                     .skill(shadowSense.getId(), shadowSense.getLevel())

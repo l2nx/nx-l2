@@ -137,6 +137,8 @@ import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.replication.StateChange;
 import app.l2nx.highfive.skill.Casts;
 import app.l2nx.highfive.skill.Cooldowns;
+import app.l2nx.highfive.skill.SkillSource;
+import app.l2nx.highfive.skill.Skills;
 import app.l2nx.highfive.skill.view.CastLaunched;
 import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
 import app.l2nx.highfive.taskmanagers.CreatureSeeTaskManager;
@@ -144,16 +146,13 @@ import app.l2nx.highfive.util.LocationUtil;
 import app.l2nx.highfive.world.combat.CreatureDied;
 import app.l2nx.highfive.world.combat.Hostility;
 import app.l2nx.highfive.world.movement.TeleportStarted;
-import it.unimi.dsi.fastutil.ints.Int2ObjectMaps;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
-import it.unimi.dsi.fastutil.objects.ObjectLists;
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 import it.unimi.dsi.fastutil.objects.ObjectSets;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
 import java.util.random.RandomGenerator;
@@ -210,8 +209,6 @@ public abstract class Creature extends WorldObject {
     // Loaded skills add to it from the constructor on.
     private final Stats stats = new Stats();
 
-    private final Int2ObjectOpenHashMap<Skill> skills = new Int2ObjectOpenHashMap<>();
-
     private final byte[] zones = new byte[ZoneId.getZoneCount()];
     protected final Location lastZoneValidateLocation = new Location(getX(), getY(), getZ());
 
@@ -266,10 +263,7 @@ public abstract class Creature extends WorldObject {
 
         this.template = template;
         if (isNpc() || isSummon()) {
-            // Own copy: spell effects mutate the skill map, which must not leak to other NPCs of the same type.
-            for (Skill skill : template.getSkills().values()) {
-                addSkill(skill);
-            }
+            Skills.grant(this, SkillSource.TEMPLATE, template.getSkills().values());
         }
 
         setInvul(true);
@@ -442,11 +436,6 @@ public abstract class Creature extends WorldObject {
     public void setKarma(int karma) {
         WorldPartition.assertOwner();
         this.karma = karma;
-    }
-
-    public Map<Integer, Skill> getSkills() {
-        WorldPartition.assertOwner();
-        return Int2ObjectMaps.unmodifiable(new Int2ObjectOpenHashMap<>(skills));
     }
 
     public Team getTeam() {
@@ -2519,56 +2508,9 @@ public abstract class Creature extends WorldObject {
         return (int) (500000 / stat.getPAtkSpd());
     }
 
-    /** @return the replaced skill, or null if the skill is new. */
-    public Skill addSkill(Skill newSkill) {
-        WorldPartition.assertOwner();
-        Skill oldSkill = null;
-        if (newSkill != null) {
-            oldSkill = skills.put(newSkill.getId(), newSkill);
-
-            if (oldSkill != null) {
-
-                if (oldSkill.isPassive()) {
-                    stopSkillEffects(SkillFinishType.NORMAL, oldSkill.getId());
-                }
-            }
-
-            if (newSkill.isPassive()) {
-                newSkill.applyEffects(this, this, false, true, false, 0);
-            }
-        }
-
-        return oldSkill;
-    }
-
-    public Skill removeSkill(Skill skill, boolean cancelEffect) {
-        WorldPartition.assertOwner();
-        return (skill != null) ? removeSkill(skill.getId(), cancelEffect) : null;
-    }
-
-    public Skill removeSkill(int skillId) {
-        WorldPartition.assertOwner();
-        return removeSkill(skillId, true);
-    }
-
-    public Skill removeSkill(int skillId, boolean cancelEffect) {
-        WorldPartition.assertOwner();
-        final Skill oldSkill = skills.remove(skillId);
-
-        if (oldSkill != null) {
-            Casts.breakOff(this, oldSkill.getId());
-
-            if (cancelEffect || oldSkill.isToggle() || oldSkill.isPassive()) {
-                stopSkillEffects(SkillFinishType.REMOVED, oldSkill.getId());
-            }
-        }
-
-        return oldSkill;
-    }
-
     public Collection<Skill> getAllSkills() {
         WorldPartition.assertOwner();
-        return ObjectLists.unmodifiable(new ObjectArrayList<>(skills.values()));
+        return Skills.list(this);
     }
 
     public int getSkillLevel(int skillId) {
@@ -2579,7 +2521,7 @@ public abstract class Creature extends WorldObject {
 
     public Skill getKnownSkill(int skillId) {
         WorldPartition.assertOwner();
-        return skills.get(skillId);
+        return Skills.known(this, skillId);
     }
 
     public int getBuffCount() {

@@ -33,6 +33,7 @@ import app.l2nx.highfive.boot.integration.recording.KarmaDeath;
 import app.l2nx.highfive.boot.integration.recording.RecordedFight;
 import app.l2nx.highfive.boot.integration.recording.WornScenes;
 import app.l2nx.highfive.cache.HtmCache;
+import app.l2nx.highfive.combat.DeathPenalty;
 import app.l2nx.highfive.combat.LostExp;
 import app.l2nx.highfive.config.ConfigLoader;
 import app.l2nx.highfive.config.FeatureConfig;
@@ -44,6 +45,8 @@ import app.l2nx.highfive.data.xml.MultisellData;
 import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.data.xml.OptionData;
 import app.l2nx.highfive.data.xml.SkillData;
+import app.l2nx.highfive.data.xml.SkillTreeData;
+import app.l2nx.highfive.data.xml.TransformData;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Creature;
@@ -80,8 +83,10 @@ import app.l2nx.highfive.mechanics.options.Augmentation;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.skill.EffectScope;
 import app.l2nx.highfive.mechanics.skill.GroundPoint;
+import app.l2nx.highfive.mechanics.skill.LearnedSkills;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.SkillOperateType;
+import app.l2nx.highfive.mechanics.skill.holders.SkillLearn;
 import app.l2nx.highfive.mechanics.stats.BaseStat;
 import app.l2nx.highfive.mechanics.stats.DerivedStats;
 import app.l2nx.highfive.mechanics.stats.Formulas;
@@ -105,7 +110,13 @@ import app.l2nx.highfive.script.ScriptLoader;
 import app.l2nx.highfive.script.ScriptState;
 import app.l2nx.highfive.script.Scripts;
 import app.l2nx.highfive.session.SessionKey;
+import app.l2nx.highfive.shortcut.Shortcut;
+import app.l2nx.highfive.shortcut.ShortcutType;
+import app.l2nx.highfive.shortcut.Shortcuts;
 import app.l2nx.highfive.skill.Hits;
+import app.l2nx.highfive.skill.SkillSource;
+import app.l2nx.highfive.skill.Skills;
+import app.l2nx.highfive.subclass.Subclasses;
 import app.l2nx.highfive.util.StatSet;
 import app.l2nx.highfive.world.combat.CreatureDied;
 import app.l2nx.network.config.NetworkProperties;
@@ -816,6 +827,110 @@ class HighFiveApplicationTest extends BootSmokeTest {
             StatCalculation.onLoop(() -> RecordedFight.stage(
                     context, StatScenario::player, scene.hashCode(), fight -> lines.addAll(wearing.apply(fight))));
             return lines;
+        }
+    }
+
+    /** Skills by who gives them, with the real skills of classes and transformations. */
+    @Nested
+    @Order(3)
+    class SourcesOfSkills {
+        private static final int AGGRESSION = 28;
+        private static final int CLAN_BODY = 370;
+        private static final int DIVINE_WARRIOR = 312;
+        private static final int DIVINE_KNIGHT = 313;
+
+        @Test
+        void changeOfClass_shouldTakeTheSkillsOfTheClass_andNothingElse() {
+            play(PlayerClass.PHOENIX_KNIGHT, player -> {
+                LearnedSkills.learn(player, skill(AGGRESSION, 12));
+                Skills.grant(player, SkillSource.CLAN, List.of(skill(CLAN_BODY, 1)));
+                Skills.grant(player, SkillSource.GAME_MASTER, List.of(skill(7_029, 1)));
+                DeathPenalty.load(player, 2);
+                DeathPenalty.applySkill(player);
+                player.setNoble(true);
+                player.setHero(true);
+                final Set<Integer> before = Set.copyOf(Skills.all(player).keySet());
+
+                assertThat(Subclasses.add(player, PlayerClass.SORCERER.getId())).isTrue();
+
+                assertThat(Skills.known(player, AGGRESSION)).isNull();
+                assertThat(Skills.all(player).keySet())
+                        .filteredOn(id -> Skills.levelFrom(player, SkillSource.LEARNED, id) > 0)
+                        .containsExactlyInAnyOrderElementsOf(
+                                LearnedSkills.levels(player, 1).keySet());
+                assertThat(List.of(SkillSource.CLAN, SkillSource.GAME_MASTER, SkillSource.DEATH_PENALTY))
+                        .allMatch(source -> !Skills.from(player, source).isEmpty());
+                assertThat(Skills.from(player, SkillSource.NOBLE)).isNotEmpty();
+                // A hero is one in the main class only.
+                assertThat(Skills.from(player, SkillSource.HERO)).isEmpty();
+
+                assertThat(Subclasses.change(player, 0)).isTrue();
+
+                assertThat(Skills.known(player, AGGRESSION).getLevel()).isEqualTo(12);
+                assertThat(Skills.all(player).keySet()).containsAll(before);
+            });
+        }
+
+        @Test
+        void transformation_shouldTakeItsSkillsBack_andLeaveTheirShortcuts() {
+            play(PlayerClass.TITAN, player -> {
+                final Set<Integer> before = Set.copyOf(Skills.all(player).keySet());
+                TransformData.getInstance().transformPlayer(DIVINE_WARRIOR, player);
+                final int ofTheTransformation = Skills.from(player, SkillSource.TRANSFORMATION).values().stream()
+                        .filter(skill -> skill.isActive() && !before.contains(skill.getId()))
+                        .findFirst()
+                        .orElseThrow()
+                        .getId();
+                Shortcuts.put(
+                        player,
+                        Shortcut.builder()
+                                .type(ShortcutType.SKILL)
+                                .id(ofTheTransformation)
+                                .level(1)
+                                .build());
+
+                player.untransform();
+
+                assertThat(Skills.all(player).keySet()).isEqualTo(before);
+                assertThat(Shortcuts.of(player)).hasSize(1);
+
+                TransformData.getInstance().transformPlayer(DIVINE_WARRIOR, player);
+
+                assertThat(Skills.known(player, ofTheTransformation)).isNotNull();
+                player.untransform();
+            });
+        }
+
+        // Else a stance would hide what the trainer has to teach, or let a skill be enchanted that was never learned.
+        @Test
+        void transformation_shouldChangeNothing_ofWhatMayBeLearned() {
+            play(PlayerClass.PHOENIX_KNIGHT, player -> {
+                LearnedSkills.learn(player, skill(AGGRESSION, 12));
+                final Set<SkillLearn> before = learnable(player);
+
+                TransformData.getInstance().transformPlayer(DIVINE_KNIGHT, player);
+
+                assertThat(Skills.known(player, AGGRESSION).getLevel()).isGreaterThan(12);
+                assertThat(learnable(player)).isEqualTo(before);
+                player.untransform();
+            });
+        }
+
+        private static Set<SkillLearn> learnable(Player player) {
+            return Set.copyOf(
+                    SkillTreeData.getInstance().getAvailableSkills(player, player.getPlayerClass(), true, true));
+        }
+
+        private void play(PlayerClass playerClass, Consumer<Player> work) {
+            StatCalculation.onLoop(() -> RecordedFight.stage(context, StatScenario::player, 1, fight -> {
+                final Player[] player = new Player[1];
+                fight.act(() -> player[0] = fight.player("hero", playerClass, 1));
+                fight.act(() -> work.accept(player[0]));
+            }));
+        }
+
+        private static Skill skill(int id, int level) {
+            return SkillData.getInstance().getSkill(id, level);
         }
     }
 
@@ -1608,8 +1723,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
             player = StatCalculation.onLoop(() -> StatScenario.player(PlayerClass.ARCHMAGE, 80));
             StatCalculation.onLoop(() -> {
                 player.spawnMe(1, 1, 0);
-                player.addSkill(skill(DAY_OF_DOOM));
-                player.addSkill(skill(ANTI_SUMMONING_FIELD));
+                Skills.grant(player, SkillSource.LEARNED, List.of(skill(DAY_OF_DOOM), skill(ANTI_SUMMONING_FIELD)));
                 player.setCurrentHpMp(player.getMaxHp(), player.getMaxMp());
                 return player.getInventory().addItem(ItemProcessType.REWARD, MAGIC_SYMBOL, 2, player, null);
             });

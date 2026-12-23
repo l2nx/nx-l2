@@ -5,8 +5,7 @@
 package app.l2nx.highfive.taskmanagers;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -21,6 +20,8 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
 import app.l2nx.highfive.partition.BusyMassWork;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.skill.SkillSource;
+import app.l2nx.highfive.skill.Skills;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalTime;
@@ -144,11 +145,17 @@ class GameTimeTaskManagerTest {
             when(player.isOnline()).thenReturn(true);
             when(player.getRace()).thenReturn(race);
             when(player.getKnownSkill(CommonSkill.SHADOW_SENSE.getId())).thenReturn(shadowSense);
+            when(shadowSense.getId()).thenReturn(CommonSkill.SHADOW_SENSE.getId());
+            when(shadowSense.isPassive()).thenReturn(true);
             return player;
         }
 
         private void inTheWorld(Runnable change) {
-            WorldLoopExtension.runInPass(() -> List.of(elf, human).forEach(World::addObject));
+            WorldLoopExtension.runInPass(() -> List.of(elf, human).forEach(player -> {
+                Skills.add(player, SkillSource.LEARNED, shadowSense);
+                World.addObject(player);
+            }));
+            clearInvocations(shadowSense);
             try {
                 change.run();
             } finally {
@@ -160,8 +167,8 @@ class GameTimeTaskManagerTest {
         void onChange_shouldLetTheDarkElvesFeelTheNight() {
             inTheWorld(() -> WorldLoopExtension.runInPass(() -> new GameTimeTaskManager().start()));
 
-            verify(elf).addSkill(shadowSense, false);
-            verify(human, never()).addSkill(any(), anyBoolean());
+            verify(shadowSense).applyEffects(elf, elf, false, true, false, 0);
+            verify(shadowSense, never()).applyEffects(human, human, false, true, false, 0);
         }
 
         @Test
@@ -180,7 +187,7 @@ class GameTimeTaskManagerTest {
                 }
             });
 
-            verify(elf, never()).addSkill(any(), anyBoolean());
+            verify(shadowSense, never()).applyEffects(elf, elf, false, true, false, 0);
             verify(effects).stopSkillEffects(SkillFinishType.NORMAL, shadowSense);
         }
 
@@ -194,7 +201,7 @@ class GameTimeTaskManagerTest {
                 }
             });
 
-            verify(elf, never()).addSkill(any(), anyBoolean());
+            verify(shadowSense, never()).applyEffects(elf, elf, false, true, false, 0);
         }
     }
 

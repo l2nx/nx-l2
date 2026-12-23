@@ -14,6 +14,10 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.IllegalActionPunishmentType;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.repository.character.model.CharacterSkill;
+import app.l2nx.highfive.shortcut.ShortcutType;
+import app.l2nx.highfive.shortcut.Shortcuts;
+import app.l2nx.highfive.skill.SkillSource;
+import app.l2nx.highfive.skill.Skills;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -74,8 +78,9 @@ public final class LearnedSkills {
         return Collections.unmodifiableMap(KEY.get(player).levels(classIndex));
     }
 
-    /** Gives the player the skills of the class in play. */
+    /** Gives the player the skills of the class in play, instead of those of the one before. */
     public static void restore(Player player) {
+        final List<Skill> learned = new ArrayList<>();
         for (Map.Entry<Integer, Integer> row :
                 levels(player, player.getClassIndex()).entrySet()) {
             final int id = row.getKey();
@@ -91,8 +96,6 @@ public final class LearnedSkills {
                 continue;
             }
 
-            player.addSkill(skill);
-
             if (GeneralConfig.SKILL_CHECK_ENABLE
                     && (!player.isGM() || GeneralConfig.SKILL_CHECK_GM)
                     && !SkillTreeData.getInstance().isSkillAllowed(player, skill)) {
@@ -105,25 +108,44 @@ public final class LearnedSkills {
                                         .className(),
                         IllegalActionPunishmentType.BROADCAST);
                 if (GeneralConfig.SKILL_CHECK_REMOVE) {
-                    player.removeSkill(skill);
+                    forget(player, id);
+                    continue;
                 }
             }
+            learned.add(skill);
         }
+        Skills.grant(player, SkillSource.LEARNED, learned);
+    }
+
+    /** By the class in play. */
+    public static void learn(Player player, Skill skill) {
+        learn(player, player.getClassIndex(), List.of(skill));
     }
 
     public static void learn(Player player, int classIndex, Collection<Skill> skills) {
         change(player, classIndex, levels -> skills.forEach(skill -> levels.put(skill.getId(), skill.getLevel())));
+        if (classIndex == player.getClassIndex()) {
+            skills.forEach(skill -> Skills.add(player, SkillSource.LEARNED, skill));
+        }
     }
 
-    public static void forget(Player player, int classIndex, int skillId) {
-        // Most skills taken away were given for a time and never learned: Seven Signs takes one from everybody at once.
-        if (KEY.get(player).levels(classIndex).containsKey(skillId)) {
-            change(player, classIndex, levels -> levels.remove(skillId));
+    /** By the class in play. */
+    public static void forget(Player player, int skillId) {
+        if (!KEY.get(player).levels(player.getClassIndex()).containsKey(skillId)) {
+            return;
+        }
+        change(player, player.getClassIndex(), levels -> levels.remove(skillId));
+        Skills.remove(player, SkillSource.LEARNED, skillId);
+        if (Skills.known(player, skillId) == null) {
+            Shortcuts.forgetInActiveClass(player, ShortcutType.SKILL, skillId);
         }
     }
 
     public static void forgetClass(Player player, int classIndex) {
         change(player, classIndex, Map::clear);
+        if (classIndex == player.getClassIndex()) {
+            Skills.revoke(player, SkillSource.LEARNED);
+        }
     }
 
     private static void change(Player player, int classIndex, Consumer<Map<Integer, Integer>> change) {

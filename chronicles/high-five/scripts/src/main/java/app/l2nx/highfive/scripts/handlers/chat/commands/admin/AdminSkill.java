@@ -37,12 +37,16 @@ import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.mechanics.html.PageBuilder;
 import app.l2nx.highfive.mechanics.html.PageResult;
 import app.l2nx.highfive.mechanics.html.styles.ButtonsStyle;
+import app.l2nx.highfive.mechanics.skill.LearnedSkills;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillLearn;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
+import app.l2nx.highfive.skill.SkillSource;
+import app.l2nx.highfive.skill.Skills;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -80,7 +84,7 @@ public class AdminSkill implements IAdminCommandHandler {
         "admin_setskill"
     };
 
-    private static Skill[] adminSkills;
+    private static Collection<Skill> adminSkills;
 
     @Override
     public boolean onCommand(String commandValue, Player activeChar) {
@@ -166,9 +170,7 @@ public class AdminSkill implements IAdminCommandHandler {
             }
 
             final Player player = target.asPlayer();
-            for (Skill skill : player.getAllSkills()) {
-                player.removeSkill(skill);
-            }
+            LearnedSkills.forgetClass(player, player.getClassIndex());
 
             activeChar.sendSysMessage("You have removed all skills from " + player.getName() + ".");
             player.sendMessage("Admin removed all skills from you.");
@@ -186,7 +188,7 @@ public class AdminSkill implements IAdminCommandHandler {
             final int id = Integer.parseInt(split[1]);
             final int level = Integer.parseInt(split[2]);
             final Skill skill = SkillData.getInstance().getSkill(id, level);
-            activeChar.addSkill(skill);
+            Skills.add(activeChar, SkillSource.GAME_MASTER, skill);
             activeChar.sendSkillList();
             activeChar.sendSysMessage("You added yourself skill " + skill.getName() + "(" + id + ") level " + level);
         }
@@ -513,21 +515,23 @@ public class AdminSkill implements IAdminCommandHandler {
         if (player.getName().equals(activeChar.getName())) {
             player.tell(MessageKey.YOU_CANNOT_USE_THIS_ON_YOURSELF);
         } else {
-            final Skill[] skills = player.getAllSkills().toArray(new Skill[0]);
-            adminSkills = activeChar.getAllSkills().toArray(new Skill[0]);
-            for (Skill skill : adminSkills) {
-                activeChar.removeSkill(skill);
-            }
-
-            for (Skill skill : skills) {
-                activeChar.addSkill(skill, true);
-            }
+            adminSkills = learnedBy(activeChar);
+            learnInstead(activeChar, learnedBy(player));
 
             activeChar.sendSysMessage("You now have all the skills of " + player.getName() + ".");
             activeChar.sendSkillList();
         }
 
         showMainPage(activeChar);
+    }
+
+    private static Collection<Skill> learnedBy(Player player) {
+        return Skills.from(player, SkillSource.LEARNED).values();
+    }
+
+    private static void learnInstead(Player player, Collection<Skill> skills) {
+        LearnedSkills.forgetClass(player, player.getClassIndex());
+        LearnedSkills.learn(player, player.getClassIndex(), skills);
     }
 
     private void adminResetSkills(Player activeChar) {
@@ -541,22 +545,8 @@ public class AdminSkill implements IAdminCommandHandler {
         if (adminSkills == null) {
             activeChar.sendSysMessage("You must get the skills of someone in order to do this.");
         } else {
-            final Skill[] skills = player.getAllSkills().toArray(new Skill[0]);
-            for (Skill skill : skills) {
-                player.removeSkill(skill);
-            }
-
-            for (Skill skill : activeChar.getAllSkills()) {
-                player.addSkill(skill, true);
-            }
-
-            for (Skill skill : skills) {
-                activeChar.removeSkill(skill);
-            }
-
-            for (Skill skill : adminSkills) {
-                activeChar.addSkill(skill, true);
-            }
+            learnInstead(player, learnedBy(activeChar));
+            learnInstead(activeChar, adminSkills);
 
             player.sendMessage("[GM]" + activeChar.getName() + " updated your skills.");
             activeChar.sendSysMessage("You now have all your skills back.");
@@ -597,7 +587,7 @@ public class AdminSkill implements IAdminCommandHandler {
 
                 // Player's info.
                 player.sendMessage("Admin gave you the skill " + name + ".");
-                player.addSkill(skill, true);
+                LearnedSkills.learn(player, skill);
                 player.sendSkillList();
 
                 // Admin info.
@@ -623,7 +613,7 @@ public class AdminSkill implements IAdminCommandHandler {
         if (skill != null) {
             final String skillname = skill.getName();
             player.sendMessage("Admin removed the skill " + skillname + " from your skills list.");
-            player.removeSkill(skill);
+            LearnedSkills.forget(player, skill.getId());
 
             // Admin information
             activeChar.sendSysMessage("You removed the skill " + skillname + " from " + player.getName() + ".");

@@ -29,6 +29,7 @@ import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.mechanics.skill.LearnedSkills;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.EnchantSkillGroup.EnchantSkillHolder;
 import app.l2nx.highfive.mechanics.skill.holders.EnchantSkillLearn;
@@ -39,6 +40,8 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ExEnchantSkillInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExEnchantSkillInfoDetail;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExEnchantSkillResult;
 import app.l2nx.highfive.shortcut.Shortcuts;
+import app.l2nx.highfive.skill.SkillSource;
+import app.l2nx.highfive.skill.Skills;
 import app.l2nx.highfive.trade.BuffSales;
 import java.util.ArrayList;
 import java.util.List;
@@ -113,7 +116,7 @@ public class RequestExEnchantSkill extends ClientPacket {
             return;
         }
 
-        final int beforeEnchantSkillLevel = player.getSkillLevel(skillId);
+        final int beforeEnchantSkillLevel = Skills.levelFrom(player, SkillSource.LEARNED, skillId);
         if (beforeEnchantSkillLevel != s.getMinSkillLevel(skillLevel)) {
             return;
         }
@@ -156,7 +159,7 @@ public class RequestExEnchantSkill extends ClientPacket {
                             .toString());
                 }
 
-                player.addSkill(skill, true);
+                LearnedSkills.learn(player, skill);
                 player.sendPacket(ExEnchantSkillResult.valueOf(true));
 
                 final MessageShownBuilder sm =
@@ -164,7 +167,7 @@ public class RequestExEnchantSkill extends ClientPacket {
                 sm.skill(skillId, 1);
                 player.tell(sm.build());
             } else {
-                player.addSkill(SkillData.getInstance().getSkill(skillId, s.getBaseLevel()), true);
+                LearnedSkills.learn(player, SkillData.getInstance().getSkill(skillId, s.getBaseLevel()));
                 player.tell(MessageKey.SKILL_ENCHANT_FAILED_THE_SKILL_WILL_BE_INITIALIZED);
                 player.sendPacket(ExEnchantSkillResult.valueOf(false));
 
@@ -188,7 +191,7 @@ public class RequestExEnchantSkill extends ClientPacket {
 
             player.updateUserInfo();
             player.sendSkillList();
-            final int afterEnchantSkillLevel = player.getSkillLevel(skillId);
+            final int afterEnchantSkillLevel = Skills.levelFrom(player, SkillSource.LEARNED, skillId);
             player.sendPacket(new ExEnchantSkillInfo(skillId, afterEnchantSkillLevel));
             player.sendPacket(new ExEnchantSkillInfoDetail(0, skillId, afterEnchantSkillLevel + 1, player));
             Shortcuts.changeSkillLevel(player, skillId, afterEnchantSkillLevel);

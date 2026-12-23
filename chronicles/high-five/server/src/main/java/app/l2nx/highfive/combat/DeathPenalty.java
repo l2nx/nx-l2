@@ -16,6 +16,9 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.skill.SkillSource;
+import app.l2nx.highfive.skill.Skills;
+import java.util.List;
 
 /** What a death may leave on a player: a passive skill that weakens it more with each level, until it is taken off. */
 public final class DeathPenalty {
@@ -45,12 +48,9 @@ public final class DeathPenalty {
         }
     }
 
-    /** Again, after the skills of the player were taken away with its class. */
     public static void applySkill(Player player) {
         final int level = levelOf(player);
-        if (level > 0) {
-            player.addSkill(skill(level), false);
-        }
+        Skills.grant(player, SkillSource.DEATH_PENALTY, level > 0 ? List.of(skill(level)) : List.of());
     }
 
     private static Skill skill(int level) {
@@ -100,10 +100,6 @@ public final class DeathPenalty {
     }
 
     private static void change(Player player, int level) {
-        final int before = levelOf(player);
-        if (before > 0) {
-            player.removeSkill(skill(before), true);
-        }
         setLevel(player, level);
         applySkill(player);
         player.getPort().emit(StatusIconsShown.of(player));

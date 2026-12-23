@@ -29,6 +29,7 @@ import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.mechanics.skill.LearnedSkills;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.EnchantSkillGroup.EnchantSkillHolder;
 import app.l2nx.highfive.mechanics.skill.holders.EnchantSkillLearn;
@@ -39,6 +40,8 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ExEnchantSkillInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExEnchantSkillInfoDetail;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExEnchantSkillResult;
 import app.l2nx.highfive.shortcut.Shortcuts;
+import app.l2nx.highfive.skill.SkillSource;
+import app.l2nx.highfive.skill.Skills;
 import java.util.ArrayList;
 import java.util.List;
 import org.slf4j.Logger;
@@ -104,7 +107,7 @@ public class RequestExEnchantSkillRouteChange extends ClientPacket {
             return;
         }
 
-        final int beforeEnchantSkillLevel = player.getSkillLevel(skillId);
+        final int beforeEnchantSkillLevel = Skills.levelFrom(player, SkillSource.LEARNED, skillId);
 
         // do you have this skill enchanted?
         if (beforeEnchantSkillLevel <= 100) {
@@ -152,7 +155,7 @@ public class RequestExEnchantSkillRouteChange extends ClientPacket {
                             skill);
                 }
 
-                player.addSkill(skill, true);
+                LearnedSkills.learn(player, skill);
                 player.sendPacket(ExEnchantSkillResult.valueOf(true));
             }
 
@@ -172,7 +175,7 @@ public class RequestExEnchantSkillRouteChange extends ClientPacket {
             }
 
             player.sendSkillList();
-            final int afterEnchantSkillLevel = player.getSkillLevel(skillId);
+            final int afterEnchantSkillLevel = Skills.levelFrom(player, SkillSource.LEARNED, skillId);
             player.sendPacket(new ExEnchantSkillInfo(skillId, afterEnchantSkillLevel));
             player.sendPacket(new ExEnchantSkillInfoDetail(3, skillId, afterEnchantSkillLevel, player));
             Shortcuts.changeSkillLevel(player, skillId, afterEnchantSkillLevel);

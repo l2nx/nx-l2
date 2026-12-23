@@ -33,7 +33,10 @@ import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.Script;
+import app.l2nx.highfive.mechanics.skill.LearnedSkills;
 import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.skill.SkillSource;
+import app.l2nx.highfive.skill.Skills;
 import app.l2nx.highfive.util.ArrayUtil;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -105,7 +108,7 @@ public class SubClassSkills extends Script {
                                         .className(),
                         IllegalActionPunishmentType.NONE);
                 if (GeneralConfig.SKILL_CHECK_REMOVE) {
-                    player.removeSkill(s);
+                    LearnedSkills.forget(player, s.getId());
                 }
             }
             return;
@@ -265,7 +268,7 @@ public class SubClassSkills extends Script {
                     }
 
                     if (GeneralConfig.SKILL_CHECK_REMOVE) {
-                        player.removeSkill(skill);
+                        LearnedSkills.forget(player, skill.getId());
                     }
                 } else {
                     PunishmentManager.handleIllegalPlayerAction(
@@ -294,7 +297,7 @@ public class SubClassSkills extends Script {
 
     private List<Skill> getCertSkills(Player player) {
         final List<Skill> tmp = new ArrayList<>();
-        for (Skill s : player.getAllSkills()) {
+        for (Skill s : Skills.from(player, SkillSource.LEARNED).values()) {
             if ((s != null) && (Arrays.binarySearch(allCertSkillIds, s.getId()) >= 0)) {
                 tmp.add(s);
             }

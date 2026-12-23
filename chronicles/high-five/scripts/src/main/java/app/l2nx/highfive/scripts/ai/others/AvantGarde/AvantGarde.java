@@ -36,6 +36,7 @@ import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.Script;
+import app.l2nx.highfive.mechanics.skill.LearnedSkills;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.scripts.custom.Validators.SubClassSkills;
 import app.l2nx.highfive.shop.Multisells;
@@ -169,7 +170,7 @@ public class AvantGarde extends Script {
                                         final int skillId = Integer.parseInt(skillIdVar);
                                         final Skill sk = SkillData.getInstance().getSkill(skillId, 1);
                                         if (sk != null) {
-                                            player.removeSkill(sk);
+                                            LearnedSkills.forget(player, sk.getId());
                                             player.getVariables().set(qvarName, "0");
                                         }
                                     } else {

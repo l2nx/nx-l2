@@ -458,10 +458,10 @@ class PlayerLoadTest {
             final List<CharacterSkill> actual = inWorld(() -> {
                 final Player player = Player.load(stored(null));
                 clearInvocations(stores.get(PlayerPersistenceManager.class));
-                player.addSkill(first, true);
-                player.addSkill(enchanted, true);
-                player.addSkill(removed, true);
-                player.removeSkill(removed);
+                LearnedSkills.learn(player, first);
+                LearnedSkills.learn(player, enchanted);
+                LearnedSkills.learn(player, removed);
+                LearnedSkills.forget(player, removed.getId());
                 return LearnedSkills.rows(player);
             });
 
@@ -1565,7 +1565,7 @@ class PlayerLoadTest {
                 final Player player = Player.load(withSubclass(stored(null).toBuilder())
                         .skills(Map.of(0, List.of(skillRow(0, 3, 1))))
                         .build());
-                player.addSkill(learned, true);
+                LearnedSkills.learn(player, learned);
                 Shortcuts.put(player, new Shortcut(17, ShortcutType.ACTION, 7, -1, false));
                 Subclasses.change(player, 1);
                 final boolean leftBehind = player.getKnownSkill(4) == null;

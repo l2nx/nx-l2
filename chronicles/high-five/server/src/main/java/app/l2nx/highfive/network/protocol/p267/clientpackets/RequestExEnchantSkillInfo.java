@@ -24,6 +24,8 @@ import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExEnchantSkillInfo;
+import app.l2nx.highfive.skill.SkillSource;
+import app.l2nx.highfive.skill.Skills;
 
 /**
  * Format (ch) dd c: (id) 0xD0 h: (subid) 0x06 d: skill id d: skill level
@@ -63,7 +65,7 @@ public class RequestExEnchantSkillInfo extends ClientPacket {
             return;
         }
 
-        final int playerskillLevel = player.getSkillLevel(skillId);
+        final int playerskillLevel = Skills.levelFrom(player, SkillSource.LEARNED, skillId);
         if ((playerskillLevel == -1) || (playerskillLevel != skillLevel)) {
             return;
         }

@@ -23,6 +23,8 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.stats.Modifier;
 import app.l2nx.highfive.mechanics.stats.ModifierTemplate;
+import app.l2nx.highfive.skill.SkillSource;
+import app.l2nx.highfive.skill.Skills;
 import app.l2nx.highfive.skill.view.CooldownsShown;
 import java.util.ArrayList;
 import java.util.List;
@@ -109,11 +111,11 @@ public class Options {
 
     public void remove(Player player) {
         if (hasActiveSkill()) {
-            player.removeSkill(activeSkill, false, false);
+            Skills.remove(player, SkillSource.AUGMENTATION, activeSkill.getId());
         }
 
         if (hasPassiveSkill()) {
-            player.removeSkill(passiveSkill, false, true);
+            Skills.remove(player, SkillSource.AUGMENTATION, passiveSkill.getId());
         }
 
         if (!activationSkills.isEmpty()) {
@@ -126,7 +128,7 @@ public class Options {
     }
 
     private void addSkill(Player player, Skill skill) {
-        player.addSkill(skill, false);
+        Skills.add(player, SkillSource.AUGMENTATION, skill);
         if (skill.isActive()) {
             player.tell(CooldownsShown.of(player));
         }

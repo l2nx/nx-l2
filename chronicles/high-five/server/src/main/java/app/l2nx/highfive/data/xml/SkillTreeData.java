@@ -35,7 +35,9 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.mechanics.skill.holders.SkillLearn;
 import app.l2nx.highfive.mechanics.skill.holders.SkillLearn.SubClassData;
+import app.l2nx.highfive.skill.SkillSource;
 import app.l2nx.highfive.skill.SkillTreeKind;
+import app.l2nx.highfive.skill.Skills;
 import app.l2nx.highfive.util.StatSet;
 import java.io.File;
 import java.util.ArrayList;
@@ -486,7 +488,8 @@ public class SkillTreeData implements IXmlReader {
      */
     public Collection<SkillLearn> getAvailableSkills(
             Player player, PlayerClass playerClass, boolean includeByFs, boolean includeAutoGet) {
-        return getAvailableSkills(player, playerClass, includeByFs, includeAutoGet, true, player.getSkills());
+        return getAvailableSkills(
+                player, playerClass, includeByFs, includeAutoGet, true, Skills.from(player, SkillSource.LEARNED));
     }
 
     /**
@@ -562,7 +565,7 @@ public class SkillTreeData implements IXmlReader {
             boolean includeAutoGet,
             boolean includeRequiredItems) {
         final Map<Integer, Skill> result = new HashMap<>();
-        for (Skill skill : player.getSkills().values()) {
+        for (Skill skill : Skills.from(player, SkillSource.LEARNED).values()) {
             // Adding only skills that can be learned by the player.
             if (isSkillAllowed(player, skill)) {
                 result.put(skill.getId(), skill);
@@ -618,12 +621,8 @@ public class SkillTreeData implements IXmlReader {
             }
 
             if (skill.isAutoGet() && (player.getLevel() >= skill.getGetLevel())) {
-                final Skill oldSkill = player.getKnownSkill(skill.getSkillId());
-                if (oldSkill != null) {
-                    if (oldSkill.getLevel() < skill.getSkillLevel()) {
-                        result.add(skill);
-                    }
-                } else {
+                final int learned = Skills.levelFrom(player, SkillSource.LEARNED, skill.getSkillId());
+                if (learned < skill.getSkillLevel()) {
                     result.add(skill);
                 }
             }
@@ -647,12 +646,8 @@ public class SkillTreeData implements IXmlReader {
             }
 
             if (skill.isLearnedByNpc() && (player.getLevel() >= skill.getGetLevel())) {
-                final Skill oldSkill = player.getKnownSkill(skill.getSkillId());
-                if (oldSkill != null) {
-                    if (oldSkill.getLevel() == (skill.getSkillLevel() - 1)) {
-                        result.add(skill);
-                    }
-                } else if (skill.getSkillLevel() == 1) {
+                final int learned = Skills.levelFrom(player, SkillSource.LEARNED, skill.getSkillId());
+                if (learned == (skill.getSkillLevel() - 1)) {
                     result.add(skill);
                 }
             }
@@ -669,12 +664,8 @@ public class SkillTreeData implements IXmlReader {
     public List<SkillLearn> getAvailableCollectSkills(Player player) {
         final List<SkillLearn> result = new ArrayList<>();
         for (SkillLearn skill : collectSkillTree.values()) {
-            final Skill oldSkill = player.getKnownSkill(skill.getSkillId());
-            if (oldSkill != null) {
-                if (oldSkill.getLevel() == (skill.getSkillLevel() - 1)) {
-                    result.add(skill);
-                }
-            } else if (skill.getSkillLevel() == 1) {
+            final int learned = Skills.levelFrom(player, SkillSource.LEARNED, skill.getSkillId());
+            if (learned == (skill.getSkillLevel() - 1)) {
                 result.add(skill);
             }
         }
@@ -702,7 +693,7 @@ public class SkillTreeData implements IXmlReader {
 
         for (SkillLearn skill : transferSkillTrees.get(playerClass).values()) {
             // If player doesn't know this transfer skill:
-            if (player.getKnownSkill(skill.getSkillId()) == null) {
+            if (Skills.levelFrom(player, SkillSource.LEARNED, skill.getSkillId()) == 0) {
                 result.add(skill);
             }
         }
@@ -721,12 +712,8 @@ public class SkillTreeData implements IXmlReader {
         for (SkillLearn skill : transformSkillTree.values()) {
             if ((player.getLevel() >= skill.getGetLevel())
                     && (skill.getRaces().isEmpty() || skill.getRaces().contains(race))) {
-                final Skill oldSkill = player.getKnownSkill(skill.getSkillId());
-                if (oldSkill != null) {
-                    if (oldSkill.getLevel() == (skill.getSkillLevel() - 1)) {
-                        result.add(skill);
-                    }
-                } else if (skill.getSkillLevel() == 1) {
+                final int learned = Skills.levelFrom(player, SkillSource.LEARNED, skill.getSkillId());
+                if (learned == (skill.getSkillLevel() - 1)) {
                     result.add(skill);
                 }
             }
@@ -825,12 +812,8 @@ public class SkillTreeData implements IXmlReader {
                                             .get(subClass.getClassIndex() - 1)
                                             .getSlot())
                             && (subClassConds.get(subClass.getClassIndex() - 1).getLvl() <= subClass.getLevel())) {
-                        final Skill oldSkill = player.getKnownSkill(skill.getSkillId());
-                        if (oldSkill != null) {
-                            if (oldSkill.getLevel() == (skill.getSkillLevel() - 1)) {
-                                result.add(skill);
-                            }
-                        } else if (skill.getSkillLevel() == 1) {
+                        final int learned = Skills.levelFrom(player, SkillSource.LEARNED, skill.getSkillId());
+                        if (learned == (skill.getSkillLevel() - 1)) {
                             result.add(skill);
                         }
                     }
@@ -1080,11 +1063,6 @@ public class SkillTreeData implements IXmlReader {
      * @return {@code true} if the skill is present in the Game Master Skill Trees, {@code false} otherwise
      */
     public boolean isGMSkill(int skillId, int skillLevel) {
-        if (skillLevel <= 0) {
-            return gameMasterSkillTree.values().stream().anyMatch(s -> s.getSkillId() == skillId) //
-                    || gameMasterAuraSkillTree.values().stream().anyMatch(s -> s.getSkillId() == skillId);
-        }
-
         final int hashCode = SkillData.getSkillHashCode(skillId, skillLevel);
         return gameMasterSkillTree.containsKey(hashCode) || gameMasterAuraSkillTree.containsKey(hashCode);
     }
@@ -1098,21 +1076,6 @@ public class SkillTreeData implements IXmlReader {
     public boolean isClanSkill(int skillId, int skillLevel) {
         final int hashCode = SkillData.getSkillHashCode(skillId, skillLevel);
         return pledgeSkillTree.containsKey(hashCode) || subPledgeSkillTree.containsKey(hashCode);
-    }
-
-    /**
-     * Adds the skills.
-     * @param gmchar the player to add the Game Master skills
-     * @param auraSkills if {@code true} it will add "GM Aura" skills, else will add the "GM regular" skills
-     */
-    public void addSkills(Player gmchar, boolean auraSkills) {
-        final Collection<SkillLearn> skills =
-                auraSkills ? gameMasterAuraSkillTree.values() : gameMasterSkillTree.values();
-        final SkillData st = SkillData.getInstance();
-        for (SkillLearn sl : skills) {
-            gmchar.addSkill(
-                    st.getSkill(sl.getSkillId(), sl.getSkillLevel()), false); // Don't Save GM skills to database.
-        }
     }
 
     /**
