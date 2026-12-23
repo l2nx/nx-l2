@@ -79,11 +79,7 @@ public final class Hits {
     private static boolean keepTheAllowed(Creature caster, Skill skill, List<WorldObject> targets) {
         // Block RaidBoss from receiving heals/buffs from players (and their pet/summon).
         if (GrandBossConfig.DISABLE_RAIDBOSS_HEAL_FROM_PLAYERS || GrandBossConfig.DISABLE_RAIDBOSS_BUFF_FROM_PLAYERS) {
-            final Player actingPlayer = (caster instanceof Player self)
-                    ? self
-                    : (caster.isSummon()
-                            ? caster.asSummon().getOwner()
-                            : (caster.isPet() ? caster.asPet().getOwner() : null));
+            final Player actingPlayer = (caster.isPlayer() || caster.isSummon()) ? caster.controller() : null;
             if (actingPlayer != null) {
                 final boolean isHealSkill = skill.hasEffectType(
                         EffectType.HEAL,
@@ -183,18 +179,10 @@ public final class Hits {
         if ((skill.getEffectPoint() <= 0)
                 && skill.hasNegativeEffect()
                 && (PvpConfig.FLAG_PLAYER_ON_RAID_ATTACK || PvpConfig.FLAG_PLAYER_ON_CHAMPION_ATTACK)) {
-            final Player actingPlayer;
-            if (caster instanceof Player self) {
-                actingPlayer = self;
-            } else if (PvpConfig.FLAG_PLAYER_ON_SUMMON_PET_RAID_CHAMPION_ATTACK
-                    && (caster.isSummon() || caster.isPet())) {
-                actingPlayer = caster.isSummon()
-                        ? caster.asSummon().getOwner()
-                        : caster.asPet().getOwner();
-            } else {
-                actingPlayer = null;
-            }
-
+            final Player actingPlayer =
+                    caster.isPlayer() || (caster.isSummon() && PvpConfig.FLAG_PLAYER_ON_SUMMON_PET_RAID_CHAMPION_ATTACK)
+                            ? caster.controller()
+                            : null;
             if (actingPlayer != null) {
                 for (WorldObject target : targets) {
                     if (target.isCreature()) {
