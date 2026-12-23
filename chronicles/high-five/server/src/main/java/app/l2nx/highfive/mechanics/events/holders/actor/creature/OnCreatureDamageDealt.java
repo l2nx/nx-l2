@@ -20,6 +20,7 @@
 package app.l2nx.highfive.mechanics.events.holders.actor.creature;
 
 import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Damageable;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.IBaseEvent;
 import app.l2nx.highfive.mechanics.skill.Skill;
@@ -31,7 +32,7 @@ import lombok.Builder;
  */
 @Builder(toBuilder = true)
 public record OnCreatureDamageDealt(
-        Creature attacker, Creature target, double damage, Skill skill, boolean critical, boolean damageOverTime)
+        Creature attacker, Damageable target, double damage, Skill skill, boolean critical, boolean damageOverTime)
         implements IBaseEvent {
     @Override
     public EventType getType() {

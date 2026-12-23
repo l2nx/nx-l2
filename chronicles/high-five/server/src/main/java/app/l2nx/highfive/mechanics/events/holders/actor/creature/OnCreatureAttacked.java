@@ -20,6 +20,7 @@
 package app.l2nx.highfive.mechanics.events.holders.actor.creature;
 
 import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Damageable;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.IBaseEvent;
 import lombok.Builder;
@@ -29,7 +30,7 @@ import lombok.Builder;
  * @author UnAfraid
  */
 @Builder(toBuilder = true)
-public record OnCreatureAttacked(Creature attacker, Creature target) implements IBaseEvent {
+public record OnCreatureAttacked(Creature attacker, Damageable target) implements IBaseEvent {
     @Override
     public EventType getType() {
         return EventType.ON_CREATURE_ATTACKED;

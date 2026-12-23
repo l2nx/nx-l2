@@ -20,6 +20,7 @@
 package app.l2nx.highfive.scripts.handlers.skill.effects;
 
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.combat.Damage;
 import app.l2nx.highfive.config.custom.ClassBalanceConfig;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
@@ -152,7 +153,7 @@ public class EnergyDamage extends DamageEffect {
         if (damage > 0) {
             attacker.sendDamageMessage(effected, (int) damage, false, critical, false);
             effected.reduceCurrentHp(damage, attacker, skill);
-            effected.notifyDamageReceived(damage, attacker, skill, critical, false);
+            Damage.announce(effected, damage, attacker, skill, critical, false);
 
             Formulas.calcDamageReflected(attacker, effected, skill, critical);
         }

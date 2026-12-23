@@ -9,6 +9,7 @@ import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.ObjectPlace;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Damageable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.effects.EffectFlag;
 import app.l2nx.highfive.mechanics.stats.Formulas;
@@ -32,14 +33,14 @@ final class Swing {
     private static final double FARTHER = 1.15;
 
     private final Creature attacker;
-    private final Creature target;
+    private final Damageable target;
     /** {@code null} without a soulshot. */
     private final Integer shotGrade;
 
     private final List<AttackStarted.Blow> blows = new ArrayList<>(2);
     private boolean hits;
 
-    Swing(Creature attacker, Creature target, Integer shotGrade) {
+    Swing(Creature attacker, Damageable target, Integer shotGrade) {
         this.attacker = attacker;
         this.target = target;
         this.shotGrade = shotGrade;
@@ -112,11 +113,11 @@ final class Swing {
                 : !beside.isAttackable() || attacker.asAttackable().isChaos();
     }
 
-    private boolean misses(Creature of) {
+    private boolean misses(Damageable of) {
         return Formulas.calcHitMiss(attacker, of);
     }
 
-    private void blow(Creature on, boolean misses, double percent, int millisToLand, boolean rechargesShots) {
+    private void blow(Damageable on, boolean misses, double percent, int millisToLand, boolean rechargesShots) {
         final boolean soulshot = shotGrade != null;
         byte shield = 0;
         boolean critical = false;
