@@ -75,7 +75,7 @@ class ReentriesTest {
     }
 
     private void load(CharacterInstanceTime... rows) {
-        when(times.findAllByCharacterId(CHARACTER_ID)).thenReturn(List.of(rows));
+        when(times.findAllByCharacterIds(List.of(CHARACTER_ID))).thenReturn(List.of(rows));
         reentries.loaded(player, SavedRows.read(List.of(table), CHARACTER_ID));
     }
 

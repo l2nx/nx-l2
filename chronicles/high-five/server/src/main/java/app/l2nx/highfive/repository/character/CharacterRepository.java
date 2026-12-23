@@ -201,6 +201,10 @@ public class CharacterRepository {
                 .update();
     }
 
+    public List<CharacterEntity> findAllById(Collection<UUID> characterIds) {
+        return template.findAllById(characterIds, CharacterEntity.class);
+    }
+
     public Optional<CharacterEntity> findById(UUID characterId) {
         return Optional.ofNullable(template.findById(characterId, CharacterEntity.class));
     }

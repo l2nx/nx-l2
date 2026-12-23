@@ -7,6 +7,7 @@ package app.l2nx.highfive.vitality.repository;
 import app.l2nx.highfive.entity.PlayerTable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.vitality.model.Recommendation;
+import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -23,8 +24,13 @@ public class RecommendationTable implements PlayerTable<UUID, CharacterRecommend
     }
 
     @Override
-    public List<CharacterRecommendation> read(UUID characterId) {
-        return recommendations.findById(characterId).stream().toList();
+    public List<CharacterRecommendation> read(Collection<UUID> characterIds) {
+        return recommendations.findAllById(characterIds);
+    }
+
+    @Override
+    public UUID characterOf(CharacterRecommendation row) {
+        return row.characterId();
     }
 
     @Override
