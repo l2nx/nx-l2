@@ -4,9 +4,12 @@
  */
 package app.l2nx.highfive.partition;
 
+import app.l2nx.boot.ServerExit;
+import app.l2nx.boot.ServerExitCode;
 import app.l2nx.engine.core.loop.Loop;
 import app.l2nx.engine.core.partition.PartitionRuntime;
 import app.l2nx.engine.core.persistence.aggregate.InFlightAggregates;
+import app.l2nx.engine.core.persistence.aggregate.PersistenceProperties;
 import app.l2nx.highfive.WorldLoader;
 import app.l2nx.highfive.WorldShutdown;
 import app.l2nx.highfive.entity.PlayerLifecycles;
@@ -29,8 +32,8 @@ import org.springframework.stereotype.Component;
 /**
  * Loads the world in the loop's startup pass, so a load failure fails the start before the game port opens. The
  * shutdown work is also a loop shutdown hook, since a dead loop thread stops the loop before this stop; it runs once.
- * Unless a pass hangs, the stop waits without a time limit until every aggregate committed: lost progress is worse than
- * a long stop.
+ * Unless a pass hangs, the stop waits for every aggregate to commit as long as the database takes any
+ * ({@link LastSavesLimit}): lost progress is worse than a long stop.
  */
 @Slf4j
 @RequiredArgsConstructor
@@ -50,6 +53,8 @@ class WorldLifecycle implements SmartLifecycle {
     private final WorldGauges gauges;
     private final ItemsOnGroundManager groundItems;
     private final List<WorldSystem> systems;
+    private final PersistenceProperties persistence;
+    private final ServerExit serverExit;
     private volatile boolean running;
     // The stop's own passes, which save and disconnect everyone, may take longer than any limit for a hung one.
     private volatile boolean stopWorks;
@@ -84,10 +89,7 @@ class WorldLifecycle implements SmartLifecycle {
         try {
             final CompletableFuture<Void> done = new CompletableFuture<>();
             try {
-                // A load still reading builds its character after the saves; the stopped input starts no new one.
-                WorldPartition.offer(() -> WorldPartition.loadedCharacters()
-                        .whenNoneLoading(() -> stopWork(
-                                done, () -> saveAllThen(() -> stopWork(done, () -> shutDownWorldThen(done))))));
+                WorldPartition.offer(() -> stopWork(done, () -> saveAllThenShutDown(done)));
             } catch (RejectedExecutionException e) {
                 log.warn("The world loop stopped before the server; the world shutdown ran in its shutdown hooks");
                 return;
@@ -117,15 +119,41 @@ class WorldLifecycle implements SmartLifecycle {
 
     /**
      * The saves write every character's memory, so they wait for the value transactions in flight; the disconnects
-     * come only after every commit, since a party member leaving changes the rows of the others.
+     * come only after every commit, since a party member leaving changes the rows of the others. A database that does not
+     * take them ends the wait some time.
      */
-    private void saveAllThen(Runnable afterAllCommitted) {
-        // Before the wait: a lost connection among it begins a save.
-        MassWork.finish();
-        whenNoneInFlight(WorldPartition.inFlightAggregates(), () -> {
-            leaveAll();
-            WorldPartition.writeBehind().saveAll(afterAllCommitted);
-        });
+    private void saveAllThenShutDown(CompletableFuture<Void> done) {
+        final LastSavesLimit limit =
+                new LastSavesLimit(persistence, unsaved -> stopWork(done, () -> shutDownUnsaved(done, unsaved)));
+        done.whenComplete((_, _) -> limit.end());
+        WorldPartition.writeBehind().endWindows();
+        // Its first save, for a stop that never comes to the last ones.
+        groundItems.saveAll();
+        // A load still reading builds its character after the saves; the stopped input starts no new one.
+        WorldPartition.loadedCharacters().whenNoneLoading(step(limit, done, () -> {
+            // Before the wait: a lost connection among it begins a save.
+            MassWork.finish();
+            whenNoneInFlight(WorldPartition.inFlightAggregates(), step(limit, done, () -> {
+                leaveAll();
+                WorldPartition.writeBehind().saveAll(step(limit, done, () -> shutDownWorldThen(done)));
+            }));
+        }));
+    }
+
+    private Runnable step(LastSavesLimit limit, CompletableFuture<Void> done, Runnable work) {
+        return () -> {
+            if (!limit.isOver()) {
+                stopWork(done, work);
+            }
+        };
+    }
+
+    private void shutDownUnsaved(CompletableFuture<Void> done, int unsaved) {
+        serverExit.endWith(ServerExitCode.UNSAVED);
+        shutDownWorld();
+        // Once more at the end: whoever has asked for a shutdown learns it from the log only.
+        log.error("The world has stopped, {} holders of rows are not known to be saved; the list is above", unsaved);
+        done.complete(null);
     }
 
     // Before the saves, which are the last ones: the disconnects that follow save nobody again.

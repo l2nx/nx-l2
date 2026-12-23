@@ -448,6 +448,23 @@ class WriteBehindTest {
     }
 
     @Nested
+    class EndWindows {
+        @Test
+        void endWindows_shouldLeaveEveryChangeToTheLastSaves() {
+            registerChanged(FIRST);
+
+            writeBehind.endWindows();
+            clock.advance(Duration.ofMinutes(2));
+            runWrites();
+            assertThat(written).isEmpty();
+
+            writeBehind.saveAll(() -> {});
+            runWrites();
+            assertThat(written).containsExactly(FIRST);
+        }
+    }
+
+    @Nested
     class SaveAll {
         @Test
         void saveAll_shouldRetryUntilCommitted() {
