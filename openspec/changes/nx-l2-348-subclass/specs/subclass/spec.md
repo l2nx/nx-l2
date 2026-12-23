@@ -63,3 +63,12 @@ The server SHALL take a player off the waiting list of the Olympiad when they ad
 
 - **WHEN** a player who waits for an Olympiad game opens the list of their subclasses
 - **THEN** they still wait for the game
+
+### Requirement: The client knows the classes of its player
+
+The server SHALL tell a client that lists the classes of a character all of them, with their levels and the one in play, when the player enters the world and after each change of a class.
+
+#### Scenario: A subclass is added
+
+- **WHEN** a player of the 557 client adds a subclass
+- **THEN** the client gets the base class and the subclasses, with the new one in play
