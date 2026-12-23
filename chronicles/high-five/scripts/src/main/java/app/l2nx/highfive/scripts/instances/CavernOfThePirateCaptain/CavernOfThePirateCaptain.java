@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -38,6 +42,7 @@ import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.replication.Replication;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 
 /**
@@ -162,16 +167,13 @@ public class CavernOfThePirateCaptain extends InstanceScript {
             world.setParameter("isNight", world.getTemplateId() == TEMPLATE_ID_60_NIGHT);
             world.setParameter("storeTime", ClockBridge.gameMillis());
 
-            final List<Player> playersInside = new ArrayList<>();
             final Party party = player.getParty();
             if (party == null) {
-                playersInside.add(player);
                 managePlayerEnter(player, world);
             } else if (party.isInCommandChannel()) {
                 try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
                     party.getCommandChannel().collectMembers(members);
                     for (Player member : members) {
-                        playersInside.add(member);
                         managePlayerEnter(member, world);
                     }
                 }
@@ -179,13 +181,11 @@ public class CavernOfThePirateCaptain extends InstanceScript {
                 try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
                     party.collectMembers(members);
                     for (Player member : members) {
-                        playersInside.add(member);
                         managePlayerEnter(member, world);
                     }
                 }
             }
 
-            world.setParameter("playersInside", playersInside);
             manageNpcSpawn(world);
         } else {
             teleportPlayer(player, getRandomEntry(ENTER_LOC), world.getInstanceId(), false);
@@ -197,8 +197,14 @@ public class CavernOfThePirateCaptain extends InstanceScript {
         teleportPlayer(player, getRandomEntry(ENTER_LOC), world.getInstanceId(), false);
     }
 
+    /** Who was brought out, dead for too long, may go back. */
+    private static boolean hasARun(Player player, int templateId) {
+        final InstanceWorld run = InstanceManager.getInstance().getPlayerWorld(player);
+        return (run != null) && (run.getTemplateId() == templateId);
+    }
+
     private boolean checkConditions(Player player, int templateId) {
-        if (player.isGM()) {
+        if (player.isGM() || hasARun(player, templateId)) {
             return true;
         }
 
@@ -301,9 +307,6 @@ public class CavernOfThePirateCaptain extends InstanceScript {
                         if (npc.getRightHandItem() == 0) {
                             npc.setRHandId(FIRE);
                             startQuestTimer("BURN_BLUE2", 3000, npc, player);
-                            if (world.getParameters().getInt("blueFounded", 0) == 4) {
-                                startQuestTimer("SHOW_ZAKEN", 5000, npc, player);
-                            }
                         }
                         break;
                     }
@@ -353,6 +356,9 @@ public class CavernOfThePirateCaptain extends InstanceScript {
                         break;
                     }
                     case "SHOW_ZAKEN": {
+                        final Player prey = playersInside(world).stream()
+                                .min(Comparator.comparingDouble(npc::calculateDistance3D))
+                                .orElse(null);
                         if (world.getParameters().getBoolean("is83", false)) {
                             manageScreenMsg(world, NpcStringId.WHO_DARES_AWAKEN_THE_MIGHTY_ZAKEN);
                         }
@@ -362,19 +368,19 @@ public class CavernOfThePirateCaptain extends InstanceScript {
                         spawnNpc(
                                 world.getParameters().getBoolean("is83", false) ? DOLL_BLADER_83 : DOLL_BLADER_60,
                                 world.getParameters().getInt("zakenRoom", 0),
-                                player,
+                                prey,
                                 world);
                         spawnNpc(
                                 world.getParameters().getBoolean("is83", false) ? PIRATES_ZOMBIE_83 : PIRATES_ZOMBIE_60,
                                 world.getParameters().getInt("zakenRoom", 0),
-                                player,
+                                prey,
                                 world);
                         spawnNpc(
                                 world.getParameters().getBoolean("is83", false)
                                         ? PIRATES_ZOMBIE_CAPTAIN_83
                                         : PIRATES_ZOMBIE_CAPTAIN_60,
                                 world.getParameters().getInt("zakenRoom", 0),
-                                player,
+                                prey,
                                 world);
                         break;
                     }
@@ -390,10 +396,8 @@ public class CavernOfThePirateCaptain extends InstanceScript {
         final InstanceWorld world = InstanceManager.getInstance().getWorld(npc);
         if (world != null) {
             if (npc.getId() == ZAKEN_83) {
-                for (Player playersInside : world.getParameters().getList("playersInside", Player.class)) {
-                    if ((playersInside != null)
-                            && ((playersInside.getInstanceId() == world.getInstanceId())
-                                    && playersInside.isInsideRadius3D(npc, 1500))) {
+                for (Player playersInside : playersInside(world)) {
+                    if (playersInside.isInsideRadius3D(npc, 1500)) {
                         final long time =
                                 ClockBridge.gameMillis() - world.getParameters().getLong("storeTime", 0);
                         if (time <= 300000) // 5 minutes
@@ -431,6 +435,10 @@ public class CavernOfThePirateCaptain extends InstanceScript {
                     blueFounded++;
                     world.setParameter("blueFounded", blueFounded);
                     startQuestTimer("BURN_BLUE", 500, npc, player);
+                    if (blueFounded == 4) {
+                        // Without the player: he comes also when whoever has lit the last candle is gone.
+                        startQuestTimer("SHOW_ZAKEN", 5500, npc, null);
+                    }
                 } else {
                     startQuestTimer("BURN_RED", 500, npc, player);
                 }
@@ -461,11 +469,16 @@ public class CavernOfThePirateCaptain extends InstanceScript {
         return 0;
     }
 
+    /** Those of a new login too. */
+    private static List<Player> playersInside(InstanceWorld world) {
+        return world.getAllowed().stream()
+                .filter(player -> player.getInstanceId() == world.getInstanceId())
+                .toList();
+    }
+
     private void manageScreenMsg(InstanceWorld world, NpcStringId stringId) {
-        for (Player players : world.getParameters().getList("playersInside", Player.class)) {
-            if ((players != null) && (players.getInstanceId() == world.getInstanceId())) {
-                players.tell(ScreenLineShown.of(stringId, Duration.ofSeconds(6)));
-            }
+        for (Player player : playersInside(world)) {
+            player.tell(ScreenLineShown.of(stringId, Duration.ofSeconds(6)));
         }
     }
 
