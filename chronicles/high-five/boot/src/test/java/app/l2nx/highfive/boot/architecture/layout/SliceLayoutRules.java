@@ -47,6 +47,7 @@ public final class SliceLayoutRules {
             "block",
             "character",
             "combat",
+            "augmentation",
             "enchant",
             "exchange",
             "henna",

@@ -19,6 +19,7 @@
  */
 package app.l2nx.highfive.data;
 
+import app.l2nx.highfive.augmentation.LifeStone;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.ServerConfig;
@@ -27,7 +28,6 @@ import app.l2nx.highfive.entity.item.enums.BodyPart;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.mechanics.options.Augmentation;
 import app.l2nx.highfive.mechanics.options.Options;
-import app.l2nx.highfive.network.protocol.p267.clientpackets.AbstractRefinePacket;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
@@ -430,28 +430,28 @@ public class AugmentationData {
 
     /**
      * Generate a new random augmentation
-     * @param lifeStoneLevel
-     * @param lifeStoneGrade
+     * @param stone
      * @param bodyPart
      * @param lifeStoneId
      * @param targetItem
      * @return
      */
     public Augmentation generateRandomAugmentation(
-            int lifeStoneLevel, int lifeStoneGrade, BodyPart bodyPart, int lifeStoneId, Item targetItem) {
+            LifeStone stone, BodyPart bodyPart, int lifeStoneId, Item targetItem) {
         switch (bodyPart) {
             case BodyPart.LR_FINGER:
             case BodyPart.LR_EAR:
             case BodyPart.NECK: {
-                return generateRandomAccessoryAugmentation(lifeStoneLevel, bodyPart, lifeStoneId);
+                return generateRandomAccessoryAugmentation(stone.level(), bodyPart, lifeStoneId);
             }
             default: {
-                return generateRandomWeaponAugmentation(lifeStoneLevel, lifeStoneGrade, lifeStoneId, targetItem);
+                return generateRandomWeaponAugmentation(stone.level(), stone.grade(), lifeStoneId, targetItem);
             }
         }
     }
 
-    private Augmentation generateRandomWeaponAugmentation(int level, int lifeStoneGrade, int lifeStoneId, Item item) {
+    private Augmentation generateRandomWeaponAugmentation(
+            int level, LifeStone.Grade lifeStoneGrade, int lifeStoneId, Item item) {
         int stat12 = 0;
         int stat34 = 0;
         if (PlayerConfig.RETAIL_LIKE_AUGMENTATION) {
@@ -479,19 +479,19 @@ public class AugmentationData {
 
                 int[] gradeChance = null;
                 switch (lifeStoneGrade) {
-                    case AbstractRefinePacket.GRADE_NONE: {
+                    case NONE: {
                         gradeChance = PlayerConfig.RETAIL_LIKE_AUGMENTATION_NG_CHANCE;
                         break;
                     }
-                    case AbstractRefinePacket.GRADE_MID: {
+                    case MID: {
                         gradeChance = PlayerConfig.RETAIL_LIKE_AUGMENTATION_MID_CHANCE;
                         break;
                     }
-                    case AbstractRefinePacket.GRADE_HIGH: {
+                    case HIGH: {
                         gradeChance = PlayerConfig.RETAIL_LIKE_AUGMENTATION_HIGH_CHANCE;
                         break;
                     }
-                    case AbstractRefinePacket.GRADE_TOP: {
+                    case TOP: {
                         gradeChance = PlayerConfig.RETAIL_LIKE_AUGMENTATION_TOP_CHANCE;
                         break;
                     }
@@ -550,19 +550,19 @@ public class AugmentationData {
 
                 int[] gradeChance = null;
                 switch (lifeStoneGrade) {
-                    case AbstractRefinePacket.GRADE_NONE: {
+                    case NONE: {
                         gradeChance = PlayerConfig.RETAIL_LIKE_AUGMENTATION_NG_CHANCE;
                         break;
                     }
-                    case AbstractRefinePacket.GRADE_MID: {
+                    case MID: {
                         gradeChance = PlayerConfig.RETAIL_LIKE_AUGMENTATION_MID_CHANCE;
                         break;
                     }
-                    case AbstractRefinePacket.GRADE_HIGH: {
+                    case HIGH: {
                         gradeChance = PlayerConfig.RETAIL_LIKE_AUGMENTATION_HIGH_CHANCE;
                         break;
                     }
-                    case AbstractRefinePacket.GRADE_TOP: {
+                    case TOP: {
                         gradeChance = PlayerConfig.RETAIL_LIKE_AUGMENTATION_TOP_CHANCE;
                         break;
                     }
@@ -609,7 +609,7 @@ public class AugmentationData {
         int lifeStoneLevel = Math.min(level, 9);
 
         switch (lifeStoneGrade) {
-            case AbstractRefinePacket.GRADE_NONE: {
+            case NONE: {
                 if (ClockBridge.random().nextInt(1, 101) <= PlayerConfig.AUGMENTATION_NG_SKILL_CHANCE) {
                     generateSkill = true;
                 }
@@ -619,7 +619,7 @@ public class AugmentationData {
                 }
                 break;
             }
-            case AbstractRefinePacket.GRADE_MID: {
+            case MID: {
                 if (ClockBridge.random().nextInt(1, 101) <= PlayerConfig.AUGMENTATION_MID_SKILL_CHANCE) {
                     generateSkill = true;
                 }
@@ -629,7 +629,7 @@ public class AugmentationData {
                 }
                 break;
             }
-            case AbstractRefinePacket.GRADE_HIGH: {
+            case HIGH: {
                 if (ClockBridge.random().nextInt(1, 101) <= PlayerConfig.AUGMENTATION_HIGH_SKILL_CHANCE) {
                     generateSkill = true;
                 }
@@ -639,7 +639,7 @@ public class AugmentationData {
                 }
                 break;
             }
-            case AbstractRefinePacket.GRADE_TOP: {
+            case TOP: {
                 if (ClockBridge.random().nextInt(1, 101) <= PlayerConfig.AUGMENTATION_TOP_SKILL_CHANCE) {
                     generateSkill = true;
                 }
@@ -649,7 +649,7 @@ public class AugmentationData {
                 }
                 break;
             }
-            case AbstractRefinePacket.GRADE_ACC: {
+            case JEWELRY: {
                 if (ClockBridge.random().nextInt(1, 101) <= PlayerConfig.AUGMENTATION_ACC_SKILL_CHANCE) {
                     generateSkill = true;
                 }
@@ -667,15 +667,15 @@ public class AugmentationData {
         // noGrade stone can not have glow, mid only with skill, high has a chance(custom), top allways glow
         int resultColor = ClockBridge.random().nextInt(101);
         if ((stat34 == 0) && !generateSkill) {
-            if (resultColor <= ((15 * lifeStoneGrade) + 40)) {
+            if (resultColor <= ((15 * lifeStoneGrade.ordinal()) + 40)) {
                 resultColor = 1;
             } else {
                 resultColor = 0;
             }
         } else {
-            if ((resultColor <= ((10 * lifeStoneGrade) + 5)) || (stat34 != 0)) {
+            if ((resultColor <= ((10 * lifeStoneGrade.ordinal()) + 5)) || (stat34 != 0)) {
                 resultColor = 3;
-            } else if (resultColor <= ((10 * lifeStoneGrade) + 10)) {
+            } else if (resultColor <= ((10 * lifeStoneGrade.ordinal()) + 10)) {
                 resultColor = 1;
             } else {
                 resultColor = 2;
@@ -739,10 +739,10 @@ public class AugmentationData {
             final int colorOffset = (resultColor * (10 * STAT_SUBBLOCKSIZE)) + (temp * STAT_BLOCKSIZE) + 1;
             offset = (lifeStoneLevel * STAT_SUBBLOCKSIZE) + colorOffset;
             stat34 = ClockBridge.random().nextInt(offset, offset + STAT_SUBBLOCKSIZE);
-            if (generateGlow && (lifeStoneGrade >= 2)) {
+            if (generateGlow && (lifeStoneGrade.ordinal() >= 2)) {
                 offset = (lifeStoneLevel * STAT_SUBBLOCKSIZE)
                         + ((temp - 2) * STAT_BLOCKSIZE)
-                        + (lifeStoneGrade * (10 * STAT_SUBBLOCKSIZE))
+                        + (lifeStoneGrade.ordinal() * (10 * STAT_SUBBLOCKSIZE))
                         + 1;
             } else {
                 offset = (lifeStoneLevel * STAT_SUBBLOCKSIZE)
@@ -758,7 +758,7 @@ public class AugmentationData {
             } else {
                 offset = (lifeStoneLevel * STAT_SUBBLOCKSIZE)
                         + (ClockBridge.random().nextInt(2) * STAT_BLOCKSIZE)
-                        + (((lifeStoneGrade + resultColor) / 2) * (10 * STAT_SUBBLOCKSIZE))
+                        + (((lifeStoneGrade.ordinal() + resultColor) / 2) * (10 * STAT_SUBBLOCKSIZE))
                         + 1;
             }
         }

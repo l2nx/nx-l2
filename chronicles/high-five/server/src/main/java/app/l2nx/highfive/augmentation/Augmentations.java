@@ -1,0 +1,346 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.augmentation;
+
+import app.l2nx.highfive.augmentation.view.AugmentationApplied;
+import app.l2nx.highfive.augmentation.view.AugmentationRemoved;
+import app.l2nx.highfive.augmentation.view.AugmentationRolled;
+import app.l2nx.highfive.augmentation.view.AugmentationWindowShown;
+import app.l2nx.highfive.augmentation.view.AugmentedItemPlaced;
+import app.l2nx.highfive.augmentation.view.GemstonesPlaced;
+import app.l2nx.highfive.augmentation.view.LifeStonePlaced;
+import app.l2nx.highfive.augmentation.view.RemovalPriceShown;
+import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.data.AugmentationData;
+import app.l2nx.highfive.enchant.EnchantWindows;
+import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.item.Armor;
+import app.l2nx.highfive.entity.item.Weapon;
+import app.l2nx.highfive.entity.item.enums.ItemLocation;
+import app.l2nx.highfive.entity.item.enums.ItemProcessType;
+import app.l2nx.highfive.entity.item.holders.ItemHolder;
+import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.entity.item.type.CrystalType;
+import app.l2nx.highfive.entity.item.type.WeaponType;
+import app.l2nx.highfive.entity.itemcontainer.Inventory;
+import app.l2nx.highfive.exchange.Exchanges;
+import app.l2nx.highfive.fishing.Angling;
+import app.l2nx.highfive.item.ItemTransfers;
+import app.l2nx.highfive.item.ItemTransfers.Transfer;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.mechanics.options.Augmentation;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.npcservice.NpcService;
+import app.l2nx.highfive.npcservice.NpcServices;
+import app.l2nx.highfive.trade.PrivateStores;
+import app.l2nx.highfive.warehouse.ItemAmount;
+import java.util.Arrays;
+import java.util.List;
+import org.jspecify.annotations.Nullable;
+
+/** Item options from a life stone: what can have them, what a roll costs, and taking them off again. */
+public final class Augmentations {
+    private static final int GEMSTONE_D = 2_130;
+    private static final int GEMSTONE_C = 2_131;
+    private static final int GEMSTONE_B = 2_132;
+
+    private Augmentations() {}
+
+    /** @param removal whether options are to be taken off, not put on */
+    public static void showWindow(Player player, boolean removal) {
+        player.tell(new AugmentationWindowShown(removal));
+    }
+
+    public static void placeItem(Player player, int itemHandle) {
+        final Item item = player.getInventory().getItemByObjectId(itemHandle);
+        if (item == null) {
+            return;
+        }
+        if (!canHaveOptions(player, item)) {
+            player.tell(
+                    item.isAugmented()
+                            ? MessageKey.ONCE_AN_ITEM_IS_AUGMENTED_IT_CANNOT_BE_AUGMENTED_AGAIN
+                            : MessageKey.THIS_IS_NOT_A_SUITABLE_ITEM);
+            return;
+        }
+        player.tell(new AugmentedItemPlaced(itemHandle, item.getId()));
+    }
+
+    public static void placeStone(Player player, int itemHandle, int stoneHandle) {
+        final Item item = player.getInventory().getItemByObjectId(itemHandle);
+        final Item stone = player.getInventory().getItemByObjectId(stoneHandle);
+        if ((item == null) || (stone == null)) {
+            return;
+        }
+        if (!fits(player, item, stone)) {
+            player.tell(MessageKey.THIS_IS_NOT_A_SUITABLE_ITEM);
+            return;
+        }
+        final ItemHolder gemstones = gemstonesFor(item, stone);
+        player.tell(LifeStonePlaced.builder()
+                .stoneHandle(stoneHandle)
+                .stoneTemplateId(stone.getId())
+                .gemstoneTemplateId(gemstones.getId())
+                .gemstones((int) gemstones.getCount())
+                .build());
+    }
+
+    public static void placeGemstones(Player player, int itemHandle, int stoneHandle, ItemAmount named) {
+        final Item item = player.getInventory().getItemByObjectId(itemHandle);
+        final Item stone = player.getInventory().getItemByObjectId(stoneHandle);
+        if ((item == null) || (stone == null)) {
+            return;
+        }
+        if (!fits(player, item, stone)) {
+            player.tell(MessageKey.THIS_IS_NOT_A_SUITABLE_ITEM);
+            return;
+        }
+        final ItemHolder needed = gemstonesFor(item, stone);
+        final Item gemstones = player.getInventory().getItemByObjectId(named.itemHandle());
+        if (gemstones == null) {
+            return;
+        }
+        if ((gemstones.getId() != needed.getId()) || (gemstones.getCount() < needed.getCount())) {
+            player.tell(MessageKey.THIS_IS_NOT_A_SUITABLE_ITEM);
+            return;
+        }
+        if (named.count() != needed.getCount()) {
+            player.tell(MessageKey.GEMSTONE_QUANTITY_IS_INCORRECT);
+            return;
+        }
+        player.tell(GemstonesPlaced.builder()
+                .gemstoneHandle(named.itemHandle())
+                .gemstoneTemplateId(gemstones.getId())
+                .count(named.count())
+                .build());
+    }
+
+    /**
+     * Puts the options on at once. Knows them before it takes anything.
+     *
+     * @param named the gemstones the client wants to pay with; {@code null} leaves them to the server
+     */
+    public static void roll(Player player, int itemHandle, int stoneHandle, @Nullable ItemAmount named) {
+        if (!NpcServices.admits(player, NpcService.AUGMENT)) {
+            player.tell(AugmentationRolled.REFUSED);
+            return;
+        }
+        final Item item = player.getInventory().getItemByObjectId(itemHandle);
+        final Item stone = player.getInventory().getItemByObjectId(stoneHandle);
+        if ((item == null) || (stone == null)) {
+            return;
+        }
+        if (!fits(player, item, stone)) {
+            player.tell(AugmentationRolled.REFUSED);
+            player.tell(MessageKey.AUGMENTATION_FAILED_DUE_TO_INAPPROPRIATE_CONDITIONS);
+            return;
+        }
+        final ItemHolder needed = gemstonesFor(item, stone);
+        final Item gemstones = named == null
+                ? player.getInventory().getItemByItemId(needed.getId())
+                : player.getInventory().getItemByObjectId(named.itemHandle());
+        if ((gemstones == null)
+                || (gemstones.getId() != needed.getId())
+                || ((named != null) && (named.count() != needed.getCount()))) {
+            player.tell(AugmentationRolled.REFUSED);
+            player.tell(MessageKey.AUGMENTATION_FAILED_DUE_TO_INAPPROPRIATE_CONDITIONS);
+            return;
+        }
+
+        final Augmentation drawn = AugmentationData.getInstance()
+                .generateRandomAugmentation(
+                        LifeStone.of(stone.getId()), item.getTemplate().getBodyPart(), stone.getId(), item);
+        final List<Transfer> price = List.of(
+                Transfer.of(stone, 1, player.getInventory(), null),
+                Transfer.of(gemstones, needed.getCount(), player.getInventory(), null));
+        if (ItemTransfers.transfer(ItemProcessType.FEE, price, player, item) != null) {
+            player.tell(AugmentationRolled.REFUSED);
+            player.tell(MessageKey.AUGMENTATION_FAILED_DUE_TO_INAPPROPRIATE_CONDITIONS);
+            return;
+        }
+        if (item.isEquipped()) {
+            player.getInventory().takeOff(item);
+        }
+        item.setAugmentation(drawn);
+        player.tell(AugmentationRolled.builder()
+                .succeeded(true)
+                .option1(firstOption(drawn))
+                .option2(secondOption(drawn))
+                .build());
+    }
+
+    /** Nothing waits for it here: the answer is whether these options are on this item. */
+    public static void apply(Player player, int itemHandle, int option1, int option2) {
+        final Item item = player.getInventory().getItemByObjectId(itemHandle);
+        final Augmentation present = item == null ? null : item.getAugmentation();
+        player.tell(AugmentationApplied.builder()
+                .applied((present != null) && (firstOption(present) == option1) && (secondOption(present) == option2))
+                .itemHandle(itemHandle)
+                .option1(option1)
+                .option2(option2)
+                .build());
+    }
+
+    public static void placeForRemoval(Player player, int itemHandle) {
+        final Item item = player.getInventory().getItemByObjectId(itemHandle);
+        if (item == null) {
+            return;
+        }
+        final MessageKey refusal = refusalToRemove(item);
+        if (refusal != null) {
+            player.tell(refusal);
+            return;
+        }
+        player.tell(RemovalPriceShown.builder()
+                .itemHandle(itemHandle)
+                .itemTemplateId(item.getDisplayId())
+                .option1(firstOption(item.getAugmentation()))
+                .option2(secondOption(item.getAugmentation()))
+                .adena(removalPrice(item))
+                .build());
+    }
+
+    public static void remove(Player player, int itemHandle) {
+        if (!NpcServices.admits(player, NpcService.AUGMENT_CANCEL)) {
+            player.tell(new AugmentationRemoved(false));
+            return;
+        }
+        final Item item = player.getInventory().getItemByObjectId(itemHandle);
+        if (item == null) {
+            player.tell(new AugmentationRemoved(false));
+            return;
+        }
+        final MessageKey refusal = refusalToRemove(item);
+        if (refusal != null) {
+            player.tell(refusal);
+            player.tell(new AugmentationRemoved(false));
+            return;
+        }
+        if (!Items.charge(ItemProcessType.FEE, player, Inventory.ADENA_ID, removalPrice(item), null)) {
+            player.tell(new AugmentationRemoved(false));
+            return;
+        }
+        if (item.isEquipped()) {
+            player.getInventory().takeOff(item);
+        }
+        item.removeAugmentation();
+        player.tell(new AugmentationRemoved(true));
+    }
+
+    private static boolean canHaveOptions(Player player, Item item) {
+        final MessageKey busy = busyWith(player);
+        if (busy != null) {
+            player.tell(busy);
+            return false;
+        }
+        return !player.isCursedWeaponEquipped()
+                && !EnchantWindows.isEnchanting(player)
+                && !item.isAugmented()
+                && canHaveOptions(item);
+    }
+
+    private static boolean fits(Player player, Item item, Item stone) {
+        if (!canHaveOptions(player, item)) {
+            return false;
+        }
+        final LifeStone data = LifeStone.of(stone.getId());
+        return (data != null)
+                && (stone.getItemLocation() == ItemLocation.INVENTORY)
+                && (item.isArmor() == (data.grade() == LifeStone.Grade.JEWELRY))
+                && (player.getLevel() >= data.playerLevel());
+    }
+
+    private static @Nullable MessageKey busyWith(Player player) {
+        if (PrivateStores.isOpen(player)) {
+            return MessageKey.YOU_CANNOT_AUGMENT_ITEMS_WHILE_A_PRIVATE_STORE_OR_PRIVATE_WORKSHOP_IS_IN_OPERATION;
+        }
+        if (Exchanges.isOpen(player)) {
+            return MessageKey.YOU_CANNOT_AUGMENT_ITEMS_WHILE_ENGAGED_IN_TRADE_ACTIVITIES;
+        }
+        if (player.isDead()) {
+            return MessageKey.YOU_CANNOT_AUGMENT_ITEMS_WHILE_DEAD;
+        }
+        if (player.isParalyzed()) {
+            return MessageKey.YOU_CANNOT_AUGMENT_ITEMS_WHILE_PARALYZED;
+        }
+        if (Angling.isFishing(player)) {
+            return MessageKey.YOU_CANNOT_AUGMENT_ITEMS_WHILE_FISHING;
+        }
+        if (player.isSitting()) {
+            return MessageKey.YOU_CANNOT_AUGMENT_ITEMS_WHILE_SITTING_DOWN;
+        }
+        return null;
+    }
+
+    private static boolean canHaveOptions(Item item) {
+        if (item.isHeroItem()
+                || item.isShadowItem()
+                || item.isCommonItem()
+                || item.isTimeLimitedItem()
+                || (item.isPvp() && !PlayerConfig.ALT_ALLOW_AUGMENT_PVP_ITEMS)
+                || item.getTemplate().getCrystalType().isLesser(CrystalType.C)
+                || (Arrays.binarySearch(PlayerConfig.AUGMENTATION_BLACKLIST, item.getId()) >= 0)) {
+            return false;
+        }
+        return switch (item.getTemplate()) {
+            case Weapon weapon ->
+                (weapon.getItemType() != WeaponType.NONE) && (weapon.getItemType() != WeaponType.FISHINGROD);
+            case Armor armor ->
+                switch (armor.getBodyPart()) {
+                    case LR_FINGER, LR_EAR, NECK -> true;
+                    default -> false;
+                };
+            default -> false;
+        };
+    }
+
+    /** Both fit each other. */
+    private static ItemHolder gemstonesFor(Item item, Item stone) {
+        final boolean jewelry = LifeStone.of(stone.getId()).grade() == LifeStone.Grade.JEWELRY;
+        return switch (item.getTemplate().getCrystalType()) {
+            case C -> new ItemHolder(GEMSTONE_D, jewelry ? 200 : 20);
+            case B -> new ItemHolder(GEMSTONE_D, jewelry ? 300 : 30);
+            case A -> new ItemHolder(GEMSTONE_C, jewelry ? 200 : 20);
+            case S -> new ItemHolder(GEMSTONE_C, jewelry ? 250 : 25);
+            case S80 -> new ItemHolder(GEMSTONE_B, jewelry ? 360 : 36);
+            case S84 -> new ItemHolder(GEMSTONE_B, jewelry ? 480 : 36);
+            default -> throw new IllegalArgumentException(item + " cannot have options");
+        };
+    }
+
+    private static @Nullable MessageKey refusalToRemove(@Nullable Item item) {
+        if ((item == null) || !item.isAugmented()) {
+            return MessageKey.AUGMENTATION_REMOVAL_CAN_ONLY_BE_DONE_ON_AN_AUGMENTED_ITEM;
+        }
+        return (item.isPvp() && !PlayerConfig.ALT_ALLOW_AUGMENT_PVP_ITEMS) || (removalPrice(item) == 0)
+                ? MessageKey.THIS_IS_NOT_A_SUITABLE_ITEM
+                : null;
+    }
+
+    /**
+     * TODO: 3,200,000 for the best of S84.
+     *
+     * @return 0 for a grade that has no options
+     */
+    private static int removalPrice(Item item) {
+        final int crystals = item.getCrystalCount();
+        return switch (item.getTemplate().getCrystalType()) {
+            case C -> crystals < 1_720 ? 95_000 : crystals < 2_452 ? 150_000 : 210_000;
+            case B -> crystals < 1_746 ? 240_000 : 270_000;
+            case A -> crystals < 2_160 ? 330_000 : crystals < 2_824 ? 390_000 : 420_000;
+            case S -> 480_000;
+            case S80, S84 -> 920_000;
+            default -> 0;
+        };
+    }
+
+    private static int firstOption(Augmentation augmentation) {
+        return augmentation.getAugmentationId() & 0xFFFF;
+    }
+
+    private static int secondOption(Augmentation augmentation) {
+        return augmentation.getAugmentationId() >> 16;
+    }
+}

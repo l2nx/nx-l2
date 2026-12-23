@@ -20,6 +20,13 @@ import app.l2nx.highfive.action.command.ClearTarget;
 import app.l2nx.highfive.action.command.ClickObject;
 import app.l2nx.highfive.action.command.SelectTarget;
 import app.l2nx.highfive.admin.command.UseAdminCommand;
+import app.l2nx.highfive.augmentation.command.ApplyAugmentation;
+import app.l2nx.highfive.augmentation.command.PlaceGemstones;
+import app.l2nx.highfive.augmentation.command.PlaceItemForRemoval;
+import app.l2nx.highfive.augmentation.command.PlaceItemToAugment;
+import app.l2nx.highfive.augmentation.command.PlaceLifeStone;
+import app.l2nx.highfive.augmentation.command.RemoveAugmentation;
+import app.l2nx.highfive.augmentation.command.RollAugmentation;
 import app.l2nx.highfive.block.command.UseBlockList;
 import app.l2nx.highfive.character.command.AnswerCoupleGesture;
 import app.l2nx.highfive.character.command.CheckCharacterName;
@@ -115,6 +122,7 @@ import app.l2nx.highfive.network.protocol.InboundDecoder;
 import app.l2nx.highfive.network.protocol.OpcodeTable;
 import app.l2nx.highfive.network.protocol.OpcodeTable.RouteKind;
 import app.l2nx.highfive.network.protocol.p557.decoder.ActionDecoders;
+import app.l2nx.highfive.network.protocol.p557.decoder.AugmentationDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.BlockDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.CharacterDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.ChatDecoders;
@@ -231,6 +239,9 @@ import app.l2nx.protocol.game.p557.wire.CExHandOverPartyMaster;
 import app.l2nx.protocol.game.p557.wire.CExMagicSkillUseGround;
 import app.l2nx.protocol.game.p557.wire.CExPartyLootingModify;
 import app.l2nx.protocol.game.p557.wire.CExPartyLootingModifyAgreement;
+import app.l2nx.protocol.game.p557.wire.CExPutVariationFee;
+import app.l2nx.protocol.game.p557.wire.CExPutVariationItem;
+import app.l2nx.protocol.game.p557.wire.CExPutVariationStone;
 import app.l2nx.protocol.game.p557.wire.CExRefundReq;
 import app.l2nx.protocol.game.p557.wire.CExReorganizePledgeMember;
 import app.l2nx.protocol.game.p557.wire.CExRequestBaseAttributeCancel;
@@ -590,6 +601,18 @@ final class P557Inbound {
         table.exCommand(
                 CExEnchantSkill.PRICE_EX_OPCODE, ShowSkillEnchantPrice.class, EnchantDecoders::skillEnchantPrice);
         table.exCommand(CExEnchantSkill.EX_OPCODE, EnchantSkill.class, EnchantDecoders::enchantSkill);
+        table.exCommand(CExPutVariationItem.TO_AUGMENT, PlaceItemToAugment.class, AugmentationDecoders::placeItem);
+        table.exCommand(CExPutVariationStone.EX_OPCODE, PlaceLifeStone.class, AugmentationDecoders::placeStone);
+        table.exCommand(CExPutVariationFee.EX_OPCODE, PlaceGemstones.class, AugmentationDecoders::placeGemstones);
+        table.exCommand(
+                GameClientExOpcode.EX_REQUEST_REFINE.opcode(), RollAugmentation.class, AugmentationDecoders::roll);
+        table.exCommand(
+                GameClientExOpcode.EX_APPLY_VARIATION_OPTION.opcode(),
+                ApplyAugmentation.class,
+                AugmentationDecoders::apply);
+        table.exCommand(
+                CExPutVariationItem.FOR_REMOVAL, PlaceItemForRemoval.class, AugmentationDecoders::placeForRemoval);
+        table.exCommand(CExPutVariationItem.REMOVE, RemoveAugmentation.class, AugmentationDecoders::remove);
         table.exCommand(CANCEL_ENCHANT, CancelEnchant.class, EnchantDecoders::cancel);
         table.exCommand(
                 GameClientExOpcode.EX_CHOOSE_INVENTORY_ATTRIBUTE_ITEM.opcode(),
