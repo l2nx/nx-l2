@@ -25,7 +25,6 @@ package app.l2nx.highfive.scripting;
 
 import app.l2nx.highfive.config.DevelopmentConfig;
 import app.l2nx.highfive.data.xml.IXmlReader;
-import app.l2nx.highfive.scripting.annotations.Disabled;
 import java.io.File;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
@@ -89,10 +88,6 @@ public class ScriptEngine implements IXmlReader {
             scriptClass = Class.forName(SCRIPTS_PACKAGE + "." + name);
         } catch (ClassNotFoundException e) {
             throw new Exception("Script does not exist: " + name, e);
-        }
-
-        if (scriptClass.isAnnotationPresent(Disabled.class)) {
-            return;
         }
 
         // Same rule as the startup scan (ScriptCatalog): the class itself declares public static main(String[]).

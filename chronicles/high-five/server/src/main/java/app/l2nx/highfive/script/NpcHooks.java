@@ -11,6 +11,7 @@ import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureDeath
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcFirstTalk;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcMoveFinished;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcSkillFinished;
+import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcSpawn;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttackableAggroRangeEnter;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttackableAttack;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttackableKill;
@@ -63,6 +64,12 @@ public final class NpcHooks {
             link(page, click -> click.open(page));
         }
         return this;
+    }
+
+    /** Each time the NPC appears, also again after its death. */
+    public NpcHooks spawn(Consumer<Npc> handler) {
+        return listen(
+                "spawn", EventType.ON_NPC_SPAWN, OnNpcSpawn::npc, (OnNpcSpawn spawn) -> handler.accept(spawn.npc()));
     }
 
     public NpcHooks attack(Consumer<Attack> handler) {
