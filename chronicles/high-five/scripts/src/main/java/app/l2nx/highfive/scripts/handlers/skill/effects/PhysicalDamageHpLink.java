@@ -19,6 +19,7 @@
  */
 package app.l2nx.highfive.scripts.handlers.skill.effects;
 
+import app.l2nx.highfive.combat.Damage;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.item.enums.ShotType;
 import app.l2nx.highfive.mechanics.conditions.Condition;
@@ -73,7 +74,7 @@ public class PhysicalDamageHpLink extends DamageEffect {
         if (damage > 0) {
             effector.sendDamageMessage(effected, damage, false, crit, false);
             effected.reduceCurrentHp(damage, effector, skill);
-            effected.notifyDamageReceived(damage, effector, skill, crit, false);
+            Damage.announce(effected, damage, effector, skill, crit, false);
 
             // Check if damage should be reflected.
             Formulas.calcDamageReflected(effector, effected, skill, crit);

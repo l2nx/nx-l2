@@ -19,6 +19,7 @@
  */
 package app.l2nx.highfive.scripts.handlers.skill.effects;
 
+import app.l2nx.highfive.combat.Damage;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.DamageEffect;
@@ -41,7 +42,7 @@ public class StaticDamage extends DamageEffect {
     @Override
     public void onStart(Creature effector, Creature effected, Skill skill) {
         effected.reduceCurrentHp(power, effector, skill);
-        effected.notifyDamageReceived(power, effector, skill, false, false);
+        Damage.announce(effected, power, effector, skill, false, false);
         if (effector.isPlayer()) {
             effector.sendDamageMessage(effected, power, false, false, false);
         }
