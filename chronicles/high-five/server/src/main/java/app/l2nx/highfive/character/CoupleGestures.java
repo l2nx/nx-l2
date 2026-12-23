@@ -12,6 +12,7 @@ import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.fishing.Angling;
+import app.l2nx.highfive.mechanics.siege.clanhalls.ClanHallSiegeEngine;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.message.view.MessageShown;
@@ -19,6 +20,7 @@ import app.l2nx.highfive.movement.view.Turned;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.request.PlayerRequests;
 import app.l2nx.highfive.request.ReceivedRequest;
+import app.l2nx.highfive.siege.SiegeSides;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
 import app.l2nx.highfive.trade.PrivateStores;
 import app.l2nx.highfive.util.LocationUtil;
@@ -154,10 +156,10 @@ public final class CoupleGestures {
         if (player.isInOlympiadMode()) {
             return MessageKey.C1_IS_PARTICIPATING_IN_THE_OLYMPIAD_AND_CANNOT_BE_REQUESTED_FOR_A_COUPLE_ACTION;
         }
-        if (player.isInHideoutSiege()) {
+        if (SiegeSides.shownSiege(player) instanceof ClanHallSiegeEngine) {
             return MessageKey.C1_IS_PARTICIPATING_IN_A_HIDEOUT_SIEGE_AND_CANNOT_BE_REQUESTED_FOR_A_COUPLE_ACTION;
         }
-        if (player.isInSiege()) {
+        if (SiegeSides.takesPartHere(player)) {
             return MessageKey.C1_IS_IN_A_CASTLE_SIEGE_AND_CANNOT_BE_REQUESTED_FOR_A_COUPLE_ACTION;
         }
         if (player.isMounted() || player.isFlyingMounted() || player.isInBoat() || player.isInAirShip()) {

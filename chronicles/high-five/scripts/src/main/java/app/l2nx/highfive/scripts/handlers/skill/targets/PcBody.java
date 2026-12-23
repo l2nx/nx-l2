@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -30,6 +34,7 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.targets.TargetType;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.scripts.ScriptText;
+import app.l2nx.highfive.siege.SiegeSides;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -66,7 +71,7 @@ public class PcBody implements ITargetTypeHandler {
                 boolean condGood = true;
                 if (skill.hasEffectType(EffectType.RESURRECTION) && (targetPlayer != null)) {
                     // check target is not in a active siege zone
-                    if (targetPlayer.isInsideZone(ZoneId.SIEGE) && !targetPlayer.isInSiege()) {
+                    if (targetPlayer.isInsideZone(ZoneId.SIEGE) && !SiegeSides.takesPartHere(targetPlayer)) {
                         condGood = false;
                         creature.tell(
                                 MessageKey

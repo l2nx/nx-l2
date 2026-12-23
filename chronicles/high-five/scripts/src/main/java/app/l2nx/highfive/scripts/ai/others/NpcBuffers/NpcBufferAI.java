@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -29,6 +33,7 @@ import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.util.LocationUtil;
+import app.l2nx.highfive.world.combat.Hostility;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -138,7 +143,7 @@ public class NpcBufferAI implements Runnable {
                 return true;
             }
 
-            if (player.isOnSameSiegeSideWith(targetPlayer)) {
+            if (Hostility.areOnOneSiegeSide(player, targetPlayer)) {
                 return true;
             }
         }

@@ -441,7 +441,6 @@ class FortSiegeTest {
             when(attacker.isOnline()).thenReturn(true);
             final ClientView view = new ClientView(attacker);
             when(attacker.clientView()).thenReturn(view);
-            when(attacker.isInSiege()).thenReturn(true);
             when(attacker.changedState(any())).thenReturn(new ChangedState());
             when(clan.getOnlineMembers(anyInt())).thenReturn(List.of(attacker));
             when(attacker.getClan()).thenReturn(clan);

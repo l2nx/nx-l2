@@ -23,7 +23,6 @@ import app.l2nx.highfive.config.NpcConfig;
 import app.l2nx.highfive.config.custom.FactionSystemConfig;
 import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.entity.Location;
-import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
@@ -49,14 +48,16 @@ import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.entity.zone.type.SiegeZone;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.managers.CastleManager;
-import app.l2nx.highfive.managers.SiegeManager;
 import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.mechanics.events.EventDispatcher;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.siege.Castle;
+import app.l2nx.highfive.mechanics.siege.FortSiege;
+import app.l2nx.highfive.mechanics.siege.Siegable;
 import app.l2nx.highfive.mechanics.siege.Siege;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.siege.SiegeSides;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
@@ -72,7 +73,6 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
-import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.MockedStatic;
@@ -81,6 +81,7 @@ import org.mockito.MockedStatic;
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
 class HostilityTest {
+    private static final int CASTLE_ID = 1;
     private static final int FORT_ID = 101;
     private static final int ATTACKER_ID = 1;
     private static final int TARGET_ID = 2;
@@ -94,10 +95,8 @@ class HostilityTest {
     private final Castle castle = mock(Castle.class, withSettings().stubOnly());
     private final Player attacker = player(ATTACKER_ID, attackerZones);
     private final Player target = player(TARGET_ID, targetZones);
-    private final SiegeManager sieges = mock(SiegeManager.class);
     private final TerritoryWarManager war = mock(TerritoryWarManager.class);
     private final MockedStatic<TerritoryWarManager> warManager = mockStatic(TerritoryWarManager.class);
-    private final MockedStatic<SiegeManager> siegeManager = mockStatic(SiegeManager.class);
     private final MockedStatic<CastleManager> castleManager = mockStatic(CastleManager.class);
     private final boolean factions = FactionSystemConfig.FACTION_SYSTEM_ENABLED;
     private final boolean factionGuards = FactionSystemConfig.FACTION_GUARDS_ENABLED;
@@ -144,7 +143,6 @@ class HostilityTest {
         FactionSystemConfig.FACTION_GOOD_TEAM_NAME = "good";
         NpcConfig.GUARD_ATTACK_AGGRO_MOB = true;
         warManager.when(TerritoryWarManager::getInstance).thenReturn(war);
-        siegeManager.when(SiegeManager::getInstance).thenReturn(sieges);
         when(siege.getCastle()).thenReturn(castle);
         final CastleManager castles = mock(CastleManager.class);
         when(castles.getCastleById(1)).thenReturn(castle);
@@ -157,13 +155,25 @@ class HostilityTest {
     @AfterEach
     void tearDown() {
         warManager.close();
-        siegeManager.close();
+        WorldLoopExtension.runInPass(() -> {
+            SiegeSides.ended(CASTLE_ID);
+            SiegeSides.ended(FORT_ID);
+        });
         castleManager.close();
         FactionSystemConfig.FACTION_SYSTEM_ENABLED = factions;
         FactionSystemConfig.FACTION_GUARDS_ENABLED = factionGuards;
         FactionSystemConfig.FACTION_EVIL_TEAM_NAME = evilTeam;
         FactionSystemConfig.FACTION_GOOD_TEAM_NAME = goodTeam;
         NpcConfig.GUARD_ATTACK_AGGRO_MOB = guardsHunt;
+    }
+
+    /** Both stand in the zone of the residence. */
+    private void besiege(int residenceId, Siegable residence) {
+        WorldLoopExtension.runInPass(() -> {
+            SiegeSides.begun(residenceId, residence);
+            SiegeSides.entered(attacker, residenceId);
+            SiegeSides.entered(target, residenceId);
+        });
     }
 
     private void both(String field, Object ofAttacker, Object ofTarget) {
@@ -240,12 +250,12 @@ class HostilityTest {
         WAR_OF_ONE_SIDE(t -> when(t.targetClan.isAtWarWith(anyInt())).thenReturn(true)),
         BOTH_DEFEND(t -> {
             SIEGE_ZONE.set.accept(t);
-            when(t.sieges.getSiege(any(WorldObject.class))).thenReturn(t.siege);
+            t.besiege(CASTLE_ID, t.siege);
             when(t.siege.checkIsDefender(any())).thenReturn(true);
         }),
         BOTH_ATTACK(t -> {
             SIEGE_ZONE.set.accept(t);
-            when(t.sieges.getSiege(any(WorldObject.class))).thenReturn(t.siege);
+            t.besiege(CASTLE_ID, t.siege);
             when(t.siege.checkIsAttacker(any(Clan.class))).thenReturn(true);
         }),
         ONE_TERRITORY(t -> t.territories(81, 81)),
@@ -590,7 +600,7 @@ class HostilityTest {
         @BeforeEach
         void setUp() {
             Fact.SIEGE_ZONE.set.accept(HostilityTest.this);
-            when(sieges.getSiege(any(WorldObject.class))).thenReturn(siege);
+            besiege(CASTLE_ID, siege);
             when(castle.getOwner()).thenReturn(mock(Clan.class));
         }
 
@@ -598,9 +608,9 @@ class HostilityTest {
         void areSiegeAllies_shouldHoldBothWays_whenOneOfThemHasJustLeftTheCastle() {
             both("clan", attackerClan, targetClan);
             register(List.of(attackerClan, targetClan), List.of());
-            when(sieges.getSiege(attacker)).thenReturn(null);
 
             WorldLoopExtension.runInPass(() -> {
+                SiegeSides.left(attacker, CASTLE_ID);
                 assertThat(Hostility.areSiegeAllies(attacker, target)).isTrue();
                 assertThat(Hostility.areSiegeAllies(target, attacker)).isTrue();
             });
@@ -609,12 +619,13 @@ class HostilityTest {
         @Test
         void areOnOneSiegeSide_shouldGoByTheRegistration_whereACastleIsUnderSiege() {
             both("clan", attackerClan, targetClan);
-            // A fort siege that started meanwhile has overwritten the stored state.
-            both("siegeState", (byte) 1, (byte) 1);
-            both("siegeSide", FORT_ID, FORT_ID);
             register(List.of(attackerClan, targetClan), List.of());
+            final FortSiege fortSiege = mock(FortSiege.class);
+            when(fortSiege.checkIsAttacker(attackerClan)).thenReturn(true);
+            when(fortSiege.checkIsDefender(targetClan)).thenReturn(true);
 
             WorldLoopExtension.runInPass(() -> {
+                SiegeSides.begun(FORT_ID, fortSiege);
                 assertThat(Hostility.areOnOneSiegeSide(attacker, target)).isTrue();
                 when(castle.isFirstMidVictory()).thenReturn(true);
                 assertThat(Hostility.areOnOneSiegeSide(attacker, target)).isFalse();
@@ -624,9 +635,6 @@ class HostilityTest {
         @Test
         void areOnOneSiegeSide_shouldGoByTheTerritory_duringATerritoryWar() {
             Fact.TWO_TERRITORIES.set.accept(HostilityTest.this);
-            when(sieges.getSiege(any(WorldObject.class))).thenReturn(null);
-            both("siegeState", (byte) 1, (byte) 1);
-            both("siegeSide", 81, 81);
 
             WorldLoopExtension.runInPass(() -> {
                 assertThat(Hostility.areOnOneSiegeSide(attacker, target)).isFalse();
@@ -634,36 +642,20 @@ class HostilityTest {
             });
         }
 
-        @ParameterizedTest
-        @CsvSource({
-            "1, 1, 101, 101, true",
-            "1, 2, 101, 101, false",
-            "1, 1, 101, 102, false",
-            "0, 0, 101, 101, false",
-            "1, 1, 1, 1, false"
-        })
-        void areOnOneSiegeSide_shouldCompareStateAndSide_outsideACastle(
-                byte state, byte otherState, int side, int otherSide, boolean expected) {
-            when(sieges.getSiege(any(WorldObject.class))).thenReturn(null);
-            both("siegeState", state, otherState);
-            both("siegeSide", side, otherSide);
-
-            assertThat(WorldLoopExtension.callInPass(() -> Hostility.areOnOneSiegeSide(attacker, target)))
-                    .isEqualTo(expected);
-        }
-
         @Test
-        void areOnOneSiegeSide_shouldGoByTheStoredSide_inTheSiegeOfAFort() {
-            when(sieges.getSiege(any(WorldObject.class))).thenReturn(null);
-            both("siegeState", (byte) 1, (byte) 1);
-            both("siegeSide", FORT_ID, FORT_ID);
+        void areOnOneSiegeSide_shouldGoByTheRegistration_inTheSiegeOfAFort() {
+            both("clan", attackerClan, targetClan);
+            final FortSiege fortSiege = mock(FortSiege.class);
+            when(fortSiege.checkIsAttacker(any(Clan.class))).thenReturn(true);
+            besiege(FORT_ID, fortSiege);
 
             WorldLoopExtension.runInPass(() -> {
                 assertThat(Hostility.areOnOneSiegeSide(attacker, target)).isTrue();
                 assertThat(Hostility.areSiegeAllies(attacker, target)).isFalse();
-                setField(target, "siegeState", (byte) 2);
+                when(fortSiege.checkIsAttacker(targetClan)).thenReturn(false);
+                when(fortSiege.checkIsDefender(targetClan)).thenReturn(true);
                 assertThat(Hostility.areOnOneSiegeSide(attacker, target)).isFalse();
-                setField(target, "siegeState", (byte) 1);
+                when(fortSiege.checkIsAttacker(targetClan)).thenReturn(true);
                 attackerZones.clear();
                 assertThat(Hostility.areOnOneSiegeSide(attacker, target)).isTrue();
                 targetZones.clear();

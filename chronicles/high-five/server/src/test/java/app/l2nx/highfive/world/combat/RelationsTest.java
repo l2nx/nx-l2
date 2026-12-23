@@ -6,14 +6,15 @@ package app.l2nx.highfive.world.combat;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.groups.Party;
-import app.l2nx.highfive.managers.TerritoryWarManager;
+import app.l2nx.highfive.mechanics.siege.Castle;
+import app.l2nx.highfive.mechanics.siege.Siege;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.siege.SiegeSides;
 import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.Set;
@@ -24,7 +25,6 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import org.mockito.MockedStatic;
 
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
@@ -32,9 +32,12 @@ import org.mockito.MockedStatic;
 class RelationsTest {
     private static final int CLAN = 61;
     private static final int OTHER_CLAN = 62;
+    private static final int CASTLE = 3;
 
     private final Player player = mock(Player.class);
     private final Player viewer = mock(Player.class);
+    private final Siege siege = mock(Siege.class);
+    private final Castle castle = mock(Castle.class);
 
     @Test
     void of_shouldBeEmpty_forTwoStrangers() {
@@ -88,22 +91,54 @@ class RelationsTest {
         assertThat(member.partyPlace()).isEqualTo(2);
     }
 
-    @ParameterizedTest(name = "player on side {0}, viewer on side {1}")
+    @ParameterizedTest(name = "player attacks: {0}, viewer attacks: {1}")
     @CsvSource({
-        "1, 1, SIEGE_ALLY, true",
-        "1, 2, SIEGE_ENEMY, true",
-        "2, 1, SIEGE_ENEMY, false",
-        "2, 0, SIEGE_ENEMY, false"
+        "true, true, SIEGE_ALLY",
+        "true, false, SIEGE_ENEMY",
+        "false, true, SIEGE_ENEMY",
+        "false, false, SIEGE_ALLY",
+        "false, , SIEGE_ENEMY"
     })
-    void of_shouldTellTheSidesOfASiege(byte side, byte sideOfTheViewer, Relation expected, boolean attacker) {
-        when(player.getSiegeState()).thenReturn(side);
-        when(viewer.getSiegeState()).thenReturn(sideOfTheViewer);
+    void of_shouldTellTheSidesOfASiege(boolean attacks, Boolean viewerAttacks, Relation expected) {
+        register(player, clan(CLAN), attacks);
+        register(viewer, clan(OTHER_CLAN), viewerAttacks);
 
-        final Relations actual = relations();
+        final Relations actual = duringTheSiege();
 
         assertThat(actual.has(Relation.IN_SIEGE)).isTrue();
         assertThat(actual.has(expected)).isTrue();
-        assertThat(actual.has(Relation.SIEGE_ATTACKER)).isEqualTo(attacker);
+        assertThat(actual.has(Relation.SIEGE_ATTACKER)).isEqualTo(attacks);
+    }
+
+    @Test
+    void of_shouldTellTwoAttackersThatTheyAreEnemies_afterTheCastleHasFallen() {
+        register(player, clan(CLAN), true);
+        register(viewer, clan(OTHER_CLAN), true);
+        when(castle.isFirstMidVictory()).thenReturn(true);
+        when(castle.getOwner()).thenReturn(mock(Clan.class));
+
+        final Relations actual = duringTheSiege();
+
+        assertThat(actual.has(Relation.SIEGE_ENEMY)).isTrue();
+        assertThat(actual.has(Relation.SIEGE_ALLY)).isFalse();
+    }
+
+    private void register(Player member, Clan clan, Boolean attacks) {
+        when(member.getClan()).thenReturn(clan);
+        if (attacks != null) {
+            when(siege.checkIsAttacker(clan)).thenReturn(attacks);
+            when(siege.checkIsDefender(clan)).thenReturn(!attacks);
+        }
+    }
+
+    private Relations duringTheSiege() {
+        when(siege.getCastle()).thenReturn(castle);
+        WorldLoopExtension.runInPass(() -> SiegeSides.begun(CASTLE, siege));
+        try {
+            return relations();
+        } finally {
+            WorldLoopExtension.runInPass(() -> SiegeSides.ended(CASTLE));
+        }
     }
 
     private Set<Relation> flags() {
@@ -114,11 +149,7 @@ class RelationsTest {
     }
 
     private Relations relations() {
-        try (MockedStatic<TerritoryWarManager> manager = mockStatic(TerritoryWarManager.class)) {
-            final TerritoryWarManager wars = mock(TerritoryWarManager.class);
-            manager.when(TerritoryWarManager::getInstance).thenReturn(wars);
-            return WorldLoopExtension.callInPass(() -> Relations.of(player, viewer));
-        }
+        return WorldLoopExtension.callInPass(() -> Relations.of(player, viewer));
     }
 
     private static Clan clan(int id) {

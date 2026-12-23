@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: MIT
+ */
+/*
  * SPDX-License-Identifier: MIT
  *
  * Copyright (c) 2013 L2jMobius
@@ -32,6 +36,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.entity.zone.ZoneType;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.siege.SiegeSides;
 
 /**
  * No PVP Zone
@@ -46,7 +51,7 @@ public class NoPvPZone extends ZoneType {
     @Override
     protected void onEnter(Creature creature) {
         if (creature instanceof Player player) {
-            if ((player.getSiegeState() != 0) && (GeneralConfig.PEACE_ZONE_MODE == 1)) {
+            if ((GeneralConfig.PEACE_ZONE_MODE == 1) && (SiegeSides.shown(player) != null)) {
                 return;
             }
         }
