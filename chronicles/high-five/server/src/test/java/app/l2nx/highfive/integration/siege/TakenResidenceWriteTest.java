@@ -9,6 +9,7 @@ import static org.mockito.AdditionalAnswers.delegatesTo;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doCallRealMethod;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
@@ -43,6 +44,8 @@ import app.l2nx.highfive.repository.clan.ClanRepository;
 import app.l2nx.highfive.repository.clan.ClanSkillRepository;
 import app.l2nx.highfive.repository.clan.ClanSubPledgeRepository;
 import app.l2nx.highfive.repository.clan.ClanWarRepository;
+import app.l2nx.highfive.repository.clan.model.ClanNotice;
+import app.l2nx.highfive.repository.clan.model.ClanRow;
 import app.l2nx.highfive.repository.residence.CastleStateRepository;
 import app.l2nx.highfive.repository.residence.model.FortState;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
@@ -51,6 +54,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -59,6 +63,7 @@ import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.mockito.MockedStatic;
+import org.springframework.data.repository.ListCrudRepository;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.transaction.TransactionStatus;
 import org.springframework.transaction.support.DefaultTransactionStatus;
@@ -75,15 +80,14 @@ class TakenResidenceWriteTest extends RepositoryTest {
     private static final String FORT_NAME = "Shanty";
     private static final int REPUTATION = 10_000;
 
-    private final ClanRepository storedClans = DATA.repository(ClanRepository.class);
-    private final ClanRepository ownClans = mock(ClanRepository.class, delegatesTo(storedClans));
+    private final ClanRepository ownClans = ofOwnClans(ClanRepository.class, ClanRow::id);
     private final ClanTable clans = new ClanTable(
             ownClans,
-            DATA.repository(ClanNoticeRepository.class),
-            DATA.repository(ClanRankPrivilegeRepository.class),
-            new ClanSkillRepository(JDBC),
-            DATA.repository(ClanSubPledgeRepository.class),
-            DATA.repository(ClanWarRepository.class),
+            ofOwnClans(ClanNoticeRepository.class, ClanNotice::clanId),
+            ofOwnClans(ClanRankPrivilegeRepository.class, row -> row.id().clanId()),
+            skillsOfOwnClans(),
+            ofOwnClans(ClanSubPledgeRepository.class, row -> row.id().clanId()),
+            ofOwnClans(ClanWarRepository.class, row -> row.id().clanId()),
             mock(CastleStateRepository.class),
             new CharacterRepository(JDBC, registry, DATA.template()),
             DATA.template(),
@@ -101,6 +105,7 @@ class TakenResidenceWriteTest extends RepositoryTest {
     private UUID formerId;
     private UUID winnerId;
     private UUID foreignId;
+    private UUID foreignEnemyId;
 
     @BeforeEach
     void storeClans() {
@@ -130,23 +135,26 @@ class TakenResidenceWriteTest extends RepositoryTest {
         JDBC.sql("UPDATE clans SET clan_level = 5, reputation_score = ? WHERE id IN (?, ?)")
                 .params(REPUTATION, formerId, winnerId)
                 .update();
-        // The table takes every clan of the database, which other tests share, and one with a skill cannot load here.
+        // What other tests keep in the shared database: neither a clan with a skill nor a war of others can load here.
         foreignId = insertClan();
         JDBC.sql("INSERT INTO clan_skills (clan_id, pledge_type, skill_id, skill_level) VALUES (?, 0, 370, 1)")
                 .param(foreignId)
                 .update();
-        doAnswer(_ -> storedClans.findAll().stream()
-                        .filter(row -> Set.of(formerId, winnerId).contains(row.id()))
-                        .toList())
-                .when(ownClans)
-                .findAll();
+        foreignEnemyId = insertClan();
+        JDBC.sql("INSERT INTO clan_wars (clan_id, enemy_clan_id) VALUES (?, ?)")
+                .params(foreignId, foreignEnemyId)
+                .update();
+        // It would change the clans of other tests.
+        doReturn(0).when(ownClans).clearAllianceLeftovers();
         WorldLoopExtension.runInPass(clans::load);
     }
 
     @AfterEach
     void restore() {
         bridges.forEach(MockedStatic::close);
-        JDBC.sql("DELETE FROM clans WHERE id = ?").param(foreignId).update();
+        JDBC.sql("DELETE FROM clans WHERE id IN (?, ?)")
+                .params(foreignId, foreignEnemyId)
+                .update();
         FeatureConfig.TAKE_CASTLE_POINTS = configured.get(0);
         FeatureConfig.LOOSE_CASTLE_POINTS = configured.get(1);
         FeatureConfig.TAKE_FORT_POINTS = configured.get(2);
@@ -183,6 +191,29 @@ class TakenResidenceWriteTest extends RepositoryTest {
         WorldLoopExtension.runInPass(() -> fort.setOwner(clans.getClan(registry.handleOf(winnerId)), true));
 
         assertStoredTogether(-400, 200);
+    }
+
+    /** The table reads whole tables, and other tests write to them at the same time. */
+    private <R, T extends ListCrudRepository<R, ?>> T ofOwnClans(Class<T> type, Function<R, UUID> clanId) {
+        final T stored = DATA.repository(type);
+        final T own = mock(type, delegatesTo(stored));
+        doAnswer(_ -> rowsOfOwnClans(stored.findAll(), clanId)).when(own).findAll();
+        return own;
+    }
+
+    private ClanSkillRepository skillsOfOwnClans() {
+        final ClanSkillRepository stored = new ClanSkillRepository(JDBC);
+        final ClanSkillRepository own = mock(ClanSkillRepository.class, delegatesTo(stored));
+        doAnswer(_ -> rowsOfOwnClans(stored.findAll(), row -> row.id().clanId()))
+                .when(own)
+                .findAll();
+        return own;
+    }
+
+    private <R> List<R> rowsOfOwnClans(List<R> rows, Function<R, UUID> clanId) {
+        return rows.stream()
+                .filter(row -> Set.of(formerId, winnerId).contains(clanId.apply(row)))
+                .toList();
     }
 
     private void bindFort() {
