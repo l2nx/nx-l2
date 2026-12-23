@@ -39,6 +39,7 @@ dependencies {
 
     testFixturesImplementation(platform(libs.spring.boot.dependencies))
     testFixturesImplementation(testFixtures(project(":engine:core")))
+    testFixturesImplementation(testFixtures(project(":libs:network")))
     testFixturesImplementation(libs.spring.boot.starter.test)
     testFixturesImplementation(libs.spring.boot.starter.data.jdbc)
     testFixturesImplementation(libs.micrometer.core)
