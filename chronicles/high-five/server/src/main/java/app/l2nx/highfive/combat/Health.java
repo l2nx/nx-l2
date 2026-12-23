@@ -7,7 +7,6 @@ package app.l2nx.highfive.combat;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.stat.StatChanges;
 import app.l2nx.highfive.entity.actor.status.CreatureStatus;
-import app.l2nx.highfive.entity.actor.status.PlayerStatus;
 
 /**
  * Changes HP, MP and CP outside a fight: a heal, a rest, a stored value, an order of a game master. Whoever looks on sees the
@@ -54,9 +53,6 @@ public final class Health {
         if (before != vitals.hp()) {
             creature.broadcastStatusUpdate();
             StatChanges.hpChanged(creature);
-        }
-        if (creature.getStatus() instanceof PlayerStatus status) {
-            status.teachToHeal();
         }
     }
 

@@ -40,7 +40,6 @@ import app.l2nx.highfive.mechanics.effects.EffectType;
 import app.l2nx.highfive.mechanics.events.EventDispatcher;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerLevelChanged;
-import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.stats.Formulas;
 import app.l2nx.highfive.mechanics.stats.MoveType;
 import app.l2nx.highfive.mechanics.stats.Stat;
@@ -231,12 +230,6 @@ public class PlayerStat extends PlayableStat {
 
         final boolean levelIncreased = super.addLevel(value);
         if (levelIncreased) {
-            if (!PlayerConfig.DISABLE_TUTORIAL) {
-                final QuestState qs = player.getQuestState("Q00255_Tutorial");
-                if (qs != null) {
-                    qs.getQuest().notifyEvent("CE40", null, player);
-                }
-            }
 
             Health.setCp(player, getMaxCp());
             Replication.emit(player, GestureShown.of(player, GestureShown.LEVEL_UP));
