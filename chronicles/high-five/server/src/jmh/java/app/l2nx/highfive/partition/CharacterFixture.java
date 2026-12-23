@@ -224,6 +224,7 @@ final class CharacterFixture implements AutoCloseable {
         previousReplication = Replication.swap(new StateReplication(
                 ReplicationProperties.builder()
                         .interval(Duration.ofMillis(50))
+                        .movementInterval(Duration.ofMillis(100))
                         .appearanceInterval(Duration.ofMillis(100))
                         .passBudget(Duration.ofMillis(10))
                         .build(),
@@ -575,7 +576,7 @@ final class CharacterFixture implements AutoCloseable {
                 .forEach(this::keep);
         final ItemRepository items = mock(ItemRepository.class, withSettings().stubOnly());
         when(items.insert(anyList())).thenAnswer(call -> kept(call.getArgument(0)));
-        when(items.update(anyList())).thenAnswer(call -> kept(call.getArgument(0)));
+        when(items.update(anyList(), anyList())).thenAnswer(call -> kept(call.getArgument(0)));
         when(items.findHeld(any(), any())).thenReturn(storedItems);
         return new CharacterParts(
                 template,
