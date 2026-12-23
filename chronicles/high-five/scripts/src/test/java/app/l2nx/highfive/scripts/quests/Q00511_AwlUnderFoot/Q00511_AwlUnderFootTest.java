@@ -29,6 +29,7 @@ import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.lang.reflect.Field;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -40,6 +41,7 @@ import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.MockedStatic;
 
@@ -65,6 +67,7 @@ class Q00511_AwlUnderFootTest {
     private final Player member = items.player(80, 80, 1_000);
     private final Player withoutTheQuest = items.player(80, 80, 1_000);
     private final Instance dungeon = mock(Instance.class);
+    private final List<Player> entered = new ArrayList<>(List.of(killer, member, withoutTheQuest));
 
     @BeforeEach
     void enterTheDungeon() {
@@ -74,6 +77,8 @@ class Q00511_AwlUnderFootTest {
         RatesConfig.RATE_QUEST_REWARD = 1;
         items.template(DUNGEON_LEADERS_MARK, "is_stackable", true, "is_questitem", true);
         items.template(KNIGHTS_EPAULETTE, "is_stackable", true);
+        when(dungeon.getId()).thenReturn(DUNGEON);
+        entered.forEach(player -> when(player.getInstanceId()).thenReturn(DUNGEON));
         for (Player player : List.of(killer, member)) {
             final QuestState progress = mock(QuestState.class);
             when(progress.isCond(1)).thenReturn(true);
@@ -136,6 +141,22 @@ class Q00511_AwlUnderFootTest {
         assertThat(count(killer, KNIGHTS_EPAULETTE)).isEqualTo(MARKS_OF_A_RAID * 3);
     }
 
+    /** A party may take in others until the last blow. */
+    @ParameterizedTest(name = "has entered: {0}, is inside: {1}")
+    @CsvSource({"false, true", "true, false", "false, false"})
+    void lastRaid_shouldGiveNothing_toAMemberWhoHasNotFoughtThere(boolean hasEntered, boolean inside) {
+        formAParty();
+        if (!hasEntered) {
+            entered.remove(member);
+        }
+        when(member.getInstanceId()).thenReturn(inside ? DUNGEON : 0);
+
+        kill();
+
+        assertThat(count(killer, DUNGEON_LEADERS_MARK)).isEqualTo(MARKS_OF_A_RAID);
+        assertThat(count(member, DUNGEON_LEADERS_MARK)).isZero();
+    }
+
     private void formAParty() {
         final Clan clan = mock(Clan.class);
         when(clan.getFortId()).thenReturn(FORTRESS);
@@ -160,6 +181,7 @@ class Q00511_AwlUnderFootTest {
             WorldLoopExtension.runInPass(() -> {
                 final Q00511_AwlUnderFoot.FAUWorld world = quest.new FAUWorld();
                 world.setInstance(dungeon);
+                entered.forEach(world::addAllowed);
                 when(instances.getWorld(raid)).thenReturn(world);
                 quest.onKill(raid, killer, false);
             });

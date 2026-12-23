@@ -343,7 +343,10 @@ public class Q00511_AwlUnderFoot extends Quest {
                     try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
                         party.collectMembers(members);
                         for (Player pl : members) {
-                            rewardPlayer(pl);
+                            // Whoever was called into the party later has not fought here.
+                            if (world.isAllowed(pl) && (pl.getInstanceId() == world.getInstanceId())) {
+                                rewardPlayer(pl);
+                            }
                         }
                     }
                 } else {

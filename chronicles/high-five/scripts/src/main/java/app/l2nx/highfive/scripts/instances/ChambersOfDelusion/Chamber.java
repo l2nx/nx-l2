@@ -350,7 +350,9 @@ public abstract class Chamber extends InstanceScript {
                         try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
                             party.collectMembers(members);
                             for (Player partyMember : members) {
-                                exitInstance(partyMember);
+                                if (partyMember.getInstanceId() == world.getInstanceId()) {
+                                    exitInstance(partyMember);
+                                }
                             }
                         }
 

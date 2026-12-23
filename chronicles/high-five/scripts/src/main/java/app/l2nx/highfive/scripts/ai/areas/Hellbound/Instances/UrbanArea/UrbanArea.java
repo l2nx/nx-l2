@@ -144,7 +144,7 @@ public class UrbanArea extends InstanceScript {
                         final Instance inst = InstanceManager.getInstance().getInstance(world.getInstanceId());
                         inst.setDuration(5 * 60000);
                         inst.setEmptyDestroyTime(0);
-                        WorldPartition.loop().schedule(new ExitInstance(party, world), 285000, TimeUnit.MILLISECONDS);
+                        WorldPartition.loop().schedule(() -> sendAway(world), 285000, TimeUnit.MILLISECONDS);
                         htmltext = "32343-02d.htm";
                     }
                 } else {
@@ -390,27 +390,12 @@ public class UrbanArea extends InstanceScript {
         }
     }
 
-    private class ExitInstance implements Runnable {
-        private final Party party;
-        private final InstanceWorld world;
-
-        public ExitInstance(Party party, InstanceWorld world) {
-            this.party = party;
-            this.world = world;
-        }
-
-        @Override
-        public void run() {
-            if ((party != null) && (world != null)) {
-                try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-                    party.collectMembers(members);
-                    for (Player partyMember : members) {
-                        if ((partyMember != null) && !partyMember.isDead()) {
-                            world.removeAllowed(partyMember);
-                            teleportPlayer(partyMember, EXIT_POINT, 0);
-                        }
-                    }
-                }
+    /** The dead stay until the instance ends, which puts everybody out who is left. */
+    private void sendAway(InstanceWorld world) {
+        for (Player player : world.getAllowed()) {
+            if ((player.getInstanceId() == world.getInstanceId()) && !player.isDead()) {
+                world.removeAllowed(player);
+                teleportPlayer(player, EXIT_POINT, 0);
             }
         }
     }
