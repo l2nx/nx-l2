@@ -105,6 +105,17 @@ public final class AggregatePart<K, R> {
                 state);
     }
 
+    /** Of a table whose rows a save after a failure reads for many aggregates at once. */
+    public static <K, R> AggregatePart<K, R> keyed(
+            String table,
+            Collection<R> loaded,
+            Supplier<? extends Collection<R>> current,
+            PartWriter<R> writer,
+            HolderReader<K, R> reader) {
+        final Function<R, K> key = reader.table()::keyOf;
+        return taken(table, loaded, () -> Snapshot.of(Snapshot.index(current.get(), key)), writer, reader, () -> null);
+    }
+
     /**
      * The same for a part that is taken as references to immutable values: its rows are built off the loop where they can
      * be, by the save after a failed one.
@@ -113,18 +124,11 @@ public final class AggregatePart<K, R> {
             String table,
             Collection<R> loaded,
             Supplier<? extends Snapshot<K, R>> snapshot,
-            Function<R, K> key,
             PartWriter<R> writer,
-            Supplier<? extends Collection<R>> stored,
+            HolderReader<K, R> reader,
             Supplier<?> state) {
         return new AggregatePart<>(
-                table,
-                Snapshot.index(loaded, key),
-                snapshot,
-                writer,
-                held -> Snapshot.index(stored.get(), key),
-                null,
-                state);
+                table, Snapshot.index(loaded, reader.table()::keyOf), snapshot, writer, reader, null, state);
     }
 
     public String table() {
@@ -133,6 +137,10 @@ public final class AggregatePart<K, R> {
 
     PartWriter<R> writer() {
         return writer;
+    }
+
+    PartReader<K, R> reader() {
+        return reader;
     }
 
     /** {@code null} when the rows never leave the aggregate. */
@@ -279,14 +287,30 @@ public final class AggregatePart<K, R> {
         return new Frozen<>(taken, movable == null ? Set.of() : Set.copyOf(movable.destroyed()), state.get());
     }
 
-    /**
-     * Memory wins over stored rows: a moving row is written under the stored version, or as new if the database has
-     * none. The read covers destroyed keys too, whose rows another aggregate may still own.
-     */
-    RowChanges<K, R> changesAgainstDatabase(Frozen<K, R> frozen) {
+    /** The keys whose rows another aggregate may still own in the database: those memory holds and those it destroyed. */
+    Set<K> heldElsewhere(Frozen<K, R> frozen) {
+        if (movable == null) {
+            return Set.of();
+        }
         final Set<K> held = new HashSet<>(frozen.rows().keySet());
         held.addAll(frozen.getDestroyed());
-        final Map<K, R> stored = reader.read(held);
+        return held;
+    }
+
+    /** Inside a save's transaction: what the database holds of this part alone. */
+    Map<K, R> storedOf(Frozen<K, R> frozen) {
+        return reader.read(heldElsewhere(frozen));
+    }
+
+    RowChanges<K, R> changesAgainstDatabase(Frozen<K, R> frozen) {
+        return changesAgainst(storedOf(frozen), frozen);
+    }
+
+    /**
+     * Memory wins over stored rows: a moving row is written under the stored version, or as new if the database has
+     * none.
+     */
+    RowChanges<K, R> changesAgainst(Map<K, R> stored, Frozen<K, R> frozen) {
         if (movable == null) {
             return RowChanges.of(stored, frozen.rows()).toBuilder()
                     .state(frozen.getState())

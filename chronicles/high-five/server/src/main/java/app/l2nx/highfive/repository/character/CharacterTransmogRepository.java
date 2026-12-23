@@ -14,12 +14,16 @@ import org.springframework.data.repository.ListCrudRepository;
 
 /** Transmogrification unlocks, owned by a character or, when shared, by its account. */
 public interface CharacterTransmogRepository extends ListCrudRepository<CharacterTransmog, CharacterTransmog.Key> {
+    default List<CharacterTransmog> findAllByCharacterId(UUID characterId) {
+        return findAllByCharacterIds(List.of(characterId));
+    }
+
     @Query("""
         SELECT character_id, item_template_id FROM character_transmogs
-        WHERE character_id = :characterId
+        WHERE character_id IN (:characterIds)
         ORDER BY item_template_id\
         """)
-    List<CharacterTransmog> findAllByCharacterId(UUID characterId);
+    List<CharacterTransmog> findAllByCharacterIds(Collection<UUID> characterIds);
 
     /** @return the item template ids, ascending */
     @Query("""

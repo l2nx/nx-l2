@@ -288,6 +288,24 @@ class WriteBehindPortionsTest {
             assertThat(inFlight.aggregates()).isEmpty();
         }
 
+        /** More than one read takes: each member has to get its own changes back. */
+        @Test
+        void link_shouldSaveEachMember_whenABigGroupIsComparedWithTheDatabase() {
+            pay(register(450));
+            passes(90);
+            database.answers = false;
+            write();
+            database.answers = true;
+
+            passes(200);
+            write();
+
+            assertThat(database.commits).containsExactly(memory);
+            passes(90);
+            assertThat(inFlight.aggregates()).isEmpty();
+            assertThat(memory.keySet()).noneMatch(writeBehind::hasUnsavedChanges);
+        }
+
         @Test
         void link_shouldHandTheCommitBackInPortions_andLetGoOfAllAtTheEnd() {
             final List<UUID> group = register(12);
