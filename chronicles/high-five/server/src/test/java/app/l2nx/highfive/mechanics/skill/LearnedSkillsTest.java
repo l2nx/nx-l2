@@ -64,7 +64,7 @@ class LearnedSkillsTest {
             assertThat(LearnedSkills.rows(player)).containsExactlyInAnyOrder(row(0, 3, 2), row(0, 4, 1), row(1, 3, 7));
             assertThat(LearnedSkills.state(player)).isNotSameAs(loaded);
 
-            LearnedSkills.forget(player, 0, 3);
+            LearnedSkills.forget(player, 3);
             LearnedSkills.forgetClass(player, 1);
 
             assertThat(LearnedSkills.rows(player)).containsExactly(row(0, 4, 1));
@@ -81,7 +81,7 @@ class LearnedSkillsTest {
             final Snapshot<CharacterSkill.Key, CharacterSkill> taken = LearnedSkills.take(player);
 
             LearnedSkills.learn(player, 0, List.of(stronger));
-            LearnedSkills.forget(player, 0, 4);
+            LearnedSkills.forget(player, 4);
             LearnedSkills.forgetClass(player, 1);
 
             assertThat(taken.rows(_ -> null).values())
@@ -95,7 +95,7 @@ class LearnedSkillsTest {
             LearnedSkills.load(player, Map.of(0, List.of(row(0, 3, 1), row(0, 4, 1))));
             final Map<Integer, Integer> levels = LearnedSkills.levels(player, 0);
 
-            LearnedSkills.forget(player, 0, 3);
+            LearnedSkills.forget(player, 3);
 
             assertThat(levels).containsOnlyKeys(3, 4);
         });
@@ -110,7 +110,7 @@ class LearnedSkillsTest {
             final Object loaded = LearnedSkills.state(player);
 
             LearnedSkills.learn(player, 0, List.of(known));
-            LearnedSkills.forget(player, 0, 99);
+            LearnedSkills.forget(player, 99);
             LearnedSkills.forgetClass(player, 2);
 
             assertThat(LearnedSkills.state(player)).isSameAs(loaded);

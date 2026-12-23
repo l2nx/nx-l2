@@ -53,6 +53,9 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ExRedSky;
 import app.l2nx.highfive.partition.OfflineRows;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
+import app.l2nx.highfive.skill.SkillSource;
+import app.l2nx.highfive.skill.Skills;
+import java.util.List;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import lombok.extern.slf4j.Slf4j;
@@ -390,12 +393,10 @@ public class CursedWeapon {
         }
 
         final Skill skill = SkillData.getInstance().getSkill(skillId, level);
-        player.addSkill(skill, false);
-
-        player.addSkill(CommonSkill.VOID_BURST.getSkill(), false);
-        player.addTransformSkill(CommonSkill.VOID_BURST.getSkill());
-        player.addSkill(CommonSkill.VOID_FLOW.getSkill(), false);
-        player.addTransformSkill(CommonSkill.VOID_FLOW.getSkill());
+        Skills.grant(
+                player,
+                SkillSource.CURSED_WEAPON,
+                List.of(skill, CommonSkill.VOID_BURST.getSkill(), CommonSkill.VOID_FLOW.getSkill()));
         player.sendSkillList();
     }
 
@@ -422,9 +423,7 @@ public class CursedWeapon {
 
     public void removeSkill() {
         WorldPartition.assertOwner();
-        player.removeSkill(skillId);
-        player.removeSkill(CommonSkill.VOID_BURST.getSkill().getId());
-        player.removeSkill(CommonSkill.VOID_FLOW.getSkill().getId());
+        Skills.revoke(player, SkillSource.CURSED_WEAPON);
         player.untransform();
         player.sendSkillList();
     }

@@ -39,8 +39,6 @@ import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.holders.TerritorySpawn;
 import app.l2nx.highfive.data.holders.TerritoryTemplate;
 import app.l2nx.highfive.data.sql.ClanTable;
-import app.l2nx.highfive.data.xml.SkillData;
-import app.l2nx.highfive.data.xml.SkillTreeData;
 import app.l2nx.highfive.data.xml.TerritoryData;
 import app.l2nx.highfive.door.Doors;
 import app.l2nx.highfive.entity.Location;
@@ -59,8 +57,6 @@ import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.mechanics.siege.Siegable;
 import app.l2nx.highfive.mechanics.siege.SiegeClan;
 import app.l2nx.highfive.mechanics.siege.TerritoryWard;
-import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.mechanics.skill.holders.SkillLearn;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
@@ -418,22 +414,7 @@ public class TerritoryWarManager implements Siegable {
                     ret.decayMe();
                 }
 
-                if ((terNew.getOwnerClan() != null) && terNew.getOwnedWardIds().contains(newOwnerId + 80)) {
-                    for (int wardId : terNew.getOwnedWardIds()) {
-                        final List<SkillLearn> residentialSkills =
-                                SkillTreeData.getInstance().getAvailableResidentialSkills(wardId);
-                        for (SkillLearn s : residentialSkills) {
-                            final Skill sk = SkillData.getInstance().getSkill(s.getSkillId(), s.getSkillLevel());
-                            if (sk != null) {
-                                for (Player member : terNew.getOwnerClan().getOnlineMembers(0)) {
-                                    if (!member.isInOlympiadMode()) {
-                                        member.addSkill(sk, false);
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
+                renewSkills(terNew, newOwnerId);
             }
 
             final Territory terOld = territoryList.get(oldOwnerId);
@@ -447,40 +428,27 @@ public class TerritoryWarManager implements Siegable {
                     announceToParticipants(sm.build(), 135000, 13500);
                 }
 
-                if (terOld.getOwnerClan() != null) {
-                    final List<SkillLearn> territorySkills =
-                            SkillTreeData.getInstance().getAvailableResidentialSkills(territoryId);
-                    for (SkillLearn s : territorySkills) {
-                        final Skill sk = SkillData.getInstance().getSkill(s.getSkillId(), s.getSkillLevel());
-                        if (sk != null) {
-                            for (Player member : terOld.getOwnerClan().getOnlineMembers(0)) {
-                                member.removeSkill(sk, false);
-                            }
-                        }
-                    }
-
-                    if (!terOld.getOwnedWardIds().isEmpty()
-                            && !terOld.getOwnedWardIds().contains(oldOwnerId + 80)) {
-                        for (int wardId : terOld.getOwnedWardIds()) {
-                            final List<SkillLearn> wardSkills =
-                                    SkillTreeData.getInstance().getAvailableResidentialSkills(wardId);
-                            for (SkillLearn s : wardSkills) {
-                                final Skill sk = SkillData.getInstance().getSkill(s.getSkillId(), s.getSkillLevel());
-                                if (sk != null) {
-                                    for (Player member : terOld.getOwnerClan().getOnlineMembers(0)) {
-                                        member.removeSkill(sk, false);
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
+                renewSkills(terOld, oldOwnerId);
             }
         } else {
             log.warn("Missing territory for new Ward owner: {};{}", newOwnerId, territoryId);
         }
 
         return ret;
+    }
+
+    /** Which skills the castle gives depends on the wards its territory holds. */
+    private static void renewSkills(Territory territory, int castleId) {
+        if (territory.getOwnerClan() == null) {
+            return;
+        }
+        final Castle castle = CastleManager.getInstance().getCastleById(castleId);
+        for (Player member : territory.getOwnerClan().getOnlineMembers(0)) {
+            // Who plays an Olympiad game gets them after it.
+            if (!member.isInOlympiadMode()) {
+                castle.giveResidentialSkills(member);
+            }
+        }
     }
 
     public SiegeFlag getHQForClan(Clan clan) {

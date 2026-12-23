@@ -28,6 +28,7 @@ import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.mechanics.skill.LearnedSkills;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.EnchantSkillGroup.EnchantSkillHolder;
 import app.l2nx.highfive.mechanics.skill.holders.EnchantSkillLearn;
@@ -38,6 +39,8 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ExEnchantSkillInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExEnchantSkillInfoDetail;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExEnchantSkillResult;
 import app.l2nx.highfive.shortcut.Shortcuts;
+import app.l2nx.highfive.skill.SkillSource;
+import app.l2nx.highfive.skill.Skills;
 import java.util.ArrayList;
 import java.util.List;
 import org.slf4j.Logger;
@@ -107,7 +110,7 @@ public class RequestExEnchantSkillUntrain extends ClientPacket {
             return;
         }
 
-        final int beforeUntrainSkillLevel = player.getSkillLevel(skillId);
+        final int beforeUntrainSkillLevel = Skills.levelFrom(player, SkillSource.LEARNED, skillId);
         if (((beforeUntrainSkillLevel - 1) != skillLevel)
                 && (((beforeUntrainSkillLevel % 100) != 1) || (skillLevel != s.getBaseLevel()))) {
             return;
@@ -135,7 +138,7 @@ public class RequestExEnchantSkillUntrain extends ClientPacket {
                     skill);
         }
 
-        player.addSkill(skill, true);
+        LearnedSkills.learn(player, skill);
         player.sendPacket(ExEnchantSkillResult.valueOf(true));
 
         player.updateUserInfo();
@@ -154,7 +157,7 @@ public class RequestExEnchantSkillUntrain extends ClientPacket {
         }
 
         player.sendSkillList();
-        final int afterUntrainSkillLevel = player.getSkillLevel(skillId);
+        final int afterUntrainSkillLevel = Skills.levelFrom(player, SkillSource.LEARNED, skillId);
         player.sendPacket(new ExEnchantSkillInfo(skillId, afterUntrainSkillLevel));
         player.sendPacket(new ExEnchantSkillInfoDetail(2, skillId, afterUntrainSkillLevel - 1, player));
         Shortcuts.changeSkillLevel(player, skillId, afterUntrainSkillLevel);

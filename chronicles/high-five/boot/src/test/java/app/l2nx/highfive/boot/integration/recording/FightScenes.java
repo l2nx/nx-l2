@@ -21,6 +21,8 @@ import app.l2nx.highfive.entity.item.instance.GroundItem;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.managers.DuelManager;
 import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.skill.SkillSource;
+import app.l2nx.highfive.skill.Skills;
 import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -161,7 +163,7 @@ public final class FightScenes {
         fight.act(() -> {
             final Player hero = warrior(fight);
             fight.equip(hero, POLE);
-            hero.addSkill(skill(POLEARM_MASTERY, 1));
+            Skills.add(hero, SkillSource.LEARNED, skill(POLEARM_MASTERY, 1));
             stranger(fight);
             monster(fight);
             fight.monster("second", REACH + 5);
@@ -269,7 +271,7 @@ public final class FightScenes {
         fight.act(() -> {
             fight.creature("monster").decayMe();
             final Player healer = fight.creature("stranger");
-            healer.addSkill(skill(RESURRECTION, 9));
+            Skills.add(healer, SkillSource.LEARNED, skill(RESURRECTION, 9));
             healer.setTarget(hero(fight));
             healer.useMagic(healer.getKnownSkill(RESURRECTION), false, false);
         });
@@ -426,7 +428,7 @@ public final class FightScenes {
 
     private static void beginCast(RecordedFight fight, int skillId) {
         fight.act(() -> {
-            fight.player("hero", PlayerClass.MAGE, 1).addSkill(skill(skillId, 1));
+            Skills.add(fight.player("hero", PlayerClass.MAGE, 1), SkillSource.LEARNED, skill(skillId, 1));
             stranger(fight);
             monster(fight);
         });

@@ -125,6 +125,8 @@ import app.l2nx.highfive.quest.QuestLog;
 import app.l2nx.highfive.script.OldScriptEvents;
 import app.l2nx.highfive.shortcut.Macros;
 import app.l2nx.highfive.shortcut.view.ShortcutsShown;
+import app.l2nx.highfive.skill.SkillSource;
+import app.l2nx.highfive.skill.Skills;
 import app.l2nx.highfive.skill.view.CooldownsShown;
 import app.l2nx.highfive.subclass.Subclasses;
 import app.l2nx.highfive.taskmanagers.GameTimeTaskManager;
@@ -134,6 +136,7 @@ import app.l2nx.highfive.vitality.Vitality;
 import java.net.Inet4Address;
 import java.time.Duration;
 import java.time.ZonedDateTime;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -252,13 +255,14 @@ public final class PlayerWorldEntry {
                 GmListTable.getInstance().addGm(player, true);
             }
 
+            final List<Skill> skills = new ArrayList<>(0);
             if (GeneralConfig.GM_GIVE_SPECIAL_SKILLS) {
-                SkillTreeData.getInstance().addSkills(player, false);
+                skills.addAll(SkillTreeData.getInstance().getGMSkillTree().values());
             }
-
             if (GeneralConfig.GM_GIVE_SPECIAL_AURA_SKILLS) {
-                SkillTreeData.getInstance().addSkills(player, true);
+                skills.addAll(SkillTreeData.getInstance().getGMAuraSkillTree().values());
             }
+            Skills.grant(player, SkillSource.GAME_MASTER, skills);
         }
 
         if (player.getCurrentHp() < 0.5) {
@@ -352,20 +356,7 @@ public final class PlayerWorldEntry {
             player.setSiegeSide(TerritoryWarManager.getInstance().getRegisteredTerritoryId(player));
         }
 
-        if (SevenSigns.getInstance().isSealValidationPeriod()
-                && (SevenSigns.getInstance().getSealOwner(SevenSigns.SEAL_STRIFE) != SevenSigns.CABAL_NULL)) {
-            final int cabal = SevenSigns.getInstance().getPlayerCabal(player.getObjectId());
-            if (cabal != SevenSigns.CABAL_NULL) {
-                if (cabal == SevenSigns.getInstance().getSealOwner(SevenSigns.SEAL_STRIFE)) {
-                    player.addSkill(CommonSkill.THE_VICTOR_OF_WAR.getSkill());
-                } else {
-                    player.addSkill(CommonSkill.THE_VANQUISHED_OF_WAR.getSkill());
-                }
-            }
-        } else {
-            player.removeSkill(CommonSkill.THE_VICTOR_OF_WAR.getSkill());
-            player.removeSkill(CommonSkill.THE_VANQUISHED_OF_WAR.getSkill());
-        }
+        SevenSigns.getInstance().giveSkillOfStrife(player);
 
         if (PlayerConfig.ENABLE_VITALITY && PlayerConfig.RECOVER_VITALITY_ON_RECONNECT) {
             final float points = (RatesConfig.RATE_RECOVERY_ON_RECONNECT

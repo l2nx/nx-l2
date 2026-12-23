@@ -159,7 +159,7 @@ public final class ClanGrowth {
                 leader.tell(
                         MessageKey.NOW_THAT_YOUR_CLAN_LEVEL_IS_ABOVE_LEVEL_5_IT_CAN_ACCUMULATE_CLAN_REPUTATION_POINTS);
             } else {
-                SiegeManager.getInstance().removeSiegeSkills(leader, clan.getCastleId() > 0);
+                SiegeManager.getInstance().removeSiegeSkills(leader);
             }
         }
 

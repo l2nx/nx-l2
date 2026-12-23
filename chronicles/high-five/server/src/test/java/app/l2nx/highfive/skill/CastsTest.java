@@ -297,6 +297,25 @@ class CastsTest {
             assertThat(isCasting()).isFalse();
         }
 
+        /** As the skill does that ends the transformation it comes from. */
+        @Test
+        void breakOff_shouldLetACastEnd_whoseHitTakesItsOwnSkillAway() {
+            final Skill skill = skill(1, CAST_MILLIS);
+            doAnswer(_ -> {
+                        Casts.breakOff(caster, 1);
+                        return null;
+                    })
+                    .when(skill)
+                    .activateSkill(any(Creature.class), any());
+            start(skill);
+
+            let(CAST_MILLIS);
+            let(0);
+
+            assertThat(isCasting()).isFalse();
+            assertThat(port.events).noneMatch(CastCancelled.class::isInstance);
+        }
+
         @ParameterizedTest(name = "magic {0}: still casting {1}")
         @CsvSource({"true, false", "false, true"})
         void breakByDamage_shouldBreakMagicAlone(boolean magic, boolean casting) {

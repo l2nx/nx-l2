@@ -118,7 +118,7 @@ public final class ClanLeadership {
                 inTheGame.dismount();
             }
             if (hasSiegeSkills(clan)) {
-                SiegeManager.getInstance().removeSiegeSkills(inTheGame, clan.getCastleId() > 0);
+                SiegeManager.getInstance().removeSiegeSkills(inTheGame);
             }
         }
 

@@ -6,12 +6,10 @@ package app.l2nx.highfive.combat;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -26,6 +24,7 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.skill.Skills;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -49,8 +48,9 @@ import org.mockito.MockedStatic;
 class DeathPenaltyTest {
     private final Player player = WorldTestObjects.player(1);
     private final Creature killer = mock(Creature.class);
-    private final Map<Integer, Skill> skills =
-            IntStream.rangeClosed(1, 15).boxed().collect(Collectors.toMap(Function.identity(), _ -> mock(Skill.class)));
+    private final Map<Integer, Skill> skills = IntStream.rangeClosed(1, 15)
+            .boxed()
+            .collect(Collectors.toMap(Function.identity(), DeathPenaltyTest::skill));
     private final int chance = PlayerConfig.DEATH_PENALTY_CHANCE;
 
     @BeforeEach
@@ -64,6 +64,17 @@ class DeathPenaltyTest {
     @AfterEach
     void tearDown() {
         PlayerConfig.DEATH_PENALTY_CHANCE = chance;
+    }
+
+    private static Skill skill(int level) {
+        final Skill skill = mock(Skill.class);
+        when(skill.getId()).thenReturn(5_076);
+        when(skill.getLevel()).thenReturn(level);
+        return skill;
+    }
+
+    private Skill knownPenalty() {
+        return WorldLoopExtension.callInPass(() -> Skills.known(player, 5_076));
     }
 
     private int levelAfter(int level, Runnable work) {
@@ -94,16 +105,14 @@ class DeathPenaltyTest {
     void lighten_shouldPutTheSkillOfTheLevelBelowInThePlaceOfTheOther() {
         assertThat(levelAfter(3, () -> DeathPenalty.lighten(player))).isEqualTo(2);
 
-        verify(player).removeSkill(skills.get(3), true);
-        verify(player).addSkill(skills.get(2), false);
+        assertThat(knownPenalty()).isSameAs(skills.get(2));
     }
 
     @Test
     void lighten_shouldLeaveNoSkill_afterTheLastLevel() {
         assertThat(levelAfter(1, () -> DeathPenalty.lighten(player))).isZero();
 
-        verify(player).removeSkill(skills.get(1), true);
-        verify(player, never()).addSkill(any(), anyBoolean());
+        assertThat(knownPenalty()).isNull();
         verify(player).tell(MessageShown.of(MessageKey.YOUR_DEATH_PENALTY_HAS_BEEN_LIFTED));
     }
 }

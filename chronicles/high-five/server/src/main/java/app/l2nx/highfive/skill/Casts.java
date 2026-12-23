@@ -411,7 +411,7 @@ public final class Casts {
         }
     }
 
-    /** The creature has lost the skill. */
+    /** The creature has lost the skill. A cast that has worked already comes to its end. */
     public static void breakOff(Creature creature, int skillId) {
         final RunningCasts running = RUNNING_CASTS.get(creature);
         if (running == null) {
@@ -419,7 +419,7 @@ public final class Casts {
         }
         for (Cast cast :
                 Stream.of(running.main, running.beside).filter(Objects::nonNull).toList()) {
-            if ((cast.skill != null) && (cast.skill.getId() == skillId)) {
+            if ((cast.skill != null) && (cast.skill.getId() == skillId) && !cast.worked) {
                 end(cast, Outcome.BROKEN_OFF);
             }
         }

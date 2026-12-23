@@ -15,8 +15,9 @@ import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.skill.SkillSource;
 import app.l2nx.highfive.skill.SkillTreeKind;
-import java.util.Map;
+import app.l2nx.highfive.skill.Skills;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
@@ -52,7 +53,8 @@ class SkillTreeDataTest {
         if (known > 0) {
             final Skill skill = mock(Skill.class);
             when(skill.getLevel()).thenReturn(known);
-            when(player.getSkills()).thenReturn(Map.of(id, skill));
+            when(skill.getId()).thenReturn(id);
+            WorldLoopExtension.runInPass(() -> Skills.add(player, SkillSource.LEARNED, skill));
         }
 
         assertThat(isOffered(SkillTreeKind.CLASS, id, level)).isEqualTo(offered);

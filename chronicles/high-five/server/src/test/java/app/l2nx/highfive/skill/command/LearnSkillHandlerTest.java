@@ -30,6 +30,7 @@ import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
 import app.l2nx.highfive.item.HeldItems;
 import app.l2nx.highfive.managers.IdManager;
+import app.l2nx.highfive.mechanics.skill.LearnedSkills;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.mechanics.skill.holders.SkillLearn;
@@ -43,6 +44,7 @@ import app.l2nx.highfive.skill.ClanTeaching;
 import app.l2nx.highfive.skill.SkillLearning;
 import app.l2nx.highfive.skill.SkillTaught;
 import app.l2nx.highfive.skill.SkillTreeKind;
+import app.l2nx.highfive.skill.Skills;
 import app.l2nx.highfive.skill.view.SkillLearned;
 import app.l2nx.highfive.util.FloodProtectors;
 import java.util.ArrayList;
@@ -96,7 +98,10 @@ class LearnSkillHandlerTest {
         when(player.getSp()).thenReturn((long) POINTS);
         when(player.getClan()).thenReturn(clan);
         when(clan.getReputationScore()).thenReturn(POINTS);
-        WorldLoopExtension.runInPass(() -> items.hold(player.getInventory(), items.template(BOOK_ID), 1));
+        WorldLoopExtension.runInPass(() -> {
+            LearnedSkills.load(player, Map.of());
+            items.hold(player.getInventory(), items.template(BOOK_ID), 1);
+        });
 
         when(skill.getId()).thenReturn(SKILL_ID);
         when(skill.getLevel()).thenReturn(1);
@@ -112,6 +117,10 @@ class LearnSkillHandlerTest {
 
         lifeCrystalNeeded = PlayerConfig.LIFE_CRYSTAL_NEEDED;
         PlayerConfig.LIFE_CRYSTAL_NEEDED = true;
+    }
+
+    private boolean isKnown() {
+        return WorldLoopExtension.callInPass(() -> Skills.known(player, SKILL_ID)) != null;
     }
 
     @AfterEach
@@ -130,17 +139,16 @@ class LearnSkillHandlerTest {
                             "sp taken, moving " + WorldPartition.writeBehind().isMoving()))
                     .when(player)
                     .setSp(0);
-            when(player.addSkill(skill, true)).thenAnswer(_ -> {
-                actual.add(
-                        "skill learned, moving " + WorldPartition.writeBehind().isMoving());
-                return null;
-            });
+            doAnswer(_ -> actual.add("skill learned, moving "
+                            + WorldPartition.writeBehind().isMoving()))
+                    .when(player)
+                    .tell(SkillLearned.INSTANCE);
 
             learn(SkillTreeKind.CLASS, null);
 
             assertThat(actual)
                     .containsExactly("items taken, moving true", "sp taken, moving true", "skill learned, moving true");
-            verify(player).tell(SkillLearned.INSTANCE);
+            assertThat(isKnown()).isTrue();
             verify(learning).show(player, SkillTreeKind.CLASS);
         }
 
@@ -169,7 +177,7 @@ class LearnSkillHandlerTest {
         void handle_shouldShowTheListAgain(SkillTreeKind kind) {
             learn(kind, null);
 
-            verify(player).addSkill(skill, true);
+            assertThat(isKnown()).isTrue();
             verify(learning).show(player, kind);
         }
 
@@ -189,7 +197,7 @@ class LearnSkillHandlerTest {
             assertThatThrownBy(() -> learn(SkillTreeKind.CLASS, null)).hasStackTraceContaining("no mapper");
 
             verify(player).setSp(0);
-            verify(player).addSkill(skill, true);
+            assertThat(isKnown()).isTrue();
         }
 
         @ParameterizedTest
@@ -355,7 +363,7 @@ class LearnSkillHandlerTest {
             learn(SkillTreeKind.SUBCLASS, null);
 
             assertThat(noted).as("noted before anything is told").containsExactly(SKILL_ID + ";");
-            verify(player).addSkill(skill, true);
+            assertThat(isKnown()).isTrue();
             verify(learning).show(player, SkillTreeKind.SUBCLASS);
             assertThat(WorldLoopExtension.callInPass(() -> variables.getString(BOOK_VARIABLE)))
                     .isEqualTo(SKILL_ID + ";");
@@ -405,7 +413,7 @@ class LearnSkillHandlerTest {
                         () -> player.getInventory().getInventoryItemCount(BOOK_ID, -1)))
                 .isEqualTo(1);
         verify(player, never()).setSp(anyLong());
-        verify(player, never()).addSkill(any(), eq(true));
+        assertThat(isKnown()).isFalse();
         verify(clan, never()).takeReputationScore(anyInt());
         verify(teaching, never()).teach(any(), any(), any());
     }

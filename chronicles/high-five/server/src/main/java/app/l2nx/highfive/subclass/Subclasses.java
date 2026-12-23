@@ -4,7 +4,6 @@
  */
 package app.l2nx.highfive.subclass;
 
-import app.l2nx.highfive.combat.DeathPenalty;
 import app.l2nx.highfive.combat.LostExp;
 import app.l2nx.highfive.combat.view.StatusIconsShown;
 import app.l2nx.highfive.config.PlayerConfig;
@@ -270,16 +269,11 @@ public final class Subclasses {
 
         player.getAutoUseSettings().clearAutoSkills();
         player.getAutoUseSettings().clearAutoBuffs();
-        for (Skill oldSkill : player.getAllSkills()) {
-            player.removeSkill(oldSkill, false, true);
-        }
 
         player.stopAllEffectsExceptThoseThatLastThroughDeath();
         player.stopAllEffectsNotStayOnSubclassChange();
         player.getEffectList().stopAllToggles();
         player.stopCubics();
-
-        DeathPenalty.applySkill(player);
 
         LearnedSkills.restore(player);
         player.rewardSkills();

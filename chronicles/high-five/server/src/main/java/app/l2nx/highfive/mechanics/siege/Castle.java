@@ -767,57 +767,19 @@ public class Castle extends AbstractResidence {
         }
     }
 
+    /** With those of the wards the territory holds, as long as its own one is among them. */
     @Override
-    public void giveResidentialSkills(Player player) {
-        WorldPartition.assertOwner();
+    protected List<Skill> residentialSkills() {
+        final List<Skill> skills = new ArrayList<>(super.residentialSkills());
         final Territory territory = TerritoryWarManager.getInstance().getTerritory(getResidenceId());
         if ((territory != null) && territory.getOwnedWardIds().contains(getResidenceId() + 80)) {
             for (int wardId : territory.getOwnedWardIds()) {
-                final List<SkillLearn> territorySkills =
-                        SkillTreeData.getInstance().getAvailableResidentialSkills(wardId);
-                for (SkillLearn s : territorySkills) {
-                    final Skill sk = SkillData.getInstance().getSkill(s.getSkillId(), s.getSkillLevel());
-                    if (sk != null) {
-                        player.addSkill(sk, false);
-                    } else {
-                        log.warn(
-                                "Trying to add a null skill for Territory Ward Id: {}, skill Id: {} level: {}!",
-                                wardId,
-                                s.getSkillId(),
-                                s.getSkillLevel());
-                    }
+                for (SkillLearn ward : SkillTreeData.getInstance().getAvailableResidentialSkills(wardId)) {
+                    skills.add(SkillData.getInstance().getSkill(ward.getSkillId(), ward.getSkillLevel()));
                 }
             }
         }
-
-        super.giveResidentialSkills(player);
-    }
-
-    @Override
-    public void removeResidentialSkills(Player player) {
-        WorldPartition.assertOwner();
-        if (TerritoryWarManager.getInstance().getTerritory(getResidenceId()) != null) {
-            for (int wardId : TerritoryWarManager.getInstance()
-                    .getTerritory(getResidenceId())
-                    .getOwnedWardIds()) {
-                final List<SkillLearn> territorySkills =
-                        SkillTreeData.getInstance().getAvailableResidentialSkills(wardId);
-                for (SkillLearn s : territorySkills) {
-                    final Skill sk = SkillData.getInstance().getSkill(s.getSkillId(), s.getSkillLevel());
-                    if (sk != null) {
-                        player.removeSkill(sk, false, true);
-                    } else {
-                        log.warn(
-                                "Trying to remove a null skill for Territory Ward Id: {}, skill Id: {} level: {}!",
-                                wardId,
-                                s.getSkillId(),
-                                s.getSkillLevel());
-                    }
-                }
-            }
-        }
-
-        super.removeResidentialSkills(player);
+        return skills;
     }
 
     public void registerArtefact(Artefact artefact) {

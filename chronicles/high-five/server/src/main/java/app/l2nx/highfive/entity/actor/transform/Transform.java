@@ -24,7 +24,10 @@ import app.l2nx.highfive.data.xml.SkillTreeData;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
+import app.l2nx.highfive.mechanics.skill.holders.SkillLearn;
 import app.l2nx.highfive.mechanics.stats.Stat;
+import app.l2nx.highfive.skill.SkillSource;
+import app.l2nx.highfive.skill.Skills;
 import app.l2nx.highfive.util.StatSet;
 import java.util.ArrayList;
 import java.util.List;
@@ -213,6 +216,8 @@ public class Transform {
             }
         }
 
+        giveSkills(player, template);
+
         // Send basic action list.
         if ((template.getActions() != null)) {
             player.tell(new ActionsListed(template.getActions()));
@@ -238,29 +243,7 @@ public class Transform {
             player.getAppearance().setVisibleTitle(null);
         }
 
-        // Remove common skills.
-        if (!template.getSkills().isEmpty()) {
-            for (SkillHolder holder : template.getSkills()) {
-                final Skill skill = holder.getSkill();
-                if (!SkillTreeData.getInstance().isSkillAllowed(player, skill)) {
-                    player.removeSkill(skill, false, skill.isPassive());
-                }
-            }
-        }
-
-        // Remove skills depending on level.
-        if (!template.getAdditionalSkills().isEmpty()) {
-            for (AdditionalSkillHolder holder : template.getAdditionalSkills()) {
-                final Skill skill = holder.getSkill();
-                if ((player.getLevel() >= holder.getMinLevel())
-                        && !SkillTreeData.getInstance().isSkillAllowed(player, skill)) {
-                    player.removeSkill(skill, false, skill.isPassive());
-                }
-            }
-        }
-
-        // Remove transformation skills.
-        player.removeAllTransformSkills();
+        Skills.revoke(player, SkillSource.TRANSFORMATION);
 
         // Remove inventory blocks if needed.
         if (!template.getAdditionalItems().isEmpty()) {
@@ -272,17 +255,32 @@ public class Transform {
 
     public void onLevelUp(Player player) {
         final TransformTemplate template = getTemplate(player);
+        if (template != null) {
+            giveSkills(player, template);
+        }
+    }
 
-        // Add skills depending on level.
-        if ((template != null) && !template.getAdditionalSkills().isEmpty()) {
-            for (AdditionalSkillHolder holder : template.getAdditionalSkills()) {
-                if ((player.getLevel() >= holder.getMinLevel())
-                        && (player.getSkillLevel(holder.getSkillId()) < holder.getSkillLevel())) {
-                    player.addSkill(holder.getSkill(), false);
-                    player.addTransformSkill(holder.getSkill());
+    private void giveSkills(Player player, TransformTemplate template) {
+        final List<Skill> skills = new ArrayList<>();
+        for (SkillHolder holder : template.getSkills()) {
+            skills.add(holder.getSkill());
+        }
+        for (AdditionalSkillHolder holder : template.getAdditionalSkills()) {
+            if (player.getLevel() >= holder.getMinLevel()) {
+                skills.add(holder.getSkill());
+            }
+        }
+        if (isFlying()) {
+            // Not new to the player, but none of the others may be used in the air.
+            for (SkillLearn collecting :
+                    SkillTreeData.getInstance().getCollectSkillTree().values()) {
+                final Skill known = player.getKnownSkill(collecting.getSkillId());
+                if (known != null) {
+                    skills.add(known);
                 }
             }
         }
+        Skills.grant(player, SkillSource.TRANSFORMATION, skills);
     }
 
     public double getStat(Player player, Stat stat) {

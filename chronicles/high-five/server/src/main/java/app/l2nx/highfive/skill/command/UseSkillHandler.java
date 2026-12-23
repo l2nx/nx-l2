@@ -19,6 +19,7 @@ import app.l2nx.highfive.mechanics.skill.targets.TargetType;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.session.GameContexts;
 import app.l2nx.highfive.skill.CastPoint;
+import app.l2nx.highfive.skill.Skills;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -76,11 +77,7 @@ class UseSkillHandler implements ContextCommandHandler<Player, UseSkill> {
     /** The client may name a skill by the id it is shown under. */
     private static Skill skillOf(Player player, int skillId) {
         final Skill known = player.getKnownSkill(skillId);
-        if (known != null) {
-            return known;
-        }
-        final Skill custom = player.getCustomSkill(skillId);
-        return custom != null ? custom : player.getTransformSkill(skillId);
+        return known != null ? known : Skills.shownAs(player, skillId);
     }
 
     private static boolean isAllowed(Player player, Skill skill) {

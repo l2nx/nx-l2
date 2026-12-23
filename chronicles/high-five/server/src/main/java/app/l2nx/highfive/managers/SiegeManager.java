@@ -43,12 +43,13 @@ import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.Siege;
 import app.l2nx.highfive.mechanics.siege.SiegeClanType;
 import app.l2nx.highfive.mechanics.siege.TowerSpawn;
-import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.residence.CastleTrapUpgradeRepository;
 import app.l2nx.highfive.repository.residence.model.CastleTrapUpgrade;
 import app.l2nx.highfive.repository.siege.CastleSiegeClanRepository;
 import app.l2nx.highfive.repository.siege.model.CastleSiegeClan;
+import app.l2nx.highfive.skill.SkillSource;
+import app.l2nx.highfive.skill.Skills;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMaps;
@@ -112,10 +113,11 @@ public class SiegeManager {
 
     public void addSiegeSkills(Player character) {
         WorldPartition.assertOwner();
-        for (Skill sk : SkillData.getInstance()
-                .getSiegeSkills(character.isNoble(), character.getClan().getCastleId() > 0)) {
-            character.addSkill(sk, false);
-        }
+        Skills.grant(
+                character,
+                SkillSource.SIEGE,
+                List.of(SkillData.getInstance()
+                        .getSiegeSkills(character.isNoble(), character.getClan().getCastleId() > 0)));
     }
 
     public boolean checkIsRegistered(Clan clan, int castleid) {
@@ -131,12 +133,9 @@ public class SiegeManager {
         return getSiegeClans(castleid).containsKey(clan.getId());
     }
 
-    /** @param castleOwner whether the clan of the leader owns a castle: the player may have left it already */
-    public void removeSiegeSkills(Player character, boolean castleOwner) {
+    public void removeSiegeSkills(Player character) {
         WorldPartition.assertOwner();
-        for (Skill sk : SkillData.getInstance().getSiegeSkills(character.isNoble(), castleOwner)) {
-            character.removeSkill(sk);
-        }
+        Skills.revoke(character, SkillSource.SIEGE);
     }
 
     /** Reads the siege tables once; the rows read become the first saved-rows of each castle's siege aggregate. */

@@ -41,10 +41,11 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.skill.Cooldowns;
+import app.l2nx.highfive.skill.SkillSource;
+import app.l2nx.highfive.skill.Skills;
 import app.l2nx.highfive.skill.view.CooldownsShown;
 import app.l2nx.highfive.util.GMAudit;
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -268,19 +269,12 @@ public class AdminBuffs implements IAdminCommandHandler {
         return true;
     }
 
-    /**
-     * @param gmchar the player to switch the Game Master skills.
-     * @param toAuraSkills if {@code true} it will remove "GM Aura" skills and add "GM regular" skills, vice versa if {@code false}.
-     */
     public static void switchSkills(Player gmchar, boolean toAuraSkills) {
-        final Collection<Skill> skills = toAuraSkills
-                ? SkillTreeData.getInstance().getGMSkillTree().values()
-                : SkillTreeData.getInstance().getGMAuraSkillTree().values();
-        for (Skill skill : skills) {
-            gmchar.removeSkill(skill, false); // Don't Save GM skills to database.
-        }
-
-        SkillTreeData.getInstance().addSkills(gmchar, toAuraSkills);
+        final SkillTreeData trees = SkillTreeData.getInstance();
+        Skills.grant(
+                gmchar,
+                SkillSource.GAME_MASTER,
+                (toAuraSkills ? trees.getGMAuraSkillTree() : trees.getGMSkillTree()).values());
     }
 
     private void showBuffs(Player activeChar, Creature target, int page, boolean passive) {

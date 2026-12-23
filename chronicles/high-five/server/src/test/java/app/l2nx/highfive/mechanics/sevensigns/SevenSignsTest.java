@@ -7,7 +7,6 @@ package app.l2nx.highfive.mechanics.sevensigns;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
@@ -38,8 +37,11 @@ import app.l2nx.highfive.repository.sevensigns.model.SevenSignsParticipant;
 import app.l2nx.highfive.repository.sevensigns.model.SevenSignsPeriod;
 import app.l2nx.highfive.repository.sevensigns.model.SevenSignsStatus;
 import app.l2nx.highfive.sevensigns.SevenSignsSky;
+import app.l2nx.highfive.skill.SkillSource;
+import app.l2nx.highfive.skill.Skills;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
@@ -189,6 +191,10 @@ class SevenSignsTest {
             return player;
         }
 
+        private Set<Integer> knownSkills(Player player) {
+            return WorldLoopExtension.callInPass(() -> Skills.all(player)).keySet();
+        }
+
         private MockedStatic<SkillData> skills() {
             final SkillData skills = mock(SkillData.class);
             when(skills.getSkill(anyInt(), anyInt())).thenAnswer(call -> {
@@ -238,11 +244,14 @@ class SevenSignsTest {
             try (MockedStatic<SkillData> data = skills()) {
                 inTheWorld(() -> {
                     try (BusyMassWork others = new BusyMassWork()) {
-                        WorldLoopExtension.runInPass(signs::removeCPMult);
-                        verify(participant, never()).removeSkill(any(Skill.class));
+                        WorldLoopExtension.runInPass(() -> {
+                            Skills.add(participant, SkillSource.SEVEN_SIGNS, CommonSkill.THE_VICTOR_OF_WAR.getSkill());
+                            signs.removeCPMult();
+                        });
+                        assertThat(knownSkills(participant)).isNotEmpty();
 
                         WorldLoopExtension.runInPass(() -> MassWork.finish(participant));
-                        verify(participant, times(2)).removeSkill(any(Skill.class));
+                        assertThat(knownSkills(participant)).isEmpty();
                         others.end();
                     }
                 });
@@ -258,15 +267,15 @@ class SevenSignsTest {
                     try (BusyMassWork others = new BusyMassWork()) {
                         WorldLoopExtension.runInPass(() -> {
                             signs.giveCPMult(strifeOwner);
-                            verify(participant, never()).addSkill(any(Skill.class));
+                            assertThat(Skills.all(participant)).isEmpty();
                             MassWork.finish(participant);
                         });
-                        verify(participant).addSkill(argThat(skill -> skill.getId() == expected.getId()));
+                        assertThat(knownSkills(participant)).containsOnly(expected.getId());
                         others.end();
                     }
                 });
             }
-            verify(stranger, never()).addSkill(any(Skill.class));
+            assertThat(knownSkills(stranger)).isEmpty();
         }
 
         @Test

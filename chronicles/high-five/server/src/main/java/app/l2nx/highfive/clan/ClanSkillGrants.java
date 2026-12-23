@@ -16,6 +16,8 @@ import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.MassWork.Kind;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.skill.Cooldowns;
+import app.l2nx.highfive.skill.SkillSource;
+import app.l2nx.highfive.skill.Skills;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -43,16 +45,22 @@ public final class ClanSkillGrants {
         refresh(clan);
     }
 
-    /** Of the clan they are in, as far as their social class allows. Who plays an Olympiad game gets them after it. */
-    public static void give(Player player) {
+    /**
+     * Of the clan they are in, as far as their social class allows. Who plays an Olympiad game gets them after it.
+     *
+     * @return whether the player has other skills of the clan than before
+     */
+    public static boolean give(Player player) {
         WorldPartition.assertOwner();
         if (player.isInOlympiadMode()) {
-            return;
+            return false;
         }
-        allowed(player).values().forEach(skill -> player.addSkill(skill, false));
+        final boolean changed =
+                Skills.grant(player, SkillSource.CLAN, allowed(player).values());
         if (player.getClan().getReputationScore() < 0) {
             holdBack(player, true);
         }
+        return changed;
     }
 
     /** Every member: the clan has learned, or its level has moved their social classes. One in its turn. */
@@ -69,21 +77,12 @@ public final class ClanSkillGrants {
      */
     public static void refresh(Player player) {
         WorldPartition.assertOwner();
-        if ((player.getClan() == null) || player.isInOlympiadMode()) {
+        if (player.getClan() == null) {
             return;
         }
-        final Map<Integer, Skill> allowed = allowed(player);
-        final List<Skill> surplus = player.getClan().getSkills().getAll().stream()
-                .filter(skill -> !allowed.containsKey(skill.getId()) && (player.getKnownSkill(skill.getId()) != null))
-                .toList();
-        final boolean missing =
-                allowed.values().stream().anyMatch(skill -> player.getSkillLevel(skill.getId()) != skill.getLevel());
-        if (surplus.isEmpty() && !missing) {
-            return;
+        if (give(player)) {
+            player.sendSkillList();
         }
-        surplus.forEach(skill -> player.removeSkill(skill, false));
-        give(player);
-        player.sendSkillList();
     }
 
     /** Nothing for a member who is not in the game, or for {@code null}. */
@@ -119,10 +118,9 @@ public final class ClanSkillGrants {
                 || (socialClass >= learn.getSocialClass().ordinal());
     }
 
-    /** All of them, whatever unit the player was in when they got them. */
-    public static void take(Player player, Clan clan) {
+    public static void take(Player player) {
         WorldPartition.assertOwner();
-        clan.getSkills().getAll().forEach(skill -> player.removeSkill(skill, false));
+        Skills.revoke(player, SkillSource.CLAN);
     }
 
     /** @param held while the reputation of the clan is below zero */

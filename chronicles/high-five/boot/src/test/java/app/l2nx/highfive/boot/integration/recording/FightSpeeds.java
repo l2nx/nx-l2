@@ -9,6 +9,8 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.actor.instance.Monster;
+import app.l2nx.highfive.skill.SkillSource;
+import app.l2nx.highfive.skill.Skills;
 import com.sun.management.ThreadMXBean;
 import java.lang.management.ManagementFactory;
 import java.time.Duration;
@@ -104,7 +106,7 @@ public final class FightSpeeds {
             fighters(fight, PlayerClass.WARRIOR);
             final Player hero = fight.creature("hero");
             fight.equip(hero, 15);
-            hero.addSkill(SkillData.getInstance().getSkill(POLEARM_MASTERY, 1));
+            Skills.add(hero, SkillSource.LEARNED, SkillData.getInstance().getSkill(POLEARM_MASTERY, 1));
         });
         return attack(fight, "hero", "monster0", "monster1", "monster2");
     }
@@ -127,7 +129,10 @@ public final class FightSpeeds {
     private static Measured cast(RecordedFight fight, int skillId, String... targets) {
         fight.act(() -> {
             fighters(fight, PlayerClass.MAGE);
-            fight.<Player>creature("hero").addSkill(SkillData.getInstance().getSkill(skillId, 1));
+            Skills.add(
+                    fight.<Player>creature("hero"),
+                    SkillSource.LEARNED,
+                    SkillData.getInstance().getSkill(skillId, 1));
         });
         final Player hero = fight.creature("hero");
         fight.act(() -> hero.setTarget(fight.creature(targets[0])));

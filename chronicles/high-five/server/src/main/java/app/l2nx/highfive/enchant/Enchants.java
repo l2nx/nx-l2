@@ -30,6 +30,8 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.replication.Replication;
+import app.l2nx.highfive.skill.SkillSource;
+import app.l2nx.highfive.skill.Skills;
 import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
 import app.l2nx.highfive.trade.PrivateStores;
 import java.util.ArrayList;
@@ -188,7 +190,7 @@ public final class Enchants {
         if (item.isArmor() && (level == 4) && item.isEquipped()) {
             final Skill skill = item.getTemplate().getEnchant4Skill();
             if (skill != null) {
-                player.addSkill(skill, false);
+                Skills.add(player, SkillSource.ITEM, skill);
                 player.sendSkillList();
             }
         }

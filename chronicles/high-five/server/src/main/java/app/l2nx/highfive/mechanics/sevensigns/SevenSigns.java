@@ -59,6 +59,8 @@ import app.l2nx.highfive.repository.sevensigns.model.SevenSignsPeriod;
 import app.l2nx.highfive.repository.sevensigns.model.SevenSignsStatus;
 import app.l2nx.highfive.sevensigns.SevenSignsSky;
 import app.l2nx.highfive.sevensigns.view.SevenSignsSkyShown;
+import app.l2nx.highfive.skill.SkillSource;
+import app.l2nx.highfive.skill.Skills;
 import app.l2nx.highfive.util.StatSet;
 import java.util.ArrayList;
 import java.util.Calendar;
@@ -1509,23 +1511,34 @@ public class SevenSigns implements CharacterRowHolder {
     public void giveCPMult(int strifeOwner) {
         WorldPartition.assertOwner();
         for (Player player : World.getPlayers()) {
-            final int cabal = getPlayerCabal(player.getObjectId());
-            if (cabal != CABAL_NULL) {
-                final CommonSkill skill =
-                        cabal == strifeOwner ? CommonSkill.THE_VICTOR_OF_WAR : CommonSkill.THE_VANQUISHED_OF_WAR;
-                MassWork.run(Kind.CROWD, player, () -> player.addSkill(skill.getSkill()));
+            if (getPlayerCabal(player.getObjectId()) != CABAL_NULL) {
+                MassWork.run(Kind.CROWD, player, () -> giveSkillOfStrife(player, strifeOwner));
             }
         }
     }
 
+    /** To a player that enters the world. */
+    public void giveSkillOfStrife(Player player) {
+        WorldPartition.assertOwner();
+        final int strifeOwner = getSealOwner(SEAL_STRIFE);
+        if (isSealValidationPeriod()
+                && (strifeOwner != CABAL_NULL)
+                && (getPlayerCabal(player.getObjectId()) != CABAL_NULL)) {
+            giveSkillOfStrife(player, strifeOwner);
+        }
+    }
+
+    private void giveSkillOfStrife(Player player, int strifeOwner) {
+        final CommonSkill skill = getPlayerCabal(player.getObjectId()) == strifeOwner
+                ? CommonSkill.THE_VICTOR_OF_WAR
+                : CommonSkill.THE_VANQUISHED_OF_WAR;
+        Skills.grant(player, SkillSource.SEVEN_SIGNS, List.of(skill.getSkill()));
+    }
+
     public void removeCPMult() {
         WorldPartition.assertOwner();
-        // Remove SevenSigns' buffs/debuffs.
         for (Player player : World.getPlayers()) {
-            MassWork.run(Kind.CROWD, player, () -> {
-                player.removeSkill(CommonSkill.THE_VICTOR_OF_WAR.getSkill());
-                player.removeSkill(CommonSkill.THE_VANQUISHED_OF_WAR.getSkill());
-            });
+            MassWork.run(Kind.CROWD, player, () -> Skills.revoke(player, SkillSource.SEVEN_SIGNS));
         }
     }
 

@@ -141,7 +141,6 @@ import app.l2nx.highfive.entity.actor.tasks.player.TeleportWatchdogTask;
 import app.l2nx.highfive.entity.actor.tasks.player.WarnUserTakeBreakTask;
 import app.l2nx.highfive.entity.actor.tasks.player.WaterTask;
 import app.l2nx.highfive.entity.actor.templates.PlayerTemplate;
-import app.l2nx.highfive.entity.actor.transform.AdditionalSkillHolder;
 import app.l2nx.highfive.entity.actor.transform.Transform;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.clan.ClanAccess;
@@ -201,7 +200,6 @@ import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.managers.RebirthManager;
 import app.l2nx.highfive.managers.RecipeManager;
 import app.l2nx.highfive.managers.SellBuffsManager;
-import app.l2nx.highfive.managers.SiegeManager;
 import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.effects.EffectFlag;
@@ -234,7 +232,6 @@ import app.l2nx.highfive.mechanics.skill.SkillSaves;
 import app.l2nx.highfive.mechanics.skill.enums.FlyType;
 import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
 import app.l2nx.highfive.mechanics.skill.holders.EnchantSkillLearn;
-import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.mechanics.skill.holders.SkillLearn;
 import app.l2nx.highfive.mechanics.skill.holders.SkillUseHolder;
 import app.l2nx.highfive.mechanics.skill.targets.TargetType;
@@ -299,11 +296,12 @@ import app.l2nx.highfive.repository.pet.model.CharacterSummonSkillSave;
 import app.l2nx.highfive.repository.social.model.CharacterContact;
 import app.l2nx.highfive.repository.social.model.CharacterRelation;
 import app.l2nx.highfive.repository.social.model.RelationType;
-import app.l2nx.highfive.shortcut.ShortcutType;
 import app.l2nx.highfive.shortcut.Shortcuts;
 import app.l2nx.highfive.shortcut.view.ShortcutsShown;
 import app.l2nx.highfive.skill.Cooldowns;
 import app.l2nx.highfive.skill.ItemCooldown;
+import app.l2nx.highfive.skill.SkillSource;
+import app.l2nx.highfive.skill.Skills;
 import app.l2nx.highfive.skill.view.CooldownsShown;
 import app.l2nx.highfive.skill.view.SkillsShown;
 import app.l2nx.highfive.skill.view.SkillsShown.ShownSkill;
@@ -345,7 +343,6 @@ import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.TreeMap;
 import java.util.UUID;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
@@ -456,8 +453,6 @@ public class Player extends Playable {
 
     private Transform transformation;
 
-    private final Int2ObjectLinkedOpenHashMap<Skill> transformSkills = new Int2ObjectLinkedOpenHashMap<>();
-
     private final Int2ObjectLinkedOpenHashMap<PremiumItem> premiumItemList = new Int2ObjectLinkedOpenHashMap<>();
 
     private boolean sitting;
@@ -564,10 +559,6 @@ public class Player extends Playable {
     private final IntLinkedOpenHashSet transmogItemIds = new IntLinkedOpenHashSet();
     private List<Integer> rebirthSkillIds = List.of();
 
-    private int expertiseArmorPenalty = 0;
-
-    private int expertiseWeaponPenalty = 0;
-
     private int expertisePenaltyBonus = 0;
 
     protected boolean inventoryDisabled = false;
@@ -632,8 +623,6 @@ public class Player extends Playable {
     private long pvpFlagLasts;
 
     private long notMoveUntil = 0;
-
-    private Int2ObjectLinkedOpenHashMap<Skill> customSkills = null;
 
     private Map<Stat, Double> servitorShare;
 
@@ -1201,16 +1190,6 @@ public class Player extends Playable {
         return Int2ObjectMaps.unmodifiable(new Int2ObjectLinkedOpenHashMap<>(accountChars));
     }
 
-    public int getExpertiseArmorPenalty() {
-        WorldPartition.assertOwner();
-        return expertiseArmorPenalty;
-    }
-
-    public int getExpertiseWeaponPenalty() {
-        WorldPartition.assertOwner();
-        return expertiseWeaponPenalty;
-    }
-
     public void setExpertisePenaltyBonus(int expertisePenaltyBonus) {
         WorldPartition.assertOwner();
         this.expertisePenaltyBonus = expertisePenaltyBonus;
@@ -1615,10 +1594,14 @@ public class Player extends Playable {
             if (curWeightPenalty != newWeightPenalty) {
                 curWeightPenalty = newWeightPenalty;
                 if ((newWeightPenalty > 0) && !dietMode) {
-                    addSkill(SkillData.getInstance().getSkill(4270, newWeightPenalty));
+                    Skills.grant(
+                            this,
+                            SkillSource.WEIGHT,
+                            List.of(SkillData.getInstance()
+                                    .getSkill(CommonSkill.WEIGHT_PENALTY.getId(), newWeightPenalty)));
                     setOverloaded(getCurrentLoad() > maxLoad);
                 } else {
-                    removeSkill(getKnownSkill(4270), false, true);
+                    Skills.revoke(this, SkillSource.WEIGHT);
                     setOverloaded(false);
                 }
 
@@ -1654,39 +1637,16 @@ public class Player extends Playable {
             }
         }
 
-        boolean changed = false;
-
-        weaponPenalty = weaponPenalty - expertiseLevel - expertisePenaltyBonus;
-        weaponPenalty = Math.clamp(weaponPenalty, 0, 4);
-        if ((expertiseWeaponPenalty != weaponPenalty)
-                || (getSkillLevel(CommonSkill.WEAPON_GRADE_PENALTY.getId()) != weaponPenalty)) {
-            expertiseWeaponPenalty = weaponPenalty;
-            if (expertiseWeaponPenalty > 0) {
-                addSkill(SkillData.getInstance()
-                        .getSkill(CommonSkill.WEAPON_GRADE_PENALTY.getId(), expertiseWeaponPenalty));
-            } else {
-                removeSkill(getKnownSkill(CommonSkill.WEAPON_GRADE_PENALTY.getId()), false, true);
-            }
-
-            changed = true;
+        weaponPenalty = Math.clamp(weaponPenalty - expertiseLevel - expertisePenaltyBonus, 0, 4);
+        armorPenalty = Math.clamp(armorPenalty - expertiseLevel - expertisePenaltyBonus, 0, 4);
+        final List<Skill> penalties = new ArrayList<>(2);
+        if (weaponPenalty > 0) {
+            penalties.add(SkillData.getInstance().getSkill(CommonSkill.WEAPON_GRADE_PENALTY.getId(), weaponPenalty));
         }
-
-        armorPenalty = armorPenalty - expertiseLevel - expertisePenaltyBonus;
-        armorPenalty = Math.clamp(armorPenalty, 0, 4);
-        if ((expertiseArmorPenalty != armorPenalty)
-                || (getSkillLevel(CommonSkill.ARMOR_GRADE_PENALTY.getId()) != armorPenalty)) {
-            expertiseArmorPenalty = armorPenalty;
-            if (expertiseArmorPenalty > 0) {
-                addSkill(SkillData.getInstance()
-                        .getSkill(CommonSkill.ARMOR_GRADE_PENALTY.getId(), expertiseArmorPenalty));
-            } else {
-                removeSkill(getKnownSkill(CommonSkill.ARMOR_GRADE_PENALTY.getId()), false, true);
-            }
-
-            changed = true;
+        if (armorPenalty > 0) {
+            penalties.add(SkillData.getInstance().getSkill(CommonSkill.ARMOR_GRADE_PENALTY.getId(), armorPenalty));
         }
-
-        if (changed) {
+        if (Skills.grant(this, SkillSource.GRADE_PENALTY, penalties)) {
             getPort().emit(StatusIconsShown.of(this));
         }
     }
@@ -1848,19 +1808,14 @@ public class Player extends Playable {
             checkPlayerSkills();
         }
 
+        final List<Skill> freeMounts = new ArrayList<>(0);
         if (FreeMountsConfig.ENABLE_FREE_STRIDER) {
-            final Skill skill = SkillData.getInstance().getSkill(49991, 1);
-            if (skill != null) {
-                addSkill(skill, false);
-            }
+            freeMounts.add(SkillData.getInstance().getSkill(49991, 1));
         }
-
         if (FreeMountsConfig.ENABLE_FREE_WYVERN) {
-            final Skill skill = SkillData.getInstance().getSkill(49992, 1);
-            if (skill != null) {
-                addSkill(skill, false);
-            }
+            freeMounts.add(SkillData.getInstance().getSkill(49992, 1));
         }
+        Skills.grant(this, SkillSource.FREE_MOUNTS, freeMounts);
 
         if (RebirthConfig.REBIRTH_ALLOW_REBIRTH) {
             RebirthManager.getInstance().grantRebirthSkills(this, rebirthSkillIds);
@@ -1870,38 +1825,16 @@ public class Player extends Playable {
         sendSkillList();
     }
 
+    /** What depends on the class in play beside the learned skills. */
     public void regiveTemporarySkills() {
         WorldPartition.assertOwner();
-        // Do not call this on enterworld or char load.
-
-        if (noble) {
-            setNoble(true);
-        }
-
         if (hero) {
             setHero(true);
         }
 
         if (clan != null) {
+            // The change of a class ends what is held back below zero reputation too.
             ClanSkillGrants.give(this);
-
-            if ((clan.getLevel() >= SiegeManager.getInstance().getSiegeClanMinLevel()) && isClanLeader()) {
-                SiegeManager.getInstance().addSiegeSkills(this);
-            }
-
-            if (clan.getCastleId() > 0) {
-                final Castle castle = CastleManager.getInstance().getCastleByOwner(clan);
-                if (castle != null) {
-                    castle.giveResidentialSkills(this);
-                }
-            }
-
-            if (clan.getFortId() > 0) {
-                final Fort fort = FortManager.getInstance().getFortByOwner(clan);
-                if (fort != null) {
-                    fort.giveResidentialSkills(this);
-                }
-            }
         }
 
         if (RebirthConfig.REBIRTH_ALLOW_REBIRTH) {
@@ -1909,8 +1842,6 @@ public class Player extends Playable {
         }
 
         getInventory().reloadEquippedItems();
-
-        DeathPenalty.applySkill(this);
     }
 
     public int giveAvailableSkills(boolean includeByFs, boolean includeAutoGet, boolean includeRequiredItems) {
@@ -1919,13 +1850,14 @@ public class Player extends Playable {
 
         final Collection<Skill> skills = SkillTreeData.getInstance()
                 .getAllAvailableSkills(this, getPlayerClass(), includeByFs, includeAutoGet, includeRequiredItems);
-        final List<Skill> skillsForStore = new ArrayList<>();
+        final List<Skill> learned = new ArrayList<>();
         for (Skill skill : skills) {
-            if (getKnownSkill(skill.getId()) == skill) {
+            final int learnedLevel = Skills.levelFrom(this, SkillSource.LEARNED, skill.getId());
+            if (learnedLevel == skill.getLevel()) {
                 continue;
             }
 
-            if (getSkillLevel(skill.getId()) == 0) {
+            if (learnedLevel == 0) {
                 skillCounter++;
             }
 
@@ -1933,15 +1865,14 @@ public class Player extends Playable {
                 stopSkillEffects(SkillFinishType.REMOVED, skill.getId());
             }
 
-            addSkill(skill, false);
-            skillsForStore.add(skill);
+            learned.add(skill);
 
             if (PlayerConfig.AUTO_LEARN_SKILLS) {
                 Shortcuts.changeSkillLevel(this, skill.getId(), skill.getLevel());
             }
         }
 
-        LearnedSkills.learn(this, getClassIndex(), skillsForStore);
+        LearnedSkills.learn(this, getClassIndex(), learned);
 
         if (PlayerConfig.AUTO_LEARN_SKILLS && (skillCounter > 0)) {
             getPort().emit(ShortcutsShown.of(this));
@@ -1961,7 +1892,7 @@ public class Player extends Playable {
         for (SkillLearn s : autoGetSkills) {
             skill = st.getSkill(s.getSkillId(), s.getSkillLevel());
             if (skill != null) {
-                addSkill(skill, true);
+                LearnedSkills.learn(this, skill);
             } else {
                 log.warn("Skipping null auto-get skill for {}", this);
             }
@@ -3081,7 +3012,7 @@ public class Player extends Playable {
         setMount(0, 0);
         stopFeed();
         if (wasFlying) {
-            removeSkill(CommonSkill.WYVERN_BREATH.getSkill());
+            Skills.revoke(this, SkillSource.MOUNT);
         }
 
         broadcastPacket(new Ride(this));
@@ -3820,58 +3751,6 @@ public class Player extends Playable {
         return (client == null) || client.isDetached();
     }
 
-    @Override
-    public Skill addSkill(Skill newSkill) {
-        WorldPartition.assertOwner();
-        addCustomSkill(newSkill);
-        return super.addSkill(newSkill);
-    }
-
-    /** @return the skill replaced, or {@code null} when the skill is new */
-    public Skill addSkill(Skill newSkill, boolean store) {
-        WorldPartition.assertOwner();
-        final Skill oldSkill = addSkill(newSkill);
-
-        if (store && (newSkill != null)) {
-            LearnedSkills.learn(this, getClassIndex(), List.of(newSkill));
-        }
-
-        return oldSkill;
-    }
-
-    @Override
-    public Skill removeSkill(Skill skill, boolean store) {
-        WorldPartition.assertOwner();
-        removeCustomSkill(skill);
-        return store ? removeSkill(skill) : super.removeSkill(skill, true);
-    }
-
-    public Skill removeSkill(Skill skill, boolean store, boolean cancelEffect) {
-        WorldPartition.assertOwner();
-        removeCustomSkill(skill);
-        return store ? removeSkill(skill) : super.removeSkill(skill, cancelEffect);
-    }
-
-    public Skill removeSkill(Skill skill) {
-        WorldPartition.assertOwner();
-        removeCustomSkill(skill);
-
-        final Skill oldSkill = super.removeSkill(skill, true);
-        if (oldSkill != null) {
-            LearnedSkills.forget(this, getClassIndex(), oldSkill.getId());
-        }
-
-        if ((getTransformationId() > 0) || isCursedWeaponEquipped()) {
-            return oldSkill;
-        }
-
-        if ((skill != null) && ((skill.getId() < 3080) || (skill.getId() > 3259))) {
-            Shortcuts.forgetInActiveClass(this, ShortcutType.SKILL, skill.getId());
-        }
-
-        return oldSkill;
-    }
-
     /** Applies the saves of the active class once; from then on its effects and reuses are the live ones. */
     @Override
     public void restoreEffects() {
@@ -4435,7 +4314,7 @@ public class Player extends Playable {
         switch (type) {
             case NONE: {
                 if (isFlying()) {
-                    removeSkill(CommonSkill.WYVERN_BREATH.getSkill().getId(), false);
+                    Skills.revoke(this, SkillSource.MOUNT);
                     setFlying(false);
                     sendSkillList();
                 }
@@ -4443,7 +4322,7 @@ public class Player extends Playable {
             }
             case WYVERN: {
                 setFlying(true);
-                addSkill(CommonSkill.WYVERN_BREATH.getSkill(), false);
+                Skills.grant(this, SkillSource.MOUNT, List.of(CommonSkill.WYVERN_BREATH.getSkill()));
                 sendSkillList();
                 break;
             }
@@ -4893,13 +4772,12 @@ public class Player extends Playable {
     public void setHero(boolean hero) {
         WorldPartition.assertOwner();
         if (hero && (getBaseClass() == getActiveClass())) {
-            for (Skill skill : SkillTreeData.getInstance().getHeroSkillTree().values()) {
-                addSkill(skill, false); // Don't persist hero skills into database.
-            }
+            Skills.grant(
+                    this,
+                    SkillSource.HERO,
+                    SkillTreeData.getInstance().getHeroSkillTree().values());
         } else {
-            for (Skill skill : SkillTreeData.getInstance().getHeroSkillTree().values()) {
-                removeSkill(skill, false, true);
-            }
+            Skills.revoke(this, SkillSource.HERO);
         }
 
         this.hero = hero;
@@ -4909,16 +4787,13 @@ public class Player extends Playable {
 
     public void setNoble(boolean value) {
         WorldPartition.assertOwner();
-        final Collection<Skill> nobleSkillTree =
-                SkillTreeData.getInstance().getNobleSkillTree().values();
         if (value) {
-            for (Skill skill : nobleSkillTree) {
-                addSkill(skill, false);
-            }
+            Skills.grant(
+                    this,
+                    SkillSource.NOBLE,
+                    SkillTreeData.getInstance().getNobleSkillTree().values());
         } else {
-            for (Skill skill : nobleSkillTree) {
-                removeSkill(skill, false, true);
-            }
+            Skills.revoke(this, SkillSource.NOBLE);
         }
 
         noble = value;
@@ -4951,9 +4826,9 @@ public class Player extends Playable {
                                 boolean isDisabled = false;
                                 final List<ShownSkill> shown = new ArrayList<>();
                                 for (Skill skill : getAllSkills()) {
-                                    if ((skill == null)
-                                            || ((transformation != null) && !skill.isPassive())
-                                            || (hasTransformSkill(skill.getId()) && skill.isPassive())) {
+                                    if ((transformation != null)
+                                            && !skill.isPassive()
+                                            && !hasTransformSkill(skill.getId())) {
                                         continue;
                                     }
 
@@ -4978,49 +4853,6 @@ public class Player extends Playable {
                                             .disabled(isDisabled)
                                             .enchantable(isEnchantable)
                                             .build());
-                                }
-
-                                if (transformation != null) {
-                                    final Map<Integer, Integer> ts = new TreeMap<>();
-                                    for (SkillHolder holder :
-                                            transformation.getTemplate(this).getSkills()) {
-                                        ts.putIfAbsent(holder.getSkillId(), holder.getSkillLevel());
-                                        if (ts.get(holder.getSkillId()) < holder.getSkillLevel()) {
-                                            ts.put(holder.getSkillId(), holder.getSkillLevel());
-                                        }
-                                    }
-
-                                    for (AdditionalSkillHolder holder :
-                                            transformation.getTemplate(this).getAdditionalSkills()) {
-                                        if (getLevel() >= holder.getMinLevel()) {
-                                            ts.putIfAbsent(holder.getSkillId(), holder.getSkillLevel());
-                                            if (ts.get(holder.getSkillId()) < holder.getSkillLevel()) {
-                                                ts.put(holder.getSkillId(), holder.getSkillLevel());
-                                            }
-                                        }
-                                    }
-
-                                    if (transformation.isFlying()) {
-                                        for (SkillLearn skill : SkillTreeData.getInstance()
-                                                .getCollectSkillTree()
-                                                .values()) {
-                                            if ((getKnownSkill(skill.getSkillId()) != null)
-                                                    && (!ts.containsKey(skill.getSkillId())
-                                                            || (ts.get(skill.getSkillId()) < skill.getSkillLevel()))) {
-                                                ts.put(skill.getSkillId(), skill.getSkillLevel());
-                                            }
-                                        }
-                                    }
-
-                                    for (Entry<Integer, Integer> transformSkill : ts.entrySet()) {
-                                        final Skill sk = SkillData.getInstance()
-                                                .getSkill(transformSkill.getKey(), transformSkill.getValue());
-                                        addTransformSkill(sk);
-                                        shown.add(ShownSkill.builder()
-                                                .id(transformSkill.getKey())
-                                                .level(transformSkill.getValue())
-                                                .build());
-                                    }
                                 }
 
                                 getPort().emit(new SkillsShown(shown));
@@ -5566,7 +5398,7 @@ public class Player extends Playable {
         });
         PlayerLifecycles.guarded("wyvern breath", this, () -> {
             if (isFlying()) {
-                removeSkill(CommonSkill.WYVERN_BREATH.getSkill());
+                Skills.revoke(this, SkillSource.MOUNT);
             }
         });
         PlayerLifecycles.guarded("timers", this, this::stopAllTimers);
@@ -5947,27 +5779,11 @@ public class Player extends Playable {
         }
     }
 
-    public void addTransformSkill(Skill sk) {
-        WorldPartition.assertOwner();
-        transformSkills.put(sk.getId(), sk);
-        if (sk.isPassive()) {
-            addSkill(sk, false);
-        }
-    }
-
-    public Skill getTransformSkill(int id) {
-        WorldPartition.assertOwner();
-        return transformSkills.get(id);
-    }
-
+    /** Whether the skill may be used in a transformation that knows only its own. */
     public boolean hasTransformSkill(int id) {
         WorldPartition.assertOwner();
-        return transformSkills.containsKey(id);
-    }
-
-    public void removeAllTransformSkills() {
-        WorldPartition.assertOwner();
-        transformSkills.clear();
+        return (Skills.levelFrom(this, SkillSource.TRANSFORMATION, id) > 0)
+                || (Skills.levelFrom(this, SkillSource.CURSED_WEAPON, id) > 0);
     }
 
     protected void startFeed(int npcId) {
@@ -6438,7 +6254,7 @@ public class Player extends Playable {
     /** Lowers a skill to the next possible level once player level falls below its learn level - 9. */
     public void checkPlayerSkills() {
         WorldPartition.assertOwner();
-        for (Entry<Integer, Skill> e : getSkills().entrySet()) {
+        for (Entry<Integer, Skill> e : Skills.from(this, SkillSource.LEARNED).entrySet()) {
             final SkillLearn learn = SkillTreeData.getInstance()
                     .getClassSkill(e.getKey(), e.getValue().getLevel() % 100, getPlayerClass());
             if (learn != null) {
@@ -6464,10 +6280,10 @@ public class Player extends Playable {
 
         if (nextLevel == -1) {
             log.info("Removing skill {} from {}", skill, this);
-            removeSkill(skill, true);
+            LearnedSkills.forget(this, skill.getId());
         } else {
             log.info("Decreasing skill {} to {} for {}", skill, nextLevel, this);
-            addSkill(SkillData.getInstance().getSkill(skill.getId(), nextLevel), true);
+            LearnedSkills.learn(this, SkillData.getInstance().getSkill(skill.getId(), nextLevel));
         }
     }
 
@@ -6546,29 +6362,6 @@ public class Player extends Playable {
         final Item weapon = getActiveWeaponInstance();
         if (weapon != null) {
             weapon.setChargedShot(type, charged);
-        }
-    }
-
-    public Skill getCustomSkill(int skillId) {
-        WorldPartition.assertOwner();
-        return (customSkills != null) ? customSkills.get(skillId) : null;
-    }
-
-    private void addCustomSkill(Skill skill) {
-        if ((skill == null) || (skill.getDisplayId() == skill.getId())) {
-            return;
-        }
-
-        if (customSkills == null) {
-            customSkills = new Int2ObjectLinkedOpenHashMap<>();
-        }
-
-        customSkills.put(skill.getDisplayId(), skill);
-    }
-
-    private void removeCustomSkill(Skill skill) {
-        if ((skill != null) && (customSkills != null) && (skill.getDisplayId() != skill.getId())) {
-            customSkills.remove(skill.getDisplayId());
         }
     }
 

@@ -1,4 +1,4 @@
 learn 28 49 | +skill 28=49 | 
 learn 18 101 | +skill 18=101 | 
-transform | +skill 293=20 | fe:005f c7 32 fe:00da 5f 32 fe:00da
-back | -skill 293=20 | 62 fe:005f c7 32 fe:00da 85 5f
+transform | +skill 196=1, +skill 197=2, +skill 293=20, +skill 400=10, +skill 406=3, +skill 814=43, +skill 816=43, +skill 838=1, +skill 956=3, +skill 957=37 | fe:005f c7 32 fe:00da 5f
+back | -skill 196=1, -skill 197=2, -skill 293=20, -skill 400=10, -skill 406=3, -skill 814=43, -skill 816=43, -skill 838=1, -skill 956=3, -skill 957=37 | 62 fe:005f c7 32 fe:00da 85 5f

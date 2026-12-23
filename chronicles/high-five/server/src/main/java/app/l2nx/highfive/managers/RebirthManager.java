@@ -43,6 +43,7 @@ import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.mechanics.skill.LearnedSkills;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.TextKey;
@@ -679,7 +680,7 @@ public final class RebirthManager {
 
             final Skill skill = SkillData.getInstance().getSkill(skillId, skillLevel);
             if (skill != null) {
-                player.removeSkill(skill, true);
+                LearnedSkills.forget(player, skill.getId());
             } else {
                 log.warn(
                         "Configured rebirth skill could not be removed because it was not found: playerId={}"
@@ -780,7 +781,7 @@ public final class RebirthManager {
                     if (isProtectedByGroup(player, skill)) {
                         continue;
                     }
-                    player.removeSkill(skill, true);
+                    LearnedSkills.forget(player, skill.getId());
                 }
             }
             player.giveAvailableSkills(true, true, true);
@@ -1038,7 +1039,7 @@ public final class RebirthManager {
 
             final Skill skill = SkillData.getInstance().getSkill(skillId, getSkillLevel(definition));
             if (skill != null) {
-                player.addSkill(skill, true);
+                LearnedSkills.learn(player, skill);
             } else {
                 log.warn(
                         "Skipping selected rebirth skill because skill data was not found: playerId={} playerName={}"

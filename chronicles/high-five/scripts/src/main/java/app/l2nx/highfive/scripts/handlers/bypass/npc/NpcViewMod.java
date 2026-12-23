@@ -239,7 +239,7 @@ public class NpcViewMod implements IBypassHandler {
         html.setFile(player, "data/html/mods/NpcView/Skills.htm");
 
         final StringBuilder sb = new StringBuilder();
-        npc.getSkills().values().forEach(s -> {
+        npc.getAllSkills().forEach(s -> {
             sb.append("<table width=260 height=32 cellspacing=0 background=\"L2UI_CT1.Windows.Windows_DF_TooltipBG\">");
             sb.append("<tr><td width=32>");
             sb.append("<img src=\"");

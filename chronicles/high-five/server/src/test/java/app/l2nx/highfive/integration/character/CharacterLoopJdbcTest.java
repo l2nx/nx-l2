@@ -42,6 +42,7 @@ import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.mechanics.skill.LearnedSkills;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.GameClient;
@@ -190,7 +191,7 @@ class CharacterLoopJdbcTest extends CharacterLoopFixture {
         when(skill.getId()).thenReturn(1177);
         when(skill.getLevel()).thenReturn(1);
         when(skills.getSkill(1177, 1)).thenReturn(skill);
-        WorldLoopExtension.runInPass(() -> player.addSkill(skill, true));
+        WorldLoopExtension.runInPass(() -> LearnedSkills.learn(player, skill));
     }
 
     private void registerShortcut(Player player) {

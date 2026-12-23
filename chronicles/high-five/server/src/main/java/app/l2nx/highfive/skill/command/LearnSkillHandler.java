@@ -21,6 +21,7 @@ import app.l2nx.highfive.mechanics.events.EventDispatcher;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerSkillLearn;
 import app.l2nx.highfive.mechanics.skill.CommonSkill;
+import app.l2nx.highfive.mechanics.skill.LearnedSkills;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.mechanics.skill.holders.SkillLearn;
@@ -33,8 +34,10 @@ import app.l2nx.highfive.shortcut.Shortcuts;
 import app.l2nx.highfive.skill.ClanTeaching;
 import app.l2nx.highfive.skill.LearnPrice;
 import app.l2nx.highfive.skill.SkillLearning;
+import app.l2nx.highfive.skill.SkillSource;
 import app.l2nx.highfive.skill.SkillTaught;
 import app.l2nx.highfive.skill.SkillTreeKind;
+import app.l2nx.highfive.skill.Skills;
 import app.l2nx.highfive.skill.view.SkillLearned;
 import java.util.UUID;
 import lombok.AccessLevel;
@@ -197,7 +200,7 @@ class LearnSkillHandler implements ContextCommandHandler<Player, LearnSkill> {
         }
 
         for (SkillHolder needed : learn.getPreReqSkills()) {
-            if (player.getSkillLevel(needed.getSkillId()) < needed.getSkillLevel()) {
+            if (Skills.levelFrom(player, SkillSource.LEARNED, needed.getSkillId()) < needed.getSkillLevel()) {
                 refuse(
                         player,
                         needed.getSkillId() == CommonSkill.ONYX_BEAST_TRANSFORMATION.getId()
@@ -225,7 +228,7 @@ class LearnSkillHandler implements ContextCommandHandler<Player, LearnSkill> {
 
     private void teach(Player player, Npc trainer, SkillTreeKind kind, Skill skill) {
         // First of all: nothing told here may cost the player what is paid.
-        player.addSkill(skill, true);
+        LearnedSkills.learn(player, skill);
         player.tell(MessageShown.builder(MessageKey.YOU_HAVE_EARNED_S1_2)
                 .skill(skill.getId(), skill.getLevel())
                 .build());

@@ -24,6 +24,8 @@ import app.l2nx.highfive.mechanics.stats.Modifier;
 import app.l2nx.highfive.mechanics.stats.Modifier.Op;
 import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.skill.Cooldowns;
+import app.l2nx.highfive.skill.SkillSource;
+import app.l2nx.highfive.skill.Skills;
 import app.l2nx.highfive.util.StatSet;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Clock;
@@ -90,7 +92,7 @@ public class CreatureBenchmark {
         skills = new Skill[SKILL_COUNT];
         for (int i = 0; i < SKILL_COUNT; i++) {
             skills[i] = skill(SKILL_ID_BASE + i, 1);
-            creature.addSkill(skills[i]);
+            Skills.add(creature, SkillSource.LEARNED, skills[i]);
         }
         reuseSkill = skills[0];
     }

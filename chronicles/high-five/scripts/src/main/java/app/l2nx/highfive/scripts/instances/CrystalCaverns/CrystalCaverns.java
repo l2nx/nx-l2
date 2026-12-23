@@ -70,6 +70,8 @@ import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.scripts.ScriptText;
 import app.l2nx.highfive.scripts.quests.Q00131_BirdInACage.Q00131_BirdInACage;
+import app.l2nx.highfive.skill.SkillSource;
+import app.l2nx.highfive.skill.Skills;
 import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
 import app.l2nx.highfive.util.LocationUtil;
 import java.util.ArrayList;
@@ -1545,8 +1547,12 @@ public class CrystalCaverns extends InstanceScript {
             } else if (event.equalsIgnoreCase("baylor_alarm")) {
                 if (world.getAlarm() == null) {
                     final int[] spawnLoc = getRandomEntry(ALARMSPAWN);
-                    npc.addSkill(SkillData.getInstance().getSkill(5244, 1));
-                    npc.addSkill(SkillData.getInstance().getSkill(5245, 1));
+                    Skills.grant(
+                            npc,
+                            SkillSource.SCRIPT,
+                            List.of(
+                                    SkillData.getInstance().getSkill(5244, 1),
+                                    SkillData.getInstance().getSkill(5245, 1)));
                     world.setAlarm(addSpawn(
                             ALARM,
                             spawnLoc[0],
@@ -1943,8 +1949,7 @@ public class CrystalCaverns extends InstanceScript {
             if (npc.getId() == ALARM) {
                 world.setAlarm(null);
                 if (world.getBaylor() != null) {
-                    world.getBaylor().removeSkill(5244);
-                    world.getBaylor().removeSkill(5245);
+                    Skills.revoke(world.getBaylor(), SkillSource.SCRIPT);
 
                     if ((world.getBaylor().getMaxHp() * 0.3)
                             < world.getBaylor().getStatus().getCurrentHp()) {

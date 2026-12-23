@@ -51,6 +51,8 @@ import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.replication.StateChange;
+import app.l2nx.highfive.skill.SkillSource;
+import app.l2nx.highfive.skill.Skills;
 import app.l2nx.highfive.util.StatSet;
 import app.l2nx.highfive.world.movement.TeleportStarted;
 import java.time.Clock;
@@ -473,23 +475,21 @@ class CreatureTest {
                     Named.of(
                             "getAttackByList",
                             creature -> creature.getAttackByList().clear()),
-                    Named.of("getSkills", creature -> creature.getSkills().clear()),
                     Named.of("getAllSkills", creature -> creature.getAllSkills().clear()));
         }
 
         @Test
-        void getSkills_shouldVisitEverySkill_whenSkillsAreRemovedWhileIterating() {
+        void getAllSkills_shouldVisitEverySkill_whenSkillsAreRemovedWhileIterating() {
             final Skill first = skill(1);
             final Skill second = skill(2);
             final List<Skill> actual = new ArrayList<>();
 
             WorldLoopExtension.runInPass(() -> {
                 final TestAttackable attackable = new TestAttackable();
-                attackable.addSkill(first);
-                attackable.addSkill(second);
-                for (Skill skill : attackable.getSkills().values()) {
+                Skills.grant(attackable, SkillSource.TEMPLATE, List.of(first, second));
+                for (Skill skill : attackable.getAllSkills()) {
                     actual.add(skill);
-                    attackable.removeSkill(skill.getId());
+                    Skills.remove(attackable, SkillSource.TEMPLATE, skill.getId());
                 }
             });
 

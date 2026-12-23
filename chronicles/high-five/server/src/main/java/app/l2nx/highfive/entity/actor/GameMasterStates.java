@@ -7,14 +7,14 @@ package app.l2nx.highfive.entity.actor;
 import app.l2nx.highfive.chat.ChatService;
 import app.l2nx.highfive.data.GmListTable;
 import app.l2nx.highfive.data.xml.AdminData;
-import app.l2nx.highfive.data.xml.SkillTreeData;
 import app.l2nx.highfive.exchange.Exchanges;
 import app.l2nx.highfive.handler.AdminCommandHandler;
 import app.l2nx.highfive.managers.PetitionManager;
 import app.l2nx.highfive.mechanics.skill.AbnormalType;
-import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
 import app.l2nx.highfive.question.Questions;
+import app.l2nx.highfive.skill.SkillSource;
+import app.l2nx.highfive.skill.Skills;
 import java.util.List;
 import java.util.function.Consumer;
 
@@ -41,7 +41,6 @@ enum GameMasterStates {
     PETITION(player -> PetitionManager.getInstance().leaveConsultation(player), "admin_accept_petition");
 
     private static final int SUPER_HASTE_SKILL = 7029;
-    private static final int ANY_LEVEL = -1;
 
     private final Consumer<Player> end;
     private final List<String> commands;
@@ -94,11 +93,7 @@ enum GameMasterStates {
     }
 
     private static void removeSkills(Player player) {
-        final List<Skill> skills = player.getAllSkills().stream()
-                .filter(skill -> SkillTreeData.getInstance().isGMSkill(skill.getId(), ANY_LEVEL))
-                .toList();
-        skills.forEach(skill -> player.removeSkill(skill, false));
-        if (!skills.isEmpty()) {
+        if (Skills.revoke(player, SkillSource.GAME_MASTER)) {
             player.sendSkillList();
         }
     }

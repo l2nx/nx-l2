@@ -5,8 +5,6 @@
 package app.l2nx.highfive.clan;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
@@ -23,10 +21,10 @@ import app.l2nx.highfive.entity.clan.ClanMember;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillLearn;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.skill.Skills;
 import java.time.Duration;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
+import java.util.Set;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -54,7 +52,6 @@ class ClanSkillGrantsTest {
     private final Clan clan = mock(Clan.class);
     private final ClanMember bobsMembership = mock(ClanMember.class);
     private final Player bob = mock(Player.class);
-    private final Map<Integer, Skill> bobsSkills = new HashMap<>();
     private final ClanSubunits subunits = new ClanSubunits();
     private final ClanSkills skills = new ClanSkills(subunits);
     private MockedStatic<SkillTreeData> trees;
@@ -94,15 +91,6 @@ class ClanSkillGrantsTest {
         when(bobsMembership.getObjectId()).thenReturn(BOB);
         when(bob.getObjectId()).thenReturn(BOB);
         when(bob.getClan()).thenReturn(clan);
-        when(bob.addSkill(any(), anyBoolean())).thenAnswer(call -> {
-            final Skill added = call.getArgument(0);
-            return bobsSkills.put(added.getId(), added);
-        });
-        when(bob.removeSkill(any(Skill.class), anyBoolean()))
-                .thenAnswer(call -> bobsSkills.remove(call.<Skill>getArgument(0).getId()));
-        when(bob.getKnownSkill(anyInt())).thenAnswer(call -> bobsSkills.get(call.<Integer>getArgument(0)));
-        when(bob.getSkillLevel(anyInt()))
-                .thenAnswer(call -> bobsSkills.containsKey(call.<Integer>getArgument(0)) ? 1 : -1);
         WorldLoopExtension.runInPass(() -> {
             subunits.add(new ClanSubunit(GUARD, "Guard", 0));
             skills.add(ClanSkills.CLAN_WIDE, clanBody);
@@ -116,6 +104,10 @@ class ClanSkillGrantsTest {
     @AfterEach
     void close() {
         trees.close();
+    }
+
+    private Set<Integer> bobsSkills() {
+        return WorldLoopExtension.callInPass(() -> Skills.all(bob)).keySet();
     }
 
     private void refresh() {
@@ -132,7 +124,7 @@ class ClanSkillGrantsTest {
 
         final List<Integer> ids =
                 List.of(expected.split(" ")).stream().map(Integer::valueOf).toList();
-        assertThat(bobsSkills.keySet()).containsExactlyInAnyOrderElementsOf(ids);
+        assertThat(bobsSkills()).containsExactlyInAnyOrderElementsOf(ids);
     }
 
     @Test
@@ -145,13 +137,13 @@ class ClanSkillGrantsTest {
     // They are taken for the game, and given again after it.
     @Test
     void skills_shouldWait_whileThePlayerIsInAnOlympiadGame() {
-        WorldLoopExtension.runInPass(() -> ClanSkillGrants.take(bob, clan));
+        WorldLoopExtension.runInPass(() -> ClanSkillGrants.take(bob));
         when(bob.isInOlympiadMode()).thenReturn(true);
 
         refresh();
         WorldLoopExtension.runInPass(() -> ClanSkillGrants.give(bob));
 
-        assertThat(bobsSkills).isEmpty();
+        assertThat(bobsSkills()).isEmpty();
     }
 
     @ParameterizedTest(name = "in the academy: {0}")
@@ -165,7 +157,7 @@ class ClanSkillGrantsTest {
         WorldLoopExtension.runInPass(() -> ClanSkillGrants.learn(clan, luck));
         WorldLoopExtension.passAfter(Duration.ZERO);
 
-        assertThat(bobsSkills.containsKey(390)).isEqualTo(!inTheAcademy);
+        assertThat(bobsSkills().contains(390)).isEqualTo(!inTheAcademy);
         verify(bob, times(1)).sendSkillList();
     }
 }
