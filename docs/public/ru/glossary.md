@@ -84,7 +84,7 @@ description: Одно имя для одной вещи в игровом сер
 | Игровой термин            | Имя, которым пользуются игроки          |
 | Коллизии                  | Другие значения или конфликтующие имена |
 
-В глоссарии 371 термин в 11 областях; коллизии широко используемых слов собраны в конце.
+В глоссарии 373 термин в 11 областях; коллизии широко используемых слов собраны в конце.
 
 ## 1. Объекты мира и иерархия
 
@@ -234,6 +234,8 @@ description: Одно имя для одной вещи в игровом сер
 | <a id="operate-type"></a>`operate-type` (reference data)                     | Способ использования скилла: active, passive, toggle, aura; 10 значений в Interlude и High Five, 19 в Essence.                                         | Mobius `SkillOperateType` (A1.., CA1.., DA1.., P, T)                                                                           | -                                                                                                         | -                 | -                                                                             |
 | <a id="charges"></a>`charges` (owned state)                                  | Накапливаемые ресурсы, тратимые скиллами: force, souls, momentum.                                                                                      | Mobius `ResetChargesTask`, `ResetSoulsTask`                                                                                    | `EtcStatusUpdate`                                                                                         | заряды силы, души | -                                                                             |
 | <a id="cast"></a>`cast` (concept) | Применение скилла существом от начала до конца по времени каста; оглушение, сон или отмена игроком (Esc) его прерывают. | Mobius `SkillCaster`, `Creature.doCast`, `abortAllSkillCasters`; линия L2J `doCast`, `abortCast` | `MagicSkillUse`, `MagicSkillCanceled`, `RequestTargetCanceld` | каст | `castingType` в пакетах — полоса каста клиента, не сам каст. |
+| <a id="cast-launch"></a>`cast-launch` (concept) | Момент каста, когда скилл уходит от кастера и его цели определены; удар приходит после полёта. | Mobius `onMagicLaunchedTimer`, фаза launch в `SkillCaster`; линия L2J так же | `MagicSkillLaunched` | - | После него выйти из радиуса уже поздно: кого заденет, заново не решается. |
+| <a id="cooldown"></a>`cooldown` (owned state) | Время после использования, когда скилл или предмет нельзя применить снова: полная длительность и остаток. | Mobius и линия L2J `reuseDelay`, `TimeStamp`, `isSkillDisabled` | `SkillCoolTime`, `reuseDelay` в `MagicSkillUse`, `ExUseSharedGroupItem` | откат | `coolTime` в данных скилла: пауза кастера после удара, а не cooldown. |
 
 ## 4. Бой и статы
 

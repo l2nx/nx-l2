@@ -83,7 +83,7 @@ timers) are concepts as well.
 | Game term               | Name used by players in English     |
 | Collisions              | Other meanings or conflicting names |
 
-The glossary has 371 terms in 11 areas; the collisions of widely reused words are collected at the end.
+The glossary has 373 terms in 11 areas; the collisions of widely reused words are collected at the end.
 
 ## 1. World objects and hierarchy
 
@@ -234,6 +234,8 @@ The glossary has 371 terms in 11 areas; the collisions of widely reused words ar
 | <a id="operate-type"></a>`operate-type` (reference data)                     | How a skill is used: active, passive, toggle, aura; 10 values in Interlude and High Five, 19 in Essence.                                              | Mobius `SkillOperateType` (A1.., CA1.., DA1.., P, T)                                                                           | -                                                                                                       | -                    | -                                                                               |
 | <a id="charges"></a>`charges` (owned state)                                  | Accumulating resources spent by skills: force, souls, momentum.                                                                                       | Mobius `ResetChargesTask`, `ResetSoulsTask`                                                                                    | `EtcStatusUpdate`                                                                                       | force charges, souls | -                                                                               |
 | <a id="cast"></a>`cast` (concept) | A creature using a skill, from its start to its end after the hit time; a stun, a sleep or the player's cancel (Esc) interrupts it. | Mobius `SkillCaster`, `Creature.doCast`, `abortAllSkillCasters`; L2J lineage `doCast`, `abortCast` | `MagicSkillUse`, `MagicSkillCanceled`, `RequestTargetCanceld` | cast | `castingType` in packets is the client's cast bar, not the cast. |
+| <a id="cast-launch"></a>`cast-launch` (concept) | The moment of a cast when the skill leaves the caster and its targets are settled; the hit follows after its flight. | Mobius `onMagicLaunchedTimer`, `SkillCaster` launch phase; L2J lineage the same | `MagicSkillLaunched` | - | After it, walking out of range no longer saves a target; who is hit is not decided anew. |
+| <a id="cooldown"></a>`cooldown` (owned state) | Time after a use in which a skill or an item cannot be used again, with its whole length and what is left. | Mobius and L2J lineage `reuseDelay`, `TimeStamp`, `isSkillDisabled` | `SkillCoolTime`, `reuseDelay` in `MagicSkillUse`, `ExUseSharedGroupItem` | reuse, cooldown | `coolTime` in the skill data is the pause of the caster after the hit, not the cooldown. |
 
 ## 4. Combat and stats
 
