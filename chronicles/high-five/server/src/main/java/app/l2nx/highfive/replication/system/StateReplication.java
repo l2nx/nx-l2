@@ -80,10 +80,9 @@ public final class StateReplication {
 
     public void forget(Creature creature) {
         WorldPartition.assertOwner();
-        for (Lane lane : lanes) {
-            if (lane.waiting.remove(creature)) {
-                creature.changedState(lane.receivers)
-                        .takeAll(WorldPartition.loop().gameNow());
+        for (LaneQueue queue : queues) {
+            if (queue.waiting.remove(creature)) {
+                creature.changedState(queue.lane).takeAll(WorldPartition.loop().gameNow());
             }
         }
     }
