@@ -37,13 +37,15 @@ final class EnchantClient extends TownClient {
     private static final int DESTROYED = 1;
     private static final int RESET = 3;
 
+    /** The database of the test refuses the next one for a while. */
+    private static final int HIGHEST_LEVEL = SeededItems.REFUSED_ENCHANT_LEVEL - 1;
+
     private static final int PAUSE_MS = 200;
     /** The server refuses an enchant within 2 seconds after the item is in. */
     private static final int BAR_MS = 2_100;
 
     private static final long PATIENCE_NANOS = TimeUnit.SECONDS.toNanos(10);
 
-    private final EventLoop loop;
     private final SplittableRandom random;
     /** What it began with and what it had after each enchant. */
     private final List<Told> told = new ArrayList<>();
@@ -58,14 +60,13 @@ final class EnchantClient extends TownClient {
 
     EnchantClient(EventLoop loop, SplittableRandom random) {
         super(loop, NAME, null, 0);
-        this.loop = loop;
         this.random = random;
     }
 
     /** Called on the event loop. */
     void play(Workbench stored) {
         tell(stored);
-        turnLater(PAUSE_MS);
+        turnLater(this::turn, PAUSE_MS);
     }
 
     /** Called on the event loop. */
@@ -75,22 +76,16 @@ final class EnchantClient extends TownClient {
 
     /** Called on the event loop: what may be stored already although the server did not say so any more. */
     List<Workbench> asked() {
-        if (step != Step.END || result != null) {
+        if (step != Step.END) {
             return List.of();
+        }
+        if (result != null) {
+            return List.of(after(result));
         }
         final int level = necklace.enchantLevel();
         return List.of(
                 after(new Result(SUCCEEDED, 0)),
                 after(blessed ? new Result(RESET, 0) : new Result(DESTROYED, EnchantLaws.crystalsOf(level))));
-    }
-
-    private void turnLater(int pauseMs) {
-        // A scheduled task keeps its exception to itself.
-        loop.schedule(this::turn, pauseMs, TimeUnit.MILLISECONDS).addListener(turn -> {
-            if (!turn.isSuccess()) {
-                failed(turn.cause());
-            }
-        });
     }
 
     private void turn() {
@@ -135,14 +130,15 @@ final class EnchantClient extends TownClient {
                 }
             }
         }
-        turnLater(pauseMs);
+        turnLater(this::turn, pauseMs);
     }
 
     private void use() {
         necklace = bag().values().stream()
                 .filter(item -> item.templateId() == EnchantLaws.NECKLACE)
+                .filter(item -> item.enchantLevel() < HIGHEST_LEVEL)
                 .max(Comparator.comparingInt(HeldItem::enchantLevel).thenComparingInt(HeldItem::objectId))
-                .orElseThrow(() -> new IllegalStateException(NAME + " has no necklace left"));
+                .orElseThrow(() -> new IllegalStateException(NAME + " has no necklace left to enchant"));
         blessed = necklace.enchantLevel() >= EnchantLaws.SAFE_LEVEL && random.nextBoolean();
         final int scroll = held(blessed ? EnchantLaws.BLESSED_SCROLL : EnchantLaws.SCROLL)
                 .orElseThrow(() -> new IllegalStateException(NAME + " has no scroll left"))

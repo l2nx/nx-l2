@@ -434,8 +434,8 @@ class CrashRunTest {
         shops.leave();
         final SubclassClient changing = enterChanging(connection, loop);
         final EnchantClient enchanting = enterEnchanting(connection, loop);
-        await("a changed class after the last restart", () -> changes(loop, changing) >= 1);
-        await("an enchant after the last restart", () -> enchants(loop, enchanting) >= 1);
+        await("a changed class after the last restart", () -> deeds(loop, changing, changing::told) >= 1);
+        await("an enchant after the last restart", () -> deeds(loop, enchanting, enchanting::told) >= 1);
         leave(changing);
         leave(enchanting);
         awaitInTheGame(connection, names);
@@ -930,10 +930,10 @@ class CrashRunTest {
             });
             await(
                     "changed classes of " + SubclassClient.NAME,
-                    () -> changing == null || changes(loop, changing) >= FEWEST_CLASS_CHANGES);
+                    () -> changing == null || deeds(loop, changing, changing::told) >= FEWEST_CLASS_CHANGES);
             await(
                     "enchants of " + EnchantClient.NAME,
-                    () -> enchanting == null || enchants(loop, enchanting) >= FEWEST_ENCHANTS);
+                    () -> enchanting == null || deeds(loop, enchanting, enchanting::told) >= FEWEST_ENCHANTS);
             await("lessons of " + LearnClient.NAME, () -> {
                 if (!isRefusedWhatItHas(loop, learners.getLast())) {
                     return false;
@@ -1050,15 +1050,6 @@ class CrashRunTest {
         return enchanting;
     }
 
-    private static long enchants(EventLoop loop, EnchantClient enchanting) throws Exception {
-        if (enchanting.stopped().isDone()) {
-            enchanting.stopped().get();
-            throw new AssertionError(EnchantClient.NAME + " was thrown out");
-        }
-        // The first one is what it came with.
-        return loop.submit(enchanting::told).get().size() - 1;
-    }
-
     private static Workbench storedWorkbench(Connection connection) throws SQLException {
         final Map<Integer, Long> pieces = new HashMap<>();
         final List<Integer> levels = new ArrayList<>();
@@ -1115,13 +1106,13 @@ class CrashRunTest {
         return changing;
     }
 
-    private static long changes(EventLoop loop, SubclassClient changing) throws Exception {
-        if (changing.stopped().isDone()) {
-            changing.stopped().get();
-            throw new AssertionError(SubclassClient.NAME + " was thrown out");
+    /** @param told the states of the client, the first of them the one it came with */
+    private static long deeds(EventLoop loop, TownClient client, Callable<? extends List<?>> told) throws Exception {
+        if (client.stopped().isDone()) {
+            client.stopped().get();
+            throw new AssertionError(client.account() + " was thrown out");
         }
-        // The first one is what it came with.
-        return loop.submit(changing::told).get().size() - 1;
+        return loop.submit(told).get().size() - 1;
     }
 
     private static PlayedClasses storedClasses(Connection connection) throws SQLException {

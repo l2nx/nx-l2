@@ -52,7 +52,6 @@ final class ShopClient extends TownClient {
     private static final int MOST_BOOKS = 5;
     private static final long PATIENCE_NANOS = TimeUnit.SECONDS.toNanos(10);
 
-    private final EventLoop loop;
     private final SplittableRandom random;
     private final ShopGoods goods;
 
@@ -80,7 +79,6 @@ final class ShopClient extends TownClient {
 
     ShopClient(EventLoop loop, String name, SplittableRandom random, ShopGoods goods) {
         super(loop, name, null, 0);
-        this.loop = loop;
         this.random = random;
         this.goods = goods;
     }
@@ -166,7 +164,7 @@ final class ShopClient extends TownClient {
 
     /** Deals at random from now on; the list of the merchant is open. */
     void play() {
-        turnLater();
+        turnLater(this::turn, PAUSE_MS);
     }
 
     List<SeenBag> seenBags() {
@@ -181,15 +179,6 @@ final class ShopClient extends TownClient {
         }
     }
 
-    private void turnLater() {
-        // A scheduled task keeps its exception to itself.
-        loop.schedule(this::turn, PAUSE_MS, TimeUnit.MILLISECONDS).addListener(turn -> {
-            if (!turn.isSuccess()) {
-                failed(turn.cause());
-            }
-        });
-    }
-
     private void turn() {
         if (stopped().isDone()) {
             return;
@@ -199,7 +188,7 @@ final class ShopClient extends TownClient {
                 throw new IllegalStateException(
                         "%s waits for an answer after %d deals, %s".formatted(account(), deals, lastWords()));
             }
-            turnLater();
+            turnLater(this::turn, PAUSE_MS);
             return;
         }
         asked = false;
@@ -221,7 +210,7 @@ final class ShopClient extends TownClient {
         }
         asked = true;
         askedAt = System.nanoTime();
-        turnLater();
+        turnLater(this::turn, PAUSE_MS);
     }
 
     @Override

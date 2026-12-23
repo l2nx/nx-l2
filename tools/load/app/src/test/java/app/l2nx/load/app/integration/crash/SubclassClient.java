@@ -50,7 +50,6 @@ final class SubclassClient extends TownClient {
 
     private static final long PATIENCE_NANOS = TimeUnit.SECONDS.toNanos(10);
 
-    private final EventLoop loop;
     private final SplittableRandom random;
     /** The state it began with and the one after each deed. */
     private final List<Told> told = new ArrayList<>();
@@ -65,7 +64,6 @@ final class SubclassClient extends TownClient {
 
     SubclassClient(EventLoop loop, SplittableRandom random) {
         super(loop, NAME, null, 0);
-        this.loop = loop;
         this.random = random;
     }
 
@@ -73,7 +71,7 @@ final class SubclassClient extends TownClient {
     void play(PlayedClasses classes) {
         this.classes = classes;
         told.add(new Told(null, classes, System.nanoTime()));
-        turnLater(PAUSE_MS);
+        turnLater(this::turn, PAUSE_MS);
     }
 
     /** Called on the event loop. */
@@ -84,15 +82,6 @@ final class SubclassClient extends TownClient {
     /** Called on the event loop: what may be stored already although the server did not say so any more. */
     Optional<PlayedClasses> asked() {
         return deed != null && path.isEmpty() ? Optional.of(outcome()) : Optional.empty();
-    }
-
-    private void turnLater(int pauseMs) {
-        // A scheduled task keeps its exception to itself.
-        loop.schedule(this::turn, pauseMs, TimeUnit.MILLISECONDS).addListener(turn -> {
-            if (!turn.isSuccess()) {
-                failed(turn.cause());
-            }
-        });
     }
 
     private void turn() {
@@ -110,7 +99,7 @@ final class SubclassClient extends TownClient {
         } else {
             assertPatience("the end of " + deed + " by " + link);
         }
-        turnLater(pauseMs);
+        turnLater(this::turn, pauseMs);
     }
 
     private void begin() {
