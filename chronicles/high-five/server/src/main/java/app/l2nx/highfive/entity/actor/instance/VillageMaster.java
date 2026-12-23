@@ -26,6 +26,7 @@ import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.clan.Alliances;
 import app.l2nx.highfive.clan.ClanGrowth;
+import app.l2nx.highfive.clan.ClanLeadership;
 import app.l2nx.highfive.clan.ClanSubunitManagement;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.PlayerConfig;
@@ -41,7 +42,6 @@ import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.actor.holders.player.SubClassHolder;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.clan.Clan;
-import app.l2nx.highfive.entity.clan.ClanMember;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.managers.CastleManager;
@@ -54,8 +54,6 @@ import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.ServerText;
-import app.l2nx.highfive.message.view.MessageShown;
-import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.skill.SkillLearning;
@@ -207,65 +205,9 @@ public class VillageMaster extends Folk {
                 return;
             }
 
-            if (!player.isClanLeader()) {
-                player.tell(MessageKey.YOU_ARE_NOT_AUTHORIZED_TO_DO_THAT);
-                return;
-            }
-
-            if (player.getName().equalsIgnoreCase(cmdParams)) {
-                return;
-            }
-
-            final Clan clan = player.getClan();
-            final ClanMember member = clan.getClanMember(cmdParams);
-            if (member == null) {
-                final MessageShownBuilder sm = MessageShown.builder(MessageKey.S1_DOES_NOT_EXIST);
-                sm.text(cmdParams);
-                player.tell(sm.build());
-                return;
-            }
-
-            if (!member.isOnline()) {
-                player.tell(MessageKey.THAT_PLAYER_IS_NOT_CURRENTLY_ONLINE);
-                return;
-            }
-
-            // To avoid clans with null clan leader, academy members shouldn't be eligible for clan leader.
-            if (member.getPlayer().isAcademyMember()) {
-                player.tell(MessageKey.THAT_PRIVILEGE_CANNOT_BE_GRANTED_TO_A_CLAN_ACADEMY_MEMBER);
-                return;
-            }
-
-            if (PlayerConfig.ALT_CLAN_LEADER_INSTANT_ACTIVATION) {
-                clan.setNewLeader(member);
-            } else {
-                final HtmlDialog msg = new HtmlDialog(getObjectId());
-                if (clan.getNewLeaderId() == 0) {
-                    clan.setNewLeaderId(member.getObjectId());
-                    msg.setFile(player, "data/scripts/village_master/ClanMaster/9000-07-success.htm");
-                } else {
-                    msg.setFile(player, "data/scripts/village_master/ClanMaster/9000-07-in-progress.htm");
-                }
-
-                player.showHtml(msg);
-            }
+            ClanLeadership.name(player, cmdParams, getObjectId());
         } else if (actualCommand.equalsIgnoreCase("cancel_clan_leader_change")) {
-            if (!player.isClanLeader()) {
-                player.tell(MessageKey.YOU_ARE_NOT_AUTHORIZED_TO_DO_THAT);
-                return;
-            }
-
-            final Clan clan = player.getClan();
-            final HtmlDialog msg = new HtmlDialog(getObjectId());
-            if (clan.getNewLeaderId() != 0) {
-                clan.setNewLeaderId(0);
-                msg.setFile(player, "data/scripts/village_master/ClanMaster/9000-07-canceled.htm");
-            } else {
-                msg.setHtml(
-                        "<html><body>You don't have clan leader delegation applications submitted yet!</body></html>");
-            }
-
-            player.showHtml(msg);
+            ClanLeadership.withdraw(player, getObjectId());
         } else if (actualCommand.equalsIgnoreCase("recover_clan")) {
             recoverClan(player, player.getClanId());
         } else if (actualCommand.equalsIgnoreCase("increase_clan_level")) {
