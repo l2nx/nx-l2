@@ -26,7 +26,7 @@ import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.zone.ZoneForm;
 import app.l2nx.highfive.geo.Geo;
-import app.l2nx.highfive.item.Inventory;
+import java.awt.Polygon;
 import java.util.random.RandomGenerator;
 import lombok.Getter;
 
@@ -35,6 +35,8 @@ import lombok.Getter;
  * @author durgus, Mobius
  */
 public class ZoneCylinder extends ZoneForm {
+    private static final int OUTLINE_SIDES = 48;
+
     private final int x;
     private final int y;
 
@@ -124,17 +126,13 @@ public class ZoneCylinder extends ZoneForm {
     }
 
     @Override
-    public void visualizeZone(int z) {
-        final int count = (int) ((2 * Math.PI * rad) / STEP);
-        final double angle = (2 * Math.PI) / count;
-        for (int i = 0; i < count; i++) {
-            dropDebugItem(
-                    Inventory.ADENA_ID,
-                    1,
-                    x + (int) (Math.cos(angle * i) * rad),
-                    y + (int) (Math.sin(angle * i) * rad),
-                    z);
+    public Polygon outline() {
+        final Polygon outline = new Polygon();
+        for (int i = 0; i < OUTLINE_SIDES; i++) {
+            final double angle = (2 * Math.PI * i) / OUTLINE_SIDES;
+            outline.addPoint(x + (int) (Math.cos(angle) * rad), y + (int) (Math.sin(angle) * rad));
         }
+        return outline;
     }
 
     @Override

@@ -54,7 +54,7 @@ class NpcSpawnTerritoryTest {
                     Named.of("isInsideZone(x, y, z)", t -> t.isInsideZone(1, 1, 0)),
                     Named.of("isInsideZone(x, y)", t -> t.isInsideZone(1, 1)),
                     Named.of("getHighZ (accessor)", NpcSpawnTerritory::getHighZ),
-                    Named.of("visualizeZone", t -> t.visualizeZone(0)));
+                    Named.of("outline", NpcSpawnTerritory::outline));
         }
     }
 
