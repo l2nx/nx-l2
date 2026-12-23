@@ -137,7 +137,6 @@ import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.replication.StateChange;
 import app.l2nx.highfive.skill.Casts;
 import app.l2nx.highfive.skill.Cooldowns;
-import app.l2nx.highfive.skill.SkillSource;
 import app.l2nx.highfive.skill.Skills;
 import app.l2nx.highfive.skill.view.CastLaunched;
 import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
@@ -263,7 +262,7 @@ public abstract class Creature extends WorldObject {
 
         this.template = template;
         if (isNpc() || isSummon()) {
-            Skills.grant(this, SkillSource.TEMPLATE, template.getSkills().values());
+            Skills.grantTemplate(this, template.getSkills());
         }
 
         setInvul(true);
