@@ -16,6 +16,7 @@ import app.l2nx.load.bot.intent.IntentKind;
 import app.l2nx.load.bot.intent.Login;
 import app.l2nx.load.bot.intent.Logout;
 import app.l2nx.load.bot.intent.MoveTo;
+import app.l2nx.load.bot.intent.Say;
 import app.l2nx.load.bot.intent.SelectCharacter;
 import app.l2nx.load.bot.intent.SelectServer;
 import app.l2nx.load.bot.intent.UseSkill;
@@ -24,6 +25,7 @@ import app.l2nx.load.bot.model.LoadBotState;
 import app.l2nx.load.bot.model.Position;
 import app.l2nx.load.bot.observation.CastStarted;
 import app.l2nx.load.bot.observation.Died;
+import app.l2nx.load.bot.observation.Entered;
 import app.l2nx.load.bot.observation.ObjectGone;
 import app.l2nx.load.bot.observation.ObjectMoved;
 import app.l2nx.load.bot.observation.ObjectSeen;
@@ -51,6 +53,8 @@ import io.netty.util.concurrent.MockTicker;
 import io.netty.util.concurrent.Ticker;
 import java.time.Duration;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
@@ -817,6 +821,103 @@ class LoadBotTest {
 
             assertThat(during).isTrue();
             assertThat(bot.casting()).isFalse();
+        }
+    }
+
+    @Nested
+    class GivingUp {
+        @Test
+        void moveTo_shouldEndThePendingAttack_withoutATimeout() {
+            final Harness harness = new Harness();
+            harness.protocol.neverAcknowledge(IntentKind.ATTACK);
+            final Position there = Position.builder().x(1).y(2).z(3).build();
+            final LoadBot bot =
+                    harness.start(new ScriptedScenario(new Attack(77), new MoveTo(there)), Duration.ofMillis(500));
+
+            harness.runFor(Duration.ofSeconds(1));
+
+            assertThat(bot.failedIntents(IntentKind.ATTACK)).isZero();
+        }
+
+        @Test
+        void attack_shouldTakeThePlaceOfAnUnansweredWalk_withoutATimeout() {
+            final Harness harness = new Harness();
+            harness.protocol.neverAcknowledge(IntentKind.MOVE_TO);
+            harness.start(walkThenAttack(), Duration.ofMillis(500));
+
+            harness.runToEnd();
+
+            final IntentStats walks = harness.latencies.stats().get(IntentKind.MOVE_TO);
+            assertThat(walks.sent()).isPositive();
+            assertThat(walks.acknowledged()).isZero();
+            assertThat(walks.timeouts()).isZero();
+            assertThat(walks.givenUp()).as("but the report shows them").isEqualTo(walks.sent());
+        }
+
+        @Test
+        void walk_shouldCountTheUnansweredAttackAsGivenUp() {
+            final Harness harness = new Harness();
+            harness.protocol.neverAcknowledge(IntentKind.ATTACK);
+            final Position there = Position.builder().x(1).y(2).z(3).build();
+            final List<Intent> script = new ArrayList<>();
+            for (int i = 0; i < 100; i++) {
+                script.add(new Attack(77));
+                script.add(new MoveTo(there));
+            }
+            harness.start(new ScriptedScenario(script.toArray(Intent[]::new)), Duration.ofMillis(500));
+
+            harness.runToEnd();
+
+            final IntentStats attacks = harness.latencies.stats().get(IntentKind.ATTACK);
+            assertThat(attacks.givenUp()).isPositive().isEqualTo(attacks.sent());
+            assertThat(attacks.timeouts()).isZero();
+        }
+
+        /** Otherwise a slow server would look fast: its late answers would vanish from the latencies. */
+        @Test
+        void attack_shouldLeaveTheLateAnswerToAWalkInTheLatencies() {
+            final Harness harness = new Harness();
+            harness.protocol.ackDelay(Duration.ofMillis(300));
+            harness.start(walkThenAttack(), Duration.ofMillis(500));
+
+            harness.runToEnd();
+
+            final IntentStats walks = harness.latencies.stats().get(IntentKind.MOVE_TO);
+            assertThat(walks.acknowledged()).isPositive();
+            assertThat(walks.p50Millis()).isCloseTo(300.0, within(5.0));
+        }
+
+        /** An attack 100 ms after each walk, then longer than the timeout nothing that takes its place. */
+        private static ScriptedScenario walkThenAttack() {
+            final Position there = Position.builder().x(1).y(2).z(3).build();
+            final List<Intent> script = new ArrayList<>();
+            for (int i = 0; i < 100; i++) {
+                script.add(new MoveTo(there));
+                script.add(new Attack(77));
+                script.addAll(Collections.nCopies(8, new Say("pause")));
+            }
+            return new ScriptedScenario(script.toArray(Intent[]::new));
+        }
+
+        @Test
+        void entered_shouldForgetWhatWasSeen_whenTheLoadBotComesBack() {
+            final Harness harness = new Harness();
+            final LoadBot bot = harness.start(new ScriptedScenario(), Duration.ofMillis(500));
+            harness.runFor(Duration.ofMillis(150));
+            harness.session()
+                    .emit(ObjectSeen.builder()
+                            .objectId(77)
+                            .kind(ObjectSeen.Kind.MONSTER)
+                            .position(Position.builder().build())
+                            .build());
+
+            harness.session()
+                    .emit(Entered.builder()
+                            .selfObjectId(1)
+                            .position(Position.builder().build())
+                            .build());
+
+            assertThat(bot.visibleObjects()).isEmpty();
         }
     }
 

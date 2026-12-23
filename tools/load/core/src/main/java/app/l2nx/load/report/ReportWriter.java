@@ -179,12 +179,13 @@ public final class ReportWriter {
         out.append('\n');
         line(
                 out,
-                "%-16s %10s %10s %9s %9s %9s %9s %9s %9s",
+                "%-16s %10s %10s %9s %9s %9s %9s %9s %9s %9s",
                 "intent",
                 "sent",
                 "acked",
                 "timeouts",
                 "errors",
+                "given up",
                 "p50 ms",
                 "p99 ms",
                 "p99.9 ms",
@@ -193,12 +194,13 @@ public final class ReportWriter {
             new TreeMap<>(summary.intents())
                     .forEach((kind, stats) -> line(
                             out,
-                            "%-16s %10d %10d %9d %9d %9.2f %9.2f %9.2f %9.2f",
+                            "%-16s %10d %10d %9d %9d %9d %9.2f %9.2f %9.2f %9.2f",
                             kind,
                             stats.sent(),
                             stats.acknowledged(),
                             stats.timeouts(),
                             stats.errors(),
+                            stats.givenUp(),
                             stats.p50Millis(),
                             stats.p99Millis(),
                             stats.p999Millis(),

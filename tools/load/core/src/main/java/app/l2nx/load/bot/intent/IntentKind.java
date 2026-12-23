@@ -16,6 +16,8 @@ public enum IntentKind {
     USE_SKILL,
     REVIVE_AT_RESTART_POINT,
     RESURRECT_IN_PLACE,
+    USE_ITEM,
+    LEAVE_WORLD,
     ADMIN_COMMAND,
     ADMIN_TELEPORT,
     LOGOUT
