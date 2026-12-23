@@ -62,6 +62,11 @@ public class AdminPcCafePoints implements IAdminCommandHandler {
                     activeChar.sendSysMessage("Invalid Value!");
                     return false;
                 }
+                if (value < 0) {
+                    showMenuHtml(activeChar);
+                    activeChar.sendSysMessage("The number of points must not be negative.");
+                    return false;
+                }
 
                 switch (action) {
                     case "set": {
@@ -70,10 +75,6 @@ public class AdminPcCafePoints implements IAdminCommandHandler {
                             activeChar.sendSysMessage("You cannot set more than "
                                     + PremiumSystemConfig.PC_CAFE_MAX_POINTS + " PC points!");
                             return false;
-                        }
-
-                        if (value < 0) {
-                            value = 0;
                         }
 
                         target.setPcCafePoints(value);
