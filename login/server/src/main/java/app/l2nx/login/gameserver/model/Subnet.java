@@ -106,23 +106,6 @@ public class Subnet {
     }
 
     @Override
-    public boolean equals(Object obj) {
-        if (this == obj) {
-            return true;
-        }
-
-        if (obj instanceof Subnet) {
-            return isInSubnet(((Subnet) obj).address);
-        }
-
-        if (obj instanceof InetAddress) {
-            return isInSubnet(((InetAddress) obj).getAddress());
-        }
-
-        return false;
-    }
-
-    @Override
     public String toString() {
         int prefixLength = 0;
         for (byte b : subnetMask) {
