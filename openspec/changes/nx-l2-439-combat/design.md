@@ -76,6 +76,9 @@ Commands: `AttackTarget`, `ReturnToRestartPoint`, `AnswerQuestion`, `UseSkill` (
 - `AbnormalsShown` is made in the replication phase, where the packet is made today, so ten buffs are one event.
 - **`sendStatus` stays right before `DeathShown` and `Revived`,** or the HP on the screen lags behind the death.
 
+- **A skill at more than 20 is `CrowdHit`,** a piece of `MassWork` for each target. 19 is the highest limit of an area skill, so only skills without one come there; those of the dragons have none. The shots are those of the hit.
+  **The stats are those of the caster at the turn of each target,** so after a caster that died and lost its buffs the last targets take less than the first. That is meant, not a bug. Rejected: a copy of all its stats, for a fraction of a second.
+
 ## Proof
 
 - **Before any change:** `measureFights`, what a blow and a cast cost on the booted server; recorded fights on the booted server with a fixed seed. What the attacker, the target and a stranger get, in order, is a golden file.
