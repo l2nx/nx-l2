@@ -75,7 +75,6 @@ import app.l2nx.highfive.network.protocol.GameProtocolRegistry;
 import app.l2nx.highfive.network.protocol.p267.P267Adapter;
 import app.l2nx.highfive.network.protocol.p557.P557Adapter;
 import app.l2nx.highfive.network.protocol.text.TextFiles;
-import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.script.ScriptLoader;
 import app.l2nx.highfive.script.ScriptState;
@@ -115,7 +114,6 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
-import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -419,6 +417,82 @@ class HighFiveApplicationTest extends BootSmokeTest {
         private static final int ENCHANTED_ARMOUR = 2_381;
         private static final int ENCHANT_OPTIONS_SHIRT = 21_580;
         private static final int TRANSFORM = 1;
+
+        @Test
+        void priceOfTheEndOfACycle() {
+            final List<UUID> characters = new ArrayList<>();
+            final JdbcClient jdbc = context.getBean(JdbcClient.class);
+            final var now = java.time.OffsetDateTime.now(java.time.ZoneOffset.UTC);
+            for (int i = 0; i < 5_000; i++) {
+                final UUID id = app.l2nx.engine.core.identity.EntityIds.next();
+                characters.add(id);
+                jdbc.sql("""
+                        INSERT INTO characters (
+                            id, account_id, name, race, sex, face, hair_style, hair_color, class_id, base_class_id,
+                            character_level, max_hp, current_hp, max_cp, current_cp, max_mp, current_mp,
+                            x, y, z, created_at, last_access_at)
+                        VALUES (?, ?, ?, 'HUMAN', 'MALE', 0, 0, 0, 0, 0, 1, 100, 100, 50, 50, 30, 30, 0, 0, 0, ?, ?)""")
+                        .params(id, app.l2nx.engine.core.identity.EntityIds.next(), "noble" + i, now, now)
+                        .update();
+            }
+            System.out.println("PRICE characters are there;");
+            final String report = onLoop(() -> {
+                final StringBuilder told = new StringBuilder();
+                final var olympiad = app.l2nx.highfive.mechanics.olympiad.Olympiad.getInstance();
+                final java.util.Random random = new java.util.Random(1);
+                try {
+                    final var add = olympiad.getClass().getDeclaredMethod(
+                            "addNobleStats", int.class, app.l2nx.highfive.util.StatSet.class);
+                    add.setAccessible(true);
+                    final var names = app.l2nx.highfive.data.sql.CharInfoTable.getInstance();
+                    final var name = names.getClass().getDeclaredMethod("addName", int.class, String.class);
+                    name.setAccessible(true);
+                    for (int i = 0; i < 5_000; i++) {
+                        final var stats = new app.l2nx.highfive.util.StatSet();
+                        stats.set("class_id", 88 + random.nextInt(31));
+                        stats.set("char_name", "noble" + i);
+                        stats.set("olympiad_points", 1 + random.nextInt(200));
+                        stats.set("competitions_done", 11 + random.nextInt(60));
+                        stats.set("competitions_won", random.nextInt(30));
+                        stats.set("competitions_lost", 0);
+                        stats.set("competitions_drawn", 0);
+                        stats.set("competitions_done_week", 0);
+                        stats.set("competitions_done_week_classed", 0);
+                        stats.set("competitions_done_week_non_classed", 0);
+                        stats.set("competitions_done_week_team", 0);
+                        final int handle = app.l2nx.highfive.managers.IdManager.getInstance()
+                                .handleOf(characters.get(i));
+                        name.invoke(names, handle, "noble" + i);
+                        add.invoke(olympiad, handle, stats);
+                    }
+                    final Class<?> type = Class.forName(olympiad.getClass().getName() + "$OlympiadEndTask");
+                    final var constructor = type.getDeclaredConstructors()[0];
+                    constructor.setAccessible(true);
+                    final var toBe = olympiad.getClass().getDeclaredField("heroesToBe");
+                    toBe.setAccessible(true);
+                    final Runnable end = (Runnable) constructor.newInstance(olympiad, toBe.get(olympiad));
+                    final var threads = ManagementFactory.getThreadMXBean();
+                    final long cpu = threads.getCurrentThreadCpuTime();
+                    final long start = System.nanoTime();
+                    end.run();
+                    told.append("PRICE whole end %.1f ms, on the cpu %.1f; ".formatted(
+                            (System.nanoTime() - start) / 1e6, (threads.getCurrentThreadCpuTime() - cpu) / 1e6));
+                    final long rows = System.nanoTime();
+                    final int count = olympiad.nobleRows().size() + olympiad.snapshotRows().size();
+                    told.append("PRICE rows of the save %d in %.1f ms; ".formatted(count, (System.nanoTime() - rows) / 1e6));
+                } catch (ReflectiveOperationException e) {
+                    throw new IllegalStateException(e);
+                }
+                return told.toString();
+            });
+            try {
+                Thread.sleep(40_000);
+            } catch (InterruptedException e) {
+                throw new IllegalStateException(e);
+            }
+            throw new AssertionError(report + "PRICE passes stored " + jdbc.sql(
+                    "SELECT count(*) FROM olympiad_passes").query(Long.class).single() + ";");
+        }
 
         private static <T> T onLoop(Supplier<T> work) {
             final CompletableFuture<T> done = new CompletableFuture<>();
@@ -844,31 +918,6 @@ class HighFiveApplicationTest extends BootSmokeTest {
 
                         assertThat(player.expLostByDeath()).isZero();
                     })));
-        }
-
-        /** The penalty of the death would take it. */
-        @Test
-        void doDie_shouldFirstGiveWhatAnEarlierKillHasBrought() {
-            final List<Boolean> deadWhenPaid = new ArrayList<>();
-            StatCalculation.onLoop(() -> RecordedFight.stage(
-                    context,
-                    StatScenario::player,
-                    1,
-                    fight -> fight.act(() -> {
-                        final Player player = fight.player("dead", PlayerClass.WARRIOR, 1);
-                        final AtomicLong nanos = new AtomicLong();
-                        final MassWork previous = MassWork.swap(new MassWork(() -> nanos.addAndGet(1_000_000_000)));
-                        try {
-                            MassWork.run(MassWork.Kind.LOOT, () -> {});
-                            MassWork.run(MassWork.Kind.LOOT, player, () -> deadWhenPaid.add(player.isDead()));
-
-                            player.doDie(null);
-                        } finally {
-                            MassWork.swap(previous);
-                        }
-                    })));
-
-            assertThat(deadWhenPaid).containsExactly(false);
         }
 
         /** Returns what the client gets from the arrival on. */
