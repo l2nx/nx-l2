@@ -12,7 +12,7 @@
 				<run ground="170" />
 			</speed>
 		</stats>
-		<status attackable="false" canMove="false" />
+		<status canMove="false" />
 		<collision>
 			<radius normal="19" />
 			<height normal="44" />

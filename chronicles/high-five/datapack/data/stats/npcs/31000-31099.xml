@@ -20,7 +20,6 @@
 				<run ground="120" />
 			</speed>
 		</stats>
-		<status attackable="false" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -60,7 +59,6 @@
 				<run ground="120" />
 			</speed>
 		</stats>
-		<status attackable="false" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -97,7 +95,6 @@
 			</speed>
 			<hitTime>610</hitTime>
 		</stats>
-		<status attackable="false" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -134,7 +131,6 @@
 			</speed>
 			<hitTime>340</hitTime>
 		</stats>
-		<status attackable="false" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -171,7 +167,6 @@
 			</speed>
 			<hitTime>720</hitTime>
 		</stats>
-		<status attackable="false" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4390" level="1" /> <!-- NPC Abnormal Immunity -->
@@ -209,7 +204,6 @@
 			</speed>
 			<hitTime>540</hitTime>
 		</stats>
-		<status attackable="false" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -246,7 +240,6 @@
 			</speed>
 			<hitTime>710</hitTime>
 		</stats>
-		<status attackable="false" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -283,7 +276,6 @@
 			</speed>
 			<hitTime>690</hitTime>
 		</stats>
-		<status attackable="false" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -320,7 +312,6 @@
 			</speed>
 			<hitTime>200</hitTime>
 		</stats>
-		<status attackable="false" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -357,7 +348,6 @@
 			</speed>
 			<hitTime>270</hitTime>
 		</stats>
-		<status attackable="false" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -394,7 +384,6 @@
 			</speed>
 			<hitTime>390</hitTime>
 		</stats>
-		<status attackable="false" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -431,7 +420,6 @@
 			</speed>
 			<hitTime>340</hitTime>
 		</stats>
-		<status attackable="false" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -468,7 +456,6 @@
 			</speed>
 			<hitTime>710</hitTime>
 		</stats>
-		<status attackable="false" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -504,7 +491,6 @@
 				<run ground="120" />
 			</speed>
 		</stats>
-		<status attackable="false" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4390" level="1" /> <!-- NPC Abnormal Immunity -->
@@ -542,7 +528,6 @@
 			</speed>
 			<hitTime>370</hitTime>
 		</stats>
-		<status attackable="false" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -578,7 +563,6 @@
 				<run ground="120" />
 			</speed>
 		</stats>
-		<status attackable="false" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -615,7 +599,6 @@
 			</speed>
 			<hitTime>350</hitTime>
 		</stats>
-		<status attackable="false" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -652,7 +635,6 @@
 			</speed>
 			<hitTime>560</hitTime>
 		</stats>
-		<status attackable="false" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4390" level="1" /> <!-- NPC Abnormal Immunity -->
@@ -690,7 +672,6 @@
 			</speed>
 			<hitTime>610</hitTime>
 		</stats>
-		<status attackable="false" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -727,7 +708,6 @@
 			</speed>
 			<hitTime>370</hitTime>
 		</stats>
-		<status attackable="false" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -764,7 +744,6 @@
 			</speed>
 			<hitTime>320</hitTime>
 		</stats>
-		<status attackable="false" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -801,7 +780,6 @@
 			</speed>
 			<hitTime>500</hitTime>
 		</stats>
-		<status attackable="false" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -838,7 +816,6 @@
 			</speed>
 			<hitTime>200</hitTime>
 		</stats>
-		<status attackable="false" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -875,7 +852,6 @@
 			</speed>
 			<hitTime>240</hitTime>
 		</stats>
-		<status attackable="false" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -912,7 +888,6 @@
 			</speed>
 			<hitTime>280</hitTime>
 		</stats>
-		<status attackable="false" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -949,7 +924,6 @@
 			</speed>
 			<hitTime>480</hitTime>
 		</stats>
-		<status attackable="false" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -989,7 +963,6 @@
 				<run ground="120" />
 			</speed>
 		</stats>
-		<status attackable="false" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4390" level="1" /> <!-- NPC Abnormal Immunity -->
@@ -1030,7 +1003,6 @@
 				<run ground="120" />
 			</speed>
 		</stats>
-		<status attackable="false" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4390" level="1" /> <!-- NPC Abnormal Immunity -->
@@ -1071,7 +1043,6 @@
 				<run ground="120" />
 			</speed>
 		</stats>
-		<status attackable="false" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4390" level="1" /> <!-- NPC Abnormal Immunity -->
@@ -1112,7 +1083,6 @@
 				<run ground="120" />
 			</speed>
 		</stats>
-		<status attackable="false" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4390" level="1" /> <!-- NPC Abnormal Immunity -->
@@ -1149,7 +1119,6 @@
 				<run ground="120" />
 			</speed>
 		</stats>
-		<status attackable="false" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4390" level="1" /> <!-- NPC Abnormal Immunity -->
@@ -1192,7 +1161,7 @@
 				<run ground="160" />
 			</speed>
 		</stats>
-		<status attackable="false" undying="false" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -1234,7 +1203,7 @@
 				<run ground="160" />
 			</speed>
 		</stats>
-		<status attackable="false" undying="false" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -1276,7 +1245,7 @@
 				<run ground="160" />
 			</speed>
 		</stats>
-		<status attackable="false" undying="false" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -1318,7 +1287,7 @@
 				<run ground="160" />
 			</speed>
 		</stats>
-		<status attackable="false" undying="false" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -1360,7 +1329,7 @@
 				<run ground="160" />
 			</speed>
 		</stats>
-		<status attackable="false" undying="false" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -1400,7 +1369,6 @@
 				<run ground="120" />
 			</speed>
 		</stats>
-		<status attackable="false" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -1440,7 +1408,6 @@
 				<run ground="120" />
 			</speed>
 		</stats>
-		<status attackable="false" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -1480,7 +1447,6 @@
 				<run ground="120" />
 			</speed>
 		</stats>
-		<status attackable="false" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -1520,7 +1486,6 @@
 				<run ground="120" />
 			</speed>
 		</stats>
-		<status attackable="false" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -1560,7 +1525,6 @@
 				<run ground="120" />
 			</speed>
 		</stats>
-		<status attackable="false" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -1600,7 +1564,6 @@
 				<run ground="120" />
 			</speed>
 		</stats>
-		<status attackable="false" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -1640,7 +1603,6 @@
 				<run ground="120" />
 			</speed>
 		</stats>
-		<status attackable="false" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -1680,7 +1642,6 @@
 				<run ground="120" />
 			</speed>
 		</stats>
-		<status attackable="false" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -1720,7 +1681,6 @@
 				<run ground="120" />
 			</speed>
 		</stats>
-		<status attackable="false" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -1760,7 +1720,6 @@
 				<run ground="120" />
 			</speed>
 		</stats>
-		<status attackable="false" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -1800,7 +1759,6 @@
 				<run ground="120" />
 			</speed>
 		</stats>
-		<status attackable="false" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -1840,7 +1798,6 @@
 				<run ground="120" />
 			</speed>
 		</stats>
-		<status attackable="false" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -1912,7 +1869,6 @@
 				<run ground="120" />
 			</speed>
 		</stats>
-		<status attackable="false" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -1952,7 +1908,6 @@
 				<run ground="120" />
 			</speed>
 		</stats>
-		<status attackable="false" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -1993,7 +1948,6 @@
 			</speed>
 			<hitTime>610</hitTime>
 		</stats>
-		<status attackable="false" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -2033,7 +1987,6 @@
 				<run ground="120" />
 			</speed>
 		</stats>
-		<status attackable="false" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -2073,7 +2026,6 @@
 				<run ground="120" />
 			</speed>
 		</stats>
-		<status attackable="false" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -2115,7 +2067,6 @@
 				<run ground="120" />
 			</speed>
 		</stats>
-		<status attackable="false" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -2157,7 +2108,6 @@
 				<run ground="120" />
 			</speed>
 		</stats>
-		<status attackable="false" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -2199,7 +2149,6 @@
 				<run ground="120" />
 			</speed>
 		</stats>
-		<status attackable="false" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -2241,7 +2190,6 @@
 				<run ground="120" />
 			</speed>
 		</stats>
-		<status attackable="false" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -2283,7 +2231,6 @@
 				<run ground="120" />
 			</speed>
 		</stats>
-		<status attackable="false" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -2325,7 +2272,6 @@
 				<run ground="120" />
 			</speed>
 		</stats>
-		<status attackable="false" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -2367,7 +2313,6 @@
 				<run ground="120" />
 			</speed>
 		</stats>
-		<status attackable="false" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -2409,7 +2354,6 @@
 				<run ground="120" />
 			</speed>
 		</stats>
-		<status attackable="false" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -2451,7 +2395,6 @@
 				<run ground="120" />
 			</speed>
 		</stats>
-		<status attackable="false" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -2493,7 +2436,6 @@
 				<run ground="120" />
 			</speed>
 		</stats>
-		<status attackable="false" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -2535,7 +2477,6 @@
 				<run ground="120" />
 			</speed>
 		</stats>
-		<status attackable="false" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -2577,7 +2518,6 @@
 				<run ground="120" />
 			</speed>
 		</stats>
-		<status attackable="false" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -2619,7 +2559,6 @@
 				<run ground="120" />
 			</speed>
 		</stats>
-		<status attackable="false" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -2662,7 +2601,6 @@
 				<run ground="120" />
 			</speed>
 		</stats>
-		<status attackable="false" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -2702,7 +2640,6 @@
 				<run ground="120" />
 			</speed>
 		</stats>
-		<status attackable="false" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -2747,7 +2684,6 @@
 			</speed>
 			<hitTime>370</hitTime>
 		</stats>
-		<status attackable="false" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -2792,7 +2728,6 @@
 			</speed>
 			<hitTime>340</hitTime>
 		</stats>
-		<status attackable="false" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4390" level="1" /> <!-- NPC Abnormal Immunity -->
@@ -2836,7 +2771,6 @@
 				<run ground="120" />
 			</speed>
 		</stats>
-		<status attackable="false" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4390" level="1" /> <!-- NPC Abnormal Immunity -->
@@ -2880,7 +2814,6 @@
 				<run ground="120" />
 			</speed>
 		</stats>
-		<status attackable="false" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4390" level="1" /> <!-- NPC Abnormal Immunity -->
@@ -2924,7 +2857,6 @@
 				<run ground="120" />
 			</speed>
 		</stats>
-		<status attackable="false" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4390" level="1" /> <!-- NPC Abnormal Immunity -->
@@ -2968,7 +2900,6 @@
 				<run ground="120" />
 			</speed>
 		</stats>
-		<status attackable="false" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4390" level="1" /> <!-- NPC Abnormal Immunity -->
@@ -3012,7 +2943,6 @@
 				<run ground="120" />
 			</speed>
 		</stats>
-		<status attackable="false" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4390" level="1" /> <!-- NPC Abnormal Immunity -->
