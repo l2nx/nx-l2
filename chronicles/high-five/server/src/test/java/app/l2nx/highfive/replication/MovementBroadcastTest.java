@@ -21,6 +21,7 @@ import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.ai.PlayerAI;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.entity.Location;
+import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.WorldRegion;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
@@ -167,6 +168,54 @@ class MovementBroadcastTest {
         assertThat(arrived).isTrue();
         assertThat(movements(own)).containsExactly(110);
         assertThat(movements(viewer)).containsExactly(110);
+    }
+
+    private void aGoalWithinReach() {
+        ReflectionTestUtils.setField(player, "spawned", true);
+        doNothing().when(player).revalidateZone(anyBoolean());
+        WorldLoopExtension.runInPass(() -> player.moveToLocation(120, 0, 0, 60));
+        WorldLoopExtension.passAfter(INTERVAL);
+    }
+
+    /** The server ended the way without a word, and the client stood at the old goal while its player was elsewhere. */
+    @Test
+    void moveToLocation_shouldTellThatTheWayBeforeHasEnded_whenTheNewGoalIsWithinReach() {
+        order(500);
+
+        aGoalWithinReach();
+
+        assertThat(WorldLoopExtension.callInPass(player::isMoving)).isFalse();
+        assertThat(movements(own)).containsExactly(500, "MovementStopped", "ActionCancelled");
+        assertThat(movements(viewer)).containsExactly(500, "MovementStopped");
+    }
+
+    /** Who strikes from the spot asks before every blow whether the target is near. */
+    @Test
+    void moveToLocation_shouldTellNoStop_whenThePlayerStandsWithinReach() {
+        for (int blow = 0; blow < 5; blow++) {
+            aGoalWithinReach();
+        }
+
+        assertThat(movements(own)).hasSize(5).containsOnly("ActionCancelled");
+        assertThat(viewer.events()).isEmpty();
+    }
+
+    /** On the way to a target its AI says so already. */
+    @Test
+    void moveToPawn_shouldTellOneStop_whenTheTargetIsWithinReachAtLast() {
+        final WorldObject pawn = mock(WorldObject.class);
+        when(pawn.getX()).thenReturn(500);
+        ReflectionTestUtils.setField(player, "spawned", true);
+        doNothing().when(player).revalidateZone(anyBoolean());
+        WorldLoopExtension.runInPass(() -> player.getAI().moveToPawn(pawn, 60));
+        ReflectionTestUtils.setField(player, "location", new Location(460, 0, 0));
+        WorldLoopExtension.passAfter(Duration.ofSeconds(2));
+
+        WorldLoopExtension.runInPass(() -> player.getAI().moveToPawn(pawn, 60));
+        WorldLoopExtension.passAfter(INTERVAL);
+
+        assertThat(movements(own)).containsOnlyOnce("MovementStopped");
+        assertThat(movements(viewer)).containsOnlyOnce("MovementStopped");
     }
 
     @Test
