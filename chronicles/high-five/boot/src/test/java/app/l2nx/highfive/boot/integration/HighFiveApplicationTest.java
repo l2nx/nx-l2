@@ -1240,6 +1240,45 @@ class HighFiveApplicationTest extends BootSmokeTest {
         }
     }
 
+    @Nested
+    @Order(3)
+    class HitsNobody {
+        private static final int BLINK = 1_448;
+        private static final int BLINK_RADIUS = 400;
+        private static final int VENGEANCE = 368;
+
+        @Test
+        void blink_shouldThrowItsCasterBack_whenNobodyIsAround() {
+            StatCalculation.onLoop(() -> RecordedFight.stage(context, StatScenario::player, 1, fight -> {
+                final int[] from = new int[2];
+                fight.act(() -> {
+                    final Player hero = fight.player("hero", PlayerClass.MAGE, 1_000);
+                    from[0] = hero.getX();
+                    from[1] = hero.getY();
+                    assertThat(app.l2nx.highfive.skill.Casts.start(
+                                    hero, SkillData.getInstance().getSkill(BLINK, 1), false))
+                            .isTrue();
+                });
+                fight.play(Duration.ofSeconds(2));
+
+                fight.act(() -> assertThat(fight.creature("hero").calculateDistance2D(from[0], from[1], 0))
+                        .isCloseTo(BLINK_RADIUS, within(2.0)));
+            }));
+        }
+
+        @Test
+        void vengeance_shouldProtectItsCaster_whenNobodyIsAround() {
+            StatCalculation.onLoop(() -> RecordedFight.stage(context, StatScenario::player, 1, fight -> {
+                fight.act(() -> {
+                    final Player hero = fight.player("hero", PlayerClass.WARRIOR, 1_000);
+                    Hits.hit(hero, SkillData.getInstance().getSkill(VENGEANCE, 1), new ArrayList<>());
+
+                    assertThat(hero.isAffectedBySkill(VENGEANCE)).isTrue();
+                });
+            }));
+        }
+    }
+
     /** A skill at more than {@code CrowdHit.AT_ONCE}: some are hit at once, the turn of the others comes later. */
     @Nested
     @Order(3)

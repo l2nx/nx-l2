@@ -9,6 +9,7 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.mechanics.effects.EffectType;
+import app.l2nx.highfive.mechanics.skill.EffectScope;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.targets.TargetType;
 import app.l2nx.highfive.message.MessageKey;
@@ -50,10 +51,7 @@ final class CastTargets {
         final Creature caster = cast.caster;
         final Skill skill = cast.skill;
         if (cast.targets.isEmpty()) {
-            return switch (skill.getTargetType()) {
-                case AURA, FRONT_AURA, BEHIND_AURA, AURA_CORPSE_MOB, AURA_FRIENDLY -> true;
-                default -> false;
-            };
+            return isAroundTheCaster(skill);
         }
         final int range = escapeRangeOf(skill);
         if (range <= 0) {
@@ -80,6 +78,10 @@ final class CastTargets {
             }
         }
         if (reached.isEmpty()) {
+            if (worksWithNobody(skill)) {
+                cast.targets = List.of();
+                return true;
+            }
             final MessageKey reason = tooFar != null ? tooFar : hidden != null ? hidden : peaceful;
             if (caster.isPlayer() && (reason != null)) {
                 caster.tell(reason);
@@ -88,6 +90,21 @@ final class CastTargets {
         }
         cast.targets = List.copyOf(reached);
         return true;
+    }
+
+    /**
+     * A blow around the caster that also does something to the caster itself, such as a jump away: that part needs nobody
+     * to be hit. One at a target ends with it, or it would be a free buff.
+     */
+    static boolean worksWithNobody(Skill skill) {
+        return isAroundTheCaster(skill) && skill.hasEffects(EffectScope.SELF);
+    }
+
+    private static boolean isAroundTheCaster(Skill skill) {
+        return switch (skill.getTargetType()) {
+            case AURA, FRONT_AURA, BEHIND_AURA, AURA_CORPSE_MOB, AURA_FRIENDLY -> true;
+            default -> false;
+        };
     }
 
     private static int escapeRangeOf(Skill skill) {

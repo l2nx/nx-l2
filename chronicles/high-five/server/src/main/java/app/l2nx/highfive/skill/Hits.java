@@ -38,9 +38,14 @@ public final class Hits {
     public static void hit(Creature caster, Skill skill, List<WorldObject> targets) {
         WorldPartition.assertOwner();
         try {
-            if ((skill.isToggle() && caster.isAffectedBySkill(skill.getId()))
-                    || targets.isEmpty()
-                    || !keepTheAllowed(caster, skill, targets)) {
+            if (skill.isToggle() && caster.isAffectedBySkill(skill.getId())) {
+                return;
+            }
+            if (targets.isEmpty()) {
+                skill.activateAtSelf(caster);
+                return;
+            }
+            if (!keepTheAllowed(caster, skill, targets)) {
                 return;
             }
             if (targets.size() > CrowdHit.AT_ONCE) {
