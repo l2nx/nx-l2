@@ -164,9 +164,7 @@ class SessionTest {
                         () -> false,
                         () -> {});
                 for (int i = 0; i < 2_000; i++) {
-                    while (!session.offer(session.input(new Step(i)))) {
-                        Thread.onSpinWait();
-                    }
+                    session.offer(session.input(new Step(i)));
                 }
                 assertThat(done.await(10, TimeUnit.SECONDS)).isTrue();
             }
@@ -176,70 +174,93 @@ class SessionTest {
     }
 
     @Nested
-    class Flood {
-        @Test
-        void offer_shouldRefuse_whenQueueIsFull() {
-            final Session session = session(limits(2, 16));
-
-            assertThat(session.offer(session.input(new Step(1)))).isTrue();
-            assertThat(session.offer(session.input(new Step(2)))).isTrue();
-            assertThat(session.offer(session.input(new Step(3)))).isFalse();
-
-            runDrains();
-            assertThat(session.offer(session.input(new Step(4))))
-                    .as("room again, no refill needed")
-                    .isTrue();
+    class Backlog {
+        private void offer(Session session, int from, int to) {
+            for (int i = from; i <= to; i++) {
+                session.offer(session.input(new Step(i)));
+            }
         }
 
         @Test
-        void offerInternal_shouldCloseWithFlood_whenTheQueueIsFull() {
+        void offer_shouldPauseReadingAndLoseNothing_whenTheQueueIsFull() {
+            final Session session = session(limits(4, 16));
+
+            offer(session, 1, 3);
+            assertThat(transport.paused).isFalse();
+            offer(session, 4, 6);
+
+            assertThat(transport.paused).isTrue();
+            assertThat(session.queued())
+                    .as("what was on its way still comes in")
+                    .isEqualTo(6);
+            assertThat(transport.closes).isEmpty();
+            runDrains();
+            assertThat(log).containsExactly("step 1", "step 2", "step 3", "step 4", "step 5", "step 6");
+            assertThat(registry.get(SessionMetrics.BACKLOGS).counter().count()).isEqualTo(1);
+        }
+
+        @Test
+        void poll_shouldReadOn_onceHalfOfTheQueueIsFree() {
+            final Session session = session(limits(4, 16));
+            offer(session, 1, 5);
+
+            session.poll();
+            session.poll();
+            session.hasInput();
+            transport.runTasks();
+            assertThat(transport.paused).as("three of four wait").isTrue();
+            session.poll();
+            session.hasInput();
+            transport.runTasks();
+
+            assertThat(transport.paused).isFalse();
+        }
+
+        @Test
+        void offer_shouldPauseAgain_whenTheQueueFillsBeforeTheReadingGoesOn() {
+            final Session session = session(limits(4, 16));
+            offer(session, 1, 4);
+            session.poll();
+            session.poll();
+            session.hasInput();
+            // The task to read on is on its way, and more comes before it.
+            offer(session, 5, 7);
+            transport.runTasks();
+            assertThat(transport.paused).isTrue();
+
+            runDrains();
+            transport.runTasks();
+
+            assertThat(transport.paused).isFalse();
+            assertThat(session.queued()).isZero();
+        }
+
+        @Test
+        void offerInternal_shouldBeTaken_whenTheQueueIsFull() {
             final Session session = session(limits(2, 16));
-            session.offer(session.input(new Step(1)));
-            session.offer(session.input(new Step(2)));
+            offer(session, 1, 2);
 
             session.offerInternal(new Step(3));
             transport.runTasks();
+            runDrains();
 
-            assertThat(transport.closes).containsExactly(CloseReason.FLOOD);
-        }
-
-        @Test
-        void offer_shouldQueuePastTheQueueLimit_whileHeld() {
-            final Session session = session(limits(2, 16));
-            session.hold();
-
-            assertThat(session.offer(session.input(new Step(1)))).isTrue();
-            assertThat(session.offer(session.input(new Step(2)))).isTrue();
-            assertThat(session.offer(session.input(new Step(3)))).isTrue();
-            session.offerInternal(new Step(4));
-            transport.runTasks();
-
-            assertThat(session.queued()).isEqualTo(4);
+            assertThat(log).containsExactly("step 1", "step 2", "step 3");
             assertThat(transport.closes).isEmpty();
         }
 
         @Test
-        void release_shouldTakeTheQueueLimitOnTopOfTheBacklog_untilTheBacklogDrains() {
+        void release_shouldReadOn_whenTheBacklogOfAHeldSessionHasDrained() {
             final Session session = session(limits(2, 16));
             session.hold();
-            for (int i = 1; i <= 3; i++) {
-                session.offer(session.input(new Step(i)));
-            }
+            offer(session, 1, 3);
+            assertThat(transport.paused).isTrue();
 
             session.release();
-            assertThat(session.offer(session.input(new Step(4)))).isTrue();
-            assertThat(session.offer(session.input(new Step(5)))).isTrue();
-            assertThat(session.offer(session.input(new Step(6))))
-                    .as("the backlog of 3 plus the limit of 2")
-                    .isFalse();
             runDrains();
+            transport.runTasks();
 
-            assertThat(log).containsExactly("step 1", "step 2", "step 3", "step 4", "step 5");
-            assertThat(session.offer(session.input(new Step(7)))).isTrue();
-            assertThat(session.offer(session.input(new Step(8)))).isTrue();
-            assertThat(session.offer(session.input(new Step(9))))
-                    .as("drained: the queue limit again")
-                    .isFalse();
+            assertThat(log).containsExactly("step 1", "step 2", "step 3");
+            assertThat(transport.paused).isFalse();
         }
 
         @Test
@@ -426,7 +447,7 @@ class SessionTest {
             session.close();
             runDrains();
 
-            assertThat(session.offer(session.input(new Step(2)))).isTrue();
+            session.offer(session.input(new Step(2)));
             assertThat(session.queued()).isZero();
             assertThat(session.hasInput()).isFalse();
             assertThat(drains).isEmpty();

@@ -59,9 +59,9 @@ and logged as an overflow and runs first in the next pass; a chain that ends exa
 ## 3. Inbox and session queues
 
 - **One FIFO per client session.** Netty binds a channel to one IO thread, so a session has exactly one producer:
-  decoded commands (and legacy packets during the migration) go into the session's bounded single-producer queue
-  (JCTools `SpscAtomicArrayQueue`, the field-updater variant like the partition inbox, capacity
-  `inbound-queue-limit`; overflow closes the connection, [spec 008 §5](../008-network.md#5-inbound-pipeline)). The
+  decoded commands (and legacy packets during the migration) go into the session's single-producer queue (JCTools
+  `SpscUnboundedAtomicArrayQueue`, the field-updater variant like the partition inbox). At `inbound-queue-limit` items
+  the server stops reading from the client until half of them have run, [spec 008 §5](../008-network.md#5-inbound-pipeline). The
   partition inbox (JCTools
   `MpscUnboundedAtomicArrayQueue`: the `MpscUnboundedArrayQueue` algorithm on field updaters, since the
   `sun.misc.Unsafe` variant warns on JDK 24 and later) receives only "this session has input".
@@ -122,7 +122,7 @@ and logged as an overflow and runs first in the next pass; a chain that ends exa
   selected character, and a repeated `CharacterSelect` runs after the first one with its usual checks
   ([#204](https://github.com/l2nx/nx-l2/issues/204)).
 - **Coalescing is opt-in.** Only command types explicitly marked as intent, where only the latest matters (movement
-  requests), may be collapsed; `nx-physics` already keeps the last intent. Every other command executes, and a
+  requests, position reports), may be collapsed; `nx-physics` already keeps the last intent. Every other command executes, and a
   legacy packet is never collapsed. A run is collapsed when its turn in a pass is ordered; one left over for want of time
   is collapsed again in the next pass and keeps its place there.
 

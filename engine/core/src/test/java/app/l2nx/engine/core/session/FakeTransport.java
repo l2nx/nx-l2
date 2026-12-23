@@ -13,6 +13,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 public final class FakeTransport implements SessionTransport {
     final List<String> changes = new CopyOnWriteArrayList<>();
     final List<CloseReason> closes = new CopyOnWriteArrayList<>();
+    volatile boolean paused;
     private final Queue<Runnable> tasks = new ConcurrentLinkedQueue<>();
 
     @Override
@@ -23,6 +24,16 @@ public final class FakeTransport implements SessionTransport {
     @Override
     public void stateChanged(SessionState from, SessionState to) {
         changes.add(from + "->" + to);
+    }
+
+    @Override
+    public void pauseReading() {
+        paused = true;
+    }
+
+    @Override
+    public void resumeReading() {
+        paused = false;
     }
 
     @Override

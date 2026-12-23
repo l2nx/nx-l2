@@ -87,6 +87,26 @@ class IdlePolicyTest {
             assertThat(pings.get()).isEqualTo(1);
         }
 
+        /** Its network is gone without a word, and the server falls behind again and again. */
+        @Test
+        void startPinging_shouldCloseAClientThatHasGone_thoughTheReadingIsPausedInBetween() {
+            IdlePolicy.startPinging(channel, pings::incrementAndGet);
+            channel.runPendingTasks();
+            channel.writeInbound(Unpooled.buffer(1).writeByte(1));
+
+            int read = 0;
+            while (channel.isOpen() && (read < 10)) {
+                ReadingPauses.pause(channel, ReadingPauses.Pause.BACKLOG);
+                idle(30);
+                ReadingPauses.resume(channel, ReadingPauses.Pause.BACKLOG);
+                idle(30);
+                read++;
+            }
+
+            assertThat(read).as("the third miss and one more").isEqualTo(4);
+            assertThat(Connections.closeReason(channel)).isEqualTo(CloseReason.IDLE);
+        }
+
         @Test
         void startPinging_shouldDoNothing_whenTheChannelHasClosed() {
             channel.close();
