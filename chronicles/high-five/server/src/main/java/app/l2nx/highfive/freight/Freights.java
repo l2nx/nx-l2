@@ -44,6 +44,7 @@ public final class Freights {
     /** The NPC of the service has been asked already. */
     public static void send(Player player, int receiverHandle, List<ItemAmount> items) {
         if (!player.getAccountChars().containsKey(receiverHandle)) {
+            player.tell(MessageKey.THAT_CHARACTER_DOES_NOT_EXIST);
             return;
         }
         // As at a warehouse: the item to enchant could leave the inventory.
