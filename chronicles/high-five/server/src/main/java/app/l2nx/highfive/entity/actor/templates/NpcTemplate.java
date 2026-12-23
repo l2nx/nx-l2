@@ -99,9 +99,6 @@ public class NpcTemplate extends CreatureTemplate {
     private Sex sex;
 
     @Getter
-    private int chestId;
-
-    @Getter
     private int rHandId;
 
     @Getter
@@ -158,7 +155,6 @@ public class NpcTemplate extends CreatureTemplate {
     @Getter
     private boolean passableDoor;
 
-    private boolean hasSummoner;
     private boolean canBeSown;
 
     @Getter
@@ -249,7 +245,6 @@ public class NpcTemplate extends CreatureTemplate {
         usingServerSideTitle = set.getBoolean("usingServerSideTitle", false);
         setRace(set.getEnum("race", Race.class, Race.NONE));
         sex = set.getEnum("sex", Sex.class, Sex.ETC);
-        chestId = set.getInt("chestId", 0);
         rHandId = set.getInt("rhandId", 0);
         lHandId = set.getInt("lhandId", 0);
         weaponEnchant = set.getInt("weaponEnchant", 0);
@@ -279,7 +274,6 @@ public class NpcTemplate extends CreatureTemplate {
         canMove = (set.getDouble("baseWalkSpd", 1d) <= 0.1) || set.getBoolean("canMove", true);
         noSleepMode = set.getBoolean("noSleepMode", false);
         passableDoor = set.getBoolean("passableDoor", false);
-        hasSummoner = set.getBoolean("hasSummoner", false);
         canBeSown = set.getBoolean("canBeSown", false);
         corpseTime = set.getInt("corpseTime", NpcConfig.DEFAULT_CORPSE_TIME);
         aiType = set.getEnum("aiType", AIType.class, AIType.FIGHTER);
@@ -370,10 +364,6 @@ public class NpcTemplate extends CreatureTemplate {
 
     public boolean canMove() {
         return canMove;
-    }
-
-    public boolean hasSummoner() {
-        return hasSummoner;
     }
 
     public boolean canBeSown() {

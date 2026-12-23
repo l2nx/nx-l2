@@ -1007,7 +1007,7 @@
 				<run ground="1" />
 			</speed>
 		</stats>
-		<status undying="false" hasSummoner="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4390" level="1" /> <!-- NPC Abnormal Immunity -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -1048,7 +1048,7 @@
 				<run ground="1" />
 			</speed>
 		</stats>
-		<status undying="false" hasSummoner="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4390" level="1" /> <!-- NPC Abnormal Immunity -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -1089,7 +1089,7 @@
 				<run ground="1" />
 			</speed>
 		</stats>
-		<status undying="false" hasSummoner="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4390" level="1" /> <!-- NPC Abnormal Immunity -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -1130,7 +1130,7 @@
 				<run ground="1" />
 			</speed>
 		</stats>
-		<status undying="false" hasSummoner="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4390" level="1" /> <!-- NPC Abnormal Immunity -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
