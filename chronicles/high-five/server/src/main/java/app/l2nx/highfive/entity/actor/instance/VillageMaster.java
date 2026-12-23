@@ -48,16 +48,13 @@ import app.l2nx.highfive.skill.SkillTreeKind;
 import app.l2nx.highfive.skill.view.CastLaunched;
 import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
 import app.l2nx.highfive.subclass.SubclassDialog;
-import app.l2nx.highfive.subclass.SubclassTrainer;
 import java.util.List;
-import lombok.extern.slf4j.Slf4j;
 
 /**
  * @version $Revision: 1.4.2.3.2.8 $ $Date: 2005/03/29 23:15:15 $
  */
-@Slf4j
 @SingleWriter
-public class VillageMaster extends Folk implements SubclassTrainer {
+public class VillageMaster extends Folk {
 
     public VillageMaster(NpcTemplate template) {
         super(template);
@@ -175,7 +172,6 @@ public class VillageMaster extends Folk implements SubclassTrainer {
         }
     }
 
-    @Override
     public String getSubClassMenu(Race race) {
         WorldPartition.assertOwner();
         if (PlayerConfig.ALT_GAME_SUBCLASS_EVERYWHERE || (race != Race.KAMAEL)) {
@@ -185,13 +181,11 @@ public class VillageMaster extends Folk implements SubclassTrainer {
         return "data/html/villagemaster/SubClass_NoOther.htm";
     }
 
-    @Override
     public String getSubClassFail() {
         WorldPartition.assertOwner();
         return "data/html/villagemaster/SubClass_Fail.htm";
     }
 
-    @Override
     public boolean checkQuests(Player player) {
         WorldPartition.assertOwner();
         if (player.isNoble()) {
@@ -224,7 +218,6 @@ public class VillageMaster extends Folk implements SubclassTrainer {
         return checkVillageMaster(PlayerClass.getPlayerClass(classId));
     }
 
-    @Override
     public boolean checkVillageMaster(PlayerClass pclass) {
         WorldPartition.assertOwner();
         if (PlayerConfig.ALT_GAME_SUBCLASS_EVERYWHERE) {

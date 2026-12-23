@@ -10,6 +10,7 @@ import app.l2nx.highfive.data.xml.CategoryData;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
+import app.l2nx.highfive.entity.actor.instance.VillageMaster;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
@@ -36,14 +37,14 @@ final class SubclassRules {
     private SubclassRules() {}
 
     /** The classes this trainer can give the player, now or in the place of one they have. */
-    static Set<PlayerClass> available(Player player, SubclassTrainer trainer) {
+    static Set<PlayerClass> available(Player player, VillageMaster trainer) {
         return possible(player).stream()
                 .filter(trainer::checkVillageMaster)
                 .filter(playerClass -> !has(player, playerClass))
                 .collect(Collectors.toCollection(() -> EnumSet.noneOf(PlayerClass.class)));
     }
 
-    static boolean isAvailable(Player player, SubclassTrainer trainer, int classId) {
+    static boolean isAvailable(Player player, VillageMaster trainer, int classId) {
         final PlayerClass playerClass = PlayerClass.getPlayerClass(classId);
         return (playerClass != null) && available(player, trainer).contains(playerClass);
     }
@@ -59,8 +60,7 @@ final class SubclassRules {
         final PlayerClass active = PlayerClass.getPlayerClass(player.getBaseClass());
         final PlayerClass base = active.level() > 2 ? active.getParent() : active;
         final CategoryData categories = CategoryData.getInstance();
-        if (!categories.isInCategory(CategoryType.THIRD_CLASS_GROUP, base.getId())
-                && !categories.isInCategory(CategoryType.FOURTH_CLASS_GROUP, base.getId())) {
+        if (!categories.isInCategory(CategoryType.THIRD_CLASS_GROUP, base.getId())) {
             return Set.of();
         }
         final Set<PlayerClass> possible = categories.getCategoryByType(CategoryType.THIRD_CLASS_GROUP).stream()
@@ -98,7 +98,7 @@ final class SubclassRules {
     }
 
     /** The quests stand for the first subclass and for each further one. */
-    static boolean mayAdd(Player player, SubclassTrainer trainer) {
+    static boolean mayAdd(Player player, VillageMaster trainer) {
         return hasRoom(player)
                 && (player.getLevel() >= LEAST_LEVEL)
                 && player.getSubClasses().values().stream().allMatch(subclass -> subclass.getLevel() >= LEAST_LEVEL)

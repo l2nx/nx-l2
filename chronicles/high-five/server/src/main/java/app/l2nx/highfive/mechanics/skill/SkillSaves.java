@@ -101,10 +101,6 @@ public final class SkillSaves {
 
     /** @return the state an effect is saved with, {@code null} for one that is not saved */
     private static StoredEffect storedEffect(BuffInfo info, long now) {
-        if (info == null) {
-            return null;
-        }
-
         final Skill skill = info.getSkill();
 
         if (skill.getAbnormalType() == AbnormalType.LIFE_FORCE_OTHERS) {
