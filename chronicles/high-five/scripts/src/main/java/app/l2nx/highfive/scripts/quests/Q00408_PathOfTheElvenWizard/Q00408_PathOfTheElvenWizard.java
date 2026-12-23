@@ -196,7 +196,7 @@ public class Q00408_PathOfTheElvenWizard extends Quest {
                             && (getQuestItemsCount(killer, GOLD_LEAVES) < 5)
                             && (getRandom(100) < 40)) {
                         giveItems(killer, GOLD_LEAVES, 1);
-                        if (getQuestItemsCount(killer, GOLD_LEAVES) == 5) {
+                        if (getQuestItemsCount(killer, GOLD_LEAVES) >= 5) {
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
                         } else {
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
@@ -209,7 +209,7 @@ public class Q00408_PathOfTheElvenWizard extends Quest {
                             && (getQuestItemsCount(killer, AMETHYST) < 2)
                             && (getRandom(100) < 40)) {
                         giveItems(killer, AMETHYST, 1);
-                        if (getQuestItemsCount(killer, AMETHYST) == 2) {
+                        if (getQuestItemsCount(killer, AMETHYST) >= 2) {
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
                         } else {
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
@@ -222,7 +222,7 @@ public class Q00408_PathOfTheElvenWizard extends Quest {
                             && (getQuestItemsCount(killer, RED_DOWN) < 5)
                             && (getRandom(100) < 70)) {
                         giveItems(killer, RED_DOWN, 1);
-                        if (getQuestItemsCount(killer, RED_DOWN) == 5) {
+                        if (getQuestItemsCount(killer, RED_DOWN) >= 5) {
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
                         } else {
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);

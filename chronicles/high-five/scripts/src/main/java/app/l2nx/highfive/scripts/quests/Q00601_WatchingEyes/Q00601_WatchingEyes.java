@@ -109,7 +109,7 @@ public class Q00601_WatchingEyes extends Quest {
         final QuestState qs = getQuestState(player, false);
         if ((qs != null) && qs.isCond(1) && (getRandom(1000) < MOBS.get(npc.getId()))) {
             giveItems(player, PROOF_OF_AVENGER, 1);
-            if (getQuestItemsCount(player, PROOF_OF_AVENGER) == 100) {
+            if (getQuestItemsCount(player, PROOF_OF_AVENGER) >= 100) {
                 qs.setCond(2, true);
             } else {
                 playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);

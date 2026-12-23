@@ -290,7 +290,7 @@ public class Q00415_PathOfTheOrcMonk extends Quest {
             switch (npc.getId()) {
                 case FELIM_LIZARDMAN_WARRIOR: {
                     if (hasQuestItems(killer, LEATHER_POUCH_4TF)
-                            && (getQuestItemsCount(killer, FELIM_LIZARDMAN_TOOTH) < 3)) {
+                            && needsMore(killer, FELIM_LIZARDMAN_TOOTH, itemCount)) {
                         if (itemCount >= 11) {
                             takeItems(killer, LEATHER_POUCH_4TF, 1);
                             giveItems(killer, LEATHER_POUCH_4TF_FULL, 1);
@@ -307,7 +307,7 @@ public class Q00415_PathOfTheOrcMonk extends Quest {
                     break;
                 }
                 case VUKU_ORC_FIGHTER: {
-                    if (hasQuestItems(killer, LEATHER_POUCH_4TF) && (getQuestItemsCount(killer, VUKU_ORK_TUSK) < 3)) {
+                    if (hasQuestItems(killer, LEATHER_POUCH_4TF) && needsMore(killer, VUKU_ORK_TUSK, itemCount)) {
                         if (itemCount >= 11) {
                             takeItems(killer, LEATHER_POUCH_4TF, 1);
                             giveItems(killer, LEATHER_POUCH_4TF_FULL, 1);
@@ -325,7 +325,7 @@ public class Q00415_PathOfTheOrcMonk extends Quest {
                 }
                 case LANGK_LIZZARDMAN_WARRIOR: {
                     if (hasQuestItems(killer, LEATHER_POUCH_4TF)
-                            && (getQuestItemsCount(killer, LANGK_LIZARDMAN_TOOTH) < 3)) {
+                            && needsMore(killer, LANGK_LIZARDMAN_TOOTH, itemCount)) {
                         if (itemCount >= 11) {
                             takeItems(killer, LEATHER_POUCH_4TF, 1);
                             giveItems(killer, LEATHER_POUCH_4TF_FULL, 1);
@@ -342,7 +342,7 @@ public class Q00415_PathOfTheOrcMonk extends Quest {
                     break;
                 }
                 case RATMAN_WARRIOR: {
-                    if (hasQuestItems(killer, LEATHER_POUCH_4TF) && (getQuestItemsCount(killer, RATMAN_FANG) < 3)) {
+                    if (hasQuestItems(killer, LEATHER_POUCH_4TF) && needsMore(killer, RATMAN_FANG, itemCount)) {
                         if (itemCount >= 11) {
                             takeItems(killer, LEATHER_POUCH_4TF, 1);
                             giveItems(killer, LEATHER_POUCH_4TF_FULL, 1);
@@ -360,7 +360,7 @@ public class Q00415_PathOfTheOrcMonk extends Quest {
                 }
                 case SCARLET_SALAMANDER: {
                     if (hasQuestItems(killer, LEATHER_POUCH_3RD)) {
-                        if (getQuestItemsCount(killer, SCARLET_SALAMANDER_SCALE) == 4) {
+                        if (getQuestItemsCount(killer, SCARLET_SALAMANDER_SCALE) >= 4) {
                             takeItems(killer, LEATHER_POUCH_3RD, 1);
                             giveItems(killer, LEATHER_POUCH_3RD_FULL, 1);
                             takeItems(killer, SCARLET_SALAMANDER_SCALE, -1);
@@ -387,7 +387,7 @@ public class Q00415_PathOfTheOrcMonk extends Quest {
                 }
                 case KASHA_BLADE_SPIDER: {
                     if (hasQuestItems(killer, LEATHER_POUCH_2ND)) {
-                        if (getQuestItemsCount(killer, KASHA_BLADE_SPIDER_TALON) == 4) {
+                        if (getQuestItemsCount(killer, KASHA_BLADE_SPIDER_TALON) >= 4) {
                             takeItems(killer, LEATHER_POUCH_2ND, 1);
                             giveItems(killer, LEATHER_POUCH_2ND_FULL, 1);
                             takeItems(killer, KASHA_BLADE_SPIDER_TALON, -1);
@@ -400,7 +400,7 @@ public class Q00415_PathOfTheOrcMonk extends Quest {
                             && (getQuestItemsCount(killer, KASHA_SPIDERS_TOOTH) < 6)
                             && (getRandom(100) < 70)) {
                         giveItems(killer, KASHA_SPIDERS_TOOTH, 1);
-                        if (getQuestItemsCount(killer, KASHA_SPIDERS_TOOTH) == 6) {
+                        if (getQuestItemsCount(killer, KASHA_SPIDERS_TOOTH) >= 6) {
                             qs.setCond(16, true);
                         } else {
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
@@ -410,7 +410,7 @@ public class Q00415_PathOfTheOrcMonk extends Quest {
                 }
                 case KASHA_BEAR: {
                     if (hasQuestItems(killer, LEATHER_POUCH_1ST)) {
-                        if (getQuestItemsCount(killer, KASHA_BEAR_CLAW) == 4) {
+                        if (getQuestItemsCount(killer, KASHA_BEAR_CLAW) >= 4) {
                             takeItems(killer, LEATHER_POUCH_1ST, 1);
                             giveItems(killer, LEATHER_POUCH_1ST_FULL, 1);
                             takeItems(killer, KASHA_BEAR_CLAW, -1);
@@ -618,5 +618,10 @@ public class Q00415_PathOfTheOrcMonk extends Quest {
         return ((weapon == null)
                 || (weapon.getItemType() == WeaponType.FIST)
                 || (weapon.getItemType() == WeaponType.DUALFIST));
+    }
+
+    /** Three of each kind fill the pouch, with the next kill. Several at a time may be enough of all kinds before that. */
+    private static boolean needsMore(Player killer, int trophy, long ofAllKinds) {
+        return (getQuestItemsCount(killer, trophy) < 3) || (ofAllKinds >= 12);
     }
 }

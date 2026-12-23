@@ -377,7 +377,7 @@ public class Q00225_TestOfTheSearcher extends Quest {
                         } else if (hasAtLeastOneQuestItem(player, OLD_ORDER, JAXS_DIARY)) {
                             htmltext = "30291-09.html";
                         } else if (hasQuestItems(player, COMBINED_MAP)) {
-                            if (getQuestItemsCount(player, GOLD_BAR) == 20) {
+                            if (getQuestItemsCount(player, GOLD_BAR) >= 20) {
                                 takeItems(player, ALEXS_ORDER, 1);
                                 takeItems(player, COMBINED_MAP, 1);
                                 takeItems(player, GOLD_BAR, -1);
@@ -486,10 +486,9 @@ public class Q00225_TestOfTheSearcher extends Quest {
                     if (hasQuestItems(player, OLD_ORDER)) {
                         htmltext = "30730-01.html";
                     } else if (hasQuestItems(player, JAXS_DIARY)) {
-                        if (((getQuestItemsCount(player, SOLTS_MAP) + getQuestItemsCount(player, MAKELS_MAP)) < 2)) {
+                        if (!hasQuestItems(player, SOLTS_MAP, MAKELS_MAP)) {
                             htmltext = "30730-02.html";
-                        } else if (((getQuestItemsCount(player, SOLTS_MAP) + getQuestItemsCount(player, MAKELS_MAP))
-                                == 2)) {
+                        } else {
                             takeItems(player, LAMBERTS_MAP, 1);
                             takeItems(player, JAXS_DIARY, 1);
                             takeItems(player, SOLTS_MAP, 1);

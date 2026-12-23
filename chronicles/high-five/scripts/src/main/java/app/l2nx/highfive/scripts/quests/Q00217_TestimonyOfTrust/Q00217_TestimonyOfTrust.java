@@ -415,7 +415,7 @@ public class Q00217_TestimonyOfTrust extends Quest {
                 case WINDSUS: {
                     if (qs.isMemoState(11) && (getQuestItemsCount(killer, PARASITE_OF_LOTA) < 10)) {
                         giveItems(killer, PARASITE_OF_LOTA, 2);
-                        if (getQuestItemsCount(killer, PARASITE_OF_LOTA) == 10) {
+                        if (getQuestItemsCount(killer, PARASITE_OF_LOTA) >= 10) {
                             qs.setMemoState(12);
                             qs.setCond(15, true);
                         } else {
@@ -549,10 +549,7 @@ public class Q00217_TestimonyOfTrust extends Quest {
                         }
                     } else if (memoState == 6) {
                         if (hasQuestItems(player, ORDER_OF_CLAYTON)
-                                && ((getQuestItemsCount(player, STAKATO_ICHOR)
-                                                + getQuestItemsCount(player, HONEY_DEW)
-                                                + getQuestItemsCount(player, BASILISK_PLASMA))
-                                        == 3)) {
+                                && hasQuestItems(player, STAKATO_ICHOR, HONEY_DEW, BASILISK_PLASMA)) {
                             giveItems(player, SCROLL_OF_DARKELF_TRUST, 1);
                             takeItems(player, BASILISK_PLASMA, -1);
                             takeItems(player, HONEY_DEW, -1);
@@ -580,10 +577,7 @@ public class Q00217_TestimonyOfTrust extends Quest {
                         }
                     } else if (memoState == 6) {
                         if (hasQuestItems(player, ORDER_OF_CLAYTON)
-                                && ((getQuestItemsCount(player, STAKATO_ICHOR)
-                                                + getQuestItemsCount(player, HONEY_DEW)
-                                                + getQuestItemsCount(player, BASILISK_PLASMA))
-                                        < 3)) {
+                                && !hasQuestItems(player, STAKATO_ICHOR, HONEY_DEW, BASILISK_PLASMA)) {
                             htmltext = "30464-02.html";
                         } else {
                             qs.setCond(8, true);
@@ -598,7 +592,7 @@ public class Q00217_TestimonyOfTrust extends Quest {
                     } else if (memoState == 11) {
                         htmltext = "30515-03.html";
                     } else if (memoState == 12) {
-                        if (getQuestItemsCount(player, PARASITE_OF_LOTA) == 10) {
+                        if (getQuestItemsCount(player, PARASITE_OF_LOTA) >= 10) {
                             takeItems(player, PARASITE_OF_LOTA, -1);
                             giveItems(player, LETTER_OF_MANAKIA, 1);
                             qs.setMemoState(13);

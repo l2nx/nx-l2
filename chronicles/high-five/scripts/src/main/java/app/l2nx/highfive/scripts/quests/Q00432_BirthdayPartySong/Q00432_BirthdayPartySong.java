@@ -88,7 +88,7 @@ public class Q00432_BirthdayPartySong extends Quest {
         final QuestState qs = getQuestState(player, false);
         if ((qs != null) && qs.isCond(1) && getRandomBoolean()) {
             giveItems(player, RED_CRYSTAL, 1);
-            if (getQuestItemsCount(player, RED_CRYSTAL) == 50) {
+            if (getQuestItemsCount(player, RED_CRYSTAL) >= 50) {
                 qs.setCond(2, true);
             } else {
                 playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);

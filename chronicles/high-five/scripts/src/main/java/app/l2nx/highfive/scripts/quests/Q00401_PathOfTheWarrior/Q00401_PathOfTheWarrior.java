@@ -182,7 +182,7 @@ public class Q00401_PathOfTheWarrior extends Quest {
                             && (getQuestItemsCount(killer, RUSTED_BRONZE_SWORD1) < 10)
                             && (getRandom(10) < 4)) {
                         giveItems(killer, RUSTED_BRONZE_SWORD1, 1);
-                        if (getQuestItemsCount(killer, RUSTED_BRONZE_SWORD1) == 10) {
+                        if (getQuestItemsCount(killer, RUSTED_BRONZE_SWORD1) >= 10) {
                             qs.setCond(3, true);
                         } else {
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
@@ -194,7 +194,7 @@ public class Q00401_PathOfTheWarrior extends Quest {
                 case ARACHNID_TRACKER: {
                     if ((getQuestItemsCount(killer, VENOMOUS_SPIDERS_LEG) < 20) && npc.isScriptValue(1)) {
                         giveItems(killer, VENOMOUS_SPIDERS_LEG, 1);
-                        if (getQuestItemsCount(killer, VENOMOUS_SPIDERS_LEG) == 20) {
+                        if (getQuestItemsCount(killer, VENOMOUS_SPIDERS_LEG) >= 20) {
                             qs.setCond(6, true);
                         } else {
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);

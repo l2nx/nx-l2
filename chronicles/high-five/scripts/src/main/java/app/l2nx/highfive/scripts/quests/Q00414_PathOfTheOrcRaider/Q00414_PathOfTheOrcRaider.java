@@ -176,11 +176,10 @@ public class Q00414_PathOfTheOrcRaider extends Quest {
                     if (hasQuestItems(killer, GOBLIN_DWELLING_MAP)
                             && (getQuestItemsCount(killer, KURUKA_RATMAN_TOOTH) < 10)) {
                         takeItems(killer, GREEN_BLOOD, -1);
-                        if (getQuestItemsCount(killer, KURUKA_RATMAN_TOOTH) >= 9) {
-                            giveItems(killer, KURUKA_RATMAN_TOOTH, 1);
+                        giveItems(killer, KURUKA_RATMAN_TOOTH, 1);
+                        if (getQuestItemsCount(killer, KURUKA_RATMAN_TOOTH) >= 10) {
                             qs.setCond(2, true);
                         } else {
-                            giveItems(killer, KURUKA_RATMAN_TOOTH, 1);
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
                         }
                     }
@@ -197,7 +196,7 @@ public class Q00414_PathOfTheOrcRaider extends Quest {
                             takeItems(killer, BETRAYER_UMBAR_REPORT, 1);
                         }
 
-                        if (getQuestItemsCount(killer, HEAD_OF_BETRAYER) == 2) {
+                        if (getQuestItemsCount(killer, HEAD_OF_BETRAYER) >= 2) {
                             qs.setCond(4, true);
                         } else {
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
@@ -249,7 +248,7 @@ public class Q00414_PathOfTheOrcRaider extends Quest {
                         htmltext = "30501-01.html";
                     } else if (getQuestItemsCount(player, HEAD_OF_BETRAYER) == 1) {
                         htmltext = "30501-02.html";
-                    } else if (getQuestItemsCount(player, HEAD_OF_BETRAYER) == 2) {
+                    } else if (getQuestItemsCount(player, HEAD_OF_BETRAYER) >= 2) {
                         giveAdena(player, 163800, true);
                         giveItems(player, MARK_OF_RAIDER, 1);
                         final int level = player.getLevel();

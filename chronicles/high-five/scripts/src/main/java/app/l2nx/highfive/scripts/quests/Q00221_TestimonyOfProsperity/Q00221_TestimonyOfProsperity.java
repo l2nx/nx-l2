@@ -403,7 +403,7 @@ public class Q00221_TestimonyOfProsperity extends Quest {
                             && !hasQuestItems(killer, EMILYS_RECIPE)
                             && (getQuestItemsCount(killer, MANDRAGORA_PETAL) < 20)) {
                         giveItems(killer, MANDRAGORA_PETAL, 1);
-                        if (getQuestItemsCount(killer, MANDRAGORA_PETAL) == 20) {
+                        if (getQuestItemsCount(killer, MANDRAGORA_PETAL) >= 20) {
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
                         } else {
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
@@ -419,7 +419,7 @@ public class Q00221_TestimonyOfProsperity extends Quest {
                             && !hasAtLeastOneQuestItem(killer, CLAY_DOUGH, PATTERN_OF_KEYHOLE)
                             && (getQuestItemsCount(killer, STAKATO_SHELL) < 20)) {
                         giveItems(killer, STAKATO_SHELL, 1);
-                        if (getQuestItemsCount(killer, STAKATO_SHELL) == 20) {
+                        if (getQuestItemsCount(killer, STAKATO_SHELL) >= 20) {
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
                             if ((getQuestItemsCount(killer, TOAD_LORD_SAC) >= 10)
                                     && (getQuestItemsCount(killer, MARSH_SPIDER_THORN) >= 10)) {
@@ -436,7 +436,7 @@ public class Q00221_TestimonyOfProsperity extends Quest {
                             && !hasQuestItems(killer, EMILYS_RECIPE)
                             && (getQuestItemsCount(killer, CRIMSON_MOSS) < 10)) {
                         giveItems(killer, CRIMSON_MOSS, 1);
-                        if (getQuestItemsCount(killer, CRIMSON_MOSS) == 10) {
+                        if (getQuestItemsCount(killer, CRIMSON_MOSS) >= 10) {
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
                         } else {
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
@@ -449,7 +449,7 @@ public class Q00221_TestimonyOfProsperity extends Quest {
                             && !hasAtLeastOneQuestItem(killer, CLAY_DOUGH, PATTERN_OF_KEYHOLE)
                             && (getQuestItemsCount(killer, TOAD_LORD_SAC) < 10)) {
                         giveItems(killer, TOAD_LORD_SAC, 1);
-                        if (getQuestItemsCount(killer, TOAD_LORD_SAC) == 10) {
+                        if (getQuestItemsCount(killer, TOAD_LORD_SAC) >= 10) {
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
                             if ((getQuestItemsCount(killer, STAKATO_SHELL) >= 20)
                                     && (getQuestItemsCount(killer, MARSH_SPIDER_THORN) >= 10)) {
@@ -466,7 +466,7 @@ public class Q00221_TestimonyOfProsperity extends Quest {
                             && !hasAtLeastOneQuestItem(killer, CLAY_DOUGH, PATTERN_OF_KEYHOLE)
                             && (getQuestItemsCount(killer, MARSH_SPIDER_THORN) < 10)) {
                         giveItems(killer, MARSH_SPIDER_THORN, 1);
-                        if (getQuestItemsCount(killer, MARSH_SPIDER_THORN) == 10) {
+                        if (getQuestItemsCount(killer, MARSH_SPIDER_THORN) >= 10) {
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
                             if ((getQuestItemsCount(killer, STAKATO_SHELL) >= 20)
                                     && (getQuestItemsCount(killer, TOAD_LORD_SAC) >= 10)) {

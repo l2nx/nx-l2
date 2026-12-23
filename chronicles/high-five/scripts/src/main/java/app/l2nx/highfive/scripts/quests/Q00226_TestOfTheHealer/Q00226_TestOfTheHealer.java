@@ -222,16 +222,12 @@ public class Q00226_TestOfTheHealer extends Quest {
                 break;
             }
             case "30665-02.html": {
-                if ((getQuestItemsCount(player, SECRET_LETTER1)
-                                + getQuestItemsCount(player, SECRET_LETTER2)
-                                + getQuestItemsCount(player, SECRET_LETTER3)
-                                + getQuestItemsCount(player, SECRET_LETTER4))
-                        == 4) {
+                if (hasQuestItems(player, SECRET_LETTER1, SECRET_LETTER2, SECRET_LETTER3, SECRET_LETTER4)) {
                     giveItems(player, CRISTINAS_LETTER, 1);
-                    takeItems(player, SECRET_LETTER1, 1);
-                    takeItems(player, SECRET_LETTER2, 1);
-                    takeItems(player, SECRET_LETTER3, 1);
-                    takeItems(player, SECRET_LETTER4, 1);
+                    takeItems(player, SECRET_LETTER1, -1);
+                    takeItems(player, SECRET_LETTER2, -1);
+                    takeItems(player, SECRET_LETTER3, -1);
+                    takeItems(player, SECRET_LETTER4, -1);
                     qs.setMemoState(9);
                     qs.setCond(22, true);
                     htmltext = event;
@@ -479,11 +475,8 @@ public class Q00226_TestOfTheHealer extends Quest {
                             qs.setCond(18);
                             npc.deleteMe();
                             htmltext = "30661-03.html";
-                        } else if ((getQuestItemsCount(player, SECRET_LETTER1)
-                                        + getQuestItemsCount(player, SECRET_LETTER2)
-                                        + getQuestItemsCount(player, SECRET_LETTER3)
-                                        + getQuestItemsCount(player, SECRET_LETTER4))
-                                == 4) {
+                        } else if (hasQuestItems(
+                                player, SECRET_LETTER1, SECRET_LETTER2, SECRET_LETTER3, SECRET_LETTER4)) {
                             qs.setCond(20, true);
                             htmltext = "30661-04.html";
                         }
@@ -533,11 +526,7 @@ public class Q00226_TestOfTheHealer extends Quest {
                     break;
                 }
                 case SAINT_KRISTINA: {
-                    if ((getQuestItemsCount(player, SECRET_LETTER1)
-                                    + getQuestItemsCount(player, SECRET_LETTER2)
-                                    + getQuestItemsCount(player, SECRET_LETTER3)
-                                    + getQuestItemsCount(player, SECRET_LETTER4))
-                            == 4) {
+                    if (hasQuestItems(player, SECRET_LETTER1, SECRET_LETTER2, SECRET_LETTER3, SECRET_LETTER4)) {
                         htmltext = "30665-01.html";
                     } else if (memoState < 9) {
                         if ((getQuestItemsCount(player, SECRET_LETTER1)

@@ -104,7 +104,7 @@ public class Q00062_PathOfTheTrooper extends Quest {
                 case FELIM_LIZARDMAN_WARRIOR: {
                     if (qs.isCond(2) && (getQuestItemsCount(killer, FELIM_LIZARDMAN_HEAD) < 5)) {
                         giveItems(killer, FELIM_LIZARDMAN_HEAD, 1);
-                        if (getQuestItemsCount(killer, FELIM_LIZARDMAN_HEAD) == 5) {
+                        if (getQuestItemsCount(killer, FELIM_LIZARDMAN_HEAD) >= 5) {
                             playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_MIDDLE);
                         } else {
                             playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_ITEMGET);
@@ -115,7 +115,7 @@ public class Q00062_PathOfTheTrooper extends Quest {
                 case VENOMOUS_SPIDER: {
                     if (qs.isCond(3) && (getQuestItemsCount(killer, VENOMOUS_SPIDERS_LEG) < 10)) {
                         giveItems(killer, VENOMOUS_SPIDERS_LEG, 1);
-                        if (getQuestItemsCount(killer, VENOMOUS_SPIDERS_LEG) == 10) {
+                        if (getQuestItemsCount(killer, VENOMOUS_SPIDERS_LEG) >= 10) {
                             playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_MIDDLE);
                         } else {
                             playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_ITEMGET);

@@ -597,7 +597,7 @@ public class Q00236_SeedsOfChaos extends Quest {
                             && (getQuestItemsCount(killer, SHINING_MEDALLION) < 62)
                             && (getRandom(100) < 70)) {
                         giveItems(killer, SHINING_MEDALLION, 1);
-                        if (getQuestItemsCount(killer, SHINING_MEDALLION) == 62) {
+                        if (getQuestItemsCount(killer, SHINING_MEDALLION) >= 62) {
                             qs.setMemoState(22);
                             qs.setCond(13, true);
                         } else {
