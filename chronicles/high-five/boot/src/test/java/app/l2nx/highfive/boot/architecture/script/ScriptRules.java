@@ -19,15 +19,18 @@ import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.itemcontainer.ItemContainer;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.effects.DamageEffect;
+import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.script.Script;
 import com.tngtech.archunit.base.DescribedPredicate;
 import com.tngtech.archunit.core.domain.JavaAccess;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.domain.JavaCodeUnitAccess;
+import com.tngtech.archunit.core.domain.JavaConstructor;
 import com.tngtech.archunit.core.domain.JavaField;
 import com.tngtech.archunit.core.domain.JavaFieldAccess;
 import com.tngtech.archunit.core.domain.JavaModifier;
+import com.tngtech.archunit.core.domain.JavaStaticInitializer;
 import com.tngtech.archunit.lang.ArchCondition;
 import com.tngtech.archunit.lang.ArchRule;
 import com.tngtech.archunit.lang.ConditionEvents;
@@ -52,6 +55,23 @@ final class ScriptRules {
     /** To hold one of these is to be able to change it. */
     private static final List<Class<?>> CHANGEABLE =
             List.of(CreatureAI.class, ItemContainer.class, EffectList.class, Collection.class, Map.class);
+
+    private static final Set<String> CHANGES = Set.of(
+            "add",
+            "addAll",
+            "clear",
+            "compute",
+            "computeIfAbsent",
+            "computeIfPresent",
+            "merge",
+            "put",
+            "putAll",
+            "putIfAbsent",
+            "remove",
+            "removeIf");
+
+    private static final Set<String> BEFORE_THE_START = Set.of(
+            JavaConstructor.CONSTRUCTOR_NAME, JavaStaticInitializer.STATIC_INITIALIZER_NAME, "load", "parseDocument");
 
     /** What is reached without a constructor argument. */
     private static final List<String> GLOBAL_STATE = List.of(
@@ -83,6 +103,17 @@ final class ScriptRules {
 
     private static final DescribedPredicate<JavaClass> BELONG_TO_A_SCRIPT =
             DescribedPredicate.describe("belong to a script", ScriptRules::belongsToAScript);
+
+    /**
+     * What is remembered of a fight, a run or a called NPC lives in the instance, on the NPC ({@code ScriptState},
+     * {@code CalledNpc}) or on the player, and ends with them. In a field of the script it outlives them, and one for all
+     * instances it disturbs the other groups. Also for the scripts of the old API.
+     */
+    static final ArchRule SCRIPTS_KEEP_NO_CHANGING_STATE = fields().that()
+            .areDeclaredInClassesThat(DescribedPredicate.describe(
+                    "are scripts", type -> isScript(type) || type.isAssignableTo(Quest.class)))
+            .should(keepWhatTheConstructorGave())
+            .because("a field of a script lives until the server restarts");
 
     static final ArchRule STATIC_FIELDS_ARE_CONSTANTS = fields().that()
             .areDeclaredInClassesThat(BELONG_TO_A_SCRIPT)
@@ -175,6 +206,45 @@ final class ScriptRules {
 
     private static boolean isScript(JavaClass type) {
         return type.isAssignableTo(Script.class) && !type.isInterface();
+    }
+
+    private static ArchCondition<JavaField> keepWhatTheConstructorGave() {
+        return new ArchCondition<>("keep what the constructor gave them") {
+            @Override
+            public void check(JavaField field, ConditionEvents events) {
+                if (isSetLater(field)) {
+                    events.add(
+                            SimpleConditionEvent.violated(field, field.getDescription() + " is set after the start"));
+                } else if (isCollection(field.getRawType()) && isChangedLater(field)) {
+                    events.add(SimpleConditionEvent.violated(
+                            field, field.getDescription() + " is a collection that is changed after the start"));
+                }
+            }
+        };
+    }
+
+    private static boolean isSetLater(JavaField field) {
+        return field.getAccessesToSelf().stream()
+                .anyMatch(access ->
+                        (access.getAccessType() != JavaFieldAccess.AccessType.GET) && isAfterTheStart(access));
+    }
+
+    private static boolean isAfterTheStart(JavaFieldAccess access) {
+        return !BEFORE_THE_START.contains(access.getOrigin().getName());
+    }
+
+    private static boolean isCollection(JavaClass type) {
+        return type.isAssignableTo(Collection.class) || type.isAssignableTo(Map.class);
+    }
+
+    /** Read from the field and changed in the same line; what is loaded from the datapack is no state. */
+    private static boolean isChangedLater(JavaField field) {
+        return field.getAccessesToSelf().stream()
+                .filter(ScriptRules::isAfterTheStart)
+                .anyMatch(access -> access.getOrigin().getMethodCallsFromSelf().stream()
+                        .anyMatch(call -> (call.getLineNumber() == access.getLineNumber())
+                                && isCollection(call.getTargetOwner())
+                                && CHANGES.contains(call.getName())));
     }
 
     private static ArchCondition<JavaField> haveATypeWithAWorldObject() {
