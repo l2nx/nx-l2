@@ -6,16 +6,24 @@ package app.l2nx.highfive.network.protocol.p267.mapper;
 
 import static app.l2nx.highfive.network.protocol.ViewMapping.shared;
 
+import app.l2nx.highfive.enchant.view.AttributeEnchanted;
+import app.l2nx.highfive.enchant.view.AttributeRemoved;
+import app.l2nx.highfive.enchant.view.AttributeWindowShown;
 import app.l2nx.highfive.enchant.view.EnchantEnded;
 import app.l2nx.highfive.enchant.view.EnchantItemPlaced;
 import app.l2nx.highfive.enchant.view.EnchantSupportPlaced;
+import app.l2nx.highfive.enchant.view.RemovableAttributesShown;
 import app.l2nx.highfive.enchant.view.ScrollEnchantCancelled;
 import app.l2nx.highfive.enchant.view.ScrollWindowShown;
 import app.l2nx.highfive.network.protocol.ViewMapping;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ChooseInventoryItem;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.EnchantResult;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.ExAttributeEnchantResult;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.ExBaseAttributeCancelResult;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.ExChooseInventoryAttributeItem;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPutEnchantSupportItemResult;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPutEnchantTargetItemResult;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowBaseAttributeCancelWindow;
 import java.util.List;
 import org.springframework.stereotype.Component;
 
@@ -34,6 +42,12 @@ final class EnchantMappers implements P267Table {
                 shared(ScrollWindowShown.class, event -> new ChooseInventoryItem(event.scrollTemplateId())),
                 shared(EnchantItemPlaced.class, event -> new ExPutEnchantTargetItemResult(event.itemHandle())),
                 shared(EnchantSupportPlaced.class, event -> new ExPutEnchantSupportItemResult(event.itemHandle())),
+                shared(AttributeWindowShown.class, ExChooseInventoryAttributeItem::new),
+                shared(AttributeEnchanted.class, event -> new ExAttributeEnchantResult(event.step())),
+                shared(RemovableAttributesShown.class, event -> new ExShowBaseAttributeCancelWindow(event.rows())),
+                shared(
+                        AttributeRemoved.class,
+                        event -> new ExBaseAttributeCancelResult(event.itemHandle(), event.attribute())),
                 shared(ScrollEnchantCancelled.class, _ -> new EnchantResult(CANCELLED, 0, 0)),
                 shared(
                         EnchantEnded.class,

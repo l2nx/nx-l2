@@ -93,7 +93,6 @@ class NpcServicePacketsTest {
                 Arguments.of(NpcService.HENNA_ERASE, new RequestHennaRemove(), 1),
                 Arguments.of(NpcService.AUGMENT, new RequestRefine(), 5),
                 Arguments.of(NpcService.AUGMENT_CANCEL, new RequestRefineCancel(), 1),
-                Arguments.of(NpcService.ATTRIBUTE_RELEASE, new RequestExRemoveItemAttribute(), 2),
                 Arguments.of(NpcService.FREIGHT_SEND, new RequestPackageSend(), 5),
                 Arguments.of(NpcService.ITEM_AUCTION, new RequestBidItemAuction(), 3),
                 Arguments.of(NpcService.PREMIUM_ITEMS, new RequestWithDrawPremiumItem(), 4),
