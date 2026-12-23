@@ -12,7 +12,9 @@ import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.script.Click;
 import app.l2nx.highfive.script.Script;
 import app.l2nx.highfive.script.ScriptRegistration;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 public final class ScriptFixtures {
     private ScriptFixtures() {}
@@ -123,6 +125,41 @@ public final class ScriptFixtures {
             void change(Player player) {
                 player.setTitle("Winner");
             }
+        }
+    }
+
+    public static class KeepsAFight implements Script {
+        private boolean fighting;
+
+        @Override
+        public void register(ScriptRegistration on) {
+            fighting = !fighting;
+        }
+    }
+
+    public static class CountsVisitors implements Script {
+        private final Map<Integer, Integer> visitors = new HashMap<>();
+
+        @Override
+        public void register(ScriptRegistration on) {}
+
+        void came(int playerId) {
+            visitors.merge(playerId, 1, Integer::sum);
+        }
+    }
+
+    public static class KnowsItsPlaces implements Script {
+        private static final Map<Integer, Integer> PLACES = new HashMap<>();
+
+        static {
+            PLACES.put(1, 2);
+        }
+
+        @Override
+        public void register(ScriptRegistration on) {}
+
+        int place(int npcId) {
+            return PLACES.get(npcId);
         }
     }
 }

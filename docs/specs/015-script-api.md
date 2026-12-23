@@ -98,16 +98,18 @@ service of its module, so `script` knows none of them and a boss does not depend
   name because a lambda cannot be stored. `TimerScope.after` refuses more than 24 hours. It is built with the first script that needs it; none of the first five does. The respawn of an epic boss stays with the
   module that keeps the boss's status (`GrandBosses.returnAt`); a reflection does not survive
   a restart, so its end is a timer.
-- **D7. State is typed and has an owner.** Four places, and no fifth:
+- **D7. State is typed and has an owner.** Three places, and no fourth:
   - the character: a number outside a quest is a `CharacterValue`, such as the time of the next purchase. A quest has `QuestProgress` with the state, the step and named `int` counters (`QuestCounter KILLS =
     QuestCounter.named("kills")`). The 20 places that keep a string (chosen numbers, a list) turn it into counters;
   - an NPC life or a player in the world: `ScriptState<Duel> duels = ScriptState.of(Duel.class, Duel::new)`, read with
     `duels.of(npc)`; it is gone when that life or stay ends. Replaces `scriptValue`, `NpcVariables` and maps keyed by
     objects;
   - a reflection: the object made by `reflections.define(on, template, Run.class, Run::new)`;
-  - the script itself: ordinary fields, for what exists once in the world, such as the fight of an epic boss. A static
-    field of a script is a constant. An ArchUnit rule refuses a static field that is not `final`; the static collections
-    that are filled at run time go with their script.
+  - no field of the script remembers a fight, a run or a called NPC: it would outlive them until a restart, and one for
+    all instances disturbs the other groups. Such state lives in the instance, on the NPC (`ScriptState`; `CalledNpc` for
+    the one a player has called) or on the player, and a timer belongs to what it is about. An ArchUnit rule refuses a
+    field that is set, or a collection that is changed, after the start; it holds for the scripts of the old API too, with
+    a frozen list of those of today that only shrinks. A static field of a script is a constant.
   - State refers to others by handle. A state object and a `Run` have no field of a world object type, or a dismissed
     summon would stay in memory with it. An ArchUnit rule checks it.
   - A counter counts. A second position beside the step (the old `memoState`) is kept as a counter only where a quest

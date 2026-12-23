@@ -4,6 +4,7 @@
  */
 package app.l2nx.highfive.boot.architecture.script;
 
+import static com.tngtech.archunit.library.freeze.FreezingArchRule.freeze;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.tngtech.archunit.core.domain.JavaClasses;
@@ -16,6 +17,10 @@ import com.tngtech.archunit.lang.ArchRule;
 class ScriptArchitectureTest {
     @ArchTest
     static final ArchRule staticFields = ScriptRules.STATIC_FIELDS_ARE_CONSTANTS;
+
+    /** The frozen ones only shrink: a repaired script leaves the list. */
+    @ArchTest
+    static final ArchRule noChangingState = freeze(ScriptRules.SCRIPTS_KEEP_NO_CHANGING_STATE);
 
     @ArchTest
     static final ArchRule noPackets = ScriptRules.SCRIPTS_SEND_NO_PACKETS;
