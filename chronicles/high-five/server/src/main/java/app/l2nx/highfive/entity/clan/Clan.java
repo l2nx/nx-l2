@@ -72,8 +72,6 @@ import app.l2nx.highfive.mechanics.skill.holders.SkillLearn;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExSubPledgeSkillAdd;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeSkillListAdd;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate;
 import app.l2nx.highfive.partition.MassWork;
@@ -990,13 +988,11 @@ public class Clan {
                     if (subType == -2) {
                         if (newSkill.getMinPledgeClass() <= SocialClasses.of(member)) {
                             member.addSkill(newSkill, false); // Skill is not saved to player DB.
-                            member.sendPacket(new PledgeSkillListAdd(newSkill.getId(), newSkill.getLevel()));
                             member.tell(sm.build());
                             member.sendSkillList();
                         }
                     } else if (ClanMemberships.subunitOf(member) == subType) {
                         member.addSkill(newSkill, false); // Skill is not saved to player DB.
-                        member.sendPacket(new ExSubPledgeSkillAdd(subType, newSkill.getId(), newSkill.getLevel()));
                         member.tell(sm.build());
                         member.sendSkillList();
                     }
