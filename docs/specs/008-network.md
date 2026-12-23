@@ -657,7 +657,7 @@ Shortcuts and skills, for both protocols:
 | ---------------- | ---------------- | ---------------- | -------------------------------------------------------------------- | ------------------ |
 | `C_SHORTCUT_REG` | `PlaceShortcut`  | `ShortcutShown`  | one shortcut, new or changed                                         | `S_SHORTCUT_REG`   |
 | `C_DEL_SHORTCUT` | `RemoveShortcut` | `ShortcutsShown` | every shortcut of the active class                                   | `S_INIT_SHORTCUT`  |
-| -                | -                | `SkillsShown`    | every skill the player can use now, with those of its form           | `S_SKILL_LIST`     |
+| `C_REQUEST_SKILL_LIST` | `ShowSkills` | `SkillsShown`    | every skill the player can use now, with those of its form           | `S_SKILL_LIST`     |
 | `C_REQUEST_SKILL_COOL_TIME` | `ShowCooldowns` | `CooldownsShown` | the skills on cooldown, whole and remaining time in seconds | `S_SKILL_COOL_TIME` |
 | `C_MAGIC_SKILL_USE`, `C_EX_MAGIC_SKILL_USE_GROUND` | `UseSkill` | `CastStarted`, `CastLaunched`, `CastCancelled` | the cast of a skill, at a target or at a point on the ground | `S_MAGIC_SKILL_USE`, `S_MAGIC_SKILL_LAUNCHED`, `S_MAGIC_SKILL_CANCELED` |
 
@@ -744,6 +744,10 @@ Crafting and workshops, for both protocols: the commands and events of the slice
 - **`p557` has an offering of items for a better chance.** High Five has not, so it is not read and is told as empty.
 - **A real 557 client confirms** what it sends, but the title of a workshop and the forgetting of a recipe. By none: every answer. The window in which a workshop is set up has the owner and the kind of recipes in
   another order than High Five.
+
+Reflections the player may not enter again yet, for `p557` alone: `ShowReentryLocks` (`C_EX_INZONE_WAITING_TIME`) and `ReentryLocksShown` (`S_EX_INZONE_WAITING_INFO`) of the slice `reflection`,
+with the reflection the player belongs to and the seconds left for each lock. The answer hands back whether the client opens its window. High Five has the user command `/instancezone` only, which tells
+the same in messages to either client. No real client confirms the layout.
 
 The bag, for both protocols: `ShowInventory`, `UseItem`, `TakeOffItem`, `DropItem`, `DestroyItem` and `SwitchAutoShots` of the slice `inventory`; `AutoShotsSwitched` tells which shots are used by themselves, `GroupReuseShown` how long items that share a reuse wait.
 

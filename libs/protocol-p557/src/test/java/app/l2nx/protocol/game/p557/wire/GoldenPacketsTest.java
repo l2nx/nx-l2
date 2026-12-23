@@ -125,6 +125,10 @@ class GoldenPacketsTest {
                 unconfirmed("CSnoopQuit", new CSnoopQuit(0x10000001), CSnoopQuit::decode),
                 unconfirmed("CExRequestSentPost", new CExRequestSentPost(5), CExRequestSentPost::decode),
                 unconfirmed("SPackageSendableListHeader", new SPackageSendableList.Header(7, 70, 1), null),
+                unconfirmed(
+                        "SExInzoneWaitingInfo",
+                        new SExInzoneWaitingInfo(true, -1, List.of(new SExInzoneWaitingInfo.Lock(80, 90))),
+                        null),
                 unconfirmed("CLinkHtml", new CLinkHtml("a/b.htm"), CLinkHtml::decode),
                 unconfirmed(
                         "CTutorialLinkHtml",

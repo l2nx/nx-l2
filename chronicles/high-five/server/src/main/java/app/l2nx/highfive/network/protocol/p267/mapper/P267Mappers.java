@@ -21,6 +21,7 @@ import app.l2nx.highfive.network.protocol.ViewMapping;
 import app.l2nx.highfive.network.protocol.p267.P267Adapter;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.network.protocol.p267.wire.WirePacket;
+import app.l2nx.highfive.reflection.view.ReentryLocksShown;
 import app.l2nx.highfive.shortcut.view.KeyMappingLoaded;
 import app.l2nx.highfive.subclass.view.ClassesShown;
 import app.l2nx.protocol.codec.Frames;
@@ -52,6 +53,7 @@ public final class P267Mappers {
             StartingClassesShown.class,
             KeyMappingLoaded.class,
             ManorCastlesListed.class,
+            ReentryLocksShown.class,
             WorldEntered.class);
 
     private final Map<Class<? extends ViewEvent>, ViewMapping<?>> byType;

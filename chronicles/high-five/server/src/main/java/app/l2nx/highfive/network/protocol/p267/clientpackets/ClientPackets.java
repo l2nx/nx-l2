@@ -50,7 +50,6 @@ public enum ClientPackets {
     CHANGE_WAIT_TYPE(0x36, null),
     REQUEST_MAGIC_SKILL_LIST(0x38, null),
     REQUEST_MAGIC_LIST(0x4F, null),
-    REQUEST_SKILL_LIST(0x50, RequestSkillList::new),
     MOVE_WITH_DELTA(0x52, MoveWithDelta::new),
     REQUEST_GET_ON_VEHICLE(0x53, RequestGetOnVehicle::new),
     REQUEST_GET_OFF_VEHICLE(0x54, RequestGetOffVehicle::new),

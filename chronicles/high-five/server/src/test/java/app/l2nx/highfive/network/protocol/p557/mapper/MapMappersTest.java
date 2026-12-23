@@ -14,6 +14,7 @@ import app.l2nx.highfive.message.view.MapShown;
 import app.l2nx.highfive.message.view.SurroundingsShown;
 import app.l2nx.highfive.message.view.TownMapShown;
 import app.l2nx.highfive.network.protocol.Rows;
+import app.l2nx.highfive.reflection.view.ReentryLocksShown;
 import app.l2nx.highfive.residence.view.CastlesShown;
 import app.l2nx.highfive.residence.view.ClanHallsShown;
 import app.l2nx.highfive.residence.view.FortressMapShown;
@@ -23,6 +24,7 @@ import app.l2nx.highfive.residence.view.SeedsShown.Entrance;
 import app.l2nx.highfive.residence.view.SeedsShown.Seed;
 import app.l2nx.protocol.game.p557.wire.SExCursedWeaponList;
 import app.l2nx.protocol.game.p557.wire.SExExistingCursedWeaponLocation;
+import app.l2nx.protocol.game.p557.wire.SExInzoneWaitingInfo;
 import app.l2nx.protocol.game.p557.wire.SExSetCompassZoneCode;
 import app.l2nx.protocol.game.p557.wire.SExShowAgitInfo;
 import app.l2nx.protocol.game.p557.wire.SExShowCastleInfo;
@@ -80,10 +82,20 @@ class MapMappersTest {
                         List.of(new SExExistingCursedWeaponLocation.Weapon(8190, true, 1, 2, 3))));
     }
 
+    @Test
+    void reentryLocks_shouldBeShownInSeconds() {
+        assertThat(packet(new ReentryLocksShown(
+                        true, 80, List.of(new ReentryLocksShown.Lock(81, Duration.ofMillis(90_900))))))
+                .isEqualTo(new SExInzoneWaitingInfo(true, 80, List.of(new SExInzoneWaitingInfo.Lock(81, 90))));
+        assertThat(packet(new ReentryLocksShown(false, null, List.of())))
+                .isEqualTo(new SExInzoneWaitingInfo(false, SExInzoneWaitingInfo.NONE, List.of()));
+    }
+
     private static Object packet(ViewEvent event) {
         return Rows.packet(
                 Stream.of(
                                 new MessageMappers(new MessageShownMapper(null, null)),
+                                new ReflectionMappers(),
                                 new ResidenceMappers(),
                                 new CursedWeaponMappers())
                         .flatMap(table -> table.rows().stream())
