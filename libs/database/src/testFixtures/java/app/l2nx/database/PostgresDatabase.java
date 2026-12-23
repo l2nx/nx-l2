@@ -28,7 +28,7 @@ public final class PostgresDatabase {
     // Fixed, not the host's processor count: a test may hold several connections at once (a key holder next to the
     // transactions under test) and the tests of a class share one pool, so a pool sized to a 4-core runner starves.
     // Twice JUnit's parallelism on a 16-thread machine; MAX_CONNECTIONS leaves room for the pools one JVM keeps open.
-    private static final int POOL_SIZE = 32;
+    private static final int POOL_SIZE = 10;
     private static final int MAX_CONNECTIONS = 400;
 
     private static final PostgreSQLContainer CONTAINER = start();
@@ -112,7 +112,7 @@ public final class PostgresDatabase {
     private static PostgreSQLContainer start() {
         final PostgreSQLContainer container = new PostgreSQLContainer(IMAGE);
         // Testcontainers' own default command, plus the connection ceiling.
-        container.setCommand("postgres", "-c", "fsync=off", "-c", "max_connections=" + MAX_CONNECTIONS);
+        container.setCommand("postgres", "-c", "fsync=on", "-c", "max_connections=" + MAX_CONNECTIONS);
         container.start();
         return container;
     }
