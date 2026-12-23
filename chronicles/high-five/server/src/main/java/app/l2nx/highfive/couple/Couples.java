@@ -94,8 +94,9 @@ public class Couples implements PlayerLifecycle {
 
     /** The two are a couple. */
     public static void marry(Player player, Player partner) {
-        final Couple couple = CoupleManager.getInstance().getCouple(coupleOf(player));
-        couple.marry();
+        final CoupleManager manager = CoupleManager.getInstance();
+        final Couple couple = manager.getCouple(coupleOf(player));
+        manager.marry(couple);
         engage(player, couple);
         engage(partner, couple);
         VOW.detach(player);

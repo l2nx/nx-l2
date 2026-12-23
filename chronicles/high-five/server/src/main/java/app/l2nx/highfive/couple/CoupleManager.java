@@ -179,6 +179,14 @@ public class CoupleManager implements CharacterRowHolder {
         }
     }
 
+    /** Commits with what the move takes for the wedding. */
+    public void marry(Couple couple) {
+        WorldPartition.assertOwner();
+        couple.marry();
+        WorldPartition.writeBehind().join(AGGREGATE_ID);
+    }
+
+    /** Commits with what the move takes for the divorce. */
     public void deleteCouple(long coupleId) {
         WorldPartition.assertOwner();
         final int index = getCoupleIndex(coupleId);
@@ -198,6 +206,7 @@ public class CoupleManager implements CharacterRowHolder {
         }
 
         couples.remove(index);
+        WorldPartition.writeBehind().join(AGGREGATE_ID);
     }
 
     /** The character's row deletion cascades to its couple: memory follows and the partner is single again. */

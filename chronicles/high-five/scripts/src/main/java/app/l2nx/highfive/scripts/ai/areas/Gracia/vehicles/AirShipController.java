@@ -231,17 +231,25 @@ public abstract class AirShipController extends Script {
                 return null;
             }
 
-            if (!Items.chargeAll(ItemProcessType.FEE, player, List.of(new ItemHolder(LICENSE, 1)), npc)) {
+            if (!WorldPartition.writeBehind().move(() -> register(player, npc))) {
                 player.tell(SM_NEED_MORE);
                 return null;
             }
 
-            AirShipManager.getInstance().registerLicense(ownerId);
             player.tell(MessageKey.THE_AIRSHIP_SUMMON_LICENSE_HAS_BEEN_ENTERED_YOUR_CLAN_CAN_NOW_SUMMON_THE_AIRSHIP);
             return null;
         } else {
             return event;
         }
+    }
+
+    /** One move: the clan has the airship in the commit that takes the licence. */
+    private static boolean register(Player leader, Npc npc) {
+        if (!Items.chargeAll(ItemProcessType.FEE, leader, List.of(new ItemHolder(LICENSE, 1)), npc)) {
+            return false;
+        }
+        AirShipManager.getInstance().registerLicense(leader.getClanId());
+        return true;
     }
 
     @Override
