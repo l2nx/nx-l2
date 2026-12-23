@@ -219,14 +219,6 @@ public class SiegeZone extends ZoneType {
         }
     }
 
-    @Override
-    public void onPlayerLogoutInside(Player player) {
-        WorldPartition.assertOwner();
-        if (player.getClanId() != siegeableId) {
-            player.teleToLocation(TeleportWhereType.TOWN);
-        }
-    }
-
     /** After {@link #setActive}. The whole garrison of a castle may be inside. */
     public void updateZoneStatusForCharactersInside() {
         WorldPartition.assertOwner();
