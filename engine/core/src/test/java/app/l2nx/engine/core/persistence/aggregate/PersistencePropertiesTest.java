@@ -8,6 +8,7 @@ import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException
 
 import java.time.Duration;
 import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -20,8 +21,22 @@ class PersistencePropertiesTest {
         void constructor_shouldReject_whenTheWindowIsNotWholePositiveMillis(String interval) {
             assertThatIllegalArgumentException()
                     .isThrownBy(() -> new PersistenceProperties(
-                            Duration.parse(interval), Duration.ofSeconds(60), Duration.ofSeconds(140)))
+                            Duration.parse(interval),
+                            Duration.ofMillis(5),
+                            Duration.ofSeconds(60),
+                            Duration.ofSeconds(140)))
                     .withMessageContaining("l2nx.persistence.write-behind-interval");
+        }
+
+        @Test
+        void constructor_shouldReject_whenTheShareOfLinkedSavesIsNegative() {
+            assertThatIllegalArgumentException()
+                    .isThrownBy(() -> new PersistenceProperties(
+                            Duration.ofSeconds(30),
+                            Duration.ofMillis(-1),
+                            Duration.ofSeconds(60),
+                            Duration.ofSeconds(140)))
+                    .withMessageContaining("l2nx.persistence.linked-share");
         }
 
         @ParameterizedTest(name = "{0} of {1}")
@@ -33,7 +48,8 @@ class PersistencePropertiesTest {
         })
         void constructor_shouldReject_whenTheStopCouldNotWaitThatWay(Duration stall, Duration total, String message) {
             assertThatIllegalArgumentException()
-                    .isThrownBy(() -> new PersistenceProperties(Duration.ofSeconds(30), stall, total))
+                    .isThrownBy(
+                            () -> new PersistenceProperties(Duration.ofSeconds(30), Duration.ofMillis(5), stall, total))
                     .withMessageContaining(message);
         }
     }

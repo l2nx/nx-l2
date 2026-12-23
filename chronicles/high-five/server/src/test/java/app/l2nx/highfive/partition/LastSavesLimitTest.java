@@ -40,8 +40,8 @@ import org.springframework.transaction.PlatformTransactionManager;
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
 class LastSavesLimitTest {
-    private static final PersistenceProperties LIMITS =
-            new PersistenceProperties(Duration.ofSeconds(30), Duration.ofSeconds(60), Duration.ofSeconds(140));
+    private static final PersistenceProperties LIMITS = new PersistenceProperties(
+            Duration.ofSeconds(30), Duration.ofMillis(5), Duration.ofSeconds(60), Duration.ofSeconds(140));
 
     private final Queue<Runnable> executor = new ArrayDeque<>();
     private boolean over;
