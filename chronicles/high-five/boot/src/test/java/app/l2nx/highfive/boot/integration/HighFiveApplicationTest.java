@@ -53,13 +53,16 @@ import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.fishing.Angling;
 import app.l2nx.highfive.html.DialogAction.ScriptEvent;
 import app.l2nx.highfive.html.DialogLinks;
+import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.login.ListingAttribute;
 import app.l2nx.highfive.login.LoginCommand;
 import app.l2nx.highfive.login.LoginPort;
 import app.l2nx.highfive.login.command.AuthenticationResult;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
+import app.l2nx.highfive.mechanics.events.EventDispatcher;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureDeath;
+import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerLogin;
 import app.l2nx.highfive.mechanics.events.listeners.ConsumerEventListener;
 import app.l2nx.highfive.mechanics.krateisCube.KrateiArena;
 import app.l2nx.highfive.mechanics.options.Augmentation;
@@ -978,6 +981,52 @@ class HighFiveApplicationTest extends BootSmokeTest {
                     return target.deleteMe();
                 });
             }
+        }
+    }
+
+    /** Healers learn a skill of each other for it. It is given with the class; the login only makes up for what is missing. */
+    @Nested
+    @Order(3)
+    class HolyPomanders {
+        @ParameterizedTest(name = "{1}")
+        @CsvSource({
+            "BISHOP, CARDINAL, 15307, 1",
+            "ELDER, EVA_SAINT, 15308, 1",
+            "SHILLIEN_ELDER, SHILLIEN_SAINT, 15309, 4"
+        })
+        void pomander_shouldBeGivenOnce_whenTheHealerLogsInAfterItsTransfer(
+                PlayerClass before, PlayerClass after, int pomander, long count) {
+            final List<Long> actual = StatCalculation.onLoop(() -> {
+                try (StatScenario scenario = new StatScenario("player", before.getId(), 76, 0)) {
+                    final Player healer = scenario.owner;
+                    final List<Long> held = new ArrayList<>();
+                    healer.setPlayerClass(after.getId());
+                    held.add(heldBy(healer, pomander));
+                    logIn(healer);
+                    held.add(heldBy(healer, pomander));
+
+                    healer.getInventory()
+                            .getAllItemsByItemId(pomander)
+                            .forEach(item ->
+                                    ItemTransfers.take(ItemProcessType.DESTROY, healer, item, item.getCount(), null));
+                    held.add(heldBy(healer, pomander));
+                    logIn(healer);
+                    held.add(heldBy(healer, pomander));
+                    return held;
+                }
+            });
+
+            assertThat(actual)
+                    .as("after the transfer, after a login, thrown away, after another login")
+                    .containsExactly(count, count, 0L, count);
+        }
+
+        private static long heldBy(Player player, int item) {
+            return player.getInventory().getInventoryItemCount(item, -1);
+        }
+
+        private static void logIn(Player player) {
+            EventDispatcher.getInstance().notifyEvent(new OnPlayerLogin(player, null), player);
         }
     }
 
