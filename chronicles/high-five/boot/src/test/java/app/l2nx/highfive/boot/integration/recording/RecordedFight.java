@@ -315,7 +315,7 @@ public final class RecordedFight {
         place(name, loaded, left.getX());
         loaded.updateEffectIcons();
         loaded.restoreEffects();
-        loaded.getInventory().applyItemSkills();
+        loaded.getInventory().settleWithRunes();
         loaded.sendSkillList();
         loaded.tell(CooldownsShown.of(loaded));
         loaded.getInventory().getItems().stream()

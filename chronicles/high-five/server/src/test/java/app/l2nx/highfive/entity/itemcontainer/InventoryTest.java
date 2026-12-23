@@ -7,20 +7,16 @@ package app.l2nx.highfive.entity.itemcontainer;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.verify;
 
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.entity.actor.Creature;
-import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.entity.item.enums.BodyPart;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
-import app.l2nx.highfive.entity.itemcontainer.Inventory.PaperdollListener;
 import app.l2nx.highfive.mail.WorldMail;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.ItemManager;
@@ -29,7 +25,6 @@ import app.l2nx.highfive.repository.item.ItemRepository;
 import app.l2nx.highfive.util.StatSet;
 import java.time.Clock;
 import java.time.Duration;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
@@ -84,11 +79,10 @@ class InventoryTest {
                     Named.of("getPaperdollItem", doll -> doll.getPaperdollItem(Inventory.PAPERDOLL_RHAND)),
                     Named.of("setPaperdollItem", doll -> doll.setPaperdollItem(Inventory.PAPERDOLL_RHAND, null)),
                     Named.of("getPaperdollItems", Inventory::getPaperdollItems),
-                    Named.of("addPaperdollListener", doll -> doll.addPaperdollListener(new Recorder())),
                     Named.of("getTotalWeight", Inventory::getTotalWeight),
                     Named.of("getWearedMask", Inventory::getWearedMask),
                     Named.of("dropItem", doll -> doll.dropItem(ItemProcessType.NONE, 1, 1, null, null)),
-                    Named.of("reloadEquippedItems", Inventory::reloadEquippedItems));
+                    Named.of("settle", Inventory::settle));
         }
     }
 
@@ -115,36 +109,27 @@ class InventoryTest {
         }
     }
 
+    /** The arrows go with the bow, and what both give is reckoned once. */
     @Nested
-    class Listeners {
+    class ItemsThatGoTogether {
         @Test
-        void setPaperdollItem_shouldEmptyTheOtherSlot_whenAListenerUnequipsIt() {
-            final Doll doll = new Doll();
-            final Item actual = WorldLoopExtension.callInPass(() -> {
-                doll.addPaperdollListener(new AmmunitionDropper());
-                doll.setPaperdollItem(Inventory.PAPERDOLL_RHAND, item(sword));
-                doll.setPaperdollItem(Inventory.PAPERDOLL_LHAND, item(arrow));
-                doll.unEquipItemInSlot(Inventory.PAPERDOLL_RHAND);
-                return doll.getPaperdollItem(Inventory.PAPERDOLL_LHAND);
-            });
-
-            assertThat(actual).isNull();
-        }
-
-        @Test
-        void unEquipItemInSlotAndRecord_shouldRecordTheChainedUnequip_whenAListenerUnequipsAnotherSlot() {
+        void unEquipItemInSlotAndRecord_shouldNameAllThatCameOff_andReckonOnce() {
             final Doll doll = new Doll();
             final Item[] expected = new Item[2];
+            final int[] before = new int[1];
             final List<Item> actual = WorldLoopExtension.callInPass(() -> {
-                doll.addPaperdollListener(new AmmunitionDropper());
                 expected[0] = item(sword);
                 expected[1] = item(arrow);
                 doll.setPaperdollItem(Inventory.PAPERDOLL_RHAND, expected[0]);
                 doll.setPaperdollItem(Inventory.PAPERDOLL_LHAND, expected[1]);
+                before[0] = doll.reckoned;
                 return doll.unEquipItemInSlotAndRecord(Inventory.PAPERDOLL_RHAND);
             });
 
-            assertThat(actual).containsExactlyInAnyOrder(expected[0], expected[1]);
+            assertThat(actual).containsExactly(expected);
+            assertThat(doll.reckoned - before[0]).isEqualTo(1);
+            final List<Item> stillWorn = WorldLoopExtension.callInPass(() -> doll.getPaperdollItems());
+            assertThat(stillWorn).isEmpty();
         }
 
         @Test
@@ -156,65 +141,6 @@ class InventoryTest {
             });
 
             assertThatThrownBy(actual::clear).isInstanceOf(UnsupportedOperationException.class);
-        }
-
-        @Test
-        void setPaperdollItem_shouldNotifyAListenerFromTheNextChange_whenItIsAddedDuringANotify() {
-            final Doll doll = new Doll();
-            final Recorder late = new Recorder();
-            final int[] actual = WorldLoopExtension.callInPass(() -> {
-                doll.addPaperdollListener(new PaperdollListener() {
-                    @Override
-                    public void notifyEquiped(int slot, Item inst, Inventory inventory) {
-                        inventory.addPaperdollListener(late);
-                    }
-
-                    @Override
-                    public void notifyUnequiped(int slot, Item inst, Inventory inventory) {}
-                });
-                doll.setPaperdollItem(Inventory.PAPERDOLL_RHAND, item(sword));
-                final int afterFirst = late.equipped.size();
-                doll.setPaperdollItem(Inventory.PAPERDOLL_LHAND, item(arrow));
-                return new int[] {afterFirst, late.equipped.size()};
-            });
-
-            assertThat(actual).containsExactly(0, 1);
-        }
-
-        @Test
-        void reloadEquippedItems_shouldRenotifyEveryEquippedItem_whenNoListenerChangesThePaperdoll() {
-            final Doll doll = new Doll();
-            final Recorder recorder = new Recorder();
-            final Item[] expected = new Item[2];
-            final List<Item> actual = WorldLoopExtension.callInPass(() -> {
-                expected[0] = item(sword);
-                expected[1] = item(arrow);
-                doll.setPaperdollItem(Inventory.PAPERDOLL_RHAND, expected[0]);
-                doll.setPaperdollItem(Inventory.PAPERDOLL_LHAND, expected[1]);
-                doll.addPaperdollListener(recorder);
-                doll.reloadEquippedItems();
-                return recorder.equipped;
-            });
-
-            assertThat(actual).containsExactly(expected[0], expected[1]);
-        }
-
-        @Test
-        void reloadEquippedItems_shouldSkipALaterSlot_whenAListenerEmptiesIt() {
-            final Doll doll = new Doll();
-            final Recorder recorder = new Recorder();
-            final Item[] expected = new Item[1];
-            final List<Item> actual = WorldLoopExtension.callInPass(() -> {
-                expected[0] = item(sword);
-                doll.setPaperdollItem(Inventory.PAPERDOLL_RHAND, expected[0]);
-                doll.setPaperdollItem(Inventory.PAPERDOLL_LHAND, item(arrow));
-                doll.addPaperdollListener(new AmmunitionDropper());
-                doll.addPaperdollListener(recorder);
-                doll.reloadEquippedItems();
-                return recorder.equipped;
-            });
-
-            assertThat(actual).containsExactly(expected[0]);
         }
     }
 
@@ -294,22 +220,6 @@ class InventoryTest {
     @Nested
     class Equip {
         @Test
-        void setPaperdollItem_shouldRefreshThePlayer_whenTheEquipmentChanges() {
-            final Player player = mock(Player.class);
-            final Doll doll = new Doll(player);
-
-            WorldLoopExtension.runInPass(() -> {
-                final Item item = item(shield);
-                doll.put(item);
-                doll.setPaperdollItem(Inventory.PAPERDOLL_LHAND, item);
-                doll.setPaperdollItem(Inventory.PAPERDOLL_LHAND, item);
-                doll.setPaperdollItem(Inventory.PAPERDOLL_LHAND, null);
-            });
-
-            verify(player, times(2)).broadcastUserInfo();
-        }
-
-        @Test
         void equipItem_shouldEquipTheItem_whenItIsNotPending() {
             final Doll doll = new Doll();
             final Item[] expected = new Item[1];
@@ -344,39 +254,21 @@ class InventoryTest {
         return new Item(registry.allocateTransient(), template);
     }
 
-    private static final class Recorder implements PaperdollListener {
-        private final List<Item> equipped = new ArrayList<>();
-
-        @Override
-        public void notifyEquiped(int slot, Item inst, Inventory inventory) {
-            equipped.add(inst);
-        }
-
-        @Override
-        public void notifyUnequiped(int slot, Item inst, Inventory inventory) {}
-    }
-
-    private static final class AmmunitionDropper implements PaperdollListener {
-        @Override
-        public void notifyEquiped(int slot, Item inst, Inventory inventory) {}
-
-        @Override
-        public void notifyUnequiped(int slot, Item inst, Inventory inventory) {
-            if (slot == Inventory.PAPERDOLL_RHAND) {
-                inventory.setPaperdollItem(Inventory.PAPERDOLL_LHAND, null);
-            }
-        }
-    }
-
     private static final class Doll extends Inventory {
-        private final Creature owner;
+        private final Creature owner = mock(Creature.class);
+        private int reckoned;
 
-        private Doll() {
-            this(mock(Creature.class));
+        @Override
+        void give(EquipmentBonus bonus) {
+            reckoned++;
+            super.give(bonus);
         }
 
-        private Doll(Creature owner) {
-            this.owner = owner;
+        @Override
+        void moveWhatGoesWith(int slot, Item takenOff, Item putOn) {
+            if ((slot == PAPERDOLL_RHAND) && (takenOff != null)) {
+                setPaperdollItem(PAPERDOLL_LHAND, null);
+            }
         }
 
         void put(Item item) {

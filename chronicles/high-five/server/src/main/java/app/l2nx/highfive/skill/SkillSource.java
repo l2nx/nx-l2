@@ -11,9 +11,10 @@ public enum SkillSource {
     SCRIPT,
     /** The class in play. */
     LEARNED,
-    /** What is worn, and what works from the bag. */
+    /** All that is worn, with its enchant, its augmentation and the armor set. */
     ITEM(false),
-    AUGMENTATION(false),
+    /** In the bag. */
+    RUNE,
     CLAN,
     /** The castle or the fort of the clan, which never has both. */
     RESIDENCE,

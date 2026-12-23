@@ -121,9 +121,6 @@ public final class Attributes {
         }
         if (succeeded > 0) {
             item.setElementAttr(attribute, power);
-            if (item.isEquipped()) {
-                item.updateElementAttrBonus(player);
-            }
         }
         player.tell(AttributeEnchanted.builder()
                 .weapon(item.isWeapon())
@@ -182,9 +179,6 @@ public final class Attributes {
         if (!Items.charge(ItemProcessType.FEE, player, Inventory.ADENA_ID, price, player)) {
             player.tell(MessageKey.YOU_DO_NOT_HAVE_ENOUGH_FUNDS_TO_CANCEL_THIS_ATTRIBUTE);
             return;
-        }
-        if (item.isEquipped()) {
-            present.removeBonus(player);
         }
         item.clearElementAttr(attribute);
         player.updateUserInfo();

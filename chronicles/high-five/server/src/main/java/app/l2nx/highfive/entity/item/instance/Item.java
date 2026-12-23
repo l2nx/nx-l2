@@ -39,12 +39,9 @@ import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.custom.TransmogConfig;
 import app.l2nx.highfive.data.xml.EnchantItemOptionsData;
 import app.l2nx.highfive.data.xml.ItemData;
-import app.l2nx.highfive.data.xml.OptionData;
 import app.l2nx.highfive.enchant.EnchantWindows;
-import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.stat.StatChanges;
 import app.l2nx.highfive.entity.item.Armor;
 import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.entity.item.ItemTemplate;
@@ -66,9 +63,6 @@ import app.l2nx.highfive.mechanics.events.holders.item.OnItemBypassEvent;
 import app.l2nx.highfive.mechanics.events.holders.item.OnItemTalk;
 import app.l2nx.highfive.mechanics.options.Augmentation;
 import app.l2nx.highfive.mechanics.options.EnchantOptions;
-import app.l2nx.highfive.mechanics.options.Options;
-import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.mechanics.variables.ItemVariables;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
@@ -81,12 +75,9 @@ import app.l2nx.highfive.repository.item.model.ItemEntity;
 import app.l2nx.highfive.repository.item.model.ItemRow;
 import app.l2nx.highfive.repository.pet.model.PetEntity;
 import app.l2nx.highfive.skill.Casts;
-import app.l2nx.highfive.skill.SkillSource;
-import app.l2nx.highfive.skill.Skills;
 import app.l2nx.highfive.taskmanagers.ItemLifeTimeTaskManager;
 import app.l2nx.highfive.taskmanagers.ItemManaTaskManager;
 import app.l2nx.highfive.util.GMAudit;
-import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
@@ -125,7 +116,7 @@ public class Item {
 
     private final ItemTemplate template;
 
-    // With the bonus it gives now; the row holds its id.
+    // The row holds its id.
     private Augmentation augmentation = null;
 
     private boolean consumingMana = false;
@@ -142,15 +133,13 @@ public class Item {
     // The character that held the item last: a save of it in flight writes the row under the version before.
     private ItemHolding releasedBy;
 
-    // With the bonuses they give now; the row holds their values.
+    // The row holds their values.
     private Elementals[] elementals = null;
 
     // Of the row, read when first asked for.
     private ItemVariables variables;
 
     private int shotsMask = 0;
-
-    private final List<Options> enchantOptions = new ArrayList<>();
 
     public Item(int objectId, int itemId) {
         this(objectId, itemId, ItemData.getInstance().getTemplate(itemId));
@@ -363,39 +352,22 @@ public class Item {
             return;
         }
 
-        removeSkillsFromOwner();
-
         owner = null;
         store(row.toBuilder().ownerId(ownerId).build());
-
-        giveSkillsToOwner();
     }
 
     public void setItemLocation(ItemLocation loc) {
         WorldPartition.assertOwner();
-        setItemLocation(loc, 0, true);
+        setItemLocation(loc, 0);
     }
 
     public void setItemLocation(ItemLocation loc, int locData) {
-        WorldPartition.assertOwner();
-        setItemLocation(loc, locData, true);
-    }
-
-    public void setItemLocation(ItemLocation loc, int locData, boolean checkSkills) {
         WorldPartition.assertOwner();
         if ((loc == row.location()) && (locData == row.locationSlot())) {
             return;
         }
 
-        if (checkSkills) {
-            removeSkillsFromOwner();
-        }
-
         store(row.toBuilder().location(loc).locationSlot(locData).build());
-
-        if (checkSkills) {
-            giveSkillsToOwner();
-        }
     }
 
     public void setCount(long count) {
@@ -706,12 +678,14 @@ public class Item {
             return;
         }
 
-        clearEnchantStats();
         store(row.toBuilder().enchantLevel(newLevel).build());
-        applyEnchantStats();
+        settleWhenWorn();
+    }
+
+    private void settleWhenWorn() {
         final Player wearer = isEquipped() ? getOwner() : null;
         if (wearer != null) {
-            wearer.getInventory().refreshStats();
+            wearer.getInventory().settle();
         }
     }
 
@@ -742,6 +716,7 @@ public class Item {
         store(row.toBuilder()
                 .augmentationId(augmentation == null ? null : augmentation.getAugmentationId())
                 .build());
+        settleWhenWorn();
     }
 
     public Elementals getElemental(byte attribute) {
@@ -842,6 +817,7 @@ public class Item {
             }
         }
         store(row.toBuilder().elementals(stored).build());
+        settleWhenWorn();
     }
 
     public void clearElementAttr(byte element) {
@@ -1191,29 +1167,6 @@ public class Item {
         }
     }
 
-    // No copy needed: a bonus change touches the player's stats, never the item's attributes.
-    public void updateElementAttrBonus(Player player) {
-        WorldPartition.assertOwner();
-        if (elementals == null) {
-            return;
-        }
-
-        for (Elementals elm : elementals) {
-            elm.updateBonus(player, isArmor());
-        }
-    }
-
-    public void removeElementAttrBonus(Player player) {
-        WorldPartition.assertOwner();
-        if (elementals == null) {
-            return;
-        }
-
-        for (Elementals elm : elementals) {
-            elm.removeBonus(player);
-        }
-    }
-
     public void publish() {
         WorldPartition.assertOwner();
         published = true;
@@ -1261,54 +1214,6 @@ public class Item {
     public int getDefaultEnchantLevel() {
         WorldPartition.assertOwner();
         return template.getDefaultEnchantLevel();
-    }
-
-    public boolean hasPassiveSkills() {
-        WorldPartition.assertOwner();
-        return (template.getItemType() == EtcItemType.RUNE)
-                && (row.location() == ItemLocation.INVENTORY)
-                && (row.ownerId() > 0)
-                && template.hasSkills();
-    }
-
-    public void giveSkillsToOwner() {
-        WorldPartition.assertOwner();
-        if (!template.hasSkills()) {
-            return;
-        }
-
-        if (!isEquipped() && !hasPassiveSkills()) {
-            return;
-        }
-
-        final Player player = getOwner();
-        if (player == null) {
-            return;
-        }
-
-        for (SkillHolder holder : template.getSkills()) {
-            final Skill skill = holder.getSkill();
-            if (skill.isPassive()) {
-                Skills.add(player, SkillSource.ITEM, skill);
-            }
-        }
-    }
-
-    public void removeSkillsFromOwner() {
-        WorldPartition.assertOwner();
-        if (!hasPassiveSkills()) {
-            return;
-        }
-
-        final Player player = getOwner();
-        if (player != null) {
-            for (SkillHolder holder : template.getSkills()) {
-                final Skill skill = holder.getSkill();
-                if (skill.isPassive()) {
-                    Skills.remove(player, SkillSource.ITEM, skill.getId());
-                }
-            }
-        }
     }
 
     /** @return {@code null} while nobody in the world owns it */
@@ -1388,50 +1293,6 @@ public class Item {
         }
 
         return DEFAULT_ENCHANT_OPTIONS;
-    }
-
-    public void clearEnchantStats() {
-        WorldPartition.assertOwner();
-        if (enchantOptions.isEmpty()) {
-            return;
-        }
-
-        final Player player = getOwner();
-        if (player == null) {
-            enchantOptions.clear();
-            return;
-        }
-
-        try (ScratchBuffers.Snapshot<Options> applied = ScratchBuffers.snapshot(enchantOptions)) {
-            for (Options op : applied) {
-                op.remove(player);
-            }
-        }
-
-        StatChanges.remove(player, enchantOptions);
-        enchantOptions.clear();
-    }
-
-    public void applyEnchantStats() {
-        WorldPartition.assertOwner();
-        final Player player = getOwner();
-        if (!isEquipped() || (player == null) || (getEnchantOptions() == DEFAULT_ENCHANT_OPTIONS)) {
-            return;
-        }
-
-        // A class switch applies them again without clearing.
-        enchantOptions.clear();
-        for (int id : getEnchantOptions()) {
-            final Options options = OptionData.getInstance().getOptions(id);
-            if (options != null) {
-                options.apply(player);
-                enchantOptions.add(options);
-            } else if (id != 0) {
-                log.info("Item applyEnchantStats could not find option {} {} {}", id, this, player);
-            }
-        }
-
-        StatChanges.put(player, enchantOptions, Options.modifiers(enchantOptions, player));
     }
 
     public void stopAllTasks() {

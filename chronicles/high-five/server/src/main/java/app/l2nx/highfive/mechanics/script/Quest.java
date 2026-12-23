@@ -3111,9 +3111,6 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
         }
 
         item.setElementAttr(attributeId, attributeLevel);
-        if (item.isEquipped()) {
-            item.updateElementAttrBonus(player);
-        }
     }
 
     /**

@@ -224,14 +224,9 @@ public class ArmorSet {
 
     /**
      * @param player
-     * @return true if all parts of set are enchanted to +6 or more
+     * @return whether all parts are +6 or more; the set must be complete
      */
     public boolean isEnchanted6(Player player) {
-        // Player don't have full set.
-        if (!containAll(player)) {
-            return false;
-        }
-
         final Inventory inv = player.getInventory();
         final Item chestItem = inv.getPaperdollItem(Inventory.PAPERDOLL_CHEST);
         if ((chestItem == null) || (chestItem.getEnchantLevel() < 6)) {

@@ -149,15 +149,6 @@ public class ArmorSetData implements IXmlReader {
     }
 
     /**
-     * Checks if is armor set.
-     * @param chestId the chest Id to verify.
-     * @return {@code true} if the chest Id belongs to a registered armor set, {@code false} otherwise.
-     */
-    public boolean isArmorSet(int chestId) {
-        return (armorSets.length > chestId) && (armorSets[chestId] != null);
-    }
-
-    /**
      * Gets the sets the.
      * @param chestId the chest Id identifying the armor set.
      * @return the armor set associated to the give chest Id.

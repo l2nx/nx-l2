@@ -21,13 +21,11 @@ import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerProfessio
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
-import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.party.PartyWindows;
 import app.l2nx.highfive.playerclass.PlayedClasses;
 import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
-import java.util.concurrent.TimeUnit;
 
 /** The class in play becomes the next one of its line: a class transfer. */
 public final class ClassTransfers {
@@ -108,15 +106,6 @@ public final class ClassTransfers {
             return true;
         } finally {
             PlayerClasses.setChanging(player, false);
-
-            WorldPartition.loop()
-                    .schedule(
-                            () -> {
-                                player.getInventory().applyItemSkills();
-                                player.sendSkillList();
-                            },
-                            100,
-                            TimeUnit.MILLISECONDS);
         }
     }
 
