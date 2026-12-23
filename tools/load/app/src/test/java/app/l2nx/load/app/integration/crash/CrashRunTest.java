@@ -452,6 +452,10 @@ class CrashRunTest {
         await("a changed class after the last restart", () -> deeds(loop, changing, changing::told) >= 1);
         await("an enchant or a henna after the last restart", () -> deeds(loop, enchanting, enchanting::told) >= 1);
         leave(changing);
+        loop.submit(enchanting::stopPlaying).sync();
+        await(
+                "the end of the last enchant",
+                () -> loop.submit(enchanting::isAtRest).get());
         leave(enchanting);
         awaitInTheGame(connection, names);
         bots.forEach(CrashBot::assertNotBroken);
