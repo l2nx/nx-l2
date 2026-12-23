@@ -51,6 +51,7 @@ import app.l2nx.highfive.chat.ChatService;
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.clan.ClanDepartures;
 import app.l2nx.highfive.clan.ClanMemberships;
+import app.l2nx.highfive.clan.ClanSkillGrants;
 import app.l2nx.highfive.clan.ClanWindows;
 import app.l2nx.highfive.clan.view.ClanMemberLeft;
 import app.l2nx.highfive.clock.ClockBridge;
@@ -2017,7 +2018,7 @@ public class Player extends Playable {
         }
 
         if (clan != null) {
-            clan.addSkillEffects(this);
+            ClanSkillGrants.give(this);
 
             if ((clan.getLevel() >= SiegeManager.getInstance().getSiegeClanMinLevel()) && isClanLeader()) {
                 SiegeManager.getInstance().addSiegeSkills(this);

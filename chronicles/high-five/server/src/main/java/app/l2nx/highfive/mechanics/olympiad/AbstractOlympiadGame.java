@@ -21,6 +21,7 @@ package app.l2nx.highfive.mechanics.olympiad;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
+import app.l2nx.highfive.clan.ClanSkillGrants;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.OlympiadConfig;
 import app.l2nx.highfive.config.custom.DualboxCheckConfig;
@@ -225,7 +226,7 @@ public abstract class AbstractOlympiadGame {
             // Remove Clan Skills
             final Clan clan = player.getClan();
             if (clan != null) {
-                clan.removeSkillEffects(player);
+                ClanSkillGrants.take(player);
                 if (clan.getCastleId() > 0) {
                     final Castle castle = CastleManager.getInstance().getCastleByOwner(clan);
                     if (castle != null) {
@@ -364,7 +365,7 @@ public abstract class AbstractOlympiadGame {
             // Add Clan Skills
             final Clan clan = player.getClan();
             if (clan != null) {
-                clan.addSkillEffects(player);
+                ClanSkillGrants.give(player);
                 if (clan.getCastleId() > 0) {
                     final Castle castle = CastleManager.getInstance().getCastleByOwner(clan);
                     if (castle != null) {

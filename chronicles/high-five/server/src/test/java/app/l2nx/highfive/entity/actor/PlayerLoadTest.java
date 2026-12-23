@@ -32,6 +32,8 @@ import app.l2nx.highfive.block.BlockLists;
 import app.l2nx.highfive.character.PlayTimes;
 import app.l2nx.highfive.character.StoredCharacter;
 import app.l2nx.highfive.chat.ChatService;
+import app.l2nx.highfive.clan.ClanSkills;
+import app.l2nx.highfive.clan.ClanSubunits;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.custom.AutoPlayConfig;
@@ -1211,12 +1213,11 @@ class PlayerLoadTest {
                     player.restoreEffects();
                     final Clan clan = mock(Clan.class);
                     when(clan.isMember(player.getObjectId())).thenReturn(true);
-                    doAnswer(_ -> {
-                                Cooldowns.holdBack(player, ofTheClan);
-                                return null;
-                            })
-                            .when(clan)
-                            .addSkillEffects(player);
+                    final ClanSkills clanSkills = new ClanSkills(new ClanSubunits());
+                    clanSkills.add(0, ofTheClan);
+                    when(clan.getSkills()).thenReturn(clanSkills);
+                    // Below zero the clan's skills are held back.
+                    when(clan.getReputationScore()).thenReturn(-1);
                     player.setClan(clan);
                     Cooldowns.start(player, used, 600_000);
                     Cooldowns.holdBack(player, heldBack);

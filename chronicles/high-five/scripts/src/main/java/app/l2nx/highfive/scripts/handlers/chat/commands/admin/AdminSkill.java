@@ -22,6 +22,7 @@
  */
 package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 
+import app.l2nx.highfive.clan.ClanSkillGrants;
 import app.l2nx.highfive.clan.view.ClanSkillsShown;
 import app.l2nx.highfive.data.xml.ClassListData;
 import app.l2nx.highfive.data.xml.SkillData;
@@ -241,7 +242,7 @@ public class AdminSkill implements IAdminCommandHandler {
 
         final Map<Integer, SkillLearn> skills = SkillTreeData.getInstance().getMaxPledgeSkills(clan, includeSquad);
         for (SkillLearn s : skills.values()) {
-            clan.addNewSkill(SkillData.getInstance().getSkill(s.getSkillId(), s.getSkillLevel()));
+            ClanSkillGrants.learn(clan, SkillData.getInstance().getSkill(s.getSkillId(), s.getSkillLevel()));
         }
 
         // Notify target and active char.
@@ -669,7 +670,7 @@ public class AdminSkill implements IAdminCommandHandler {
         player.tell(sm.build());
         final Clan clan = player.getClan();
         clan.broadcastToOnlineMembers(sm.build());
-        clan.addNewSkill(skill);
+        ClanSkillGrants.learn(clan, skill);
         activeChar.sendSysMessage("You gave the Clan Skill: " + skillname + " to the clan " + clan.getName() + ".");
         clan.broadcastToOnlineMembers(ClanSkillsShown.of(clan));
         for (Player member : clan.getOnlineMembers(0)) {

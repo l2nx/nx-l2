@@ -17,10 +17,10 @@ public record ClanSkillsShown(List<ClanSkill> skills, List<SquadSkill> squadSkil
 
     public static ClanSkillsShown of(Clan clan) {
         return new ClanSkillsShown(
-                clan.getAllSkills().stream()
+                clan.getSkills().getOfTheClan().stream()
                         .map(skill -> new ClanSkill(skill.getDisplayId(), skill.getDisplayLevel()))
                         .toList(),
-                clan.getAllSubSkills());
+                clan.getSkills().getOfAllUnits());
     }
 
     public record ClanSkill(int id, int level) {}
