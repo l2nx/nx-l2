@@ -10,17 +10,21 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.RETURNS_DEFAULTS;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.highfive.config.GraciaSeedsConfig;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.instance.QuestGuard;
 import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.entity.instancezone.InstanceWorld;
 import app.l2nx.highfive.entity.spawns.Spawn;
@@ -69,6 +73,7 @@ class HallOfErosionDefenceTest {
 
     @BeforeEach
     void stubTheWorld() {
+        GraciaSeedsConfig.EROSION_DEFENCE_UNDEAD_INTERVAL = 60;
         when(manager.getWorld(any(Npc.class))).thenAnswer(call -> worldOf.get(call.<Npc>getArgument(0)));
         final MockedStatic<InstanceManager> instances = mockStatic(InstanceManager.class);
         instances.when(InstanceManager::getInstance).thenReturn(manager);
@@ -156,6 +161,26 @@ class HallOfErosionDefenceTest {
         reentries.verify(() -> Reentries.lockAll(any()));
     }
 
+    @Test
+    void run_shouldDoNothingMore_whenItsInstanceIsClosed() {
+        enter();
+        LOOP.passAfter(UNTIL_THE_TUMORS_REVIVE);
+        when(manager.getInstance(1)).thenReturn(null);
+        // Each task that is planned runs once more, those of the tumors after a minute.
+        playSeconds(61);
+        clearInvocations(manager);
+
+        playSeconds(120);
+
+        verifyNoInteractions(manager);
+    }
+
+    private static void playSeconds(int seconds) {
+        for (int second = 0; second < seconds; second++) {
+            LOOP.passAfter(Duration.ofSeconds(1));
+        }
+    }
+
     /** As a game master, who needs no command channel. */
     private Player enter() {
         final int instanceId = 1;
@@ -200,7 +225,7 @@ class HallOfErosionDefenceTest {
         if (npcId == LIVING_TUMOR) {
             livingTumors.merge(instanceId, 1, Integer::sum);
         }
-        final Attackable npc = mock(Attackable.class);
+        final Attackable npc = npcId == SEED ? mock(QuestGuard.class) : mock(Attackable.class);
         when(npc.getId()).thenReturn(npcId);
         when(npc.asAttackable()).thenReturn(npc);
         when(npc.getSpawn()).thenReturn(mock(Spawn.class));
