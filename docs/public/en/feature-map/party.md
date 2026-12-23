@@ -109,12 +109,12 @@ Sub-features: room list · waiting list · owner management · room chat · (Ess
 | Chronicle | Present | Builds (evidence)                             | Difference                                                                                                                            |
 | --------- | ------- | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
 | Interlude | yes     | mobius-il, acis, l2jfrozen, l2jbrasil, hellas | `PartyMatchRoom`, `PartyMatchRoomList`, `PartyMatchWaitingList`                                                                       |
-| High Five | yes     | nx-l2, l2j-server, sunrise, eternity          | same classes as IL                                                                                                                    |
+| High Five | yes     | nx-l2, l2j-server, sunrise, eternity | same classes as IL; nx-l2 has a slice of its own, `MatchingRooms` |
 | Essence   | differs | mobius-ess                                    | `MatchingRoomManager` + `MatchingRoom` hierarchy (`PartyMatchingRoom`, `CommandChannelMatchingRoom`), `MatchingRoomHistory`, announce |
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/groups/matching/{PartyMatchRoom,PartyMatchRoomList,PartyMatchWaitingList}.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/clientpackets/{RequestPartyMatchConfig,RequestPartyMatchList,RequestPartyMatchDetail,RequestListPartyMatchingWaitingRoom,RequestAskJoinPartyRoom,AnswerJoinPartyRoom,RequestDismissPartyRoom,RequestWithdrawPartyRoom,RequestOustFromPartyRoom,RequestExitPartyMatchingWaitingRoom}.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/matching/{MatchingRooms,MatchingRoom,PartySeekers}.java`, its commands in `matching/command/`
 - `mobius-il:java/org/l2jmobius/gameserver/entity/groups/matching/*.java` (same names)
 - `mobius-ess:java/org/l2jmobius/gameserver/entity/groups/matching/*.java`, `mobius-ess:java/org/l2jmobius/gameserver/managers/MatchingRoomManager.java`, `mobius-ess:java/org/l2jmobius/gameserver/network/clientpackets/{RequestPartyMatchingHistory,RequestPartyMatchingAnnounce}.java`
 

@@ -749,6 +749,21 @@ Reflections the player may not enter again yet, for `p557` alone: `ShowReentryLo
 with the reflection the player belongs to and the seconds left for each lock. The answer hands back whether the client opens its window. High Five has the user command `/instancezone` only, which tells
 the same in messages to either client. No real client confirms the layout.
 
+Looking for a party, for both protocols: the commands and events of the slice `matching` (capability `party-matching`).
+
+| Client packet | Command | View event | `p557` |
+| --- | --- | --- | --- |
+| `7F` | `ListPartyRooms` | `RoomsListed`, or the own room | `9C` |
+| `80` | `OpenPartyRoom`, `ChangePartyRoom` | `RoomShown`, `RoomMembersShown` | `9D`, `FE:08` |
+| `81` | `EnterPartyRoom`, `EnterAnyPartyRoom` | the same, `RoomMemberChanged` to the others | `FE:0A` |
+| `D0:0A`, `D0:0B`, `D0:09` | `DismissPartyRoom`, `LeavePartyRoom`, `OustFromPartyRoom` | `RoomClosed` | `FE:09` |
+| `D0:2F`, `D0:30` | `InviteToPartyRoom`, `AnswerPartyRoomInvitation` | `RoomInvited` | `FE:35` |
+| `D0:31`, `D0:25` | `ListPartySeekers`, `StopSeekingParty` | `SeekersListed` | `FE:36` |
+| `D0:5A`, `p557` alone | `ListChannelRooms` | `ChannelRoomsListed`, always empty | `FE:9D` |
+
+- **No real client confirms the layouts of the answers of `p557`,** nor that `D0:31` names classes by their ids alone.
+- **`D0:5E`** dissolves a room of a command channel. The client sends it without having one, so it is dropped without counting as unsupported.
+
 The bag, for both protocols: `ShowInventory`, `UseItem`, `TakeOffItem`, `DropItem`, `DestroyItem` and `SwitchAutoShots` of the slice `inventory`; `AutoShotsSwitched` tells which shots are used by themselves, `GroupReuseShown` how long items that share a reuse wait.
 
 - **The number in `C_UNEQUIP_ITEM` is the mask of a part of the body,** in either protocol. The server takes off what it finds worn there.
