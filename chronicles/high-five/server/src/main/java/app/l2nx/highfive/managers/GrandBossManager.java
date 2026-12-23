@@ -54,6 +54,7 @@ import it.unimi.dsi.fastutil.ints.Int2IntLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.IntIterator;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.LinkedHashMap;
@@ -310,6 +311,17 @@ public class GrandBossManager implements CharacterRowHolder {
         keepStatus(bossId);
     }
 
+    /**
+     * The status and the date in one step: a dead boss without a date stands there again after a restart. For the handler of the
+     * death itself, not of a kill, of which a script hears only from a player.
+     */
+    public void recordDeath(int bossId, int deadStatus, Instant comesBack) {
+        WorldPartition.assertOwner();
+        storedInfo.get(bossId).set("respawn_time", comesBack.toEpochMilli());
+        setStatus(bossId, deadStatus);
+        log.info("Boss {} comes back at {}", bossId, comesBack);
+    }
+
     public void addBoss(GrandBoss boss) {
         WorldPartition.assertOwner();
         if (boss != null) {
@@ -356,9 +368,10 @@ public class GrandBossManager implements CharacterRowHolder {
         final GrandBossState row = states.get(bossId);
         states.put(
                 bossId,
-                row == null
-                        ? GrandBossState.builder().npcId(bossId).status(status).build()
-                        : row.toBuilder().status(status).build());
+                (row == null ? GrandBossState.builder().npcId(bossId) : row.toBuilder())
+                        .status(status)
+                        .respawnAt(instantOrNull(storedInfo.get(bossId).getLong("respawn_time")))
+                        .build());
     }
 
     // TODO: callers receive the bean through their constructor (#41).

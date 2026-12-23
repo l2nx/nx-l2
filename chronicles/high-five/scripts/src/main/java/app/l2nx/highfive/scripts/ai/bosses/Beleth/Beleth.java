@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -39,6 +43,12 @@ import app.l2nx.highfive.entity.zone.ZoneType;
 import app.l2nx.highfive.managers.GrandBossManager;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.effects.EffectType;
+import app.l2nx.highfive.mechanics.events.EventType;
+import app.l2nx.highfive.mechanics.events.ListenerRegisterType;
+import app.l2nx.highfive.mechanics.events.annotations.Id;
+import app.l2nx.highfive.mechanics.events.annotations.RegisterEvent;
+import app.l2nx.highfive.mechanics.events.annotations.RegisterType;
+import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureDeath;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
@@ -50,6 +60,7 @@ import app.l2nx.highfive.skill.Cooldowns;
 import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
 import app.l2nx.highfive.util.LocationUtil;
 import app.l2nx.highfive.util.StatSet;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -665,20 +676,29 @@ public class Beleth extends Script {
         }
     }
 
+    /** Whoever killed him, but not for the body the scene shows. */
+    @RegisterEvent(EventType.ON_CREATURE_DEATH)
+    @RegisterType(ListenerRegisterType.NPC)
+    @Id(REAL_BELETH)
+    public void onDeathOfBeleth(OnCreatureDeath event) {
+        final GrandBossManager bosses = GrandBossManager.getInstance();
+        if (bosses.getStatus(REAL_BELETH) == DEAD) {
+            return;
+        }
+
+        cancelQuestTimer("CHECK_ATTACK", null, null);
+        final long baseIntervalMillis = GrandBossConfig.BELETH_SPAWN_INTERVAL * 3600000;
+        final long randomRangeMillis = GrandBossConfig.BELETH_SPAWN_RANDOM * 3600000;
+        final long respawnTime = baseIntervalMillis + getRandom(-randomRangeMillis, randomRangeMillis);
+        bosses.recordDeath(REAL_BELETH, DEAD, Instant.ofEpochMilli(ClockBridge.wallMillis() + respawnTime));
+        startQuestTimer("BELETH_UNLOCK", respawnTime, null, null);
+    }
+
     @Override
     public void onKill(Npc npc, Player killer, boolean isSummon) {
         if (npc.getId() == REAL_BELETH) {
             cancelQuestTimer("CHECK_ATTACK", null, null);
             setBelethKiller(killer);
-            GrandBossManager.getInstance().setStatus(REAL_BELETH, DEAD);
-
-            final long baseIntervalMillis = GrandBossConfig.BELETH_SPAWN_INTERVAL * 3600000;
-            final long randomRangeMillis = GrandBossConfig.BELETH_SPAWN_RANDOM * 3600000;
-            final long respawnTime = baseIntervalMillis + getRandom(-randomRangeMillis, randomRangeMillis);
-            final StatSet info = GrandBossManager.getInstance().getStatSet(REAL_BELETH);
-            info.set("respawn_time", ClockBridge.wallMillis() + respawnTime);
-            GrandBossManager.getInstance().setStatSet(REAL_BELETH, info);
-            startQuestTimer("BELETH_UNLOCK", respawnTime, null, null);
             deleteAll();
             npc.deleteMe();
 

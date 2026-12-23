@@ -104,6 +104,12 @@ class AntharasTest {
         when(bosses.status(ANTHARAS)).thenAnswer(_ -> status);
         doAnswer(call -> status = call.getArgument(1)).when(bosses).setStatus(eq(ANTHARAS), any());
         doAnswer(call -> comeBack = call.getArgument(2)).when(bosses).returnAt(eq(ANTHARAS), any(), any());
+        doAnswer(call -> {
+                    status = BossStatus.DEAD;
+                    return comeBack = call.getArgument(2);
+                })
+                .when(bosses)
+                .died(eq(ANTHARAS), any(), any());
 
         script = new Antharas(
                 bosses,
@@ -280,7 +286,7 @@ class AntharasTest {
     void death_shouldStoreTheReturn_andEmptyTheNestLater() {
         fight();
 
-        play.kill(player, boss);
+        play.die(boss);
         inside.add(player);
 
         assertThat(status).isEqualTo(BossStatus.DEAD);
@@ -293,7 +299,7 @@ class AntharasTest {
     @Test
     void nest_shouldNotBeEmptied_whenTheBossIsBackAlready() {
         fight();
-        play.kill(player, boss);
+        play.die(boss);
         WorldLoopExtension.runInPass(comeBack);
         inside.add(player);
 
@@ -306,7 +312,7 @@ class AntharasTest {
     @Test
     void comeBack_shouldBringTheBossAlive() {
         fight();
-        play.kill(player, boss);
+        play.die(boss);
 
         WorldLoopExtension.runInPass(comeBack);
 

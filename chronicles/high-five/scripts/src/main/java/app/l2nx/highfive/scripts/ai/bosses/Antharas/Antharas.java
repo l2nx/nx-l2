@@ -235,7 +235,7 @@ public final class Antharas implements Script, BossFight {
     public void register(ScriptRegistration on) {
         on.npc(HEART_OF_WARDING).firstTalk("13001.html").link("ENTER", this::enter);
         on.npc(TELEPORT_CUBE).link("EXIT", click -> putOut(click.player()));
-        on.npc(ANTHARAS).attack(this::struck).castFinished(this::castFinished).kill(this::killed);
+        on.npc(ANTHARAS).attack(this::struck).castFinished(this::castFinished).died(this::died);
         on.npc(BEHEMOTH, TERASQUE).kill(this::minionDied);
         on.npc(BOMBER)
                 .attack(this::bomberStruck)
@@ -264,7 +264,6 @@ public final class Antharas implements Script, BossFight {
     private Npc prepared(Npc antharas) {
         ai.neverReturn(antharas);
         ai.letWander(antharas, false);
-        death.reportAtOnce(antharas);
         return antharas;
     }
 
@@ -596,8 +595,7 @@ public final class Antharas implements Script, BossFight {
         death.kill(bomber, victim);
     }
 
-    private void killed(Kill kill) {
-        final Npc corpse = kill.npc();
+    private void died(Npc corpse) {
         if (fight != null) {
             fight.timers.cancelAll();
             fight = null;
@@ -612,9 +610,7 @@ public final class Antharas implements Script, BossFight {
         scene().sound("BS01_D");
 
         final Instant back = nextReturn();
-        bosses.returnAt(ANTHARAS, back, this::comeBack);
-        bosses.setStatus(ANTHARAS, BossStatus.DEAD);
-        log.info("Antharas comes back at {}", back);
+        bosses.died(ANTHARAS, back, this::comeBack);
 
         // The corpse decays long before the players have to leave, so the cube keeps the time.
         final Npc cube = spawns.spawn(TELEPORT_CUBE, CUBE_PLACE);

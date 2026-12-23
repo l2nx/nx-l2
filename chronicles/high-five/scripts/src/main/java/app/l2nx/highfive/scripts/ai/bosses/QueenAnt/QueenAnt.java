@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: MIT
+ */
+/*
  * SPDX-License-Identifier: MIT
  *
  * Copyright (c) 2013 L2jMobius
@@ -36,6 +40,12 @@ import app.l2nx.highfive.entity.actor.instance.Monster;
 import app.l2nx.highfive.entity.zone.type.BossZone;
 import app.l2nx.highfive.managers.GrandBossManager;
 import app.l2nx.highfive.managers.ZoneManager;
+import app.l2nx.highfive.mechanics.events.EventType;
+import app.l2nx.highfive.mechanics.events.ListenerRegisterType;
+import app.l2nx.highfive.mechanics.events.annotations.Id;
+import app.l2nx.highfive.mechanics.events.annotations.RegisterEvent;
+import app.l2nx.highfive.mechanics.events.annotations.RegisterType;
+import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureDeath;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.skill.CommonSkill;
 import app.l2nx.highfive.mechanics.skill.Skill;
@@ -44,10 +54,10 @@ import app.l2nx.highfive.message.view.SoundPlayedAt;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
 import app.l2nx.highfive.util.StatSet;
+import java.time.Instant;
 import java.util.LinkedHashSet;
 import java.util.Set;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.lang3.time.DateFormatUtils;
 
 /**
  * Queen Ant grand boss AI handler.<br>
@@ -397,42 +407,43 @@ public class QueenAnt extends Script {
         }
     }
 
+    /** Whoever killed her. */
+    @RegisterEvent(EventType.ON_CREATURE_DEATH)
+    @RegisterType(ListenerRegisterType.NPC)
+    @Id(QUEEN_ANT_ID)
+    public void onDeathOfTheQueen(OnCreatureDeath event) {
+        final Npc queen = (Npc) event.target();
+        Replication.emit(queen, SoundPlayedAt.musicFrom(queen, SOUND_DEATH));
+
+        final long baseIntervalMillis = GrandBossConfig.QUEEN_ANT_SPAWN_INTERVAL * MILLIS_PER_HOUR;
+        final long randomRangeMillis = GrandBossConfig.QUEEN_ANT_SPAWN_RANDOM * MILLIS_PER_HOUR;
+        final long respawnDelay = baseIntervalMillis + getRandom(-randomRangeMillis, randomRangeMillis);
+        GrandBossManager.getInstance()
+                .recordDeath(QUEEN_ANT_ID, STATUS_DEAD, Instant.ofEpochMilli(ClockBridge.wallMillis() + respawnDelay));
+
+        startQuestTimer(EVENT_QUEEN_UNLOCK, respawnDelay, null, null);
+        cancelQuestTimer(EVENT_ACTION, queen, null);
+        cancelQuestTimer(EVENT_HEAL, null, null);
+
+        activeNurses.clear();
+
+        if (larvaInstance != null) {
+            larvaInstance.deleteMe();
+        }
+
+        larvaInstance = null;
+        queenInstance = null;
+
+        cancelQuestTimers(EVENT_DISTANCE_CHECK);
+    }
+
     /**
      * Handles kill events for Queen Ant and her minions.
      */
     @Override
     public void onKill(Npc npc, Player killer, boolean isSummon) {
         final int npcId = npc.getId();
-        if (npcId == QUEEN_ANT_ID) {
-            Replication.emit(npc, SoundPlayedAt.musicFrom(npc, SOUND_DEATH));
-            GrandBossManager.getInstance().setStatus(QUEEN_ANT_ID, STATUS_DEAD);
-
-            final long baseIntervalMillis = GrandBossConfig.QUEEN_ANT_SPAWN_INTERVAL * MILLIS_PER_HOUR;
-            final long randomRangeMillis = GrandBossConfig.QUEEN_ANT_SPAWN_RANDOM * MILLIS_PER_HOUR;
-            final long respawnDelay = baseIntervalMillis + getRandom(-randomRangeMillis, randomRangeMillis);
-
-            final long nextRespawnTime = ClockBridge.wallMillis() + respawnDelay;
-            log.info("Queen Ant will respawn at: {}", DateFormatUtils.format(nextRespawnTime, "dd/MM/yyyy HH:mm:ss"));
-
-            startQuestTimer(EVENT_QUEEN_UNLOCK, respawnDelay, null, null);
-            cancelQuestTimer(EVENT_ACTION, npc, null);
-            cancelQuestTimer(EVENT_HEAL, null, null);
-
-            final StatSet bossInfo = GrandBossManager.getInstance().getStatSet(QUEEN_ANT_ID);
-            bossInfo.set(VAR_RESPAWN_TIME, nextRespawnTime);
-            GrandBossManager.getInstance().setStatSet(QUEEN_ANT_ID, bossInfo);
-
-            activeNurses.clear();
-
-            if (larvaInstance != null) {
-                larvaInstance.deleteMe();
-            }
-
-            larvaInstance = null;
-            queenInstance = null;
-
-            cancelQuestTimers(EVENT_DISTANCE_CHECK);
-        } else if ((queenInstance != null) && !queenInstance.isAlikeDead()) {
+        if ((queenInstance != null) && !queenInstance.isAlikeDead()) {
             if (npcId == ROYAL_ID) {
                 final Monster royal = npc.asMonster();
                 if (royal.getLeader() != null) {

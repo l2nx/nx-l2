@@ -14,9 +14,4 @@ public class Death {
     public void kill(Npc npc, Creature killer) {
         npc.doDie(killer);
     }
-
-    /** The kill hooks of the NPC run with its death and not some seconds later. */
-    public void reportAtOnce(Npc npc) {
-        npc.asAttackable().setOnKillDelay(0);
-    }
 }

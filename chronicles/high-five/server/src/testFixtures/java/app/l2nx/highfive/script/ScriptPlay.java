@@ -28,6 +28,7 @@ import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.mechanics.events.holders.IBaseEvent;
+import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureDeath;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcFirstTalk;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttackableAttack;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttackableKill;
@@ -158,6 +159,11 @@ public final class ScriptPlay implements AutoCloseable {
 
     public void kill(Player killer, Attackable npc) {
         fire(npc, OnAttackableKill.builder().attacker(killer).target(npc).build());
+    }
+
+    /** Nobody gets the credit. */
+    public void die(Attackable npc) {
+        fire(npc, OnCreatureDeath.builder().target(npc).build());
     }
 
     private void fire(Npc npc, IBaseEvent event) {

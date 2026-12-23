@@ -89,6 +89,12 @@ public class GrandBosses {
         returns.put(bossId, Return.builder().timer(timer).code(code).build());
     }
 
+    /** The boss is dead until then; the code runs as by {@link #returnAt}. */
+    public void died(int bossId, Instant comesBack, Runnable code) {
+        returnAt(bossId, comesBack, code);
+        stored.recordDeath(bossId, BossStatus.DEAD.ordinal(), comesBack);
+    }
+
     /** Runs the code of {@link #returnAt} without waiting for the date. */
     public void returnNow(int bossId) {
         final Return waiting = cancelReturn(bossId);

@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: MIT
+ */
+/*
  * SPDX-License-Identifier: MIT
  *
  * Copyright (c) 2013 L2jMobius
@@ -40,6 +44,12 @@ import app.l2nx.highfive.entity.zone.type.NoRestartZone;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.managers.GrandBossManager;
 import app.l2nx.highfive.managers.ZoneManager;
+import app.l2nx.highfive.mechanics.events.EventType;
+import app.l2nx.highfive.mechanics.events.ListenerRegisterType;
+import app.l2nx.highfive.mechanics.events.annotations.Id;
+import app.l2nx.highfive.mechanics.events.annotations.RegisterEvent;
+import app.l2nx.highfive.mechanics.events.annotations.RegisterType;
+import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureDeath;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.skill.BuffInfo;
 import app.l2nx.highfive.mechanics.skill.Skill;
@@ -50,10 +60,10 @@ import app.l2nx.highfive.message.view.MusicPlayed;
 import app.l2nx.highfive.util.LocationUtil;
 import app.l2nx.highfive.util.StatSet;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.lang3.time.DateFormatUtils;
 
 /**
  * Valakas grand boss AI handler.<br>
@@ -203,7 +213,6 @@ public class Valakas extends Script {
 
     private Valakas() {
         addAttackId(VALAKAS);
-        addKillId(VALAKAS);
         addSpawnId(VALAKAS);
         addSpellFinishedId(VALAKAS);
     }
@@ -411,12 +420,12 @@ public class Valakas extends Script {
         lastAttackTime = ClockBridge.gameMillis();
     }
 
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        if (npc == null) {
-            return;
-        }
-
+    /** Whoever killed him. */
+    @RegisterEvent(EventType.ON_CREATURE_DEATH)
+    @RegisterType(ListenerRegisterType.NPC)
+    @Id(VALAKAS)
+    public void onDeathOfValakas(OnCreatureDeath event) {
+        final Npc npc = (Npc) event.target();
         cancelQuestTimer(EVT_REGEN_TICK, npc, null);
         cancelQuestTimer(EVT_SKILL_TICK, npc, null);
 
@@ -434,20 +443,12 @@ public class Valakas extends Script {
         startQuestTimer(EVT_DIE_STEP_7, DIE_STEP_7_DELAY, npc, null);
         startQuestTimer(EVT_DIE_STEP_8, DIE_STEP_8_DELAY, npc, null);
 
-        GrandBossManager.getInstance().setStatus(VALAKAS, STATUS_DEAD);
-
         final long baseIntervalMillis = GrandBossConfig.VALAKAS_SPAWN_INTERVAL * MILLIS_PER_HOUR;
         final long randomRangeMillis = GrandBossConfig.VALAKAS_SPAWN_RANDOM * MILLIS_PER_HOUR;
         final long respawnDelay = baseIntervalMillis + getRandom(-randomRangeMillis, randomRangeMillis);
-        final long nextRespawnTime = ClockBridge.wallMillis() + respawnDelay;
-
-        log.info("Valakas will respawn at: {}", DateFormatUtils.format(nextRespawnTime, "dd/MM/yyyy HH:mm:ss"));
-
+        GrandBossManager.getInstance()
+                .recordDeath(VALAKAS, STATUS_DEAD, Instant.ofEpochMilli(ClockBridge.wallMillis() + respawnDelay));
         startQuestTimer(EVT_UNLOCK, respawnDelay, null, null);
-
-        final StatSet info = GrandBossManager.getInstance().getStatSet(VALAKAS);
-        info.set("respawn_time", nextRespawnTime);
-        GrandBossManager.getInstance().setStatSet(VALAKAS, info);
     }
 
     @Override

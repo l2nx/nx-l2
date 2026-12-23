@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: MIT
+ */
+/*
  * SPDX-License-Identifier: MIT
  *
  * Copyright (c) 2013 L2jMobius
@@ -31,12 +35,19 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.GrandBoss;
 import app.l2nx.highfive.managers.GrandBossManager;
+import app.l2nx.highfive.mechanics.events.EventType;
+import app.l2nx.highfive.mechanics.events.ListenerRegisterType;
+import app.l2nx.highfive.mechanics.events.annotations.Id;
+import app.l2nx.highfive.mechanics.events.annotations.RegisterEvent;
+import app.l2nx.highfive.mechanics.events.annotations.RegisterType;
+import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureDeath;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.message.view.CameraMoved;
 import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.message.view.MusicPlayed;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.util.StatSet;
+import java.time.Instant;
 
 /**
  * AI for Dr. Chaos boss in Pavel's Ruins.<br>
@@ -98,7 +109,6 @@ public class DrChaos extends Script {
     public DrChaos() {
         addFirstTalkId(DOCTOR_CHAOS_NPC_ID);
         addSpawnId(DOCTOR_CHAOS_NPC_ID);
-        addKillId(CHAOS_GOLEM_NPC_ID);
         addAttackId(CHAOS_GOLEM_NPC_ID);
     }
 
@@ -313,8 +323,12 @@ public class DrChaos extends Script {
      * @param player The killer player.
      * @param isPet True if the killer is a pet.
      */
-    @Override
-    public void onKill(Npc npc, Player player, boolean isPet) {
+    /** Whoever killed it. */
+    @RegisterEvent(EventType.ON_CREATURE_DEATH)
+    @RegisterType(ListenerRegisterType.NPC)
+    @Id(CHAOS_GOLEM_NPC_ID)
+    public void onDeathOfTheGolem(OnCreatureDeath event) {
+        final Npc npc = (Npc) event.target();
         cancelQuestTimer("golem_despawn", npc, null);
         npc.say(ChatType.NPC_GENERAL, "Urggh! You will pay dearly for this insult.");
 
@@ -322,16 +336,10 @@ public class DrChaos extends Script {
                 (BASE_RESPAWN_HOURS + getRandom(-RANDOM_RESPAWN_VARIATION_HOURS, RANDOM_RESPAWN_VARIATION_HOURS))
                         * MILLIS_PER_HOUR;
 
-        final GrandBossManager bossManager = GrandBossManager.getInstance();
-        bossManager.setStatus(CHAOS_GOLEM_NPC_ID, STATUS_DEAD);
+        GrandBossManager.getInstance()
+                .recordDeath(
+                        CHAOS_GOLEM_NPC_ID, STATUS_DEAD, Instant.ofEpochMilli(ClockBridge.wallMillis() + respawnTime));
         startQuestTimer("reset_drchaos", respawnTime, null, null, false);
-
-        StatSet info = bossManager.getStatSet(CHAOS_GOLEM_NPC_ID);
-        if (info == null) {
-            info = new StatSet();
-        }
-        info.set("respawn_time", ClockBridge.wallMillis() + respawnTime);
-        bossManager.setStatSet(CHAOS_GOLEM_NPC_ID, info);
 
         cancelQuestTimers("DISTANCE_CHECK");
     }

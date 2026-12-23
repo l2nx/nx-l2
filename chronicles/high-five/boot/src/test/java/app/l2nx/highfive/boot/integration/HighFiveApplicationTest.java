@@ -49,9 +49,11 @@ import app.l2nx.highfive.config.ConfigLoader;
 import app.l2nx.highfive.config.FeatureConfig;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.ServerConfig;
+import app.l2nx.highfive.data.holders.GrandBossSpawn;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.data.xml.AdminData;
 import app.l2nx.highfive.data.xml.BuyListData;
+import app.l2nx.highfive.data.xml.GrandBossData;
 import app.l2nx.highfive.data.xml.MultisellData;
 import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.data.xml.OptionData;
@@ -482,6 +484,36 @@ class HighFiveApplicationTest extends BootSmokeTest {
 
         @Autowired
         JdbcClient jdbc;
+
+        /** All of the datapack: a new one whose script does not record the death stands there again after a restart. */
+        @Test
+        void everyGrandBoss_shouldBeStoredAsDeadWithTheTimeOfItsReturn_whenAnNpcKilledIt() {
+            final int alive = 0;
+            final List<Integer> bosses = StatCalculation.onLoop(() -> {
+                final GrandBossManager stored = GrandBossManager.getInstance();
+                final List<Integer> ids = GrandBossData.getInstance().getBosses().stream()
+                        .map(GrandBossSpawn::npcId)
+                        .toList();
+                for (int id : ids) {
+                    stored.getStatSet(id).set("respawn_time", 0);
+                    stored.setStatus(id, alive);
+                    final Location place = new Location(116_033, 17_447, 10_107);
+                    Quest.addSpawn(id, place).doDie(Quest.addSpawn(ARCHANGEL, place));
+                }
+                return ids;
+            });
+
+            assertThat(bosses).isNotEmpty();
+            await().atMost(Duration.ofSeconds(30))
+                    .untilAsserted(() -> assertThat(jdbc.sql("""
+                                    SELECT npc_id FROM grand_boss_states
+                                    WHERE status <> :alive AND respawn_at > now() + interval '1 hour'
+                                    """)
+                                    .param("alive", alive)
+                                    .query(Integer.class)
+                                    .list())
+                            .containsAll(bosses));
+        }
 
         /** Its target is drawn from all it sees, but it goes on fighting whom it hates. */
         @Test

@@ -114,8 +114,7 @@ class BaiumTest {
     void onDeathOfBaium_shouldRecordTheDeathAndTheReturn_whenNoPlayerInTheZoneKilledHim() {
         WorldLoopExtension.runInPass(() -> die(mock(Creature.class)));
 
-        assertThat(status).isEqualTo(DEAD);
-        assertThat(saved.getLong("respawn_time")).isPositive();
+        verify(bosses).recordDeath(eq(BAIUM), eq(DEAD), any());
         assertThat(timers).extracting(Timer::name).contains("CLEAR_STATUS", "CLEAR_ZONE");
     }
 

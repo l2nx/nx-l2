@@ -61,8 +61,8 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.Earthquake;
 import app.l2nx.highfive.util.MathUtil;
 import app.l2nx.highfive.util.StatSet;
 import java.time.Duration;
+import java.time.Instant;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.lang3.time.DateFormatUtils;
 
 /**
  * Baium grand boss AI implementation for the tower rooftop encounter.<br>
@@ -588,18 +588,15 @@ public class Baium extends Script {
     @RegisterType(ListenerRegisterType.NPC)
     @Id(BAIUM_NPC_ID)
     public void onDeathOfBaium(OnCreatureDeath event) {
-        setStatus(STATUS_DEAD);
         addSpawn(TELEPORT_CUBE_NPC_ID, LOCATION_TELEPORT_CUBE, false, TELEPORT_CUBE_LIFETIME_MILLIS);
         rimZone().tell(new SoundPlayed("BS01_D"));
 
         final long baseIntervalMillis = GrandBossConfig.BAIUM_SPAWN_INTERVAL * 3600000L;
         final long randomRangeMillis = GrandBossConfig.BAIUM_SPAWN_RANDOM * 3600000L;
         final long respawnDelayMillis = baseIntervalMillis + getRandom(-randomRangeMillis, randomRangeMillis);
-        final long nextRespawnTime = ClockBridge.wallMillis() + respawnDelayMillis;
-
-        log.info("Baium will respawn at: {}", DateFormatUtils.format(nextRespawnTime, "dd/MM/yyyy HH:mm:ss"));
-
-        setRespawn(respawnDelayMillis);
+        GrandBossManager.getInstance()
+                .recordDeath(
+                        BAIUM_NPC_ID, STATUS_DEAD, Instant.ofEpochMilli(ClockBridge.wallMillis() + respawnDelayMillis));
         startQuestTimer(EVENT_CLEAR_STATUS, respawnDelayMillis, null, null);
         startQuestTimer(EVENT_CLEAR_ZONE, TELEPORT_CUBE_LIFETIME_MILLIS, null, null);
         cancelQuestTimers(EVENT_CHECK_ATTACK);

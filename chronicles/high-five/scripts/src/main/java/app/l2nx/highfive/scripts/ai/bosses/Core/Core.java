@@ -38,10 +38,17 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.GrandBoss;
 import app.l2nx.highfive.managers.GlobalVariablesManager;
 import app.l2nx.highfive.managers.GrandBossManager;
+import app.l2nx.highfive.mechanics.events.EventType;
+import app.l2nx.highfive.mechanics.events.ListenerRegisterType;
+import app.l2nx.highfive.mechanics.events.annotations.Id;
+import app.l2nx.highfive.mechanics.events.annotations.RegisterEvent;
+import app.l2nx.highfive.mechanics.events.annotations.RegisterType;
+import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureDeath;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.message.view.SoundPlayedAt;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.util.StatSet;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -50,7 +57,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.lang3.time.DateFormatUtils;
 
 /**
  * Core grand boss AI handler.<br>
@@ -158,7 +164,7 @@ public class Core extends Script {
      * Initializes Core AI, restores boss state and schedules respawn if needed.
      */
     private Core() {
-        addKillId(CORE_NPC_ID, MINION_DEATH_KNIGHT_ID, MINION_DOOM_WRAITH_ID, MINION_SUSCEPTOR_ID);
+        addKillId(MINION_DEATH_KNIGHT_ID, MINION_DOOM_WRAITH_ID, MINION_SUSCEPTOR_ID);
         addAttackId(CORE_NPC_ID);
         addSpawnId(CORE_NPC_ID);
         addStartNpc(TELEPORT_CUBE_NPC_ID);
@@ -328,6 +334,42 @@ public class Core extends Script {
         }
     }
 
+    /** Whoever killed it. */
+    @RegisterEvent(EventType.ON_CREATURE_DEATH)
+    @RegisterType(ListenerRegisterType.NPC)
+    @Id(CORE_NPC_ID)
+    public void onDeathOfCore(OnCreatureDeath event) {
+        final Npc core = (Npc) event.target();
+        Replication.emit(core, SoundPlayedAt.musicFrom(core, "BS02_D"));
+        core.say(ChatType.NPC_GENERAL, NpcStringId.A_FATAL_ERROR_HAS_OCCURRED);
+        core.say(ChatType.NPC_GENERAL, NpcStringId.SYSTEM_IS_BEING_SHUT_DOWN);
+        core.say(ChatType.NPC_GENERAL, NpcStringId.EMPTY);
+
+        setAttacked(false);
+
+        addSpawn(TELEPORT_CUBE_NPC_ID, 16502, 110165, -6394, 0, false, TELEPORT_CUBE_DESPAWN_MS);
+        addSpawn(TELEPORT_CUBE_NPC_ID, 18948, 110166, -6397, 0, false, TELEPORT_CUBE_DESPAWN_MS);
+
+        final long baseIntervalMillis = GrandBossConfig.CORE_SPAWN_INTERVAL * MILLIS_PER_HOUR;
+        final long randomRangeMillis = GrandBossConfig.CORE_SPAWN_RANDOM * MILLIS_PER_HOUR;
+        final long respawnTime = baseIntervalMillis + getRandom(-randomRangeMillis, randomRangeMillis);
+        GrandBossManager.getInstance()
+                .recordDeath(CORE_NPC_ID, STATUS_DEAD, Instant.ofEpochMilli(ClockBridge.wallMillis() + respawnTime));
+
+        startQuestTimer(EVENT_CORE_UNLOCK, respawnTime, null, null);
+        startQuestTimer(EVENT_DESPAWN_MINIONS, MINION_DESPAWN_DELAY_MS, null, null);
+
+        for (int i = 0; i < respawnIdGenerator; i++) {
+            cancelQuestTimer(EVENT_SPAWN_MINION_PREFIX + i, null, null);
+        }
+
+        pendingRespawns.clear();
+        respawnIdGenerator = 0;
+
+        // Cancel legacy spawn_minion timers as well.
+        cancelQuestTimers(EVENT_SPAWN_MINION_LEGACY);
+    }
+
     /**
      * Handles Core and minion kill events, including respawn scheduling.
      */
@@ -338,46 +380,7 @@ public class Core extends Script {
         }
 
         final int npcId = npc.getId();
-        if (npcId == CORE_NPC_ID) {
-            final int objectId = npc.getObjectId();
-            Replication.emit(npc, SoundPlayedAt.musicFrom(npc, "BS02_D"));
-            npc.say(ChatType.NPC_GENERAL, NpcStringId.A_FATAL_ERROR_HAS_OCCURRED);
-            npc.say(ChatType.NPC_GENERAL, NpcStringId.SYSTEM_IS_BEING_SHUT_DOWN);
-            npc.say(ChatType.NPC_GENERAL, NpcStringId.EMPTY);
-
-            setAttacked(false);
-
-            addSpawn(TELEPORT_CUBE_NPC_ID, 16502, 110165, -6394, 0, false, TELEPORT_CUBE_DESPAWN_MS);
-            addSpawn(TELEPORT_CUBE_NPC_ID, 18948, 110166, -6397, 0, false, TELEPORT_CUBE_DESPAWN_MS);
-
-            final GrandBossManager bossManager = GrandBossManager.getInstance();
-            bossManager.setStatus(CORE_NPC_ID, STATUS_DEAD);
-
-            final long baseIntervalMillis = GrandBossConfig.CORE_SPAWN_INTERVAL * MILLIS_PER_HOUR;
-            final long randomRangeMillis = GrandBossConfig.CORE_SPAWN_RANDOM * MILLIS_PER_HOUR;
-            final long respawnTime = baseIntervalMillis + getRandom(-randomRangeMillis, randomRangeMillis);
-
-            final long nextRespawnTime = ClockBridge.wallMillis() + respawnTime;
-            log.info("Core will respawn at: {}", DateFormatUtils.format(nextRespawnTime, "dd/MM/yyyy HH:mm:ss"));
-
-            startQuestTimer(EVENT_CORE_UNLOCK, respawnTime, null, null);
-
-            final StatSet info = bossManager.getStatSet(CORE_NPC_ID);
-            info.set("respawn_time", nextRespawnTime);
-            bossManager.setStatSet(CORE_NPC_ID, info);
-
-            startQuestTimer(EVENT_DESPAWN_MINIONS, MINION_DESPAWN_DELAY_MS, null, null);
-
-            for (int i = 0; i < respawnIdGenerator; i++) {
-                cancelQuestTimer(EVENT_SPAWN_MINION_PREFIX + i, null, null);
-            }
-
-            pendingRespawns.clear();
-            respawnIdGenerator = 0;
-
-            // Cancel legacy spawn_minion timers as well.
-            cancelQuestTimers(EVENT_SPAWN_MINION_LEGACY);
-        } else if ((GrandBossManager.getInstance().getStatus(CORE_NPC_ID) == STATUS_ALIVE) && minions.remove(npc)) {
+        if ((GrandBossManager.getInstance().getStatus(CORE_NPC_ID) == STATUS_ALIVE) && minions.remove(npc)) {
             final int respawnId = respawnIdGenerator++;
             final Location respawnLocation = new Location(npc.getX(), npc.getY(), npc.getZ());
 

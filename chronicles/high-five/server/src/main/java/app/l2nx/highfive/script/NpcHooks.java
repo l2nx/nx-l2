@@ -7,6 +7,7 @@ package app.l2nx.highfive.script;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.IBaseEvent;
+import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureDeath;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcFirstTalk;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcMoveFinished;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcSkillFinished;
@@ -88,6 +89,15 @@ public final class NpcHooks {
                         .player(kill.attacker())
                         .npc(kill.target())
                         .build()));
+    }
+
+    /** With the death itself, whoever killed the NPC: also another NPC or nobody, of which {@link #kill} does not hear. */
+    public NpcHooks died(Consumer<Npc> handler) {
+        return listen(
+                "death",
+                EventType.ON_CREATURE_DEATH,
+                death -> (Npc) death.target(),
+                (OnCreatureDeath death) -> handler.accept((Npc) death.target()));
     }
 
     public NpcHooks castFinished(Consumer<Cast> handler) {

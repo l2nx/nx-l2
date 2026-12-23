@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: MIT
+ */
+/*
  * SPDX-License-Identifier: MIT
  *
  * Copyright (c) 2013 L2jMobius
@@ -36,17 +40,23 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.GrandBoss;
 import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.managers.GrandBossManager;
+import app.l2nx.highfive.mechanics.events.EventType;
+import app.l2nx.highfive.mechanics.events.ListenerRegisterType;
+import app.l2nx.highfive.mechanics.events.annotations.Id;
+import app.l2nx.highfive.mechanics.events.annotations.RegisterEvent;
+import app.l2nx.highfive.mechanics.events.annotations.RegisterType;
+import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureDeath;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.message.view.SoundPlayedAt;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.util.StatSet;
+import java.time.Instant;
 import java.util.Collection;
 import java.util.LinkedHashSet;
 import java.util.List;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.lang3.time.DateFormatUtils;
 
 /**
  * Orfen grand boss AI handler.<br>
@@ -135,7 +145,6 @@ public class Orfen extends Script {
         addSkillSeeId(ORFEN_NPC_ID);
         addFactionCallId(ORFEN_NPC_ID, RAIKEL_LEOS_NPC_ID, RIBA_IREN_NPC_ID);
         addAttackId(ORFEN_NPC_ID, RAIKEL_LEOS_NPC_ID, RIBA_IREN_NPC_ID);
-        addKillId(ORFEN_NPC_ID);
     }
 
     @Override
@@ -386,37 +395,34 @@ public class Orfen extends Script {
         }
     }
 
+    /** Whoever killed her. */
+    @RegisterEvent(EventType.ON_CREATURE_DEATH)
+    @RegisterType(ListenerRegisterType.NPC)
+    @Id(ORFEN_NPC_ID)
+    public void onDeathOfOrfen(OnCreatureDeath event) {
+        final Npc orfen = (Npc) event.target();
+        Replication.emit(orfen, SoundPlayedAt.musicFrom(orfen, "BS02_D"));
+
+        final long baseIntervalMillis = GrandBossConfig.ORFEN_SPAWN_INTERVAL * MILLIS_PER_HOUR;
+        final long randomRangeMillis = GrandBossConfig.ORFEN_SPAWN_RANDOM * MILLIS_PER_HOUR;
+        final long respawnTime = baseIntervalMillis + getRandom(-randomRangeMillis, randomRangeMillis);
+        GrandBossManager.getInstance()
+                .recordDeath(ORFEN_NPC_ID, STATUS_DEAD, Instant.ofEpochMilli(ClockBridge.wallMillis() + respawnTime));
+
+        startQuestTimer(EVENT_ORFEN_UNLOCK, respawnTime, null, null);
+        cancelQuestTimer(EVENT_CHECK_MINION_LOCATION, orfen, null);
+        cancelQuestTimer(EVENT_CHECK_ORFEN_POSITION, orfen, null);
+        startQuestTimer(EVENT_DESPAWN_MINIONS, MINION_DESPAWN_DELAY_MS, null, null);
+        cancelQuestTimers(EVENT_SPAWN_MINION);
+    }
+
     /**
      * Handles Orfen and Raikel Leos death, including respawn scheduling.
      */
     @Override
     public void onKill(Npc npc, Player killer, boolean isSummon) {
         final int npcId = npc.getId();
-        if (npcId == ORFEN_NPC_ID) {
-            Replication.emit(npc, SoundPlayedAt.musicFrom(npc, "BS02_D"));
-            GrandBossManager.getInstance().setStatus(ORFEN_NPC_ID, STATUS_DEAD);
-
-            final long baseIntervalMillis = GrandBossConfig.ORFEN_SPAWN_INTERVAL * MILLIS_PER_HOUR;
-            final long randomRangeMillis = GrandBossConfig.ORFEN_SPAWN_RANDOM * MILLIS_PER_HOUR;
-            final long respawnTime = baseIntervalMillis + getRandom(-randomRangeMillis, randomRangeMillis);
-
-            // Next respawn time.
-            final long nextRespawnTime = ClockBridge.wallMillis() + respawnTime;
-            log.info("Orfen will respawn at: {}", DateFormatUtils.format(nextRespawnTime, "dd/MM/yyyy HH:mm:ss"));
-
-            startQuestTimer(EVENT_ORFEN_UNLOCK, respawnTime, null, null);
-
-            // Save respawn time so that the info is maintained past reboots.
-            final StatSet info = GrandBossManager.getInstance().getStatSet(ORFEN_NPC_ID);
-            info.set("respawn_time", nextRespawnTime);
-            GrandBossManager.getInstance().setStatSet(ORFEN_NPC_ID, info);
-
-            cancelQuestTimer(EVENT_CHECK_MINION_LOCATION, npc, null);
-            cancelQuestTimer(EVENT_CHECK_ORFEN_POSITION, npc, null);
-            startQuestTimer(EVENT_DESPAWN_MINIONS, MINION_DESPAWN_DELAY_MS, null, null);
-            cancelQuestTimers(EVENT_SPAWN_MINION);
-        } else if ((GrandBossManager.getInstance().getStatus(ORFEN_NPC_ID) == STATUS_ALIVE)
-                && (npcId == RAIKEL_LEOS_NPC_ID)) {
+        if ((GrandBossManager.getInstance().getStatus(ORFEN_NPC_ID) == STATUS_ALIVE) && (npcId == RAIKEL_LEOS_NPC_ID)) {
             MINIONS.remove(npc.asAttackable());
             startQuestTimer(EVENT_SPAWN_MINION, MINION_RESPAWN_DELAY_MS, npc, null);
         }
