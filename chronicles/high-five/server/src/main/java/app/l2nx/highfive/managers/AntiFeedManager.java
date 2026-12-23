@@ -34,9 +34,9 @@ import app.l2nx.highfive.partition.WorldPartition;
 import it.unimi.dsi.fastutil.ints.Int2IntLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2IntMap;
 import it.unimi.dsi.fastutil.ints.Int2LongLinkedOpenHashMap;
-import it.unimi.dsi.fastutil.ints.Int2LongMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
+import it.unimi.dsi.fastutil.ints.IntSet;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -51,14 +51,27 @@ public class AntiFeedManager {
     public static final int L2EVENT_ID = 3;
     public static final int OFFLINE_PLAY = 4;
 
-    private final Int2LongMap lastDeathTimes = new Int2LongLinkedOpenHashMap();
+    // The latest death last.
+    private final Int2LongLinkedOpenHashMap lastDeathTimes = new Int2LongLinkedOpenHashMap();
     private final Int2ObjectMap<Int2IntMap> eventIPs = new Int2ObjectLinkedOpenHashMap<>();
 
     protected AntiFeedManager() {}
 
     public void setLastDeathTime(int objectId) {
         WorldPartition.assertOwner();
-        lastDeathTimes.put(objectId, ClockBridge.gameMillis());
+        final long now = ClockBridge.gameMillis();
+        while (!lastDeathTimes.isEmpty()
+                && ((now - lastDeathTimes.get(lastDeathTimes.firstIntKey())) >= PvpConfig.ANTIFEED_INTERVAL)) {
+            lastDeathTimes.removeFirstLong();
+        }
+        if (PvpConfig.ANTIFEED_INTERVAL > 0) {
+            lastDeathTimes.putAndMoveToLast(objectId, now);
+        }
+    }
+
+    /** @return whose death is remembered, the latest last */
+    IntSet recentDeaths() {
+        return lastDeathTimes.keySet();
     }
 
     public boolean check(Creature attacker, Creature target) {
