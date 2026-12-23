@@ -24,16 +24,19 @@ import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.groups.PartyDistributionType;
 import app.l2nx.highfive.entity.item.Weapon;
+import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.html.view.HtmlDialogShown;
 import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.managers.ScriptManager;
+import app.l2nx.highfive.mechanics.events.ListenersContainer;
 import app.l2nx.highfive.mechanics.events.holders.IBaseEvent;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcFirstTalk;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcSkillSee;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttackableAttack;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttackableKill;
+import app.l2nx.highfive.mechanics.events.holders.item.OnItemTalk;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestTimer;
 import app.l2nx.highfive.mechanics.script.State;
@@ -195,6 +198,7 @@ final class QuestRecorder {
                 .build();
         final List<QuestMove> firstMoves = new ArrayList<>();
         plan.talks().forEach(npcId -> firstMoves.add(QuestMove.of(Kind.TALK, npcId)));
+        plan.uses().forEach(itemId -> firstMoves.add(QuestMove.use(plan.talks().getFirst(), itemId)));
         plan.firstTalks().forEach(npcId -> firstMoves.add(QuestMove.of(Kind.FIRST_TALK, npcId)));
         plan.kills().forEach(npcId -> firstMoves.add(QuestMove.of(Kind.KILL, npcId)));
         final List<List<QuestMove>> fights;
@@ -312,6 +316,9 @@ final class QuestRecorder {
     /** @return the points the answers lead to, that of the beginning too when an answer changes nothing */
     private Set<QuestPoint> explore(Recording recording, String start, QuestPoint point, QuestMove first) {
         final Set<QuestPoint> reached = new LinkedHashSet<>();
+        if ((first.kind() == Kind.USE) && !point.items().containsKey(first.itemId())) {
+            return reached;
+        }
         final Queue<List<Play>> paths = new ArrayDeque<>();
         final Set<String> offered = new HashSet<>();
         paths.add(List.of(new Play(first, 0)));
@@ -322,7 +329,7 @@ final class QuestRecorder {
                     recording.notes().add(answer.exception());
                     continue;
                 }
-                reached.add(answer.end());
+                reached.add(answer.end().toBuilder().member(point.member()).build());
                 for (String event : answer.events()) {
                     recording.followed().add(event);
                     if (offered.add(answer.after() + " " + event)) {
@@ -347,7 +354,7 @@ final class QuestRecorder {
         for (QuestMove move : moves) {
             path.add(new Play(move, 0));
             if (move.kind() == Kind.WIELD) {
-                if (!point.items().containsKey(move.weaponId())) {
+                if (!point.items().containsKey(move.itemId())) {
                     return reached;
                 }
                 continue;
@@ -355,7 +362,7 @@ final class QuestRecorder {
             boolean goesOn = true;
             for (Answer answer : recordedAnswersTo(recording, start, point, List.copyOf(path))) {
                 if (answer.exception() == null) {
-                    reached.add(answer.end());
+                    reached.add(answer.end().toBuilder().member(point.member()).build());
                 } else {
                     recording.notes().add(answer.exception());
                 }
@@ -422,7 +429,8 @@ final class QuestRecorder {
         npc.setXYZInvisible(player.getX(), player.getY(), player.getZ());
         Onlookers.add(npc, player);
         final Set<Object> timers = timersOf(quest);
-        try {
+        final List<Player> clanmates = party == null ? List.of(player) : List.of(player, member.getPlayer());
+        try (Circumstances.Undo _ = point.around().bringAbout(npc, clanmates)) {
             for (Play play : path.subList(0, path.size() - 1)) {
                 random = generator(quest.getName() + start + play);
                 run(quest, play.move(), player, npc);
@@ -595,9 +603,17 @@ final class QuestRecorder {
                     quest.showResult(player, quest.onEvent(move.event(), npc, player), npc);
                 }
             }
+            case USE -> {
+                final Item item = player.getInventory().getItemByItemId(move.itemId());
+                if (isNew) {
+                    fire(quest, item.getTemplate(), new OnItemTalk(item, player));
+                } else {
+                    quest.showResult(player, quest.onItemTalk(item, player));
+                }
+            }
             case FIRST_TALK -> {
                 if (isNew) {
-                    fire(quest, npc, new OnNpcFirstTalk(npc, player));
+                    fire(quest, npc.getTemplate(), new OnNpcFirstTalk(npc, player));
                 } else {
                     quest.showResult(player, quest.onFirstTalk(npc, player), npc);
                 }
@@ -609,14 +625,14 @@ final class QuestRecorder {
                     npc.setKillingBlowWeapon(weapon == null ? 0 : weapon.getId());
                     fire(
                             quest,
-                            npc,
+                            npc.getTemplate(),
                             OnAttackableKill.builder()
                                     .attacker(player)
                                     .target(target)
                                     .build());
                 }
             }
-            case WIELD -> player.getInventory().equipItem(player.getInventory().getItemByItemId(move.weaponId()));
+            case WIELD -> player.getInventory().equipItem(player.getInventory().getItemByItemId(move.itemId()));
             case HIT -> {
                 final Skill skill = move.skillId() == null ? null : skillOf(move);
                 Health.setHp(npc, npc.getMaxHp() * move.health() / 100.0);
@@ -629,7 +645,7 @@ final class QuestRecorder {
                 if (npc instanceof Attackable target) {
                     fire(
                             quest,
-                            npc,
+                            npc.getTemplate(),
                             OnAttackableAttack.builder()
                                     .attacker(player)
                                     .target(target)
@@ -641,7 +657,7 @@ final class QuestRecorder {
             case CAST -> {
                 Health.setHp(npc, npc.getMaxHp() * move.health() / 100.0);
                 LastSkill.set(player, skillOf(move));
-                fire(quest, npc, new OnNpcSkillSee(npc, player, skillOf(move), List.of(npc), false));
+                fire(quest, npc.getTemplate(), new OnNpcSkillSee(npc, player, skillOf(move), List.of(npc), false));
             }
         }
         if (isNew) {
@@ -673,8 +689,8 @@ final class QuestRecorder {
     }
 
     /** Only to the listeners of this quest: the NPC may belong to other quests too. */
-    private static void fire(Quest quest, Npc npc, IBaseEvent event) {
-        npc.getTemplate().getListeners(event.getType()).stream()
+    private static void fire(Quest quest, ListenersContainer template, IBaseEvent event) {
+        template.getListeners(event.getType()).stream()
                 .filter(listener -> (listener.getOwner() == quest)
                         || ((listener.getOwner() instanceof Script script)
                                 && script.name().equals(quest.getName())))
@@ -776,7 +792,9 @@ final class QuestRecorder {
 
     private static String textOf(QuestPoint point) {
         return progressOf(point) + " " + point.items() + " " + point.playerClass() + " " + point.level()
-                + (point.ranks().isEmpty() ? "" : " " + point.ranks());
+                + (point.ranks().isEmpty() ? "" : " " + point.ranks())
+                + (point.around().equals(Circumstances.USUAL) ? "" : " " + point.around())
+                + (point.member() == null ? "" : ", in a party");
     }
 
     /** Neither kind of timer tells its delay, and the executor does not list its timers: read from their fields. */
