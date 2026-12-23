@@ -7,7 +7,6 @@ package app.l2nx.highfive.skill;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
@@ -97,9 +96,9 @@ class CastsTest {
             assertThat(port.events).hasExactlyElementsOfTypes(CastStarted.class, CastLaunched.class);
 
             let(CAST_MILLIS - 100);
-            verify(caster, never()).callSkill(any(), any());
+            verify(skill, never()).activateSkill(any(Creature.class), any());
             let(100);
-            verify(caster).callSkill(skill, List.of(caster));
+            verify(skill).activateSkill(caster, List.of(caster));
             let(0);
             assertThat(isCasting()).isFalse();
             verify(mind).notifyActionFinishCasting();
@@ -113,7 +112,7 @@ class CastsTest {
 
             WorldLoopExtension.runInPass(() -> {
                 assertThat(Casts.start(caster, skill, false)).isTrue();
-                verify(caster).callSkill(skill, List.of(caster));
+                verify(skill).activateSkill(caster, List.of(caster));
                 assertThat(Casts.isCasting(caster)).isFalse();
                 verify(mind, never()).notifyActionFinishCasting();
             });
@@ -124,9 +123,10 @@ class CastsTest {
 
         @Test
         void start_shouldEnd_whenTheHitFails() {
-            doThrow(new IllegalStateException("a broken effect")).when(caster).callSkill(any(), any());
+            final Skill skill = skill(1, CAST_MILLIS);
+            doThrow(new IllegalStateException("a broken effect")).when(skill).activateSkill(any(Creature.class), any());
 
-            start(skill(1, CAST_MILLIS));
+            start(skill);
             let(CAST_MILLIS);
             let(0);
 
@@ -149,7 +149,7 @@ class CastsTest {
         void start_shouldTellTheScriptsOfASkill_whoseHitBeganTheNextOne() {
             final Skill first = skill(1, CAST_MILLIS);
             final Skill next = skill(2, CAST_MILLIS);
-            doAnswer(_ -> Casts.start(caster, next, false)).when(caster).callSkill(eq(first), any());
+            doAnswer(_ -> Casts.start(caster, next, false)).when(first).activateSkill(any(Creature.class), any());
 
             start(first);
             let(CAST_MILLIS);
@@ -161,12 +161,13 @@ class CastsTest {
 
         @Test
         void start_shouldBreakOff_whenTheTargetHasLeft() {
-            start(skill(1, CAST_MILLIS));
+            final Skill skill = skill(1, CAST_MILLIS);
+            start(skill);
             when(caster.isInWorldWith(any())).thenReturn(false);
 
             let(CAST_MILLIS);
 
-            verify(caster, never()).callSkill(any(), any());
+            verify(skill, never()).activateSkill(any(Creature.class), any());
             assertThat(isCasting()).isFalse();
             assertThat(port.events).last().isInstanceOf(CastCancelled.class);
         }
@@ -181,7 +182,7 @@ class CastsTest {
 
             let(CAST_MILLIS);
 
-            verify(caster).callSkill(skill, List.of(caster));
+            verify(skill).activateSkill(caster, List.of(caster));
         }
     }
 
@@ -189,7 +190,8 @@ class CastsTest {
     class BreakOff {
         @Test
         void breakOff_shouldEndTheCastOnce_andNotHit() {
-            start(skill(1, CAST_MILLIS));
+            final Skill skill = skill(1, CAST_MILLIS);
+            start(skill);
 
             WorldLoopExtension.runInPass(() -> {
                 Casts.breakOff(caster);
@@ -198,7 +200,7 @@ class CastsTest {
             });
             let(CAST_MILLIS);
 
-            verify(caster, never()).callSkill(any(), any());
+            verify(skill, never()).activateSkill(any(Creature.class), any());
             verify(caster).tell(ActionCancelled.INSTANCE);
             verify(mind).notifyActionFinishCasting();
             assertThat(port.events).filteredOn(CastCancelled.class::isInstance).hasSize(1);
@@ -272,7 +274,7 @@ class CastsTest {
             let(CAST_MILLIS);
 
             assertThat(isCasting()).isFalse();
-            verify(caster, never()).callSkill(any(), any());
+            verify(skill, never()).activateSkill(any(Creature.class), any());
             verify(mind).notifyActionCancel();
         }
 
@@ -331,10 +333,10 @@ class CastsTest {
 
             assertThat(startBeside(potion)).isTrue();
 
-            verify(caster).callSkill(potion, List.of(caster));
+            verify(potion).activateSkill(caster, List.of(caster));
             assertThat(isCastingBeside()).isTrue();
             let(4_000);
-            verify(caster).callSkill(scroll, List.of(caster));
+            verify(scroll).activateSkill(caster, List.of(caster));
         }
 
         @Test
@@ -345,7 +347,7 @@ class CastsTest {
             assertThat(startBeside(second)).isFalse();
 
             let(8_000);
-            verify(caster, never()).callSkill(eq(second), any());
+            verify(second, never()).activateSkill(any(Creature.class), any());
         }
 
         /** The event names no skill, so the client would end the gesture that goes on. */
@@ -395,7 +397,7 @@ class CastsTest {
                 let(CAST_MILLIS);
             }
 
-            verify(caster, times(refusal == null ? 1 : 0)).callSkill(any(), any());
+            verify(skill, times(refusal == null ? 1 : 0)).activateSkill(any(Creature.class), any());
             if (refusal != null) {
                 verify(caster).tell(refusal);
             }
@@ -415,7 +417,7 @@ class CastsTest {
             let(CAST_MILLIS);
 
             verify(caster).tell(MessageKey.NOT_ENOUGH_MP);
-            verify(caster, never()).callSkill(any(), any());
+            verify(skill, never()).activateSkill(any(Creature.class), any());
             assertThat(isCasting()).isFalse();
         }
 
@@ -531,7 +533,7 @@ class CastsTest {
             waitFor();
             let(CAST_MILLIS);
 
-            verify(caster).callSkill(begun, List.of(caster));
+            verify(begun).activateSkill(caster, List.of(caster));
             verify(action, never()).run();
         }
 
