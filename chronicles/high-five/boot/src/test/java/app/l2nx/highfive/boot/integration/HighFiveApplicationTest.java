@@ -40,6 +40,7 @@ import app.l2nx.highfive.boot.integration.recording.FightSpeeds;
 import app.l2nx.highfive.boot.integration.recording.KarmaDeath;
 import app.l2nx.highfive.boot.integration.recording.RecordedFight;
 import app.l2nx.highfive.boot.integration.recording.VoyageScenes;
+import app.l2nx.highfive.boot.integration.recording.VoyageSpeeds;
 import app.l2nx.highfive.boot.integration.recording.WornScenes;
 import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.character.CharacterLoader;
@@ -1864,6 +1865,18 @@ class HighFiveApplicationTest extends BootSmokeTest {
                     final String speed = StatCalculation.onLoop(() -> speedOf(scene));
                     System.out.println(time + name + "|" + speed);
                 });
+            }
+        }
+
+        @ParameterizedTest(name = "{0} passengers")
+        @ValueSource(ints = {0, 50, 500})
+        void voyage(int passengers) {
+            // The first voyage warms up.
+            for (String time : List.of("WARM-UP ", "SPEED ")) {
+                final String[] speed = new String[1];
+                StatCalculation.onLoop(() -> RecordedFight.stage(
+                        context, StatScenario::player, 1, fight -> speed[0] = VoyageSpeeds.measure(fight, passengers)));
+                System.out.println(time + "ship with " + passengers + " passengers|" + speed[0]);
             }
         }
 

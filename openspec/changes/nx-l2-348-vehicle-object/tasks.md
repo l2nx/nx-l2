@@ -1,7 +1,7 @@
 ## 1. What ships do today
 
 - [x] 1.1 Recorded on the old code: the whole round of all five ferries and of the airship to Gracia, a voyage of a clan airship with helm, map, fuel and teleport; seen by a passenger, a stowaway, both piers and somebody who comes up under way (`VoyageScenes`).
-- [ ] 1.2 Measured on the old code: a step with 0, 50 and 500 passengers, 500 put ashore.
+- [x] 1.2 Measured on the old code (`VoyageSpeeds`): over three runs a step takes 7, 7 and 13 to 27 us with 0, 50 and 500 passengers, the slowest 3.5 ms; 500 put ashore in one pass take 21 to 39 ms, 42 ms the first time. So each step goes on moving every passenger, and only the way ashore is divided.
 
 ## 2. A ship that is no creature
 
