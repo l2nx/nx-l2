@@ -93,3 +93,12 @@ connection, as any other.
 
 - **WHEN** a client buys an item the list does not have
 - **THEN** nothing moves, the player gets the window anew, and the log gets at most one line a minute for this player and reason
+
+### Requirement: Every deal ends with a closed window
+
+The server SHALL close the shop window of the client after every purchase, sale and refund, made or refused, and SHALL show a changed list only after that. The client locks the buttons of the window at a press until it closes.
+
+#### Scenario: Bought after a refusal
+
+- **WHEN** a purchase is refused because the player has walked away, and the player talks to the NPC again
+- **THEN** the player can buy at once

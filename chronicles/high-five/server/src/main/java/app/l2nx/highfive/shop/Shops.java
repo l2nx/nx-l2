@@ -112,7 +112,7 @@ public class Shops {
         showSellList(player, false);
     }
 
-    /** @param afterDeal whether the player has just bought, sold or taken back */
+    /** @param afterDeal whether a deal has just been made or refused, which closes the window */
     public void showSellList(Player player, boolean afterDeal) {
         player.tell(ShopSellListShown.builder()
                 .usedSlots(player.getInventory().getNonQuestSize())
@@ -137,16 +137,16 @@ public class Shops {
         final ShopWindow window = ShopWindow.KEY.get(player);
         if ((window == null) || (window.list().getListId() != listId)) {
             RefusalLog.write(player, ShopRefusal.LIST_NOT_SHOWN, "buy list " + listId);
-            refuse(player, ServerText.TALK_TO_THE_NPC_AGAIN);
+            refuseDeal(player, ServerText.TALK_TO_THE_NPC_AGAIN);
             return null;
         }
         if (isLost(player, window)) {
             ShopWindow.KEY.detach(player);
-            refuse(player, ServerText.TALK_TO_THE_NPC_AGAIN);
+            refuseDeal(player, ServerText.TALK_TO_THE_NPC_AGAIN);
             return null;
         }
         if (!admitsKarma(player) || !admitsNow(player, window.terms())) {
-            player.tell(ActionCancelled.INSTANCE);
+            endDeal(player);
             return null;
         }
         if (!isCurrent(player, window)) {
@@ -197,6 +197,8 @@ public class Shops {
     /** For a window that no longer shows what the shop offers. */
     public void showAnew(Player player, ShopWindow window) {
         player.tell(ServerText.STORE_HAS_CHANGED);
+        // Shown over the old window, the new one would take over its locked buttons.
+        showSellList(player, true);
         final int listId = window.list().getListId();
         if (window.terms().hasNpc()) {
             open(merchantOf(player, window), player, listId, window.terms());
@@ -217,6 +219,22 @@ public class Shops {
         return (merchant == null) || (terms == ShopTerms.MERCENARIES)
                 ? 0
                 : merchant.getMpc().getTotalTax();
+    }
+
+    public void refuseDeal(Player player, MessageKey reason) {
+        player.tell(reason);
+        endDeal(player);
+    }
+
+    public void refuseDeal(Player player, ServerText reason) {
+        player.tell(reason);
+        endDeal(player);
+    }
+
+    /** The client locks the buttons of its shop window at a press and frees them only when the window closes. */
+    private void endDeal(Player player) {
+        showSellList(player, true);
+        player.tell(ActionCancelled.INSTANCE);
     }
 
     public static void refuse(Player player, MessageKey reason) {

@@ -57,8 +57,8 @@ import app.l2nx.highfive.shop.view.ShopOffersShown;
 import app.l2nx.highfive.shop.view.ShopSellListShown;
 import app.l2nx.highfive.util.FloodProtectors;
 import it.unimi.dsi.fastutil.ints.IntList;
-import java.util.ArrayList;
 import java.util.List;
+import org.assertj.core.api.InstanceOfAssertFactories;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -177,6 +177,21 @@ class ShopDealTest {
 
     @Nested
     class Right {
+        @Test
+        void everyDeal_shouldCloseTheWindow_whenThePlayerIsTooFast() {
+            when(player.getClient().getFloodProtectors().canPerformTransaction())
+                    .thenReturn(false);
+            WorldLoopExtension.runInPass(() -> {
+                buy(arrows(1));
+                sell(new SellToShop.Line(1, 1));
+                takeBack(0);
+            });
+
+            verify(player).tell(ServerText.BUYING_TOO_FAST);
+            verify(player).tell(ServerText.SELLING_TOO_FAST);
+            verify(player).tell(ServerText.REFUNDING_TOO_FAST);
+        }
+
         /** A list of the same merchant that was not shown, one of another merchant, and the one that was shown. */
         @ParameterizedTest(name = "opened list {0}, buys from list {1}")
         @CsvSource({"1, 1, 1", "2, 1, 0", "3, 3, 0", "1, 3, 0"})
@@ -831,14 +846,14 @@ class ShopDealTest {
 
     /** The last one. */
     private <E extends ViewEvent> E told(Class<E> type) {
-        final List<E> told = new ArrayList<>();
-        mockingDetails(player).getInvocations().stream()
+        return told().stream().filter(type::isInstance).map(type::cast).toList().getLast();
+    }
+
+    private List<Object> told() {
+        return mockingDetails(player).getInvocations().stream()
                 .filter(call -> call.getMethod().getName().equals("tell"))
                 .map(call -> call.<Object>getArgument(0))
-                .filter(type::isInstance)
-                .map(type::cast)
-                .forEach(told::add);
-        return told.getLast();
+                .toList();
     }
 
     private static BuyFromShop.Line arrows(long count) {
@@ -855,7 +870,8 @@ class ShopDealTest {
     }
 
     private void buyFrom(int listId, BuyFromShop.Line... lines) {
-        new BuyFromShopHandler(shops).handle(player, new BuyFromShop(listId, List.of(lines)));
+        assertClosesTheWindow(
+                () -> new BuyFromShopHandler(shops).handle(player, new BuyFromShop(listId, List.of(lines))));
     }
 
     private void openAndSell(Item item, long count) {
@@ -869,7 +885,8 @@ class ShopDealTest {
     }
 
     private void sell(SellToShop.Line... lines) {
-        new SellToShopHandler(shops).handle(player, new SellToShop(LIST_ID, List.of(lines)));
+        assertClosesTheWindow(
+                () -> new SellToShopHandler(shops).handle(player, new SellToShop(LIST_ID, List.of(lines))));
     }
 
     private static SellToShop.Line line(Item item, long count) {
@@ -877,6 +894,19 @@ class ShopDealTest {
     }
 
     private void takeBack(Integer... positions) {
-        new TakeRefundHandler(shops).handle(player, new TakeRefund(LIST_ID, List.of(positions)));
+        assertClosesTheWindow(
+                () -> new TakeRefundHandler(shops).handle(player, new TakeRefund(LIST_ID, List.of(positions))));
+    }
+
+    /** Whatever comes of the deal: the client has locked its buttons until then, also those of a window shown over it. */
+    private void assertClosesTheWindow(Runnable deal) {
+        final int before = told().size();
+        deal.run();
+        assertThat(told().stream()
+                        .skip(before)
+                        .filter(event -> (event instanceof ShopSellListShown) || (event instanceof ShopOffersShown))
+                        .findFirst())
+                .get(InstanceOfAssertFactories.type(ShopSellListShown.class))
+                .returns(true, ShopSellListShown::afterDeal);
     }
 }

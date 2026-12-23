@@ -14,7 +14,7 @@ import lombok.Builder;
  *
  * @param usedSlots of the player's inventory
  * @param refund the player names a row of it by its position
- * @param afterDeal whether the player has just bought, sold or taken back
+ * @param afterDeal whether a deal has just been made or refused, which closes the window
  */
 @Builder(toBuilder = true)
 public record ShopSellListShown(int usedSlots, List<Row> items, List<Row> refund, boolean afterDeal)

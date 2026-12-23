@@ -40,7 +40,7 @@ class TakeRefundHandler implements ContextCommandHandler<Player, TakeRefund> {
     @Override
     public void handle(Player player, TakeRefund command) {
         if (!player.getClient().getFloodProtectors().canPerformTransaction()) {
-            player.tell(ServerText.REFUNDING_TOO_FAST);
+            shops.refuseDeal(player, ServerText.REFUNDING_TOO_FAST);
             return;
         }
         final ShopWindow window = shops.windowForDeal(player, command.listId());
@@ -71,7 +71,7 @@ class TakeRefundHandler implements ContextCommandHandler<Player, TakeRefund> {
         final Refusal refusal =
                 ItemTransfers.transfer(ItemProcessType.REFUND, deal, player, Shops.merchantOf(player, window));
         if (refusal != null) {
-            Shops.refuse(player, refusal.message(MessageKey.YOU_DO_NOT_HAVE_ENOUGH_ADENA));
+            shops.refuseDeal(player, refusal.message(MessageKey.YOU_DO_NOT_HAVE_ENOUGH_ADENA));
             return;
         }
         shops.showSellList(player, true);
