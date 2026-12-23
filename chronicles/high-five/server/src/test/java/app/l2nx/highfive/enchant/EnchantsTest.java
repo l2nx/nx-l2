@@ -14,14 +14,12 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.xml.EnchantItemData;
 import app.l2nx.highfive.enchant.view.EnchantEnded;
 import app.l2nx.highfive.enchant.view.EnchantEnded.End;
 import app.l2nx.highfive.enchant.view.ScrollEnchantCancelled;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.enums.player.IllegalActionPunishmentType;
 import app.l2nx.highfive.entity.item.enchant.EnchantResultType;
 import app.l2nx.highfive.entity.item.enchant.EnchantScroll;
 import app.l2nx.highfive.entity.item.enchant.EnchantSupportItem;
@@ -46,7 +44,6 @@ import org.mockito.MockedStatic;
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
 @ResourceLock("PlayerConfig")
-@ResourceLock("GeneralConfig")
 class EnchantsTest {
     private static final int SWORD = 57_001;
     private static final int SCROLL = 57_002;
@@ -57,7 +54,6 @@ class EnchantsTest {
     private final EnchantScroll scrollData = mock(EnchantScroll.class);
     private final EnchantSupportItem supportData = mock(EnchantSupportItem.class);
     private int[] blacklist;
-    private IllegalActionPunishmentType punishment;
     private HeldItems items;
     private MockedStatic<EnchantItemData> data;
     private Player player;
@@ -68,9 +64,7 @@ class EnchantsTest {
     @BeforeEach
     void fillTheWindow() {
         blacklist = PlayerConfig.ENCHANT_BLACKLIST;
-        punishment = GeneralConfig.DEFAULT_PUNISH;
         PlayerConfig.ENCHANT_BLACKLIST = new int[0];
-        GeneralConfig.DEFAULT_PUNISH = IllegalActionPunishmentType.NONE;
         items = new HeldItems();
         final EnchantItemData enchants = mock(EnchantItemData.class);
         when(enchants.getEnchantScroll(any())).thenReturn(scrollData);
@@ -108,7 +102,6 @@ class EnchantsTest {
         data.close();
         items.close();
         PlayerConfig.ENCHANT_BLACKLIST = blacklist;
-        GeneralConfig.DEFAULT_PUNISH = punishment;
     }
 
     private void ends(EnchantResultType result) {
@@ -213,6 +206,25 @@ class EnchantsTest {
         assertThat(held(SCROLL)).isEqualTo(10);
         assertThat(told()).isEqualTo(new ScrollEnchantCancelled());
         assertThat(isWindowOpen()).isFalse();
+    }
+
+    @Test
+    void enchant_shouldTakeNothing_whenTheTablesHaveNoChanceForTheItem() {
+        ends(EnchantResultType.ERROR);
+
+        assertThat(held(SCROLL)).isEqualTo(10);
+        assertThat(told()).isEqualTo(new ScrollEnchantCancelled());
+        assertThat(isWindowOpen()).isFalse();
+    }
+
+    @Test
+    void enchant_shouldTakeNothing_forAnItemThatCannotBeEnchanted() {
+        PlayerConfig.ENCHANT_BLACKLIST = new int[] {SWORD};
+
+        ends(EnchantResultType.SUCCESS);
+
+        assertThat(level()).isEqualTo(3);
+        assertThat(held(SCROLL)).isEqualTo(10);
     }
 
     @Test

@@ -9,11 +9,12 @@
 - `enchant/Enchants` holds the rules: what goes into the window, how an enchant ends, what the item becomes.
 - Both clients have the same commands and are told the same events: the window opens, the item and the support item are in, the enchant has ended.
 - The log has one line for every enchant.
+- An enchant is decided first and paid for then: a refusal takes no scroll. One that comes before the bar of the High Five client is full is refused and no longer punished.
 
 ## Impact
 
 - **Code:** the slice `enchant`; four packets of High Five are gone.
-- **Players:** none with High Five. The client of 557 can enchant.
+- **Players:** a refused enchant costs no scroll. The client of 557 can enchant.
 - **Data:** none.
 
 ## Out of scope
