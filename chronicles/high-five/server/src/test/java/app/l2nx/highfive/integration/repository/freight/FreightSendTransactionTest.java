@@ -38,6 +38,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.mockito.MockedStatic;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 
 @ResourceLock("PlayerConfig")
@@ -48,7 +49,11 @@ class FreightSendTransactionTest extends RepositoryTest {
     private static final long FEE = 100;
 
     private final ItemRepository itemRepository = new ItemRepository(
-            JDBC, registry, SpringDataJdbc.over(DATA_SOURCE).template(), new PetRepository(JDBC, registry));
+            JDBC,
+            new NamedParameterJdbcTemplate(JDBC_TEMPLATE),
+            registry,
+            SpringDataJdbc.over(DATA_SOURCE).template(),
+            new PetRepository(JDBC, registry));
     private final ItemRowRepository rows = new ItemRowRepository(
             JDBC,
             itemRepository,
