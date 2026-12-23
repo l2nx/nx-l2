@@ -176,6 +176,23 @@ class ReportPositionHandlerTest {
             verify(places, times(castle ? 0 : 1)).followHeight(player, 150);
         }
 
+        @ParameterizedTest(name = "moving: {0}")
+        @ValueSource(booleans = {true, false})
+        void handle_shouldFallBackToASwimmer_onlyOnItsWay(boolean moving) {
+            when(player.isInsideZone(ZoneId.WATER)).thenReturn(true);
+            when(player.isMoving()).thenReturn(moving);
+            final ZoneManager zones = mock(ZoneManager.class);
+            when(zones.getZones(player)).thenReturn(List.of(mock(WaterZone.class)));
+
+            try (MockedStatic<ZoneManager> bound = mockStatic(ZoneManager.class)) {
+                bound.when(ZoneManager::getInstance).thenReturn(zones);
+                WorldLoopExtension.runInPass(() ->
+                        handle(ReportPosition.builder().x(REAL_X - 30).z(150).build()));
+            }
+
+            verify(places, times(moving ? 1 : 0)).fallBack(player, REAL_X - 30, 0);
+        }
+
         @ParameterizedTest(name = "drift {0} corrected: {1}")
         @CsvSource({"0,false", "299,false", "301,true", "65536,true"})
         void handle_shouldCorrectAFlyingPlayer_whenPastTheFlyingDrift(int drift, boolean corrected) {

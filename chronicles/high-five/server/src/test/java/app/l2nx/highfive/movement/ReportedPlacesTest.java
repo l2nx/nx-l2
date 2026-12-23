@@ -619,7 +619,7 @@ class ReportedPlacesTest {
         }
 
         @ParameterizedTest(name = "{0}, {1} from the place of the server")
-        @CsvSource({"40,0", "-120,60", "-500,0", "90000,0", "2147480000,2147480000"})
+        @CsvSource({"40,0", "-120,60", "90000,0", "2147480000,2147480000"})
         void fallBack_shouldLeaveThePlayer_whereverItWasNotLed(int behind, int aside) {
             serverLeads(10);
             walkOn();
@@ -671,10 +671,29 @@ class ReportedPlacesTest {
             final int led = x;
 
             WorldLoopExtension.runInPass(() -> places.fallBack(player, led - 250, 0));
-            assertThat(x).isEqualTo(led);
+            WorldLoopExtension.runInPass(() -> places.fallBack(player, led - 290, 0));
 
-            WorldLoopExtension.runInPass(() -> places.fallBack(player, led - 190, 0));
-            assertThat(x).isEqualTo(led - 190);
+            assertThat(x).isEqualTo(led - 200);
+        }
+
+        /** It swims at half the speed of the server, and once its reports were held back for seconds. */
+        @Test
+        void fallBack_shouldCatchUpWithASlowClient_alsoAfterALag() {
+            serverLeads(1);
+            int client = x;
+            for (int report = 0; report < 12; report++) {
+                final int millis = report == 3 ? 4_000 : 1_200;
+                WorldLoopExtension.passAfter(Duration.ofMillis(millis));
+                serverMovesTo(x + (SPEED * millis / 1_000), 0, 0);
+                client += SPEED * millis / 2_000;
+                final int reported = client;
+                WorldLoopExtension.runInPass(() -> {
+                    places.fallBack(player, reported, 0);
+                    places.followHeight(player, z);
+                });
+            }
+
+            assertThat(x).isEqualTo(client);
         }
 
         @Test
@@ -687,7 +706,7 @@ class ReportedPlacesTest {
 
             WorldLoopExtension.runInPass(() -> places.fallBack(player, led - 80, 0));
 
-            assertThat(x).isEqualTo(led);
+            assertThat(x).as("what it has walked since, not the throw").isEqualTo(led - 10);
         }
 
         @Test

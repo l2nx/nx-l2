@@ -180,9 +180,10 @@ public class ReportedPlaces {
     }
 
     /**
-     * Stops a walking player where its client was stopped, by a tree or a corner the geodata does not know. That is behind
-     * the server, on the straight way it is leading the player. The player is put on that way and never beside or beyond it,
-     * so no number of claims gains anybody a step.
+     * Puts a player back to where its client is: stopped by a tree or a corner the geodata does not know, or slower in the
+     * water. That is behind the server, on the straight way it is leading the player. The player is put on that way and
+     * never beside or beyond it, so no number of claims gains anybody a step; and back by a second of its way at most, so
+     * nobody leaves a fight by it.
      */
     public void fallBack(Player player, int x, int y) {
         final GeoPoint here = placeOf(player);
@@ -196,14 +197,14 @@ public class ReportedPlaces {
         final double alongX = ((double) here.x() - start.x()) / led;
         final double alongY = ((double) here.y() - start.y()) / led;
         final double along = (((double) x - start.x()) * alongX) + (((double) y - start.y()) * alongY);
-        final double part = Math.max(0, along);
-        final GeoPoint onTheWay = new GeoPoint(
-                start.x() + (int) Math.round(part * alongX), start.y() + (int) Math.round(part * alongY), here.z());
-        final boolean behind =
-                (along <= led) && ((led - along) <= (player.getStat().getMoveSpeed() * BEHIND_SECONDS));
-        if (!behind || (flatDistance(onTheWay, new GeoPoint(x, y, 0)) > TOLERANCE)) {
+        final double beside = (((double) y - start.y()) * alongX) - (((double) x - start.x()) * alongY);
+        if ((along > led) || (Math.abs(beside) > TOLERANCE)) {
             return;
         }
+
+        final double part = Math.max(0, Math.max(along, led - (player.getStat().getMoveSpeed() * BEHIND_SECONDS)));
+        final GeoPoint onTheWay = new GeoPoint(
+                start.x() + (int) Math.round(part * alongX), start.y() + (int) Math.round(part * alongY), here.z());
 
         // Looked for from the height it had there: under a balcony, the balcony is nearer to the top of the stairs.
         final int walkedAt = start.z() + (int) Math.round((here.z() - start.z()) * (part / led));

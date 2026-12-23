@@ -30,6 +30,7 @@ import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.movement.ReportedPlaces;
+import app.l2nx.highfive.movement.Routes;
 import app.l2nx.highfive.movement.view.PositionCorrected;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
@@ -115,6 +116,10 @@ class ReportPositionHandler implements ContextCommandHandler<Player, ReportPosit
     private void compare(Player player, int x, int y, int z) {
         // In double: the client sends any int, and an int square wraps to a small or negative distance.
         final double drift = Math.hypot((double) x - player.getX(), (double) y - player.getY());
+        if (player.isMoving() && Routes.swims(player)) {
+            // Close under the surface the client swims at half its speed to a goal that lies deeper.
+            places.fallBack(player, x, y);
+        }
         if (ReportedPlaces.floats(player) || !Geo.covers(player.getX(), player.getY())) {
             places.followHeight(player, z);
             if (drift > FLOATING_DRIFT) {
