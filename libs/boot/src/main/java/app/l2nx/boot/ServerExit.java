@@ -8,10 +8,30 @@ import org.springframework.boot.SpringApplication;
 import org.springframework.context.ApplicationContext;
 
 public class ServerExit {
+    // Of the process, as its exit is.
+    private static volatile ServerExitCode ending;
+
     private final ApplicationContext context;
 
     public ServerExit(ApplicationContext context) {
         this.context = context;
+    }
+
+    /**
+     * Lets {@link #endWith} decide. Called before the application starts: the actions run in reverse order, so this one comes
+     * after the log is flushed.
+     */
+    public static void installEnding() {
+        SpringApplication.getShutdownHandlers().add(() -> {
+            if (ending != null) {
+                Runtime.getRuntime().halt(ending.getExitCode());
+            }
+        });
+    }
+
+    /** The code the process ends with, whatever has stopped it: after a SIGTERM the JVM would say 143. */
+    public void endWith(ServerExitCode code) {
+        ending = code;
     }
 
     /**

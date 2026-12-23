@@ -4,9 +4,12 @@
  */
 package app.l2nx.highfive.partition;
 
+import app.l2nx.boot.ServerExit;
+import app.l2nx.boot.ServerExitCode;
 import app.l2nx.engine.core.loop.Loop;
 import app.l2nx.engine.core.partition.PartitionRuntime;
 import app.l2nx.engine.core.persistence.aggregate.InFlightAggregates;
+import app.l2nx.engine.core.persistence.aggregate.PersistenceProperties;
 import app.l2nx.highfive.WorldLoader;
 import app.l2nx.highfive.WorldShutdown;
 import app.l2nx.highfive.entity.PlayerLifecycles;
@@ -50,6 +53,8 @@ class WorldLifecycle implements SmartLifecycle {
     private final WorldGauges gauges;
     private final ItemsOnGroundManager groundItems;
     private final List<WorldSystem> systems;
+    private final PersistenceProperties persistence;
+    private final ServerExit serverExit;
     private volatile boolean running;
     // The stop's own passes, which save and disconnect everyone, may take longer than any limit for a hung one.
     private volatile boolean stopWorks;
@@ -84,10 +89,7 @@ class WorldLifecycle implements SmartLifecycle {
         try {
             final CompletableFuture<Void> done = new CompletableFuture<>();
             try {
-                // A load still reading builds its character after the saves; the stopped input starts no new one.
-                WorldPartition.offer(() -> WorldPartition.loadedCharacters()
-                        .whenNoneLoading(() -> stopWork(
-                                done, () -> saveAllThen(() -> stopWork(done, () -> shutDownWorldThen(done))))));
+                WorldPartition.offer(() -> stopWork(done, () -> saveAllThenShutDown(done)));
             } catch (RejectedExecutionException e) {
                 log.warn("The world loop stopped before the server; the world shutdown ran in its shutdown hooks");
                 return;
@@ -117,15 +119,31 @@ class WorldLifecycle implements SmartLifecycle {
 
     /**
      * The saves write every character's memory, so they wait for the value transactions in flight; the disconnects
-     * come only after every commit, since a party member leaving changes the rows of the others.
+     * come only after every commit, since a party member leaving changes the rows of the others. A database that does not
+     * take them ends the wait some time.
      */
-    private void saveAllThen(Runnable afterAllCommitted) {
-        // Before the wait: a lost connection among it begins a save.
-        MassWork.finish();
-        whenNoneInFlight(WorldPartition.inFlightAggregates(), () -> {
-            leaveAll();
-            WorldPartition.writeBehind().saveAll(afterAllCommitted);
-        });
+    private void saveAllThenShutDown(CompletableFuture<Void> done) {
+        final LastSavesLimit limit = new LastSavesLimit(
+                persistence,
+                () -> stopWork(done, () -> {
+                    serverExit.endWith(ServerExitCode.UNSAVED);
+                    shutDownWorld();
+                    done.complete(null);
+                }));
+        done.whenComplete((_, _) -> limit.end());
+        // A load still reading builds its character after the saves; the stopped input starts no new one.
+        WorldPartition.loadedCharacters()
+                .whenNoneLoading(limit.unlessOver(() -> stopWork(done, () -> {
+                    // Before the wait: a lost connection among it begins a save.
+                    MassWork.finish();
+                    whenNoneInFlight(
+                            WorldPartition.inFlightAggregates(),
+                            limit.unlessOver(() -> stopWork(done, () -> {
+                                leaveAll();
+                                WorldPartition.writeBehind()
+                                        .saveAll(limit.unlessOver(() -> stopWork(done, () -> shutDownWorldThen(done))));
+                            })));
+                })));
     }
 
     // Before the saves, which are the last ones: the disconnects that follow save nobody again.

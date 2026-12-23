@@ -487,11 +487,17 @@ docker build -t l2nx/login-server login/boot
   not registered on the login server (a wrong secret or hex id shows there and as an error in the log). Readiness
   leaves it out, so a login server restart does not take a running game server out of service.
 - Geodata is a volume: mount your files at `/opt/game-server/data/geodata`.
-- Stopping saves every online player and may take a while. Then each network step is bounded by
+- Stopping saves every online player: about 10 seconds with 10,000 players online, up to 30 when all of them have just changed
+  a lot (measured with the database on the same machine, one run each). It waits for the database as long as saves
+  still succeed, and gives up after `l2nx.persistence.last-saves-stall-timeout` (60 seconds) without a single one or after
+  `l2nx.persistence.last-saves-timeout` (140 seconds) in all. Every 5 seconds the log says how many saves are left; do not
+  kill the server meanwhile. What is not stored is named in the log, each holder with its tables, keys and the last
+  error, and the exit code is 4. Then each network step is bounded by
   `l2nx.network.shutdown-timeout` (15 seconds): the game server gives its clients one (farewells and session close),
   the GS-link one more, and the event loops up to `shutdown-quiet-period` plus `shutdown-timeout`. Give the container a
-  stop timeout well above the save plus about 65 seconds (`docker stop --time 120`, Compose `stop_grace_period`); the
-  Docker default of 10 seconds is not enough. The login server waits up to 15 seconds for the GS-link streams to end,
+  stop timeout above `last-saves-timeout` plus 65 seconds: 210 seconds (`docker stop --time 210`, Compose
+  `stop_grace_period`, systemd `TimeoutStopSec`, Kubernetes `terminationGracePeriodSeconds`). The defaults, 10 seconds in
+  Docker and 30 in Kubernetes, are not enough. Whoever raises one of these raises the other too. The login server waits up to 15 seconds for the GS-link streams to end,
   then one `shutdown-timeout` for its clients, writes to the database every ban and access level the game servers sent
   before the stop, then one `shutdown-timeout` for its blocking tasks and the event loops as above, so give it at
   least 90 seconds. A ban or access level the login server has not confirmed stays in the game database
@@ -530,7 +536,7 @@ docker run -d --name login-server --stop-timeout 90 --restart on-failure \
   -p 2106:2106 -p 9014:9014 \
   l2nx/login-server
 
-docker run -d --name game-server --stop-timeout 120 --restart on-failure \
+docker run -d --name game-server --stop-timeout 210 --restart on-failure \
   -e SPRING_DATASOURCE_URL='jdbc:postgresql://db-host:5432/l2nx' \
   -e SPRING_DATASOURCE_USERNAME=l2nx_game -e SPRING_DATASOURCE_PASSWORD=change-me \
   -e L2NX_GSLINK_SECRET="$L2NX_GSLINK_SECRET" \
@@ -594,6 +600,7 @@ The process never restarts itself. It exits with a code, and the supervisor deci
 | 1         | startup failure or crash                     | restarts         |
 | 2         | restart requested (command, schedule)        | restarts         |
 | 3         | JVM out of memory ([memory](#memory))        | restarts         |
+| 4         | stopped, but not everything is saved         | restarts, unless it stopped the server itself |
 | 143       | stopped by SIGTERM                           | does not restart |
 
 Do not stop the server in the middle of a fort siege: that siege ends with the stop, and the fee the first clan paid for
@@ -607,7 +614,7 @@ shows a `WARN` with the pid of each, and the management port does not answer yet
 Exit code 3 covers the memory the JVM manages itself. When direct memory for network buffers runs out, the server stays
 up and closes the connection that failed, so a flood of connections cannot restart it.
 
-Docker: `--restart on-failure` (or `restart: on-failure` in Compose) restarts on 1, 2 and 3 and leaves `docker stop`
+Docker: `--restart on-failure` (or `restart: on-failure` in Compose) restarts on 1, 2, 3 and 4 and leaves `docker stop`
 alone.
 
 systemd:
@@ -620,7 +627,7 @@ ExecStart=/opt/game-server/bin/game-server
 Restart=on-failure
 RestartForceExitStatus=2
 SuccessExitStatus=143
-TimeoutStopSec=120
+TimeoutStopSec=210
 ```
 
 `SuccessExitStatus=143` makes `systemctl stop` a clean stop; `RestartForceExitStatus=2` restarts on a requested restart

@@ -9,8 +9,11 @@ import io.micrometer.core.instrument.Meter.MeterProvider;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Timer;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.Executor;
 import java.util.concurrent.RejectedExecutionException;
@@ -25,6 +28,7 @@ import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.support.TransactionCallback;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
@@ -57,6 +61,10 @@ public final class AggregateWriter {
     private final MeterRegistry registry;
     private final MeterProvider<Timer> saves;
     private final MeterProvider<Counter> rows;
+    /** By instance; also the lock of {@link #closed}. */
+    private final Set<Save> inDatabase = Collections.newSetFromMap(new IdentityHashMap<>());
+
+    private boolean closed;
     private final MeterProvider<Counter> refused;
     private final RefusedRows refusedRows;
 
@@ -164,15 +172,71 @@ public final class AggregateWriter {
         }
     }
 
+    /**
+     * No transaction begins any more: a save that has none yet fails without a word in the log.
+     *
+     * @return whom the open ones write; they go on, and how they end is told as always
+     */
+    Set<UUID> close() {
+        synchronized (inDatabase) {
+            closed = true;
+        }
+        return inDatabase();
+    }
+
+    /** Whom the open transactions write, and those that ended without the loop knowing it yet. */
+    Set<UUID> inDatabase() {
+        synchronized (inDatabase) {
+            return inDatabase.stream()
+                    .flatMap(save ->
+                            Stream.concat(save.members().stream().map(Member::id), save.unheld().keySet().stream()))
+                    .collect(Collectors.toSet());
+        }
+    }
+
+    private Written transaction(Save save, TransactionCallback<Written> work) {
+        return transactions.execute(status -> {
+            synchronized (inDatabase) {
+                if (closed) {
+                    throw new WriterClosedException();
+                }
+                inDatabase.add(save);
+            }
+            return work.doInTransaction(status);
+        });
+    }
+
+    private void answered(Save save) {
+        synchronized (inDatabase) {
+            inDatabase.remove(save);
+        }
+    }
+
+    private boolean isClosed() {
+        synchronized (inDatabase) {
+            return closed;
+        }
+    }
+
+    private static final class WriterClosedException extends RuntimeException {
+        private WriterClosedException() {
+            super("The server stops and waits for no more saves");
+        }
+    }
+
     // An Error is caught too: escaping on the executor it would leave the aggregates in flight for good.
     private Written run(Save save) {
+        // Not even a connection is asked for: with the database away each would wait for one.
+        if (isClosed()) {
+            return Written.failed(new WriterClosedException());
+        }
         final Written written;
         try {
             prepare(save);
             if (save.isEmpty()) {
                 return save.written();
             }
-            written = transactions.execute(status -> {
+            written = transaction(save, status -> {
                 begin(save);
                 final List<List<RowChanges<?, ?>>> changes =
                         new ArrayList<>(save.members().size());
@@ -186,6 +250,8 @@ public final class AggregateWriter {
                 return new Written(new SaveOutcome.Committed(), changes, committed);
             });
             settle(save, written);
+        } catch (WriterClosedException e) {
+            return Written.failed(e);
         } catch (OptimisticLockingFailureException e) {
             log.warn("Save of {} lost a row to another save and was rolled back", save.describe(), e);
             return Written.failed(e);
@@ -211,13 +277,15 @@ public final class AggregateWriter {
 
     private Written writeWithoutRefused(Save save) {
         try {
-            final Written written = transactions.execute(status -> {
+            final Written written = transaction(save, status -> {
                 begin(save);
                 return refusedRows.write(status, save);
             });
             settle(save, written);
             count(save, written);
             return written;
+        } catch (WriterClosedException e) {
+            return Written.failed(e);
         } catch (RuntimeException | Error e) {
             log.error("Save of {} without the values the database refuses failed too", save.describe(), e);
             return Written.failed(e);
@@ -292,7 +360,10 @@ public final class AggregateWriter {
             Save save, Timer.Sample sample, Written written, Executor resultLoop, Consumer<Written> onOutcome) {
         sample.stop(saves.withTags(AGGREGATE_TAG, save.type(), OUTCOME_TAG, outcomeTag(written.outcome())));
         try {
-            resultLoop.execute(() -> onOutcome.accept(written));
+            resultLoop.execute(() -> {
+                answered(save);
+                onOutcome.accept(written);
+            });
         } catch (RejectedExecutionException e) {
             log.warn("Outcome of the save of {} not delivered: the loop has stopped", save.describe(), e);
         }

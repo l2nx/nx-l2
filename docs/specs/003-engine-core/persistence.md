@@ -455,8 +455,18 @@ flowchart TB
   transactions always commit synchronously (§3).
 - **Logout and unload** save before the character leaves memory; a failed save keeps it loaded and is retried by
   `ScheduledRetry` ([spec 010 D28](../010-mail/spec.md#1-decisions)).
-- **Shutdown waits until every aggregate is saved,** retrying failures through `ScheduledRetry` without a time limit
-  (spec 002 stop order: engine stop saves players). Lost progress is worse than a long stop.
+- **Shutdown waits until every aggregate is saved,** retrying failures through `ScheduledRetry`, for as long as saves succeed
+  (spec 002 stop order: engine stop saves players). It gives up ([#636](https://github.com/l2nx/nx-l2/issues/636)) after 60 s without a single commit
+  (`l2nx.persistence.last-saves-stall-timeout`) and after 140 s in all (`last-saves-timeout`), counted from the first wait of the stop: the loads, the value
+  transactions in flight, the saves, and the writes the shutdown starts itself.
+  - From then on no transaction begins and no waiting group starts, so no move is written by one end. An open transaction is waited for up to the 140 s.
+  - The log names each holder of rows not known to be stored, with tables, keys and the last failure, and says "the outcome is unknown" of one the database has not
+    answered. The process ends with code 4, on SIGTERM too.
+  - Measured for the numbers: the last saves of 10,000 characters took 8.1 s with 8 changed rows each and 24.9 s with 50 (one CI runner, PostgreSQL beside it with fsync on,
+    10 connections, one run each), without the comparison on the loop, about 3 s more by the benchmark. Without a commit nothing is gained by waiting; with them
+    a slow disk is no reason to throw progress away.
+- **A loop that dies** starts what can start and writes no waiting group, so both ends of a move stay as they were. One case is not covered: an `Error` thrown in the middle of the
+  move itself. The loop survives a `StackOverflowError` and a `LinkageError`, and an `OutOfMemoryError` ends the process at once; no code of ours throws another.
 - **A crash loses at most one window** of progress, never values; the [crash test](../009-load-harness.md#91-crash-test-of-items-and-currency) checks the items.
 - **Change capture lags by the window.** The adapter's change capture reads the database, so the platform sees
   write-behind state up to one window late; value operations reach it at commit through the outbox (§5).

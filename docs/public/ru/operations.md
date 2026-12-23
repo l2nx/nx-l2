@@ -495,11 +495,17 @@ docker build -t l2nx/login-server login/boot
   сервер не зарегистрирован на сервере логина (неверный secret или hex id видны там и как error в логе). В readiness
   его нет, поэтому рестарт сервера логина не выводит работающий игровой сервер из строя.
 - Геодата — volume: примонтируйте файлы в `/opt/game-server/data/geodata`.
-- Остановка сохраняет всех игроков онлайн и может занять время. Затем каждый шаг остановки сети ограничен
+- Остановка сохраняет всех игроков онлайн: около 10 секунд при 10 000 игроков и до 30, если у всех только что многое
+  изменилось (измерено с базой на той же машине, по одному прогону). Сервер ждёт базу, пока сохранения проходят, и
+  сдаётся через `l2nx.persistence.last-saves-stall-timeout` (60 секунд) без единого успешного или через
+  `l2nx.persistence.last-saves-timeout` (140 секунд) в сумме. Каждые 5 секунд он пишет в лог, сколько сохранений
+  осталось; не убивайте его в это время. Всё, что не сохранилось, названо в логе: чьё, таблицы, ключи и последняя ошибка,
+  а код выхода равен 4. Затем каждый шаг остановки сети ограничен
   `l2nx.network.shutdown-timeout` (15 секунд): игровой сервер даёт один такой срок клиентам (прощальные сообщения и
   закрытие сессий), ещё один GS-link, а event loop до `shutdown-quiet-period` плюс `shutdown-timeout`. Задайте
-  контейнеру таймаут остановки заметно больше времени сохранения плюс около 65 секунд (`docker stop --time 120`,
-  `stop_grace_period` в Compose); Docker по умолчанию даёт 10 секунд, этого мало. Сервер логина ждёт завершения stream
+  контейнеру таймаут остановки больше, чем `last-saves-timeout` плюс 65 секунд: 210 секунд (`docker stop --time 210`,
+  `stop_grace_period` в Compose, `TimeoutStopSec` в systemd, `terminationGracePeriodSeconds` в Kubernetes). Значений по
+  умолчанию мало: 10 секунд в Docker, 30 в Kubernetes. Поднимаете одно, поднимайте и другое. Сервер логина ждёт завершения stream
   GS-link до 15 секунд, затем один `shutdown-timeout` на клиентов, записывает в базу каждый бан и уровень доступа,
   присланные game server до остановки, затем один `shutdown-timeout` на блокирующие задачи и event loop как выше,
   поэтому дайте ему не меньше 90 секунд. Бан или уровень доступа, которые сервер логина ещё не подтвердил, остаются в
@@ -538,7 +544,7 @@ docker run -d --name login-server --stop-timeout 90 --restart on-failure \
   -p 2106:2106 -p 9014:9014 \
   l2nx/login-server
 
-docker run -d --name game-server --stop-timeout 120 --restart on-failure \
+docker run -d --name game-server --stop-timeout 210 --restart on-failure \
   -e SPRING_DATASOURCE_URL='jdbc:postgresql://db-host:5432/l2nx' \
   -e SPRING_DATASOURCE_USERNAME=l2nx_game -e SPRING_DATASOURCE_PASSWORD=change-me \
   -e L2NX_GSLINK_SECRET="$L2NX_GSLINK_SECRET" \
@@ -602,6 +608,7 @@ production-схема. Для production запускайте оба серве�
 | 1          | сбой запуска или падение                       | перезапускает    |
 | 2          | запрошен рестарт (команда, расписание)         | перезапускает    |
 | 3          | нехватка памяти JVM ([память](#память))        | перезапускает    |
+| 4          | остановлен, но сохранено не всё                | перезапускает, если остановил не он сам |
 | 143        | остановлен по SIGTERM                          | не перезапускает |
 
 Не останавливайте сервер посреди осады форта: такая осада с остановкой заканчивается, а плата, которую внёс первый
@@ -616,7 +623,7 @@ pid каждой, а management-порт в это время ещё не отв
 продолжает работать и закрывает соединение, на котором это случилось, поэтому поток соединений не может его
 перезапустить.
 
-Docker: `--restart on-failure` (или `restart: on-failure` в Compose) перезапускает при 1, 2 и 3 и не трогает `docker stop`.
+Docker: `--restart on-failure` (или `restart: on-failure` в Compose) перезапускает при 1, 2, 3 и 4 и не трогает `docker stop`.
 
 systemd:
 
@@ -628,7 +635,7 @@ ExecStart=/opt/game-server/bin/game-server
 Restart=on-failure
 RestartForceExitStatus=2
 SuccessExitStatus=143
-TimeoutStopSec=120
+TimeoutStopSec=210
 ```
 
 `SuccessExitStatus=143` делает `systemctl stop` штатной остановкой; `RestartForceExitStatus=2` перезапускает по

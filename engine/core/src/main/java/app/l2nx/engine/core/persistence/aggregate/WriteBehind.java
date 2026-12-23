@@ -27,6 +27,7 @@ import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
 import lombok.Builder;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.util.backoff.BackOffExecution;
@@ -69,6 +70,10 @@ public final class WriteBehind implements AggregateHolds {
     private Move move;
     private boolean lastSaves;
     private boolean noNewGroups;
+    // Of the last saves: who is not committed yet, with the failure of the last try, null before one.
+    private final Map<UUID, Throwable> uncommitted = new LinkedHashMap<>();
+    private Throwable lastFailure;
+    private long lastCommits;
 
     public WriteBehind(
             AggregateWriter writer, InFlightAggregates inFlight, Loop loop, Duration interval, MeterRegistry registry) {
@@ -342,9 +347,93 @@ public final class WriteBehind implements AggregateHolds {
             whenAllCommitted.run();
             return;
         }
-        final List<Linked> uncommitted = List.copyOf(groups);
+        final List<Linked> waiting = List.copyOf(groups);
+        aggregates.forEach(aggregate -> uncommitted.put(aggregate.id(), null));
         aggregates.forEach(aggregate -> saveUntilCommitted(aggregate, ScheduledRetry.pauses(), committed));
-        uncommitted.forEach(group -> untilCommitted(group, committed));
+        waiting.forEach(group -> untilCommitted(group, committed));
+    }
+
+    /** How many of the last saves have not committed yet. */
+    public int lastSavesLeft() {
+        return uncommitted.size() + groups.size();
+    }
+
+    /** How many of the last saves have committed: while it grows, waiting for the others is worth it. */
+    public long lastSavesCommitted() {
+        return lastCommits;
+    }
+
+    /** Of the last saves; {@code null} when none has failed yet. */
+    public Throwable lastFailure() {
+        return lastFailure;
+    }
+
+    /**
+     * The stop waits no longer: no save and no waiting group starts any more, so no move is written by one end only. What is
+     * in the database at this moment goes on.
+     */
+    public void endLastSaves() {
+        noNewGroups = true;
+        writer.close();
+    }
+
+    /** Whose rows the database is writing now. */
+    public Set<UUID> inDatabase() {
+        return writer.inDatabase();
+    }
+
+    /** What memory holds and no commit has confirmed, for the log of a stop that gives up. */
+    public List<Unsaved> unsaved() {
+        final List<Unsaved> unsaved = new ArrayList<>();
+        for (Registration registration : registered.values()) {
+            final Aggregate aggregate = registration.aggregate;
+            final String rows = unsavedRows(aggregate);
+            if (!rows.isEmpty()) {
+                unsaved.add(Unsaved.builder()
+                        .type(aggregate.type())
+                        .id(aggregate.id())
+                        .rows(rows)
+                        .failure(uncommitted.get(aggregate.id()))
+                        .build());
+            }
+        }
+        for (Linked group : groups) {
+            for (UnheldRow row : group.unheld) {
+                unsaved.add(Unsaved.builder()
+                        .type("no holder")
+                        .id(row.id())
+                        .rows(row.toString())
+                        .failure(lastFailure)
+                        .build());
+            }
+        }
+        return unsaved;
+    }
+
+    private static String unsavedRows(Aggregate aggregate) {
+        try {
+            return aggregate.parts().stream()
+                    .map(WriteBehind::unsavedRows)
+                    .filter(rows -> !rows.isEmpty())
+                    .collect(Collectors.joining(", "));
+        } catch (RuntimeException | StackOverflowError | LinkageError e) {
+            return "that cannot be read: " + e;
+        }
+    }
+
+    private static <K, R> String unsavedRows(AggregatePart<K, R> part) {
+        final RowChanges<K, R> changes = part.changes();
+        final List<K> keys = new ArrayList<>(changes.inserts().keySet());
+        keys.addAll(changes.updates().keySet());
+        keys.addAll(changes.deletes().keySet());
+        return keys.isEmpty() ? "" : part.table() + " " + keys;
+    }
+
+    private void lastSaved(SaveOutcome outcome) {
+        switch (outcome) {
+            case SaveOutcome.Committed _ -> lastCommits++;
+            case SaveOutcome.Failed failed -> lastFailure = failed.cause();
+        }
     }
 
     /**
@@ -394,6 +483,7 @@ public final class WriteBehind implements AggregateHolds {
     private void untilCommitted(Linked group, Runnable committed) {
         final Linked target = group.resolve();
         target.waiters.add(outcome -> {
+            lastSaved(outcome);
             if (outcome instanceof SaveOutcome.Committed) {
                 committed.run();
             } else {
@@ -405,9 +495,12 @@ public final class WriteBehind implements AggregateHolds {
 
     private void saveUntilCommitted(Aggregate aggregate, BackOffExecution pauses, Runnable committed) {
         save(aggregate, CommitMode.SYNCHRONOUS, outcome -> {
+            lastSaved(outcome);
             if (outcome instanceof SaveOutcome.Committed) {
+                uncommitted.remove(aggregate.id());
                 committed.run();
             } else {
+                uncommitted.put(aggregate.id(), lastFailure);
                 loop.schedule(
                         () -> saveUntilCommitted(aggregate, pauses, committed),
                         pauses.nextBackOff(),
