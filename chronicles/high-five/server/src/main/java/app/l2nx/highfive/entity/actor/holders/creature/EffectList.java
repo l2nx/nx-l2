@@ -45,11 +45,11 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.AbnormalStatusUpdat
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExOlympiadSpelledInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ShortBuffStatusUpdate;
 import app.l2nx.highfive.partition.WorldPartition;
-import app.l2nx.highfive.party.view.PartyMemberEffectsShown;
-import app.l2nx.highfive.party.view.PartyMemberEffectsShown.Kind;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.replication.StateChange;
 import app.l2nx.highfive.skill.view.EffectIcon;
+import app.l2nx.highfive.skill.view.PartyMemberAbnormalsShown;
+import app.l2nx.highfive.skill.view.PartyMemberAbnormalsShown.Kind;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectLists;
 import java.util.ArrayList;
@@ -946,9 +946,9 @@ public class EffectList {
         }
     }
 
-    private PartyMemberEffectsShown shown(List<EffectIcon> icons) {
+    private PartyMemberAbnormalsShown shown(List<EffectIcon> icons) {
         final Kind kind = owner.isServitor() ? Kind.SERVITOR : owner.isPet() ? Kind.PET : Kind.PLAYER;
-        return new PartyMemberEffectsShown(owner.getObjectId(), kind, icons);
+        return new PartyMemberAbnormalsShown(owner.getObjectId(), kind, icons);
     }
 
     private static EffectIcon icon(BuffInfo info) {

@@ -17,7 +17,7 @@
 | `InviteToParty`, `AnswerPartyInvitation`                      | `PartyInvited`, `PartyInvitationAnswered`                                                                             |
 | `LeaveParty`, `DismissPartyMember`, `ChangePartyLeader`       | second: `PartyShown`, `PartyMemberJoined`, `PartyMemberLeft`, `PartyClosed`, `PartyMemberChanged`                     |
 | second: `ProposePartyDistribution`, `AnswerPartyDistribution` | second: `PartyDistributionAsked`, `PartyDistributionDecided`                                                          |
-|                                                               | second: `PartyMemberEffectsShown`, `PartySummonShown`, `PartySummonChanged`, `PartySummonLeft`, `PartyPositionsShown` |
+|                                                               | second: `PartyMemberAbnormalsShown`, `PartySummonShown`, `PartySummonChanged`, `PartySummonLeft`, `PartyPositionsShown` |
 
 ## What is standard
 
