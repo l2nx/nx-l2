@@ -26,6 +26,8 @@ import lombok.Builder;
  * @param casts the NPCs that tell it of a skill cast near them
  * @param skills the skills it asks for
  * @param party {@code null} for a script that never looks at a party, and in a plan written before one was played
+ * @param variables the numbers of its own the script reads, {@code null} in a plan written before they were set
+ * @param ranks what a player has to be for it, {@code null} in a plan written before one was
  * @param events the links and timers the old source names, to tell which of them no case reached
  */
 @Builder(toBuilder = true)
@@ -43,9 +45,13 @@ record QuestPlan(
         SortedSet<Integer> casts,
         SortedSet<Integer> skills,
         PartyMoves party,
+        SortedSet<String> variables,
+        SortedSet<Rank> ranks,
         SortedSet<String> events) {
     QuestPlan {
         others = others == null ? new TreeSet<>() : others;
+        variables = variables == null ? new TreeSet<>() : variables;
+        ranks = ranks == null ? new TreeSet<>() : ranks;
     }
 
     static QuestPlan of(Quest quest, QuestSources sources) {
@@ -70,6 +76,8 @@ record QuestPlan(
                 .casts(npcIds(quest, EventType.ON_NPC_SKILL_SEE))
                 .skills(sources.skills())
                 .party(sources.party())
+                .variables(sources.variables())
+                .ranks(sources.ranks())
                 .events(sources.events())
                 .build();
     }
