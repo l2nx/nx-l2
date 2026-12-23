@@ -15,7 +15,7 @@ import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.enchant.EnchantWindows;
 import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
-import app.l2nx.highfive.entity.itemcontainer.Inventory;
+import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.item.view.ItemView;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;

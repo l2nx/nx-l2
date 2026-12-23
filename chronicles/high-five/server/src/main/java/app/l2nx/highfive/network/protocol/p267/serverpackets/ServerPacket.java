@@ -26,7 +26,7 @@ import app.l2nx.engine.core.session.SessionState;
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.engine.core.session.outbound.LegacyPacket;
 import app.l2nx.highfive.entity.WorldObject;
-import app.l2nx.highfive.entity.itemcontainer.Inventory;
+import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.logging.RateLimitedLog;
 import app.l2nx.network.codec.PacketWriter;

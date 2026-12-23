@@ -35,7 +35,7 @@ import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
 import app.l2nx.highfive.entity.actor.enums.player.Sex;
 import app.l2nx.highfive.entity.actor.holders.npc.FakePlayerHolder;
 import app.l2nx.highfive.entity.clan.Clan;
-import app.l2nx.highfive.entity.itemcontainer.Inventory;
+import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.world.view.ClanView;
 import app.l2nx.highfive.world.view.EquipmentView;
 import app.l2nx.highfive.world.view.IdentityView;

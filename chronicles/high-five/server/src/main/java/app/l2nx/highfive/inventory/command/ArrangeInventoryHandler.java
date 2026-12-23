@@ -9,8 +9,8 @@ import app.l2nx.engine.core.session.command.ContextResolver;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.entity.item.instance.Item;
-import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
 import app.l2nx.highfive.inventory.command.ArrangeInventory.Place;
+import app.l2nx.highfive.item.PlayerInventory;
 import app.l2nx.highfive.session.GameContexts;
 import org.springframework.stereotype.Component;
 
