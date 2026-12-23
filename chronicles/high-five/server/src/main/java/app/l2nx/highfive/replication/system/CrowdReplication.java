@@ -16,6 +16,7 @@ import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.AppearanceSender;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
 import it.unimi.dsi.fastutil.objects.ReferenceLinkedOpenHashSet;
+import it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -43,17 +44,19 @@ final class CrowdReplication {
     private final AppearanceSender sender;
     private final CrowdGrid grid = new CrowdGrid();
     private final PriorityQueue<Shown> due = new PriorityQueue<>(Comparator.comparingLong(shown -> shown.dueAt));
+    // Seen by a crowd, and not prepared for one yet.
+    private final ReferenceOpenHashSet<Player> forming = new ReferenceOpenHashSet<>();
     private final ReferenceLinkedOpenHashSet<Player> chosen = new ReferenceLinkedOpenHashSet<>();
     private long wakeUpAt = NO_WAKE_UP;
 
     private static final class Shown {
         private final Player player;
-        private final Crowd crowd;
+        // Null until its first turn: to prepare it walks all viewers, and thousands pass the limit in one moment.
+        private Crowd crowd;
         private long dueAt;
 
         private Shown(Player player, long dueAt) {
             this.player = player;
-            crowd = player.becomeCrowd();
             this.dueAt = dueAt;
         }
     }
@@ -75,16 +78,9 @@ final class CrowdReplication {
 
     private void look(long now) {
         for (Player player : World.getPlayers()) {
-            final boolean crowded = player.viewerCount() > nearViewers;
-            if (crowded && player.crowd() == null) {
+            if (player.viewerCount() > nearViewers && player.crowd() == null && forming.add(player)) {
                 // Spread over the time between two choices. Until its first one everybody sees the player whole.
                 due.add(new Shown(player, now + player.getObjectId() % refreshMillis));
-            }
-            if (player.crowd() != null && player.hasSummon()) {
-                final Summon summon = player.getSummon();
-                if (summon.crowd() == null && summon.viewerCount() > 0) {
-                    summon.becomeCrowd();
-                }
             }
         }
         if (due.isEmpty()) {
@@ -146,6 +142,13 @@ final class CrowdReplication {
      */
     private boolean serve(Shown shown, long now) {
         try {
+            if (shown.crowd == null) {
+                forming.remove(shown.player);
+                if (shown.player.viewerCount() <= nearViewers) {
+                    return false;
+                }
+                shown.crowd = shown.player.becomeCrowd();
+            }
             if (shown.player.crowd() != shown.crowd) {
                 // It has left the world, or only this place and is in another crowd by now.
                 if (shown.player.crowd() == null) {
@@ -160,8 +163,11 @@ final class CrowdReplication {
             chosen.clear();
             WholeViewers.choose(shown.player, shown.crowd, grid, nearViewers, now, chosen);
             showWholeToChosen(shown.player, shown.crowd);
-            if (shown.player.hasSummon() && shown.player.getSummon().crowd() != null) {
-                final Summon summon = shown.player.getSummon();
+            final Summon summon = shown.player.getSummon();
+            if (summon != null && summon.crowd() == null && summon.viewerCount() > 0) {
+                summon.becomeCrowd();
+            }
+            if (summon != null && summon.crowd() != null) {
                 chosen.add(shown.player);
                 chosen.removeIf(viewer -> !summon.crowd().isSeenBy(viewer));
                 summon.crowd().forEachVictimSince(now - AttackStanceTaskManager.COMBAT_TIME, chosen::add);
