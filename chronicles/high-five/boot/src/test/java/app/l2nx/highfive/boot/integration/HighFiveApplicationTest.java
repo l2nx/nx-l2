@@ -48,6 +48,7 @@ import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.combat.LostExp;
 import app.l2nx.highfive.config.ConfigLoader;
 import app.l2nx.highfive.config.FeatureConfig;
+import app.l2nx.highfive.config.NpcConfig;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.data.holders.GrandBossSpawn;
@@ -72,9 +73,11 @@ import app.l2nx.highfive.entity.actor.instance.EffectPoint;
 import app.l2nx.highfive.entity.actor.instance.GrandBoss;
 import app.l2nx.highfive.entity.actor.instance.Merchant;
 import app.l2nx.highfive.entity.actor.instance.Monster;
+import app.l2nx.highfive.entity.actor.instance.RaidBoss;
 import app.l2nx.highfive.entity.actor.instance.Servitor;
 import app.l2nx.highfive.entity.actor.instance.Trap;
 import app.l2nx.highfive.entity.actor.stat.StatChanges;
+import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.item.ItemTemplate;
@@ -83,9 +86,11 @@ import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.enums.ShotType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.instance.LiveItems;
+import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.fishing.Angling;
 import app.l2nx.highfive.html.DialogAction.ScriptEvent;
 import app.l2nx.highfive.html.DialogLinks;
+import app.l2nx.highfive.interfaces.ILocational;
 import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.login.ListingAttribute;
@@ -96,6 +101,7 @@ import app.l2nx.highfive.managers.GrandBossManager;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.managers.SeedOfInfinityManager;
+import app.l2nx.highfive.managers.WalkingManager;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.events.EventDispatcher;
 import app.l2nx.highfive.mechanics.events.EventType;
@@ -1851,6 +1857,100 @@ class HighFiveApplicationTest extends BootSmokeTest {
                     assertThat(hero.isAffectedBySkill(VENGEANCE)).isTrue();
                 });
             }));
+        }
+    }
+
+    /** Ninety seconds after the last player has left, a monster stops thinking, but the world goes on for it. */
+    @Nested
+    @Order(3)
+    class AsleepRegion {
+        private static final int GREYCLAW_KUTUS = 25_001;
+        private static final int KNORIKS = 22_857;
+        private static final String PATROL_OF_KNORIKS = "knoriks_06";
+        private static final int CURSE_OF_DESTRUCTION = 4_361;
+        private static final int FAR_AWAY = 60_000;
+        private static final Duration UNTIL_ALL_SLEEP = Duration.ofSeconds(95);
+
+        @Test
+        void raidBoss_shouldBeAtHomeHealingAndFreeOfDebuffs_afterThePlayersLeftIt() {
+            StatCalculation.onLoop(() -> RecordedFight.stage(context, StatScenario::player, 1, fight -> {
+                final double[] hp = new double[1];
+                fight.act(() -> {
+                    final Player hero = fight.player("hero", PlayerClass.MAGE, 900);
+                    final NpcTemplate template = NpcData.getInstance().getTemplate(GREYCLAW_KUTUS);
+                    final RaidBoss boss = fight.place("boss", new RaidBoss(template), 1);
+                    boss.setSpawn(spawnAt(GREYCLAW_KUTUS, boss.getLocation()));
+                    boss.setXYZ(800, 1, 0);
+                    Health.setHp(boss, boss.getMaxHp() / 2.0);
+                    SkillData.getInstance().getSkill(CURSE_OF_DESTRUCTION, 1).applyEffects(hero, boss);
+                    assertThat(boss.isAffectedBySkill(CURSE_OF_DESTRUCTION)).isTrue();
+
+                    hero.setXYZ(FAR_AWAY, 1, 0);
+                });
+                fight.play(UNTIL_ALL_SLEEP);
+
+                fight.act(() -> {
+                    final Creature boss = fight.creature("boss");
+                    assertThat(boss.getWorldRegion().areNeighborsActive()).isFalse();
+                    assertThat(boss.calculateDistance2D(1, 1, 0)).isLessThan(NpcConfig.MAX_DRIFT_RANGE);
+                    hp[0] = boss.getCurrentHp();
+                });
+                fight.play(Duration.ofSeconds(30));
+
+                fight.act(() -> {
+                    assertThat(fight.creature("boss").getCurrentHp()).isGreaterThan(hp[0]);
+                    fight.creature("hero").setXYZ(900, 1, 0);
+                });
+                fight.play(Duration.ofSeconds(3));
+
+                fight.act(() -> {
+                    final Creature boss = fight.creature("boss");
+                    assertThat(boss.getWorldRegion().areNeighborsActive()).isTrue();
+                    assertThat(boss.isAffectedBySkill(CURSE_OF_DESTRUCTION)).isFalse();
+                });
+            }));
+        }
+
+        @Test
+        void patrol_shouldGoOnWalking_afterThePlayersLeftIt() {
+            StatCalculation.onLoop(() -> RecordedFight.stage(context, StatScenario::player, 1, fight -> {
+                final Location[] before = new Location[1];
+                fight.act(() -> {
+                    final Npc knoriks = fight.monster("knoriks", KNORIKS, 1);
+                    knoriks.setXYZ(146_901, 116_472, -3_703);
+                    knoriks.setSpawn(spawnAt(KNORIKS, knoriks.getLocation()));
+                    fight.player("hero", PlayerClass.MAGE, 1).setXYZ(146_901, 115_000, -3_703);
+                    WalkingManager.getInstance().startMoving(knoriks, PATROL_OF_KNORIKS);
+                });
+                fight.play(Duration.ofSeconds(2));
+                fight.act(() -> fight.creature("hero").setXYZ(FAR_AWAY, 1, 0));
+                fight.play(UNTIL_ALL_SLEEP.plusSeconds(10));
+
+                fight.act(() -> {
+                    final Creature knoriks = fight.creature("knoriks");
+                    assertThat(knoriks.getWorldRegion().areNeighborsActive()).isFalse();
+                    // As the movement of the server does for everybody on the way; a scene has none.
+                    knoriks.updatePosition();
+                    before[0] = new Location(knoriks);
+                });
+                fight.play(Duration.ofSeconds(10));
+
+                fight.act(() -> {
+                    final Creature knoriks = fight.creature("knoriks");
+                    knoriks.updatePosition();
+                    assertThat(knoriks.calculateDistance2D(before[0])).isGreaterThan(100);
+                });
+            }));
+        }
+
+        private static Spawn spawnAt(int npcId, ILocational place) {
+            try {
+                final Spawn spawn = new Spawn(npcId);
+                spawn.setXYZ(place);
+                return spawn;
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException(e);
+            }
         }
     }
 

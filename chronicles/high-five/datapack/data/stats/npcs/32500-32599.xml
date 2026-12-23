@@ -138,7 +138,6 @@
 				<run ground="1" />
 			</speed>
 		</stats>
-		<status noSleepMode="true" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -178,7 +177,6 @@
 				<run ground="1" />
 			</speed>
 		</stats>
-		<status noSleepMode="true" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -218,7 +216,6 @@
 				<run ground="1" />
 			</speed>
 		</stats>
-		<status noSleepMode="true" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -258,7 +255,6 @@
 				<run ground="1" />
 			</speed>
 		</stats>
-		<status noSleepMode="true" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -1035,7 +1031,7 @@
 				<run ground="160" />
 			</speed>
 		</stats>
-		<status canMove="false" noSleepMode="true" />
+		<status canMove="false" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->

@@ -150,9 +150,6 @@ public class NpcTemplate extends CreatureTemplate {
     private boolean canMove;
 
     @Getter
-    private boolean noSleepMode;
-
-    @Getter
     private boolean passableDoor;
 
     private boolean canBeSown;
@@ -272,7 +269,6 @@ public class NpcTemplate extends CreatureTemplate {
         }
 
         canMove = (set.getDouble("baseWalkSpd", 1d) <= 0.1) || set.getBoolean("canMove", true);
-        noSleepMode = set.getBoolean("noSleepMode", false);
         passableDoor = set.getBoolean("passableDoor", false);
         canBeSown = set.getBoolean("canBeSown", false);
         corpseTime = set.getInt("corpseTime", NpcConfig.DEFAULT_CORPSE_TIME);
