@@ -64,6 +64,9 @@ class PetInventoryTest {
 
     @BeforeEach
     void managers() {
+        // The registry of each test hands out the same first ids: an item left behind would be found in place of a new
+        // one.
+        WorldLoopExtension.runInPass(LiveItems::forgetAll);
         new IdManager(registry);
         new ItemManager(items, registry, mock(WorldMail.class), mock(BackgroundQueries.class));
         when(pet.getOwner()).thenReturn(master);
