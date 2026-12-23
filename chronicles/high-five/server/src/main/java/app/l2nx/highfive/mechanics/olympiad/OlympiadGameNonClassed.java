@@ -28,7 +28,7 @@ import app.l2nx.highfive.partition.WorldPartition;
  */
 @SingleWriter
 public class OlympiadGameNonClassed extends OlympiadGameNormal {
-    private OlympiadGameNonClassed(int id, Participant[] opponents) {
+    OlympiadGameNonClassed(int id, Participant[] opponents) {
         super(id, opponents);
     }
 

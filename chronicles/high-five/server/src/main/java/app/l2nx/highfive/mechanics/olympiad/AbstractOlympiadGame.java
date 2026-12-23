@@ -346,7 +346,21 @@ public abstract class AbstractOlympiadGame {
         }
     }
 
-    protected void playerStatusBack(Player player) {
+    /** Frees the participant of this match, unless it has left the game or is in another match by now. */
+    protected final void statusBack(Participant participant) {
+        final Player player = participant.getPlayer();
+        if ((player == null) || participant.isDisconnected() || (player.getOlympiadGameId() != stadiumId)) {
+            return;
+        }
+        if (participant.isDefaulted()) {
+            // It has never been in the arena: nothing was taken from it, and it is not healed.
+            player.setOlympiadGameId(-1);
+        } else {
+            playerStatusBack(player);
+        }
+    }
+
+    private void playerStatusBack(Player player) {
         try {
             if (player.isTransformed()) {
                 player.untransform();
