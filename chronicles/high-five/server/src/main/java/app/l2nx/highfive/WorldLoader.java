@@ -104,6 +104,7 @@ import app.l2nx.highfive.geo.DoorsAndFences;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.geo.PathWarmUp;
 import app.l2nx.highfive.handler.EffectHandler;
+import app.l2nx.highfive.handler.TargetHandler;
 import app.l2nx.highfive.login.LoginService;
 import app.l2nx.highfive.managers.AirShipManager;
 import app.l2nx.highfive.managers.AntiFeedManager;
@@ -335,6 +336,7 @@ public class WorldLoader {
         } catch (Exception e) {
             throw new IllegalStateException("Failed to load the handlers", e);
         }
+        TargetHandler.getInstance().requireEveryType();
 
         ScriptManager.getInstance().loadAllScripts(scripts::load);
         scripts.start();

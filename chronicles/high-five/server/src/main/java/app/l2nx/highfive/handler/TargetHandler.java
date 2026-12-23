@@ -23,7 +23,9 @@ import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.mechanics.skill.targets.TargetType;
 import app.l2nx.highfive.partition.WorldPartition;
+import java.util.Arrays;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -54,6 +56,17 @@ public class TargetHandler implements IHandler<ITargetTypeHandler, Enum<TargetTy
     public ITargetTypeHandler getHandler(Enum<TargetType> targetType) {
         WorldPartition.assertOwner();
         return datatable.get(targetType);
+    }
+
+    /** @throws IllegalStateException when skills of some type would pick nobody, whoever casts them */
+    public void requireEveryType() {
+        WorldPartition.assertOwner();
+        final List<TargetType> missing = Arrays.stream(TargetType.values())
+                .filter(type -> !datatable.containsKey(type))
+                .toList();
+        if (!missing.isEmpty()) {
+            throw new IllegalStateException("No handler picks the targets of the types " + missing);
+        }
     }
 
     @Override

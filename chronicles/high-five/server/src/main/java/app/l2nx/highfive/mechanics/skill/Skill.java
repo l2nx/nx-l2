@@ -37,7 +37,6 @@ import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.item.enums.ShotType;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.geo.Geo;
-import app.l2nx.highfive.handler.ITargetTypeHandler;
 import app.l2nx.highfive.handler.TargetHandler;
 import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
@@ -50,7 +49,6 @@ import app.l2nx.highfive.mechanics.stats.BaseStat;
 import app.l2nx.highfive.mechanics.stats.Formulas;
 import app.l2nx.highfive.mechanics.stats.TraitType;
 import app.l2nx.highfive.message.MessageKey;
-import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.util.LocationUtil;
@@ -596,17 +594,12 @@ public class Skill {
     }
 
     public List<WorldObject> getTargetList(Creature creature, boolean onlyFirst, Damageable target) {
-        final ITargetTypeHandler handler = TargetHandler.getInstance().getHandler(getTargetType());
-        if (handler != null) {
-            try {
-                return handler.getTargetList(this, creature, onlyFirst, target);
-            } catch (Exception e) {
-                log.warn("Exception in Skill.getTargetList(): {}", e.getMessage(), e);
-            }
-        }
-
-        if (creature != null) {
-            creature.tell(ServerText.SKILL_TARGET_NOT_HANDLED);
+        try {
+            return TargetHandler.getInstance()
+                    .getHandler(getTargetType())
+                    .getTargetList(this, creature, onlyFirst, target);
+        } catch (Exception e) {
+            log.warn("Exception in Skill.getTargetList(): {}", e.getMessage(), e);
         }
 
         return Collections.emptyList();
