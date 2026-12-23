@@ -12,13 +12,11 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.session.outbound.ViewEvent;
-import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.holders.ElementalItemHolder;
 import app.l2nx.highfive.data.xml.ElementalAttributeData;
 import app.l2nx.highfive.enchant.view.AttributeEnchanted;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.enums.player.IllegalActionPunishmentType;
 import app.l2nx.highfive.entity.item.Armor;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.enums.ElementalItemType;
@@ -42,6 +40,7 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
 
@@ -50,7 +49,6 @@ import org.mockito.MockedStatic;
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
 @ResourceLock("PlayerConfig")
-@ResourceLock("GeneralConfig")
 class AttributesTest {
     private static final int SWORD = 57_101;
     private static final int MAIL = 57_102;
@@ -60,7 +58,6 @@ class AttributesTest {
     private static final int WEAPON_LIMIT = 150;
 
     private double chance;
-    private IllegalActionPunishmentType punishment;
     private HeldItems items;
     private MockedStatic<ElementalAttributeData> data;
     private Player player;
@@ -68,9 +65,7 @@ class AttributesTest {
     @BeforeEach
     void standWithStones() {
         chance = PlayerConfig.ENCHANT_CHANCE_ELEMENT_STONE;
-        punishment = GeneralConfig.DEFAULT_PUNISH;
         PlayerConfig.ENCHANT_CHANCE_ELEMENT_STONE = 100;
-        GeneralConfig.DEFAULT_PUNISH = IllegalActionPunishmentType.NONE;
         items = new HeldItems();
         final ElementalAttributeData stones = mock(ElementalAttributeData.class);
         when(stones.getElementalItem(FIRE_STONE))
@@ -89,7 +84,6 @@ class AttributesTest {
         data.close();
         items.close();
         PlayerConfig.ENCHANT_CHANCE_ELEMENT_STONE = chance;
-        GeneralConfig.DEFAULT_PUNISH = punishment;
     }
 
     private Item weapon(String grade) {
@@ -200,14 +194,16 @@ class AttributesTest {
         assertThat(attributes(sword)).containsExactly("Fire +150");
     }
 
-    @Test
-    void add_shouldTakeNoStone_forTheElementOppositeToOneTheArmorHas() {
-        final Item mail = armor();
-        add(stones(FIRE_STONE, 5), mail);
+    @ParameterizedTest(name = "a weapon: {0}")
+    @ValueSource(booleans = {true, false})
+    void enchant_shouldRefuseAnAttributeTheItemCannotHaveNextToItsOwn(boolean weapon) {
+        final Item item = weapon ? weapon("S") : armor();
+        add(stones(FIRE_STONE, 5), item);
+        final List<String> own = attributes(item);
 
-        add(stones(WATER_STONE, 5), mail);
+        add(stones(WATER_STONE, 5), item);
 
-        assertThat(attributes(mail)).containsExactly("Water +6");
+        assertThat(attributes(item)).isEqualTo(own);
         assertThat(held(WATER_STONE)).isEqualTo(5);
     }
 
@@ -283,6 +279,18 @@ class AttributesTest {
 
         assertThat(attributes(sword)).isEmpty();
         assertThat(held(Inventory.ADENA_ID)).isEqualTo(1_000_000 - price);
+    }
+
+    @Test
+    void takeOff_shouldLeaveTheAttribute_ofAnItemWithoutAPrice() {
+        final Item sword = weapon("A");
+        WorldLoopExtension.runInPass(() -> sword.setElementAttr(Elementals.FIRE, 25));
+        hold(items.adena(), 1_000_000);
+
+        takeOff(sword, Elementals.FIRE);
+
+        assertThat(attributes(sword)).containsExactly("Fire +25");
+        assertThat(held(Inventory.ADENA_ID)).isEqualTo(1_000_000);
     }
 
     @Test
