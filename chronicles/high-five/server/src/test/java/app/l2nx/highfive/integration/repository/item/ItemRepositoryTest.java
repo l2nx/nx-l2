@@ -22,14 +22,19 @@ import app.l2nx.highfive.repository.item.model.LotteryTicket;
 import app.l2nx.highfive.repository.pet.PetRepository;
 import app.l2nx.highfive.repository.pet.model.PetEntity;
 import app.l2nx.highfive.repository.pet.model.PetSkillSave;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import javax.sql.DataSource;
+import net.ttddyy.dsproxy.support.ProxyDataSourceBuilder;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.springframework.dao.OptimisticLockingFailureException;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
+import org.springframework.jdbc.core.simple.JdbcClient;
 
 class ItemRepositoryTest extends RepositoryTest {
     private static final int SWORD = 1;
@@ -37,8 +42,12 @@ class ItemRepositoryTest extends RepositoryTest {
 
     private static final SpringDataJdbc DATA = SpringDataJdbc.over(DATA_SOURCE);
 
-    private final ItemRepository repository =
-            new ItemRepository(JDBC, registry, DATA.template(), new PetRepository(JDBC, registry));
+    private final ItemRepository repository = new ItemRepository(
+            JDBC,
+            new NamedParameterJdbcTemplate(JDBC_TEMPLATE),
+            registry,
+            DATA.template(),
+            new PetRepository(JDBC, registry));
 
     @Nested
     class FindOwned {
@@ -241,6 +250,118 @@ class ItemRepositoryTest extends RepositoryTest {
 
             assertThat(DATA.template().findById(item.id(), ItemEntity.class))
                     .isEqualTo(changed.toBuilder().version(2).build());
+        }
+    }
+
+    @Nested
+    class Update {
+        private final List<String> statements = new ArrayList<>();
+        private final DataSource counted = ProxyDataSourceBuilder.create(DATA_SOURCE)
+                .afterQuery((_, queries) ->
+                        statements.add(queries.getFirst().getQuery().strip()))
+                .build();
+        private final ItemRepository counting = new ItemRepository(
+                JdbcClient.create(counted),
+                new NamedParameterJdbcTemplate(counted),
+                registry,
+                SpringDataJdbc.over(counted).template(),
+                new PetRepository(JdbcClient.create(counted), registry));
+
+        @Test
+        void update_shouldWriteAllCountsInOneStatement_andTouchNoTableBesideTheItems() {
+            final UUID owner = insertCharacter();
+            final List<ItemEntity> stored = new ArrayList<>();
+            for (int i = 0; i < 100; i++) {
+                stored.add(repository.save(withChildren(owner)));
+            }
+            final List<ItemEntity> changed = stored.stream()
+                    .map(item -> item.toBuilder().count(item.count() + 1).build())
+                    .toList();
+
+            final List<ItemEntity> actual = counting.update(changed, stored);
+
+            assertThat(statements).singleElement().asString().startsWith("UPDATE items");
+            assertThat(actual)
+                    .isEqualTo(changed.stream()
+                            .map(item -> item.toBuilder().version(2).build())
+                            .toList());
+            assertThat(repository.findHeld(owner, Set.of()).values()).containsExactlyInAnyOrderElementsOf(actual);
+        }
+
+        @Test
+        void update_shouldWriteEveryColumn_withoutAndWithAValue() {
+            final ItemEntity stored = repository.save(entity(insertCharacter(), 0));
+            final ItemEntity full = stored.toBuilder()
+                    .ownerId(insertCharacter())
+                    .itemTemplateId(stored.itemTemplateId() + 1)
+                    .count(3)
+                    .location(ItemLocation.PAPERDOLL)
+                    .locationSlot(7)
+                    .enchantLevel(4)
+                    .customType1(5)
+                    .customType2(6)
+                    .manaLeft(8)
+                    .expiresAt(NOW)
+                    .build();
+
+            final ItemEntity written =
+                    repository.update(List.of(full), List.of(stored)).getFirst();
+            assertThat(repository.find(stored.id()))
+                    .contains(full.toBuilder().version(2).build());
+
+            final ItemEntity bare = written.toBuilder()
+                    .location(ItemLocation.WAREHOUSE)
+                    .locationSlot(null)
+                    .manaLeft(null)
+                    .expiresAt(null)
+                    .build();
+            repository.update(List.of(bare), List.of(written));
+            assertThat(repository.find(stored.id()))
+                    .contains(bare.toBuilder().version(3).build());
+        }
+
+        @Test
+        void update_shouldRewriteTheChildren_onlyOfTheItemWhoseChildrenChanged() {
+            final UUID owner = insertCharacter();
+            final List<ItemEntity> stored =
+                    List.of(repository.save(withChildren(owner)), repository.save(withChildren(owner)));
+            final List<ItemEntity> changed = List.of(
+                    stored.getFirst().toBuilder()
+                            .augmentation(null)
+                            .elementals(Set.of(elemental(2, 40)))
+                            .build(),
+                    stored.getLast().toBuilder().count(9).build());
+
+            final List<ItemEntity> actual = repository.update(changed, stored);
+
+            assertThat(actual).extracting(ItemEntity::version).containsExactly(2L, 2L);
+            assertThat(repository.findHeld(owner, Set.of()).values()).containsExactlyInAnyOrderElementsOf(actual);
+        }
+
+        @Test
+        void update_shouldFailAndNameTheItem_whenAnotherWriteHasMovedOneOfThem() {
+            final UUID owner = insertCharacter();
+            final List<ItemEntity> stored =
+                    List.of(repository.save(withChildren(owner)), repository.save(withChildren(owner)));
+            JDBC.sql("UPDATE items SET version = version + 1 WHERE id = ?")
+                    .param(stored.getLast().id())
+                    .update();
+            final List<ItemEntity> changed = stored.stream()
+                    .map(item -> item.toBuilder().count(9).build())
+                    .toList();
+
+            assertThatThrownBy(() -> repository.update(changed, stored))
+                    .isInstanceOf(OptimisticLockingFailureException.class)
+                    .hasMessageContaining(stored.getLast().id().toString());
+        }
+
+        private ItemEntity withChildren(UUID owner) {
+            return entity(owner, 0).toBuilder()
+                    .augmentation(new ItemAugmentation(12_345))
+                    .elementals(Set.of(elemental(0, 150)))
+                    .variables(Set.of(
+                            ItemVariable.builder().name("bound").content("1").build()))
+                    .build();
         }
     }
 

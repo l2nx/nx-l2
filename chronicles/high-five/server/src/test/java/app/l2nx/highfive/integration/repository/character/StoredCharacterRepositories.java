@@ -32,6 +32,7 @@ import app.l2nx.highfive.repository.social.CharacterContactRepository;
 import app.l2nx.highfive.repository.social.CharacterRelationRepository;
 import java.util.List;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
 public final class StoredCharacterRepositories {
@@ -56,7 +57,12 @@ public final class StoredCharacterRepositories {
                 data.repository(CharacterRebirthRepository.class),
                 data.repository(CharacterContactRepository.class),
                 data.repository(CharacterRelationRepository.class),
-                new ItemRepository(jdbc, registry, data.template(), new PetRepository(jdbc, registry)),
+                new ItemRepository(
+                        jdbc,
+                        new NamedParameterJdbcTemplate(template),
+                        registry,
+                        data.template(),
+                        new PetRepository(jdbc, registry)),
                 data.repository(CharacterSummonRepository.class),
                 data.repository(SummonSkillSaveRepository.class),
                 data.repository(OfflineTradeRepository.class),

@@ -139,7 +139,7 @@ public class ClanWindowBenchmark {
                     .build());
         }
         // The warehouse of the clan is empty.
-        final ItemRepository noItems = new ItemRepository(null, registry, null, null) {
+        final ItemRepository noItems = new ItemRepository(null, null, registry, null, null) {
             @Override
             public List<ItemEntity> findOwned(UUID ownerId, Collection<ItemLocation> locations) {
                 return List.of();
