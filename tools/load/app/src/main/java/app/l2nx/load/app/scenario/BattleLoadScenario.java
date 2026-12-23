@@ -31,6 +31,10 @@ public final class BattleLoadScenario implements LoadScenario {
     public static final BattleLoadScenario BOSS =
             new BattleLoadScenario("load-boss", BattleRates.NORMAL, Enemy.MONSTERS);
 
+    /** Before the fight: everybody walks and nobody hits, so no walk is refused. The most movement a crowd makes. */
+    public static final BattleLoadScenario GATHERING =
+            new BattleLoadScenario("load-gathering", BattleRates.WALKS_ONLY, Enemy.NOBODY);
+
     private static final Set<IntentKind> REQUIRES = Collections.unmodifiableSet(EnumSet.of(
             IntentKind.ATTACK,
             IntentKind.USE_SKILL,

@@ -39,4 +39,12 @@ record BattleRates(
             .slow(20)
             .leave(2_400)
             .build();
+
+    /** The walks of {@link #NORMAL} and nothing else. */
+    static final BattleRates WALKS_ONLY = NORMAL.toBuilder()
+            .skill(NEVER)
+            .selfBuff(NEVER)
+            .haste(NEVER)
+            .boots(NEVER)
+            .build();
 }
