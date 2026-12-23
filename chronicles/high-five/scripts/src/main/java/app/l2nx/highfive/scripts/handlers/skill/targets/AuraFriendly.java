@@ -27,13 +27,14 @@ import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Damageable;
+import app.l2nx.highfive.entity.actor.Playable;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.instance.SiegeFlag;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.handler.ITargetTypeHandler;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.targets.TargetType;
+import app.l2nx.highfive.skill.Reach;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -46,55 +47,37 @@ public class AuraFriendly implements ITargetTypeHandler {
     public List<WorldObject> getTargetList(Skill skill, Creature creature, boolean onlyFirst, Damageable target) {
         final List<WorldObject> targetList = new ArrayList<>();
         final Player player = creature.asPlayer();
-        final int maxTargets = skill.getAffectLimit();
-        World.forEachVisibleObject(player, Creature.class, obj -> {
-            if ((obj == creature) || !checkTarget(player, obj)) {
-                return;
-            }
+        if (player == null) {
+            return targetList;
+        }
 
-            if ((maxTargets > 0) && (targetList.size() >= maxTargets)) {
-                return;
-            }
-
-            targetList.add(obj);
-        });
-
+        final int limit = skill.getAffectLimit();
+        final List<Playable> inRange = World.getVisibleObjectsInRange(
+                player, Playable.class, skill.getAffectRange(), obj -> (obj != creature) && !obj.isAlikeDead());
+        Reach.fill(
+                targetList, player, inRange, limit, target, obj -> isFriendly(player, obj) && Geo.canSee(player, obj));
         return targetList;
     }
 
-    private boolean checkTarget(Player player, Creature target) {
-        if ((target == null) || !Geo.canSee(player, target)) {
+    private static boolean isFriendly(Player player, Playable target) {
+        if (Duels.areInOneDuel(player, target)) {
             return false;
         }
 
-        if (target.isAlikeDead() || (target instanceof SiegeFlag) || target.isMonster()) {
+        if (player.isInPartyWith(target)) {
+            return true;
+        }
+
+        if (target.isInsideZone(ZoneId.PVP)) {
             return false;
         }
 
-        if (target.isPlayable()) {
-            if (Duels.areInOneDuel(player, target)) {
-                return false;
-            }
-
-            if (player.isInPartyWith(target)) {
-                return true;
-            }
-
-            if (target.isInsideZone(ZoneId.PVP)) {
-                return false;
-            }
-
-            if (player.isInClanWith(target) || player.isInAllyWith(target) || player.isInCommandChannelWith(target)) {
-                return true;
-            }
-
-            final Player targetPlayer = target.asPlayer();
-            if ((targetPlayer.getPvpFlag() > 0) || (targetPlayer.getKarma() > 0)) {
-                return false;
-            }
+        if (player.isInClanWith(target) || player.isInAllyWith(target) || player.isInCommandChannelWith(target)) {
+            return true;
         }
 
-        return true;
+        final Player owner = target.asPlayer();
+        return (owner.getPvpFlag() <= 0) && (owner.getKarma() <= 0);
     }
 
     @Override
