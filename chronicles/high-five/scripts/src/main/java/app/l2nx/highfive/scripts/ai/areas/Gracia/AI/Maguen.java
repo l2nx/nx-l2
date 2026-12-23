@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -24,14 +28,11 @@ import app.l2nx.highfive.chat.view.ScreenLineShown;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.managers.ScriptManager;
-import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.skill.BuffInfo;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
-import app.l2nx.highfive.scripts.ai.areas.Gracia.AI.NPC.Nemo.Nemo;
 import java.time.Duration;
 import java.util.List;
 
@@ -159,7 +160,6 @@ public class Maguen extends Script {
                             .stopSkillEffects(
                                     SkillFinishType.REMOVED,
                                     R_PLASMA1.getSkill().getAbnormalType());
-                    nemoAi().notifyEvent("DECREASE_COUNT", npc, player);
                 }
 
                 npc.doDie(null);
@@ -381,9 +381,5 @@ public class Maguen extends Script {
         } else if (chance1 == 0) {
             giveItems(player, ELITE_MAGUEN_PET, 1);
         }
-    }
-
-    private Quest nemoAi() {
-        return ScriptManager.getInstance().getScript(Nemo.class.getSimpleName());
     }
 }

@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -26,8 +30,12 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.Script;
+import app.l2nx.highfive.script.CalledNpc;
+import app.l2nx.highfive.script.ScriptState;
 import app.l2nx.highfive.scripts.ai.areas.Gracia.AI.Maguen;
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Nemo AI.
@@ -43,6 +51,23 @@ public class Nemo extends Script {
 
     // Misc
     private static final int MAXIMUM_MAGUEN = 18; // Maximum maguens in one time
+
+    private final ScriptState<CalledNpc> maguenOf = ScriptState.of(CalledNpc.class, CalledNpc::new);
+    private final ScriptState<Maguens> called = ScriptState.of(Maguens.class, Maguens::new);
+
+    /** They go by themselves after a minute, or when their player has left: only those still there count. */
+    private static final class Maguens {
+        private final List<Npc> all = new ArrayList<>();
+
+        void add(Npc maguen) {
+            all.add(maguen);
+        }
+
+        int count() {
+            all.removeIf(maguen -> maguen.isDead() || maguen.isDecayed());
+            return all.size();
+        }
+    }
 
     public Nemo() {
         addStartNpc(NEMO);
@@ -70,31 +95,23 @@ public class Nemo extends Script {
                 break;
             }
             case "summonMaguen": {
-                if ((player.getVariables().getInt("TEST_MAGUEN", 0) == 0) && (npc.getScriptValue() < MAXIMUM_MAGUEN)) {
+                if (!maguenOf.of(player).isThere() && (called.of(npc).count() < MAXIMUM_MAGUEN)) {
                     final Npc maguen = addSpawn(MAGUEN, npc.getLocation(), true, 60000, true);
                     maguen.getVariables().set("SUMMON_PLAYER", player);
-                    maguen.getVariables().set("SPAWNED_NPC", npc);
                     maguen.getVariables().set("TEST_MAGUEN", 1);
-                    player.getVariables().set("TEST_MAGUEN", 1);
+                    maguenOf.of(player).set(maguen, player);
+                    called.of(npc).add(maguen);
                     maguen.setTitle(player.getName());
                     maguen.setRunning();
                     maguen.getAI().setIntentionFollow(player);
                     maguen.broadcastStatusUpdate();
                     player.tell(ScreenLineShown.of(NpcStringId.MAGUEN_APPEARANCE, Duration.ofSeconds(4)));
                     maguenAi().startQuestTimer("DIST_CHECK_TIMER", 1000, maguen, player);
-                    npc.setScriptValue(npc.getScriptValue() + 1);
                     htmltext = "32735-05.html";
                 } else {
                     htmltext = "32735-06.html";
                 }
                 break;
-            }
-            case "DECREASE_COUNT": {
-                final Npc spawnedNpc = npc.getVariables().getObject("SPAWNED_NPC", Npc.class);
-                if ((spawnedNpc != null) && (spawnedNpc.getScriptValue() > 0)) {
-                    player.getVariables().remove("TEST_MAGUEN");
-                    spawnedNpc.setScriptValue(spawnedNpc.getScriptValue() - 1);
-                }
             }
         }
 

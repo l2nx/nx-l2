@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -90,9 +94,9 @@ public class AnomicFoundry extends Script {
                             false);
                     respawnTime += 10000;
                 }
-
-                startQuestTimer("make_spawn_1", respawnTime, null, null);
             }
+            // Also below that level: Hellbound may still grow.
+            startQuestTimer("make_spawn_1", respawnTime, null, null);
         } else if (event.equalsIgnoreCase("make_spawn_2")) {
             if (spawned[4] < SPAWNS[4][5]) {
                 addSpawn(SPAWNS[4][0], SPAWNS[4][1], SPAWNS[4][2], SPAWNS[4][3], SPAWNS[4][4], false, 0, false);

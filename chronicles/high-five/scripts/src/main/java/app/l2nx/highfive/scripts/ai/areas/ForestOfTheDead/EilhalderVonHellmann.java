@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: MIT
+ */
+/*
  * SPDX-License-Identifier: MIT
  *
  * Copyright (c) 2013 L2jMobius
@@ -68,7 +72,7 @@ public class EilhalderVonHellmann extends Script {
                     startQuestTimer("despawn", 30000, npcInstance, null);
                 }
             }
-        } else if (npcInstance == null) {
+        } else if ((npcInstance == null) || npcInstance.isDead() || npcInstance.isDecayed()) {
             npcInstance = addSpawn(EILHALDER_VON_HELLMANN, SPAWN_LOCATION);
         }
     }
