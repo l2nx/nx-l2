@@ -16,10 +16,16 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean
 import org.springframework.boot.autoconfigure.context.LifecycleProperties;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
+import org.springframework.core.io.ResourceLoader;
 
 @AutoConfiguration
 @EnableConfigurationProperties(EngineProperties.class)
 public class EngineAutoConfiguration {
+    @Bean
+    LinkedClasses linkedClasses(ResourceLoader resources) {
+        return new LinkedClasses(resources.getClassLoader());
+    }
+
     // Stop timeout equals Spring's shutdown-phase timeout so both give up on a hanging hook together.
     @Bean
     @ConditionalOnMissingBean

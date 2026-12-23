@@ -45,9 +45,14 @@ code on other threads are not used in partition code:
   1. **Network** (`GameServer`, below the partition runtime): starts nothing itself, the Netty IO threads are a
      bean of their own. On stop, last: the farewell to the clients and the close of their connections, a wait for
      their sessions to close, then the accounts still online are reported as left and the GS-link shuts down.
-  2. **Partition runtime** (`PartitionRuntime.PHASE`, `DEFAULT_PHASE - 512`): the loop threads start, the world
+  2. **Classes** (`LinkedClasses`, below the partition runtime): every class of the server is loaded and linked, none of
+     its code runs ([#529](https://github.com/l2nx/nx-l2/issues/529)). The JVM would do it at the first use, and the first
+     login after a start uses so many classes that it held the world for 44 to 77 ms; with them linked it takes 26 to 32 ms.
+     It costs 0.3 s of the start (6,758 classes, CI, 2026-12-23). An AOT cache of the JDK was tried first: the JVM refused
+     it, and it fits only the collector and flags it was made with.
+  3. **Partition runtime** (`PartitionRuntime.PHASE`, `DEFAULT_PHASE - 512`): the loop threads start, the world
      loop is idle. On stop the loops drain and stop, bounded by `spring.lifecycle.timeout-per-shutdown-phase`.
-  3. **World** (above the partition runtime): offers static data and world loading to the world loop as its first
+  4. **World** (above the partition runtime): offers static data and world loading to the world loop as its first
      message, waits for it and until the loop has caught up with the work it left behind
      ([execution.md §7.1](execution.md#71-work-routed-into-the-world-partition-e6)). A
      failure makes `start()` throw: Boot closes the context and the process exits with code 1 before any port
@@ -55,7 +60,7 @@ code on other threads are not used in partition code:
      loop and waits for it to the end, unless the loop hangs, as the synchronous save of spec 002 does: players logged out and saved
      ([persistence.md §4](persistence.md#4-write-behind)) and their accounts reported to the login server, the
      global saves (Seven Signs, olympiad, heroes, clans, manor, scripts).
-  4. **Game port** (`DEFAULT_PHASE`): binds the port after the world is loaded, so no input reaches a world without
+  5. **Game port** (`DEFAULT_PHASE`): binds the port after the world is loaded, so no input reaches a world without
      its data, then starts the GS-link, so the login server lists the server only once it can take players. Boot sets readiness to `ACCEPTING_TRAFFIC` on
      `ApplicationReadyEvent`; no own availability event. On stop, first: the server channel closes and client reads
      stop, so nobody logs in or acts during the save, while the IO threads and the GS-link stay up for it.
