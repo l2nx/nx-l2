@@ -19,7 +19,7 @@
  */
 package app.l2nx.highfive.entity.actor.templates;
 
-import app.l2nx.highfive.entity.actor.instance.Door;
+import app.l2nx.highfive.entity.actor.Door;
 import app.l2nx.highfive.util.StatSet;
 import lombok.Getter;
 
