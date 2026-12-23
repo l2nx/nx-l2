@@ -21,7 +21,7 @@ import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.highfive.ai.CreatureAI;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.entity.Location;
+import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.zone.ZoneRegion;
 import app.l2nx.highfive.interfaces.ILocational;
@@ -235,9 +235,9 @@ class AttackableDeathTest {
 
         // One of the first steps of a death.
         @Override
-        public void stopMove(Location location) {
+        public void setTarget(WorldObject object) {
             log.add("steps");
-            super.stopMove(location);
+            super.setTarget(object);
         }
 
         @Override
