@@ -30,15 +30,9 @@ import static app.l2nx.highfive.entity.itemcontainer.Inventory.ADENA_ID;
 import static app.l2nx.highfive.repository.LegacyValues.epochMillisOrZero;
 import static app.l2nx.highfive.repository.LegacyValues.instantOrNull;
 
-import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
-import app.l2nx.engine.core.persistence.aggregate.CommitMode;
-import app.l2nx.engine.core.persistence.aggregate.SaveOutcome;
 import app.l2nx.engine.core.session.outbound.Audience;
-import app.l2nx.engine.mail.MailType;
-import app.l2nx.engine.mail.NewItem;
-import app.l2nx.engine.mail.SystemMail;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.holders.ClanHallTemplate;
@@ -53,10 +47,9 @@ import app.l2nx.highfive.entity.clan.ClanAccess;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.itemcontainer.ItemContainer;
 import app.l2nx.highfive.item.ItemTransfers;
-import app.l2nx.highfive.mail.WorldMail;
+import app.l2nx.highfive.mail.AdenaByMail;
 import app.l2nx.highfive.managers.ClanHallAuctionAggregate;
 import app.l2nx.highfive.managers.ClanHallAuctionManager;
-import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.MessageParam;
 import app.l2nx.highfive.message.ServerText;
@@ -92,8 +85,6 @@ public class ClanHallAuction {
     private static final String NPC_SELLER_CLAN_NAME = "NPC Clan";
 
     private final int id;
-
-    private static final int MAIL_RETRY_SECONDS = 60;
 
     private final UUID persistentId;
 
@@ -481,55 +472,12 @@ public class ClanHallAuction {
     }
 
     private void mailToTheLeader(Clan clan, long adena) {
-        IdManager.getInstance()
-                .findId(clan.getLeaderId())
-                .ifPresentOrElse(
-                        leader -> sendOnceCommitted(
-                                clan,
-                                adena,
-                                SystemMail.builder()
-                                        .receiverId(leader)
-                                        .type(MailType.SYSTEM)
-                                        .subject("Clan hall auction")
-                                        .body("The clan warehouse is full. This is the rest of the returned bid.")
-                                        .items(List.of(NewItem.builder()
-                                                .itemTemplateId(ADENA_ID)
-                                                .count(adena)
-                                                .build()))
-                                        .idempotencyKey(EntityIds.next())
-                                        .build()),
-                        () -> logLost(clan, adena, "no leader"));
-    }
-
-    // Not before the refund is stored: a crash would bring the bid back next to its mail.
-    private void sendOnceCommitted(Clan clan, long adena, SystemMail mail) {
-        WorldPartition.loop()
-                .execute(() -> WorldPartition.writeBehind().save(persistentId, CommitMode.SYNCHRONOUS, outcome -> {
-                    switch (outcome) {
-                        case SaveOutcome.Committed _ -> send(clan, adena, mail);
-                        case SaveOutcome.Failed _ ->
-                            WorldPartition.loop()
-                                    .schedule(
-                                            () -> sendOnceCommitted(clan, adena, mail),
-                                            MAIL_RETRY_SECONDS,
-                                            TimeUnit.SECONDS);
-                    }
-                }));
-    }
-
-    private static void send(Clan clan, long adena, SystemMail mail) {
-        WorldMail.getInstance().sendSystem(mail, outcome -> {
-            switch (outcome.result()) {
-                case SENT -> {}
-                case REFUSED -> logLost(clan, adena, outcome);
-                case FAILED ->
-                    WorldPartition.loop().schedule(() -> send(clan, adena, mail), MAIL_RETRY_SECONDS, TimeUnit.SECONDS);
-            }
-        });
-    }
-
-    private static void logLost(Clan clan, long adena, Object reason) {
-        log.error("{} adena of a bid returned to clan {} are lost: {}", adena, clan.getName(), reason);
+        AdenaByMail.sendOnceSaved(
+                persistentId,
+                clan.getLeaderId(),
+                adena,
+                "Clan hall auction",
+                "The clan warehouse is full. This is the rest of the returned bid.");
     }
 
     private void recordBid(Player bidder, long bid) {
