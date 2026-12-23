@@ -21,6 +21,7 @@ import app.l2nx.highfive.message.MessageParam;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.party.PartyLoot;
 import app.l2nx.highfive.party.PartyLoot.Share;
+import java.util.List;
 import lombok.extern.slf4j.Slf4j;
 
 /** What a monster leaves goes straight to those who earned it; what a bag has no room for falls at the feet. */
@@ -51,7 +52,12 @@ public final class Loot {
             return;
         }
         final boolean spoil = process == ItemProcessType.SWEEP;
-        for (Share share : PartyLoot.shares(party, looter, itemTemplateId, count, spoil, monster)) {
+        final List<Share> shares = PartyLoot.shares(party, looter, itemTemplateId, count, spoil, monster);
+        if (shares.isEmpty()) {
+            GroundItems.createAtTheFeet(looter, template, count, monster);
+            return;
+        }
+        for (Share share : shares) {
             give(process, share.player(), template, share.count(), monster);
             PartyLoot.tellTheOthers(party, share, itemTemplateId, spoil);
         }
@@ -67,6 +73,11 @@ public final class Loot {
             return;
         }
         if (template.getId() == Inventory.ADENA_ID) {
+            if (!looter.getInventory().hasRoomForAdena(count)) {
+                looter.tell(MessageKey.YOU_HAVE_EXCEEDED_YOUR_OUT_OF_POCKET_ADENA_LIMIT);
+                GroundItems.createAtTheFeet(looter, template, count, monster);
+                return;
+            }
             Items.grant(process, looter, template.getId(), count, monster);
             return;
         }
