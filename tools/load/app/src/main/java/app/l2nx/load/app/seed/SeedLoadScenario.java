@@ -102,8 +102,16 @@ public final class SeedLoadScenario implements LoadScenario {
                 new AdminCommand("set_level " + CharacterKit.LEVEL),
                 new AdminCommand("setclass " + kit.classId()),
                 new AdminCommand("give_all_skills"),
-                new AdminCommand("create_item " + kit.itemId() + " " + kit.itemCount()),
-                new AdminCommand("create_item " + CharacterKit.FEATHER_OF_BLESSING + " " + CharacterKit.FEATHERS));
+                createItem(kit.itemId(), kit.itemCount()),
+                createItem(CharacterKit.FEATHER_OF_BLESSING, CharacterKit.FEATHERS),
+                createItem(CharacterKit.LEATHER_BOOTS, 1),
+                createItem(CharacterKit.HASTE_POTION, 1_000),
+                createItem(CharacterKit.MANA_POTION, 10_000),
+                createItem(CharacterKit.SPIRIT_ORE, 10_000));
+    }
+
+    private static AdminCommand createItem(int itemTemplateId, long count) {
+        return new AdminCommand("create_item " + itemTemplateId + " " + count);
     }
 
     private final class Seeding implements LoadBehaviour {

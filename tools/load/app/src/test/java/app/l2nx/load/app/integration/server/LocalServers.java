@@ -56,6 +56,8 @@ public final class LocalServers implements AutoCloseable {
         this.logs = logs;
         Files.deleteIfExists(gameDistribution.resolve("config").resolve("hexid.txt"));
         configureGame("Server.ini", Map.of("GameserverPort", "0", "GameserverHostname", "127.0.0.1"));
+        // As in compose.yaml: the supplies of a load bot weigh more than a character can carry.
+        configureGame("Player.ini", Map.of("AltWeightLimit", "100"));
     }
 
     /** Of the pets in this file of the datapack, which lie for a day. Takes effect at the next start. */

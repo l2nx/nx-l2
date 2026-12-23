@@ -1,0 +1,83 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.load.app.scenario;
+
+import app.l2nx.load.app.seed.model.CharacterKit;
+import app.l2nx.load.app.seed.model.CharacterPlan;
+import app.l2nx.load.bot.LoadBotView;
+import app.l2nx.load.bot.intent.IntentKind;
+import app.l2nx.load.bot.model.CharacterTeam;
+import app.l2nx.load.bot.observation.ObjectSeen;
+import app.l2nx.load.scenario.LoadBehaviour;
+import app.l2nx.load.scenario.LoadScenario;
+import java.util.Collections;
+import java.util.EnumSet;
+import java.util.Set;
+import java.util.function.Predicate;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
+
+/** The crowd of {@link CrowdPvpLoadScenario} that also walks, changes gear, buffs itself and, when heavy, comes and goes. */
+@RequiredArgsConstructor(access = AccessLevel.PRIVATE)
+public final class BattleLoadScenario implements LoadScenario {
+    public static final BattleLoadScenario NORMAL =
+            new BattleLoadScenario("load-battle", BattleRates.NORMAL, Enemy.OTHER_TEAM);
+    public static final BattleLoadScenario HEAVY =
+            new BattleLoadScenario("load-battle-heavy", BattleRates.HEAVY, Enemy.OTHER_TEAM);
+
+    private static final Set<IntentKind> REQUIRES = Collections.unmodifiableSet(EnumSet.of(
+            IntentKind.ATTACK,
+            IntentKind.USE_SKILL,
+            IntentKind.USE_ITEM,
+            IntentKind.RESURRECT_IN_PLACE,
+            IntentKind.LEAVE_WORLD,
+            IntentKind.MOVE_TO));
+
+    private final String id;
+    private final BattleRates rates;
+    private final Enemy enemy;
+
+    private enum Enemy {
+        OTHER_TEAM,
+        MONSTERS,
+        NOBODY
+    }
+
+    @Override
+    public String id() {
+        return id;
+    }
+
+    @Override
+    public Set<IntentKind> requires() {
+        return enemy == Enemy.NOBODY ? Set.of(IntentKind.MOVE_TO) : REQUIRES;
+    }
+
+    @Override
+    public Set<IntentKind> mustSucceed() {
+        return enemy == Enemy.NOBODY ? Set.of(IntentKind.MOVE_TO) : Set.of(IntentKind.ATTACK, IntentKind.MOVE_TO);
+    }
+
+    @Override
+    public int characterSlot() {
+        return CharacterPlan.ARENA.slot();
+    }
+
+    @Override
+    public LoadBehaviour behaviour(LoadBotView bot) {
+        final int index = bot.identity().index();
+        final int team = CharacterTeam.ofIndex(index);
+        final Predicate<ObjectSeen> attacked = switch (enemy) {
+            case OTHER_TEAM ->
+                seen -> seen.kind() == ObjectSeen.Kind.CHARACTER
+                        && seen.team() != CharacterTeam.NONE
+                        && seen.team() != team;
+            case MONSTERS -> seen -> seen.kind() == ObjectSeen.Kind.MONSTER;
+            case NOBODY -> _ -> false;
+        };
+        return new BattleBehaviour(
+                CharacterPlan.RING_CENTER, CharacterPlan.RING_RADIUS, CharacterKit.of(index), rates, attacked);
+    }
+}
