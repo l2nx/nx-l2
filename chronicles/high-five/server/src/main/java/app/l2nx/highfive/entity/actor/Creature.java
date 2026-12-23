@@ -34,7 +34,6 @@ import app.l2nx.highfive.combat.Attacks;
 import app.l2nx.highfive.combat.Damage;
 import app.l2nx.highfive.combat.FakeDeaths;
 import app.l2nx.highfive.combat.Health;
-import app.l2nx.highfive.combat.Vitals;
 import app.l2nx.highfive.combat.view.Revived;
 import app.l2nx.highfive.config.NpcConfig;
 import app.l2nx.highfive.config.PlayerConfig;
@@ -166,10 +165,8 @@ import org.apache.commons.lang3.StringUtils;
  */
 @Slf4j
 @SingleWriter
-public abstract class Creature extends WorldObject {
+public abstract non-sealed class Creature extends Damageable {
     private final ObjectOpenHashSet<Creature> attackByList = new ObjectOpenHashSet<>(1);
-
-    private final Vitals vitals = new Vitals();
 
     private boolean immobilized = false;
 
@@ -305,14 +302,9 @@ public abstract class Creature extends WorldObject {
         return Casts.isCastingBeside(this);
     }
 
-    public Vitals vitals() {
-        WorldPartition.assertOwner();
-        return vitals;
-    }
-
     public boolean isDead() {
         WorldPartition.assertOwner();
-        return vitals.isDead();
+        return vitals().isDead();
     }
 
     public boolean isImmobilized() {
@@ -724,7 +716,7 @@ public abstract class Creature extends WorldObject {
 
     public boolean needHpUpdate() {
         WorldPartition.assertOwner();
-        final double currentHp = vitals.hp();
+        final double currentHp = vitals().hp();
         final double maxHp = stat.getMaxHp();
         if ((currentHp <= 1.0) || (maxHp < MAX_HP_BAR_PX)) {
             return true;
@@ -950,14 +942,14 @@ public abstract class Creature extends WorldObject {
             return false;
         }
 
-        if (vitals.mp() < (stat.getMpConsume(skill) + stat.getMpInitialConsume(skill))) {
+        if (vitals().mp() < (stat.getMpConsume(skill) + stat.getMpInitialConsume(skill))) {
             tell(MessageKey.NOT_ENOUGH_MP);
 
             tell(ActionCancelled.INSTANCE);
             return false;
         }
 
-        if (vitals.hp() <= skill.getHpConsume()) {
+        if (vitals().hp() <= skill.getHpConsume()) {
             tell(MessageKey.NOT_ENOUGH_HP);
 
             tell(ActionCancelled.INSTANCE);
@@ -1065,7 +1057,7 @@ public abstract class Creature extends WorldObject {
 
     protected final void becomeDead(Creature killer) {
         Health.setHp(this, 0);
-        vitals.setDead(true);
+        vitals().setDead(true);
         DomainEvents.publish(new CreatureDied(this, killer));
     }
 
@@ -1076,7 +1068,7 @@ public abstract class Creature extends WorldObject {
             CaptchaManager.getInstance().updateCounter(killer, this);
         }
 
-        if (vitals.isDead()) {
+        if (vitals().isDead()) {
             return false;
         }
 
@@ -1251,26 +1243,26 @@ public abstract class Creature extends WorldObject {
 
     public void doRevive() {
         WorldPartition.assertOwner();
-        if (!vitals.isDead()) {
+        if (!vitals().isDead()) {
             return;
         }
 
         if (!teleporting) {
             setIsPendingRevive(false);
-            vitals.setDead(false);
+            vitals().setDead(false);
 
             if ((PlayerConfig.RESPAWN_RESTORE_CP > 0)
-                    && (vitals.cp() < (stat.getMaxCp() * PlayerConfig.RESPAWN_RESTORE_CP))) {
+                    && (vitals().cp() < (stat.getMaxCp() * PlayerConfig.RESPAWN_RESTORE_CP))) {
                 Health.setCp(this, stat.getMaxCp() * PlayerConfig.RESPAWN_RESTORE_CP);
             }
 
             if ((PlayerConfig.RESPAWN_RESTORE_HP > 0)
-                    && (vitals.hp() < (stat.getMaxHp() * PlayerConfig.RESPAWN_RESTORE_HP))) {
+                    && (vitals().hp() < (stat.getMaxHp() * PlayerConfig.RESPAWN_RESTORE_HP))) {
                 Health.setHp(this, stat.getMaxHp() * PlayerConfig.RESPAWN_RESTORE_HP);
             }
 
             if ((PlayerConfig.RESPAWN_RESTORE_MP > 0)
-                    && (vitals.mp() < (stat.getMaxMp() * PlayerConfig.RESPAWN_RESTORE_MP))) {
+                    && (vitals().mp() < (stat.getMaxMp() * PlayerConfig.RESPAWN_RESTORE_MP))) {
                 Health.setMp(this, stat.getMaxMp() * PlayerConfig.RESPAWN_RESTORE_MP);
             }
 
@@ -1362,7 +1354,7 @@ public abstract class Creature extends WorldObject {
 
     public boolean isAlikeDead() {
         WorldPartition.assertOwner();
-        return vitals.isLying();
+        return vitals().isLying();
     }
 
     public boolean isMuted() {
@@ -1405,7 +1397,7 @@ public abstract class Creature extends WorldObject {
 
     public boolean isPendingRevive() {
         WorldPartition.assertOwner();
-        return vitals.isDead() && pendingRevive;
+        return vitals().isDead() && pendingRevive;
     }
 
     public void setIsPendingRevive(boolean value) {
@@ -2580,7 +2572,7 @@ public abstract class Creature extends WorldObject {
         return calcStat(stat, init, null, null);
     }
 
-    public double calcStat(Stat stat, double init, Creature target, Skill skill) {
+    public double calcStat(Stat stat, double init, Damageable target, Skill skill) {
         WorldPartition.assertOwner();
         return stat == null ? init : StatValues.of(this, stat, init, target);
     }
@@ -2600,17 +2592,17 @@ public abstract class Creature extends WorldObject {
         return stat.getAttackSpeedMultiplier();
     }
 
-    public double getCriticalDmg(Creature target, double init) {
+    public double getCriticalDmg(Damageable target, double init) {
         WorldPartition.assertOwner();
         return stat.getCriticalDmg(target, init);
     }
 
-    public int getCriticalHit(Creature target, Skill skill) {
+    public int getCriticalHit(Damageable target, Skill skill) {
         WorldPartition.assertOwner();
         return stat.getCriticalHit(target, skill);
     }
 
-    public int getEvasionRate(Creature target) {
+    public int getEvasionRate(Damageable target) {
         WorldPartition.assertOwner();
         return stat.getEvasionRate(target);
     }
@@ -2630,7 +2622,7 @@ public abstract class Creature extends WorldObject {
         return stat.getMaxRecoverableCp();
     }
 
-    public double getMAtk(Creature target, Skill skill) {
+    public double getMAtk(Damageable target, Skill skill) {
         WorldPartition.assertOwner();
         return stat.getMAtk(target, skill);
     }
@@ -2660,12 +2652,12 @@ public abstract class Creature extends WorldObject {
         return stat.getMaxRecoverableHp();
     }
 
-    public int getMCriticalHit(Creature target, Skill skill) {
+    public int getMCriticalHit(Damageable target, Skill skill) {
         WorldPartition.assertOwner();
         return stat.getMCriticalHit(target, skill);
     }
 
-    public double getMDef(Creature target, Skill skill) {
+    public double getMDef(Damageable target, Skill skill) {
         WorldPartition.assertOwner();
         return stat.getMDef(target, skill);
     }
@@ -2675,7 +2667,7 @@ public abstract class Creature extends WorldObject {
         return stat.getMReuseRate(skill);
     }
 
-    public double getPAtk(Creature target) {
+    public double getPAtk(Damageable target) {
         WorldPartition.assertOwner();
         return stat.getPAtk(target);
     }
@@ -2685,7 +2677,7 @@ public abstract class Creature extends WorldObject {
         return stat.getPAtkSpd();
     }
 
-    public double getPDef(Creature target) {
+    public double getPDef(Damageable target) {
         WorldPartition.assertOwner();
         return stat.getPDef(target);
     }
@@ -2794,22 +2786,22 @@ public abstract class Creature extends WorldObject {
 
     public double getCurrentCp() {
         WorldPartition.assertOwner();
-        return vitals.cp();
+        return vitals().cp();
     }
 
     public double getCurrentHp() {
         WorldPartition.assertOwner();
-        return vitals.hp();
+        return vitals().hp();
     }
 
     public int getCurrentHpPercent() {
         WorldPartition.assertOwner();
-        return (int) ((vitals.hp() * 100) / stat.getMaxHp());
+        return (int) ((vitals().hp() * 100) / stat.getMaxHp());
     }
 
     public double getCurrentMp() {
         WorldPartition.assertOwner();
-        return vitals.mp();
+        return vitals().mp();
     }
 
     public int getMaxLoad() {
@@ -3266,7 +3258,7 @@ public abstract class Creature extends WorldObject {
 
     public void updateSeenCreatures() {
         WorldPartition.assertOwner();
-        if ((seenCreatures == null) || vitals.isDead() || !isSpawned()) {
+        if ((seenCreatures == null) || vitals().isDead() || !isSpawned()) {
             return;
         }
 

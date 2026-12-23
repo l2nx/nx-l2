@@ -23,6 +23,7 @@
 package app.l2nx.highfive.mechanics.conditions;
 
 import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Damageable;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.mechanics.skill.BuffInfo;
 import app.l2nx.highfive.mechanics.skill.Skill;
@@ -54,8 +55,9 @@ public class ConditionTargetActiveEffectId extends Condition {
     }
 
     @Override
-    public boolean testImpl(Creature effector, Creature effected, Skill skill, ItemTemplate item) {
-        final BuffInfo info = effected.getEffectList().getBuffInfoBySkillId(effectId);
+    public boolean testImpl(Creature effector, Damageable effected, Skill skill, ItemTemplate item) {
+        final BuffInfo info =
+                effected instanceof Creature target ? target.getEffectList().getBuffInfoBySkillId(effectId) : null;
         return (info != null)
                 && ((effectLvl == -1) || (effectLvl <= info.getSkill().getLevel()));
     }
