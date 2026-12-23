@@ -289,6 +289,10 @@ final class ShopClient extends TownClient {
         // What a deal has moved is in one of the lists; a refusal closes the window with both empty.
         if (closed && toSell == 0 && toTakeBack == 0) {
             refusals++;
+            if (asked) {
+                failed(new IllegalStateException(
+                        "The merchant refused %s after %d deals, %s".formatted(account(), deals, lastWords())));
+            }
             return;
         }
         refunds = toTakeBack;

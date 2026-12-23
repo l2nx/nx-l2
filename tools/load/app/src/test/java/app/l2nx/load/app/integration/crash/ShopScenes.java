@@ -367,7 +367,9 @@ final class ShopScenes {
         loop.submit(ask).sync();
         CrashRunTest.await(
                 "a deal of " + client.account(),
-                () -> loop.submit(client::deals).get() > before);
+                () -> loop.submit(() -> client.deals() > before ? "made" : client.lastWords())
+                        .get(),
+                "made"::equals);
     }
 
     private void openShop(ShopClient client) throws Exception {
