@@ -32,6 +32,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.entity.zone.ZoneType;
+import app.l2nx.highfive.mechanics.skill.BuffInfo;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -249,6 +250,25 @@ public class EffectZone extends ZoneType {
         return (region != null) && region.isActive();
     }
 
+    private void give(Creature creature, Skill skill) {
+        if (!creature.isAffectedBySkill(skill.getId())) {
+            skill.applyEffects(creature, creature);
+        } else if (mayEndBetweenTicks(skill)) {
+            final BuffInfo running = creature.getEffectList().getBuffInfoBySkillId(skill.getId());
+            if (running.getSkill().getLevel() != skill.getLevel()) {
+                skill.applyEffects(creature, creature);
+            } else if ((running.getTime() * 1000L) < reuse) {
+                running.renew();
+            }
+        }
+    }
+
+    /** As eleven seconds do with a tick of nine: passed over at the second tick, the effect would be gone until the third. */
+    private boolean mayEndBetweenTicks(Skill skill) {
+        final long lasts = skill.getAbnormalTime() * 1000L;
+        return (lasts > reuse) && ((lasts % reuse) != 0);
+    }
+
     public void addSkill(int skillId, int skillLevel) {
         WorldPartition.assertOwner();
         if (skillLevel < 1) {
@@ -319,9 +339,7 @@ public class EffectZone extends ZoneType {
                             final Skill skill = SkillData.getInstance().getSkill(skillId, skills.get(skillId));
                             if ((skill != null)
                                     && (bypassConditions || skill.checkCondition(character, character, false))) {
-                                if (!character.isAffectedBySkill(skill.getId())) {
-                                    skill.applyEffects(character, character);
-                                }
+                                give(character, skill);
                             }
                         }
                     }

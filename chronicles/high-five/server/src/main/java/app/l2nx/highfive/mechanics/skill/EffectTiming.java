@@ -24,6 +24,11 @@ final class EffectTiming {
         this.abnormalTime = abnormalTime;
     }
 
+    /** The ticks keep their rhythm. */
+    void restart(long now) {
+        startedAt = now;
+    }
+
     int remainingSeconds(long now) {
         return abnormalTime - (int) ((now - startedAt) / 1000);
     }

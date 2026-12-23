@@ -163,6 +163,14 @@ public class BuffInfo {
         }
     }
 
+    /** Lasts its whole time again from now on. Nothing else changes, so the player is not told that it ended and came back. */
+    public void renew() {
+        WorldPartition.assertOwner();
+        timing.restart(gameNow());
+        timer.endAt(timing.endsAt());
+        effected.getEffectList().updateEffectIcons(false);
+    }
+
     private static long gameNow() {
         return WorldPartition.loop().gameNow();
     }
