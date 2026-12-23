@@ -196,16 +196,15 @@ class ClanMemberTest {
         }
 
         @Test
-        void setPlayer_shouldGiveTheLeaderTheFirstRank() {
-            final Player leader = player("Leader", 40);
-            when(leader.isClanLeader()).thenReturn(true);
-
-            final int actual = WorldLoopExtension.callInPass(() -> {
-                member.setPlayer(leader);
-                return member.getPowerGrade();
+        void leader_shouldHaveTheFirstRank_andTheirOwnAgainAfterwards() {
+            final List<Integer> actual = WorldLoopExtension.callInPass(() -> {
+                clan.setLeader(member);
+                final int leading = member.getPowerGrade();
+                clan.setLeader(new ClanMember(clan, row(APPRENTICE_ID, "Next", 0)));
+                return List.of(leading, member.getPowerGrade(), member.getOwnPowerGrade());
             });
 
-            assertThat(actual).isEqualTo(ClanMember.LEADER_RANK);
+            assertThat(actual).containsExactly(ClanMember.LEADER_RANK, 6, 6);
         }
     }
 }
