@@ -782,11 +782,11 @@ public class Skill {
 
     public void applyEffects(
             Creature effector, Creature effected, boolean self, boolean passive, boolean instant, int abnormalTime) {
-        applyEffects(effector, effected, self, passive, instant, abnormalTime, null);
+        applyEffects(effector, effected, self, passive, instant, abnormalTime, null, false);
     }
 
     public void applyStoredEffects(Creature effected, StoredEffect stored) {
-        applyEffects(effected, effected, false, false, false, 0, stored);
+        applyEffects(effected, effected, false, false, false, 0, stored, false);
     }
 
     private void applyEffects(
@@ -796,7 +796,8 @@ public class Skill {
             boolean passive,
             boolean instant,
             int abnormalTime,
-            StoredEffect stored) {
+            StoredEffect stored,
+            boolean landed) {
         if (effected == null) {
             return;
         }
@@ -816,7 +817,7 @@ public class Skill {
                 && (operateType.isToggle()
                         || (operateType.isContinuous() && Formulas.calcEffectSuccess(effector, effected, this)));
         if (!self && !passive) {
-            final BuffInfo info = new BuffInfo(effector, effected, this);
+            final BuffInfo info = new BuffInfo(effector, effected, this, landed);
             if (addContinuousEffects) {
                 if (stored != null) {
                     info.restoreTiming(stored);
@@ -872,25 +873,37 @@ public class Skill {
     }
 
     private void activateSkill(Creature caster, Cubic cubic, Collection<WorldObject> targets) {
-        for (WorldObject obj : targets) {
-            final Creature target = obj.asCreature();
-            if (Formulas.calcBuffDebuffReflection(target, this)) {
-                // If skill is reflected instant effects should be casted on target and continuous effects on caster.
-                applyEffects(target, caster, false, 0);
-
-                final BuffInfo info = new BuffInfo(caster, target, this);
-                applyEffectScope(EffectScope.GENERAL, info, true, false);
-
-                final EffectScope pvpOrPveEffectScope = caster.isPlayable() && target.isAttackable()
-                        ? EffectScope.PVE
-                        : caster.isPlayable() && target.isPlayable() ? EffectScope.PVP : null;
-                applyEffectScope(pvpOrPveEffectScope, info, true, false);
-                applyEffectScope(EffectScope.CHANNELING, info, true, false);
-            } else {
-                applyEffects(caster, target);
-            }
+        for (WorldObject target : targets) {
+            activateAt(caster, target.asCreature(), false);
         }
+        activateAtSelf(caster);
+        if (cubic == null) {
+            spendShots(caster);
+        }
+        endWithSuicide(caster);
+    }
 
+    /** @param landed the skill had hit before, and the turn of this target has come only now */
+    public void activateAt(Creature caster, Creature target, boolean landed) {
+        if (Formulas.calcBuffDebuffReflection(target, this)) {
+            // If skill is reflected instant effects should be casted on target and continuous effects on caster.
+            applyEffects(target, caster, false, 0);
+
+            final BuffInfo info = new BuffInfo(caster, target, this, landed);
+            applyEffectScope(EffectScope.GENERAL, info, true, false);
+
+            final EffectScope pvpOrPveEffectScope = caster.isPlayable() && target.isAttackable()
+                    ? EffectScope.PVE
+                    : caster.isPlayable() && target.isPlayable() ? EffectScope.PVP : null;
+            applyEffectScope(pvpOrPveEffectScope, info, true, false);
+            applyEffectScope(EffectScope.CHANNELING, info, true, false);
+        } else {
+            applyEffects(caster, target, false, false, true, 0, null, landed);
+        }
+    }
+
+    /** What it does to the caster after the targets. */
+    public void activateAtSelf(Creature caster) {
         if (hasEffects(EffectScope.SELF)) {
             if (caster.isAffectedBySkill(id)) {
                 caster.stopSkillEffects(SkillFinishType.REMOVED, id);
@@ -898,19 +911,21 @@ public class Skill {
 
             applyEffects(caster, caster, true, false, true, 0);
         }
+    }
 
-        if (cubic == null) {
-            if (useSpiritShot()) {
-                caster.setChargedShot(
-                        caster.isChargedShot(ShotType.BLESSED_SPIRITSHOTS)
-                                ? ShotType.BLESSED_SPIRITSHOTS
-                                : ShotType.SPIRITSHOTS,
-                        false);
-            } else if (useSoulShot()) {
-                caster.setChargedShot(ShotType.SOULSHOTS, false);
-            }
+    public void spendShots(Creature caster) {
+        if (useSpiritShot()) {
+            caster.setChargedShot(
+                    caster.isChargedShot(ShotType.BLESSED_SPIRITSHOTS)
+                            ? ShotType.BLESSED_SPIRITSHOTS
+                            : ShotType.SPIRITSHOTS,
+                    false);
+        } else if (useSoulShot()) {
+            caster.setChargedShot(ShotType.SOULSHOTS, false);
         }
+    }
 
+    public void endWithSuicide(Creature caster) {
         if (suicideAttack) {
             caster.doDie(caster);
         }
