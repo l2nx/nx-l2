@@ -9,6 +9,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
@@ -21,13 +22,27 @@ import app.l2nx.highfive.entity.WorldRegion;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
+import app.l2nx.highfive.entity.actor.holders.creature.EffectList;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.entity.zone.ZoneTestObjects;
+import app.l2nx.highfive.mechanics.skill.BuffInfo;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -108,6 +123,7 @@ class EffectZoneTest {
     class Act {
         private static final int SKILL = 4644;
         private static final Duration TICK = Duration.ofSeconds(6);
+        private static final int DEFAULT_TICK = 30_000;
 
         private final Skill skill = mock(Skill.class);
         private final WorldRegion region = mock(WorldRegion.class);
@@ -223,6 +239,150 @@ class EffectZoneTest {
                 zone.removeCharacter(player);
             });
             verify(player).setInsideZone(ZoneId.ALTERED, false);
+        }
+
+        /** What the zone did before it renewed anything: at the first tick at which the effect is gone. */
+        private static List<Duration> onceTheEffectIsGone(Duration lasts, Duration tick, int ticks) {
+            final List<Duration> times = new ArrayList<>();
+            Duration until = Duration.ZERO;
+            for (int i = 1; i <= ticks; i++) {
+                final Duration now = tick.multipliedBy(i);
+                if (now.compareTo(until) >= 0) {
+                    times.add(now);
+                    until = now.plus(lasts);
+                }
+            }
+            return times;
+        }
+
+        private List<Duration> timesOfTheEffect(Duration lasts, Duration tick, int ticks) {
+            final List<Duration> times = new ArrayList<>();
+            final AtomicReference<Duration> now = new AtomicReference<>(Duration.ZERO);
+            final AtomicReference<Duration> until = new AtomicReference<>(Duration.ZERO);
+            final BuffInfo effect = mock(BuffInfo.class);
+            when(effect.getTime())
+                    .thenAnswer(_ -> (int) until.get().minus(now.get()).toSeconds());
+            final EffectList effects = mock(EffectList.class);
+            when(effects.getBuffInfoBySkillId(SKILL)).thenReturn(effect);
+            when(effect.getSkill()).thenReturn(skill);
+            doAnswer(_ -> {
+                        times.add(now.get());
+                        until.set(now.get().plus(lasts));
+                        return null;
+                    })
+                    .when(effect)
+                    .renew();
+            when(player.getEffectList()).thenReturn(effects);
+            when(player.isAffectedBySkill(SKILL)).thenAnswer(_ -> until.get().compareTo(now.get()) > 0);
+            when(skill.getAbnormalTime()).thenReturn((int) lasts.toSeconds());
+            doAnswer(_ -> {
+                        times.add(now.get());
+                        until.set(now.get().plus(lasts));
+                        return null;
+                    })
+                    .when(skill)
+                    .applyEffects(player, player);
+            final EffectZone zone = WorldLoopExtension.callInPass(() -> {
+                final EffectZone made = new EffectZone(70_403);
+                made.setZone(ZoneTestObjects.boxAroundOrigin());
+                made.setParameter("skillIdLvl", SKILL + "-2");
+                made.setParameter("reuse", Long.toString(tick.toMillis()));
+                made.setParameter("initialDelay", Long.toString(tick.toMillis()));
+                made.revalidateInZone(player);
+                return made;
+            });
+            for (int i = 1; i <= ticks; i++) {
+                now.set(tick.multipliedBy(i));
+                WorldLoopExtension.passAfter(tick);
+            }
+            WorldLoopExtension.runInPass(() -> zone.removeCharacter(player));
+            return times;
+        }
+
+        @Test
+        void zone_shouldRenewAnEffect_thatWouldEndBetweenTwoTicks() {
+            final Duration tick = Duration.ofSeconds(9);
+
+            assertThat(timesOfTheEffect(Duration.ofSeconds(11), tick, 4))
+                    .containsExactly(tick, tick.multipliedBy(2), tick.multipliedBy(3), tick.multipliedBy(4));
+            // A second effect would be two lines in the chat each time.
+            verify(skill).applyEffects(player, player);
+        }
+
+        @Test
+        void zone_shouldGiveTheNewLevel_atTheNextTick() {
+            final Skill weaker = mock(Skill.class);
+            when(weaker.getLevel()).thenReturn(1);
+            final BuffInfo effect = mock(BuffInfo.class);
+            when(effect.getSkill()).thenReturn(weaker);
+            when(effect.getTime()).thenReturn(11);
+            final EffectList effects = mock(EffectList.class);
+            when(effects.getBuffInfoBySkillId(SKILL)).thenReturn(effect);
+            when(player.getEffectList()).thenReturn(effects);
+            when(player.isAffectedBySkill(SKILL)).thenReturn(true);
+            when(skill.getLevel()).thenReturn(2);
+            when(skill.getAbnormalTime()).thenReturn(11);
+            zoneFor(null, true);
+
+            WorldLoopExtension.passAfter(TICK);
+
+            verify(skill, atLeastOnce()).applyEffects(player, player);
+            verify(effect, never()).renew();
+        }
+
+        @Test
+        void zonesOfTheDatapack_shouldGiveTheirEffectsAsBefore() throws IOException {
+            final Map<Integer, Integer> lasting = new HashMap<>();
+            for (String file : read(Path.of("data/stats/skills"))) {
+                Pattern.compile("<skill id=\"(\\d+)\".*?</skill>", Pattern.DOTALL)
+                        .matcher(file)
+                        .results()
+                        .forEach(found -> {
+                            final Matcher time =
+                                    Pattern.compile("<abnormalTime>(\\d+)").matcher(found.group());
+                            lasting.put(
+                                    Integer.valueOf(found.group(1)), time.find() ? Integer.parseInt(time.group(1)) : 0);
+                        });
+            }
+            // How long the effect lasts and how often the zone ticks, in milliseconds.
+            final Set<List<Integer>> pairs = new HashSet<>();
+            for (String file : read(Path.of("data/zones"))) {
+                Pattern.compile("type=\"EffectZone\".*?</zone>", Pattern.DOTALL)
+                        .matcher(file.replaceAll("(?s)<!--.*?-->", ""))
+                        .results()
+                        .forEach(found -> {
+                            final Matcher tick = Pattern.compile("name=\"reuse\" val=\"(\\d+)\"")
+                                    .matcher(found.group());
+                            final int every = tick.find() ? Integer.parseInt(tick.group(1)) : DEFAULT_TICK;
+                            final Matcher given = Pattern.compile("name=\"skillIdLvl\" val=\"([^\"]*)\"")
+                                    .matcher(found.group());
+                            if (given.find()) {
+                                Pattern.compile("(\\d+)-\\d+")
+                                        .matcher(given.group(1))
+                                        .results()
+                                        .forEach(one -> pairs.add(List.of(
+                                                lasting.getOrDefault(Integer.valueOf(one.group(1)), 0), every)));
+                            }
+                        });
+            }
+
+            assertThat(pairs).hasSizeGreaterThan(5).allSatisfy(pair -> {
+                final Duration lasts = Duration.ofSeconds(pair.get(0));
+                final Duration tick = Duration.ofMillis(pair.get(1));
+                final int ticks = (int) (lasts.dividedBy(tick) * 3) + 6;
+                assertThat(timesOfTheEffect(lasts, tick, ticks)).isEqualTo(onceTheEffectIsGone(lasts, tick, ticks));
+            });
+        }
+
+        private static List<String> read(Path folder) throws IOException {
+            try (Stream<Path> files = Files.walk(folder)) {
+                final List<String> texts = new ArrayList<>();
+                for (Path file :
+                        files.filter(path -> path.toString().endsWith(".xml")).toList()) {
+                    texts.add(Files.readString(file));
+                }
+                return texts;
+            }
         }
     }
 }
