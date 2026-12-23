@@ -52,6 +52,21 @@ The server SHALL keep the point of a ground skill with its cast, and SHALL show 
 - **WHEN** a character casts a skill on a monster after one on the ground
 - **THEN** the second cast is shown without a point on the ground
 
+### Requirement: A skill at a crowd hits its targets in turns
+
+When a skill hits more than 20 targets, the server SHALL decide at once whom it hits and SHALL then hit them one after another, the nearest first, without holding up the world. A target whose turn comes later SHALL be hit wherever
+it has walked and even if the caster has died since, and SHALL be spared if it has died, been teleported, or reached a peace zone from a playable caster, or if the caster has left the game.
+
+#### Scenario: The boss dies first
+
+- **WHEN** a boss hits a crowd and dies before the turn of the last one
+- **THEN** the last one still takes the damage
+
+#### Scenario: A logout
+
+- **WHEN** a player who was hit leaves the game before its turn
+- **THEN** it takes the damage before it leaves
+
 ### Requirement: A client knows its cooldowns
 
 The server SHALL tell a client which of its skills are on cooldown, with the whole and the remaining time, when the character enters the world and when the client asks.
