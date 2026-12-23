@@ -59,6 +59,8 @@ class RelationUpdatesTest {
         doCallRealMethod().when(player).tell(any(ViewEvent.class));
         final ChangedState waiting = new ChangedState();
         when(player.changedState(ReplicationLane.RELATIONS)).thenReturn(waiting);
+        final ChangedState selection = new ChangedState();
+        when(player.changedState(ReplicationLane.MOVEMENT)).thenReturn(selection);
         return player;
     }
 

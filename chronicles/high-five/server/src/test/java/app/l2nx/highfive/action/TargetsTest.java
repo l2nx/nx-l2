@@ -16,16 +16,26 @@ import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.engine.core.session.outbound.LegacyPacket;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.action.view.OwnTargetSelected;
+import app.l2nx.highfive.action.view.TargetCleared;
 import app.l2nx.highfive.action.view.TargetSelected;
+import app.l2nx.highfive.entity.ClientView;
 import app.l2nx.highfive.entity.Crowd;
+import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.ControllableAirShip;
 import app.l2nx.highfive.entity.actor.instance.StaticObject;
+import app.l2nx.highfive.movement.view.RunningChanged;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.replication.ChangedState;
+import app.l2nx.highfive.replication.Replication;
+import app.l2nx.highfive.replication.ReplicationLane;
 import app.l2nx.highfive.world.combat.Hostility;
+import java.time.Duration;
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Consumer;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -39,12 +49,14 @@ import org.mockito.MockedStatic;
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
 class TargetsTest {
+    private static final Duration INTERVAL = WorldLoopExtension.MOVEMENT_INTERVAL;
     private static final int PLAYER = 5;
     private static final int TARGET = 7;
 
     private final List<ViewEvent> own = new ArrayList<>();
     private final List<ViewEvent> seen = new ArrayList<>();
     private final Player player = mock(Player.class);
+    private WorldObject selected;
 
     @BeforeEach
     void setUp() {
@@ -53,6 +65,12 @@ class TargetsTest {
         when(player.getObjectId()).thenReturn(PLAYER);
         when(player.getLevel()).thenReturn(20);
         when(player.getPort()).thenReturn(ownPort);
+        when(player.controller()).thenReturn(player);
+        doAnswer(_ -> selected).when(player).getTarget();
+        final Map<ReplicationLane, ChangedState> waiting = new EnumMap<>(ReplicationLane.class);
+        doAnswer(call -> waiting.computeIfAbsent(call.getArgument(0), _ -> new ChangedState()))
+                .when(player)
+                .changedState(any());
         doAnswer(call -> {
                     call.<Consumer<ClientPort>>getArgument(0).accept(viewerPort);
                     return null;
@@ -78,6 +96,95 @@ class TargetsTest {
             assertThat(event.handle()).isEqualTo(PLAYER);
             assertThat(event.targetHandle()).isEqualTo(TARGET);
         });
+    }
+
+    /** The client gets every answer; the viewers see where a quick series ends, the first and the last of it. */
+    @Test
+    void show_shouldTellTheViewersTheLastTarget_whenThePlayerSelectsFasterThanTheInterval() {
+        for (int i = 0; i < 8; i++) {
+            final Creature target = target(Creature.class);
+            when(target.getObjectId()).thenReturn(100 + i);
+            show(target, false);
+            WorldLoopExtension.passAfter(Duration.ofMillis(10));
+        }
+        WorldLoopExtension.passAfter(INTERVAL);
+
+        assertThat(own).hasSize(8);
+        assertThat(seen)
+                .extracting(event -> ((TargetSelected) event).targetHandle())
+                .containsExactly(100, 107);
+    }
+
+    @Test
+    void clear_shouldLeaveTheViewersWithoutATarget_whenASelectionStillWaits() {
+        show(target(Creature.class), false);
+        show(target(Creature.class), false);
+
+        WorldLoopExtension.runInPass(() -> {
+            Targets.clear(player);
+            selected = null;
+        });
+        WorldLoopExtension.passAfter(INTERVAL);
+
+        assertThat(own.getLast()).isInstanceOf(TargetCleared.class);
+        assertThat(seen).hasSize(2).last().isInstanceOf(TargetCleared.class);
+    }
+
+    /** Or the viewers would see it strike the target before. */
+    @Test
+    void show_shouldReachTheViewersBeforeAHit() {
+        show(target(Creature.class), false);
+        final Creature next = target(Creature.class);
+        when(next.getObjectId()).thenReturn(9);
+        show(next, false);
+
+        WorldLoopExtension.runInPass(() -> Replication.emit(player, new RunningChanged(PLAYER, true)));
+
+        assertThat(seen).hasSize(3);
+        assertThat(seen.get(1))
+                .isInstanceOfSatisfying(
+                        TargetSelected.class,
+                        event -> assertThat(event.targetHandle()).isEqualTo(9));
+        assertThat(seen.get(2)).isInstanceOf(RunningChanged.class);
+    }
+
+    /** In a fight between players it matters who aims at whom: only the others wait. */
+    @Test
+    void show_shouldTellThePlayerWhoIsSelectedAtOnce_whileTheOthersWait() {
+        final List<ViewEvent> told = new ArrayList<>();
+        final Player victim = victimWithThePlayerInView(told);
+        show(target(Creature.class), false);
+
+        show(victim, true);
+
+        assertThat(told).singleElement().isInstanceOf(TargetSelected.class);
+        assertThat(seen).as("the others wait").hasSize(1);
+    }
+
+    /** It would keep a target that it is never told to drop. */
+    @Test
+    void show_shouldTellAFarPlayerNothing_whenItIsSelected() {
+        final List<ViewEvent> told = new ArrayList<>();
+        final Player victim = victimWithThePlayerInView(told);
+        final Crowd crowd = mock(Crowd.class);
+        when(crowd.isFar(victim)).thenReturn(true);
+        when(player.crowd()).thenReturn(crowd);
+
+        show(victim, true);
+
+        assertThat(told).isEmpty();
+    }
+
+    private Player victimWithThePlayerInView(List<ViewEvent> told) {
+        final ClientPort port = collecting(told);
+        final Player victim = target(Player.class);
+        final ClientView view = mock(ClientView.class);
+        when(view.contains(player)).thenReturn(true);
+        when(victim.controller()).thenReturn(victim);
+        when(victim.clientView()).thenReturn(view);
+        when(victim.getPort()).thenReturn(port);
+        when(player.clientView()).thenReturn(mock(ClientView.class));
+        return victim;
     }
 
     @Test
@@ -119,7 +226,10 @@ class TargetsTest {
         final StaticObject sign = mock(StaticObject.class);
         when(sign.getObjectId()).thenReturn(TARGET);
 
-        WorldLoopExtension.runInPass(() -> Targets.show(player, sign));
+        WorldLoopExtension.runInPass(() -> {
+            Targets.show(player, sign);
+            selected = sign;
+        });
 
         assertThat(own)
                 .containsExactly(OwnTargetSelected.builder().handle(TARGET).build());
@@ -131,6 +241,7 @@ class TargetsTest {
             try (MockedStatic<Hostility> hostility = mockStatic(Hostility.class)) {
                 hostility.when(() -> Hostility.attacksOnClick(player, target)).thenReturn(attacks);
                 Targets.show(player, target);
+                selected = target;
             }
         });
     }

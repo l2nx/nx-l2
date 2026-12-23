@@ -16,8 +16,6 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.session.outbound.ClientPort;
-import app.l2nx.engine.core.session.outbound.LegacyPacket;
-import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.ai.Intention;
 import app.l2nx.highfive.ai.PlayerAI;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
@@ -31,14 +29,13 @@ import app.l2nx.highfive.entity.actor.stat.PlayerStat;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.actor.templates.PlayerTemplate;
 import app.l2nx.highfive.movement.system.MovementSystems;
-import app.l2nx.highfive.movement.view.MovementStarted;
-import app.l2nx.highfive.movement.view.MovementStopped;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.taskmanagers.CreatureFollowTaskManager;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
+import java.util.function.Consumer;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.RepeatedTest;
@@ -62,75 +59,16 @@ class ToldOfItsWayTest {
     private static final int TOLERANCE = 12;
 
     private final Player player = mock(Player.class, CALLS_REAL_METHODS);
-    private final Client client = new Client();
+    private final WalkingClient client = new WalkingClient();
+    /** Of somebody beside the player: it hears the last word of each interval. */
+    private final WalkingClient viewer = new WalkingClient();
+
     private final Npc keeper = npc(1_080, 1_174);
     private final Npc merchant = npc(1_000, 1_000);
     private final List<String> story = new ArrayList<>();
     private boolean registered;
     private boolean held;
     private boolean casts;
-
-    /** Walks as it is told, at the speed of the server, and does nothing by itself. */
-    private static final class Client implements ClientPort {
-        double x = 1_000;
-        double y = 1_040;
-        double goalX = x;
-        double goalY = y;
-        final List<String> heard = new ArrayList<>();
-
-        @Override
-        public void emit(ViewEvent event) {
-            switch (event) {
-                case MovementStarted started -> {
-                    x = started.place().x();
-                    y = started.place().y();
-                    switch (started.destination()) {
-                        case Destination.Point point -> {
-                            goalX = point.x();
-                            goalY = point.y();
-                        }
-                        case Destination.Target target -> {
-                            final double left = Math.hypot(
-                                    target.place().x() - x, target.place().y() - y);
-                            final double part = left == 0 ? 0 : Math.max(0, left - target.distance()) / left;
-                            goalX = x + ((target.place().x() - x) * part);
-                            goalY = y + ((target.place().y() - y) * part);
-                        }
-                    }
-                    heard.add("go to %.0f %.0f".formatted(goalX, goalY));
-                }
-                case MovementStopped stopped -> {
-                    x = stopped.place().x();
-                    y = stopped.place().y();
-                    goalX = x;
-                    goalY = y;
-                    heard.add("stand at %.0f %.0f".formatted(x, y));
-                }
-                default -> heard.add(event.getClass().getSimpleName());
-            }
-        }
-
-        @Override
-        public void emitAndClose(ViewEvent event) {
-            throw new UnsupportedOperationException();
-        }
-
-        @Override
-        public void legacy(LegacyPacket packet) {}
-
-        @Override
-        public void legacyAndClose(LegacyPacket packet) {
-            throw new UnsupportedOperationException();
-        }
-
-        void walks() {
-            final double left = Math.hypot(goalX - x, goalY - y);
-            final double step = SPEED * TICK_MILLIS / 1_000.0;
-            final double part = left <= step ? 1 : step / left;
-            x += (goalX - x) * part;
-            y += (goalY - y) * part;
-        }
-    }
 
     private static Npc npc(int x, int y) {
         final Npc npc = mock(Npc.class);
@@ -171,7 +109,12 @@ class ToldOfItsWayTest {
         doAnswer(_ -> casts).when(player).isCastingNow();
         doNothing().when(player).setLastServerPosition(anyInt(), anyInt(), anyInt());
         doNothing().when(player).revalidateZone(anyBoolean());
-        doNothing().when(player).forEachViewerPort(any());
+        doAnswer(call -> {
+                    call.<Consumer<ClientPort>>getArgument(0).accept(viewer);
+                    return null;
+                })
+                .when(player)
+                .forEachViewerPort(any());
         doNothing().when(player).doInteract(any());
         doNothing().when(player).abortAttack();
         final MovementSystems systems = mock(MovementSystems.class);
@@ -204,6 +147,7 @@ class ToldOfItsWayTest {
             }
         });
         client.walks();
+        viewer.walks();
     }
 
     private void order(String told, Runnable order) {
@@ -274,11 +218,16 @@ class ToldOfItsWayTest {
             pass();
         }
 
+        assertThatItStandsWithThePlayer("the client", client);
+        assertThatItStandsWithThePlayer("a viewer", viewer);
+    }
+
+    private void assertThatItStandsWithThePlayer(String whose, WalkingClient copy) {
         final Location server = (Location) ReflectionTestUtils.getField(player, "location");
-        assertThat(Math.hypot(client.x - server.getX(), client.y - server.getY()))
+        assertThat(Math.hypot(copy.x - server.getX(), copy.y - server.getY()))
                 .as(
-                        "the server at %d %d, the client at %.0f %.0f after %s",
-                        server.getX(), server.getY(), client.x, client.y, String.join("; ", story))
+                        "the server at %d %d, %s at %.0f %.0f after %s",
+                        server.getX(), server.getY(), whose, copy.x, copy.y, String.join("; ", story))
                 .isLessThan(TOLERANCE);
     }
 }

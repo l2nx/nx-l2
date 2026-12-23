@@ -6,6 +6,7 @@ package app.l2nx.highfive.action;
 
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.action.view.OwnTargetSelected;
+import app.l2nx.highfive.action.view.TargetCleared;
 import app.l2nx.highfive.action.view.TargetSelected;
 import app.l2nx.highfive.entity.ObjectPlace;
 import app.l2nx.highfive.entity.World;
@@ -18,6 +19,7 @@ import app.l2nx.highfive.mechanics.skill.BuffInfo;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.replication.CrowdEvent;
 import app.l2nx.highfive.replication.RelationUpdates;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.world.combat.Hostility;
@@ -48,8 +50,15 @@ public final class Targets {
         if (target instanceof Player selected) {
             Replication.showWhole(selected, player);
         }
-
-        showToViewers(player, target);
+        // Whoever is selected learns it at once, the others when the interval of the player is over.
+        // Not a far one: the next target would not reach it.
+        if (judged != null
+                && judged != player
+                && judged.clientView().contains(player)
+                && Replication.reaches(player, CrowdEvent.Kind.TARGET, judged)) {
+            judged.getPort().emit(selection(player, target));
+        }
+        Replication.targetChanged(player);
     }
 
     /** A sign or another thing without HP. */
@@ -57,17 +66,34 @@ public final class Targets {
         WorldPartition.assertOwner();
         player.getPort()
                 .emit(OwnTargetSelected.builder().handle(target.getObjectId()).build());
-        showToViewers(player, target);
+        Replication.targetChanged(player);
     }
 
-    private static void showToViewers(Player player, WorldObject target) {
-        Replication.emitToViewers(
-                player,
-                TargetSelected.builder()
-                        .handle(player.getObjectId())
-                        .targetHandle(target.getObjectId())
-                        .place(new ObjectPlace(player))
-                        .build());
+    /** Nothing is selected any more. */
+    public static void clear(Player player) {
+        WorldPartition.assertOwner();
+        player.getPort().emit(TargetCleared.of(player));
+        Replication.targetChanged(player);
+    }
+
+    /** For the sender of {@link app.l2nx.highfive.replication.StateChange#TARGET}: whom the player has selected by now. */
+    public static void showToViewers(Player player) {
+        WorldPartition.assertOwner();
+        Replication.targetIsSent(player);
+        final WorldObject target = player.getTarget();
+        if (target == null) {
+            Replication.emitToViewers(player, TargetCleared.of(player));
+        } else {
+            Replication.emitToViewers(player, selection(player, target));
+        }
+    }
+
+    private static TargetSelected selection(Player player, WorldObject target) {
+        return TargetSelected.builder()
+                .handle(player.getObjectId())
+                .targetHandle(target.getObjectId())
+                .place(new ObjectPlace(player))
+                .build();
     }
 
     /** An airship is selected by its helm; the others see the ship as the target. */

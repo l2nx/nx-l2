@@ -38,7 +38,6 @@ import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.action.Targets;
 import app.l2nx.highfive.action.view.ActionCancelled;
-import app.l2nx.highfive.action.view.TargetCleared;
 import app.l2nx.highfive.ai.CreatureAI;
 import app.l2nx.highfive.ai.Intention;
 import app.l2nx.highfive.ai.PlayerAI;
@@ -2282,7 +2281,7 @@ public class Player extends Playable {
         }
 
         if ((newTarget == null) && (getTarget() != null)) {
-            Replication.emit(this, TargetCleared.of(this));
+            Targets.clear(this);
         }
 
         super.setTarget(newTarget);

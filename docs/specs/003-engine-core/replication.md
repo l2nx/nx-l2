@@ -89,7 +89,8 @@ knows, plus the routing of events to the clients that know the object.
 | Change          | Sent                                             | To                                                                                                                                  |
 | --------------- | ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
 | `STATUS`        | HP, MP, CP of a player; HP of anyone else        | a player itself, its party, duel and olympiad windows; who targets an NPC or a summon; the owner of a summon                          |
-| `MOVEMENT`      | where a player walks to, or that it stands       | the viewers                                                                                                                           |
+| `MOVEMENT`      | where a player or its summon walks to, or that it stands | the viewers; the player itself, for its summon too, has every event at once                                                   |
+| `TARGET`        | whom a player has selected, or nobody            | the viewers; whoever is selected learns it at once                                                                                    |
 | `SPEED`         | attack and cast speed                            | the viewers; `APPEARANCE` covers it                                                                                                 |
 | `APPEARANCE`    | what others see of it, relation where it changed | the viewers                                                                                                                         |
 | `OWN_STATE`     | a player's own full state                        | the player                                                                                                                          |
@@ -98,7 +99,7 @@ knows, plus the routing of events to the clients that know the object.
 | `RELATIONS`     | what every player in its view is to a player     | the player alone; marked for many at once, a siege that begins or ends                                                              |
 
 - **Queues (`ReplicationLane`), served in this order:** changes for a few (`STATUS`, `OWN_STATE`, `EFFECTS`,
-  `PARTY_EFFECTS`), the movement of players, and looks for every viewer (`APPEARANCE`, `SPEED`), then the relations. An appearance in a siege
+  `PARTY_EFFECTS`), the movement and the target of players and the movement of their summons, and looks for every viewer (`APPEARANCE`, `SPEED`), then the relations. An appearance in a siege
   costs about 3 ms of the loop, and 2,000 of them in one queue would hold everybody's HP and steps for seconds. The HP of a
   door goes to all its viewers, so a door marks its appearance.
 - **The last queue, `RELATIONS`,** serves viewers and not the shown: a siege that begins changes what 2,500 players are to each other, 6.25 million answers. One packet for each took
@@ -114,6 +115,9 @@ knows, plus the routing of events to the clients that know the object.
   earliest due time wakes the loop. Rejected: a fixed 50 ms grid (up to 50 ms of delay on a single change, and the client
   takes the speed of its cast animation from its own state); every pass (under load passes follow each other within
   milliseconds, [execution.md §1](execution.md#1-partition-loop)); a timer per creature and kind.
+- **Kinds of one queue share the interval** of a creature: a first step within 100 ms after a new target reaches the viewers when that time is over.
+- **What waits goes before the next thing the viewers see of the same creature** (`Replication.sendMovement`): a hit or a cast behind a
+  waiting stop would lose its animation, and one before a waiting target would fall on the target before.
 - **A pass has a budget** (`pass-budget`, 10 ms) for all queues together: a siege that starts changes thousands of
   appearances at once, each for thousands of viewers. What does not fit waits for a pass one millisecond later, after
   the input that came meanwhile. A creature leaves its queue with its send and joins the end when it changes again, and
@@ -133,7 +137,8 @@ knows, plus the routing of events to the clients that know the object.
   They walk its copy toward the goal meanwhile. The event itself waits, not a flag, so that a way toward somebody stays one. A
   corrected place goes after a way that waits, or not at all while the player walks: the way starts from the place of its
   moment. Anything else the viewers get of the player sends a waiting movement first, since a stop behind a hit or a cast
-  would end the animation. Monsters, summons and vehicles get their orders from the server and send at once.
+  would end the animation. The movement of a summon is told the same way. Its owner is one of its viewers and gets the last event of an interval again, since
+  viewers of one event loop share a frame. Monsters and vehicles get their orders from the server and send at once.
 - **The arrival of a player is not sent.** Every client has the goal since the player set out and walks its copy there:
   with a real client the copy stands at the goal also after a haste or a slow on the way. A walk toward somebody still
   ends with a stop. Monsters, summons and vehicles repeat their way at the goal; whether a client needs that is not

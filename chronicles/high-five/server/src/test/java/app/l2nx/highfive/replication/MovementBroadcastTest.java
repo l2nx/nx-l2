@@ -20,11 +20,13 @@ import app.l2nx.engine.core.session.outbound.RecordingPort;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.ai.PlayerAI;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
+import app.l2nx.highfive.entity.ClientView;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.WorldRegion;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.entity.actor.stat.PlayerStat;
 import app.l2nx.highfive.entity.actor.templates.PlayerTemplate;
 import app.l2nx.highfive.movement.Destination;
@@ -281,6 +283,71 @@ class MovementBroadcastTest {
         WorldLoopExtension.passAfter(INTERVAL);
 
         assertThat(movements(viewer)).containsExactly(500, "PositionCorrected");
+    }
+
+    /**
+     * Its owner orders it as it orders itself: the client of the owner has every event, the others the last one. The owner
+     * shares the frame of the others on its event loop, so it gets that one too.
+     */
+    @Test
+    void emitMovement_shouldReachTheOwnerAtOnce_andTheOthersOncePerInterval_whenASummonMoves() {
+        final Summon summon = summonInViewOf(true);
+
+        for (int i = 1; i <= 40; i++) {
+            move(summon);
+            WorldLoopExtension.passAfter(Duration.ofMillis(25));
+        }
+        WorldLoopExtension.passAfter(INTERVAL);
+
+        assertThat(viewer.events()).hasSizeBetween(10, 11);
+        assertThat(own.events()).hasSize(40 + viewer.events().size());
+    }
+
+    @Test
+    void emitMovement_shouldTellTheOwnerNothing_whenItsSummonIsOutOfView() {
+        final Summon summon = summonInViewOf(false);
+
+        move(summon);
+
+        assertThat(own.events()).isEmpty();
+        assertThat(viewer.events()).hasSize(1);
+    }
+
+    /** The last state is never lost, also when a hit goes out while it waits. */
+    @Test
+    void emit_shouldSendAWaitingMovementOfASummonFirst() {
+        final Summon summon = summonInViewOf(true);
+        move(summon);
+        move(summon);
+
+        WorldLoopExtension.runInPass(() -> Replication.emit(summon, new RunningChanged(1, true)));
+        WorldLoopExtension.passAfter(INTERVAL);
+
+        assertThat(movements(viewer)).containsExactly("MovementStopped", "MovementStopped", "RunningChanged");
+    }
+
+    private static void move(Summon summon) {
+        WorldLoopExtension.runInPass(() -> Replication.emitMovement(summon, MovementStopped.of(summon)));
+    }
+
+    private Summon summonInViewOf(boolean seen) {
+        final Summon summon = mock(Summon.class, CALLS_REAL_METHODS);
+        ReflectionTestUtils.setField(summon, "location", new Location(100, 0, 0));
+        doReturn(player).when(summon).controller();
+        final ClientView view = mock(ClientView.class);
+        when(view.contains(summon)).thenReturn(seen);
+        doReturn(view).when(player).clientView();
+        doAnswer(call -> {
+                    final Consumer<ClientPort> send = call.getArgument(0);
+                    if (seen) {
+                        send.accept(own);
+                    }
+                    send.accept(viewer);
+                    return null;
+                })
+                .when(summon)
+                .forEachViewerPort(any());
+        return summon;
     }
 
     @Test

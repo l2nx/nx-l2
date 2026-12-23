@@ -5,6 +5,7 @@
 package app.l2nx.highfive.network.protocol.p267;
 
 import app.l2nx.engine.core.session.outbound.Audience;
+import app.l2nx.highfive.action.Targets;
 import app.l2nx.highfive.character.view.OwnStateShown;
 import app.l2nx.highfive.character.view.OwnVitalsShown;
 import app.l2nx.highfive.duel.Duels;
@@ -79,6 +80,9 @@ public final class P267StatePackets implements StateSender, AppearanceSender {
         }
         if (changes.contains(StateChange.MOVEMENT)) {
             Replication.emitWaitingMovement(creature);
+        }
+        if (changes.contains(StateChange.TARGET)) {
+            Targets.showToViewers(creature.controller());
         }
         if (changes.contains(StateChange.APPEARANCE)) {
             sendAppearance(creature);
