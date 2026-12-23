@@ -951,6 +951,11 @@ public class TvT extends Event {
 
     @Override
     public boolean eventStart(Player eventMaker) {
+        // A match that runs would lose its players.
+        if (!IS_INACTIVE()) {
+            return false;
+        }
+
         // Set state PARTICIPATING
         setState(EventState.PARTICIPATING);
 
