@@ -21,6 +21,7 @@ import app.l2nx.highfive.entity.item.Weapon;
 import app.l2nx.highfive.entity.item.type.ActionType;
 import app.l2nx.highfive.inventory.view.AutoShotsSwitched;
 import app.l2nx.highfive.inventory.view.GroupReuseShown;
+import app.l2nx.highfive.inventory.view.LinkedItemShown;
 import app.l2nx.highfive.item.view.InventoryChanged;
 import app.l2nx.highfive.item.view.InventoryChanged.Change;
 import app.l2nx.highfive.item.view.InventoryChanged.Kind;
@@ -38,6 +39,7 @@ import app.l2nx.protocol.game.p557.wire.AutoShotKind;
 import app.l2nx.protocol.game.p557.wire.SExAdenaInvenCount;
 import app.l2nx.protocol.game.p557.wire.SExAutoSoulshot;
 import app.l2nx.protocol.game.p557.wire.SExQuestItemList;
+import app.l2nx.protocol.game.p557.wire.SExRpItemLink;
 import app.l2nx.protocol.game.p557.wire.SExUseSharedGroupItem;
 import java.time.Duration;
 import java.time.Instant;
@@ -137,6 +139,12 @@ class InventoryMappersTest {
                         update(ChangeType.REMOVED, inTheBag(0)),
                         ADENA,
                         WEIGHT));
+    }
+
+    @Test
+    void linkedItem_shouldBeTheItemOfTheBag() {
+        assertThat(Rows.packet(new InventoryMappers(items, new P557Items(items)).rows(), new LinkedItemShown(sword())))
+                .isEqualTo(new SExRpItemLink(inTheBag(4)));
     }
 
     @Test

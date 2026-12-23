@@ -10,6 +10,7 @@ import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.inventory.view.AutoShotsSwitched;
 import app.l2nx.highfive.inventory.view.GroupReuseShown;
+import app.l2nx.highfive.inventory.view.LinkedItemShown;
 import app.l2nx.highfive.inventory.view.StorageLimitsShown;
 import app.l2nx.highfive.item.view.InventoryChanged;
 import app.l2nx.highfive.item.view.InventoryChanged.Change;
@@ -29,6 +30,7 @@ import app.l2nx.protocol.game.p557.wire.AutoShotKind;
 import app.l2nx.protocol.game.p557.wire.SExAdenaInvenCount;
 import app.l2nx.protocol.game.p557.wire.SExAutoSoulshot;
 import app.l2nx.protocol.game.p557.wire.SExQuestItemList;
+import app.l2nx.protocol.game.p557.wire.SExRpItemLink;
 import app.l2nx.protocol.game.p557.wire.SExStorageMaxCount;
 import app.l2nx.protocol.game.p557.wire.SExUseSharedGroupItem;
 import app.l2nx.protocol.game.p557.wire.SPetInventoryUpdate;
@@ -58,6 +60,7 @@ final class InventoryMappers implements P557Table {
                         PetBagChanged.class,
                         event -> new SPetInventoryUpdate(
                                 event.changes().stream().map(this::change).toList())),
+                shared(LinkedItemShown.class, event -> new SExRpItemLink(items.item(event.item()))),
                 shared(StorageLimitsShown.class, InventoryMappers::limits),
                 shared(AutoShotsSwitched.class, this::autoShots),
                 shared(

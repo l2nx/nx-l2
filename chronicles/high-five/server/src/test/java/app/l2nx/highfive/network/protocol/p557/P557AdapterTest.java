@@ -50,9 +50,12 @@ import app.l2nx.highfive.exchange.command.ConfirmExchange;
 import app.l2nx.highfive.exchange.command.OfferItem;
 import app.l2nx.highfive.html.command.FollowLink;
 import app.l2nx.highfive.html.command.FollowTutorialLink;
+import app.l2nx.highfive.inventory.command.ArrangeInventory;
+import app.l2nx.highfive.inventory.command.ArrangeInventory.Place;
 import app.l2nx.highfive.inventory.command.DestroyItem;
 import app.l2nx.highfive.inventory.command.DropItem;
 import app.l2nx.highfive.inventory.command.ShowInventory;
+import app.l2nx.highfive.inventory.command.ShowLinkedItem;
 import app.l2nx.highfive.inventory.command.SwitchAutoShots;
 import app.l2nx.highfive.inventory.command.TakeOffItem;
 import app.l2nx.highfive.inventory.command.UseItem;
@@ -146,6 +149,8 @@ import app.l2nx.protocol.game.p557.wire.CExRefundReq;
 import app.l2nx.protocol.game.p557.wire.CExRequestPostItemList;
 import app.l2nx.protocol.game.p557.wire.CExRequestReceivedPostList;
 import app.l2nx.protocol.game.p557.wire.CExRequestSentPost;
+import app.l2nx.protocol.game.p557.wire.CExRqItemLink;
+import app.l2nx.protocol.game.p557.wire.CExSaveInventoryOrder;
 import app.l2nx.protocol.game.p557.wire.CExSaveUiSetting;
 import app.l2nx.protocol.game.p557.wire.CExShowFortressMapInfo;
 import app.l2nx.protocol.game.p557.wire.CExTargetActionMenu;
@@ -361,6 +366,11 @@ class P557AdapterTest {
                 command(new DropItem(7, 2, 10, 20, -30), new CDropItem(7, 2, 10, 20, -30)::write),
                 command(new UseItem(7, true), new CUseItem(7, true)::encode),
                 command(new DestroyItem(7, 2), new CDestroyItem(7, 2)::write),
+                command(
+                        new ArrangeInventory(List.of(new Place(7, 0), new Place(8, 3))),
+                        new CExSaveInventoryOrder(List.of(
+                                new CExSaveInventoryOrder.Place(7, 0), new CExSaveInventoryOrder.Place(8, 3)))::write),
+                command(new ShowLinkedItem(7), new CExRqItemLink(7, 0)::write),
                 command(new SwitchAutoShots(1463, true), new CExAutoSoulshot(1463, true, 0)::write),
                 command(
                         new BuyFromStore(9, List.of(new BuyFromStore.Row(7, 2, 5))),

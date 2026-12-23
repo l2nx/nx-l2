@@ -85,9 +85,11 @@ import app.l2nx.highfive.henna.command.ShowDrawnHennas;
 import app.l2nx.highfive.henna.command.ShowHennaOffers;
 import app.l2nx.highfive.html.command.FollowLink;
 import app.l2nx.highfive.html.command.FollowTutorialLink;
+import app.l2nx.highfive.inventory.command.ArrangeInventory;
 import app.l2nx.highfive.inventory.command.DestroyItem;
 import app.l2nx.highfive.inventory.command.DropItem;
 import app.l2nx.highfive.inventory.command.ShowInventory;
+import app.l2nx.highfive.inventory.command.ShowLinkedItem;
 import app.l2nx.highfive.inventory.command.SwitchAutoShots;
 import app.l2nx.highfive.inventory.command.TakeOffItem;
 import app.l2nx.highfive.inventory.command.UseItem;
@@ -258,6 +260,8 @@ public final class P267Inbound {
     private static final int REQUEST_MAGIC_SKILL_USE = 0x39;
     private static final int REQUEST_EX_MAGIC_SKILL_USE_GROUND = 0x44;
     private static final int REQUEST_DISPEL = 0x4B;
+    private static final int REQUEST_ITEM_LINK = 0x1E;
+    private static final int REQUEST_SAVE_INVENTORY_ORDER = 0x24;
     private static final int REQUEST_QUEST_ABORT = 0x63;
     private static final int REQUEST_SHORTCUT_DEL = 0x3F;
     private static final int REQUEST_MAKE_MACRO = 0xCD;
@@ -391,6 +395,7 @@ public final class P267Inbound {
             table.extraCost(deal, COSTLY);
         }
         table.exExtraCost(SET_PRIVATE_STORE_WHOLE_MSG, COSTLY);
+        table.exExtraCost(REQUEST_SAVE_INVENTORY_ORDER, COSTLY);
     }
 
     /** What the map of the client asks for. */
@@ -464,6 +469,8 @@ public final class P267Inbound {
         table.command(ERASE_HENNA, EraseHenna.class, HennaDecoders::erase);
         table.command(REQUEST_DESTROY_ITEM, DestroyItem.class, InventoryDecoders::destroy);
         table.exCommand(REQUEST_AUTO_SOULSHOT, SwitchAutoShots.class, InventoryDecoders::autoSoulShot);
+        table.exCommand(REQUEST_SAVE_INVENTORY_ORDER, ArrangeInventory.class, InventoryDecoders::arrange);
+        table.exCommand(REQUEST_ITEM_LINK, ShowLinkedItem.class, InventoryDecoders::linkedItem);
         table.command(REQUEST_GIVE_ITEM_TO_PET, GiveToPet.class, PetDecoders::give);
         table.command(REQUEST_GET_ITEM_FROM_PET, TakeFromPet.class, PetDecoders::take);
         table.command(REQUEST_PET_USE_ITEM, UsePetItem.class, PetDecoders::use);
