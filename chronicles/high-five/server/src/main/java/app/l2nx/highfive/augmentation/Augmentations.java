@@ -55,14 +55,9 @@ public final class Augmentations {
 
     public static void placeItem(Player player, int itemHandle) {
         final Item item = player.getInventory().getItemByObjectId(itemHandle);
-        if (item == null) {
-            return;
-        }
-        if (!canHaveOptions(player, item)) {
-            player.tell(
-                    item.isAugmented()
-                            ? MessageKey.ONCE_AN_ITEM_IS_AUGMENTED_IT_CANNOT_BE_AUGMENTED_AGAIN
-                            : MessageKey.THIS_IS_NOT_A_SUITABLE_ITEM);
+        final MessageKey refusal = refusalOf(player, item);
+        if (refusal != null) {
+            player.tell(refusal);
             return;
         }
         player.tell(new AugmentedItemPlaced(itemHandle, item.getId()));
@@ -71,11 +66,9 @@ public final class Augmentations {
     public static void placeStone(Player player, int itemHandle, int stoneHandle) {
         final Item item = player.getInventory().getItemByObjectId(itemHandle);
         final Item stone = player.getInventory().getItemByObjectId(stoneHandle);
-        if ((item == null) || (stone == null)) {
-            return;
-        }
-        if (!fits(player, item, stone)) {
-            player.tell(MessageKey.THIS_IS_NOT_A_SUITABLE_ITEM);
+        final MessageKey refusal = refusalOf(player, item, stone);
+        if (refusal != null) {
+            player.tell(refusal);
             return;
         }
         final ItemHolder gemstones = gemstonesFor(item, stone);
@@ -90,19 +83,16 @@ public final class Augmentations {
     public static void placeGemstones(Player player, int itemHandle, int stoneHandle, ItemAmount named) {
         final Item item = player.getInventory().getItemByObjectId(itemHandle);
         final Item stone = player.getInventory().getItemByObjectId(stoneHandle);
-        if ((item == null) || (stone == null)) {
-            return;
-        }
-        if (!fits(player, item, stone)) {
-            player.tell(MessageKey.THIS_IS_NOT_A_SUITABLE_ITEM);
+        final MessageKey refusal = refusalOf(player, item, stone);
+        if (refusal != null) {
+            player.tell(refusal);
             return;
         }
         final ItemHolder needed = gemstonesFor(item, stone);
         final Item gemstones = player.getInventory().getItemByObjectId(named.itemHandle());
-        if (gemstones == null) {
-            return;
-        }
-        if ((gemstones.getId() != needed.getId()) || (gemstones.getCount() < needed.getCount())) {
+        if ((gemstones == null)
+                || (gemstones.getId() != needed.getId())
+                || (gemstones.getCount() < needed.getCount())) {
             player.tell(MessageKey.THIS_IS_NOT_A_SUITABLE_ITEM);
             return;
         }
@@ -129,12 +119,13 @@ public final class Augmentations {
         }
         final Item item = player.getInventory().getItemByObjectId(itemHandle);
         final Item stone = player.getInventory().getItemByObjectId(stoneHandle);
-        if ((item == null) || (stone == null)) {
-            return;
-        }
-        if (!fits(player, item, stone)) {
+        final MessageKey refusal = refusalOf(player, item, stone);
+        if (refusal != null) {
             player.tell(AugmentationRolled.REFUSED);
-            player.tell(MessageKey.AUGMENTATION_FAILED_DUE_TO_INAPPROPRIATE_CONDITIONS);
+            player.tell(
+                    refusal == MessageKey.THIS_IS_NOT_A_SUITABLE_ITEM
+                            ? MessageKey.AUGMENTATION_FAILED_DUE_TO_INAPPROPRIATE_CONDITIONS
+                            : refusal);
             return;
         }
         final ItemHolder needed = gemstonesFor(item, stone);
@@ -185,10 +176,7 @@ public final class Augmentations {
 
     public static void placeForRemoval(Player player, int itemHandle) {
         final Item item = player.getInventory().getItemByObjectId(itemHandle);
-        if (item == null) {
-            return;
-        }
-        final MessageKey refusal = refusalToRemove(item);
+        final MessageKey refusal = refusalToRemove(player, item);
         if (refusal != null) {
             player.tell(refusal);
             return;
@@ -208,11 +196,7 @@ public final class Augmentations {
             return;
         }
         final Item item = player.getInventory().getItemByObjectId(itemHandle);
-        if (item == null) {
-            player.tell(new AugmentationRemoved(false));
-            return;
-        }
-        final MessageKey refusal = refusalToRemove(item);
+        final MessageKey refusal = refusalToRemove(player, item);
         if (refusal != null) {
             player.tell(refusal);
             player.tell(new AugmentationRemoved(false));
@@ -229,30 +213,32 @@ public final class Augmentations {
         player.tell(new AugmentationRemoved(true));
     }
 
-    private static boolean canHaveOptions(Player player, Item item) {
-        final MessageKey busy = busyWith(player);
+    /** @return {@code null} when the player may put options on the item */
+    private static @Nullable MessageKey refusalOf(Player player, @Nullable Item item) {
+        final MessageKey busy = refusalOf(player);
         if (busy != null) {
-            player.tell(busy);
-            return false;
+            return busy;
         }
-        return !player.isCursedWeaponEquipped()
-                && !EnchantWindows.isEnchanting(player)
-                && !item.isAugmented()
-                && canHaveOptions(item);
+        if ((item != null) && item.isAugmented()) {
+            return MessageKey.ONCE_AN_ITEM_IS_AUGMENTED_IT_CANNOT_BE_AUGMENTED_AGAIN;
+        }
+        return (item != null) && canHaveOptions(item) ? null : MessageKey.THIS_IS_NOT_A_SUITABLE_ITEM;
     }
 
-    private static boolean fits(Player player, Item item, Item stone) {
-        if (!canHaveOptions(player, item)) {
-            return false;
+    private static @Nullable MessageKey refusalOf(Player player, @Nullable Item item, @Nullable Item stone) {
+        final MessageKey refusal = refusalOf(player, item);
+        if (refusal != null) {
+            return refusal;
         }
-        final LifeStone data = LifeStone.of(stone.getId());
-        return (data != null)
+        final LifeStone data = stone == null ? null : LifeStone.of(stone.getId());
+        final boolean fits = (data != null)
                 && (stone.getItemLocation() == ItemLocation.INVENTORY)
                 && (item.isArmor() == (data.grade() == LifeStone.Grade.JEWELRY))
                 && (player.getLevel() >= data.playerLevel());
+        return fits ? null : MessageKey.THIS_IS_NOT_A_SUITABLE_ITEM;
     }
 
-    private static @Nullable MessageKey busyWith(Player player) {
+    private static @Nullable MessageKey refusalOf(Player player) {
         if (PrivateStores.isOpen(player)) {
             return MessageKey.YOU_CANNOT_AUGMENT_ITEMS_WHILE_A_PRIVATE_STORE_OR_PRIVATE_WORKSHOP_IS_IN_OPERATION;
         }
@@ -271,7 +257,9 @@ public final class Augmentations {
         if (player.isSitting()) {
             return MessageKey.YOU_CANNOT_AUGMENT_ITEMS_WHILE_SITTING_DOWN;
         }
-        return null;
+        return player.isCursedWeaponEquipped() || EnchantWindows.isEnchanting(player)
+                ? MessageKey.THIS_IS_NOT_A_SUITABLE_ITEM
+                : null;
     }
 
     private static boolean canHaveOptions(Item item) {
@@ -310,7 +298,11 @@ public final class Augmentations {
         };
     }
 
-    private static @Nullable MessageKey refusalToRemove(@Nullable Item item) {
+    private static @Nullable MessageKey refusalToRemove(Player player, @Nullable Item item) {
+        final MessageKey busy = refusalOf(player);
+        if (busy != null) {
+            return busy;
+        }
         if ((item == null) || !item.isAugmented()) {
             return MessageKey.AUGMENTATION_REMOVAL_CAN_ONLY_BE_DONE_ON_AN_AUGMENTED_ITEM;
         }
