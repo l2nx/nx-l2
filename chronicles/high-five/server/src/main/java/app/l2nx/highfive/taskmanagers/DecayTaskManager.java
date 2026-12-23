@@ -34,6 +34,7 @@ import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.partition.WorldPartition;
 import it.unimi.dsi.fastutil.objects.Object2LongLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Object2LongMap;
+import java.time.Duration;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -93,7 +94,12 @@ public class DecayTaskManager implements Runnable {
             }
         }
 
-        decaySchedules.put(creature, ClockBridge.gameMillis() + (delay * 1000));
+        add(creature, Duration.ofSeconds(delay));
+    }
+
+    public void add(Creature creature, Duration delay) {
+        WorldPartition.assertOwner();
+        decaySchedules.put(creature, ClockBridge.gameMillis() + delay.toMillis());
     }
 
     public void cancel(Creature creature) {

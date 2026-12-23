@@ -56,7 +56,6 @@ import app.l2nx.highfive.item.KeptPetItems;
 import app.l2nx.highfive.mail.WorldMail;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.WorldPartition;
-import app.l2nx.highfive.pet.PetInventory;
 import app.l2nx.highfive.repository.References;
 import app.l2nx.highfive.repository.item.ItemRepository;
 import app.l2nx.highfive.repository.item.model.ItemEntity;
@@ -64,7 +63,6 @@ import app.l2nx.highfive.util.GMAudit;
 import java.util.ArrayDeque;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Queue;
@@ -396,22 +394,6 @@ public class ItemManager {
                                 .filter(item -> item.getOwnerId() == player.getObjectId())
                                 .toList()),
                         characterId -> itemRepository.deleteOfOwnerByItemIdExcept(itemId, characterId, List.of()));
-    }
-
-    /** Destroys the control item of a pet whose master may have left the world. */
-    public void destroyControlItemOf(int ownerHandle, UUID itemId) {
-        WorldPartition.assertOwner();
-        PlayerPersistenceManager.getInstance()
-                .applyToCharacter(
-                        ownerHandle,
-                        player -> {
-                            registry.findHandle(itemId).stream()
-                                    .mapToObj(player.getInventory()::getItemByObjectId)
-                                    .filter(Objects::nonNull)
-                                    .forEach(item -> Items.charge(ItemProcessType.DESTROY, player, item, 1, null));
-                            PetInventory.giveWithoutControlItem(player);
-                        },
-                        characterId -> itemRepository.deleteOfOwner(itemId, characterId));
     }
 
     private static void destroyLoaded(List<Item> items) {
