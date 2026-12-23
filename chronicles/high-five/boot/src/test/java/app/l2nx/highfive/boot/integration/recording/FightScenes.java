@@ -399,6 +399,9 @@ public final class FightScenes {
     private static void castAround(RecordedFight fight) {
         fight.act(() -> fight.monster("second", REACH + 5));
         beginCast(fight, BLAZING_CIRCLE);
+        // A blow of theirs would break the cast off, or not, as chance has it.
+        fight.act(() -> List.of("monster", "second")
+                .forEach(name -> fight.creature(name).disableCoreAI(true)));
         fight.play(CAST);
         for (String target : List.of("monster", "second")) {
             fight.require("the skill hits " + target, () -> isHurt(fight.creature(target)));
