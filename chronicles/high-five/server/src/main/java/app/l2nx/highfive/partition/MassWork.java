@@ -32,6 +32,8 @@ public final class MassWork {
         CROWD,
         /** A PvP flag or karma that others are told of. */
         FLAG,
+        /** What a skill does to each of a crowd. */
+        HIT,
         /** What a boss leaves. */
         LOOT,
         /** What the hour changes: the creatures of day and night, and who feels it. */

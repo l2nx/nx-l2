@@ -56,6 +56,10 @@ import app.l2nx.highfive.login.ListingAttribute;
 import app.l2nx.highfive.login.LoginCommand;
 import app.l2nx.highfive.login.LoginPort;
 import app.l2nx.highfive.login.command.AuthenticationResult;
+import app.l2nx.highfive.mechanics.events.EventType;
+import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureDamageReceived;
+import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureDeath;
+import app.l2nx.highfive.mechanics.events.listeners.ConsumerEventListener;
 import app.l2nx.highfive.mechanics.krateisCube.KrateiArena;
 import app.l2nx.highfive.mechanics.options.Augmentation;
 import app.l2nx.highfive.mechanics.script.Quest;
@@ -979,6 +983,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
     class CrowdHits {
         private static final int CROWD = 30;
         private static final int ANTHARAS_STUN = 4_106;
+        private static final int MIGHT = 1_068;
         // It does nothing but damage: what hurts later would hide a blow that never came.
         private static final int BREATH_ATTACK = 4_110;
 
@@ -1079,6 +1084,57 @@ class HighFiveApplicationTest extends BootSmokeTest {
                     assertThat(boss.isChargedShot(ShotType.SOULSHOTS)).isTrue();
                     assertThat(boss.isChargedShot(ShotType.SPIRITSHOTS)).isFalse();
                 });
+            });
+        }
+
+        @Test
+        void hit_shouldLeaveTheKillToTheOther_whenItComesBeforeTheTurn() {
+            atACrowdOfPlayers((fight, boss, crowd) -> {
+                final List<Creature> killers = new ArrayList<>();
+                fight.act(() -> {
+                    final Player other = fight.player("other", PlayerClass.WARRIOR, 10);
+                    final Creature last = crowd.getLast();
+                    last.setMortal(true);
+                    last.addListener(new ConsumerEventListener(
+                            last,
+                            EventType.ON_CREATURE_DEATH,
+                            (OnCreatureDeath death) -> killers.add(death.attacker()),
+                            this));
+                    hit(boss, ANTHARAS_STUN, crowd);
+                    assertThat(unhurt(crowd)).contains(last);
+
+                    last.reduceCurrentHp(1_000_000, other, null);
+
+                    assertThat(killers).containsExactly(other);
+                });
+            });
+        }
+
+        @Test
+        void hit_shouldKnowWhereEachStood_whenTheFirstTurnMovesTheNext() {
+            atACrowdOfPlayers((fight, boss, crowd) -> {
+                fight.act(() -> {
+                    final Creature first = crowd.getFirst();
+                    first.addListener(new ConsumerEventListener(
+                            first,
+                            EventType.ON_CREATURE_DAMAGE_RECEIVED,
+                            (OnCreatureDamageReceived _) -> crowd.get(1).setXYZ(5_000, 1, 0),
+                            this));
+                    hit(boss, ANTHARAS_STUN, crowd);
+                });
+                fight.play(Duration.ofSeconds(3));
+
+                fight.act(() -> assertThat(unhurt(crowd)).containsExactly(crowd.get(1)));
+            });
+        }
+
+        @Test
+        void hit_shouldGiveTheBuffToAll_whenMoreThanThatManyAreHelped() {
+            atACrowdOfPlayers((fight, _, crowd) -> {
+                fight.act(() -> hit(crowd.getFirst(), MIGHT, crowd));
+                fight.play(Duration.ofSeconds(3));
+
+                fight.act(() -> assertThat(crowd).allMatch(player -> player.isAffectedBySkill(MIGHT)));
             });
         }
 

@@ -832,7 +832,7 @@ slice, E10).
 - **What thousands do or suffer at the same moment goes through `MassWork`:** an arrival after a teleport, the way to a village, a logout or a lost
   connection, being sent out of a castle, a zone or an instance, the guards of a siege, a changed PvP flag, the creatures of day and night, a skill that hits more than 20. A piece runs at once while all such work has taken
   less than 5 ms of the running 10 ms (25 ms while timers are late), so a single player notices nothing; otherwise it waits in the queue of its kind, served by a loop timer. The kinds
-  (`PLAYER`, `CROWD`, `FLAG`, `LOOT`, `HOUR`) take turns, so a castle that is emptied does not hold up a traveller. Within a kind the order is kept, so whoever has to follow a crowd is a
+  (`PLAYER`, `CROWD`, `FLAG`, `HIT`, `LOOT`, `HOUR`) take turns, so a castle that is emptied does not hold up a traveller. Within a kind the order is kept, so whoever has to follow a crowd is a
   piece behind it: a siege opens when the last enemy is out and its guards stand, an instance ends when its last player has left. Each piece asks again
   when its turn comes, since the player may have left the place or the game. A piece may belong to a player and is then done before the player leaves. A
   stopping server does all of it at once, before the last saves. Portions of 5 ms and not more: the timers of a pass share 25 ms, and replication comes on top. Rejected: a queue inside
