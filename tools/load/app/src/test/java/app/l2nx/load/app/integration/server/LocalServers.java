@@ -163,6 +163,11 @@ public final class LocalServers implements AutoCloseable {
         awaitReadiness();
     }
 
+    /** @return the exit code */
+    public int terminateGame(Duration timeout) throws IOException, InterruptedException {
+        return game.terminate(timeout);
+    }
+
     public void killGame() throws InterruptedException {
         if (game != null) {
             game.close();
