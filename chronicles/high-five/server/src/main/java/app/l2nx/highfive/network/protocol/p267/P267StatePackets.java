@@ -32,6 +32,7 @@ import app.l2nx.highfive.replication.StateChange;
 import app.l2nx.highfive.replication.StateSender;
 import app.l2nx.highfive.replication.view.HealthShown;
 import app.l2nx.highfive.replication.view.PlayerShown;
+import app.l2nx.highfive.skill.AbnormalIcons;
 import java.util.Collection;
 import java.util.Set;
 import org.springframework.stereotype.Component;
@@ -72,9 +73,9 @@ public final class P267StatePackets implements StateSender, AppearanceSender {
         }
         // After the status: the PetInfo packet of a summon wipes its icons.
         if (changes.contains(StateChange.EFFECTS)) {
-            creature.getEffectList().sendIcons(false);
+            AbnormalIcons.show(creature);
         } else if (changes.contains(StateChange.PARTY_EFFECTS)) {
-            creature.getEffectList().sendIcons(true);
+            AbnormalIcons.showToOthers(creature);
         }
     }
 

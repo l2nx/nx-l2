@@ -9,10 +9,12 @@ import app.l2nx.highfive.network.protocol.p557.P557SkillTrees;
 import app.l2nx.highfive.skill.CastPoint;
 import app.l2nx.highfive.skill.SkillTreeKind;
 import app.l2nx.highfive.skill.command.AskSkillToLearn;
+import app.l2nx.highfive.skill.command.DispelAbnormal;
 import app.l2nx.highfive.skill.command.LearnSkill;
 import app.l2nx.highfive.skill.command.UseSkill;
 import app.l2nx.protocol.codec.PacketDecodeException;
 import app.l2nx.protocol.game.p557.wire.CAcquireSkillInfo;
+import app.l2nx.protocol.game.p557.wire.CExDispel;
 import app.l2nx.protocol.game.p557.wire.CExMagicSkillUseGround;
 import app.l2nx.protocol.game.p557.wire.CMagicSkillUse;
 import app.l2nx.protocol.game.p557.wire.CReqAcquireSkill;
@@ -46,6 +48,12 @@ public final class SkillDecoders {
                 new CastPoint(packet.x(), packet.y(), packet.z()),
                 packet.ctrlPressed(),
                 packet.shiftPressed());
+    }
+
+    /** The level the client names is not asked for: the effect that is there has its own. */
+    public static Object dispel(ByteBuf frame, GameConnection connection) {
+        final CExDispel packet = CExDispel.decode(frame);
+        return new DispelAbnormal(packet.objectId(), packet.skillId());
     }
 
     private static SkillTreeKind kind(int number) {

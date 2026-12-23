@@ -87,6 +87,7 @@ import app.l2nx.highfive.shortcut.command.RemoveShortcut;
 import app.l2nx.highfive.shortcut.command.SaveKeyMapping;
 import app.l2nx.highfive.shortcut.command.SaveMacro;
 import app.l2nx.highfive.skill.CastPoint;
+import app.l2nx.highfive.skill.command.DispelAbnormal;
 import app.l2nx.highfive.skill.command.ShowCooldowns;
 import app.l2nx.highfive.skill.command.UseSkill;
 import app.l2nx.highfive.trade.command.BuyFromStore;
@@ -136,6 +137,7 @@ import app.l2nx.protocol.game.p557.wire.CDropItem;
 import app.l2nx.protocol.game.p557.wire.CExAutoSoulshot;
 import app.l2nx.protocol.game.p557.wire.CExCharacterBack;
 import app.l2nx.protocol.game.p557.wire.CExCheckCharName;
+import app.l2nx.protocol.game.p557.wire.CExDispel;
 import app.l2nx.protocol.game.p557.wire.CExMagicSkillUseGround;
 import app.l2nx.protocol.game.p557.wire.CExRefundReq;
 import app.l2nx.protocol.game.p557.wire.CExRequestPostItemList;
@@ -285,6 +287,7 @@ class P557AdapterTest {
                 command(
                         new UseSkill(370, new CastPoint(1, -2, 3), false, true),
                         new CExMagicSkillUseGround(1, -2, 3, 370, false, true)::write),
+                command(new DispelAbnormal(9, 1_204), new CExDispel(9, 1_204, 2)::write),
                 command(OpenMap.INSTANCE, out -> out.writeByte(0x6C)),
                 command(ListCursedWeapons.INSTANCE, out -> out.writeByte(0xD0).writeShortLE(0x2A)),
                 command(LocateCursedWeapons.INSTANCE, out -> out.writeByte(0xD0).writeShortLE(0x2B)),

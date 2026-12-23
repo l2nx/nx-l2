@@ -8,21 +8,27 @@ import static app.l2nx.highfive.network.protocol.ViewMapping.shared;
 
 import app.l2nx.highfive.clan.view.ClanSkillsShown;
 import app.l2nx.highfive.network.protocol.ViewMapping;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.AbnormalStatusUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.AcquireSkillDone;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.AcquireSkillInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.AcquireSkillList;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.ExOlympiadSpelledInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillCanceled;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillLaunched;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeSkillList;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.ShortBuffStatusUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SkillCoolTime;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SkillList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate;
 import app.l2nx.highfive.skill.CastPoint;
+import app.l2nx.highfive.skill.view.AbnormalsShown;
 import app.l2nx.highfive.skill.view.CastCancelled;
 import app.l2nx.highfive.skill.view.CastLaunched;
 import app.l2nx.highfive.skill.view.CastPaid;
 import app.l2nx.highfive.skill.view.CastStarted;
 import app.l2nx.highfive.skill.view.CooldownsShown;
+import app.l2nx.highfive.skill.view.HealingPotionShown;
+import app.l2nx.highfive.skill.view.ParticipantAbnormalsShown;
 import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
 import app.l2nx.highfive.skill.view.SkillLearned;
 import app.l2nx.highfive.skill.view.SkillToLearnShown;
@@ -43,6 +49,9 @@ final class SkillMappers implements P267Table {
     public List<ViewMapping<?>> rows() {
         return List.of(
                 shared(CooldownsShown.class, SkillCoolTime::new),
+                shared(AbnormalsShown.class, AbnormalStatusUpdate::new),
+                shared(HealingPotionShown.class, ShortBuffStatusUpdate::new),
+                shared(ParticipantAbnormalsShown.class, ExOlympiadSpelledInfo::new),
                 shared(CastStarted.class, SkillMappers::started),
                 shared(CastLaunched.class, MagicSkillLaunched::new),
                 shared(CastPaid.class, SkillMappers::paid),

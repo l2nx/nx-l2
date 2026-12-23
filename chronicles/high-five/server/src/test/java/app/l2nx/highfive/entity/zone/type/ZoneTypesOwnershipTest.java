@@ -8,6 +8,7 @@ import static app.l2nx.highfive.entity.zone.ZoneTestObjects.player;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 
+import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.mechanics.siege.Siegable;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -77,9 +78,9 @@ class ZoneTypesOwnershipTest {
                         OlympiadStadiumZone::new,
                         (OlympiadStadiumZone z) -> z.broadcastPacket(mock(ServerPacket.class))),
                 call(
-                        "OlympiadStadiumZone.broadcastPacketToObservers",
+                        "OlympiadStadiumZone.tellSpectators",
                         OlympiadStadiumZone::new,
-                        (OlympiadStadiumZone z) -> z.broadcastPacketToObservers(mock(ServerPacket.class))),
+                        (OlympiadStadiumZone z) -> z.tellSpectators(mock(ViewEvent.class))),
                 call(
                         "OlympiadStadiumZone.parseLoc",
                         OlympiadStadiumZone::new,
