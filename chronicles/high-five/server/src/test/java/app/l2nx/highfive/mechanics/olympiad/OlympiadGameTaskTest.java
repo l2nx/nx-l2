@@ -49,9 +49,10 @@ class OlympiadGameTaskTest {
 
     private static Participant noble(int handle, int side) {
         final Player player = mock(Player.class);
-        when(player.getObjectId()).thenReturn(handle);
         when(player.getOlympiadGameId()).thenReturn(-1);
-        return new Participant(player, side);
+        final Participant noble = new Participant(handle, side);
+        noble.setPlayer(player);
+        return noble;
     }
 
     private static void toTheCleanup(OlympiadGameTask task) {
