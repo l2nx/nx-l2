@@ -1,0 +1,7 @@
+put on 9592 | +skill 3325=1, +slot 16=9592+0 | 62 32 fe:00da 21 5f
+put on 9914 | +ready 3271=31500, +skill 3271=1, +slot 17=9914+0 | c7 62 32 fe:00da 21 5f
+put on 9915 | +ready 3277=31800, +skill 3277=1, +slot 18=9915+0 | c7 62 32 fe:00da 21 5f
+login again | +ready 3271=63100, +ready 3277=63100 | 32 fe:00da 11 fe:00c6 fe:0033 c7 32 fe:00da 21 85 5f
+take off 9914 | -ready 3271=63100, -skill 3271=1, -slot 17=9914+0 | 62 32 fe:00da 21 5f
+put on again 9914 | +ready 3271=63100, +skill 3271=1, +slot 17=9914+0 | c7 62 32 fe:00da 21 5f
+change to the same class | +ready 3271=95000, +ready 3277=95000, skill 1320=3>7, skill 239=5>6 | 62 c7 c7 f9 e5 45 27 c7 fe:002f 32 fe:00da 85 5f

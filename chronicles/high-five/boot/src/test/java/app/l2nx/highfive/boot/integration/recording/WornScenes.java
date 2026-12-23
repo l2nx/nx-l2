@@ -14,8 +14,12 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.enums.BodyPart;
+import app.l2nx.highfive.entity.item.holders.Elementals;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
+import app.l2nx.highfive.mechanics.options.Augmentation;
 import app.l2nx.highfive.mechanics.skill.LearnedSkills;
+import app.l2nx.highfive.playerclass.PlayedClasses;
+import app.l2nx.highfive.subclass.Subclasses;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -38,6 +42,14 @@ public final class WornScenes {
     private static final int GLOVES = 5_765;
     private static final int FEET = 5_777;
     private static final int SHIELD = 641;
+    private static final int HOLY_SPIRITS_CLOAK = 13_890;
+    private static final int BRACELET = 9_592;
+    private static final int TALISMAN = 9_914;
+    private static final int OTHER_TALISMAN = 9_915;
+    private static final int RUNE_OF_30_PERCENT = 20_335;
+    /** Gives the same skill as the other one, a level higher. */
+    private static final int RUNE_OF_50_PERCENT = 20_336;
+
     private static final int SWORD = 1;
     private static final int BOW = 13;
     private static final int ARROW = 17;
@@ -46,6 +58,12 @@ public final class WornScenes {
     /** Its skill waits half a minute after the ring is put on. */
     private static final int RING_WITH_A_DELAY = 10_140;
 
+    private static final int RING = 881;
+    private static final int OPTION_OF_STATS = 1;
+    private static final int OPTION_WITH_AN_ACTIVE = 14_561;
+    private static final int OPTION_WITH_A_TRIGGER = 14_568;
+    private static final int OPTION_WITH_A_PASSIVE = 14_575;
+    private static final int ITEM_WITH_OPTIONS_OF_AN_ENCHANT = 15_383;
     private static final int AGGRESSION = 28;
     private static final int AURA_OF_HATE = 18;
     private static final int TWO_HANDED_WEAPON_MASTERY = 293;
@@ -69,6 +87,8 @@ public final class WornScenes {
         scenes.put("set with its shield last", record -> onAndOff(record, 0, CHEST, LEGS, HEAD, GLOVES, FEET, SHIELD));
         scenes.put("shield then chest of a set", record -> onAndOff(record, 0, SHIELD, CHEST));
         scenes.put("set enchanted to six", record -> onAndOff(record, 6, CHEST, LEGS, HEAD, GLOVES, FEET, SHIELD));
+        scenes.put("cloak over a set", WornScenes::cloaked);
+        scenes.put("runes in the bag", record -> runes(record, saved));
         scenes.put("rings of two levels", record -> pair(record, 14_592, 15_291));
         scenes.put("earrings of two levels", record -> pair(record, 14_664, 14_801));
         scenes.put("earrings of Zaken", record -> pair(record, 6_659, 21_712));
@@ -78,7 +98,10 @@ public final class WornScenes {
         scenes.put("enchanting what is worn", WornScenes::enchantedWhileWorn);
         scenes.put("login with a delay that runs", record -> loginAgain(record, saved));
         scenes.put("bow and sword in turns", WornScenes::bowAndSword);
-        scenes.put("bracelet with talismans", record -> onAndOff(record, 0, 9_592, 9_914, 9_915));
+        scenes.put("bracelet with talismans", record -> onAndOff(record, 0, BRACELET, TALISMAN, OTHER_TALISMAN));
+        scenes.put("talismans through a login and a change of the class", record -> talismansGoAlong(record, saved));
+        scenes.put("augmentation of every kind", WornScenes::augmented);
+        scenes.put("attributes and options of an enchant", WornScenes::withAttributes);
         scenes.put("formal wear over a weapon", record -> onAndOff(record, 0, SWORD, CHEST, 6_408));
 
         final Map<String, Scene> all = new LinkedHashMap<>();
@@ -111,6 +134,37 @@ public final class WornScenes {
                 record.use("take off " + item.template(), item);
             }
         }
+    }
+
+    /** The set opens the slot of the cloak. */
+    private static void cloaked(WornRecord record) {
+        record.enterWorld();
+        onAndOff(record, 0, 9_416, 9_421, 9_422, 9_423, 9_424, HOLY_SPIRITS_CLOAK);
+    }
+
+    /** The bracelet opens their slots; the skills of a talisman wait after it is put on. */
+    private static void talismansGoAlong(WornRecord record, Function<Player, Supplier<Player>> saved) {
+        final Given bracelet = record.give(BRACELET);
+        final Given talisman = record.give(TALISMAN);
+        final Given other = record.give(OTHER_TALISMAN);
+        for (Given item : List.of(bracelet, talisman, other)) {
+            record.use("put on " + item.template(), item);
+        }
+        record.waitFor(Duration.ofSeconds(31));
+        record.loginAgain(saved);
+        final Given afterLogin = record.held(talisman);
+        record.use("take off " + TALISMAN, afterLogin);
+        record.use("put on again " + TALISMAN, afterLogin);
+        record.waitFor(Duration.ofSeconds(31));
+        record.happens("change to the same class", player -> Subclasses.change(player, PlayedClasses.BASE_INDEX));
+    }
+
+    private static void runes(WornRecord record, Function<Player, Supplier<Player>> saved) {
+        final Given higher = record.take(RUNE_OF_50_PERCENT);
+        final Given lower = record.take(RUNE_OF_30_PERCENT);
+        record.loginAgain(saved);
+        record.lose(record.held(higher));
+        record.lose(record.held(lower));
     }
 
     private static void pair(WornRecord record, int first, int second) {
@@ -159,6 +213,39 @@ public final class WornScenes {
         record.loginAgain(saved);
         record.waitFor(Duration.ofSeconds(30));
         record.loginAgain(saved);
+    }
+
+    /** Two rings share the options: one of a passive skill and one of an active skill. */
+    private static void augmented(WornRecord record) {
+        final Given weapon = record.give(DUAL_SWORD);
+        final Given ring = record.give(RING);
+        final Given other = record.give(RING);
+        record.happens("augment", _ -> {
+            weapon.item().setAugmentation(new Augmentation((OPTION_OF_STATS << 16) + OPTION_WITH_A_TRIGGER));
+            ring.item().setAugmentation(new Augmentation((OPTION_WITH_AN_ACTIVE << 16) + OPTION_WITH_A_PASSIVE));
+            other.item().setAugmentation(new Augmentation((OPTION_WITH_AN_ACTIVE << 16) + OPTION_WITH_A_PASSIVE));
+        });
+        for (Given item : List.of(weapon, ring, other)) {
+            record.use("put on " + item.template(), item);
+        }
+        for (Given item : List.of(ring, other, weapon)) {
+            record.use("take off " + item.template(), item);
+        }
+    }
+
+    private static void withAttributes(WornRecord record) {
+        final Given weapon = record.give(DUAL_SWORD);
+        final Given chest = record.give(CHEST);
+        record.happens("put attributes on", _ -> {
+            weapon.item().setElementAttr(Elementals.FIRE, 150);
+            chest.item().setElementAttr(Elementals.WATER, 60);
+            chest.item().setElementAttr(Elementals.HOLY, 30);
+        });
+        final Given withOptions = record.give(ITEM_WITH_OPTIONS_OF_AN_ENCHANT, 1, 4);
+        final List<Given> items = List.of(weapon, chest, withOptions);
+        items.forEach(item -> record.use("put on " + item.template(), item));
+        record.happens("one level more", _ -> withOptions.item().setEnchantLevel(5));
+        items.forEach(item -> record.use("take off " + item.template(), item));
     }
 
     private static void bowAndSword(WornRecord record) {
