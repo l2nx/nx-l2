@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -28,6 +32,8 @@ import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.siege.SiegeSides;
+import app.l2nx.highfive.world.view.StandingView.SiegeSide;
 
 /**
  * The Class ConditionSiegeZone.
@@ -103,19 +109,24 @@ public class ConditionSiegeZone extends Condition {
             if ((value & COND_NOT_ZONE) != 0) {
                 return true;
             }
-        } else if (((value & COND_CAST_ATTACK) != 0)
-                && player.isRegisteredOnThisSiegeField(castle.getResidenceId())
-                && (player.getSiegeState() == 1)) {
-            return true;
-        } else if (((value & COND_CAST_DEFEND) != 0)
-                && player.isRegisteredOnThisSiegeField(castle.getResidenceId())
-                && (player.getSiegeState() == 2)) {
-            return true;
-        } else if (((value & COND_CAST_NEUTRAL) != 0) && (player.getSiegeState() == 0)) {
-            return true;
+        } else {
+            return (value
+                            & bitOf(
+                                    SiegeSides.of(player, castle.getResidenceId()),
+                                    COND_CAST_ATTACK,
+                                    COND_CAST_DEFEND,
+                                    COND_CAST_NEUTRAL))
+                    != 0;
         }
 
         return false;
+    }
+
+    private static int bitOf(SiegeSide side, int attack, int defend, int neutral) {
+        if (side == null) {
+            return neutral;
+        }
+        return side.attacks() ? attack : defend;
     }
 
     /**
@@ -137,16 +148,14 @@ public class ConditionSiegeZone extends Condition {
             if ((value & COND_NOT_ZONE) != 0) {
                 return true;
             }
-        } else if (((value & COND_FORT_ATTACK) != 0)
-                && player.isRegisteredOnThisSiegeField(fort.getResidenceId())
-                && (player.getSiegeState() == 1)) {
-            return true;
-        } else if (((value & COND_FORT_DEFEND) != 0)
-                && player.isRegisteredOnThisSiegeField(fort.getResidenceId())
-                && (player.getSiegeState() == 2)) {
-            return true;
-        } else if (((value & COND_FORT_NEUTRAL) != 0) && (player.getSiegeState() == 0)) {
-            return true;
+        } else {
+            return (value
+                            & bitOf(
+                                    SiegeSides.of(player, fort.getResidenceId()),
+                                    COND_FORT_ATTACK,
+                                    COND_FORT_DEFEND,
+                                    COND_FORT_NEUTRAL))
+                    != 0;
         }
 
         return false;

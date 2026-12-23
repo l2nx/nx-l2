@@ -67,6 +67,7 @@ import app.l2nx.highfive.repository.territory.TerritoryStateRepository;
 import app.l2nx.highfive.repository.territory.model.TerritoryRegistrantType;
 import app.l2nx.highfive.repository.territory.model.TerritoryRegistration;
 import app.l2nx.highfive.repository.territory.model.TerritoryState;
+import app.l2nx.highfive.siege.SiegeSides;
 import app.l2nx.highfive.util.LocationUtil;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
@@ -806,6 +807,7 @@ public class TerritoryWarManager implements Siegable {
         }
 
         twInProgress = true;
+        SiegeSides.territoryWarBegun(this);
         updatePlayerTWStateFlags(false);
 
         for (Territory t : activeTerritoryList) {
@@ -874,6 +876,7 @@ public class TerritoryWarManager implements Siegable {
 
     protected void endTerritoryWar() {
         twInProgress = false;
+        SiegeSides.territoryWarEnded();
         if (territoryList == null) {
             log.warn("TerritoryList is NULL!");
             return;

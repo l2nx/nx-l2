@@ -17,6 +17,7 @@ import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.siege.SiegeSides;
 import app.l2nx.highfive.teleport.model.SavedBookmarks;
 import app.l2nx.highfive.teleport.repository.BookmarkTable;
 import app.l2nx.highfive.teleport.view.Bookmark;
@@ -228,7 +229,7 @@ public class Bookmarks implements PlayerLifecycle {
         if (player.isInCombat()) {
             return MessageKey.BOOKMARK_IN_BATTLE;
         }
-        if (player.isInSiege() || (player.getSiegeState() != 0)) {
+        if (SiegeSides.shown(player) != null) {
             return MessageKey.BOOKMARK_IN_SIEGE;
         }
         if (Duels.isEngaged(player)) {

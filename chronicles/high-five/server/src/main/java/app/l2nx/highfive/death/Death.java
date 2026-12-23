@@ -28,6 +28,7 @@ import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.siege.SiegeSides;
 import app.l2nx.highfive.taskmanagers.DecayTaskManager;
 import app.l2nx.highfive.vitality.Nevit;
 
@@ -156,7 +157,7 @@ public final class Death {
             return;
         }
         final boolean atWar = loser.isAtWarWith(winner.getId()) && winner.isAtWarWith(loser.getId());
-        if ((!atWar && !(dead.isInSiege() && player.isInSiege()))
+        if ((!atWar && !(SiegeSides.takesPartHere(dead) && SiegeSides.takesPartHere(player)))
                 || !AntiFeedManager.getInstance().check(killer, dead)) {
             return;
         }

@@ -20,7 +20,6 @@ import app.l2nx.highfive.entity.actor.enums.creature.Team;
 import app.l2nx.highfive.entity.actor.enums.player.MountType;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
-import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.replication.view.NpcShown;
 import app.l2nx.highfive.replication.view.PlayerShown;
@@ -94,28 +93,27 @@ class InfoHeadsTest {
             experience.close();
         }
 
+        private static UserInfo userInfo(Player player) {
+            return WorldLoopExtension.callInPass(() -> new UserInfo(player));
+        }
+
         @Test
         void writeImpl_shouldGiveTheHeadItsFields() {
             final Player player = player();
             when(player.getRunSpeed()).thenReturn(115.0);
-            final TerritoryWarManager territories = mock(TerritoryWarManager.class);
-            try (MockedStatic<TerritoryWarManager> instance = mockStatic(TerritoryWarManager.class)) {
-                instance.when(TerritoryWarManager::getInstance).thenReturn(territories);
+            final UserInfoHead actual = head(userInfo(player), GameServerOpcode.USER_INFO, UserInfoHead::read);
 
-                final UserInfoHead actual = head(new UserInfo(player), GameServerOpcode.USER_INFO, UserInfoHead::read);
-
-                assertThat(actual)
-                        .isEqualTo(UserInfoHead.builder()
-                                .x(X)
-                                .y(Y)
-                                .z(Z)
-                                .vehicleId(0)
-                                .objectId(OBJECT_ID)
-                                .name(NAME)
-                                .baseRunSpeed(115)
-                                .moveMultiplier(1.0)
-                                .build());
-            }
+            assertThat(actual)
+                    .isEqualTo(UserInfoHead.builder()
+                            .x(X)
+                            .y(Y)
+                            .z(Z)
+                            .vehicleId(0)
+                            .objectId(OBJECT_ID)
+                            .name(NAME)
+                            .baseRunSpeed(115)
+                            .moveMultiplier(1.0)
+                            .build());
         }
 
         @Test
@@ -123,30 +121,21 @@ class InfoHeadsTest {
             final Player player = player();
             when(player.getRunSpeed()).thenReturn(132.0);
             when(player.getMovementSpeedMultiplier()).thenReturn(1.1);
-            final TerritoryWarManager territories = mock(TerritoryWarManager.class);
-            try (MockedStatic<TerritoryWarManager> instance = mockStatic(TerritoryWarManager.class)) {
-                instance.when(TerritoryWarManager::getInstance).thenReturn(territories);
+            final UserInfoHead actual = head(userInfo(player), GameServerOpcode.USER_INFO, UserInfoHead::read);
 
-                final UserInfoHead actual = head(new UserInfo(player), GameServerOpcode.USER_INFO, UserInfoHead::read);
-
-                assertThat(actual.baseRunSpeed()).isEqualTo(120);
-                assertThat(actual.runSpeed()).isCloseTo(132.0, within(1e-9));
-            }
+            assertThat(actual.baseRunSpeed()).isEqualTo(120);
+            assertThat(actual.runSpeed()).isCloseTo(132.0, within(1e-9));
         }
 
         @Test
         void writeImpl_shouldWriteTheBytesOfAnEmptyTitle_whenThePlayerHasNoTitle() {
             final Player player = player();
-            final TerritoryWarManager territories = mock(TerritoryWarManager.class);
-            try (MockedStatic<TerritoryWarManager> instance = mockStatic(TerritoryWarManager.class)) {
-                instance.when(TerritoryWarManager::getInstance).thenReturn(territories);
-                final UserInfo packet = new UserInfo(player);
-                when(player.getTitle()).thenReturn("");
-                final String expected = hex(packet);
-                when(player.getTitle()).thenReturn(null);
+            final UserInfo packet = userInfo(player);
+            when(player.getTitle()).thenReturn("");
+            final String expected = hex(packet);
+            when(player.getTitle()).thenReturn(null);
 
-                assertThat(hex(packet)).isEqualTo(expected);
-            }
+            assertThat(hex(packet)).isEqualTo(expected);
         }
     }
 

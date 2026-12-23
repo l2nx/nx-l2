@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: MIT
+ */
+/*
  * SPDX-License-Identifier: MIT
  *
  * Copyright (c) 2013 L2jMobius
@@ -31,6 +35,8 @@ import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.view.EmitterSwitched;
+import app.l2nx.highfive.siege.SiegeSides;
+import app.l2nx.highfive.world.view.StandingView.SiegeSide;
 
 /**
  * another type of zone where your speed is changed
@@ -90,7 +96,7 @@ public class SwampZone extends ZoneType {
             }
 
             final Player player = creature.controller();
-            if ((player != null) && player.isInSiege() && (player.getSiegeState() == 2)) {
+            if ((player != null) && (SiegeSides.of(player, getCastle().getResidenceId()) == SiegeSide.DEFENDER)) {
                 return;
             }
         }

@@ -7,7 +7,7 @@ package app.l2nx.highfive.entity.actor.view;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.managers.CursedWeaponsManager;
-import app.l2nx.highfive.managers.TerritoryWarManager;
+import app.l2nx.highfive.siege.SiegeSides;
 import app.l2nx.highfive.vitality.Recommendations;
 import app.l2nx.highfive.world.view.StandingView;
 
@@ -46,13 +46,6 @@ public record PlayerStanding(Player player) implements StandingView {
 
     @Override
     public SiegeSide siegeSide() {
-        return switch (player.getSiegeState()) {
-            case 1 ->
-                TerritoryWarManager.getInstance().getRegisteredTerritoryId(player) == 0
-                        ? SiegeSide.ATTACKER
-                        : SiegeSide.TERRITORY_ATTACKER;
-            case 2 -> SiegeSide.DEFENDER;
-            default -> null;
-        };
+        return SiegeSides.shown(player);
     }
 }

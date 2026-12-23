@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: MIT
+ */
+/*
  * SPDX-License-Identifier: MIT
  *
  * Copyright (c) 2013 L2jMobius
@@ -613,7 +617,7 @@ public class Deathmatch extends Event {
             return false;
         }
 
-        if (player.isInSiege() || player.isInsideZone(ZoneId.SIEGE)) {
+        if (player.isInsideZone(ZoneId.SIEGE)) {
             player.tell(ScriptText.EVENT_IN_SIEGE);
             return false;
         }
