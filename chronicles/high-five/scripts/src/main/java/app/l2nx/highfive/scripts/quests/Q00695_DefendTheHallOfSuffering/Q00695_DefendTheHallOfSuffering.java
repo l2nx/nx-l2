@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: MIT
+ */
+/*
  * SPDX-License-Identifier: MIT
  *
  * Copyright (c) 2013 L2jMobius
@@ -22,7 +26,6 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00695_DefendTheHallOfSuffering;
 
-import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
@@ -33,10 +36,7 @@ import app.l2nx.highfive.managers.SeedOfInfinityManager;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
-import app.l2nx.highfive.message.MessageKey;
-import app.l2nx.highfive.message.view.MessageShown;
-import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
-import java.util.Calendar;
+import app.l2nx.highfive.reflection.Reentries;
 
 public class Q00695_DefendTheHallOfSuffering extends Quest {
     private static final int TEPIOS = 32603;
@@ -208,25 +208,7 @@ public class Q00695_DefendTheHallOfSuffering extends Quest {
 
     private void finishInstance(Player player) {
         final InstanceWorld world = InstanceManager.getInstance().getPlayerWorld(player);
-        final Calendar reenter = ClockBridge.calendar();
-        reenter.set(Calendar.MINUTE, 30);
-        if (reenter.get(Calendar.HOUR_OF_DAY) >= 6) {
-            reenter.add(Calendar.DATE, 1);
-        }
-
-        reenter.set(Calendar.HOUR_OF_DAY, 6);
-
-        final MessageShownBuilder sm = MessageShown.builder(MessageKey.INSTANCE_ZONE_RESTRICTED);
-        sm.instance(TEMPLATE_ID);
-
-        for (Player plr : world.getAllowed()) {
-            if (plr != null) {
-                InstanceManager.getInstance().setInstanceTime(plr, TEMPLATE_ID, reenter.getTimeInMillis());
-                if (plr.isOnline()) {
-                    plr.tell(sm.build());
-                }
-            }
-        }
+        Reentries.lockAll(world);
 
         final Instance inst = InstanceManager.getInstance().getInstance(world.getInstanceId());
         inst.setDuration(5 * 60000);

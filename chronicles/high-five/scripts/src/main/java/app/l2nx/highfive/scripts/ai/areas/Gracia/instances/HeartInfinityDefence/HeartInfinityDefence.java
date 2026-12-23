@@ -54,7 +54,7 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.partition.WorldPartition;
-import app.l2nx.highfive.scripts.ai.areas.Gracia.instances.DailyReentry;
+import app.l2nx.highfive.reflection.Reentries;
 import app.l2nx.highfive.scripts.quests.Q00698_BlockTheLordsEscape.Q00698_BlockTheLordsEscape;
 import app.l2nx.highfive.util.ArrayUtil;
 import app.l2nx.highfive.util.LocationUtil;
@@ -419,7 +419,7 @@ public class HeartInfinityDefence extends Script {
 
             ((HIDWorld) world).setStartTime(ClockBridge.gameMillis());
             // From the beginning: who leaves before the end has had their run too.
-            DailyReentry.restrict(world, INSTANCEID);
+            Reentries.lockAll(world);
             ((HIDWorld) world)
                     .setTimerTask(WorldPartition.loop()
                             .scheduleAtFixedRate(

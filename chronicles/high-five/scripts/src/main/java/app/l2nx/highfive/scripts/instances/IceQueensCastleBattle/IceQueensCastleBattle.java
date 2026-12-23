@@ -59,6 +59,7 @@ import app.l2nx.highfive.network.enums.Movie;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExChangeClientEffectInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExSendUIEvent;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.OnEventTrigger;
+import app.l2nx.highfive.reflection.Reentries;
 import app.l2nx.highfive.scripts.quests.Q10286_ReunionWithSirra.Q10286_ReunionWithSirra;
 import app.l2nx.highfive.taskmanagers.DecayTaskManager;
 import app.l2nx.highfive.util.LocationUtil;
@@ -181,6 +182,7 @@ public class IceQueensCastleBattle extends InstanceScript {
                 BREATH,
                 KNIGHT_EASY,
                 KNIGHT_HARD);
+        addDeathId(Reentries::lockRunOf, FREYA_STAND_EASY, FREYA_STAND_HARD);
         addKillId(
                 GLAKIAS_EASY,
                 GLAKIAS_HARD,
