@@ -77,16 +77,16 @@ public class Weapon extends ItemTemplate {
     /**
      * Skill that activates when item is enchanted +4 (for duals).
      */
-    private SkillHolder enchant4Skill = null;
+    private SkillHolder enchant4Skill;
 
     @Getter
     private int changeWeaponId;
 
     // Attached skills for Special Abilities
     private SkillHolder skillsOnMagic;
-    private Condition skillsOnMagicCondition = null;
+    private Condition skillsOnMagicCondition;
     private SkillHolder skillsOnCrit;
-    private Condition skillsOnCritCondition = null;
+    private Condition skillsOnCritCondition;
 
     @Getter
     private int reducedSoulShot;
