@@ -5,13 +5,16 @@
 package app.l2nx.highfive.scripts.instances;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.params.provider.Arguments.arguments;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
@@ -30,6 +33,7 @@ import app.l2nx.highfive.entity.instancezone.InstanceWorld;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
+import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.mechanics.variables.NpcVariables;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -41,8 +45,11 @@ import app.l2nx.highfive.scripts.instances.CavernOfThePirateCaptain.CavernOfTheP
 import app.l2nx.highfive.scripts.instances.IceQueensCastle.IceQueensCastle;
 import app.l2nx.highfive.scripts.instances.JiniaGuildHideout1.JiniaGuildHideout1;
 import app.l2nx.highfive.scripts.instances.NornilsGarden.NornilsGarden;
+import app.l2nx.highfive.scripts.quests.Q10285_MeetingSirra.Q10285_MeetingSirra;
+import app.l2nx.highfive.scripts.quests.Q10286_ReunionWithSirra.Q10286_ReunionWithSirra;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -51,7 +58,9 @@ import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.MockedStatic;
 
 /** One player leaves the game, dies or comes back: the run and the hunting ground go on for the others. */
@@ -62,6 +71,8 @@ class RunsAfterALogoutTest {
     private static final int CANDLE = 32_705;
     private static final int GATEKEEPER_WITH_KEY = 18_352;
     private static final int CHEF = 18_908;
+    private static final int JINIA = 32_760;
+    private static final int SIRRA = 32_762;
     private static final int T_REX = 22_215;
     private static final int GLUDIO_WARDEN = 36_403;
     private static final int GLUDIO_DUNGEON = 13;
@@ -153,6 +164,51 @@ class RunsAfterALogoutTest {
 
         entries.verify(() -> ReflectionEntry.enter(eq(player), eq(140), any(), any()));
         verify(quest, never()).setCond(anyInt(), eq(true));
+    }
+
+    static Stream<Arguments> talksAfterSirraHasCome() {
+        return Stream.of(
+                arguments(Q10285_MeetingSirra.class, 3, "32760-07.html", true),
+                arguments(Q10285_MeetingSirra.class, 3, "32760-07.html", false),
+                arguments(Q10286_ReunionWithSirra.class, 1, "32760-05.html", true),
+                arguments(Q10286_ReunionWithSirra.class, 1, "32760-05.html", false));
+    }
+
+    @ParameterizedTest(name = "{0}, in a run: {3}")
+    @MethodSource("talksAfterSirraHasCome")
+    void jinia_shouldBringSirraToANewRun_andOnlyTalkInTheOpenWorld(
+            Class<? extends Quest> type, int stepOfTheTalk, String page, boolean inARun) {
+        final Quest quest = script(type);
+        final QuestState state = mock(QuestState.class);
+        when(state.getState()).thenReturn(State.STARTED);
+        when(state.isMemoState(1)).thenReturn(true);
+        when(state.getInt("ex")).thenReturn(stepOfTheTalk);
+        doReturn(state).when(quest).getQuestState(player, true);
+        when(npc.getId()).thenReturn(JINIA);
+        final InstanceWorld run = inARun ? run(141) : null;
+        when(manager.getWorld(npc)).thenReturn(run);
+        final List<Integer> spawned = new ArrayList<>();
+        final MockedStatic<Quest> spawns = mockStatic(Quest.class);
+        spawns.when(() -> Quest.addSpawn(
+                        anyInt(),
+                        anyInt(),
+                        anyInt(),
+                        anyInt(),
+                        anyInt(),
+                        anyBoolean(),
+                        anyLong(),
+                        anyBoolean(),
+                        anyInt()))
+                .thenAnswer(call -> {
+                    spawned.add(call.getArgument(0));
+                    return mock(Npc.class);
+                });
+        statics.add(spawns);
+
+        final String shown = WorldLoopExtension.callInPass(() -> quest.onTalk(npc, player));
+
+        assertThat(shown).isEqualTo(page);
+        assertThat(spawned).isEqualTo(inARun ? List.of(SIRRA) : List.of());
     }
 
     @Test
