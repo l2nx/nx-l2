@@ -1,9 +1,11 @@
-BIG_BANG at a gate: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/130.713 effects 0 at 1 1 0 | told 144,50 | 24 6d5ee81f
-BIG_BANG at a wall: door 1357680.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/130.713 effects 0 at 1 1 0 | told 144,50 | 24 307eec6b
-BIG_BANG at an inner gate: door 316500.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/130.713 effects 0 at 1 1 0 | told 144,50 | 24 882c4fa7
-CANNON_FODDER at a gate: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/130.713 effects 0 at 1 1 0 | told 144,50 | 24 6d5ee81f
-CANNON_FODDER at a wall: door 1357680.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/130.713 effects 0 at 1 1 0 | told 144,50 | 24 307eec6b
-CANNON_FODDER at an inner gate: door 316500.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/130.713 effects 0 at 1 1 0 | told 144,50 | 24 882c4fa7
+BIG_BANG among the defenders: door 632987.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 551.535/459.000/130.713 effects 0 at 1 1 0 | told 301,2262,2264,2262,2262,2262,2262,2261,2261,2261 | 91 13a96b42 | monster 1502.000/584.000/0.000 effects 0 at 60 1 0 | murderer 1536.000/459.000/58.713 effects 0 at 80 1 0 | stranger 1536.000/459.000/130.713 effects 0 at 100 1 0 | mate 1536.000/459.000/130.713 effects 0 at 120 1 0 | inner gate 316500.000/0.000/0.000 effects 0 at 20 1 0 | far monster 1527.000/584.000/0.000 effects 0 at 400 1 0
+BIG_BANG at a gate: door 632986.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/130.713 effects 0 at 1 1 0 | told 301,2261 | 30 bc64162d
+BIG_BANG at a wall: door 1357670.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/130.713 effects 0 at 1 1 0 | told 301,2261 | 30 40e3ce75
+BIG_BANG at an inner gate: door 316487.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/130.713 effects 0 at 1 1 0 | told 301,2261 | 30 2f657894
+CANNON_FODDER among the defenders: door 632989.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 130.641/459.000/130.713 effects 0 at 1 1 0 | told 301,2262,2262,2262,2262,2262,2262,2261,2261,2261,2262 | 96 661161e9 | monster 1504.000/584.000/0.000 effects 0 at 60 1 0 | murderer 1536.000/459.000/50.713 effects 0 at 80 1 0 | stranger 1536.000/459.000/130.713 effects 0 at 100 1 0 | mate 1536.000/459.000/130.713 effects 0 at 120 1 0 | inner gate 316500.000/0.000/0.000 effects 0 at 20 1 0 | far monster 1527.000/584.000/0.000 effects 0 at 400 1 0
+CANNON_FODDER at a gate: door 632989.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/130.713 effects 0 at 1 1 0 | told 301,2261 | 30 5a76f10b
+CANNON_FODDER at a wall: door 1357670.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/130.713 effects 0 at 1 1 0 | told 301,2261 | 30 ed05a4f6
+CANNON_FODDER at an inner gate: door 316488.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/130.713 effects 0 at 1 1 0 | told 301,2261 | 30 2c2cfb34
 SIEGE_HAMMER at a gate: door 532778.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/130.713 effects 0 at 1 1 0 | told 2261 | 31 392ef78a
 SIEGE_HAMMER at a wall: door 1284933.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/130.713 effects 0 at 1 1 0 | told 2261 | 31 f61a8229
 SIEGE_HAMMER at an inner gate: door 224788.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/130.713 effects 0 at 1 1 0 | told 2261 | 31 47090173
