@@ -24,9 +24,11 @@ import com.tngtech.archunit.base.DescribedPredicate;
 import com.tngtech.archunit.core.domain.JavaAccess;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaClasses;
+import com.tngtech.archunit.core.domain.JavaCodeUnit;
 import com.tngtech.archunit.core.domain.JavaCodeUnitAccess;
 import com.tngtech.archunit.core.domain.JavaField;
 import com.tngtech.archunit.core.domain.JavaFieldAccess;
+import com.tngtech.archunit.core.domain.JavaMethodCall;
 import com.tngtech.archunit.core.domain.JavaModifier;
 import com.tngtech.archunit.lang.ArchCondition;
 import com.tngtech.archunit.lang.ArchRule;
@@ -37,6 +39,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Predicate;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
@@ -132,7 +135,38 @@ final class ScriptRules {
             .because("a reference keeps a dismissed summon or a departed player in memory")
             .allowEmptyShould(true);
 
+    private static final Set<String> ROLLS = Set.of("getRandom", "getRandomEntry", "nextInt");
+
     private ScriptRules() {}
+
+    /**
+     * Methods of a quest that look at the party and roll the dice. Who of a party gets what a kill gives is for
+     * {@code PartyDraw} to say, so a new one has to be read before it comes on the list.
+     */
+    static final Set<String> QUEST_METHODS_WITH_A_PARTY_AND_A_ROLL = Set.of(
+            // The chance of a drop, for a member already chosen or for each of them.
+            "Q00246_PossessorOfAPreciousSoul3.onKill",
+            "Q00372_LegacyOfInsolence.onKill",
+            // The data of the monster say whose crystal grows.
+            "Q00350_EnhanceYourWeapon.levelSoulCrystals",
+            // The reward of who talks to the NPC.
+            "Q00454_CompletelyLost.onTalk",
+            // Every member gets a mark, one of them the better one.
+            "Q10289_FadeToBlack.onKill");
+
+    static Set<String> questMethodsWithAPartyAndARoll(JavaClasses classes) {
+        return classes.stream()
+                .filter(type -> type.getPackageName().startsWith("app.l2nx.highfive.scripts.quests"))
+                .flatMap(type -> type.getCodeUnits().stream())
+                .filter(method -> calls(method, call -> call.getTargetOwner().isEquivalentTo(Party.class))
+                        && calls(method, call -> ROLLS.contains(call.getName())))
+                .map(method -> method.getOwner().getSimpleName() + "." + method.getName())
+                .collect(Collectors.toSet());
+    }
+
+    private static boolean calls(JavaCodeUnit method, Predicate<JavaMethodCall> wanted) {
+        return method.getMethodCallsFromSelf().stream().anyMatch(wanted);
+    }
 
     static Set<String> callsToGlobalState(JavaClasses classes) {
         return classes.stream()

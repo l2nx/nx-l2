@@ -25,7 +25,6 @@ package app.l2nx.highfive.scripts.quests.Q00198_SevenSignsEmbryo;
 
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
-import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Monster;
@@ -173,16 +172,14 @@ public class Q00198_SevenSignsEmbryo extends Quest {
 
     @Override
     public void onKill(Npc npc, Player player, boolean isSummon) {
-        final Player partyMember = getRandomPartyMember(player, 1);
-        if (partyMember == null) {
+        final QuestState qs = getRandomPartyMemberState(player, 1, npc);
+        if (qs == null) {
             return;
         }
 
-        final QuestState qs = getQuestState(partyMember, false);
-        if (npc.isInsideRadius3D(partyMember, PlayerConfig.ALT_PARTY_RANGE)) {
-            giveItems(partyMember, SCULPTURE_OF_DOUBT, 1);
-            qs.setCond(2, true);
-        }
+        final Player partyMember = qs.getPlayer();
+        giveItems(partyMember, SCULPTURE_OF_DOUBT, 1);
+        qs.setCond(2, true);
 
         npc.say(
                 ChatType.NPC_GENERAL,

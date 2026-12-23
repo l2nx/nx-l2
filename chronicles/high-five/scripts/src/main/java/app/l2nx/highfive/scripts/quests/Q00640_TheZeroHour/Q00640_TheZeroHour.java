@@ -218,15 +218,12 @@ public class Q00640_TheZeroHour extends Quest {
 
     @Override
     public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final Player partyMember = getRandomPartyMemberState(killer, State.STARTED);
-        if (partyMember == null) {
+        final QuestState qs = getRandomPartyMemberState(killer, -1, npc);
+        if (qs == null) {
             return;
         }
 
-        if (partyMember.getQuestState(Q00640_TheZeroHour.class.getSimpleName()) == null) {
-            return;
-        }
-
+        final Player partyMember = qs.getPlayer();
         giveItems(partyMember, FANG_OF_STAKATO, 1);
         playSound(partyMember, QuestSound.ITEMSOUND_QUEST_ITEMGET);
     }

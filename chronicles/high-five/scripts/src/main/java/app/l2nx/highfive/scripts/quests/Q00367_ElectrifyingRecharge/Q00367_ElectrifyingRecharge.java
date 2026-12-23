@@ -119,13 +119,13 @@ public class Q00367_ElectrifyingRecharge extends Quest {
             npc.doCast(NPC_THUNDER_STORM);
         }
 
-        final Player luckyPlayer = getRandomPartyMember(attacker, npc);
-        if (luckyPlayer == null) {
+        qs = getRandomPartyMemberState(attacker, -1, npc);
+        if (qs == null) {
             return;
         }
 
-        qs = getQuestState(luckyPlayer, false);
-        if ((qs != null) && qs.isStarted() && !hasQuestItems(luckyPlayer, TITAN_LAMP5)) {
+        final Player luckyPlayer = qs.getPlayer();
+        if (!hasQuestItems(luckyPlayer, TITAN_LAMP5)) {
             final int random = getRandom(37);
             if (random == 0) {
                 if (hasQuestItems(luckyPlayer, TITAN_LAMP1)) {
@@ -143,7 +143,7 @@ public class Q00367_ElectrifyingRecharge extends Quest {
                 } else if (hasQuestItems(luckyPlayer, TITAN_LAMP4)) {
                     giveItems(luckyPlayer, TITAN_LAMP5, 1);
                     takeItems(luckyPlayer, TITAN_LAMP4, -1);
-                    luckyPlayer.getQuestState(getName()).setCond(2, true);
+                    qs.setCond(2, true);
                 }
             } else if ((random == 1) && !hasQuestItems(luckyPlayer, BROKEN_TITAN_LAMP)) {
                 giveItems(luckyPlayer, BROKEN_TITAN_LAMP, 1);

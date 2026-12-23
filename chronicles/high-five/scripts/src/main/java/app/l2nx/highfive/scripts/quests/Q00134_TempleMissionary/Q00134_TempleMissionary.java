@@ -135,12 +135,12 @@ public class Q00134_TempleMissionary extends Quest {
 
     @Override
     public void onKill(Npc npc, Player player, boolean isSummon) {
-        final Player member = getRandomPartyMember(player, 3);
-        if (member == null) {
+        final QuestState qs = getRandomPartyMemberState(player, 3, npc);
+        if (qs == null) {
             return;
         }
 
-        final QuestState qs = getQuestState(member, false);
+        final Player member = qs.getPlayer();
         if (npc.getId() == CRUMA_MARSHLANDS_TRAITOR) {
             giveItems(member, GIANTS_TECHNOLOGY_REPORT, 1);
             if (getQuestItemsCount(member, GIANTS_TECHNOLOGY_REPORT) >= REPORT_COUNT) {

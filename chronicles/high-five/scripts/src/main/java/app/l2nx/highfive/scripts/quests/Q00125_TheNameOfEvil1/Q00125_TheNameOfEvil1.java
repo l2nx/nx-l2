@@ -270,12 +270,12 @@ public class Q00125_TheNameOfEvil1 extends Quest {
 
     @Override
     public void onKill(Npc npc, Player player, boolean isSummon) {
-        final Player partyMember = getRandomPartyMember(player, 3);
-        if (partyMember == null) {
+        final QuestState qs = getRandomPartyMemberState(player, 3, npc);
+        if (qs == null) {
             return;
         }
 
-        final QuestState qs = getQuestState(partyMember, false);
+        final Player partyMember = qs.getPlayer();
         final int npcId = npc.getId();
         final Integer ornithomimusChance = ORNITHOMIMUS.get(npcId);
         if (ornithomimusChance != null) {

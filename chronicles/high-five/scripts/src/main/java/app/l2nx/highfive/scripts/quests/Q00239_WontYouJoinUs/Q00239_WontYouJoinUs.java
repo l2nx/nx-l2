@@ -94,9 +94,9 @@ public class Q00239_WontYouJoinUs extends Quest {
     @Override
     public void onKill(Npc npc, Player killer, boolean isSummon) {
         if (npc.getId() == WASTE_LANDFILL_MACHINE) {
-            final Player partyMember = getRandomPartyMember(killer, 1);
-            if (partyMember != null) {
-                final QuestState qs = getQuestState(partyMember, false);
+            final QuestState qs = getRandomPartyMemberState(killer, 1, npc);
+            if (qs != null) {
+                final Player partyMember = qs.getPlayer();
                 if (getQuestItemsCount(partyMember, DESTROYED_MACHINE_PIECE) < DESTROYED_MACHINE_PIECE_NEEDED) {
                     giveItems(partyMember, DESTROYED_MACHINE_PIECE, 1);
                 }
@@ -108,9 +108,9 @@ public class Q00239_WontYouJoinUs extends Quest {
                 }
             }
         } else {
-            final Player partyMember = getRandomPartyMember(killer, 3);
-            if ((partyMember != null) && (getRandom(100) < CHANCE_FOR_FRAGMENT)) {
-                final QuestState qs = getQuestState(partyMember, false);
+            final QuestState qs = getRandomPartyMemberState(killer, 3, npc);
+            if ((qs != null) && (getRandom(100) < CHANCE_FOR_FRAGMENT)) {
+                final Player partyMember = qs.getPlayer();
                 if (getQuestItemsCount(partyMember, ENCHANTED_GOLEM_FRAGMENT) < ENCHANTED_GOLEM_FRAGMENT_NEEDED) {
                     giveItems(partyMember, ENCHANTED_GOLEM_FRAGMENT, 1);
                 }

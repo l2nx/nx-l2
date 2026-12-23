@@ -72,12 +72,12 @@ public class Q00262_TradeWithTheIvoryTower extends Quest {
 
     @Override
     public void onKill(Npc npc, Player player, boolean isSummon) {
-        final Player partyMember = getRandomPartyMember(player, 1);
-        if (partyMember == null) {
+        final QuestState qs = getRandomPartyMemberState(player, 1, npc);
+        if (qs == null) {
             return;
         }
 
-        final QuestState qs = getQuestState(partyMember, false);
+        final Player partyMember = qs.getPlayer();
         if (getRandom(10) < MOBS_SAC.get(npc.getId())) {
             rewardItems(partyMember, SPORE_SAC, 1);
             if (getQuestItemsCount(partyMember, SPORE_SAC) >= REQUIRED_ITEM_COUNT) {

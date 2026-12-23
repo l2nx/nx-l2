@@ -64,9 +64,9 @@ public class Q00303_CollectArrowheads extends Quest {
 
     @Override
     public void onKill(Npc npc, Player player, boolean isSummon) {
-        final Player partyMember = getRandomPartyMember(player, 1);
-        if (partyMember != null) {
-            final QuestState qs = getQuestState(partyMember, false);
+        final QuestState qs = getRandomPartyMemberState(player, 1, npc);
+        if (qs != null) {
+            final Player partyMember = qs.getPlayer();
             if (giveItemRandomly(partyMember, npc, ORCISH_ARROWHEAD, 1, REQUIRED_ITEM_COUNT, 0.4, true)) {
                 qs.setCond(2);
             }

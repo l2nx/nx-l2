@@ -19,7 +19,6 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00624_TheFinestIngredientsPart1;
 
-import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.script.Quest;
@@ -95,8 +94,9 @@ public class Q00624_TheFinestIngredientsPart1 extends Quest {
 
     @Override
     public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final Player partyMember = getRandomPartyMember(killer, 1);
-        if ((partyMember != null) && partyMember.isInsideRadius3D(npc, PlayerConfig.ALT_PARTY_RANGE)) {
+        final QuestState qs = getRandomPartyMemberState(killer, 1, npc);
+        if (qs != null) {
+            final Player partyMember = qs.getPlayer();
             final int item = MONSTER_DROPS.get(npc.getId());
             final long count = getQuestItemsCount(partyMember, item);
             if ((count + 1) >= 50) {
@@ -106,7 +106,7 @@ public class Q00624_TheFinestIngredientsPart1 extends Quest {
                 }
 
                 if (getQuestItemsCount(partyMember, getRegisteredItemIds()) == 150) {
-                    getQuestState(partyMember, false).setCond(2, true);
+                    qs.setCond(2, true);
                 }
             } else {
                 giveItems(partyMember, item, 1);

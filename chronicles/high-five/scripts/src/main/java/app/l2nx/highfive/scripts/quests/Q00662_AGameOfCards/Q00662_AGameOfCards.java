@@ -19,17 +19,13 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00662_AGameOfCards;
 
-import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
-import app.l2nx.highfive.util.LocationUtil;
-import java.util.ArrayList;
+import app.l2nx.highfive.quest.PartyDraw;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 
 /**
@@ -560,29 +556,9 @@ public class Q00662_AGameOfCards extends Quest {
 
     @Override
     public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final List<Player> players = new ArrayList<>();
-        players.add(killer);
-        players.add(killer);
-
-        if (killer.isInParty()) {
-            try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-                killer.getParty().collectMembers(members);
-                for (Player member : members) {
-                    if (getQuestState(member, false) != null) {
-                        players.add(member);
-                    }
-                }
-            }
-        }
-
-        final Player player = players.get(getRandom(players.size()));
-        if ((player != null)
-                && LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, npc, player, false)
-                && (MONSTERS.get(npc.getId()) < getRandom(1000))) {
-            final QuestState qs = getQuestState(player, false);
-            if (qs != null) {
-                giveItemRandomly(qs.getPlayer(), npc, RED_GEM, 1, 0, MONSTERS.get(npc.getId()), true);
-            }
+        final Player player = PartyDraw.draw(killer, npc, member -> getQuestState(member, false) != null);
+        if ((player != null) && (MONSTERS.get(npc.getId()) < getRandom(1000))) {
+            giveItemRandomly(player, npc, RED_GEM, 1, 0, MONSTERS.get(npc.getId()), true);
         }
     }
 

@@ -20,7 +20,6 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.groups.Party;
@@ -62,13 +61,11 @@ class Q00142_FallenAngelRequestOfDawnTest {
         QuestFields.fill(quest, Q00142_FallenAngelRequestOfDawn.class);
         doNothing().when(quest).startQuestTimer(anyString(), anyLong(), any(), any());
         statics = mockStatic(Quest.class);
-        when(progress.isSet("cond")).thenReturn(true);
-        when(progress.get("cond")).thenReturn("4");
+        when(progress.isCond(4)).thenReturn(true);
+        when(progress.getPlayer()).thenReturn(member);
         when(member.getQuestState(anyString())).thenReturn(progress);
-        when(member.isInsideRadius3D(any(WorldObject.class), anyInt())).thenReturn(true);
 
         final Party party = mock(Party.class);
-        when(party.getMemberCount()).thenReturn(2);
         doAnswer(call -> call.<List<Player>>getArgument(0).addAll(List.of(killer, member)))
                 .when(party)
                 .collectMembers(any());

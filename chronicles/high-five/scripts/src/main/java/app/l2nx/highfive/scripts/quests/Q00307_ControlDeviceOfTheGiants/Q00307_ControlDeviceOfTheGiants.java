@@ -129,11 +129,12 @@ public class Q00307_ControlDeviceOfTheGiants extends Quest {
 
     @Override
     public void onKill(Npc npc, Player player, boolean isSummon) {
-        final Player partyMember = getRandomPartyMember(player, 1);
-        if (partyMember == null) {
+        final QuestState qs = getRandomPartyMemberState(player, 1, npc);
+        if (qs == null) {
             return;
         }
 
+        final Player partyMember = qs.getPlayer();
         switch (npc.getId()) {
             case GORGOLOS: {
                 giveItems(partyMember, CET_1_SHEET, 1);

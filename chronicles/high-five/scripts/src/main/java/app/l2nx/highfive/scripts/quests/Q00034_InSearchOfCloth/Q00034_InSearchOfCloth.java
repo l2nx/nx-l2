@@ -123,9 +123,9 @@ public class Q00034_InSearchOfCloth extends Quest {
 
     @Override
     public void onKill(Npc npc, Player player, boolean isSummon) {
-        final Player member = getRandomPartyMember(player, 4);
-        if ((member != null) && getRandomBoolean()) {
-            final QuestState qs = getQuestState(member, false);
+        final QuestState qs = getRandomPartyMemberState(player, 4, npc);
+        if ((qs != null) && getRandomBoolean()) {
+            final Player member = qs.getPlayer();
             giveItems(member, SPINNERET, 1);
             if (getQuestItemsCount(member, SPINNERET) >= SPINNERET_COUNT) {
                 qs.setCond(5, true);

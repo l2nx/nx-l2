@@ -31,6 +31,7 @@ import app.l2nx.highfive.mechanics.skill.BuffInfo;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
+import app.l2nx.highfive.quest.PartyDraw;
 import app.l2nx.highfive.scripts.ai.areas.Gracia.AI.NPC.Nemo.Nemo;
 import java.time.Duration;
 import java.util.List;
@@ -363,11 +364,9 @@ public class Maguen extends Script {
     @Override
     public void onKill(Npc npc, Player killer, boolean isSummon) {
         if (killer.isInParty()) {
-            final Player partyMember = getRandomPartyMember(killer);
+            final Player partyMember = PartyDraw.draw(killer, npc, _ -> true);
             final int i0 = 10 + (10 * killer.getParty().getMemberCount());
-            if ((getRandom(1000) < i0)
-                    && (npc.calculateDistance3D(killer) < 2000)
-                    && (npc.calculateDistance3D(partyMember) < 2000)) {
+            if ((getRandom(1000) < i0) && (partyMember != null) && (npc.calculateDistance3D(killer) < 2000)) {
                 notifyEvent("SPAWN_MAGUEN", npc, partyMember);
             }
         }

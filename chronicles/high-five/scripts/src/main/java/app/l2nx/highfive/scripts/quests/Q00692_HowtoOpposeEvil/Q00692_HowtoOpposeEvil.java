@@ -157,14 +157,14 @@ public class Q00692_HowtoOpposeEvil extends Quest {
 
     @Override
     public void onKill(Npc npc, Player player, boolean isSummon) {
-        final Player partyMember = getRandomPartyMember(player, 3);
-        if (partyMember == null) {
+        final QuestState qs = getRandomPartyMemberState(player, 3, npc);
+        if (qs == null) {
             return;
         }
 
-        final QuestState qs = getQuestState(partyMember, false);
+        final Player partyMember = qs.getPlayer();
         final int npcId = npc.getId();
-        if ((qs != null) && QUEST_MOBS.containsKey(npcId)) {
+        if (QUEST_MOBS.containsKey(npcId)) {
             int chance = (int) QUEST_MOBS.get(npcId).getCount();
             int numItems = chance / 1000;
             chance = chance % 1000;

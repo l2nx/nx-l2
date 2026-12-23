@@ -19,8 +19,6 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00650_ABrokenDream;
 
-import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.script.Quest;
@@ -28,10 +26,7 @@ import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.scripts.quests.Q00117_TheOceanOfDistantStars.Q00117_TheOceanOfDistantStars;
-import app.l2nx.highfive.util.LocationUtil;
-import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 
 /**
@@ -124,33 +119,10 @@ public class Q00650_ABrokenDream extends Quest {
 
     @Override
     public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final List<Player> randomList = new ArrayList<>();
-        final QuestState qs = getQuestState(killer, false);
-        if ((qs != null) && qs.isStarted()) {
-            randomList.add(killer);
-            randomList.add(killer);
-        }
-
-        final int monsterChance = MONSTER_DROP_CHANCES.get(npc.getId());
-        if (killer.isInParty()) {
-            try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-                killer.getParty().collectMembers(members);
-                for (Player member : members) {
-                    final QuestState qst = getQuestState(member, false);
-                    if ((qst != null) && qst.isStarted()) {
-                        randomList.add(member);
-                    }
-                }
-            }
-        }
-
-        if (!randomList.isEmpty()) {
-            final Player player = randomList.get(getRandom(randomList.size()));
-            if ((getRandom(1000) < monsterChance)
-                    && LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, npc, player, true)) {
-                giveItems(player, REMNANTS_OF_OLD_DWARVES_DREAMS, 1);
-                playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-            }
+        final QuestState qs = getRandomPartyMemberState(killer, -1, npc);
+        if ((qs != null) && (getRandom(1000) < MONSTER_DROP_CHANCES.get(npc.getId()))) {
+            giveItems(qs.getPlayer(), REMNANTS_OF_OLD_DWARVES_DREAMS, 1);
+            playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_ITEMGET);
         }
     }
 }

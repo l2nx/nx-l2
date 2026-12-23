@@ -19,8 +19,6 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00663_SeductiveWhispers;
 
-import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.holders.ItemHolder;
@@ -28,10 +26,7 @@ import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
-import app.l2nx.highfive.util.LocationUtil;
-import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 
 /**
@@ -546,42 +541,19 @@ public class Q00663_SeductiveWhispers extends Quest {
 
     @Override
     public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final List<Player> players = new ArrayList<>();
-        final QuestState qs = getQuestState(killer, false);
-        if ((qs != null) && qs.isStarted() && (qs.getMemoState() >= 1) && (qs.getMemoState() <= 4)) {
-            players.add(killer);
-            players.add(killer);
-        }
-
-        if (killer.isInParty()) {
-            try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-                killer.getParty().collectMembers(members);
-                for (Player partyMember : members) {
-                    final QuestState partyMemberQuestState = getQuestState(partyMember, false);
-                    if ((partyMemberQuestState != null)
-                            && partyMemberQuestState.isStarted()
-                            && (partyMemberQuestState.getMemoState() >= 1)
-                            && (partyMemberQuestState.getMemoState() <= 4)) {
-                        players.add(partyMember);
-                    }
-                }
-            }
-        }
-
-        if (!players.isEmpty()) {
-            final Player rewardedPlayer = players.get(getRandom(players.size()));
-            if (LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, npc, rewardedPlayer, false)) {
-                final int rnd = getRandom(1000);
-                if (npc.getId() == SPITEFUL_SOUL_LEADER) {
-                    if (rnd <= SPITEFUL_SOUL_LEADER_CHANCE) {
-                        giveItems(rewardedPlayer, SPIRIT_BEAD, 2);
-                    } else {
-                        giveItems(rewardedPlayer, SPIRIT_BEAD, 1);
-                    }
-                } else if (rnd < MONSTERS.get(npc.getId())) {
+        final QuestState qs = getRandomPartyMemberState(killer, -1, npc);
+        if (qs != null) {
+            final Player rewardedPlayer = qs.getPlayer();
+            final int rnd = getRandom(1000);
+            if (npc.getId() == SPITEFUL_SOUL_LEADER) {
+                if (rnd <= SPITEFUL_SOUL_LEADER_CHANCE) {
+                    giveItems(rewardedPlayer, SPIRIT_BEAD, 2);
+                } else {
                     giveItems(rewardedPlayer, SPIRIT_BEAD, 1);
-                    playSound(rewardedPlayer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
                 }
+            } else if (rnd < MONSTERS.get(npc.getId())) {
+                giveItems(rewardedPlayer, SPIRIT_BEAD, 1);
+                playSound(rewardedPlayer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
             }
         }
     }
@@ -600,5 +572,10 @@ public class Q00663_SeductiveWhispers extends Quest {
         }
 
         return html;
+    }
+
+    @Override
+    public boolean checkPartyMember(QuestState qs, Npc npc) {
+        return (qs.getMemoState() >= 1) && (qs.getMemoState() <= 4);
     }
 }

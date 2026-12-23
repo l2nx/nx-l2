@@ -149,11 +149,12 @@ public class Q00140_ShadowFoxPart2 extends Quest {
 
     @Override
     public void onKill(Npc npc, Player player, boolean isSummon) {
-        final Player member = getRandomPartyMember(player, 3);
-        if (member == null) {
+        final QuestState qs = getRandomPartyMemberState(player, 3, npc);
+        if (qs == null) {
             return;
         }
 
+        final Player member = qs.getPlayer();
         if (getRandom(100) < MOBS.get(npc.getId())) {
             giveItems(member, DARK_CRYSTAL, 1);
             playSound(member, QuestSound.ITEMSOUND_QUEST_ITEMGET);

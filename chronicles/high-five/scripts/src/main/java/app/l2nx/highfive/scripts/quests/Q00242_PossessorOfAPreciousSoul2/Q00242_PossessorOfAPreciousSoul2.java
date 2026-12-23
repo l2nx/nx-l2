@@ -155,13 +155,18 @@ public class Q00242_PossessorOfAPreciousSoul2 extends Quest {
     }
 
     @Override
+    public boolean checkPartyMember(QuestState qs, Npc npc) {
+        return "1".equals(qs.get("awaitsDrops"));
+    }
+
+    @Override
     public void onKill(Npc npc, Player player, boolean isSummon) {
-        final Player partyMember = getRandomPartyMember(player, "awaitsDrops", "1");
-        if (partyMember == null) {
+        final QuestState st = getRandomPartyMemberState(player, -1, npc);
+        if (st == null) {
             return;
         }
 
-        final QuestState st = getQuestState(partyMember, false);
+        final Player partyMember = st.getPlayer();
         if (st.isCond(9) && (getQuestItemsCount(partyMember, ORB_OF_BINDING) < 4)) {
             giveItems(partyMember, ORB_OF_BINDING, 1);
             playSound(partyMember, QuestSound.ITEMSOUND_QUEST_ITEMGET);

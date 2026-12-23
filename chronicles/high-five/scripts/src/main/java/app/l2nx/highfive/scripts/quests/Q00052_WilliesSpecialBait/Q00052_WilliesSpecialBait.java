@@ -79,12 +79,12 @@ public class Q00052_WilliesSpecialBait extends Quest {
 
     @Override
     public void onKill(Npc npc, Player player, boolean isSummon) {
-        final Player partyMember = getRandomPartyMember(player, 1);
-        if (partyMember == null) {
+        final QuestState qs = getRandomPartyMemberState(player, 1, npc);
+        if (qs == null) {
             return;
         }
 
-        final QuestState qs = getQuestState(partyMember, false);
+        final Player partyMember = qs.getPlayer();
         if (getQuestItemsCount(partyMember, TARLK_EYE) < 100) {
             if (getRandom(100) < 33) {
                 rewardItems(partyMember, TARLK_EYE, 1);

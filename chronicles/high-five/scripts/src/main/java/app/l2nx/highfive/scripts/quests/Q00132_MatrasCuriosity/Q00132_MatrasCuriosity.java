@@ -85,13 +85,17 @@ public class Q00132_MatrasCuriosity extends Quest {
     }
 
     @Override
+    public boolean checkPartyMember(QuestState qs, Npc npc) {
+        return "1".equals(qs.get(npc.getId() == DEMON_PRINCE ? "rewarded_prince" : "rewarded_ranku"));
+    }
+
+    @Override
     public void onKill(Npc npc, Player player, boolean isSummon) {
-        Player pl = null;
         switch (npc.getId()) {
             case DEMON_PRINCE: {
-                pl = getRandomPartyMember(player, "rewarded_prince", "1");
-                if (pl != null) {
-                    final QuestState qs = getQuestState(pl, false);
+                final QuestState qs = getRandomPartyMemberState(player, -1, npc);
+                if (qs != null) {
+                    final Player pl = qs.getPlayer();
                     giveItems(pl, BLUEPRINT_PRINCE, 1);
                     qs.set("rewarded_prince", "2");
                     if (hasQuestItems(pl, BLUEPRINT_RANKU)) {
@@ -103,9 +107,9 @@ public class Q00132_MatrasCuriosity extends Quest {
                 break;
             }
             case RANKU: {
-                pl = getRandomPartyMember(player, "rewarded_ranku", "1");
-                if (pl != null) {
-                    final QuestState qs = getQuestState(pl, false);
+                final QuestState qs = getRandomPartyMemberState(player, -1, npc);
+                if (qs != null) {
+                    final Player pl = qs.getPlayer();
                     giveItems(pl, BLUEPRINT_RANKU, 1);
                     qs.set("rewarded_ranku", "2");
                     if (hasQuestItems(pl, BLUEPRINT_PRINCE)) {

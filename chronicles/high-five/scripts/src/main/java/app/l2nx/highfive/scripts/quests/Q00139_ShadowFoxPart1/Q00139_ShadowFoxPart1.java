@@ -144,12 +144,12 @@ public class Q00139_ShadowFoxPart1 extends Quest {
 
     @Override
     public void onKill(Npc npc, Player player, boolean isSummon) {
-        final Player member = getRandomPartyMember(player, 2);
-        if (member == null) {
+        final QuestState qs = getRandomPartyMemberState(player, 2, npc);
+        if (qs == null) {
             return;
         }
 
-        final QuestState qs = getQuestState(member, false);
+        final Player member = qs.getPlayer();
         if (!qs.isSet("talk") && (getRandom(100) < DROP_CHANCE)) {
             final int itemId = (getRandom(11) == 0) ? CHEST : FRAGMENT;
             giveItems(member, itemId, 1);

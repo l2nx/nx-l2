@@ -75,9 +75,8 @@ public class Q00235_MimirsElixir extends Quest {
     }
 
     @Override
-    public boolean checkPartyMember(Player member, Npc npc) {
-        final QuestState qs = getQuestState(member, false);
-        return ((qs != null) && (qs.isMemoState(3) || qs.isMemoState(6)));
+    public boolean checkPartyMember(QuestState qs, Npc npc) {
+        return qs.isMemoState(3) || qs.isMemoState(6);
     }
 
     @Override
@@ -207,11 +206,11 @@ public class Q00235_MimirsElixir extends Quest {
     @Override
     public void onKill(Npc npc, Player player, boolean isSummon) {
         if (getRandom(5) == 0) {
-            final Player luckyPlayer = getRandomPartyMember(player, npc);
-            if (luckyPlayer != null) {
+            final QuestState qs = getRandomPartyMemberState(player, -1, npc);
+            if (qs != null) {
+                final Player luckyPlayer = qs.getPlayer();
                 final ItemChanceHolder item = MOBS.get(npc.getId());
                 if (giveItemRandomly(luckyPlayer, npc, item.getId(), item.getCount(), item.getCount(), 1, true)) {
-                    final QuestState qs = luckyPlayer.getQuestState(getName());
                     qs.setMemoState((int) item.getChance());
                     qs.setCond((int) item.getChance());
                 }
