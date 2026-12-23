@@ -67,7 +67,7 @@ public class AuraFriendly implements ITargetTypeHandler {
             return false;
         }
 
-        if (target.isAlikeDead() || target.isDoor() || (target instanceof SiegeFlag) || target.isMonster()) {
+        if (target.isAlikeDead() || (target instanceof SiegeFlag) || target.isMonster()) {
             return false;
         }
 

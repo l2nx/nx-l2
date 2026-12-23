@@ -4,6 +4,8 @@
  */
 package app.l2nx.highfive.boot.architecture.ownership;
 
+import static com.tngtech.archunit.base.DescribedPredicate.not;
+import static com.tngtech.archunit.core.domain.JavaClass.Predicates.belongToAnyOf;
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.implement;
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAPackage;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
@@ -12,6 +14,7 @@ import app.l2nx.highfive.combat.Damage;
 import app.l2nx.highfive.combat.DamageRule;
 import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.combat.Vitals;
+import app.l2nx.highfive.entity.actor.Door;
 import app.l2nx.highfive.entity.actor.status.CreatureStatus;
 import app.l2nx.highfive.entity.actor.status.PlayerStatus;
 import com.tngtech.archunit.core.importer.ImportOption;
@@ -34,12 +37,13 @@ class VitalsArchitectureTest {
             .callMethod(Vitals.class, "setCp", double.class, double.class)
             .because("viewers, regeneration and the stats that depend on the health learn of a change from Health");
 
-    /** Neither the modules nor the creatures of a siege. */
+    /** Neither the modules nor the creatures of a siege; a door is one of the two kinds that can be damaged. */
     @ArchTest
     static final ArchRule damageKnowsNoSiege = noClasses()
             .that()
             .belongToAnyOf(Damage.class, DamageRule.class, Health.class, Vitals.class)
             .should()
-            .dependOnClassesThat(resideInAPackage("..siege..").or(implement(DamageRule.class)))
-            .because("a door, a flag or a ward answers for itself, through DamageRule");
+            .dependOnClassesThat(
+                    resideInAPackage("..siege..").or(implement(DamageRule.class).and(not(belongToAnyOf(Door.class)))))
+            .because("a door, a flag or a ward says for itself who may damage it, through DamageRule");
 }

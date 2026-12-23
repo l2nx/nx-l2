@@ -38,11 +38,11 @@ public class HealthCondition implements ICubicCondition {
 
     @Override
     public boolean test(Cubic cubic, Creature owner, WorldObject target) {
-        if ((target == null) || (!target.isCreature() && !target.isDoor())) {
+        if (!(target instanceof Creature struck)) {
             return false;
         }
 
-        final double hpPercent = (target.isDoor() ? target.asDoor() : target.asCreature()).getCurrentHpPercent();
+        final double hpPercent = struck.getCurrentHpPercent();
         return (hpPercent > min) && (hpPercent < max);
     }
 }

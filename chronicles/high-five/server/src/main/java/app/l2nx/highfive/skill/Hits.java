@@ -4,6 +4,7 @@
  */
 package app.l2nx.highfive.skill;
 
+import app.l2nx.highfive.ai.CreatureAI;
 import app.l2nx.highfive.ai.Intention;
 import app.l2nx.highfive.config.GrandBossConfig;
 import app.l2nx.highfive.config.NpcConfig;
@@ -13,6 +14,7 @@ import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Damageable;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.RaidBoss;
@@ -52,11 +54,11 @@ public final class Hits {
                 return;
             }
             for (WorldObject target : targets) {
-                if (target.isCreature()) {
-                    if (isCursed(caster, skill, target.asCreature())) {
-                        return;
-                    }
-                    beginAt(caster, skill, target.asCreature());
+                if (target instanceof Creature creature && isCursed(caster, skill, creature)) {
+                    return;
+                }
+                if (target instanceof Damageable struck) {
+                    beginAt(caster, skill, struck);
                 }
             }
             skill.activateSkill(caster, targets);
@@ -163,7 +165,7 @@ public final class Hits {
         return false;
     }
 
-    static void beginAt(Creature caster, Skill skill, Creature target) {
+    static void beginAt(Creature caster, Skill skill, Damageable target) {
         if (skill.isOverhit() && target.isAttackable()) {
             target.asAttackable().overhitEnabled(true);
         }
@@ -213,7 +215,7 @@ public final class Hits {
         if (player == null) {
             return;
         }
-        if (target.isCreature()) {
+        if (target instanceof Damageable struck) {
             if (skill.getEffectPoint() <= 0) {
                 if ((target.isPlayable() || target.isTrap()) && skill.hasNegativeEffect()) {
                     if (!target.equals(caster)) {
@@ -247,11 +249,10 @@ public final class Hits {
                     }
                 }
 
-                if (target.asCreature().hasAI()
-                        && skill.hasNegativeEffect()
+                if (skill.hasNegativeEffect()
                         && !skill.hasEffectType(EffectType.HATE)
                         && (skill.getAbnormalType() != AbnormalType.TURN_PASSIVE)) {
-                    target.asCreature().getAI().notifyActionAttacked(caster);
+                    CreatureAI.tellOfAnAttack(struck, caster);
                 }
             } else {
                 if (target instanceof Player other) {
@@ -326,11 +327,8 @@ public final class Hits {
         if (!skill.hasNegativeEffect() || skill.hasEffectType(EffectType.HATE)) {
             return;
         }
-        if (target.isCreature()) {
-            final Creature creature = target.asCreature();
-            if (creature.hasAI()) {
-                creature.getAI().notifyActionAttacked(caster);
-            }
+        if (target instanceof Damageable struck) {
+            CreatureAI.tellOfAnAttack(struck, caster);
         }
 
         if (caster.isFakePlayer()) {

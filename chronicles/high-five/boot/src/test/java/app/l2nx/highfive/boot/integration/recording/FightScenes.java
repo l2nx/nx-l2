@@ -4,6 +4,7 @@
  */
 package app.l2nx.highfive.boot.integration.recording;
 
+import app.l2nx.highfive.combat.Damage;
 import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.combat.Resurrections;
 import app.l2nx.highfive.config.RatesConfig;
@@ -15,6 +16,7 @@ import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Damageable;
 import app.l2nx.highfive.entity.actor.Door;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
@@ -156,8 +158,8 @@ public final class FightScenes {
         return fight.creature("hero");
     }
 
-    private static boolean isHurt(Creature creature) {
-        return creature.getCurrentHp() < creature.getMaxHp();
+    private static boolean isHurt(Damageable creature) {
+        return creature.vitals().hp() < creature.getMaxHp();
     }
 
     // The client selects the target first and then attacks it.
@@ -364,7 +366,7 @@ public final class FightScenes {
     }
 
     private static void targetLeaves(RecordedFight fight) {
-        swingAnd(fight, () -> fight.creature("monster").teleToLocation(10_000, 10_000, 0));
+        swingAnd(fight, () -> fight.<Creature>creature("monster").teleToLocation(10_000, 10_000, 0));
     }
 
     private static void swingAnd(RecordedFight fight, Runnable between) {
@@ -426,7 +428,8 @@ public final class FightScenes {
         fight.record();
         strikeTheRival(fight);
         fight.require(
-                "the rival lies there and waits", () -> fight.creature("rival").isPendingRevive());
+                "the rival lies there and waits",
+                () -> fight.<Creature>creature("rival").isPendingRevive());
     }
 
     private static void cast(RecordedFight fight) {
@@ -440,7 +443,7 @@ public final class FightScenes {
         beginCast(fight, BLAZING_CIRCLE);
         // A blow of theirs would break the cast off, or not, as chance has it.
         fight.act(() -> List.of("monster", "second")
-                .forEach(name -> fight.creature(name).disableCoreAI(true)));
+                .forEach(name -> fight.<Creature>creature(name).disableCoreAI(true)));
         fight.play(CAST);
         for (String target : List.of("monster", "second")) {
             fight.require("the skill hits " + target, () -> isHurt(fight.creature(target)));
@@ -633,7 +636,7 @@ public final class FightScenes {
         fight.play(Duration.ofSeconds(1));
         fight.record();
         for (int damage : damages) {
-            fight.act(() -> fight.creature(target).reduceCurrentHp(damage, fight.creature(attacker), null));
+            fight.act(() -> Damage.strike(fight.creature(target), damage, fight.creature(attacker), null));
             fight.play(Duration.ofSeconds(1));
         }
     }

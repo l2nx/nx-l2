@@ -430,7 +430,7 @@ public class Skill {
         }
 
         if (hasEffectType(EffectType.PHYSICAL_ATTACK_HP_LINK)) {
-            return getPower(isPvP, isPvE) * (-((target.vitals().hp() * 2) / target.getMaxHp()) + 2);
+            return getPower(isPvP, isPvE) * (-((target.getCurrentHp() * 2) / target.getMaxHp()) + 2);
         }
 
         return getPower(isPvP, isPvE);

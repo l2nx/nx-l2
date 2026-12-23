@@ -66,8 +66,7 @@ public final class StatValues {
 
     private static boolean isDerived(Creature creature, Stat stat) {
         return switch (stat) {
-            case ACCURACY_COMBAT, EVASION_RATE ->
-                creature.isPlayer() || creature.isNpc() || creature.isSummon() || creature.isDoor();
+            case ACCURACY_COMBAT, EVASION_RATE -> creature.isPlayer() || creature.isNpc() || creature.isSummon();
             case MAX_CP -> creature.isPlayer();
             case MAX_HP,
                     MAX_MP,

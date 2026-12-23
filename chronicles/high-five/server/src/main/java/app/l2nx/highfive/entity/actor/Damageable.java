@@ -7,6 +7,7 @@ package app.l2nx.highfive.entity.actor;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.combat.Vitals;
 import app.l2nx.highfive.entity.WorldObject;
+import app.l2nx.highfive.entity.actor.templates.CreatureTemplate;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -14,7 +15,7 @@ import org.jspecify.annotations.Nullable;
 
 /** What a blow or a skill can take health from. It says what they read of their target, and does nothing by itself. */
 @SingleWriter
-public abstract sealed class Damageable extends WorldObject permits Creature {
+public abstract sealed class Damageable extends WorldObject permits Creature, Door {
     private final Vitals vitals = new Vitals();
 
     protected Damageable(int objectId) {
@@ -26,12 +27,28 @@ public abstract sealed class Damageable extends WorldObject permits Creature {
         return vitals;
     }
 
-    public abstract boolean isDead();
+    public double getCurrentHp() {
+        WorldPartition.assertOwner();
+        return vitals().hp();
+    }
+
+    public boolean isDead() {
+        WorldPartition.assertOwner();
+        return vitals().isDead();
+    }
 
     /** Dead, or it looks so. */
     public abstract boolean isAlikeDead();
 
     public abstract boolean isInvul();
+
+    public abstract CreatureTemplate getTemplate();
+
+    /** Who comes up to it stops this far from its middle. */
+    public int bodyRadius() {
+        WorldPartition.assertOwner();
+        return getTemplate().getCollisionRadius();
+    }
 
     public abstract int getLevel();
 

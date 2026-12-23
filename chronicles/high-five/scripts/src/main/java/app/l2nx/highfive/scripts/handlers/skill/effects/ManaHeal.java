@@ -50,7 +50,7 @@ public class ManaHeal extends AbstractEffect {
 
     @Override
     public void onStart(Creature effector, Creature effected, Skill skill) {
-        if ((effected == null) || effected.isDead() || effected.isDoor() || effected.isInvul()) {
+        if ((effected == null) || effected.isDead() || effected.isInvul()) {
             return;
         }
 

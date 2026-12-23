@@ -22,10 +22,12 @@
  */
 package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 
+import app.l2nx.highfive.combat.Damage;
 import app.l2nx.highfive.config.custom.ChampionMonstersConfig;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Door;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
 import app.l2nx.highfive.message.MessageKey;
@@ -88,7 +90,9 @@ public class AdminKill implements IAdminCommandHandler {
                 }
             } else {
                 final WorldObject obj = activeChar.getTarget();
-                if ((obj == null) || !obj.isCreature()) {
+                if (obj instanceof Door door) {
+                    Damage.strike(door, door.getMaxHp() + 1, activeChar, null);
+                } else if ((obj == null) || !obj.isCreature()) {
                     activeChar.tell(MessageKey.INVALID_TARGET);
                 } else {
                     kill(activeChar, obj.asCreature());

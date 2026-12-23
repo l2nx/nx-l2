@@ -31,6 +31,7 @@ import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.WorldRegion;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Damageable;
+import app.l2nx.highfive.entity.actor.Door;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.instance.StaticObject;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
@@ -60,7 +61,6 @@ import org.jspecify.annotations.Nullable;
  * CreatureAI:
  * <ul>
  * <li>AttackableAI</li>
- * <li>DoorAI</li>
  * <li>PlayerAI</li>
  * <li>SummonAI</li>
  * </ul>
@@ -76,6 +76,15 @@ public class CreatureAI extends AbstractAI {
      */
     public CreatureAI(Creature creature) {
         super(creature);
+    }
+
+    /** A creature decides itself what to do about it, for a gate its guards come. */
+    public static void tellOfAnAttack(Damageable target, Creature attacker) {
+        if (target instanceof Door gate) {
+            gate.callGuards(attacker);
+        } else if ((target instanceof Creature creature) && creature.hasAI()) {
+            creature.getAI().notifyActionAttacked(attacker);
+        }
     }
 
     /**
@@ -398,20 +407,18 @@ public class CreatureAI extends AbstractAI {
      */
     @Override
     public void setIntentionFollow(WorldObject target) {
-        if (target == null) {
+        if (!(target instanceof Damageable)) {
             clientActionFailed();
             return;
         }
 
-        final Creature followTarget = target.asCreature();
         try {
-            if ((followTarget == null)
-                    || (getIntention() == Intention.REST)
+            if ((getIntention() == Intention.REST)
                     || actor.isAllSkillsDisabled()
                     || actor.isCastingNow()
                     || actor.isMovementDisabled()
                     || actor.isDead()
-                    || (actor == followTarget)) {
+                    || (actor == target)) {
                 clientActionFailed();
                 return;
             }
@@ -423,7 +430,7 @@ public class CreatureAI extends AbstractAI {
             intention = Intention.FOLLOW;
 
             // Create and Launch an AI Follow Task to execute every 1s.
-            startFollow(followTarget);
+            startFollow(target);
         } finally {
             final NextAction nextAction = getNextAction();
             if ((nextAction != null) && nextAction.isRemovedBy(Intention.FOLLOW)) {
@@ -912,8 +919,8 @@ public class CreatureAI extends AbstractAI {
 
                 // Set the Intention of this AbstractAI to ACTIVE.
                 if ((object == null)
-                        || !object.isCreature()
-                        || !object.asCreature().isAlikeDead()) // Fixes stop move from cast target decay.
+                        || !(object instanceof Damageable gone)
+                        || !gone.isAlikeDead()) // Fixes stop move from cast target decay.
                 {
                     setIntentionActive();
                 }
@@ -926,8 +933,8 @@ public class CreatureAI extends AbstractAI {
 
                 // Set the Intention of this AbstractAI to ACTIVE.
                 if ((object == null)
-                        || !object.isCreature()
-                        || !object.asCreature().isAlikeDead()) // Fixes stop move from cast target decay.
+                        || !(object instanceof Damageable gone)
+                        || !gone.isAlikeDead()) // Fixes stop move from cast target decay.
                 {
                     setIntentionActive();
                 }
@@ -1188,8 +1195,8 @@ public class CreatureAI extends AbstractAI {
         }
 
         int offsetWithCollision = offsetValue + actor.getTemplate().getCollisionRadius();
-        if (target.isCreature()) {
-            offsetWithCollision += target.asCreature().getTemplate().getCollisionRadius();
+        if (target instanceof Damageable body) {
+            offsetWithCollision += body.bodyRadius();
         }
 
         if (!actor.isInsideRadius2D(target, offsetWithCollision)) {
@@ -1233,7 +1240,7 @@ public class CreatureAI extends AbstractAI {
             stopFollow();
             int offset = offsetValue;
             // Followed, a route that ends short of the target is tried again.
-            if ((target.isCreature() && !target.isDoor()) || (target instanceof StaticObject)) {
+            if (target.isCreature() || (target instanceof StaticObject)) {
                 if ((target instanceof Creature walking) && walking.isMoving()) {
                     offset -= 100;
                 }

@@ -14,6 +14,7 @@ import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Damageable;
+import app.l2nx.highfive.entity.actor.Door;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Playable;
 import app.l2nx.highfive.entity.actor.Player;
@@ -115,6 +116,7 @@ public final class Damage {
             case Npc npc -> hurt(npc, taken, attacker, manner);
             case Summon summon -> hurt(summon, taken, attacker, manner);
             case Creature other -> lose(other, taken, attacker, manner);
+            case Door door -> hurt(door, taken, attacker);
         }
     }
 
@@ -239,7 +241,19 @@ public final class Damage {
         lose(summon, amount - shareOfTheCompanion(summon, amount, attacker), attacker, manner);
     }
 
-    /** Of everybody but a player. */
+    private static void hurt(Door door, double amount, Creature attacker) {
+        if (door.isDead() || isForbidden(attacker)) {
+            return;
+        }
+        if (amount > 0) {
+            Health.giveHp(door, -amount);
+        }
+        if (door.vitals().hp() < ALIVE) {
+            door.destroy();
+        }
+    }
+
+    /** Of every creature but a player. */
     private static void lose(Creature target, double amount, Creature attacker, Manner manner) {
         if (target.isDead() || (target.isInvul() && manner.isABlow()) || isForbidden(attacker)) {
             return;

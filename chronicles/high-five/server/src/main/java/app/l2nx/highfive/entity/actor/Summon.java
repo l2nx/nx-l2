@@ -959,7 +959,7 @@ public abstract class Summon extends Playable {
             return false;
         }
 
-        if (!target.isCreature()) {
+        if (!(target instanceof Damageable)) {
             tell(MessageKey.INVALID_TARGET);
             return false;
         }

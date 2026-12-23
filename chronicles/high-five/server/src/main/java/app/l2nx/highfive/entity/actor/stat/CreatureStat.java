@@ -250,6 +250,18 @@ public class CreatureStat {
         return val;
     }
 
+    /** What the class of a playable attacker makes of the magical defence of everybody but a player, 1 without a skill. */
+    public static double defenceAgainst(Damageable attacker, Skill skill) {
+        WorldPartition.assertOwner();
+        if ((skill == null) || (attacker == null) || !attacker.isPlayable()) {
+            return 1;
+        }
+        final float[] ofTheClasses = skill.isMagic()
+                ? ClassBalanceConfig.PVE_MAGICAL_SKILL_DEFENCE_MULTIPLIERS
+                : ClassBalanceConfig.PVE_PHYSICAL_SKILL_DEFENCE_MULTIPLIERS;
+        return ofTheClasses[attacker.controller().getPlayerClass().getId()];
+    }
+
     public double getMDef(Damageable target, Skill skill) {
         WorldPartition.assertOwner();
         double defence = template().getBaseMDef();
@@ -258,15 +270,7 @@ public class CreatureStat {
             defence *= NpcConfig.RAID_MDEFENCE_MULTIPLIER;
         }
 
-        if ((skill != null) && (target != null) && target.isPlayable()) {
-            if (skill.isMagic()) {
-                defence *= ClassBalanceConfig.PVE_MAGICAL_SKILL_DEFENCE_MULTIPLIERS[
-                        target.controller().getPlayerClass().getId()];
-            } else {
-                defence *= ClassBalanceConfig.PVE_PHYSICAL_SKILL_DEFENCE_MULTIPLIERS[
-                        target.controller().getPlayerClass().getId()];
-            }
-        }
+        defence *= defenceAgainst(target, skill);
 
         return calc(Stat.MAGIC_DEFENCE, defence, target, skill);
     }

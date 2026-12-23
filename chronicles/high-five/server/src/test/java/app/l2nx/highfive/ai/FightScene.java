@@ -349,6 +349,7 @@ final class FightScene {
         when(creature.getName()).thenReturn(name);
         when(creature.getX()).thenReturn(x);
         when(creature.isCreature()).thenReturn(true);
+        when(creature.bodyRadius()).thenReturn(BODY);
         when(creature.asCreature()).thenReturn(creature);
         doAnswer(call -> distance(creature, call.getArgument(0)))
                 .when(creature)

@@ -1020,7 +1020,7 @@ public class Formulas {
     }
 
     public static boolean calcEffectSuccess(Creature attacker, Creature target, Skill skill) {
-        if (target.isDoor() || (target instanceof SiegeFlag)) {
+        if (target instanceof SiegeFlag) {
             return false;
         }
 

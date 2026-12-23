@@ -16,6 +16,7 @@ import static org.mockito.Mockito.when;
 import app.l2nx.highfive.combat.view.AttackStarted.Blow;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Damageable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Monster;
 import app.l2nx.highfive.entity.actor.stat.CreatureStat;
@@ -110,8 +111,8 @@ class SwingTest {
             formulas.when(() -> Formulas.calcHitMiss(any(), any())).thenReturn(misses);
             formulas.when(() -> Formulas.calcPhysDam(any(), any(), any(), anyByte(), anyBoolean(), anyBoolean()))
                     .thenReturn(100.0);
-            world.when(() -> World.getVisibleObjectsInRange(attacker, Creature.class, 80))
-                    .thenReturn(around);
+            world.when(() -> World.getVisibleObjectsInRange(attacker, Damageable.class, 80))
+                    .thenReturn(List.copyOf(around));
             hostility.when(() -> Hostility.attacksOnClick(any(), any())).thenReturn(true);
             WorldLoopExtension.runInPass(() -> strike.accept(swing));
         }

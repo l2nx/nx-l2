@@ -10,7 +10,7 @@ import app.l2nx.highfive.action.view.TargetSelected;
 import app.l2nx.highfive.entity.ObjectPlace;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
-import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Damageable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.ControllableAirShip;
 import app.l2nx.highfive.mechanics.skill.AbnormalType;
@@ -29,7 +29,7 @@ public final class Targets {
 
     private Targets() {}
 
-    public static void show(Player player, Creature target) {
+    public static void show(Player player, Damageable target) {
         WorldPartition.assertOwner();
         // The answer may still wait for its turn since a siege began.
         final Player judged = target.controller();
@@ -71,7 +71,7 @@ public final class Targets {
     }
 
     /** An airship is selected by its helm; the others see the ship as the target. */
-    private static int clickedHandleOf(Creature target) {
+    private static int clickedHandleOf(WorldObject target) {
         return (target instanceof ControllableAirShip ship) ? ship.getHelmObjectId() : target.getObjectId();
     }
 

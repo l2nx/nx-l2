@@ -294,6 +294,7 @@ import app.l2nx.highfive.repository.social.model.CharacterRelation;
 import app.l2nx.highfive.repository.social.model.RelationType;
 import app.l2nx.highfive.shortcut.Shortcuts;
 import app.l2nx.highfive.shortcut.view.ShortcutsShown;
+import app.l2nx.highfive.siege.Gates;
 import app.l2nx.highfive.skill.Cooldowns;
 import app.l2nx.highfive.skill.ItemCooldown;
 import app.l2nx.highfive.skill.SkillSource;
@@ -2196,7 +2197,7 @@ public class Player extends Playable {
         getPort().emit(event);
     }
 
-    public void doInteract(Creature target) {
+    public void doInteract(Damageable target) {
         WorldPartition.assertOwner();
         if (target == null) {
             return;
@@ -2359,6 +2360,9 @@ public class Player extends Playable {
             }
             target.addStatusListener(this);
             Targets.show(this, target);
+        } else if (newTarget instanceof Door door) {
+            getPort().emit(PositionCorrected.of(door));
+            Targets.show(this, door);
         } else if (newTarget instanceof StaticObject) {
             getPort().emit(PositionCorrected.of(newTarget));
             Targets.show(this, newTarget);
@@ -3908,7 +3912,7 @@ public class Player extends Playable {
         }
 
         // Those that look for a corpse or the party themselves do not care what is selected.
-        if (!target.isCreature()
+        if (!(target instanceof Damageable)
                 && (sklTargetType != TargetType.FLAGPOLE)
                 && (sklTargetType != TargetType.CORPSE_CLAN)
                 && (sklTargetType != TargetType.PARTY_NOTME)) {
@@ -3920,7 +3924,7 @@ public class Player extends Playable {
         // Skills can be used on walls and doors only during siege.
         if (target.isDoor()) {
             final Door door = target.asDoor();
-            if (door.isInsideZone(ZoneId.SIEGE)) {
+            if (Gates.isUnderSiege(door)) {
                 final Castle castle = door.getCastle();
                 if ((castle != null)
                         && (castle.getResidenceId() > 0)

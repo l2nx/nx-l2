@@ -245,7 +245,7 @@ final class TargetChoice {
     }
 
     private boolean isAggressiveTowards(Creature target) {
-        if (isInvulnerableGm(target) || target.isDoor() || target.isAlikeDead()) {
+        if (isInvulnerableGm(target) || target.isAlikeDead()) {
             return false;
         }
         if (target.isPlayable()

@@ -162,7 +162,7 @@ class DamageTest {
 
             assertThat(wall.vitals().hp()).isEqualTo(1_000.0);
         });
-        verify(wall, never()).stopEffectsOnDamage(true);
+        verify(wall, never()).broadcastStatusUpdate();
     }
 
     @ParameterizedTest(name = "by {0}: {1}")

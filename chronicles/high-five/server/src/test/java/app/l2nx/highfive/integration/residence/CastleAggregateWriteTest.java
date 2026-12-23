@@ -26,7 +26,6 @@ import app.l2nx.highfive.data.xml.DoorData;
 import app.l2nx.highfive.data.xml.SkillTreeData;
 import app.l2nx.highfive.entity.actor.Door;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.stat.DoorStat;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.integration.repository.RepositoryTest;
 import app.l2nx.highfive.managers.CastleManager;
@@ -114,7 +113,7 @@ class CastleAggregateWriteTest extends RepositoryTest {
         when(skillTree.getAvailableResidentialSkills(anyInt())).thenReturn(List.of());
         bind(SkillTreeData.class, SkillTreeData::getInstance, skillTree);
         final DoorData doors = mock(DoorData.class);
-        when(doors.getDoor(anyInt())).thenAnswer(call -> door());
+        when(doors.getDoor(anyInt())).thenAnswer(call -> StandIns.withVitals(mock(Door.class)));
         bind(DoorData.class, DoorData::getInstance, doors);
         final SiegeManager sieges = mock(SiegeManager.class);
         when(sieges.getFlameTowers(castleId)).thenReturn(List.of());
@@ -161,12 +160,6 @@ class CastleAggregateWriteTest extends RepositoryTest {
         final MockedStatic<T> bridge = mockStatic(type);
         bridge.when(getInstance).thenReturn(instance);
         bridges.add(bridge);
-    }
-
-    private static Door door() {
-        final Door door = StandIns.withVitals(mock(Door.class));
-        when(door.getStat()).thenReturn(mock(DoorStat.class));
-        return door;
     }
 
     private void save() {

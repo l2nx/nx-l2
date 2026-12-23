@@ -8,7 +8,7 @@ import app.l2nx.engine.core.loop.Loop;
 import app.l2nx.engine.core.loop.PassPhase;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.entity.ScratchBuffers;
-import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Damageable;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.ChangedState;
 import app.l2nx.highfive.replication.Receivers;
@@ -49,7 +49,7 @@ public final class StateReplication {
         private final Duration interval;
         private final int mostPerInterval;
         private long restsUntil = Long.MIN_VALUE;
-        private final ReferenceLinkedOpenHashSet<Creature> waiting = new ReferenceLinkedOpenHashSet<>();
+        private final ReferenceLinkedOpenHashSet<Damageable> waiting = new ReferenceLinkedOpenHashSet<>();
     }
 
     /** @param nanoClock measures the budget of a pass */
@@ -72,14 +72,14 @@ public final class StateReplication {
         world.addHook(PassPhase.REPLICATION, this::run);
     }
 
-    public void mark(Creature creature, StateChange change) {
+    public void mark(Damageable creature, StateChange change) {
         WorldPartition.assertOwner();
         creature.changedState(change.receivers())
                 .add(change, WorldPartition.loop().gameNow());
         lane(change).waiting.add(creature);
     }
 
-    public void forget(Creature creature) {
+    public void forget(Damageable creature) {
         WorldPartition.assertOwner();
         for (Lane lane : lanes) {
             if (lane.waiting.remove(creature)) {
@@ -89,13 +89,13 @@ public final class StateReplication {
         }
     }
 
-    public void sendStatus(Creature creature) {
+    public void sendStatus(Damageable creature) {
         WorldPartition.assertOwner();
         // A door shows its HP to every viewer.
         sendNow(creature, creature.isDoor() ? StateChange.APPEARANCE : StateChange.STATUS);
     }
 
-    public void sendNow(Creature creature, StateChange change) {
+    public void sendNow(Damageable creature, StateChange change) {
         WorldPartition.assertOwner();
         final ChangedState state = creature.changedState(change.receivers());
         if (!state.take(change, WorldPartition.loop().gameNow())) {
@@ -153,9 +153,9 @@ public final class StateReplication {
         long longestWait = -1;
         int sent = 0;
         // A send may mark this creature or another one again.
-        try (ScratchBuffers.Snapshot<Creature> walk = ScratchBuffers.snapshot(lane.waiting)) {
+        try (ScratchBuffers.Snapshot<Damageable> walk = ScratchBuffers.snapshot(lane.waiting)) {
             for (int i = 0; i < walk.size(); i++) {
-                final Creature creature = walk.get(i);
+                final Damageable creature = walk.get(i);
                 final ChangedState state = creature.changedState(lane.receivers);
                 final long dueAt = state.dueAt(lane.interval);
                 if (dueAt > now) {
@@ -193,7 +193,7 @@ public final class StateReplication {
     }
 
     // A failure costs this creature its send, not the others and not the event that waits for it.
-    private void send(Creature creature, Set<StateChange> changes) {
+    private void send(Damageable creature, Set<StateChange> changes) {
         try {
             sender.send(creature, changes);
         } catch (RuntimeException | StackOverflowError | LinkageError e) {

@@ -17,7 +17,7 @@ Sub-features: intention/action queue · attackable (monster) AI · player AI · 
 | Chronicle | Present | Builds (evidence)                                                | Difference                                                                                                      |
 | --------- | ------- | ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
 | Interlude | yes     | mobius-il, acis (`model/actor/ai`), l2jfrozen (`L2AttackableAI`) | aCis replaces the intention model with Desire/DesireQueue                                                       |
-| High Five | yes     | nx-l2, l2j-server, sunrise, eternity                             | baseline: `CreatureAI`, `AttackableAI`, `PlayerAI`, `SummonAI`, `SiegeGuardAI`, `DoorAI`, `BoatAI`, `AirShipAI` |
+| High Five | yes     | nx-l2, l2j-server, sunrise, eternity                             | baseline: `CreatureAI`, `AttackableAI`, `PlayerAI`, `SummonAI`, `SiegeGuardAI`, `BoatAI`, `AirShipAI` |
 | Essence   | yes     | mobius-ess                                                       | `AttackableAI` much smaller (normalized 48% of HF), `CreatureAI` 73%; `AttackableThinkTaskManager` identical    |
 
 Entry points
