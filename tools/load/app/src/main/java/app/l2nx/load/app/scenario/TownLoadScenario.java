@@ -26,6 +26,9 @@ public final class TownLoadScenario implements LoadScenario {
 
     private static final int PERCENT = 100;
 
+    /** A step sooner than this after the last may be joined with it, and only the joined one is answered. */
+    private static final Duration JOINED = Duration.ofSeconds(1);
+
     /** Prime to 100, so that neither role falls on one kit or on one side of the ring. */
     private static final int SPREAD = 37;
 
@@ -53,6 +56,11 @@ public final class TownLoadScenario implements LoadScenario {
     @Override
     public Set<IntentKind> mustSucceed() {
         return requires();
+    }
+
+    @Override
+    public double minWalkShare() {
+        return walkEvery.compareTo(JOINED) < 0 ? 0 : LoadScenario.super.minWalkShare();
     }
 
     @Override

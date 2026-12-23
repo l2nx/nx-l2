@@ -207,8 +207,8 @@ is proven by two runs: `load-boss` first, then a siege in which not everybody fi
   from the database.
 - **New intents:** `UseItem(itemTemplateId)`, for which the adapter keeps the inventory (`ItemList`, `InventoryUpdate`), since the
   server takes an object id; and `LeaveWorld`, back to `CHARACTER_SELECT` on the same connection.
-- **Kit:** plus boots, haste and mana potions and the Spirit Ore of Aura Flash; War Cry or Seed of Fire is the self-buff. The potions
-  weigh far more than a character can carry, so the game server of the stack and the ones the tests start have `AltWeightLimit = 100`; one started by hand needs it too. A new kit needs a new snapshot (§6), so reports of
+- **Kit:** plus boots, haste and mana potions and the Spirit Ore of Aura Flash; War Cry or Seed of Fire is the self-buff. The supplies
+  last ten minutes and stay below half of what a Sorcerer can carry, since more brings a weight penalty; the weight limit of the server is the normal one. A new kit needs a new snapshot (§6), so reports of
   `load-crowd-pvp` before and after it do not compare.
 
 ### 5.2 `load-boss`: everybody hits one target
@@ -383,6 +383,9 @@ come out `INVALID` there. The server's own loop is not affected on JDK 25: `Lock
 
 **A load bot that cannot act:** a run is invalid too when an intent the scenario consists of was sent, but the server let no load bot do it even once
 (`INTENT_NEVER_ACKNOWLEDGED`). A scenario names what it cannot do without, the attack for a fight, and that also counts when no load bot even tried, as around a boss that is not there. A run with generator lag is not judged by this. The setup is wrong then, not the server slow: load bots carrying too much stood still for a whole run, and its numbers looked good.
+
+**A crowd that stands more than its scenario says** makes a run invalid as well: the server let fewer than 80% of the walks begin (`WALKS_REFUSED`), or it showed a load bot a weight penalty (`OVERWEIGHT`). A fight asks for 70%, since a hit or a cast on its way refuses a walk.
+Steps sent faster than one a second have no limit: the server may join them and answers the joined one only.
 
 **Profiling:** a separate run after the gate runs, so a profiler never touches their numbers. The server
 image is a JRE without `jcmd`, so the server starts with `-XX:StartFlightRecording`; async-profiler in wall-clock mode

@@ -25,6 +25,7 @@ public final class FakeScenario implements LoadScenario {
     private MeasuredPhase measuredPhase = MeasuredPhase.STEADY;
     private LoadBotState finalState = LoadBotState.IN_GAME;
     private Duration entersWithin;
+    private double minWalkShare = LoadScenario.super.minWalkShare();
     private boolean idle;
     private CreateCharacter character;
     private Set<IntentKind> mustSucceed = Set.of();
@@ -41,6 +42,16 @@ public final class FakeScenario implements LoadScenario {
     public FakeScenario measuredPhase(MeasuredPhase phase) {
         measuredPhase = phase;
         return this;
+    }
+
+    public FakeScenario minWalkShare(double value) {
+        minWalkShare = value;
+        return this;
+    }
+
+    @Override
+    public double minWalkShare() {
+        return minWalkShare;
     }
 
     public FakeScenario entersWithin(Duration value) {
