@@ -97,7 +97,7 @@ public class Olympiad extends ListenersContainer implements CharacterRowHolder {
     private final Map<Integer, StatSet> nobleStats = new LinkedHashMap<>();
     final List<StatSet> heroesToBe = new ArrayList<>();
 
-    // Kept until each noble takes them, whatever period it is then.
+    // Of the last cycle: the end of the next one replaces what nobody took.
     private final Map<Integer, Long> unclaimedPasses = new LinkedHashMap<>();
     // The nobles as the last period ended, keyed like nobleStats.
     private final Map<Integer, StatSet> snapshot = new LinkedHashMap<>();
