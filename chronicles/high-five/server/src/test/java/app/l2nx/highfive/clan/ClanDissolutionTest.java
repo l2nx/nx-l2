@@ -6,7 +6,6 @@ package app.l2nx.highfive.clan;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyIterable;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
@@ -87,6 +86,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InOrder;
 import org.mockito.MockedStatic;
 import org.springframework.data.jdbc.core.JdbcAggregateOperations;
+import org.springframework.data.jdbc.core.convert.DataAccessStrategy;
 import org.springframework.scheduling.TaskScheduler;
 
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
@@ -202,8 +202,15 @@ class ClanDissolutionTest {
         });
     }
 
+    /** Every row that is updated is there. */
+    private void findRowsToUpdate() {
+        final DataAccessStrategy updates = mock(DataAccessStrategy.class);
+        when(template.getDataAccessStrategy()).thenReturn(updates);
+        when(updates.update(any(), any())).thenReturn(true);
+    }
+
     private void destroy() {
-        when(template.updateAll(anyIterable())).thenAnswer(call -> call.getArgument(0));
+        findRowsToUpdate();
         WorldLoopExtension.runInPass(() -> dissolution.dissolve(clan));
         // The saves and the pieces of the mass work each take a pass.
         for (int pass = 0; pass < 10; pass++) {
@@ -380,7 +387,7 @@ class ClanDissolutionTest {
             PlayerConfig.ALT_CLAN_DISSOLVE_DAYS = DAYS;
             when(leader.isClanLeader()).thenReturn(true);
             when(leader.getClan()).thenReturn(clan);
-            when(template.updateAll(anyIterable())).thenAnswer(call -> call.getArgument(0));
+            findRowsToUpdate();
             lostExp = mockStatic(LostExp.class);
             bridges.add(lostExp);
         }

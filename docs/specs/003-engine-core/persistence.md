@@ -468,6 +468,9 @@ flowchart TB
   lock failure is a moved row, logged at `WARN`; any other failure is logged at `ERROR`. A connection that stays silent
   for the driver's `socketTimeout` ([spec 006 §1](../006-database.md#1-one-database-a-schema-per-server)) fails the
   same way, so no write is in flight without a limit.
+- **An update that finds no row fails like an optimistic lock** ([#632](https://github.com/l2nx/nx-l2/issues/632)), and the log names the table and the key.
+  Spring Data does not look at the number of changed rows of an entity without a version, so memory and database would differ from then on without a word.
+  The next save compares with the database and inserts the row.
 - **Reconciliation after a failure.** A failure may hide a commit that went through (the connection dropped after
   `COMMIT`), and then the saved-rows lag the database: an insert of the same rows would fail on the key in every
   window. So the next save of an aggregate that failed reads its rows from the database first, in the write's own
