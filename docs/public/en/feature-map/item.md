@@ -56,7 +56,7 @@ warehouse sorting (custom).
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/itemcontainer/PlayerInventory.java`, `nx-l2:.../Inventory.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/clientpackets/RequestSaveInventoryOrder.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/serverpackets/{ItemList,InventoryUpdate}.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/itemcontainer/PlayerInventory.java`, `nx-l2:.../Inventory.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/inventory/command/ArrangeInventoryHandler.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/serverpackets/{ItemList,InventoryUpdate}.java`
 - `mobius-il:java/org/l2jmobius/gameserver/entity/itemcontainer/Inventory.java`, `mobius-il:java/org/l2jmobius/gameserver/network/clientpackets/RequestSaveInventoryOrder.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/entity/itemcontainer/Inventory.java`, `mobius-ess:java/org/l2jmobius/gameserver/network/clientpackets/dualinventory/RequestExDualInventorySwap.java`
 - Also: scheduled task `InventoryEnableTask` (Mobius Essence, Ess/IL): `mobius-ess:java/org/l2jmobius/gameserver/entity/actor/tasks/player/InventoryEnableTask.java`
@@ -423,7 +423,7 @@ Sub-features: item link request · item data reply.
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/clientpackets/RequestExRqItemLink.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/serverpackets/ExRpItemLink.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/inventory/command/ShowLinkedItemHandler.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/network/clientpackets/RequestExRqItemLink.java`, `mobius-ess:java/org/l2jmobius/gameserver/network/serverpackets/ExRpItemLink.java`
 
 Packets
