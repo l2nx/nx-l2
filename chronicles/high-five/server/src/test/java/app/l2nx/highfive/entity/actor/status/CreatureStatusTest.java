@@ -7,21 +7,14 @@ package app.l2nx.highfive.entity.actor.status;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.combat.Health;
-import app.l2nx.highfive.combat.StandIns;
-import app.l2nx.highfive.combat.Vitals;
 import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Creature;
-import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Monster;
-import app.l2nx.highfive.entity.actor.instance.OlympiadManager;
-import app.l2nx.highfive.entity.actor.stat.PlayerStat;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
@@ -72,11 +65,11 @@ class CreatureStatusTest {
 
         static Stream<Named<Consumer<CreatureStatus>>> ownerCheckedCalls() {
             return Stream.of(
-                    Named.of("getActiveChar (AttackableStatus override)", CreatureStatus::getActiveChar),
+                    Named.of("getActiveChar", CreatureStatus::getActiveChar),
                     Named.of("getCurrentHp (accessor)", CreatureStatus::getCurrentHp),
                     Named.of("getCurrentMp (accessor)", CreatureStatus::getCurrentMp),
                     Named.of("regenerate", status -> status.regenerate(CreatureStatus.REGEN_HP, true)),
-                    Named.of("reduceHp (AttackableStatus override)", status -> status.reduceHp(1, null)),
+                    Named.of("payHp", status -> status.payHp(1)),
                     Named.of("addStatusListener", status -> status.addStatusListener(null)),
                     Named.of("removeStatusListener", status -> status.removeStatusListener(null)),
                     Named.of("hasStatusListeners", CreatureStatus::hasStatusListeners),
@@ -199,94 +192,6 @@ class CreatureStatusTest {
             });
 
             assertThat(actual[0]).isEqualTo(actual[1]);
-        }
-    }
-
-    @Nested
-    class ReduceHp {
-        @Test
-        void reduceHp_shouldReduceTheCurrentHp_whenTheCreatureIsAnAttackable() {
-            final double actual = WorldLoopExtension.callInPass(() -> {
-                final Creature creature = creature();
-                final CreatureStatus status = creature.getStatus();
-                Health.fillHpMp(creature);
-                status.reduceHp(100, creature());
-                status.stopHpMpRegeneration();
-                return creature.getMaxHp() - status.getCurrentHp();
-            });
-
-            assertThat(actual).isEqualTo(100.0);
-        }
-
-        @Test
-        void reduceHp_shouldRecordTheAttacker_whenTheCreatureIsAnAttackable() {
-            final boolean actual = WorldLoopExtension.callInPass(() -> {
-                final Creature creature = creature();
-                final Creature attacker = creature();
-                final CreatureStatus status = creature.getStatus();
-                Health.fillHpMp(creature);
-                status.reduceHp(100, attacker);
-                status.stopHpMpRegeneration();
-                return creature.getAttackByList().contains(attacker);
-            });
-
-            assertThat(actual).isTrue();
-        }
-
-        @ParameterizedTest(name = "{0}")
-        @MethodSource("overloads")
-        void reduceHp_shouldIgnoreTheDamage_whenTheNpcIsPeaceful(Consumer<CreatureStatus> overload) {
-            final double actual = WorldLoopExtension.callInPass(() -> {
-                final Creature peaceful = new OlympiadManager(template());
-                final CreatureStatus status = peaceful.getStatus();
-                Health.fillHpMp(peaceful);
-                overload.accept(status);
-                status.stopHpMpRegeneration();
-                return peaceful.getMaxHp() - status.getCurrentHp();
-            });
-
-            assertThat(actual).isZero();
-        }
-
-        static Stream<Named<Consumer<CreatureStatus>>> overloads() {
-            final Creature attacker = mock(Creature.class);
-            return Stream.of(
-                    Named.of("reduceHp(value, attacker)", status -> status.reduceHp(100, attacker)),
-                    Named.of(
-                            "reduceHp(value, attacker, isHpConsumption)",
-                            status -> status.reduceHp(100, attacker, false)),
-                    Named.of(
-                            "reduceHp(value, attacker, awake, isDOT, isHpConsumption)",
-                            status -> status.reduceHp(100, attacker, true, false, false)));
-        }
-
-        @Test
-        void reduceHp_shouldWakeThePlayerAndLetCpAbsorbTheDamage_whenCalledWithTwoArguments() {
-            final Player player = mock(Player.class);
-            final PlayerStat stat = mock(PlayerStat.class);
-            when(player.getStat()).thenReturn(stat);
-            when(stat.getMaxCp()).thenReturn(2_000);
-            when(player.getCurrentHp()).thenReturn(1_000.0);
-            final Creature attacker = mock(Creature.class);
-            when(attacker.isPlayable()).thenReturn(true);
-            when(player.isPlayer()).thenReturn(true);
-            when(player.getMaxCp()).thenReturn(2_000);
-            final Vitals vitals = StandIns.withVitals(player).vitals();
-            final PlayerStatus status = WorldLoopExtension.callInPass(() -> {
-                vitals.setHp(1_000, 1_000);
-                vitals.setCp(1_000, 2_000);
-                return new PlayerStatus(player);
-            });
-            when(player.getStatus()).thenReturn(status);
-
-            final double actual = WorldLoopExtension.callInPass(() -> {
-                status.reduceHp(300, attacker);
-                status.stopHpMpRegeneration();
-                return status.getCurrentCp();
-            });
-
-            assertThat(actual).isEqualTo(700.0);
-            verify(player).stopEffectsOnDamage(true);
         }
     }
 

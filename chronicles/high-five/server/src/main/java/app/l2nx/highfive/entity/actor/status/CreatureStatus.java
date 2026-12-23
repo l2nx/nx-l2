@@ -23,12 +23,11 @@
 package app.l2nx.highfive.entity.actor.status;
 
 import app.l2nx.engine.core.loop.SingleWriter;
-import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.combat.Damage;
 import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.combat.Vitals;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.actor.Creature;
-import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.stat.StatChanges;
 import app.l2nx.highfive.mechanics.stats.Formulas;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -116,57 +115,10 @@ public class CreatureStatus {
         }
     }
 
-    // The CP methods are no-ops here: only PlayerStatus has CP.
-    public void reduceCp(int value) {
+    /** The price of a skill; the caster has more. */
+    public final void payHp(double price) {
         WorldPartition.assertOwner();
-    }
-
-    public final void reduceHp(double value, Creature attacker) {
-        WorldPartition.assertOwner();
-        reduceHp(value, attacker, true, false, false);
-    }
-
-    public final void reduceHp(double value, Creature attacker, boolean isHpConsumption) {
-        WorldPartition.assertOwner();
-        reduceHp(value, attacker, true, false, isHpConsumption);
-    }
-
-    public void reduceHp(double value, Creature attacker, boolean awake, boolean isDOT, boolean isHPConsumption) {
-        WorldPartition.assertOwner();
-        if (vitals.isDead()) {
-            return;
-        }
-
-        if (activeChar.isInvul() && !(isDOT || isHPConsumption)) {
-            return;
-        }
-
-        if (attacker != null) {
-            final Player attackerPlayer = attacker.controller();
-            if ((attackerPlayer != null)
-                    && attackerPlayer.isGM()
-                    && !attackerPlayer.getAccessLevel().canGiveDamage()) {
-                return;
-            }
-        }
-
-        if (!isDOT && !isHPConsumption) {
-            activeChar.stopEffectsOnDamage(awake);
-            if (activeChar.isStunned() && (ClockBridge.random().nextInt(10) == 0)) {
-                activeChar.stopStunning(true);
-            }
-        }
-
-        if (value > 0) {
-            Health.giveHp(activeChar, -value);
-        }
-
-        if ((vitals.hp() < 0.5) && activeChar.isMortal()) {
-            activeChar.abortAttack();
-            activeChar.abortCast();
-
-            activeChar.doDie(attacker);
-        }
+        Damage.pay(activeChar, price);
     }
 
     public void reduceMp(double value) {

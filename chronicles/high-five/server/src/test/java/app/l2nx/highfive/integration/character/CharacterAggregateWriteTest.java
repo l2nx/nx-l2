@@ -45,7 +45,7 @@ import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
 import app.l2nx.highfive.entity.actor.instance.Pet;
-import app.l2nx.highfive.entity.actor.status.PetStatus;
+import app.l2nx.highfive.entity.actor.status.CreatureStatus;
 import app.l2nx.highfive.entity.groups.PartyDistributionType;
 import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
@@ -801,7 +801,7 @@ class CharacterAggregateWriteTest extends RepositoryTest {
             when(pet.getOwner()).thenReturn(player);
             when(pet.getAI()).thenReturn(mock(CreatureAI.class));
             setField(pet, "owner", player);
-            setField(pet, "status", mock(PetStatus.class));
+            setField(pet, "status", mock(CreatureStatus.class));
             final ZoneManager zones = mock(ZoneManager.class);
             when(zones.getRegion(any(WorldObject.class))).thenReturn(mock(ZoneRegion.class));
 

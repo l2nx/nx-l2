@@ -26,6 +26,7 @@ import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.engine.core.session.outbound.Audience;
 import app.l2nx.highfive.ai.CreatureAI;
 import app.l2nx.highfive.ai.DoorAI;
+import app.l2nx.highfive.combat.DamageRule;
 import app.l2nx.highfive.data.sql.ClanHallTable;
 import app.l2nx.highfive.door.Doors;
 import app.l2nx.highfive.entity.Location;
@@ -33,7 +34,6 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
 import app.l2nx.highfive.entity.actor.stat.DoorStat;
-import app.l2nx.highfive.entity.actor.status.DoorStatus;
 import app.l2nx.highfive.entity.actor.templates.DoorTemplate;
 import app.l2nx.highfive.entity.item.Weapon;
 import app.l2nx.highfive.entity.item.instance.Item;
@@ -51,7 +51,7 @@ import app.l2nx.highfive.replication.view.EmitterSwitched;
 import app.l2nx.highfive.siege.Gates;
 
 @SingleWriter
-public class Door extends Creature {
+public class Door extends Creature implements DamageRule {
     public static final byte OPEN_BY_CLICK = 1;
     public static final byte OPEN_BY_TIME = 2;
     public static final byte OPEN_BY_ITEM = 4;
@@ -136,18 +136,6 @@ public class Door extends Creature {
     public DoorTemplate getTemplate() {
         WorldPartition.assertOwner();
         return (DoorTemplate) super.getTemplate();
-    }
-
-    @Override
-    public DoorStatus getStatus() {
-        WorldPartition.assertOwner();
-        return (DoorStatus) super.getStatus();
-    }
-
-    @Override
-    public void initCharStatus() {
-        WorldPartition.assertOwner();
-        setStatus(new DoorStatus(this));
     }
 
     @Override
@@ -337,17 +325,9 @@ public class Door extends Creature {
     }
 
     @Override
-    public void reduceCurrentHp(double damage, Creature attacker, boolean awake, boolean isDOT, Skill skill) {
+    public boolean canBeHurtBy(Creature attacker, boolean overTime, Skill skill) {
         WorldPartition.assertOwner();
-        if (Gates.canHurt(attacker, this)) {
-            super.reduceCurrentHp(damage, attacker, awake, isDOT, skill);
-        }
-    }
-
-    @Override
-    public void reduceCurrentHpByDOT(double i, Creature attacker, Skill skill) {
-        WorldPartition.assertOwner();
-        // doors can't be damaged by DOTs
+        return !overTime && Gates.canHurt(attacker, this);
     }
 
     @Override

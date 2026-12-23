@@ -110,7 +110,7 @@ final class CastPrice {
                 caster.tell(MessageKey.NOT_ENOUGH_HP);
                 return false;
             }
-            caster.getStatus().reduceHp(hp, caster, true);
+            caster.getStatus().payHp(hp);
         }
         if ((mp > 0) || (hp > 0)) {
             caster.tell(new CastPaid(

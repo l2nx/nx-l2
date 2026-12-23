@@ -68,7 +68,6 @@ import app.l2nx.highfive.entity.actor.instance.Teleporter;
 import app.l2nx.highfive.entity.actor.instance.Trainer;
 import app.l2nx.highfive.entity.actor.instance.Warehouse;
 import app.l2nx.highfive.entity.actor.stat.NpcStat;
-import app.l2nx.highfive.entity.actor.status.NpcStatus;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.Weapon;
@@ -449,18 +448,6 @@ public class Npc extends Creature {
     public void initCharStat() {
         WorldPartition.assertOwner();
         setStat(new NpcStat(this));
-    }
-
-    @Override
-    public NpcStatus getStatus() {
-        WorldPartition.assertOwner();
-        return (NpcStatus) super.getStatus();
-    }
-
-    @Override
-    public void initCharStatus() {
-        WorldPartition.assertOwner();
-        setStatus(new NpcStatus(this));
     }
 
     @Override

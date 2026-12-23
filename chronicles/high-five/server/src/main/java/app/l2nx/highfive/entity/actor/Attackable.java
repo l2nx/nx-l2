@@ -51,7 +51,6 @@ import app.l2nx.highfive.entity.actor.holders.npc.AggroInfo;
 import app.l2nx.highfive.entity.actor.holders.npc.DamageDoneInfo;
 import app.l2nx.highfive.entity.actor.instance.GrandBoss;
 import app.l2nx.highfive.entity.actor.instance.Monster;
-import app.l2nx.highfive.entity.actor.status.AttackableStatus;
 import app.l2nx.highfive.entity.actor.tasks.attackable.CommandChannelTimer;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.groups.CommandChannel;
@@ -314,18 +313,6 @@ public class Attackable extends Npc {
     }
 
     @Override
-    public AttackableStatus getStatus() {
-        WorldPartition.assertOwner();
-        return (AttackableStatus) super.getStatus();
-    }
-
-    @Override
-    public void initCharStatus() {
-        WorldPartition.assertOwner();
-        setStatus(new AttackableStatus(this));
-    }
-
-    @Override
     protected CreatureAI initAI() {
         return new AttackableAI(this);
     }
@@ -367,14 +354,8 @@ public class Attackable extends Npc {
         }
     }
 
-    @Override
-    public void reduceCurrentHp(double damage, Creature attacker, Skill skill) {
-        WorldPartition.assertOwner();
-        reduceCurrentHp(damage, attacker, true, false, skill);
-    }
-
-    @Override
-    public void reduceCurrentHp(double damage, Creature attacker, boolean awake, boolean isDOT, Skill skill) {
+    /** Before it is hurt: who may loot it, who has done how much, and who comes to help. */
+    public void noteDamage(double damage, Creature attacker, Skill skill) {
         WorldPartition.assertOwner();
         if (raid
                 && !isMinion()
@@ -415,8 +396,6 @@ public class Attackable extends Npc {
                 master.getMinionList().onAssist(this, attacker);
             }
         }
-
-        super.reduceCurrentHp(damage, attacker, awake, isDOT, skill);
     }
 
     public void setMustRewardExpSp(boolean value) {

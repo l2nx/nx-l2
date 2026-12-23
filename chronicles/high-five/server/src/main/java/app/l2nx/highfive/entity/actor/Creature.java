@@ -31,6 +31,7 @@ import app.l2nx.highfive.ai.Intention;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.clock.GameTime;
 import app.l2nx.highfive.combat.Attacks;
+import app.l2nx.highfive.combat.Damage;
 import app.l2nx.highfive.combat.FakeDeaths;
 import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.combat.Vitals;
@@ -39,7 +40,6 @@ import app.l2nx.highfive.config.NpcConfig;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.custom.BossAnnouncementsConfig;
 import app.l2nx.highfive.config.custom.CaptchaConfig;
-import app.l2nx.highfive.config.custom.ChampionMonstersConfig;
 import app.l2nx.highfive.data.enums.CategoryType;
 import app.l2nx.highfive.data.holders.AccessLevel;
 import app.l2nx.highfive.data.xml.CategoryData;
@@ -2766,32 +2766,19 @@ public abstract class Creature extends WorldObject {
         status.addStatusListener(object);
     }
 
-    public void reduceCurrentHp(double amount, Creature attacker, Skill skill) {
+    public final void reduceCurrentHp(double amount, Creature attacker, Skill skill) {
         WorldPartition.assertOwner();
-        reduceCurrentHp(amount, attacker, true, false, skill);
+        Damage.strike(this, amount, attacker, skill);
     }
 
-    public void reduceCurrentHpByDOT(double amount, Creature attacker, Skill skill) {
+    public final void reduceCurrentHpByDOT(double amount, Creature attacker, Skill skill) {
         WorldPartition.assertOwner();
-        reduceCurrentHp(amount, attacker, !skill.isToggle(), true, skill);
+        Damage.deal(this, amount, attacker, !skill.isToggle(), true, skill);
     }
 
-    public void reduceCurrentHp(double amount, Creature attacker, boolean awake, boolean isDOT, Skill skill) {
+    public final void reduceCurrentHp(double amount, Creature attacker, boolean awake, boolean isDOT, Skill skill) {
         WorldPartition.assertOwner();
-        if (ChampionMonstersConfig.CHAMPION_ENABLE && isChampion() && (ChampionMonstersConfig.CHAMPION_HP != 0)) {
-            status.reduceHp(amount / ChampionMonstersConfig.CHAMPION_HP, attacker, awake, isDOT, false);
-        } else {
-            if (isPlayer()
-                    && !isDOT
-                    && (skill != null)
-                    && (skill.getCastRange() > 0)
-                    && (attacker != null)
-                    && !Geo.canSee(attacker, this)) {
-                amount = 0;
-            }
-
-            status.reduceHp(amount, attacker, awake, isDOT, false);
-        }
+        Damage.deal(this, amount, attacker, awake, isDOT, skill);
     }
 
     public void reduceCurrentMp(double amount) {

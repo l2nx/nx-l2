@@ -5171,15 +5171,8 @@ public class Player extends Playable {
         getStat().removeExpAndSp(removeExp, removeSp, true);
     }
 
-    @Override
-    public void reduceCurrentHp(double value, Creature attacker, boolean awake, boolean isDOT, Skill skill) {
+    public void setBeastsOn(Creature attacker) {
         WorldPartition.assertOwner();
-        if (skill != null) {
-            getStatus().reduceHp(value, attacker, awake, isDOT, skill.isToggle(), skill.getDmgDirectlyToHP());
-        } else {
-            getStatus().reduceHp(value, attacker, awake, isDOT, false, false);
-        }
-
         if ((trainedBeasts != null) && !trainedBeasts.isEmpty()) {
             try (Snapshot<TamedBeast> beasts = ScratchBuffers.snapshot(trainedBeasts)) {
                 for (TamedBeast tamedBeast : beasts) {

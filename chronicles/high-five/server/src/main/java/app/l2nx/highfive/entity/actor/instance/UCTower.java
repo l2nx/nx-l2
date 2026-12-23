@@ -23,7 +23,7 @@
 package app.l2nx.highfive.entity.actor.instance;
 
 import app.l2nx.engine.core.loop.SingleWriter;
-import app.l2nx.highfive.combat.Health;
+import app.l2nx.highfive.combat.DamageRule;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.enums.creature.Team;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
@@ -33,7 +33,7 @@ import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.world.combat.Disposition;
 
 @SingleWriter
-public class UCTower extends Folk {
+public class UCTower extends Folk implements DamageRule {
     private UCTeam team;
 
     public UCTower(UCTeam team, NpcTemplate template) {
@@ -43,17 +43,9 @@ public class UCTower extends Folk {
     }
 
     @Override
-    public void reduceCurrentHp(double damage, Creature attacker, boolean awake, boolean isDOT, Skill skill) {
+    public boolean canBeHurtBy(Creature attacker, boolean overTime, Skill skill) {
         WorldPartition.assertOwner();
-        if (attacker.getTeam() == getTeam()) {
-            return;
-        }
-
-        if (damage < getStatus().getCurrentHp()) {
-            Health.setHp(this, getStatus().getCurrentHp() - damage);
-        } else {
-            doDie(attacker);
-        }
+        return (attacker != null) && (attacker.getTeam() != getTeam());
     }
 
     @Override

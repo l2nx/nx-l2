@@ -69,7 +69,7 @@ class AttackableTest {
         static Stream<Named<Consumer<Attackable>>> ownerCheckedCalls() {
             return Stream.of(
                     Named.of("addDamageHate", attackable -> attackable.addDamageHate(null, 10, 10)),
-                    Named.of("reduceCurrentHp (override)", attackable -> attackable.reduceCurrentHp(1, null, null)),
+                    Named.of("reduceCurrentHp", attackable -> attackable.reduceCurrentHp(1, null, null)),
                     Named.of("isRaid (accessor)", Attackable::isRaid),
                     Named.of("setOnKillDelay (accessor)", attackable -> attackable.setOnKillDelay(1)),
                     Named.of("getAggroList", Attackable::getAggroList),

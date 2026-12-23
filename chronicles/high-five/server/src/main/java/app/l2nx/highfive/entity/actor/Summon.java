@@ -45,7 +45,6 @@ import app.l2nx.highfive.entity.actor.enums.creature.Race;
 import app.l2nx.highfive.entity.actor.enums.creature.Team;
 import app.l2nx.highfive.entity.actor.holders.npc.AggroInfo;
 import app.l2nx.highfive.entity.actor.stat.SummonStat;
-import app.l2nx.highfive.entity.actor.status.SummonStatus;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.item.EtcItem;
@@ -190,18 +189,6 @@ public abstract class Summon extends Playable {
     public void initCharStat() {
         WorldPartition.assertOwner();
         setStat(new SummonStat(this));
-    }
-
-    @Override
-    public SummonStatus getStatus() {
-        WorldPartition.assertOwner();
-        return (SummonStatus) super.getStatus();
-    }
-
-    @Override
-    public void initCharStatus() {
-        WorldPartition.assertOwner();
-        setStatus(new SummonStatus(this));
     }
 
     @Override
@@ -758,19 +745,6 @@ public abstract class Summon extends Playable {
                 sm.number(damage);
             }
 
-            tell(sm.build());
-        }
-    }
-
-    @Override
-    public void reduceCurrentHp(double damage, Creature attacker, Skill skill) {
-        WorldPartition.assertOwner();
-        super.reduceCurrentHp(damage, attacker, skill);
-        if ((owner != null) && (attacker != null)) {
-            final MessageShownBuilder sm = MessageShown.builder(MessageKey.C1_HAS_RECEIVED_S3_DAMAGE_FROM_C2);
-            sm.npc(getId());
-            sm.text(attacker.getName());
-            sm.number((int) damage);
             tell(sm.build());
         }
     }

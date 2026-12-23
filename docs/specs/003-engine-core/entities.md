@@ -298,7 +298,7 @@ void apply(Creature attacker, Damageable target,      for (Damage d : w.get(DAMA
 }
 ```
 
-Today the same path is `combat.Blow` → `reduceCurrentHp` (9 classes) → `CreatureStatus.reduceHp` → `doDie` (21 classes) →
+Today the same path is `combat.Blow` → `combat.Damage`, one method for each kind of target → `doDie` (21 classes) →
 `calculateRewards`. In B it is three systems read top to bottom; a test needs two entities with vitals and stats. In C the
 steps are as clear, but the order lives in the schedule of systems, and every read may miss.
 

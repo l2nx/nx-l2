@@ -7,22 +7,17 @@ package app.l2nx.highfive.siege;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
-import static org.mockito.ArgumentMatchers.anyDouble;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
-import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.config.FeatureConfig;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
 import app.l2nx.highfive.entity.actor.instance.Door;
-import app.l2nx.highfive.entity.actor.status.DoorStatus;
 import app.l2nx.highfive.entity.actor.templates.CreatureTemplate;
 import app.l2nx.highfive.entity.residences.ClanHall;
 import app.l2nx.highfive.entity.zone.type.SiegeZone;
@@ -45,7 +40,6 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.MockedStatic;
-import org.springframework.test.util.ReflectionTestUtils;
 
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
@@ -118,13 +112,10 @@ class GatesTest {
     }
 
     @Nested
-    class ReduceCurrentHp {
-        private final DoorStatus status = mock(DoorStatus.class);
-
+    class CanBeHurtBy {
         @BeforeEach
-        void hitTheDoor() {
-            ReflectionTestUtils.setField(door, "status", status);
-            doCallRealMethod().when(door).reduceCurrentHp(anyDouble(), any(), anyBoolean(), anyBoolean(), any());
+        void askTheDoor() {
+            when(door.canBeHurtBy(any(), anyBoolean(), any())).thenCallRealMethod();
         }
 
         @ParameterizedTest(name = "wall {0}, instance {1}, servitor {2}, race {3}")
@@ -136,7 +127,7 @@ class GatesTest {
             "true, false, true, SIEGE_WEAPON, true",
             "true, true, false, HUMAN, true"
         })
-        void reduceCurrentHp_shouldSpareAWall_fromAllButSiegeWeapons(
+        void canBeHurtBy_shouldSpareAWall_fromAllButSiegeWeapons(
                 boolean wall, boolean inInstance, boolean servitor, Race race, boolean hurt) {
             when(door.isWall()).thenReturn(wall);
             when(door.isInInstance()).thenReturn(inInstance);
@@ -146,10 +137,12 @@ class GatesTest {
             when(attacker.isServitor()).thenReturn(servitor);
             doReturn(template).when(attacker).getTemplate();
 
-            WorldLoopExtension.runInPass(() -> door.reduceCurrentHp(10, attacker, true, false, null));
-
-            verify(status, hurt ? times(1) : never())
-                    .reduceHp(anyDouble(), any(), anyBoolean(), anyBoolean(), anyBoolean());
+            WorldLoopExtension.runInPass(() -> {
+                assertThat(door.canBeHurtBy(attacker, false, null)).isEqualTo(hurt);
+                assertThat(door.canBeHurtBy(attacker, true, null))
+                        .as("by a wound that goes on")
+                        .isFalse();
+            });
         }
     }
 
