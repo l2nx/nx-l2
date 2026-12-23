@@ -17,22 +17,18 @@ import app.l2nx.highfive.entity.clan.StoredClan;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.partition.HeldRows;
 import app.l2nx.highfive.partition.WorldPartition;
-import app.l2nx.highfive.repository.clan.ClanRepository;
+import app.l2nx.highfive.repository.character.CharacterRepository;
 import app.l2nx.highfive.repository.clan.model.ClanRow;
 import app.l2nx.highfive.util.Names;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import java.util.UUID;
 import java.util.function.Consumer;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.dao.DuplicateKeyException;
-import org.springframework.data.jdbc.core.JdbcAggregateOperations;
 import org.springframework.stereotype.Component;
 
-/** Founds clans: one is known to the world only once its row is stored. */
-@Slf4j
+/** Founds clans: one is known to the world only once it is stored, with its founder in it. */
 @Component
 @SingleWriter
 public class ClanFounding {
@@ -46,18 +42,12 @@ public class ClanFounding {
     private final Set<String> names = new HashSet<>();
     private final Set<Integer> founders = new HashSet<>();
 
-    private final ClanRepository clanRepository;
-    private final JdbcAggregateOperations template;
+    private final CharacterRepository characters;
     private final IdentityRegistry registry;
     private final BackgroundQueries queries;
 
-    public ClanFounding(
-            ClanRepository clanRepository,
-            JdbcAggregateOperations template,
-            IdentityRegistry registry,
-            BackgroundQueries queries) {
-        this.clanRepository = clanRepository;
-        this.template = template;
+    public ClanFounding(CharacterRepository characters, IdentityRegistry registry, BackgroundQueries queries) {
+        this.characters = characters;
         this.registry = registry;
         this.queries = queries;
         instance = this;
@@ -79,47 +69,42 @@ public class ClanFounding {
             return;
         }
 
-        final int founderId = founder.getObjectId();
+        names.add(name.toLowerCase());
+        founders.add(founder.getObjectId());
         final int clanId = IdManager.getInstance().getNextId();
         final ClanRow row = ClanRow.builder()
                 .id(registry.assignId(clanId))
                 .name(name)
                 .leaderCharacterId(founder.getCharacterId())
                 .build();
-        names.add(name.toLowerCase());
-        founders.add(founderId);
-        queries.run(
-                () -> template.insert(row),
-                WorldPartition::offer,
-                stored -> {
-                    names.remove(name.toLowerCase());
-                    founders.remove(founderId);
-                    final Player present = World.getPlayer(founderId);
-                    if ((present == null) || (present.getClanId() != 0)) {
-                        drop(clanId, stored.id());
-                        founded.accept(false);
-                        return;
+        final Consumer<Boolean> answer = stored -> {
+            names.remove(name.toLowerCase());
+            founders.remove(founder.getObjectId());
+            if (stored) {
+                enter(founder, clanId, row);
+            } else {
+                IdManager.getInstance().releaseId(clanId);
+                founder.tell(MessageKey.YOU_HAVE_FAILED_TO_CREATE_A_CLAN);
+            }
+            founded.accept(stored);
+        };
+        HeldRows.change(
+                queries,
+                "Clan " + name + " of " + founder.getCharacterId(),
+                Set.of(founder.getCharacterId()),
+                () -> {
+                    // Has left the world or joined another clan while something else was stored for them.
+                    if (!isInTheWorld(founder) || (founder.getClanId() != 0)) {
+                        answer.accept(false);
+                        return null;
                     }
-                    founded(present, clanId, stored);
-                    founded.accept(true);
+                    return () -> characters.foundClan(row);
                 },
-                failure -> {
-                    names.remove(name.toLowerCase());
-                    founders.remove(founderId);
-                    IdManager.getInstance().releaseId(clanId);
-                    final boolean taken = failure instanceof DuplicateKeyException;
-                    if (!taken) {
-                        log.error("Clan {} of {} not created", name, founderId, failure);
-                    }
-                    final Player present = World.getPlayer(founderId);
-                    if (present != null) {
-                        present.tell(
-                                taken
-                                        ? alreadyExists(name)
-                                        : MessageShown.of(MessageKey.YOU_HAVE_FAILED_TO_CREATE_A_CLAN));
-                    }
-                    founded.accept(false);
-                });
+                answer);
+    }
+
+    private static boolean isInTheWorld(Player player) {
+        return World.getPlayer(player.getObjectId()) == player;
     }
 
     /** @return {@code null} when the player may found a clan of this name */
@@ -148,24 +133,13 @@ public class ClanFounding {
         return MessageShown.builder(MessageKey.S1_ALREADY_EXISTS).text(name).build();
     }
 
-    // The founder left the world or joined another clan while the row was stored: the row goes again.
-    private void drop(int clanId, UUID id) {
-        queries.run(
-                () -> {
-                    clanRepository.deleteById(id);
-                    return id;
-                },
-                WorldPartition::offer,
-                deleted -> IdManager.getInstance().releaseId(clanId),
-                failure -> log.error("Clan {} whose founder left was not deleted", id, failure));
-    }
-
-    private static void founded(Player founder, int clanId, ClanRow row) {
+    /** Who leaves the game while it is stored is saved for the last time after this, as a member. */
+    private static void enter(Player founder, int clanId, ClanRow row) {
         final Clan clan = new Clan(clanId, row.id(), row.name());
         final ClanMember leader = new ClanMember(clan, founder);
         clan.setLeader(leader);
         founder.setClan(clan);
-        leader.setPlayer(founder);
+        leader.setPlayer(isInTheWorld(founder) ? founder : null);
         ClanTable.getInstance()
                 .add(
                         clan,

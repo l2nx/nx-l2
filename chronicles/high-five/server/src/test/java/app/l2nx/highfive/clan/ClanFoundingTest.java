@@ -35,13 +35,11 @@ import app.l2nx.highfive.repository.clan.ClanRepository;
 import app.l2nx.highfive.repository.clan.ClanSkillRepository;
 import app.l2nx.highfive.repository.clan.ClanSubPledgeRepository;
 import app.l2nx.highfive.repository.clan.ClanWarRepository;
-import app.l2nx.highfive.repository.clan.model.ClanRow;
 import app.l2nx.highfive.repository.residence.CastleStateRepository;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -60,23 +58,22 @@ import org.springframework.scheduling.TaskScheduler;
 class ClanFoundingTest {
     private final IdentityRegistry registry =
             new IdentityRegistry(new WireHandleAllocator(Clock.systemUTC(), Duration.ofMinutes(5)));
-    private final ClanRepository clanRepository = mock(ClanRepository.class);
-    private final JdbcAggregateOperations template = mock(JdbcAggregateOperations.class);
+    private final CharacterRepository characters = mock(CharacterRepository.class);
     private final List<Runnable> executor = new ArrayList<>();
     private final ClanTable table = new ClanTable(
-            clanRepository,
+            mock(ClanRepository.class),
             mock(ClanNoticeRepository.class),
             mock(ClanRankPrivilegeRepository.class),
             mock(ClanSkillRepository.class),
             mock(ClanSubPledgeRepository.class),
             mock(ClanWarRepository.class),
             mock(CastleStateRepository.class),
-            mock(CharacterRepository.class),
-            template,
+            characters,
+            mock(JdbcAggregateOperations.class),
             registry,
             mock(PlayerPersistenceManager.class));
-    private final ClanFounding founding = new ClanFounding(
-            clanRepository, template, registry, new BackgroundQueries(executor::add, mock(TaskScheduler.class)));
+    private final ClanFounding founding =
+            new ClanFounding(characters, registry, new BackgroundQueries(executor::add, mock(TaskScheduler.class)));
     private static final int CREATOR = 268_435_480;
 
     private final Player creator = mock(Player.class);
@@ -96,7 +93,6 @@ class ClanFoundingTest {
         doAnswer(call -> when(creator.getClan()).thenReturn(call.getArgument(0)))
                 .when(creator)
                 .setClan(any());
-        when(template.insert(any(ClanRow.class))).thenAnswer(call -> call.getArgument(0));
         world = mockStatic(World.class);
         world.when(() -> World.getPlayer(CREATOR)).thenReturn(creator);
     }
@@ -129,6 +125,7 @@ class ClanFoundingTest {
         final Player second = mock(Player.class);
         when(second.getObjectId()).thenReturn(CREATOR + 1);
         when(second.getLevel()).thenReturn(10);
+        when(second.getCharacterId()).thenReturn(EntityIds.next());
 
         WorldLoopExtension.runInPass(() -> {
             founding.found(creator, "Newcomers", answers::add);
@@ -137,19 +134,21 @@ class ClanFoundingTest {
 
         WorldLoopExtension.drain(executor);
         assertThat(answers).containsExactly(false, true);
-        verify(template).insert(any(ClanRow.class));
+        verify(characters).foundClan(any());
     }
 
+    // Their last save waits for it, and must not take them out of the clan again.
     @Test
-    void found_shouldDeleteTheRowAgain_whenTheCreatorLeftMeanwhile() {
+    void found_shouldLeaveTheClanWithItsLeader_whenTheyLeaveMeanwhile() {
         WorldLoopExtension.runInPass(() -> founding.found(creator, "Newcomers", answers::add));
         world.when(() -> World.getPlayer(CREATOR)).thenReturn(null);
 
         WorldLoopExtension.drain(executor);
 
-        assertThat(answers).containsExactly(false);
-        assertThat(WorldLoopExtension.callInPass(() -> table.getClanByName("Newcomers")))
-                .isNull();
-        verify(clanRepository).deleteById(any(UUID.class));
+        assertThat(answers).containsExactly(true);
+        final Clan actual = WorldLoopExtension.callInPass(() -> table.getClanByName("Newcomers"));
+        verify(creator).setClan(actual);
+        assertThat(WorldLoopExtension.callInPass(() -> List.of(actual.getLeaderId(), actual.getOnlineMembersCount())))
+                .containsExactly(CREATOR, 0);
     }
 }

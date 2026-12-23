@@ -27,3 +27,12 @@ The server SHALL let a member with the right to it give a title to a member of t
 
 - **WHEN** a member without the right names another member and a title
 - **THEN** nothing changes, and they are told so
+
+### Requirement: A clan is stored with its founder
+
+The server SHALL store a new clan and the membership of its founder in one commit, and SHALL show the clan to nobody before it.
+
+#### Scenario: Killed in between
+
+- **WHEN** the server dies at any moment while a clan is founded
+- **THEN** after the start there is a clan led by its founder, or no clan and a free name
