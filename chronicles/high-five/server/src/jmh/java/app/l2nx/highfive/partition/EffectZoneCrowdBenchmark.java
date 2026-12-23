@@ -88,6 +88,7 @@ public class EffectZoneCrowdBenchmark {
     /** Milliseconds of the game since the tick, 0 when everybody has the effect. */
     private long waited;
 
+    private long lastWait;
     private long waits;
     private long longestWait;
     private long ticks;
@@ -187,7 +188,8 @@ public class EffectZoneCrowdBenchmark {
                 zone.addSkill(FIRST_SKILL + i, level);
             }
         }
-        fixture.clock().advance(TICK);
+        // To the tick itself: a clock that runs ahead of it jumps over a tick one day, and all effects end at once.
+        fixture.clock().advance(TICK.minusMillis(lastWait));
     }
 
     @Benchmark
@@ -208,6 +210,7 @@ public class EffectZoneCrowdBenchmark {
             longestWait = Math.max(longestWait, waited);
             ticks++;
             waits += waited;
+            lastWait = waited;
             waited = 0;
             return;
         }
