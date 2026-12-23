@@ -38,7 +38,7 @@ public class Armor extends ItemTemplate {
     /**
      * Skill that activates when armor is enchanted +4.
      */
-    private SkillHolder enchant4Skill = null;
+    private SkillHolder enchant4Skill;
 
     @Getter
     private ArmorType itemType;
