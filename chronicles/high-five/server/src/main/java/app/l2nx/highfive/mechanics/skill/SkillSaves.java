@@ -38,7 +38,7 @@ public final class SkillSaves {
         if (KEY.get(player) == null) {
             KEY.attach(player, new Waiting(new HashMap<>()));
         }
-        return KEY.get(player).byClass();
+        return KEY.require(player).byClass();
     }
 
     /** @param savedAt the save time of the character row, which the saves of the class that was in play are read against */

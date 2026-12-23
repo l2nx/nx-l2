@@ -252,7 +252,7 @@ public final class Routes {
     private static GeoPath search(Creature creature, GeoPoint goal) {
         final GeoPoint from = placeOf(creature);
         if (isKnown(creature, goal)) {
-            return LAST_PATH_SEARCH.get(creature).path();
+            return LAST_PATH_SEARCH.require(creature).path();
         }
 
         final Player player = creature.isPlayable() ? creature.controller() : null;

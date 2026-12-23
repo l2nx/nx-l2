@@ -34,7 +34,7 @@ public class KeyMappingTable implements PlayerTable<CharacterKeyMapping.Key, Cha
 
     @Override
     public List<CharacterKeyMapping> rows(Player player) {
-        return StoredKeyMappings.KEY.get(player).getByClientFormat().entrySet().stream()
+        return StoredKeyMappings.KEY.require(player).getByClientFormat().entrySet().stream()
                 .map(mapping -> new CharacterKeyMapping(
                         new CharacterKeyMapping.Key(player.getCharacterId(), mapping.getKey()), mapping.getValue()))
                 .toList();

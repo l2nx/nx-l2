@@ -36,7 +36,7 @@ public class HennaTable implements PlayerTable<CharacterHenna.Key, CharacterHenn
     @Override
     public List<CharacterHenna> rows(Player player) {
         final List<CharacterHenna> rows = new ArrayList<>();
-        DrawnHennas.KEY.get(player).getByClass().forEach((classIndex, slots) -> {
+        DrawnHennas.KEY.require(player).getByClass().forEach((classIndex, slots) -> {
             for (int i = 0; i < slots.length; i++) {
                 if (slots[i] != 0) {
                     rows.add(CharacterHenna.builder()

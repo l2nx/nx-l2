@@ -30,6 +30,15 @@ public final class ComponentKey<T> {
         return at < 0 ? null : type.cast(object.components[at + 1]);
     }
 
+    /** Of a component every such object has, or that the caller has just seen. */
+    public T require(WorldObject object) {
+        final T component = get(object);
+        if (component == null) {
+            throw new IllegalStateException(object + " has no " + type.getSimpleName());
+        }
+        return component;
+    }
+
     public void attach(WorldObject object, T component) {
         WorldPartition.assertOwner();
         Objects.requireNonNull(component);

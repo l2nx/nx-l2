@@ -23,7 +23,7 @@ public class QuestTable implements PlayerTable<CharacterQuestVariable.Key, Chara
     private final CharacterQuestRepository quests;
 
     public static List<CharacterQuestVariable> rowsOf(Player player) {
-        final QuestStates states = QuestStates.KEY.get(player);
+        final QuestStates states = QuestStates.KEY.require(player);
         if (!states.isOpen()) {
             return states.getRowsWithoutState();
         }

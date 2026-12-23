@@ -40,7 +40,7 @@ public class WorkshopTable implements PlayerTable<CharacterRecipeShopItem.Key, C
     public List<CharacterRecipeShopItem> rows(Player player) {
         final List<CharacterRecipeShopItem> rows = new ArrayList<>();
         if (PlayerConfig.STORE_RECIPE_SHOPLIST) {
-            for (WorkshopOffer offer : Workshop.KEY.get(player).offers()) {
+            for (WorkshopOffer offer : Workshop.KEY.require(player).offers()) {
                 rows.add(CharacterRecipeShopItem.builder()
                         .id(new CharacterRecipeShopItem.Key(player.getCharacterId(), offer.recipeId()))
                         .price(offer.price())

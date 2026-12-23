@@ -173,7 +173,7 @@ public final class Shortcuts {
     }
 
     private static void change(Player player, int classIndex, Consumer<Map<Integer, Shortcut>> change) {
-        final Bars before = KEY.get(player);
+        final Bars before = KEY.require(player);
         final Map<Integer, Shortcut> placed = new LinkedHashMap<>(before.of(classIndex));
         change.accept(placed);
         if (placed.equals(before.of(classIndex))) {
@@ -192,12 +192,12 @@ public final class Shortcuts {
 
     /** Fails for a player that was never loaded: taken for one without shortcuts, its save would delete the rows. */
     public static Snapshot<CharacterShortcut.Key, CharacterShortcut> take(Player player) {
-        final Map<Integer, Map<Integer, Shortcut>> byClass = KEY.get(player).byClass();
+        final Map<Integer, Map<Integer, Shortcut>> byClass = KEY.require(player).byClass();
         return new TakenShortcuts(player.getCharacterId(), byClass, itemIds(player, byClass));
     }
 
     public static List<CharacterShortcut> rows(Player player) {
-        final Map<Integer, Map<Integer, Shortcut>> byClass = KEY.get(player).byClass();
+        final Map<Integer, Map<Integer, Shortcut>> byClass = KEY.require(player).byClass();
         return rows(player.getCharacterId(), byClass, itemIds(player, byClass));
     }
 

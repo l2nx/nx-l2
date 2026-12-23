@@ -61,21 +61,21 @@ public class Recommendations implements PlayerLifecycle {
     private final CharacterRecommendationRepository stored;
 
     public static int receivedBy(Player player) {
-        return Recommendation.KEY.get(player).getReceived();
+        return Recommendation.KEY.require(player).getReceived();
     }
 
     public static int leftToGive(Player player) {
-        return Recommendation.KEY.get(player).getLeftToGive();
+        return Recommendation.KEY.require(player).getLeftToGive();
     }
 
     public static void setReceived(Player player, int received) {
-        Recommendation.KEY.get(player).setReceived(Math.clamp(received, 0, MAX_RECEIVED));
+        Recommendation.KEY.require(player).setReceived(Math.clamp(received, 0, MAX_RECEIVED));
     }
 
     /** The caller has checked that the player has one to give and the target can take it. */
     public static void recommend(Player player, Player target) {
         setReceived(target, receivedBy(target) + 1);
-        Recommendation.KEY.get(player).setLeftToGive(leftToGive(player) - 1);
+        Recommendation.KEY.require(player).setLeftToGive(leftToGive(player) - 1);
     }
 
     /** What the experience and the SP of a player are multiplied by. */
@@ -85,7 +85,7 @@ public class Recommendations implements PlayerLifecycle {
 
     /** Lets the bonus time run on; nothing happens while it runs, is paused or has run out. */
     public static void startBonus(Player player) {
-        final Recommendation recommendation = Recommendation.KEY.get(player);
+        final Recommendation recommendation = Recommendation.KEY.require(player);
         if ((recommendation.getCountdown() != null) || recommendation.isPaused()) {
             return;
         }
@@ -98,27 +98,27 @@ public class Recommendations implements PlayerLifecycle {
 
     /** Holds the bonus time: the bonus counts, its time does not run out. */
     public static void pauseBonus(Player player) {
-        final Recommendation recommendation = Recommendation.KEY.get(player);
+        final Recommendation recommendation = Recommendation.KEY.require(player);
         stopCountdown(recommendation, recommendation.timeLeftMillis());
         recommendation.setPaused(true);
         show(player);
     }
 
     public static void endPause(Player player) {
-        Recommendation.KEY.get(player).setPaused(false);
+        Recommendation.KEY.require(player).setPaused(false);
         show(player);
     }
 
     /** Starts the bonus time again from what the daily reset has left. */
     public static void restartBonus(Player player) {
-        final Recommendation recommendation = Recommendation.KEY.get(player);
+        final Recommendation recommendation = Recommendation.KEY.require(player);
         stopCountdown(recommendation, recommendation.getBonusMillisLeft());
         startBonus(player);
     }
 
     /** The daily reset of a character in memory; the save stores the day, so a second run on it changes nothing. */
     public static void resetDaily(Player player, LocalDate day) {
-        final Recommendation recommendation = Recommendation.KEY.get(player);
+        final Recommendation recommendation = Recommendation.KEY.require(player);
         if (day.equals(recommendation.getResetOn())) {
             return;
         }
@@ -131,7 +131,7 @@ public class Recommendations implements PlayerLifecycle {
     }
 
     public static void show(Player player) {
-        final Recommendation recommendation = Recommendation.KEY.get(player);
+        final Recommendation recommendation = Recommendation.KEY.require(player);
         final int secondsLeft = secondsLeft(recommendation);
         player.getPort()
                 .emit(RecommendationsShown.builder()
@@ -181,7 +181,7 @@ public class Recommendations implements PlayerLifecycle {
         }
         startBonus(player);
         Recommendation.KEY
-                .get(player)
+                .require(player)
                 .setSupply(WorldPartition.loop()
                         .scheduleAtFixedRate(
                                 () -> supply(player),
@@ -192,7 +192,7 @@ public class Recommendations implements PlayerLifecycle {
 
     @Override
     public void leaving(Player player) {
-        final Recommendation recommendation = Recommendation.KEY.get(player);
+        final Recommendation recommendation = Recommendation.KEY.require(player);
         stopCountdown(recommendation, recommendation.timeLeftMillis());
         final ScheduledFuture<?> supply = recommendation.getSupply();
         if (supply != null) {
@@ -210,7 +210,7 @@ public class Recommendations implements PlayerLifecycle {
 
     // Ten after two hours in the game, then one every hour.
     private static void supply(Player player) {
-        final Recommendation recommendation = Recommendation.KEY.get(player);
+        final Recommendation recommendation = Recommendation.KEY.require(player);
         final int given = recommendation.isFirstSupplyGiven() ? 1 : FIRST_SUPPLY;
         recommendation.setFirstSupplyGiven(true);
         recommendation.setLeftToGive(Math.min(MAX_LEFT_TO_GIVE, recommendation.getLeftToGive() + given));
@@ -219,7 +219,7 @@ public class Recommendations implements PlayerLifecycle {
     }
 
     private static int bonusPercent(Player player) {
-        final Recommendation recommendation = Recommendation.KEY.get(player);
+        final Recommendation recommendation = Recommendation.KEY.require(player);
         final int received = recommendation.getReceived();
         if (!player.isOnline()
                 || (received == 0)
