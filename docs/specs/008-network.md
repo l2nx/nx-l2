@@ -678,8 +678,8 @@ the window) and `C_TUTORIAL_PASS_CMD_TO_SERVER`. No recorded session has any of 
 Actions of a character, for both protocols: the command `UseAction` of the slice `character`, by the number of the action.
 
 - **The numbers belong to the content,** not to a protocol: transformations of the datapack allow actions by them, the penalty of a reported player forbids them, and both clients use the same ones. `CharacterAction` names those that
-  are handled: sitting, walking, the three windows of a store, the report of a bot, 14 gestures and three that take two players. The orders to a pet, the workshops, the mount and the airship are still
-  behind the packet of High Five; from the 557 client they are refused.
+  are handled: sitting, walking, the three windows of a store, the report of a bot, 14 gestures and three that take two players. `SummonOrder` of the slice `pet` names the orders to a servitor and a pet, which go as the command `OrderSummon`
+  (capability `summon-order`). The workshops and the airship are still behind the packet of High Five; from the 557 client they are refused.
 - **One rule for all of them stands before the action:** who is dead, out of control, feigns death or is transformed is refused in one place, and every refusal frees the client.
 - **A gesture of two is a request between players** like an invitation to a party: one at a time, 15 seconds to answer, not from somebody on the block list.
 - `PostureChanged` (sits, stands, feigns death, gets up), `SeatTaken`, `Turned`, `ActionsListed` and `CoupleGestureAsked` are mapped in both protocols. Recorded sessions have the list of actions and the turn, by none are

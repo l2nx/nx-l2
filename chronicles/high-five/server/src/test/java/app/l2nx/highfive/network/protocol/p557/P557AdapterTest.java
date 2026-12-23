@@ -31,6 +31,7 @@ import app.l2nx.highfive.character.command.Logout;
 import app.l2nx.highfive.character.command.Restart;
 import app.l2nx.highfive.character.command.RestoreCharacter;
 import app.l2nx.highfive.character.command.SelectCharacter;
+import app.l2nx.highfive.character.command.UseAction;
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.command.SendChat;
 import app.l2nx.highfive.chat.command.StopSnooping;
@@ -65,6 +66,7 @@ import app.l2nx.highfive.network.GameConnection;
 import app.l2nx.highfive.network.protocol.OpcodeTable;
 import app.l2nx.highfive.network.protocol.mail.MailNumbers;
 import app.l2nx.highfive.network.protocol.p557.mapper.P557Mappers;
+import app.l2nx.highfive.pet.command.OrderSummon;
 import app.l2nx.highfive.quest.command.AbandonQuest;
 import app.l2nx.highfive.quest.command.ShowQuestLog;
 import app.l2nx.highfive.residence.command.ShowCastles;
@@ -191,6 +193,7 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
@@ -219,6 +222,19 @@ class P557AdapterTest {
     void tearDown() {
         PlayerConfig.MAX_ITEM_IN_PACKET = maxItems;
         channel.finishAndReleaseAll();
+    }
+
+    @ParameterizedTest(name = "{0} is an order: {1}")
+    @CsvSource({"22, true", "1007, true", "26, false", "37, false", "67, false", "999999, false"})
+    void lookup_shouldTellAnOrderToASummonFromAnAction(int number, boolean order) {
+        final ByteBuf frame = Unpooled.buffer()
+                .writeByte(0x56)
+                .writeIntLE(number)
+                .writeIntLE(0)
+                .writeByte(0);
+
+        assertThat(adapter.lookup(frame).decoder().decode(frame, connection))
+                .isInstanceOf(order ? OrderSummon.class : UseAction.class);
     }
 
     @ParameterizedTest(name = "{0}")

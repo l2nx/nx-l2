@@ -4,6 +4,7 @@
  */
 package app.l2nx.highfive.network.protocol.p557;
 
+import app.l2nx.engine.core.session.command.Command;
 import app.l2nx.engine.mail.command.CancelMail;
 import app.l2nx.engine.mail.command.DeleteReceivedMail;
 import app.l2nx.engine.mail.command.DeleteSentMail;
@@ -29,7 +30,6 @@ import app.l2nx.highfive.character.command.Logout;
 import app.l2nx.highfive.character.command.Restart;
 import app.l2nx.highfive.character.command.RestoreCharacter;
 import app.l2nx.highfive.character.command.SelectCharacter;
-import app.l2nx.highfive.character.command.UseAction;
 import app.l2nx.highfive.chat.command.SendChat;
 import app.l2nx.highfive.chat.command.StopSnooping;
 import app.l2nx.highfive.clan.command.AnswerAllianceInvitation;
@@ -302,7 +302,8 @@ final class P557Inbound {
         table.command(GameClientOpcode.APPEARING.opcode(), CompleteTeleport.class, MovementDecoders::appearing);
         table.command(GameClientOpcode.LOGOUT.opcode(), Logout.class, CharacterDecoders::logout);
         table.command(GameClientOpcode.ACTION.opcode(), ClickObject.class, ActionDecoders::action);
-        table.command(ICON_ACTION, UseAction.class, ActionDecoders::use);
+        // An order to a summon has a command of its own.
+        table.command(ICON_ACTION, Command.class, ActionDecoders::use);
         table.exCommand(ANSWER_COUPLE_ACTION, AnswerCoupleGesture.class, ActionDecoders::answerCouple);
         table.command(GameClientOpcode.TARGET_UNSELECTED.opcode(), ClearTarget.class, ActionDecoders::targetUnselected);
         table.command(

@@ -155,7 +155,7 @@ Sub-features: attack · stop · move · hold (Essence) · skill use · unsummon.
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/clientpackets/RequestActionUse.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/pet/SummonOrder.java`
 - `mobius-il:java/org/l2jmobius/gameserver/network/clientpackets/RequestActionUse.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/network/clientpackets/RequestActionUse.java`, `mobius-ess:dist/game/data/scripts/handlers/actions/user/{Pet*,Servitor*,Unsummon*}.java`
 
