@@ -104,7 +104,7 @@ public class Hennas implements PlayerLifecycle {
         changed(player);
     }
 
-    /** Gives a part of the dye back for a fee; the active class has this henna. */
+    /** Gives a part of the dye back; the fee is paid and the active class has this henna. */
     void erase(Player player, Henna henna) {
         free(player, henna);
         changed(player);
@@ -122,7 +122,6 @@ public class Hennas implements PlayerLifecycle {
 
     private static void giveBack(Player player, Henna henna) {
         Items.grant(ItemProcessType.RESTORE, player, henna.getDyeItemId(), henna.getCancelCount(), null);
-        ItemTransfers.take(ItemProcessType.FEE, player, Inventory.ADENA_ID, henna.getCancelFee(), player);
         player.getPort().emit(MessageShown.of(MessageKey.HENNA_ERASED));
     }
 
@@ -147,7 +146,11 @@ public class Hennas implements PlayerLifecycle {
                 .toList();
         forbidden.forEach(henna -> free(player, henna));
         changed(player);
-        forbidden.forEach(henna -> giveBack(player, henna));
+        // Nobody asked for it, so it goes on without the adena too.
+        forbidden.forEach(henna -> {
+            ItemTransfers.take(ItemProcessType.FEE, player, Inventory.ADENA_ID, henna.getCancelFee(), player);
+            giveBack(player, henna);
+        });
     }
 
     @Override
