@@ -63,6 +63,7 @@ class HeldConstraintsTest extends RepositoryTest {
             "olympiad_fights",
             "olympiad_nobles",
             "olympiad_nobles_eom",
+            "olympiad_passes",
             "olympiad_status",
             "prime_shop_transactions",
             "punishments",

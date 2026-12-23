@@ -26,8 +26,10 @@ import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.config.OlympiadConfig;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.data.sql.ClanTable;
+import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
+import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
 import app.l2nx.highfive.mail.WorldMail;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -192,6 +194,57 @@ class HeroTest {
             offLoop.forEach(Runnable::run);
 
             verify(items).deleteExceptStaff(anyCollection(), anyCollection());
+        }
+
+        /** Their own saves delete the items, and what fails for one of them must not stop the end of the period. */
+        @Test
+        void computeNewHeroes_shouldLeaveTheFormerHeroesOnlineToTheirSaves_alsoWhenOneOfThemFails() {
+            final Player failing = online(CHARACTER_ID);
+            final Player other = online(CHARACTER_ID + 1);
+            doThrow(new IllegalStateException("thrown by the test"))
+                    .when(failing)
+                    .setHero(false);
+            final Set<UUID> expected = Set.of(failing.getCharacterId(), other.getCharacterId());
+            WorldLoopExtension.runInPass(() -> {
+                World.addObject(failing);
+                World.addObject(other);
+                hero.computeNewHeroes(List.of(chosen(CHARACTER_ID), chosen(CHARACTER_ID + 1)));
+            });
+            offLoop.clear();
+
+            try {
+                WorldLoopExtension.runInPass(() -> hero.computeNewHeroes(List.of()));
+                offLoop.forEach(Runnable::run);
+            } finally {
+                WorldLoopExtension.runInPass(() -> {
+                    World.removeObject(failing);
+                    World.removeObject(other);
+                });
+            }
+
+            verify(other).setHero(false);
+            verify(items).deleteExceptStaff(anyCollection(), eq(expected));
+        }
+
+        private static StatSet chosen(int objectId) {
+            final StatSet chosen = new StatSet();
+            chosen.set(Olympiad.CHAR_ID, objectId);
+            chosen.set(Olympiad.CHAR_NAME, "hero" + objectId);
+            chosen.set(Olympiad.CLASS_ID, 88);
+            return chosen;
+        }
+
+        private static Player online(int objectId) {
+            final Player player = mock(Player.class);
+            final UUID characterId = UUID.randomUUID();
+            final PlayerInventory bag = mock(PlayerInventory.class);
+            when(bag.getItems()).thenReturn(List.of());
+            when(player.getObjectId()).thenReturn(objectId);
+            when(player.getCharacterId()).thenReturn(characterId);
+            when(player.isPlayer()).thenReturn(true);
+            when(player.controller()).thenReturn(player);
+            when(player.getInventory()).thenReturn(bag);
+            return player;
         }
 
         @Test
