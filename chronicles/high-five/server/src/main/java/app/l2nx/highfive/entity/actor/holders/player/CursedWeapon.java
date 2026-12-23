@@ -512,17 +512,16 @@ public class CursedWeapon {
         if (ClockBridge.random().nextInt(100) <= disapearChance) {
             endOfLife();
         } else {
-            dropIt(null, null, killer, false);
-
-            player.setKarma(playerKarma);
-            player.setPkKills(playerPkKills);
-            player.setCursedWeaponEquippedId(0);
-            removeSkill();
-
-            player.abortAttack();
-
-            player.broadcastUserInfo();
+            WorldPartition.writeBehind().move(() -> fall(killer));
         }
+    }
+
+    // One move: the weapon's row goes in the commit in which its holder loses it and is as before.
+    private void fall(Creature killer) {
+        WorldPartition.writeBehind().join(player.getCharacterId());
+        CursedWeaponsManager.getInstance().joinMove();
+        dropIt(null, null, killer, false);
+        player.broadcastUserInfo();
     }
 
     public void increaseKills() {
