@@ -67,10 +67,13 @@ import app.l2nx.highfive.cursedweapon.command.LocateCursedWeapons;
 import app.l2nx.highfive.enchant.command.CancelEnchant;
 import app.l2nx.highfive.enchant.command.EnchantAttribute;
 import app.l2nx.highfive.enchant.command.EnchantItem;
+import app.l2nx.highfive.enchant.command.EnchantSkill;
 import app.l2nx.highfive.enchant.command.PutEnchantItem;
 import app.l2nx.highfive.enchant.command.PutEnchantScroll;
 import app.l2nx.highfive.enchant.command.PutEnchantSupport;
 import app.l2nx.highfive.enchant.command.RemoveAttribute;
+import app.l2nx.highfive.enchant.command.ShowSkillEnchantPrice;
+import app.l2nx.highfive.enchant.command.ShowSkillEnchants;
 import app.l2nx.highfive.enchant.command.TakeEnchantSupportOut;
 import app.l2nx.highfive.exchange.command.AnswerExchange;
 import app.l2nx.highfive.exchange.command.AskForExchange;
@@ -222,6 +225,8 @@ import app.l2nx.protocol.game.p557.wire.CExAutoSoulshot;
 import app.l2nx.protocol.game.p557.wire.CExCharacterBack;
 import app.l2nx.protocol.game.p557.wire.CExCheckCharName;
 import app.l2nx.protocol.game.p557.wire.CExDispel;
+import app.l2nx.protocol.game.p557.wire.CExEnchantSkill;
+import app.l2nx.protocol.game.p557.wire.CExEnchantSkillInfo;
 import app.l2nx.protocol.game.p557.wire.CExHandOverPartyMaster;
 import app.l2nx.protocol.game.p557.wire.CExMagicSkillUseGround;
 import app.l2nx.protocol.game.p557.wire.CExPartyLootingModify;
@@ -581,6 +586,10 @@ final class P557Inbound {
                 EnchantDecoders::putSupport);
         table.exCommand(CExAddEnchantScrollItem.EX_OPCODE, PutEnchantScroll.class, EnchantDecoders::putScroll);
         table.exCommand(REMOVE_ENCHANT_SUPPORT, TakeEnchantSupportOut.class, EnchantDecoders::takeSupportOut);
+        table.exCommand(CExEnchantSkillInfo.EX_OPCODE, ShowSkillEnchants.class, EnchantDecoders::skillEnchants);
+        table.exCommand(
+                CExEnchantSkill.PRICE_EX_OPCODE, ShowSkillEnchantPrice.class, EnchantDecoders::skillEnchantPrice);
+        table.exCommand(CExEnchantSkill.EX_OPCODE, EnchantSkill.class, EnchantDecoders::enchantSkill);
         table.exCommand(CANCEL_ENCHANT, CancelEnchant.class, EnchantDecoders::cancel);
         table.exCommand(
                 GameClientExOpcode.EX_CHOOSE_INVENTORY_ATTRIBUTE_ITEM.opcode(),
