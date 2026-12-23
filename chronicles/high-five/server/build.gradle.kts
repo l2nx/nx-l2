@@ -63,3 +63,12 @@ jmh {
     // The benchmark jar bundles the whole server classpath, past the 65535 entries of a plain zip.
     zip64 = true
 }
+
+tasks.test {
+    // StopTimeoutTest compares them with the limits of the stop.
+    inputs.files(
+        rootProject.file("compose.yaml"),
+        rootProject.file("docs/public/en/operations.md"),
+        rootProject.file("docs/public/ru/operations.md"),
+    ).withPropertyName("stopTimeouts").withPathSensitivity(PathSensitivity.RELATIVE)
+}

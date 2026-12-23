@@ -18,7 +18,8 @@ class PersistencePropertiesTest {
         @ValueSource(strings = {"PT0S", "PT-30S", "PT0.0005S", "PT1.5005S"})
         void constructor_shouldReject_whenTheWindowIsNotWholePositiveMillis(String interval) {
             assertThatIllegalArgumentException()
-                    .isThrownBy(() -> new PersistenceProperties(Duration.parse(interval)))
+                    .isThrownBy(() -> new PersistenceProperties(
+                            Duration.parse(interval), Duration.ofSeconds(60), Duration.ofSeconds(140)))
                     .withMessageContaining("l2nx.persistence.write-behind-interval");
         }
     }

@@ -77,7 +77,8 @@ the database pool, logging, the HTTP management surface, packaging and tests. In
 - The game server stops accepting clients first, so nobody logs in during the save; the network closes after the
   save, in a `finally`.
 - `stop()` is synchronous, so `spring.lifecycle.timeout-per-shutdown-phase` neither bounds nor extends it: the save
-  runs to the end. Only a hung world loop ends the wait: once a pass of other work has held the stop for that timeout,
+  runs to the end. Two things end the wait. A database that takes no saves any more: `LastSavesLimit`, [spec 003 persistence](003-engine-core/persistence.md#4-write-behind).
+  And a hung world loop: once a pass of other work has held the stop for that timeout,
   the server stops without the save ([spec 003 §7](003-engine-core/execution.md#7-threads)). Container and service definitions give the process a stop timeout well above the save time
   (Docker's default of 10 s is not enough).
 - The engine's partition runtime ([spec 003](003-engine-core/wiring-layout.md#3-lifecycle-and-configuration)) is
@@ -111,7 +112,11 @@ the database pool, logging, the HTTP management surface, packaging and tests. In
 | 1    | startup failure or crash      | restarts         |
 | 2    | restart requested             | restarts         |
 | 3    | out of memory                 | restarts         |
+| 4    | stopped, not everything saved | restarts, unless it stopped the server itself |
 | 143  | stopped by SIGTERM (128 + 15) | does not restart |
+
+A stop that could not save everything ends with 4, also after a SIGTERM or a requested restart. A shutdown asked for in the game stays 0: the code tells the supervisor
+what to do, and it would start the server on the very database somebody wants to repair. The log says what is lost.
 
 The process never restarts itself: the Mobius singletons hold static state, so a fresh context in the same JVM
 is not possible. Both servers run with `-XX:+ExitOnOutOfMemoryError` (code 3): after an `OutOfMemoryError` the JVM
