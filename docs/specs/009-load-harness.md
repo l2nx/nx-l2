@@ -563,7 +563,7 @@ and checks that no crash loses or doubles one ([spec 003, persistence §4.3](003
 - **A dwarf keeps a workshop** instead of a store, with one recipe: iron ore and stems for arrows, which never fails. Nothing else uses the ore up, so what is
   missing of it tells the number of crafts, and the same commit must have the other materials gone, the arrows there and, while goods are only sold, the price
   with the crafter. It leaves and is restored like the traders, and the round with late answers waits for an order in the restored workshop. Not covered: arrows that go to
-  somebody else than the customer, a craft that may fail, a masterwork, and `AltGameCreation`, which is off by default.
+  somebody else than the customer, a craft that may fail and a masterwork.
 - **The crafter also crafts for itself,** which costs no price, **and the others exchange with an NPC:** a piece of a cube and 9,000 adena for one scroll, in one commit. Nobody
   hands the piece or the scroll on, so a missing piece tells the number of exchanges, as the ore does for crafts.
 - **Who leaves in the moment an item has moved** is back at once and must have exactly the bag its client saw last, in each round without late answers: after it gave

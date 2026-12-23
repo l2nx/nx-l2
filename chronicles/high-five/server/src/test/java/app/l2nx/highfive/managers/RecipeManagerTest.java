@@ -17,12 +17,10 @@ import static org.mockito.Mockito.when;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.holders.RecipeHolder;
-import app.l2nx.highfive.data.holders.RecipeStatHolder;
 import app.l2nx.highfive.data.xml.RecipeData;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
-import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.recipe.RecipeList;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
@@ -35,7 +33,6 @@ import app.l2nx.highfive.recipe.WorkshopOffer;
 import app.l2nx.highfive.recipe.Workshops;
 import app.l2nx.highfive.recipe.model.RecipeBook;
 import app.l2nx.highfive.recipe.model.Workshop;
-import java.time.Duration;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
@@ -74,7 +71,6 @@ class RecipeManagerTest {
     private final boolean masterwork = PlayerConfig.CRAFT_MASTERWORK;
     private boolean craftingEnabled;
     private long maxAdena;
-    private boolean altGameCreation;
 
     @BeforeEach
     void setUp() {
@@ -100,8 +96,6 @@ class RecipeManagerTest {
         when(recipeList.getItemId()).thenReturn(PRODUCT_ID);
         when(recipeList.getCount()).thenReturn(1);
         when(recipeList.isDwarvenRecipe()).thenReturn(true);
-        when(recipeList.getStatUse()).thenReturn(new RecipeStatHolder[0]);
-        when(recipeList.getAltStatChange()).thenReturn(new RecipeStatHolder[0]);
 
         final RecipeData recipes = mock(RecipeData.class);
         when(recipes.getValidRecipeList(any(), eq(RECIPE_ID))).thenReturn(recipeList);
@@ -109,13 +103,11 @@ class RecipeManagerTest {
         recipeData.when(RecipeData::getInstance).thenReturn(recipes);
 
         craftingEnabled = PlayerConfig.IS_CRAFTING_ENABLED;
-        altGameCreation = PlayerConfig.ALT_GAME_CREATION;
         maxAdena = PlayerConfig.MAX_ADENA;
         PlayerConfig.MAX_ADENA = 1_000_000;
         PlayerConfig.IS_CRAFTING_ENABLED = true;
         // As the server ships.
         PlayerConfig.CRAFT_MASTERWORK = true;
-        PlayerConfig.ALT_GAME_CREATION = false;
     }
 
     @AfterEach
@@ -125,7 +117,6 @@ class RecipeManagerTest {
         PlayerConfig.IS_CRAFTING_ENABLED = craftingEnabled;
         PlayerConfig.CRAFT_MASTERWORK = masterwork;
         PlayerConfig.MAX_ADENA = maxAdena;
-        PlayerConfig.ALT_GAME_CREATION = altGameCreation;
     }
 
     @Nested
@@ -296,29 +287,6 @@ class RecipeManagerTest {
 
             assertThat(actual).containsExactly(2 * PRICE, 1);
             verify(customer, never()).tell(MessageKey.YOU_DO_NOT_HAVE_ENOUGH_ADENA);
-        }
-
-        @Test
-        void requestManufactureItem_shouldTakeNothingAndPayNothing_whenTheCustomerSpentThePriceDuringTheCreation() {
-            PlayerConfig.ALT_GAME_CREATION = true;
-            needs(1);
-            offer(PRICE);
-            final Item[] material = new Item[1];
-            WorldLoopExtension.runInPass(() -> {
-                material[0] = held(customerInventory, sword, 1);
-                held(customerInventory, adena, PRICE);
-                RecipeManager.getInstance().requestManufactureItem(crafter, RECIPE_ID, customer, PRICE);
-                customerInventory.destroyItemByItemId(ItemProcessType.NONE, Inventory.ADENA_ID, PRICE / 2, null, null);
-            });
-
-            WorldLoopExtension.passAfter(Duration.ofMillis(100));
-            WorldLoopExtension.passAfter(Duration.ofMillis(1));
-
-            final long[] actual = WorldLoopExtension.callInPass(() ->
-                    new long[] {customerInventory.getAdena(), crafterInventory.getAdena(), crafterInventory.getSize()});
-            assertThat(actual).containsExactly(PRICE / 2, 0, 0);
-            assertThat(WorldLoopExtension.callInPass(customerInventory::getItems))
-                    .contains(material[0]);
         }
     }
 

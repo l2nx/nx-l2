@@ -20,7 +20,6 @@
 package app.l2nx.highfive.data.xml;
 
 import app.l2nx.highfive.data.holders.RecipeHolder;
-import app.l2nx.highfive.data.holders.RecipeStatHolder;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.recipe.RecipeList;
 import app.l2nx.highfive.util.StatSet;
@@ -65,16 +64,11 @@ public class RecipeData implements IXmlReader {
     public void parseDocument(Document document, File file) {
         // TODO: Cleanup checks enforced by XSD.
         final List<RecipeHolder> recipePartList = new ArrayList<>();
-        final List<RecipeStatHolder> recipeStatUseList = new ArrayList<>();
-        final List<RecipeStatHolder> recipeAltStatChangeList = new ArrayList<>();
         for (Node n = document.getFirstChild(); n != null; n = n.getNextSibling()) {
             if ("list".equalsIgnoreCase(n.getNodeName())) {
-                RECIPES_FILE:
                 for (Node d = n.getFirstChild(); d != null; d = d.getNextSibling()) {
                     if ("item".equalsIgnoreCase(d.getNodeName())) {
                         recipePartList.clear();
-                        recipeStatUseList.clear();
-                        recipeAltStatChangeList.clear();
                         final NamedNodeMap attrs = d.getAttributes();
                         Node att;
                         int id = -1;
@@ -132,27 +126,12 @@ public class RecipeData implements IXmlReader {
 
                         for (Node c = d.getFirstChild(); c != null; c = c.getNextSibling()) {
                             if ("statUse".equalsIgnoreCase(c.getNodeName())) {
-                                final String statName =
-                                        c.getAttributes().getNamedItem("name").getNodeValue();
-                                final int value = Integer.parseInt(
-                                        c.getAttributes().getNamedItem("value").getNodeValue());
-                                try {
-                                    recipeStatUseList.add(new RecipeStatHolder(statName, value));
-                                } catch (Exception e) {
-                                    log.error("Error in StatUse parameter for recipe item id: {}, skipping", id);
-                                    continue RECIPES_FILE;
-                                }
-                            } else if ("altStatChange".equalsIgnoreCase(c.getNodeName())) {
-                                final String statName =
-                                        c.getAttributes().getNamedItem("name").getNodeValue();
-                                final int value = Integer.parseInt(
-                                        c.getAttributes().getNamedItem("value").getNodeValue());
-                                try {
-                                    recipeAltStatChangeList.add(new RecipeStatHolder(statName, value));
-                                } catch (Exception e) {
-                                    log.error("Error in AltStatChange parameter for recipe item id: {}, skipping", id);
-                                    continue RECIPES_FILE;
-                                }
+                                // The schema allows nothing but MP.
+                                set.set(
+                                        "mpCost",
+                                        Integer.parseInt(c.getAttributes()
+                                                .getNamedItem("value")
+                                                .getNodeValue()));
                             } else if ("ingredient".equalsIgnoreCase(c.getNodeName())) {
                                 final int ingId = Integer.parseInt(
                                         c.getAttributes().getNamedItem("id").getNodeValue());
@@ -196,14 +175,6 @@ public class RecipeData implements IXmlReader {
                         final RecipeList recipeList = new RecipeList(set, haveRare);
                         for (RecipeHolder recipePart : recipePartList) {
                             recipeList.addRecipe(recipePart);
-                        }
-
-                        for (RecipeStatHolder recipeStatUse : recipeStatUseList) {
-                            recipeList.addStatUse(recipeStatUse);
-                        }
-
-                        for (RecipeStatHolder recipeAltStatChange : recipeAltStatChangeList) {
-                            recipeList.addAltStatChange(recipeAltStatChange);
                         }
 
                         loadingRecipes.put(id, recipeList);

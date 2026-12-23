@@ -25,13 +25,9 @@ package app.l2nx.highfive.managers;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.clock.GameTime;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.data.enums.StatType;
 import app.l2nx.highfive.data.holders.RecipeHolder;
-import app.l2nx.highfive.data.holders.RecipeStatHolder;
-import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.data.xml.RecipeData;
 import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.entity.actor.Player;
@@ -49,11 +45,8 @@ import app.l2nx.highfive.item.ItemTransfers.Transfer;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.mechanics.skill.CommonSkill;
 import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.mechanics.stats.Stat;
-import app.l2nx.highfive.message.Gauge;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.ServerText;
-import app.l2nx.highfive.message.view.GaugeShown;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.message.view.ServerTextShown;
@@ -65,39 +58,20 @@ import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.recipe.RecipeBooks;
 import app.l2nx.highfive.recipe.WorkshopOffer;
 import app.l2nx.highfive.recipe.Workshops;
-import app.l2nx.highfive.replication.Replication;
-import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
-import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
-import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.objects.Reference2LongLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Reference2LongMap;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.TimeUnit;
-import lombok.extern.slf4j.Slf4j;
 
-@Slf4j
 @SingleWriter
 public class RecipeManager {
-    private final Int2ObjectMap<RecipeItemMaker> activeMakers = new Int2ObjectLinkedOpenHashMap<>();
-
     protected RecipeManager() {}
 
     public void requestBookOpen(Player player, boolean isDwarvenCraft) {
         WorldPartition.assertOwner();
-        if (!activeMakers.containsKey(player.getObjectId())) {
-            final RecipeBookItemList response = new RecipeBookItemList(isDwarvenCraft, player.getMaxMp());
-            response.addRecipes(isDwarvenCraft ? RecipeBooks.dwarvenOf(player) : RecipeBooks.commonOf(player));
-            player.sendPacket(response);
-            return;
-        }
-
-        player.tell(MessageKey.YOU_MAY_NOT_ALTER_YOUR_RECIPE_BOOK_WHILE_ENGAGED_IN_MANUFACTURING);
-    }
-
-    public void requestMakeItemAbort(Player player) {
-        WorldPartition.assertOwner();
-        activeMakers.remove(player.getObjectId());
+        final RecipeBookItemList response = new RecipeBookItemList(isDwarvenCraft, player.getMaxMp());
+        response.addRecipes(isDwarvenCraft ? RecipeBooks.dwarvenOf(player) : RecipeBooks.commonOf(player));
+        player.sendPacket(response);
     }
 
     public void requestManufactureItem(Player manufacturer, int recipeListId, Player player, long shownPrice) {
@@ -116,21 +90,9 @@ public class RecipeManager {
             return;
         }
 
-        if (PlayerConfig.ALT_GAME_CREATION && activeMakers.containsKey(manufacturer.getObjectId())) {
-            player.tell(
-                    MessageKey
-                            .PLEASE_CLOSE_THE_SETUP_WINDOW_FOR_YOUR_PRIVATE_MANUFACTURING_STORE_OR_PRIVATE_STORE_AND_TRY_AGAIN);
-            return;
-        }
-
         final RecipeItemMaker maker = new RecipeItemMaker(manufacturer, recipeList, player);
         if (maker.valid) {
-            if (PlayerConfig.ALT_GAME_CREATION) {
-                activeMakers.put(manufacturer.getObjectId(), maker);
-                WorldPartition.loop().schedule(maker, 100, TimeUnit.MILLISECONDS);
-            } else {
-                maker.run();
-            }
+            maker.run();
         }
     }
 
@@ -156,41 +118,21 @@ public class RecipeManager {
             return;
         }
 
-        if (PlayerConfig.ALT_GAME_CREATION && activeMakers.containsKey(player.getObjectId())) {
-            final MessageShownBuilder sm = MessageShown.builder(MessageKey.S2_S1);
-            sm.item(recipeList.getItemId());
-            sm.text("You are busy creating.");
-            player.tell(sm.build());
-            return;
-        }
-
         final RecipeItemMaker maker = new RecipeItemMaker(player, recipeList, player);
         if (maker.valid) {
-            if (PlayerConfig.ALT_GAME_CREATION) {
-                activeMakers.put(player.getObjectId(), maker);
-                WorldPartition.loop().schedule(maker, 100, TimeUnit.MILLISECONDS);
-            } else {
-                maker.run();
-            }
+            maker.run();
         }
     }
 
     private class RecipeItemMaker implements Runnable {
         protected boolean valid;
-        protected List<RecipeItemInfo> items = null;
         protected final RecipeList recipeList;
         protected final Player player; // "crafter"
         protected final Player target; // "customer"
         protected final Skill skill;
         protected final int skillId;
         protected final int skillLevel;
-        protected int creationPasses = 1;
-        protected int itemGrab;
-        protected int exp = -1;
-        protected int sp = -1;
         protected long price;
-        protected int totalItems;
-        protected int delay;
 
         public RecipeItemMaker(Player pPlayer, RecipeList pRecipeList, Player pTarget) {
             player = pPlayer;
@@ -248,14 +190,8 @@ public class RecipeManager {
             }
 
             final Reference2LongMap<Item> plan = new Reference2LongLinkedOpenHashMap<>();
-            items = listItems(plan);
-            if (items == null) {
-                abort();
+            if (listItems(plan) == null) {
                 return;
-            }
-
-            for (RecipeItemInfo i : items) {
-                totalItems += i.getQuantity();
             }
 
             final Refusal refusal = refusalOf(dealOf(plan));
@@ -264,13 +200,10 @@ public class RecipeManager {
                 return;
             }
 
-            if (!calculateStatUse(false, false)) {
+            if (player.getCurrentMp() < recipeList.getMpCost()) {
+                target.tell(MessageKey.NOT_ENOUGH_MP);
                 abort();
                 return;
-            }
-
-            if (PlayerConfig.ALT_GAME_CREATION) {
-                calculateAltStatChange();
             }
 
             updateMakeInfo(true);
@@ -287,49 +220,7 @@ public class RecipeManager {
                 return;
             }
 
-            if ((player == null) || (target == null)) {
-                log.warn("player or target == null (disconnected?), aborting{}{}", target, player);
-                abort();
-                return;
-            }
-
-            if (PlayerConfig.ALT_GAME_CREATION && !activeMakers.containsKey(player.getObjectId())) {
-                if (target != player) {
-                    target.tell(ServerText.MANUFACTURE_ABORTED);
-                    player.tell(ServerText.MANUFACTURE_ABORTED);
-                } else {
-                    player.tell(ServerText.CRAFT_ABORTED);
-                }
-
-                abort();
-                return;
-            }
-
-            if (PlayerConfig.ALT_GAME_CREATION && !items.isEmpty()) {
-                if (!calculateStatUse(true, true)) {
-                    return;
-                }
-
-                updateCurMp();
-                grabSomeItems();
-
-                if (!items.isEmpty()) {
-                    delay = (int) (PlayerConfig.ALT_GAME_CREATION_SPEED
-                            * player.getMReuseRate(skill)
-                            * GameTime.TICKS_PER_SECOND
-                            * GameTime.MILLIS_IN_TICK);
-
-                    Replication.emit(player, SkillAnimationPlayed.of(player, skillId, skillLevel, delay));
-                    player.tell(GaugeShown.full(player, Gauge.CAST, delay));
-                    WorldPartition.loop().schedule(this, 100 + delay, TimeUnit.MILLISECONDS);
-                } else {
-                    player.tell(GaugeShown.full(player, Gauge.CAST, delay));
-                    // TODO: cancel the craft when an abort arrives during this delay (#82).
-                    WorldPartition.loop().schedule(this::finishCrafting, delay, TimeUnit.MILLISECONDS);
-                }
-            } else {
-                finishCrafting();
-            }
+            finishCrafting();
         }
 
         private void finishCrafting() {
@@ -346,9 +237,7 @@ public class RecipeManager {
                 return;
             }
 
-            if (!PlayerConfig.ALT_GAME_CREATION) {
-                calculateStatUse(false, true);
-            }
+            player.reduceCurrentMp(recipeList.getMpCost());
 
             final boolean success = ClockBridge.random().nextInt(100) < recipeList.getSuccessRate();
             final ItemHolder product = isRareDrawn() ? rareProduct() : ordinaryProduct();
@@ -387,7 +276,6 @@ public class RecipeManager {
             updateMakeInfo(success);
 
             updateCurMp();
-            activeMakers.remove(player.getObjectId());
         }
 
         private void updateMakeInfo(boolean success) {
@@ -402,95 +290,6 @@ public class RecipeManager {
             final StatusUpdate su = new StatusUpdate(target);
             su.addAttribute(StatusUpdate.CUR_MP, (int) target.getCurrentMp());
             target.sendPacket(su);
-        }
-
-        private void grabSomeItems() {
-            int grabItems = itemGrab;
-            while ((grabItems > 0) && !items.isEmpty()) {
-                final RecipeItemInfo item = items.get(0);
-                final int count = item.getQuantity() >= grabItems ? grabItems : item.getQuantity();
-                item.setQuantity(item.getQuantity() - count);
-                if (item.getQuantity() <= 0) {
-                    items.remove(0);
-                } else {
-                    items.set(0, item);
-                }
-
-                grabItems -= count;
-                if (target == player) {
-                    final MessageShownBuilder sm = MessageShown.builder(MessageKey.EQUIPPED_S1_S2);
-                    sm.number(count);
-                    sm.item(item.getItemId());
-                    player.tell(sm.build());
-                } else {
-                    target.tell(ServerTextShown.builder(ServerText.MANUFACTURER_USED)
-                            .text(player.getName())
-                            .number(count)
-                            .text(item.getItemName())
-                            .build());
-                }
-            }
-        }
-
-        private void calculateAltStatChange() {
-            itemGrab = skillLevel;
-            for (RecipeStatHolder altStatChange : recipeList.getAltStatChange()) {
-                if (altStatChange.getType() == StatType.XP) {
-                    exp = altStatChange.getValue();
-                } else if (altStatChange.getType() == StatType.SP) {
-                    sp = altStatChange.getValue();
-                } else if (altStatChange.getType() == StatType.GIM) {
-                    itemGrab *= altStatChange.getValue();
-                }
-            }
-
-            creationPasses = (totalItems / itemGrab) + ((totalItems % itemGrab) != 0 ? 1 : 0);
-            if (creationPasses < 1) {
-                creationPasses = 1;
-            }
-        }
-
-        private boolean calculateStatUse(boolean isWait, boolean isReduce) {
-            boolean ret = true;
-            for (RecipeStatHolder statUse : recipeList.getStatUse()) {
-                final double modifiedValue = statUse.getValue() / creationPasses;
-                if (statUse.getType() == StatType.HP) {
-                    // Crafting must not kill the crafter, hence the strict comparison.
-                    if (player.getCurrentHp() <= modifiedValue) {
-                        if (PlayerConfig.ALT_GAME_CREATION && isWait) {
-                            player.tell(GaugeShown.full(player, Gauge.CAST, delay));
-                            WorldPartition.loop().schedule(this, 100 + delay, TimeUnit.MILLISECONDS);
-                        } else {
-                            target.tell(MessageKey.NOT_ENOUGH_HP);
-                            abort();
-                        }
-
-                        ret = false;
-                    } else if (isReduce) {
-                        player.reduceCurrentHp(modifiedValue, player, skill);
-                    }
-                } else if (statUse.getType() == StatType.MP) {
-                    if (player.getCurrentMp() < modifiedValue) {
-                        if (PlayerConfig.ALT_GAME_CREATION && isWait) {
-                            player.tell(GaugeShown.full(player, Gauge.CAST, delay));
-                            WorldPartition.loop().schedule(this, 100 + delay, TimeUnit.MILLISECONDS);
-                        } else {
-                            target.tell(MessageKey.NOT_ENOUGH_MP);
-                            abort();
-                        }
-
-                        ret = false;
-                    } else if (isReduce) {
-                        player.reduceCurrentMp(modifiedValue);
-                    }
-                } else {
-                    target.tell(ServerText.RECIPE_ERROR);
-                    ret = false;
-                    abort();
-                }
-            }
-
-            return ret;
         }
 
         /**
@@ -578,7 +377,6 @@ public class RecipeManager {
 
         private void abort() {
             updateMakeInfo(false);
-            activeMakers.remove(player.getObjectId());
         }
 
         private void tellCreated(ItemHolder product) {
@@ -617,52 +415,6 @@ public class RecipeManager {
             }
 
             target.getPort().emit(Items.earned(itemId, itemCount));
-
-            if (PlayerConfig.ALT_GAME_CREATION) {
-                final int recipeLevel = recipeList.getLevel();
-                if (exp < 0) {
-                    exp = ItemData.getInstance()
-                                    .getTemplate(recipeList.getItemId())
-                                    .getReferencePrice()
-                            * itemCount;
-                    exp /= recipeLevel;
-                }
-
-                if (sp < 0) {
-                    sp = exp / 10;
-                }
-
-                if (itemId == recipeList.getRareItemId()) {
-                    exp *= PlayerConfig.ALT_GAME_CREATION_RARE_XPSP_RATE;
-                    sp *= PlayerConfig.ALT_GAME_CREATION_RARE_XPSP_RATE;
-                }
-
-                if (exp < 0) {
-                    exp = 0;
-                }
-
-                if (sp < 0) {
-                    sp = 0;
-                }
-
-                for (int i = skillLevel; i > recipeLevel; i--) {
-                    exp /= 4;
-                    sp /= 4;
-                }
-
-                // Slower crafting (higher ALT_GAME_CREATION_SPEED) yields more XP/SP.
-                player.addExpAndSp(
-                        (int) player.calcStat(
-                                Stat.EXPSP_RATE,
-                                exp * PlayerConfig.ALT_GAME_CREATION_XP_RATE * PlayerConfig.ALT_GAME_CREATION_SPEED,
-                                null,
-                                null),
-                        (int) player.calcStat(
-                                Stat.EXPSP_RATE,
-                                sp * PlayerConfig.ALT_GAME_CREATION_SP_RATE * PlayerConfig.ALT_GAME_CREATION_SPEED,
-                                null,
-                                null));
-            }
 
             updateMakeInfo(true);
         }
