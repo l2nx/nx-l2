@@ -49,6 +49,9 @@ import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.util.MathUtil;
 import app.l2nx.highfive.util.StatSet;
+import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
+import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
+import it.unimi.dsi.fastutil.ints.Int2ObjectMaps;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -200,7 +203,7 @@ public class NpcTemplate extends CreatureTemplate {
     private int baseAttackAngle;
 
     @Getter
-    private Map<Integer, Skill> skills;
+    private Int2ObjectMap<Skill> skills;
 
     private Map<AISkillScope, List<Skill>> aiSkillLists;
 
@@ -386,7 +389,10 @@ public class NpcTemplate extends CreatureTemplate {
     }
 
     public void setSkills(Map<Integer, Skill> skills) {
-        this.skills = skills != null ? Collections.unmodifiableMap(skills) : Collections.emptyMap();
+        // In the order given: a passive may ask for one before it.
+        this.skills = skills != null
+                ? Int2ObjectMaps.unmodifiable(new Int2ObjectLinkedOpenHashMap<>(skills))
+                : Int2ObjectMaps.emptyMap();
     }
 
     public List<Skill> getAISkills(AISkillScope aiSkillScope) {
