@@ -16,11 +16,11 @@ import static org.mockito.Mockito.when;
 import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
-import app.l2nx.highfive.entity.actor.holders.player.SubClassHolder;
 import app.l2nx.highfive.entity.actor.instance.VillageMaster;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadManager;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.playerclass.Subclass;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -46,7 +46,7 @@ class SubclassDialogTest {
     /** A knight by a subclass at the first place, who waits for an Olympiad game. */
     @BeforeEach
     void playerFacesTheTrainer() {
-        final SubClassHolder knight = mock(SubClassHolder.class);
+        final Subclass knight = mock(Subclass.class);
         when(knight.getPlayerClass()).thenReturn(PlayerClass.KNIGHT);
         when(player.getTransformation()).thenReturn(null);
         when(player.isInventoryUnder90(true)).thenReturn(true);

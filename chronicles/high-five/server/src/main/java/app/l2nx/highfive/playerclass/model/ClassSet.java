@@ -2,11 +2,11 @@
  * SPDX-FileCopyrightText: 2026 L2NX contributors
  * SPDX-License-Identifier: Apache-2.0
  */
-package app.l2nx.highfive.subclass.model;
+package app.l2nx.highfive.playerclass.model;
 
 import app.l2nx.highfive.entity.ComponentKey;
-import app.l2nx.highfive.entity.actor.holders.player.SubClassHolder;
-import app.l2nx.highfive.subclass.PlayedClasses;
+import app.l2nx.highfive.playerclass.PlayedClasses;
+import app.l2nx.highfive.playerclass.Subclass;
 import it.unimi.dsi.fastutil.ints.Int2ObjectRBTreeMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectSortedMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectSortedMaps;
@@ -18,7 +18,7 @@ import lombok.Setter;
 public final class ClassSet implements PlayedClasses {
     public static final ComponentKey<ClassSet> KEY = ComponentKey.of(ClassSet.class);
 
-    private final Int2ObjectSortedMap<SubClassHolder> subclasses = new Int2ObjectRBTreeMap<>();
+    private final Int2ObjectSortedMap<Subclass> subclasses = new Int2ObjectRBTreeMap<>();
 
     @Getter
     @Setter
@@ -37,16 +37,16 @@ public final class ClassSet implements PlayedClasses {
     private boolean changing;
 
     @Override
-    public SubClassHolder get(int index) {
+    public Subclass get(int index) {
         return subclasses.get(index);
     }
 
     @Override
-    public Map<Integer, SubClassHolder> getAll() {
+    public Map<Integer, Subclass> getAll() {
         return Int2ObjectSortedMaps.unmodifiable(new Int2ObjectRBTreeMap<>(subclasses));
     }
 
-    public void put(SubClassHolder subclass) {
+    public void put(Subclass subclass) {
         subclasses.put(subclass.getClassIndex(), subclass);
     }
 
