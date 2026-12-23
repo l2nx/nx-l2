@@ -26,7 +26,7 @@ public final class FakeDeaths {
     private record Spared(int until) {}
 
     public static boolean isLying(Player player) {
-        return player.getStatus().isPlayingDead();
+        return player.vitals().isPlayingDead();
     }
 
     /** Whether it got up a moment ago and monsters do not attack it on sight yet. */
@@ -41,7 +41,7 @@ public final class FakeDeaths {
 
     /** With the effect that has just begun. */
     public static void lieDown(Player player) {
-        player.getStatus().setPlayingDead(true);
+        player.vitals().setPlayingDead(true);
         player.abortAttack();
         player.abortCast();
         player.stopMove(null);
@@ -59,7 +59,7 @@ public final class FakeDeaths {
 
     /** With the effect that has just ended. */
     public static void rise(Player player) {
-        player.getStatus().setPlayingDead(false);
+        player.vitals().setPlayingDead(false);
         SPARED.attach(
                 player,
                 new Spared(

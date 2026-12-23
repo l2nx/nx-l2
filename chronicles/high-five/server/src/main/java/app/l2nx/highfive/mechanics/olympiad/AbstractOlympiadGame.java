@@ -316,7 +316,7 @@ public abstract class AbstractOlympiadGame {
             player.getAI().setIntentionIdle();
 
             if (player.isDead()) {
-                player.setDead(false);
+                player.vitals().setDead(false);
                 player.standUp();
             }
 

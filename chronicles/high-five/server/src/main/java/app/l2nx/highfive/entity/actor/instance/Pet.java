@@ -488,7 +488,7 @@ public class Pet extends Summon {
         pet.getStatus().setCurrentMp(row.currentMp());
         pet.getStatus().setCurrentCp(pet.getMaxCp());
         if (row.currentHp() < 1) {
-            pet.setDead(true);
+            pet.vitals().setDead(true);
         }
 
         pet.setCurrentFed(row.fed());

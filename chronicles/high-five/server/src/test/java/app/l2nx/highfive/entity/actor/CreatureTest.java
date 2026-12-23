@@ -419,7 +419,7 @@ class CreatureTest {
             try (MockedStatic<ZoneManager> manager = mockStatic(ZoneManager.class)) {
                 manager.when(ZoneManager::getInstance).thenReturn(zones);
                 WorldLoopExtension.runInPass(() -> {
-                    creature.setDead(true);
+                    creature.vitals().setDead(true);
                     Replication.markChanged(creature, StateChange.STATUS);
                     creature.doRevive();
                 });

@@ -49,34 +49,14 @@ import app.l2nx.highfive.util.LocationUtil;
 
 @SingleWriter
 public class PlayerStatus extends PlayableStatus {
-    private double currentCp = 0;
-    // Here and in no component: every blow and every look of a monster asks whether the player is as good as dead.
-    private boolean playingDead;
-
     public PlayerStatus(Player player) {
         super(player);
     }
 
     @Override
-    public double getCurrentCp() {
-        WorldPartition.assertOwner();
-        return currentCp;
-    }
-
-    public boolean isPlayingDead() {
-        WorldPartition.assertOwner();
-        return playingDead;
-    }
-
-    public void setPlayingDead(boolean playingDead) {
-        WorldPartition.assertOwner();
-        this.playingDead = playingDead;
-    }
-
-    @Override
     public void reduceCp(int value) {
         WorldPartition.assertOwner();
-        setCurrentCp(currentCp > value ? currentCp - value : 0);
+        setCurrentCp(vitals.cp() > value ? vitals.cp() - value : 0);
     }
 
     @Override
@@ -216,11 +196,11 @@ public class PlayerStatus extends PlayableStatus {
             }
 
             if (!ignoreCP && (attacker.isPlayable() || attacker.isFakePlayer())) {
-                if (currentCp >= amount) {
-                    setCurrentCp(currentCp - amount);
+                if (vitals.cp() >= amount) {
+                    setCurrentCp(vitals.cp() - amount);
                     amount = 0;
                 } else {
-                    amount -= currentCp;
+                    amount -= vitals.cp();
                     setCurrentCp(0, false);
                 }
             }
@@ -272,7 +252,7 @@ public class PlayerStatus extends PlayableStatus {
 
             if (player.isInOlympiadMode()) {
                 stopHpMpRegeneration();
-                player.setDead(true);
+                vitals.setDead(true);
                 player.setIsPendingRevive(true);
                 if (player.hasSummon()) {
                     player.getSummon().getAI().setIntentionIdle();
@@ -312,9 +292,9 @@ public class PlayerStatus extends PlayableStatus {
         super.followMaximum();
         final int maxCp = getActiveChar().getMaxCp();
         if (getActiveChar().isDead()) {
-            currentCp = Math.min(currentCp, maxCp);
-        } else if (currentCp != maxCp) {
-            setCurrentCp(currentCp);
+            vitals.setCp(vitals.cp(), maxCp);
+        } else if (vitals.cp() != maxCp) {
+            setCurrentCp(vitals.cp());
         }
     }
 
@@ -326,7 +306,7 @@ public class PlayerStatus extends PlayableStatus {
 
     public void setCurrentCp(double value, boolean broadcastPacket) {
         WorldPartition.assertOwner();
-        final int currentCp = (int) this.currentCp;
+        final int before = (int) vitals.cp();
         final Player player = getActiveChar();
         final int maxCp = player.getStat().getMaxCp();
 
@@ -336,20 +316,20 @@ public class PlayerStatus extends PlayableStatus {
 
         final double newCp = Math.max(0, value);
         if (newCp >= maxCp) {
-            this.currentCp = maxCp;
+            vitals.setCp(maxCp, maxCp);
             flagsRegenActive &= ~REGEN_FLAG_CP;
 
             if (flagsRegenActive == 0) {
                 stopHpMpRegeneration();
             }
         } else {
-            this.currentCp = newCp;
+            vitals.setCp(newCp, maxCp);
             flagsRegenActive |= REGEN_FLAG_CP;
 
             startHpMpRegeneration();
         }
 
-        if ((currentCp != this.currentCp) && broadcastPacket) {
+        if ((before != vitals.cp()) && broadcastPacket) {
             player.broadcastStatusUpdate();
         }
     }
@@ -359,8 +339,8 @@ public class PlayerStatus extends PlayableStatus {
         final Player player = getActiveChar();
         final PlayerStat stat = player.getStat();
 
-        if (currentCp < stat.getMaxRecoverableCp()) {
-            setCurrentCp(currentCp + Formulas.calcCpRegen(player), false);
+        if (vitals.cp() < stat.getMaxRecoverableCp()) {
+            setCurrentCp(vitals.cp() + Formulas.calcCpRegen(player), false);
         }
 
         if (getCurrentHp() < stat.getMaxRecoverableHp()) {

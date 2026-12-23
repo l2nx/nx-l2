@@ -93,7 +93,7 @@ public class Chimeras extends Script {
                 HellboundEngine.getInstance().updateTrust(3, true);
             }
 
-            npc.setDead(true);
+            npc.vitals().setDead(true);
             npc.abortCast();
             if (npc.getId() == CELTUS) {
                 npc.dropItem(caster, CONTAINED_LIFE_FORCE, CONTAINED_LIFE_FORCE_AMOUNT);
