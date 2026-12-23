@@ -56,9 +56,10 @@ class WriteBehindThingsTest {
     /** A multiple of every number of possible steps up to ten: none is chosen more often than another. */
     private static final int CHOICES = 2_520;
 
-    @Property(tries = 5_000)
-    void save_shouldLeaveTheThingsOfMemoryInTheDatabase(@ForAll("steps") List<Step> steps) {
-        final Market market = new Market();
+    @Property(tries = 10_000)
+    void save_shouldLeaveTheThingsOfMemoryInTheDatabase(
+            @ForAll("steps") List<Step> steps, @ForAll boolean oneMemberAtATime) {
+        final Market market = new Market(oneMemberAtATime);
         steps.forEach(step -> step.work().accept(market));
 
         market.assertSettles();
@@ -68,10 +69,11 @@ class WriteBehindThingsTest {
      * Each step is one of those possible at that moment, all of them about one thing: steps chosen freely rarely make a long
      * story of one thing. While a save is being written nothing but its answer and the next pass comes.
      */
-    @Property(tries = 20_000)
+    @Property(tries = 40_000)
     void save_shouldLeaveTheThingsOfMemoryInTheDatabase_whateverHappensToOneThing(
-            @ForAll @Size(max = 40) List<@IntRange(max = CHOICES - 1) Integer> choices) {
-        final Market market = new Market();
+            @ForAll @Size(max = 40) List<@IntRange(max = CHOICES - 1) Integer> choices,
+            @ForAll boolean oneMemberAtATime) {
+        final Market market = new Market(oneMemberAtATime);
         final List<String> done = new ArrayList<>();
 
         assertThatCode(() -> {
@@ -89,7 +91,7 @@ class WriteBehindThingsTest {
 
     @Example
     void save_shouldGoThrough_afterALostCommitHasDeletedAUsedThing() {
-        final Market market = new Market();
+        final Market market = new Market(false);
         market.create(0);
         market.settle();
         market.leave(0, false);
@@ -101,7 +103,7 @@ class WriteBehindThingsTest {
 
     @Example
     void save_shouldGoThrough_whenAThingIsBoughtBackAfterALostCommitHasDeletedIt() {
-        final Market market = new Market();
+        final Market market = new Market(false);
         market.create(0);
         market.settle();
         market.leave(0, true);
@@ -120,7 +122,7 @@ class WriteBehindThingsTest {
 
     @Example
     void save_shouldMatchMemory_whenTheFormerHolderReconciles() {
-        final Market market = new Market();
+        final Market market = new Market(false);
         market.create(0);
         market.pass(30_000);
         market.give(0, 1);
@@ -133,7 +135,7 @@ class WriteBehindThingsTest {
 
     @Example
     void save_shouldMatchMemory_whenTheNewHolderIsSavedFirst() {
-        final Market market = new Market();
+        final Market market = new Market(false);
         market.create(0);
         market.create(1);
         market.pass(30_000);
@@ -147,7 +149,7 @@ class WriteBehindThingsTest {
 
     @Example
     void save_shouldMatchMemory_whenAThingComesBackAndLeavesAgainWhileASaveRuns() {
-        final Market market = new Market();
+        final Market market = new Market(false);
         market.create(0);
         market.leave(0, true);
         market.buyBack(0);
@@ -178,7 +180,7 @@ class WriteBehindThingsTest {
         final Arbitrary<Step> writes = Combinators.combine(
                         Arbitraries.integers().between(0, 3), Arbitraries.of(Answer.class))
                 .as((job, answer) -> new Step("write " + job + ": " + answer, market -> market.write(job, answer)));
-        final Arbitrary<Step> pauses = Arbitraries.of(0, 100, 1_000, 5_000, 30_000)
+        final Arbitrary<Step> pauses = Arbitraries.of(0, 20, 20, 100, 1_000, 5_000, 30_000)
                 .map(millis -> new Step("pass " + millis, market -> market.pass(millis)));
         return Arbitraries.frequencyOf(
                         Tuple.of(6, creations),
@@ -222,12 +224,7 @@ class WriteBehindThingsTest {
                 EngineProperties.defaults(),
                 new SimpleMeterRegistry(SimpleConfig.DEFAULT, new MockClock()));
         private final List<Runnable> executor = new ArrayList<>();
-        private final WriteBehind writeBehind = new WriteBehind(
-                new AggregateWriter(mock(JdbcTemplate.class), this, executor::add, new SimpleMeterRegistry()),
-                new InFlightAggregates(),
-                loop,
-                Duration.ofSeconds(30),
-                new SimpleMeterRegistry());
+        private final WriteBehind writeBehind;
 
         private final List<Holder> holders = new ArrayList<>();
         private final Map<String, Row> stored = new TreeMap<>();
@@ -244,7 +241,15 @@ class WriteBehindThingsTest {
         private int failures;
         private Answer answer = Answer.COMMITTED;
 
-        private Market() {
+        /** @param oneMemberAtATime how a linked save takes its holders; otherwise all of them in one pass */
+        private Market(boolean oneMemberAtATime) {
+            writeBehind = new WriteBehind(
+                    new AggregateWriter(mock(JdbcTemplate.class), this, executor::add, new SimpleMeterRegistry()),
+                    new InFlightAggregates(),
+                    loop,
+                    Duration.ofSeconds(30),
+                    oneMemberAtATime ? Duration.ZERO : Duration.ofDays(1),
+                    new SimpleMeterRegistry());
             LoopBinding.bindToCurrentThread(loop);
             for (int i = 0; i < HOLDERS; i++) {
                 final Holder holder = new Holder(new UUID(i, i * 4_000L), this);
@@ -273,6 +278,7 @@ class WriteBehindThingsTest {
                 possible.add(new Step("create for 0", market -> market.create(0)));
             }
             possible.add(new Step("pass", market -> market.pass(0)));
+            possible.add(new Step("pass a portion", market -> market.pass(20)));
             if (executor.isEmpty()) {
                 possible.add(new Step("pass a window", market -> market.pass(30_000)));
             } else {

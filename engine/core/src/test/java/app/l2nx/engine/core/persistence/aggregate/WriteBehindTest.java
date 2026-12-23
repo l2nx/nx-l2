@@ -72,7 +72,8 @@ class WriteBehindTest {
     private final AggregateWriter writer =
             new AggregateWriter(jdbc, mock(PlatformTransactionManager.class, RETURNS_MOCKS), executor::add, registry);
     private final InFlightAggregates inFlight = new InFlightAggregates();
-    private final WriteBehind writeBehind = new WriteBehind(writer, inFlight, loop, INTERVAL, registry);
+    private final WriteBehind writeBehind =
+            new WriteBehind(writer, inFlight, loop, INTERVAL, Duration.ofDays(1), registry);
     private final List<UUID> written = new ArrayList<>();
     private final List<List<UUID>> transactions = new ArrayList<>();
     private final List<SaveOutcome> outcomes = new ArrayList<>();

@@ -52,9 +52,10 @@ class WriteBehindMovesTest {
 
     @Group
     class Link {
-        @Property(tries = 2_000)
-        void link_shouldKeepTheSumOfTheDatabase_afterEveryCommit(@ForAll("steps") List<Step> steps) {
-            final Bank bank = new Bank();
+        @Property(tries = 4_000)
+        void link_shouldKeepTheSumOfTheDatabase_afterEveryCommit(
+                @ForAll("steps") List<Step> steps, @ForAll boolean oneMemberAtATime) {
+            final Bank bank = new Bank(oneMemberAtATime ? Duration.ZERO : Duration.ofDays(1));
 
             steps.forEach(step -> step.work().accept(bank));
             bank.settle();
@@ -83,7 +84,7 @@ class WriteBehindMovesTest {
             final Arbitrary<Step> relogs = Arbitraries.integers()
                     .between(0, Bank.CHARACTERS - 1)
                     .map(character -> new Step("relog " + character, bank -> bank.relog(character)));
-            final Arbitrary<Step> pauses = Arbitraries.of(0, 100, 1_000, 5_000, 30_000)
+            final Arbitrary<Step> pauses = Arbitraries.of(0, 20, 20, 100, 1_000, 5_000, 30_000)
                     .map(millis -> new Step("pass " + millis, bank -> bank.pass(millis)));
             final Arbitrary<Integer> characters = Arbitraries.integers().between(0, Bank.CHARACTERS - 1);
             final Arbitrary<Step> values = Combinators.combine(
@@ -136,12 +137,7 @@ class WriteBehindMovesTest {
                 new SimpleMeterRegistry(SimpleConfig.DEFAULT, new MockClock()));
         private final List<Runnable> executor = new ArrayList<>();
         private final InFlightAggregates inFlight = new InFlightAggregates();
-        private final WriteBehind writeBehind = new WriteBehind(
-                new AggregateWriter(mock(JdbcTemplate.class), this, executor::add, new SimpleMeterRegistry()),
-                inFlight,
-                loop,
-                Duration.ofSeconds(30),
-                new SimpleMeterRegistry());
+        private final WriteBehind writeBehind;
         private final Map<UUID, Integer> memory = new TreeMap<>();
         private final Map<UUID, Integer> stored = new TreeMap<>();
         private final Map<UUID, Integer> transaction = new HashMap<>();
@@ -155,7 +151,14 @@ class WriteBehindMovesTest {
         private final List<String> torn = new ArrayList<>();
         private Answer answer;
 
-        private Bank() {
+        private Bank(Duration linkedShare) {
+            writeBehind = new WriteBehind(
+                    new AggregateWriter(mock(JdbcTemplate.class), this, executor::add, new SimpleMeterRegistry()),
+                    inFlight,
+                    loop,
+                    Duration.ofSeconds(30),
+                    linkedShare,
+                    new SimpleMeterRegistry());
             LoopBinding.bindToCurrentThread(loop);
             for (int account = 0; account < ACCOUNTS; account++) {
                 memory.put(id(account), START);
