@@ -63,10 +63,12 @@ import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.data.xml.SkillTreeData;
 import app.l2nx.highfive.data.xml.TransformData;
 import app.l2nx.highfive.entity.Location;
+import app.l2nx.highfive.entity.Parting;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.actor.instance.EffectPoint;
 import app.l2nx.highfive.entity.actor.instance.GrandBoss;
@@ -80,8 +82,10 @@ import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.enums.ShotType;
+import app.l2nx.highfive.entity.item.instance.GroundItem;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.instance.LiveItems;
+import app.l2nx.highfive.entity.zone.type.CastleZone;
 import app.l2nx.highfive.fishing.Angling;
 import app.l2nx.highfive.html.DialogAction.ScriptEvent;
 import app.l2nx.highfive.html.DialogLinks;
@@ -91,8 +95,12 @@ import app.l2nx.highfive.login.ListingAttribute;
 import app.l2nx.highfive.login.LoginCommand;
 import app.l2nx.highfive.login.LoginPort;
 import app.l2nx.highfive.login.command.AuthenticationResult;
+import app.l2nx.highfive.loot.GroundItems;
+import app.l2nx.highfive.loot.Loot;
+import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.managers.GrandBossManager;
 import app.l2nx.highfive.managers.IdManager;
+import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.managers.SeedOfInfinityManager;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
@@ -129,6 +137,7 @@ import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.reload.Reload;
 import app.l2nx.highfive.reload.Reloads;
 import app.l2nx.highfive.replication.Receivers;
+import app.l2nx.highfive.repository.character.model.CharacterEntity;
 import app.l2nx.highfive.repository.item.model.ItemEntity;
 import app.l2nx.highfive.script.ScriptLoader;
 import app.l2nx.highfive.script.ScriptState;
@@ -1125,6 +1134,181 @@ class HighFiveApplicationTest extends BootSmokeTest {
                     .count(1)
                     .location(ItemLocation.INVENTORY)
                     .build();
+        }
+    }
+
+    @Nested
+    @Order(3)
+    class SentAwayWithACrowd {
+        private static final int GIRAN = 3;
+        private static final int NOBODY = -1;
+
+        private static final int LONG_SWORD = 2;
+        private static final int SERVITOR = 14_111;
+
+        // Every piece takes the share of many intervals: whatever comes after the first one waits.
+        private final AtomicLong nanos = new AtomicLong();
+        private MassWork previous;
+
+        @BeforeEach
+        void letEverythingWait() {
+            StatCalculation.onLoop(() -> {
+                previous = MassWork.swap(new MassWork(nanos::get));
+                MassWork.run(
+                        MassWork.Kind.CROWD,
+                        () -> nanos.addAndGet(Duration.ofHours(1).toNanos()));
+                return null;
+            });
+        }
+
+        @AfterEach
+        void restoreTheQueue() {
+            StatCalculation.onLoop(() -> MassWork.swap(previous));
+        }
+
+        /** What is saved at the logout is where it was sent, not the castle it had to leave. */
+        @Test
+        void leaveWorld_shouldBringThePlayerOutOfTheCastle_whenItStillWaitsForItsTurn() {
+            StatCalculation.onLoop(() -> {
+                final CastleZone castle =
+                        CastleManager.getInstance().getCastleById(GIRAN).getResidenceZone();
+                final Player player = StatScenario.player(PlayerClass.DUELIST, 80);
+                final Location inside = castle.getZone().getRandomPoint();
+                player.setOnline(true);
+                player.spawnMe(inside.getX(), inside.getY(), inside.getZ());
+                assertThat(castle.isCharacterInZone(player)).as("is inside").isTrue();
+
+                castle.banishForeigners(NOBODY);
+
+                assertThat(Parting.isInRoom(player)).as("waits").isTrue();
+                assertThat(castle.isCharacterInZone(player))
+                        .as("is still inside")
+                        .isTrue();
+
+                player.leaveWorld();
+
+                assertThat(player.getInstanceId()).isZero();
+                assertThat(castle.isCharacterInZone(player)).as("is out").isFalse();
+                final CharacterEntity saved = player.characterRow();
+                assertThat(castle.isInsideZone(saved.x(), saved.y(), saved.z()))
+                        .as("is saved inside")
+                        .isFalse();
+                return null;
+            });
+        }
+
+        @Test
+        void whatThePlayerDrops_shouldLieWhereItCameFrom_whenItWaits() {
+            assertThatWhatFallsLiesWhereThePlayerCameFrom(player -> {
+                final Item sword = player.getInventory().addItem(ItemProcessType.REWARD, LONG_SWORD, 1, player, null);
+                GroundItems.put(player, sword, 1, player.getX(), player.getY(), player.getZ());
+            });
+        }
+
+        @Test
+        void whatTheBagHasNoRoomFor_shouldLieWhereThePlayerCameFrom_whenItWaits() {
+            assertThatWhatFallsLiesWhereThePlayerCameFrom(player -> {
+                final boolean limited = PlayerConfig.AUTO_LOOT_SLOT_LIMIT;
+                // There is time for loot, though not for those who are sent away.
+                final MassWork waiting = MassWork.swap(new MassWork(() -> 0));
+                try {
+                    PlayerConfig.AUTO_LOOT_SLOT_LIMIT = true;
+                    Loot.autoLoot(player, LONG_SWORD, player.getInventory().freeSlots(false) + 1L, null);
+                } finally {
+                    PlayerConfig.AUTO_LOOT_SLOT_LIMIT = limited;
+                    MassWork.swap(waiting);
+                }
+            });
+        }
+
+        @Test
+        void whatADeathTakes_shouldLieWhereThePlayerCameFrom_whenItWaits() {
+            assertThatWhatFallsLiesWhereThePlayerCameFrom(player -> KarmaDeath.sure(() -> {
+                player.getInventory().addItem(ItemProcessType.REWARD, LONG_SWORD, 1, player, null);
+                KarmaDeath.prepare(player);
+                player.doDie(StatScenario.player("killer", PlayerClass.WARRIOR, 80));
+            }));
+        }
+
+        /** It would stand among those who stay, seen by none of them. */
+        @Test
+        void summonOfWhoHasGone_shouldBeOutOfReach_untilItsOwnerArrives() {
+            whileItWaitsInAnInstance((player, instance) -> {
+                final Summon servitor = player.getSummon();
+                assertThat(Parting.isInRoom(servitor))
+                        .as("waits with its owner")
+                        .isTrue();
+
+                MassWork.finish(player);
+
+                assertThat(player.getInstanceId()).as("the owner").isEqualTo(instance);
+                assertThat(servitor.isInWorldWith(player)).as("is reached").isFalse();
+
+                player.onTeleported();
+
+                assertThat(servitor.isInWorldWith(player))
+                        .as("is with its owner")
+                        .isTrue();
+                assertThat(servitor.isSpawned()).isTrue();
+            });
+        }
+
+        /** Its instance has no gates, so it would walk through a closed one. */
+        @Test
+        void whoWaits_shouldNeitherWalkNorCast() {
+            whileItWaitsInAnInstance((player, _) -> {
+                player.getAI().setIntentionMoveTo(new Location(100, 1, 0));
+                player.moveToLocation(100, 1, 0, 0);
+
+                assertThat(player.isMoving()).as("walks").isFalse();
+                assertThat(player.isAllSkillsDisabled()).as("may not cast").isTrue();
+            });
+        }
+
+        private static void assertThatWhatFallsLiesWhereThePlayerCameFrom(Consumer<Player> act) {
+            whileItWaitsInAnInstance((player, instance) -> {
+                final Set<GroundItem> before = lying();
+
+                act.accept(player);
+
+                final Set<GroundItem> fallen = lying();
+                fallen.removeAll(before);
+                assertThat(fallen)
+                        .isNotEmpty()
+                        .allSatisfy(item -> assertThat(item.getInstanceId()).isEqualTo(instance));
+                fallen.forEach(GroundItem::decayMe);
+            });
+        }
+
+        private static void whileItWaitsInAnInstance(BiConsumer<Player, Integer> act) {
+            StatCalculation.onLoop(() -> {
+                final int instance =
+                        InstanceManager.getInstance().createDynamicInstance(0).getId();
+                final Player player = StatScenario.player(PlayerClass.DUELIST, 80);
+                player.setOnline(true);
+                player.spawnMe(1, 1, 0);
+                final Servitor servitor = new Servitor(NpcData.getInstance().getTemplate(SERVITOR), player);
+                player.setPet(servitor);
+                servitor.spawnMe(20, 1, 0);
+                player.setInstanceId(instance);
+                try {
+                    Parting.sendAway(List.of(player), _ -> true, going -> going.teleToLocation(5_000, 1, 0));
+                    assertThat(Parting.isInRoom(player)).as("waits").isTrue();
+
+                    act.accept(player, instance);
+                } finally {
+                    player.leaveWorld();
+                    InstanceManager.getInstance().destroyInstance(instance);
+                }
+                return null;
+            });
+        }
+
+        private static Set<GroundItem> lying() {
+            return World.getVisibleObjects().stream()
+                    .filter(GroundItem.class::isInstance)
+                    .map(GroundItem.class::cast)
+                    .collect(Collectors.toSet());
         }
     }
 

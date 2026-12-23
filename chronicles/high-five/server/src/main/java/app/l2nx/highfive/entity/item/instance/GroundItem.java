@@ -13,6 +13,7 @@ import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.ObjectPlace;
+import app.l2nx.highfive.entity.Parting;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.WorldRegion;
@@ -86,7 +87,7 @@ public final class GroundItem extends WorldObject {
     private void fall(Creature dropper, Location place) {
         LiveItems.add(item);
         World.addObject(this);
-        setInstanceId(dropper == null ? 0 : dropper.getInstanceId());
+        setInstanceId(dropper == null ? 0 : Parting.instanceAround(dropper));
         setSpawned(true);
         setXYZ(place.getX(), place.getY(), place.getZ());
         droppedAt = ClockBridge.wallMillis();
