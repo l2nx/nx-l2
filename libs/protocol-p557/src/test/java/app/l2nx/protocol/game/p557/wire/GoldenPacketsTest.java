@@ -69,22 +69,22 @@ class GoldenPacketsTest {
                 golden("SCharacterSelectionInfo", characterList(), SCharacterSelectionInfo::read),
                 golden("SCharacterSelected", selected(), SCharacterSelected::read),
                 golden("SLoginResultSuccess", SLoginResult.SUCCESS, SLoginResult::read),
-                unconfirmed("SLoginResultFailure", SLoginResult.SYSTEM_ERROR_LOGIN_LATER, SLoginResult::read),
-                unconfirmed("SNewCharacterSuccess", templates(), SNewCharacterSuccess::read),
-                unconfirmed("SCharacterCreateSuccess", SCharacterCreateSuccess.INSTANCE, null),
-                unconfirmed(
+                golden("SLoginResultFailure", SLoginResult.SYSTEM_ERROR_LOGIN_LATER, SLoginResult::read),
+                golden("SNewCharacterSuccess", templates(), SNewCharacterSuccess::read),
+                golden("SCharacterCreateSuccess", SCharacterCreateSuccess.INSTANCE, null),
+                golden(
                         "SCharacterCreateFail",
                         new SCharacterCreateFail(SCharacterCreateFail.NAME_ALREADY_EXISTS),
                         SCharacterCreateFail::read),
-                unconfirmed("SCharacterDeleteSuccess", SCharacterDeleteSuccess.INSTANCE, null),
-                unconfirmed(
+                golden("SCharacterDeleteSuccess", SCharacterDeleteSuccess.INSTANCE, null),
+                golden(
                         "SCharacterDeleteFail",
                         new SCharacterDeleteFail(SCharacterDeleteFail.CLAN_LEADER),
                         SCharacterDeleteFail::read),
-                unconfirmed("SRestartResponse", new SRestartResponse(true), SRestartResponse::read),
-                unconfirmed("SExCheckCharName", new SExCheckCharName(SExCheckCharName.FREE), SExCheckCharName::read),
-                unconfirmed("CNewCharacter", CNewCharacter.INSTANCE, null),
-                unconfirmed(
+                golden("SRestartResponse", new SRestartResponse(true), SRestartResponse::read),
+                golden("SExCheckCharName", new SExCheckCharName(SExCheckCharName.FREE), SExCheckCharName::read),
+                golden("CNewCharacter", CNewCharacter.INSTANCE, null),
+                golden(
                         "CCharacterCreate",
                         CCharacterCreate.builder()
                                 .name("Alice")
@@ -96,11 +96,11 @@ class GoldenPacketsTest {
                                 .face(1)
                                 .build(),
                         CCharacterCreate::decode),
-                unconfirmed("CCharacterDelete", new CCharacterDelete(2), CCharacterDelete::decode),
-                unconfirmed("CRestoreCharacter", new CRestoreCharacter(2), CRestoreCharacter::decode),
-                unconfirmed("CExCharacterBack", CExCharacterBack.INSTANCE, null),
-                unconfirmed("CRestart", CRestart.INSTANCE, null),
-                unconfirmed("CExCheckCharName", new CExCheckCharName("Alice"), CExCheckCharName::decode),
+                golden("CCharacterDelete", new CCharacterDelete(2), CCharacterDelete::decode),
+                golden("CRestoreCharacter", new CRestoreCharacter(2), CRestoreCharacter::decode),
+                golden("CExCharacterBack", CExCharacterBack.INSTANCE, null),
+                golden("CRestart", CRestart.INSTANCE, null),
+                golden("CExCheckCharName", new CExCheckCharName("Alice"), CExCheckCharName::decode),
                 golden(
                         "CMoveToLocation",
                         CMoveToLocation.builder()
@@ -154,7 +154,7 @@ class GoldenPacketsTest {
                                 .z(-3104)
                                 .build(),
                         STargetUnselected::read),
-                unconfirmed(
+                golden(
                         "CCanNotMoveAnymore",
                         CCanNotMoveAnymore.builder()
                                 .x(1)
@@ -163,7 +163,7 @@ class GoldenPacketsTest {
                                 .heading(16384)
                                 .build(),
                         CCanNotMoveAnymore::decode),
-                unconfirmed("CExSaveUiSetting", new CExSaveUiSetting(new byte[] {1, 2, 3}), CExSaveUiSetting::decode),
+                golden("CExSaveUiSetting", new CExSaveUiSetting(new byte[] {1, 2, 3}), CExSaveUiSetting::decode),
                 golden(
                         "SExSendManorList",
                         new SExSendManorList(IntStream.rangeClosed(1, 9).boxed().toList()),
@@ -221,7 +221,7 @@ class GoldenPacketsTest {
                         SSkillCoolTime::read),
                 unconfirmed(
                         "SFlyToLocation", new SFlyToLocation(0x10000002, 1, -2, 3, 4, 5, -6, 3), SFlyToLocation::read),
-                unconfirmed(
+                golden(
                         "SSpawnItem",
                         SSpawnItem.builder()
                                 .objectId(0x10000004)
@@ -233,7 +233,7 @@ class GoldenPacketsTest {
                                 .count(5_000_000_000L)
                                 .build(),
                         SSpawnItem::read),
-                unconfirmed(
+                golden(
                         "SDropItem",
                         SDropItem.builder()
                                 .dropperId(0x10000002)
@@ -247,7 +247,7 @@ class GoldenPacketsTest {
                                 .augmented(true)
                                 .build(),
                         SDropItem::read),
-                unconfirmed("SGetItem", new SGetItem(0x10000002, 0x10000004, 1, -2, 3), SGetItem::read),
+                golden("SGetItem", new SGetItem(0x10000002, 0x10000004, 1, -2, 3), SGetItem::read),
                 golden(
                         "SMoveToPawn",
                         SMoveToPawn.builder()

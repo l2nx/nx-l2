@@ -9,7 +9,7 @@ import io.netty.buffer.ByteBuf;
 import lombok.Builder;
 
 /**
- * Learns a skill. The layout is that of the reference server, no frame of it was recorded.
+ * Learns a skill.
  *
  * @param subunit the unit of the clan, which only a squad skill names, else 0
  */

@@ -9,7 +9,7 @@ import app.l2nx.protocol.codec.Wire;
 import io.netty.buffer.ByteBuf;
 import java.util.Objects;
 
-/** @param line what the player wrote behind {@code //}. As in High Five, not confirmed by a client. */
+/** @param line what the player wrote behind {@code //} */
 public record CBuilderCommand(String line) implements WirePacket {
     public static final int OPCODE = 0x74;
 

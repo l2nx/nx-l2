@@ -12,7 +12,7 @@ import lombok.Builder;
 
 /**
  * The base stats the client repeats after the class id follow from it and are not carried: decode skips them, write
- * sends 0.
+ * sends 0. So are the four zero bytes behind the face.
  *
  * @param name as sent, bounded only by the frame: the server answers a name of any length with a failure reason, which
  *     a decode error would never reach
@@ -24,6 +24,7 @@ public record CCharacterCreate(
     public static final int OPCODE = 0x0C;
 
     private static final int BASE_STATS = 6 * Integer.BYTES;
+    private static final int TAIL = Integer.BYTES;
 
     public CCharacterCreate {
         Objects.requireNonNull(name, "name");
@@ -37,10 +38,9 @@ public record CCharacterCreate(
                     .female(in.readIntLE() != 0)
                     .classId(in.readIntLE());
             in.skipBytes(BASE_STATS);
-            return packet.hairStyle(in.readIntLE())
-                    .hairColor(in.readIntLE())
-                    .face(in.readIntLE())
-                    .build();
+            packet.hairStyle(in.readIntLE()).hairColor(in.readIntLE()).face(in.readIntLE());
+            in.skipBytes(TAIL);
+            return packet.build();
         });
     }
 
@@ -55,5 +55,6 @@ public record CCharacterCreate(
         out.writeIntLE(hairStyle);
         out.writeIntLE(hairColor);
         out.writeIntLE(face);
+        out.writeZero(TAIL);
     }
 }
