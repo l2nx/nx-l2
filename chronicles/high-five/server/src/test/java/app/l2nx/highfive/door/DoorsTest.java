@@ -13,7 +13,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.data.xml.DoorData;
-import app.l2nx.highfive.entity.actor.instance.Door;
+import app.l2nx.highfive.entity.actor.Door;
 import app.l2nx.highfive.entity.actor.templates.DoorTemplate;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.time.Duration;

@@ -5,7 +5,7 @@
 package app.l2nx.highfive.replication.view;
 
 import app.l2nx.engine.core.session.outbound.ViewEvent;
-import app.l2nx.highfive.entity.actor.instance.Door;
+import app.l2nx.highfive.entity.actor.Door;
 import app.l2nx.highfive.replication.CrowdEvent;
 import lombok.Builder;
 

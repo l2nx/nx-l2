@@ -23,8 +23,8 @@
 package app.l2nx.highfive.scripts.handlers.chat.commands.voiced;
 
 import app.l2nx.highfive.door.Doors;
+import app.l2nx.highfive.entity.actor.Door;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.instance.Door;
 import app.l2nx.highfive.handler.IVoicedCommandHandler;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.mechanics.siege.Castle;

@@ -7,7 +7,7 @@ package app.l2nx.highfive.door;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.data.xml.DoorData;
 import app.l2nx.highfive.entity.ComponentKey;
-import app.l2nx.highfive.entity.actor.instance.Door;
+import app.l2nx.highfive.entity.actor.Door;
 import app.l2nx.highfive.entity.actor.templates.DoorTemplate;
 import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.managers.InstanceManager;
