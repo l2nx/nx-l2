@@ -7,7 +7,7 @@ package app.l2nx.protocol.game.p557.wire;
 import app.l2nx.protocol.codec.Bodies;
 import io.netty.buffer.ByteBuf;
 
-/** Asks what one skill costs. The layout is that of the reference server, no frame of it was recorded. */
+/** Asks what one skill costs. */
 public record CAcquireSkillInfo(int skillId, int level, int kind) implements WirePacket {
     public static final int OPCODE = 0x73;
 

@@ -6,11 +6,7 @@ package app.l2nx.protocol.game.p557.wire;
 
 import io.netty.buffer.ByteBuf;
 
-/**
- * The layout is that of a reference server, no client has confirmed it.
- *
- * @param icon {@code null} for none
- */
+/** @param icon {@code null} for none */
 public record SShortBuffStatusUpdate(AbnormalIcon icon) implements WirePacket {
     @Override
     public void write(ByteBuf out) {
