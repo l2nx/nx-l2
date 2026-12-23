@@ -41,6 +41,8 @@ import org.openjdk.jmh.infra.Blackhole;
 @State(Scope.Benchmark)
 public class GeoQueryBenchmark {
     private static final int QUERIES = 8_192;
+    private static final int LEGS = 20;
+    private static final int LEG = 24;
     private static final int TILE_SIDE = 32_768;
     private static final int WORLD_MIN_X = -655_360;
     private static final int WORLD_MIN_Y = -589_824;
@@ -116,6 +118,28 @@ public class GeoQueryBenchmark {
     public void reachable(Blackhole blackhole) {
         for (int[] q : queries) {
             blackhole.consume(engine.reachable(q[0], q[1], q[2], q[3], q[4], q[5], 0));
+        }
+    }
+
+    /** Two seconds of a walk, asked about as one straight line. */
+    @Benchmark
+    @OperationsPerInvocation(QUERIES)
+    public void walkInOneLine(Blackhole blackhole) {
+        for (int[] q : queries) {
+            blackhole.consume(engine.reachable(q[0], q[1], q[2], q[0] + (LEG * LEGS), q[1], q[2], 0));
+        }
+    }
+
+    /** The same walk in the steps of a client that holds a key down, each from where the one before has led. */
+    @Benchmark
+    @OperationsPerInvocation(QUERIES)
+    public void walkInTwentyLegs(Blackhole blackhole) {
+        for (int[] q : queries) {
+            GeoPoint at = new GeoPoint(q[0], q[1], q[2]);
+            for (int leg = 1; leg <= LEGS; leg++) {
+                at = engine.reachable(at.x(), at.y(), at.z(), q[0] + (LEG * leg), q[1], at.z(), 0);
+            }
+            blackhole.consume(at);
         }
     }
 
