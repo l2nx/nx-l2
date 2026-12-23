@@ -45,7 +45,6 @@ import app.l2nx.highfive.entity.groups.CommandChannel;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.groups.PartyDistributionType;
 import app.l2nx.highfive.entity.instancezone.InstanceWorld;
-import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
@@ -53,10 +52,8 @@ import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.entity.zone.ZoneType;
 import app.l2nx.highfive.fishing.Angling;
 import app.l2nx.highfive.html.HtmlDialog;
-import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.managers.AntiFeedManager;
 import app.l2nx.highfive.managers.InstanceManager;
-import app.l2nx.highfive.managers.ItemManager;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.annotations.RegisterEvent;
@@ -718,6 +715,8 @@ public class CtF extends Event {
             if (event.contains("Warning")) {
                 sendScreenMessage(player, "You have been marked as inactive!", 10);
             } else {
+                // Before it leaves its team, which tells whose flag it carries.
+                returnTheFlagOf(player);
                 player.setTeam(Team.NONE);
                 PVP_WORLD.ejectPlayer(player);
                 PLAYER_LIST.remove(player);
@@ -830,6 +829,13 @@ public class CtF extends Event {
                                     .build());
                         } else {
                             try {
+                                final Item right = player.getInventory().getPaperdollItem(Inventory.PAPERDOLL_RHAND);
+                                final Item left = player.getInventory().getPaperdollItem(Inventory.PAPERDOLL_LHAND);
+                                if (!FlagInHand.take(player, getEnemyTeamFlagId(player))) {
+                                    player.tell(ScriptText.CTF_HANDS_NOT_FREE);
+                                    return null;
+                                }
+
                                 // player has flag
                                 final HtmlDialog html = new HtmlDialog(npc.getObjectId());
                                 html.setFile(player, HTML_PATH + "flag_enemy.html");
@@ -838,18 +844,7 @@ public class CtF extends Event {
                                 html.replace("%player%", player.getName());
                                 player.showHtml(html);
 
-                                // take flag
-                                setCarrierUnequippedWeapons(
-                                        player,
-                                        player.getInventory().getPaperdollItem(Inventory.PAPERDOLL_RHAND),
-                                        player.getInventory().getPaperdollItem(Inventory.PAPERDOLL_LHAND));
-                                player.getInventory()
-                                        .equipItem(ItemManager.createItem(
-                                                ItemProcessType.PICKUP,
-                                                CtF.getEnemyTeamFlagId(player),
-                                                1,
-                                                player,
-                                                null));
+                                setCarrierUnequippedWeapons(player, right, left);
                                 player.getInventory().blockAllItems();
                                 player.broadcastUserInfo();
                                 setTeamCarrier(player);
@@ -1058,7 +1053,6 @@ public class CtF extends Event {
                         && (RED_TEAM_CARRIER != null)
                         && (!RED_TEAM_CARRIER.isOnline()
                                 || (RED_TEAM_CARRIER.getInstanceId() != PVP_WORLD.getInstanceId())))) {
-            ItemTransfers.take(ItemProcessType.DESTROY, player, getEnemyTeamFlagId(player), 1, player);
             return null;
         }
 
@@ -1076,7 +1070,6 @@ public class CtF extends Event {
                         && (BLUE_TEAM_CARRIER != null)
                         && (!BLUE_TEAM_CARRIER.isOnline()
                                 || (BLUE_TEAM_CARRIER.getInstanceId() != PVP_WORLD.getInstanceId())))) {
-            ItemTransfers.take(ItemProcessType.DESTROY, player, getEnemyTeamFlagId(player), 1, player);
             return null;
         }
 
@@ -1103,9 +1096,7 @@ public class CtF extends Event {
     }
 
     private static void removeFlagCarrier(Player player) {
-        // Un-equip - destroy flag.
-        player.getInventory().unEquipItemInSlot(Inventory.PAPERDOLL_RHAND);
-        ItemTransfers.take(ItemProcessType.DESTROY, player, getEnemyTeamFlagId(player), 1, player);
+        FlagInHand.giveBack(player);
 
         // Unblock inventory.
         player.getInventory().unblock();
@@ -1132,6 +1123,17 @@ public class CtF extends Event {
 
         // Show re-equipped weapons.
         player.broadcastUserInfo();
+    }
+
+    /** @return whether the player carried a flag, which is at its base again */
+    private static boolean returnTheFlagOf(Player player) {
+        if (!playerIsCarrier(player)) {
+            return false;
+        }
+
+        removeFlagCarrier(player);
+        enemyTeamFlag(player);
+        return true;
     }
 
     private static void setTeamCarrier(Player player) {
@@ -1245,16 +1247,14 @@ public class CtF extends Event {
     private void onPlayerLogout(OnPlayerLogout event) {
         final Player player = event.player();
 
-        // Remove player from lists.
+        // Before it leaves its team, which tells whose flag it carries.
+        if (returnTheFlagOf(player)) {
+            broadcastScreenMessage(player.getName() + " has logout, Flag returned to base", 7);
+        }
         PLAYER_LIST.remove(player);
         PLAYER_SCORES.remove(player);
         BLUE_TEAM.remove(player);
         RED_TEAM.remove(player);
-        if (playerIsCarrier(player)) {
-            removeFlagCarrier(player);
-            enemyTeamFlag(player);
-            broadcastScreenMessage(player.getName() + " has logout, Flag returned to base", 7);
-        }
 
         if (IS_STARTED()) {
             player.sendPacket(new ExSendUIEvent(player, false, false, 0, 0, NpcStringId.TIME_REMAINING));
