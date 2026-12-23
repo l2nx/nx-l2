@@ -21,7 +21,9 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.geo.GeoEngine;
+import app.l2nx.engine.geo.GeoPath;
 import app.l2nx.engine.geo.GeoPoint;
+import app.l2nx.engine.geo.PathSearch;
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.entity.Location;
@@ -226,6 +228,9 @@ class PlayerWalkTest {
     void moveToLocation_shouldAskAboutAWayDown() {
         final GeoEngine geo = mock(GeoEngine.class);
         when(geo.pathfinding()).thenReturn(true);
+        final PathSearch search = mock(PathSearch.class);
+        when(geo.pathSearch()).thenReturn(search);
+        when(geo.straighten(any(), any(), anyInt(), anyBoolean())).thenReturn(GeoPath.NONE);
         when(geo.reachable(anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt()))
                 .thenReturn(new GeoPoint(120, 0, 0));
         final WorldRegion region = mock(WorldRegion.class);
