@@ -20,6 +20,7 @@
 package app.l2nx.highfive.mechanics.conditions;
 
 import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Damageable;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.Weapon;
 import app.l2nx.highfive.mechanics.skill.Skill;
@@ -40,12 +41,12 @@ public class ConditionTargetUsesWeaponKind extends Condition {
     }
 
     @Override
-    public boolean testImpl(Creature effector, Creature effected, Skill skill, ItemTemplate item) {
-        if (effected == null) {
+    public boolean testImpl(Creature effector, Damageable effected, Skill skill, ItemTemplate item) {
+        if (!(effected instanceof Creature target)) {
             return false;
         }
 
-        final Weapon weapon = effected.getActiveWeaponItem();
+        final Weapon weapon = target.getActiveWeaponItem();
         if (weapon == null) {
             return false;
         }

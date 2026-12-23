@@ -31,7 +31,8 @@ Two more costs follow from it. **Order is hidden in `super` calls:** a death run
 flowchart LR
     subgraph Kind["Kind: what it is"]
         Player & Npc & Summon --> Creature
-        Creature & Door & StaticObject & Fence & Vehicle & GroundItem --> WorldObject
+        Creature & Door --> Damageable
+        Damageable & StaticObject & Fence & Vehicle & GroundItem --> WorldObject
     end
     Creature --> Core["Core components: vitals, stats, movement, effects, skills, combat, casting, ai"]
     Npc --> N["aggro"]
@@ -40,12 +41,13 @@ flowchart LR
     Systems["Systems (beans of the slices)"] -->|"the only writers"| Core & N & F & V
 ```
 
-- **Kind.** Eight final classes. `WorldObject` and `Creature` above them are abstract, hold only identity, place and components, and
+- **Kind.** Eight final classes. `WorldObject`, `Damageable` and `Creature` above them are abstract, hold only identity, place and components, and
   have no method to override. `Player`, `Npc` and `Summon` are creatures; `Door`, `StaticObject`, `Fence`, `Vehicle` and
   `GroundItem` are not. `Playable`, `Attackable`, `Monster` and the profession classes disappear; a trap, a decoy and an effect
   point are NPCs with a master, a monster is an NPC with an aggro list and a drop table.
-- **`Damageable`** is the one interface across kinds: a creature or a door, which have vitals and stats. It is the target
-  type of damage.
+- **`Damageable`** is the target type of damage: a creature or a door, which have vitals and stats. It is a sealed class above the two, not an
+  interface, since what is struck is always an object of the world: a walk over the world finds it and a blow knows its place without a
+  cast. It holds the vitals and says what a blow and a skill read of their target, nothing else.
 - **Component.** A small class with the state of one concern, keeping only its own invariants (HP stays between 0 and
   the maximum). It knows no other component, no packet and no rule of the game, and starts no timer.
 - **System.** A bean with the logic of one concern. It holds no state of a single entity; an index such as "creatures
@@ -306,7 +308,7 @@ steps are as clear, but the order lives in the schedule of systems, and every re
 marks the stats as changed, and the client view is built in the replication phase. The stats have worked so since 2026-12-22
 ([stats.md](stats.md)). C is the same with lookups by id.
 
-**A door in a siege.** B: `Door` has `Vitals` and implements `Damageable`, so it can be hit and cannot cast, move or be
+**A door in a siege.** B: `Door` has `Vitals` and is `Damageable`, so it can be hit and cannot cast, move or be
 buffed: such code does not compile. "Only siege weapons hurt a wall" is one rule of the siege slice in `rules.reduce`. Today it is a creature
 with 11 methods switched off. In C a door is an entity with vitals and no movement: as short as B, checked at run time.
 
