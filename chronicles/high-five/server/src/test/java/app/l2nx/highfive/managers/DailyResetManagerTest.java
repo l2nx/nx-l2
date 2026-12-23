@@ -31,6 +31,7 @@ import app.l2nx.highfive.integration.repository.RepositoryTest;
 import app.l2nx.highfive.mail.WorldMail;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.partition.JdbcOnLoopProbe;
+import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.reflection.Reentries;
@@ -53,6 +54,7 @@ import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.TimeUnit;
 import javax.sql.DataSource;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -63,6 +65,8 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
 import org.mockito.stubbing.Answer;
@@ -341,6 +345,34 @@ class DailyResetManagerTest extends RepositoryTest {
             assertThat(recommendation.getLeftToGive()).isEqualTo(20);
             assertThat(recommendation.getReceived()).isEqualTo(5);
             WorldLoopExtension.assertNoJdbcOnTheLoop(probe);
+        }
+
+        /** Thousands online are a crowd; a character on its way out has no later turn. */
+        @ParameterizedTest(name = "online: {0}")
+        @ValueSource(booleans = {true, false})
+        void load_shouldLetAPlayerWaitForItsTurn_onlyWhileItIsOnline(boolean online) {
+            final long[] nanos = new long[1];
+            final MassWork previous = MassWork.swap(
+                    new MassWork(() -> nanos[0] += Duration.ofSeconds(1).toNanos()));
+            try {
+                final Player player = mock(Player.class);
+                when(player.isOnline()).thenReturn(online);
+                final Recommendation recommendation = hold(player);
+                loadAfterTodaysReset();
+                WorldLoopExtension.runInPass(() -> WorldPartition.loop()
+                        .schedule(
+                                () -> MassWork.run(MassWork.Kind.CROWD, () -> {}),
+                                UNTIL_NEXT_RESET.minusMinutes(1).toMillis(),
+                                TimeUnit.MILLISECONDS));
+
+                passToTheNextReset();
+                assertThat(recommendation.getResetOn()).isEqualTo(online ? null : today());
+
+                WorldLoopExtension.passAfter(Duration.ofMillis(25));
+                assertThat(recommendation.getResetOn()).isEqualTo(today());
+            } finally {
+                MassWork.swap(previous);
+            }
         }
 
         @Test
