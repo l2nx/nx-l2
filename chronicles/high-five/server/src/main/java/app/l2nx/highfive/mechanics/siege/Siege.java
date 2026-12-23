@@ -1517,7 +1517,7 @@ public class Siege implements Siegable {
 
     public Castle getCastle() {
         WorldPartition.assertOwner();
-        return castle == null ? null : castle;
+        return castle;
     }
 
     @Override
