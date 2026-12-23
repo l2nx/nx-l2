@@ -6,6 +6,7 @@ package app.l2nx.highfive.network.protocol.p557.mapper;
 
 import static app.l2nx.highfive.network.protocol.ViewMapping.shared;
 
+import app.l2nx.highfive.clan.view.ClanSkillsShown;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.network.protocol.ViewMapping;
 import app.l2nx.highfive.network.protocol.p557.P557SkillLevel;
@@ -16,7 +17,6 @@ import app.l2nx.highfive.skill.view.CastCancelled;
 import app.l2nx.highfive.skill.view.CastLaunched;
 import app.l2nx.highfive.skill.view.CastPaid;
 import app.l2nx.highfive.skill.view.CastStarted;
-import app.l2nx.highfive.skill.view.ClanSkillsShown;
 import app.l2nx.highfive.skill.view.CooldownsShown;
 import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
 import app.l2nx.highfive.skill.view.SkillLearned;

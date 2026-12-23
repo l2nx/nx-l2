@@ -19,10 +19,10 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
+import app.l2nx.highfive.clan.view.ClanSkillsShown;
+import app.l2nx.highfive.clan.view.ClanSkillsShown.ClanSkill;
+import app.l2nx.highfive.clan.view.ClanSkillsShown.SquadSkill;
 import app.l2nx.highfive.network.GameClient;
-import app.l2nx.highfive.skill.view.ClanSkillsShown;
-import app.l2nx.highfive.skill.view.ClanSkillsShown.ClanSkill;
-import app.l2nx.highfive.skill.view.ClanSkillsShown.SquadSkill;
 import app.l2nx.network.codec.PacketWriter;
 
 /**
