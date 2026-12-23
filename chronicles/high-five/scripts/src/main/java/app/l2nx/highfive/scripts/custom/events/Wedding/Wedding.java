@@ -34,6 +34,7 @@ import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.skill.CommonSkill;
 import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.scripts.ScriptText;
 import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
@@ -99,10 +100,9 @@ public class Wedding extends Script {
 
                 if (!isWearingFormalWear(player) || !isWearingFormalWear(partner)) {
                     htmltext = sendHtml(partner, "NoFormal.html", null, null);
-                } else if (!payForTheWedding(player, partner)) {
+                } else if (!WorldPartition.writeBehind().move(() -> marry(player, partner))) {
                     htmltext = sendHtml(partner, "Adena.html", "%fee%", String.valueOf(WeddingConfig.WEDDING_PRICE));
                 } else {
-                    Couples.marry(player, partner);
                     player.tell(ScriptText.MARRIED);
                     partner.tell(ScriptText.MARRIED);
 
@@ -134,6 +134,15 @@ public class Wedding extends Script {
         }
 
         return htmltext;
+    }
+
+    /** One move: they are married in the commit that takes the price. */
+    private static boolean marry(Player player, Player partner) {
+        if (!payForTheWedding(player, partner)) {
+            return false;
+        }
+        Couples.marry(player, partner);
+        return true;
     }
 
     /** Both pay the price, or nobody does. */
