@@ -22,7 +22,7 @@ package app.l2nx.highfive.scripts.handlers.skill.effects;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.door.Doors;
 import app.l2nx.highfive.entity.actor.Creature;
-import app.l2nx.highfive.entity.actor.instance.Door;
+import app.l2nx.highfive.entity.actor.Door;
 import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.mechanics.conditions.Condition;

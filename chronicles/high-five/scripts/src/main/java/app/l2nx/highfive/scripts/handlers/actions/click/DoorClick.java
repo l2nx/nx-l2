@@ -24,10 +24,10 @@ package app.l2nx.highfive.scripts.handlers.actions.click;
 
 import app.l2nx.highfive.door.Doors;
 import app.l2nx.highfive.entity.WorldObject;
+import app.l2nx.highfive.entity.actor.Door;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
-import app.l2nx.highfive.entity.actor.instance.Door;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.residences.ClanHall;
 import app.l2nx.highfive.handler.IActionClickHandler;

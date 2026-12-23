@@ -23,9 +23,9 @@
 package app.l2nx.highfive.scripts.handlers.actions.shiftclick;
 
 import app.l2nx.highfive.entity.WorldObject;
+import app.l2nx.highfive.entity.actor.Door;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
-import app.l2nx.highfive.entity.actor.instance.Door;
 import app.l2nx.highfive.handler.IActionShiftHandler;
 import app.l2nx.highfive.html.HtmlDialog;
 
