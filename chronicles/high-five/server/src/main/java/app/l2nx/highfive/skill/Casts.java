@@ -338,9 +338,9 @@ public final class Casts {
             return;
         }
         cast.worked = true;
-        // callSkill drops raid bosses from the targets it gets.
+        // The hit drops raid bosses from the targets it gets.
         final List<WorldObject> targets = new ArrayList<>(cast.targets);
-        caster.callSkill(skill, targets);
+        Hits.hit(caster, skill, targets);
         cast.targets = Collections.unmodifiableList(targets);
         if (cast.millis == 0) {
             end(cast, Outcome.FINISHED);

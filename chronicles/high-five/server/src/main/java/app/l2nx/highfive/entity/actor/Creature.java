@@ -32,14 +32,11 @@ import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.clock.GameTime;
 import app.l2nx.highfive.combat.Attacks;
 import app.l2nx.highfive.combat.view.Revived;
-import app.l2nx.highfive.config.GrandBossConfig;
 import app.l2nx.highfive.config.NpcConfig;
 import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.config.PvpConfig;
 import app.l2nx.highfive.config.custom.BossAnnouncementsConfig;
 import app.l2nx.highfive.config.custom.CaptchaConfig;
 import app.l2nx.highfive.config.custom.ChampionMonstersConfig;
-import app.l2nx.highfive.config.custom.FakePlayersConfig;
 import app.l2nx.highfive.data.enums.CategoryType;
 import app.l2nx.highfive.data.holders.AccessLevel;
 import app.l2nx.highfive.data.xml.CategoryData;
@@ -60,7 +57,6 @@ import app.l2nx.highfive.entity.actor.holders.creature.EffectList;
 import app.l2nx.highfive.entity.actor.holders.creature.InvulSkillHolder;
 import app.l2nx.highfive.entity.actor.instance.GrandBoss;
 import app.l2nx.highfive.entity.actor.instance.QuestGuard;
-import app.l2nx.highfive.entity.actor.instance.RaidBoss;
 import app.l2nx.highfive.entity.actor.stat.CreatureStat;
 import app.l2nx.highfive.entity.actor.stat.StatChanges;
 import app.l2nx.highfive.entity.actor.stat.StatValues;
@@ -87,7 +83,6 @@ import app.l2nx.highfive.interfaces.ILocational;
 import app.l2nx.highfive.managers.CaptchaManager;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.InstanceManager;
-import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.effects.EffectFlag;
@@ -100,13 +95,11 @@ import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureDamag
 import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureDamageReceived;
 import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureDeath;
 import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureSee;
-import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcSkillSee;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttackableFactionCall;
 import app.l2nx.highfive.mechanics.events.listeners.AbstractEventListener;
 import app.l2nx.highfive.mechanics.options.OptionSkillHolder;
 import app.l2nx.highfive.mechanics.skill.AbnormalType;
 import app.l2nx.highfive.mechanics.skill.AbnormalVisualEffect;
-import app.l2nx.highfive.mechanics.skill.CommonSkill;
 import app.l2nx.highfive.mechanics.skill.GroundPoint;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.SkillChannelized;
@@ -167,7 +160,6 @@ import java.util.concurrent.TimeUnit;
 import java.util.random.RandomGenerator;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
-import org.slf4j.LoggerFactory;
 
 /**
  * Base of all character objects of the world. Static properties live in the template shared by all creatures of a type,
@@ -2647,295 +2639,6 @@ public abstract class Creature extends WorldObject {
         WorldPartition.assertOwner();
     }
 
-    public void callSkill(Skill skill, List<WorldObject> targets) {
-        WorldPartition.assertOwner();
-        try {
-            if (skill.isToggle() && isAffectedBySkill(skill.getId())) {
-                return;
-            }
-
-            if ((targets == null) || targets.isEmpty()) {
-                return;
-            }
-
-            // Block RaidBoss from receiving heals/buffs from players (and their pet/summon).
-            if (GrandBossConfig.DISABLE_RAIDBOSS_HEAL_FROM_PLAYERS
-                    || GrandBossConfig.DISABLE_RAIDBOSS_BUFF_FROM_PLAYERS) {
-                final Player actingPlayer = (this instanceof Player self)
-                        ? self
-                        : (isSummon() ? asSummon().getOwner() : (isPet() ? asPet().getOwner() : null));
-                if (actingPlayer != null) {
-                    final boolean isHealSkill = skill.hasEffectType(
-                            EffectType.HEAL,
-                            EffectType.CPHEAL,
-                            EffectType.MANAHEAL_BY_LEVEL,
-                            EffectType.MANAHEAL_PERCENT,
-                            EffectType.REBALANCE_HP);
-                    final boolean isBuffSkill = !isHealSkill
-                            && (skill.hasEffectType(
-                                            EffectType.BUFF,
-                                            EffectType.NOBLESSE_BLESSING,
-                                            EffectType.CHARM_OF_LUCK,
-                                            EffectType.RELAXING)
-                                    || (skill.isContinuous() && !skill.isDebuff()));
-                    final boolean blockRaidBoss = (isHealSkill && GrandBossConfig.DISABLE_RAIDBOSS_HEAL_FROM_PLAYERS)
-                            || (isBuffSkill && GrandBossConfig.DISABLE_RAIDBOSS_BUFF_FROM_PLAYERS);
-
-                    if (blockRaidBoss) {
-                        boolean hasRaidBossTarget = false;
-                        for (WorldObject obj : targets) {
-                            if (obj instanceof RaidBoss) {
-                                hasRaidBossTarget = true;
-                                break;
-                            }
-                        }
-
-                        if (hasRaidBossTarget) {
-                            if (targets.size() == 1) {
-                                return;
-                            }
-
-                            targets.removeIf(obj -> obj instanceof RaidBoss);
-
-                            if (targets.isEmpty()) {
-                                return;
-                            }
-                        }
-                    }
-                }
-            }
-
-            for (WorldObject obj : targets) {
-                if ((obj == null) || !obj.isCreature()) {
-                    continue;
-                }
-
-                final Creature target = obj.asCreature();
-
-                Creature targetsAttackTarget = null;
-                Creature targetsCastTarget = null;
-                if (target.hasAI()) {
-                    targetsAttackTarget = target.getAI().getAttackTarget();
-                    targetsCastTarget = target.getAI().getCastTarget();
-                }
-
-                if (!NpcConfig.RAID_DISABLE_CURSE
-                        && ((target.isRaid() && target.giveRaidCurse() && (getLevel() > (target.getLevel() + 8)))
-                                || (!skill.hasNegativeEffect()
-                                        && (targetsAttackTarget != null)
-                                        && targetsAttackTarget.isRaid()
-                                        && targetsAttackTarget.giveRaidCurse()
-                                        && targetsAttackTarget.isAttackedBy(target)
-                                        && (getLevel() > (targetsAttackTarget.getLevel() + 8)))
-                                || (!skill.hasNegativeEffect()
-                                        && (targetsCastTarget != null)
-                                        && targetsCastTarget.isRaid()
-                                        && targetsCastTarget.giveRaidCurse()
-                                        && targetsCastTarget.isAttackedBy(target)
-                                        && (getLevel() > (targetsCastTarget.getLevel() + 8))))) {
-                    final CommonSkill curse = skill.isMagic() ? CommonSkill.RAID_CURSE : CommonSkill.RAID_CURSE2;
-                    final Skill curseSkill = curse.getSkill();
-                    if (curseSkill != null) {
-                        abortAttack();
-                        abortCast();
-                        getAI().setIntentionIdle();
-                        curseSkill.applyEffects(target, this);
-                    } else {
-                        log.warn("Skill ID {} level {} is missing in DP!", curse.getId(), curse.getLevel());
-                    }
-                    return;
-                }
-
-                if (skill.isOverhit() && target.isAttackable()) {
-                    target.asAttackable().overhitEnabled(true);
-                }
-
-                if (!skill.isStatic()) {
-                    final Weapon activeWeapon = getActiveWeaponItem();
-                    if ((activeWeapon != null) && !target.isDead()) {
-                        activeWeapon.castOnMagicSkill(this, target, skill);
-                    }
-
-                    if (!triggerSkills.isEmpty()) {
-                        try (ScratchBuffers.Snapshot<OptionSkillHolder> triggers =
-                                ScratchBuffers.snapshot(triggerSkills.values())) {
-                            for (OptionSkillHolder holder : triggers) {
-                                if (((skill.isMagic() && (holder.skillType() == ItemSkillType.ON_MAGIC_SKILL_CAST))
-                                                || (skill.isPhysical()
-                                                        && (holder.skillType() == ItemSkillType.ON_PHYSICAL_HIT)))
-                                        && (ClockBridge.random().nextInt(100) < holder.chance())) {
-                                    makeTriggerCast(holder.skill(), target);
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            skill.activateSkill(this, targets);
-
-            if ((skill.getEffectPoint() <= 0)
-                    && skill.hasNegativeEffect()
-                    && (PvpConfig.FLAG_PLAYER_ON_RAID_ATTACK || PvpConfig.FLAG_PLAYER_ON_CHAMPION_ATTACK)) {
-                final Player actingPlayer;
-                if (this instanceof Player self) {
-                    actingPlayer = self;
-                } else if (PvpConfig.FLAG_PLAYER_ON_SUMMON_PET_RAID_CHAMPION_ATTACK && (isSummon() || isPet())) {
-                    actingPlayer = isSummon() ? asSummon().getOwner() : asPet().getOwner();
-                } else {
-                    actingPlayer = null;
-                }
-
-                if (actingPlayer != null) {
-                    for (WorldObject target : targets) {
-                        if (target.isCreature()) {
-                            final Creature targetCreature = target.asCreature();
-                            if (((targetCreature.isRaid() && PvpConfig.FLAG_PLAYER_ON_RAID_ATTACK)
-                                    || (targetCreature.isChampion() && PvpConfig.FLAG_PLAYER_ON_CHAMPION_ATTACK))) {
-                                actingPlayer.updatePvPStatus();
-                                break;
-                            }
-                        }
-                    }
-                }
-            }
-
-            final Player player = controller();
-            if (player != null) {
-                for (WorldObject target : targets) {
-                    if (target.isCreature()) {
-                        if (skill.getEffectPoint() <= 0) {
-                            if ((target.isPlayable() || target.isTrap()) && skill.hasNegativeEffect()) {
-                                if (!target.equals(this)) {
-                                    if (target instanceof Player targetPlayer) {
-                                        targetPlayer.getAI().clientStartAutoAttack();
-                                    } else if (target.isSummon()
-                                            && target.asCreature().hasAI()) {
-                                        final Player owner = target.asSummon().getOwner();
-                                        if (owner != null) {
-                                            owner.getAI().clientStartAutoAttack();
-                                        }
-                                    }
-
-                                    // attack of the own pet does not flag player
-                                    // triggering trap not flag trap owner
-                                    if ((player.getSummon() != target)
-                                            && !isTrap()
-                                            && !((skill.getEffectPoint() == 0) && (skill.getAffectRange() > 0))) {
-                                        player.updatePvPStatus(target.asCreature());
-                                    }
-                                }
-                            } else if (target.isAttackable()) {
-                                switch (skill.getId()) {
-                                    case 51: // Lure
-                                    case 511: // Temptation
-                                    {
-                                        break;
-                                    }
-                                    default: {
-                                        target.asCreature().addAttackerToAttackByList(this);
-                                    }
-                                }
-                            }
-
-                            if (target.asCreature().hasAI()
-                                    && skill.hasNegativeEffect()
-                                    && !skill.hasEffectType(EffectType.HATE)
-                                    && (skill.getAbnormalType() != AbnormalType.TURN_PASSIVE)) {
-                                target.asCreature().getAI().notifyActionAttacked(this);
-                            }
-                        } else {
-                            if (target instanceof Player other) {
-                                if (!(other.equals(this) || other.equals(player))
-                                        && ((other.getPvpFlag() > 0) || (other.getKarma() > 0))) {
-                                    player.updatePvPStatus();
-                                }
-                            } else if (target.isAttackable()) {
-                                player.updatePvPStatus();
-                            }
-                        }
-                    }
-
-                    if (target.isFakePlayer() && !FakePlayersConfig.FAKE_PLAYER_AUTO_ATTACKABLE) {
-                        player.updatePvPStatus();
-                    }
-                }
-
-                World.forEachVisibleObjectInRange(player, Npc.class, 1000, npc -> {
-                    if (EventDispatcher.getInstance().hasListener(EventType.ON_NPC_SKILL_SEE, npc)) {
-                        EventDispatcher.getInstance()
-                                .notifyEventAsync(new OnNpcSkillSee(npc, player, skill, targets, isSummon()), npc);
-                    }
-
-                    if (npc.isAttackable()) {
-                        final Attackable attackable = npc.asAttackable();
-                        int skillEffectPoint = skill.getEffectPoint();
-                        if (player.hasSummon() && (targets.size() == 1) && targets.contains(player.getSummon())) {
-                            skillEffectPoint = 0;
-                        }
-
-                        if ((skillEffectPoint > 0)
-                                && attackable.hasAI()
-                                && (attackable.getAI().getIntention() == Intention.ATTACK)) {
-                            final WorldObject npcTarget = attackable.getTarget();
-                            for (WorldObject skillTarget : targets) {
-                                if ((npcTarget == skillTarget) || (npc == skillTarget)) {
-                                    final Creature originalCaster = isSummon() ? this : player;
-                                    attackable.addDamageHate(originalCaster, 0, (long)
-                                            (((skillEffectPoint * 150) / (attackable.getLevel() + 7))
-                                                    * attackable.getHateRatio(originalCaster)));
-                                }
-                            }
-                        }
-
-                        // Players 9+ levels above a Raid Boss casting nearby are silenced with the Raid Curse skill;
-                        // static skills (recipe books, potions, item skills) are exempt.
-                        if (!NpcConfig.RAID_DISABLE_CURSE
-                                && !skill.isStatic()
-                                && attackable.isRaid()
-                                && attackable.giveRaidCurse()
-                                && attackable.isInCombat()
-                                && ((player.getLevel() - attackable.getLevel()) > 8)) {
-                            player.abortAttack();
-                            player.abortCast();
-                            player.getAI().setIntentionIdle();
-
-                            final CommonSkill curse =
-                                    skill.hasNegativeEffect() ? CommonSkill.RAID_CURSE2 : CommonSkill.RAID_CURSE;
-                            curse.getSkill().applyEffects(attackable, player);
-                        }
-                    }
-                });
-            }
-
-            if (skill.hasNegativeEffect() && !skill.hasEffectType(EffectType.HATE)) {
-                for (WorldObject target : targets) {
-                    if (target.isCreature()) {
-                        final Creature creature = target.asCreature();
-                        if (creature.hasAI()) {
-                            creature.getAI().notifyActionAttacked(this);
-                        }
-                    }
-
-                    if (isFakePlayer()) {
-                        if (target.isPlayable() || target.isFakePlayer()) {
-                            final Npc npc = asNpc();
-                            if (!npc.isScriptValue(1)) {
-                                npc.setScriptValue(1);
-                                npc.broadcastInfo();
-                                ScriptManager.getInstance()
-                                        .getScript("PvpFlaggingStopTask")
-                                        .notifyEvent("FLAG_CHECK", npc, null);
-                            }
-                        }
-                    }
-                }
-            }
-        } catch (Exception e) {
-            LoggerFactory.getLogger(getClass()).warn("CallSkill() failed.", e);
-        }
-    }
-
     public double getLevelMod() {
         WorldPartition.assertOwner();
         return ((getLevel() + 89) / 100d);
@@ -3339,6 +3042,23 @@ public abstract class Creature extends WorldObject {
         try (ScratchBuffers.Snapshot<OptionSkillHolder> triggers = ScratchBuffers.snapshot(triggerSkills.values())) {
             for (OptionSkillHolder holder : triggers) {
                 if ((holder.skillType() == type) && (ClockBridge.random().nextInt(100) < holder.chance())) {
+                    makeTriggerCast(holder.skill(), target);
+                }
+            }
+        }
+    }
+
+    /** The skills of options of the equipment that answer a skill. */
+    public void castTriggersOfASkill(Skill skill, Creature target) {
+        WorldPartition.assertOwner();
+        if (triggerSkills.isEmpty()) {
+            return;
+        }
+        try (ScratchBuffers.Snapshot<OptionSkillHolder> triggers = ScratchBuffers.snapshot(triggerSkills.values())) {
+            for (OptionSkillHolder holder : triggers) {
+                if (((skill.isMagic() && (holder.skillType() == ItemSkillType.ON_MAGIC_SKILL_CAST))
+                                || (skill.isPhysical() && (holder.skillType() == ItemSkillType.ON_PHYSICAL_HIT)))
+                        && (ClockBridge.random().nextInt(100) < holder.chance())) {
                     makeTriggerCast(holder.skill(), target);
                 }
             }
