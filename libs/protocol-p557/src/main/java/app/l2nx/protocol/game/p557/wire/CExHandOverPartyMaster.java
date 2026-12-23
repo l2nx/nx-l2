@@ -8,7 +8,11 @@ import app.l2nx.protocol.codec.Bodies;
 import app.l2nx.protocol.codec.Wire;
 import io.netty.buffer.ByteBuf;
 
-/** The leader makes another member the leader. */
+/**
+ * The leader makes another member the leader.
+ *
+ * @param name chooses the member. The client writes the object id of the player behind it; the id is not read as a choice.
+ */
 public record CExHandOverPartyMaster(String name) implements WirePacket {
     public static final int EX_OPCODE = 0x0C;
 
