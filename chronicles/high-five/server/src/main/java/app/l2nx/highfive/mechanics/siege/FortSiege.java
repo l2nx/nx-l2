@@ -61,6 +61,9 @@ import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.MassWork.Kind;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.RelationUpdates;
+import app.l2nx.highfive.siege.SiegeSides;
+import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
+import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Collection;
@@ -132,7 +135,8 @@ public class FortSiege implements Siegable {
         }
     }
 
-    private final Set<SiegeClan> attackerClans = new LinkedHashSet<>();
+    // By clan id.
+    private final Int2ObjectMap<SiegeClan> attackers = new Int2ObjectLinkedOpenHashMap<>();
 
     private final Set<Spawn> commanders = new LinkedHashSet<>();
 
@@ -177,6 +181,7 @@ public class FortSiege implements Siegable {
         removeFlags(); // Removes all flags. Note: Remove flag before teleporting players.
         unSpawnFlags();
 
+        SiegeSides.ended(fort.getResidenceId());
         updatePlayerSiegeStateFlags(true);
 
         final int ownerId = fort.getOwnerClan() != null ? fort.getOwnerClan().getId() : -1;
@@ -244,7 +249,7 @@ public class FortSiege implements Siegable {
         }
 
         siegeStartTask = null;
-        if (attackerClans.isEmpty()) {
+        if (attackers.isEmpty()) {
             return;
         }
 
@@ -253,6 +258,7 @@ public class FortSiege implements Siegable {
         calledAt = ClockBridge.gameMillis();
         sentAway = 0;
         loadSiegeClan();
+        SiegeSides.begun(fort.getResidenceId(), this);
         updatePlayerSiegeStateFlags(false);
         teleportPlayer(FortTeleportWhoType.Attacker, TeleportWhereType.TOWN); // Teleport to the closest town.
         MassWork.run(Kind.CROWD, () -> beginWithoutEnemies(Siege.MOST_ROUNDS));
@@ -311,7 +317,7 @@ public class FortSiege implements Siegable {
         WorldPartition.assertOwner();
         // Announce messages only for participants.
         Clan clan;
-        try (ScratchBuffers.Snapshot<SiegeClan> registered = ScratchBuffers.snapshot(attackerClans)) {
+        try (ScratchBuffers.Snapshot<SiegeClan> registered = ScratchBuffers.snapshot(attackers.values())) {
             for (SiegeClan siegeclan : registered) {
                 clan = ClanTable.getInstance().getClan(siegeclan.getClanId());
                 clan.broadcastToOnlineMembers(sm);
@@ -330,7 +336,7 @@ public class FortSiege implements Siegable {
         WorldPartition.assertOwner();
         final List<Player> changed = new ArrayList<>();
         Clan clan;
-        try (ScratchBuffers.Snapshot<SiegeClan> registered = ScratchBuffers.snapshot(attackerClans)) {
+        try (ScratchBuffers.Snapshot<SiegeClan> registered = ScratchBuffers.snapshot(attackers.values())) {
             for (SiegeClan siegeclan : registered) {
                 clan = ClanTable.getInstance().getClan(siegeclan.getClanId());
                 for (Player member : clan.getOnlineMembers(0)) {
@@ -433,7 +439,7 @@ public class FortSiege implements Siegable {
     public void clearSiegeClan() {
         WorldPartition.assertOwner();
         FortSiegeManager.getInstance().deleteSiegeClans(fort.getResidenceId());
-        attackerClans.clear();
+        attackers.clear();
         if (fort.getOwnerClan() != null) {
             withdrawElsewhere(fort.getOwnerClan().getId());
         }
@@ -475,7 +481,7 @@ public class FortSiege implements Siegable {
     public List<Player> getAttackersInZone() {
         WorldPartition.assertOwner();
         final List<Player> players = new ArrayList<>();
-        for (SiegeClan siegeclan : attackerClans) {
+        for (SiegeClan siegeclan : attackers.values()) {
             for (Player player :
                     ClanTable.getInstance().getClan(siegeclan.getClanId()).getOnlineMembers(0)) {
                 if (player.isInSiege()) {
@@ -616,7 +622,7 @@ public class FortSiege implements Siegable {
             return;
         }
 
-        try (ScratchBuffers.Snapshot<SiegeClan> registered = ScratchBuffers.snapshot(attackerClans)) {
+        try (ScratchBuffers.Snapshot<SiegeClan> registered = ScratchBuffers.snapshot(attackers.values())) {
             for (SiegeClan clan : registered) {
                 if (clan.removeFlag(flag)) {
                     return;
@@ -644,7 +650,7 @@ public class FortSiege implements Siegable {
         }
 
         if (checkConditions) {
-            if (attackerClans.isEmpty() && (player.getInventory().getAdena() < 250000)) {
+            if (attackers.isEmpty() && (player.getInventory().getAdena() < 250000)) {
                 return 1; // Player does not havee enough adena to register.
             } else if ((ClockBridge.wallMillis()
                             < TerritoryWarManager.getInstance().getTWStartTimeInMillis())
@@ -674,7 +680,7 @@ public class FortSiege implements Siegable {
 
     private int payAndRegister(Player player, Clan clan, boolean checkConditions) {
         // The first attacker pays before registering, so a fee that cannot be taken registers nothing.
-        final boolean paid = checkConditions && attackerClans.isEmpty();
+        final boolean paid = checkConditions && attackers.isEmpty();
         if (paid && !Items.charge(ItemProcessType.FEE, player, Inventory.ADENA_ID, 250000, null)) {
             return 1;
         }
@@ -688,7 +694,7 @@ public class FortSiege implements Siegable {
             return 3;
         }
 
-        if (attackerClans.size() == 1) {
+        if (attackers.size() == 1) {
             startAutoTask(true);
             // Without the date a restart drops the registration.
             WorldPartition.writeBehind().join(fort.getPersistentId());
@@ -720,7 +726,7 @@ public class FortSiege implements Siegable {
     private void removeSiegeClan(int clanId) {
         FortSiegeManager.getInstance().deleteSiegeClan(fort.getResidenceId(), clanId);
         dropUnregisteredClans();
-        if (attackerClans.isEmpty()) {
+        if (attackers.isEmpty()) {
             if (inProgress) {
                 endSiege();
             } else {
@@ -746,15 +752,15 @@ public class FortSiege implements Siegable {
         if (date == 0) {
             // The siege had begun: its clans are not saved together with every step of its end.
             FortSiegeManager.getInstance().deleteSiegeClans(fort.getResidenceId());
-            attackerClans.clear();
-        } else if ((date < now) && !attackerClans.isEmpty()) {
+            attackers.clear();
+        } else if ((date < now) && !attackers.isEmpty()) {
             // The server was down at the hour of the siege: the clans that have paid get a new one.
             date = nextHour(now);
             fort.setSiegeDate(date);
         }
 
         final long delay = date - now;
-        if (attackerClans.isEmpty()) {
+        if (attackers.isEmpty()) {
             if (delay < 0) {
                 clearSiegeDate();
             }
@@ -881,7 +887,8 @@ public class FortSiege implements Siegable {
      * @param clanId
      */
     private void addAttacker(int clanId) {
-        attackerClans.add(new SiegeClan(clanId, SiegeClanType.ATTACKER)); // Add registered attacker to attacker list.
+        attackers.put(
+                clanId, new SiegeClan(clanId, SiegeClanType.ATTACKER)); // Add registered attacker to attacker list.
     }
 
     /**
@@ -922,7 +929,7 @@ public class FortSiege implements Siegable {
 
     /** Load siege clans. */
     private void loadSiegeClan() {
-        attackerClans.clear();
+        attackers.clear();
         for (int clanId : FortSiegeManager.getInstance().findSiegeClanIds(fort.getResidenceId())) {
             addAttacker(clanId);
         }
@@ -931,11 +938,11 @@ public class FortSiege implements Siegable {
     /** Those who stay registered keep their flags. */
     private void dropUnregisteredClans() {
         final List<Integer> registered = FortSiegeManager.getInstance().findSiegeClanIds(fort.getResidenceId());
-        try (ScratchBuffers.Snapshot<SiegeClan> clans = ScratchBuffers.snapshot(attackerClans)) {
+        try (ScratchBuffers.Snapshot<SiegeClan> clans = ScratchBuffers.snapshot(attackers.values())) {
             for (SiegeClan clan : clans) {
                 if (!registered.contains(clan.getClanId())) {
                     clan.removeFlags();
-                    attackerClans.remove(clan);
+                    attackers.remove(clan.getClanId());
                 }
             }
         }
@@ -956,7 +963,7 @@ public class FortSiege implements Siegable {
 
     /** Remove all flags. */
     private void removeFlags() {
-        try (ScratchBuffers.Snapshot<SiegeClan> registered = ScratchBuffers.snapshot(attackerClans)) {
+        try (ScratchBuffers.Snapshot<SiegeClan> registered = ScratchBuffers.snapshot(attackers.values())) {
             for (SiegeClan sc : registered) {
                 sc.removeFlags();
             }
@@ -968,7 +975,7 @@ public class FortSiege implements Siegable {
      * @param clan
      */
     private void saveSiegeClan(Clan clan) {
-        if (attackerClans.size() >= FortSiegeManager.getInstance().getAttackerMaxClans()) {
+        if (attackers.size() >= FortSiegeManager.getInstance().getAttackerMaxClans()) {
             return;
         }
 
@@ -1032,7 +1039,7 @@ public class FortSiege implements Siegable {
     @Override
     public Collection<SiegeClan> getAttackerClans() {
         WorldPartition.assertOwner();
-        return List.copyOf(attackerClans);
+        return List.copyOf(attackers.values());
     }
 
     public Collection<Spawn> getCommanders() {
@@ -1058,13 +1065,7 @@ public class FortSiege implements Siegable {
     @Override
     public SiegeClan getAttackerClan(int clanId) {
         WorldPartition.assertOwner();
-        for (SiegeClan sc : attackerClans) {
-            if ((sc != null) && (sc.getClanId() == clanId)) {
-                return sc;
-            }
-        }
-
-        return null;
+        return attackers.get(clanId);
     }
 
     @Override
