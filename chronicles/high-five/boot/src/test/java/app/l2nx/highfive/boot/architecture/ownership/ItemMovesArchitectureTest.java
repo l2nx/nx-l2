@@ -6,7 +6,7 @@ package app.l2nx.highfive.boot.architecture.ownership;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import app.l2nx.highfive.entity.itemcontainer.ItemContainer;
+import app.l2nx.highfive.item.ItemContainer;
 import app.l2nx.highfive.item.ItemTransfers;
 import com.tngtech.archunit.core.domain.JavaAccess;
 import com.tngtech.archunit.core.domain.JavaClass;

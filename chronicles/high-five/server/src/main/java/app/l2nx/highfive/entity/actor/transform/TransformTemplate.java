@@ -20,7 +20,7 @@
 package app.l2nx.highfive.entity.actor.transform;
 
 import app.l2nx.highfive.entity.item.type.WeaponType;
-import app.l2nx.highfive.entity.itemcontainer.Inventory;
+import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.mechanics.stats.MoveType;
 import app.l2nx.highfive.mechanics.stats.Stat;

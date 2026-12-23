@@ -20,7 +20,7 @@
 package app.l2nx.highfive.entity.teleporter;
 
 import app.l2nx.highfive.entity.Location;
-import app.l2nx.highfive.entity.itemcontainer.Inventory;
+import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.util.StatSet;
 import java.util.ArrayList;
 import java.util.Collections;
