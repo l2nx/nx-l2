@@ -27,6 +27,7 @@ import app.l2nx.engine.core.persistence.value.JdbcValueTransactions;
 import app.l2nx.engine.core.persistence.value.ValueTransactionSubmitter;
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.ai.CreatureAI;
+import app.l2nx.highfive.character.CharacterAggregate;
 import app.l2nx.highfive.character.StoredCharacter;
 import app.l2nx.highfive.character.repository.CharacterParts;
 import app.l2nx.highfive.character.repository.OfflinePlaySettingWriter;
@@ -710,6 +711,54 @@ class CharacterAggregateWriteTest extends RepositoryTest {
             assertThat(outcomes).containsExactly(new SaveOutcome.Committed());
             assertThat(shortcutRows.findAllByCharacterId(characterId)).containsExactly(itemShortcut);
             assertThat(itemReuseRows.findAllByCharacterId(characterId)).containsExactly(reuse);
+        }
+
+        /** A mail takes the whole stack: its row goes, and the database lets the shortcut go with it. */
+        @Test
+        void save_shouldStoreTheShortcutPutWhereTheOneOfAMailedItemWas(Loop loop) {
+            final UUID characterId = insertCharacter();
+            final UUID itemId = insertItem(characterId, 1060, 5);
+            final CharacterEntity loaded = characterRows.findById(characterId).orElseThrow();
+            final CharacterShortcut.Key place = CharacterShortcut.Key.builder()
+                    .characterId(characterId)
+                    .classIndex(0)
+                    .page(1)
+                    .slot(3)
+                    .build();
+            final CharacterShortcut ofTheItem = CharacterShortcut.builder()
+                    .id(place)
+                    .shortcutType(ShortcutType.ITEM)
+                    .itemId(itemId)
+                    .build();
+            final CharacterShortcut placed = CharacterShortcut.builder()
+                    .id(place)
+                    .shortcutType(ShortcutType.SKILL)
+                    .targetId(1177)
+                    .skillLevel(5)
+                    .build();
+            final CharacterShortcut other =
+                    placed.toBuilder().id(place.toBuilder().slot(4).build()).build();
+            DATA.template().insertAll(List.of(ofTheItem, other));
+            when(player.characterRow()).thenReturn(loaded);
+            when(player.getCharacterId()).thenReturn(characterId);
+            final WriteBehind writeBehind = writeBehind(loop);
+            final CharacterAggregate aggregate = parts.aggregate(
+                    storedCharacter(characterId, loaded, List.of()).toBuilder()
+                            .shortcuts(Map.of(0, List.of(ofTheItem, other)))
+                            .build(),
+                    player);
+            JDBC.sql("DELETE FROM items WHERE id = ?").param(itemId).update();
+
+            WorldLoopExtension.runInPass(() -> {
+                writeBehind.register(aggregate);
+                aggregate.itemsCommittedElsewhere(Map.of(), Set.of(itemId));
+                Shortcuts.load(player, Map.of(0, List.of(placed, other)));
+                writeBehind.save(characterId, CommitMode.SYNCHRONOUS, outcomes::add);
+            });
+            WorldLoopExtension.passAfter(Duration.ZERO);
+
+            assertThat(outcomes).containsExactly(new SaveOutcome.Committed());
+            assertThat(shortcutRows.findAllByCharacterId(characterId)).containsExactlyInAnyOrder(placed, other);
         }
     }
 
