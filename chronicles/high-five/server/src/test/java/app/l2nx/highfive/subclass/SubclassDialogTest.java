@@ -47,13 +47,11 @@ class SubclassDialogTest {
     /** A knight by a subclass at the first place, who waits for an Olympiad game. */
     @BeforeEach
     void playerFacesTheTrainer() {
-        final Subclass knight = mock(Subclass.class);
-        when(knight.getPlayerClass()).thenReturn(PlayerClass.KNIGHT);
         when(player.getTransformation()).thenReturn(null);
         when(player.isInventoryUnder90(true)).thenReturn(true);
         when(player.getClient().getFloodProtectors().canChangeSubclass()).thenReturn(true);
-        when(knight.getClassIndex()).thenReturn(1);
-        WorldLoopExtension.runInPass(() -> PlayerClasses.put(player, knight));
+        WorldLoopExtension.runInPass(
+                () -> PlayerClasses.put(player, new Subclass(PlayerClass.KNIGHT.getId(), 0, 0, (byte) 40, 1)));
         when(trainer.checkVillageMaster(any())).thenReturn(true);
         when(olympiad.isRegisteredInComp(player)).thenReturn(true);
 

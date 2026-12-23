@@ -1025,7 +1025,7 @@ public final class RebirthManager {
     private void grantRebirthSkills(
             Player player, Map<Integer, String> skillDefinitionMap, List<Integer> selectedSkills) {
         if (!RebirthConfig.REBIRTH_INHERIT_SKILLS_TO_SUBCLASSES
-                && (PlayerClasses.of(player).getIndex() > 0)) {
+                && PlayerClasses.of(player).isSubclassInPlay()) {
             return;
         }
 

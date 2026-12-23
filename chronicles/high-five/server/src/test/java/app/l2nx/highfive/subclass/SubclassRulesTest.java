@@ -21,9 +21,7 @@ import app.l2nx.highfive.entity.actor.instance.VillageMaster;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.playerclass.Subclass;
-import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.AfterEach;
@@ -74,19 +72,17 @@ class SubclassRulesTest {
         final Player player = mock(Player.class);
         final PlayerAppearance appearance = mock(PlayerAppearance.class);
         when(appearance.isFemale()).thenReturn(female);
-        final List<Subclass> held = new ArrayList<>();
-        for (int i = 0; i < subclasses.length; i++) {
-            final Subclass holder = mock(Subclass.class);
-            when(holder.getPlayerClass()).thenReturn(subclasses[i]);
-            when(holder.getClassIndex()).thenReturn(i + 1);
-            held.add(holder);
-        }
         when(player.getAppearance()).thenReturn(appearance);
         when(player.getPlayerClass()).thenReturn(base);
         when(player.getRace()).thenReturn(base.getRace());
         WorldLoopExtension.runInPass(() -> {
             PlayerClasses.setBase(player, base.getId());
-            held.forEach(subclass -> PlayerClasses.put(player, subclass));
+            for (int i = 0; i < subclasses.length; i++) {
+                final Subclass subclass = mock(Subclass.class);
+                when(subclass.getPlayerClass()).thenReturn(subclasses[i]);
+                when(subclass.getClassIndex()).thenReturn(i + 1);
+                PlayerClasses.put(player, subclass);
+            }
         });
         return player;
     }

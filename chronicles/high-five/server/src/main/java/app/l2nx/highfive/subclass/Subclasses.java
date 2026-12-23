@@ -178,10 +178,7 @@ public final class Subclasses {
     }
 
     private static void put(Player player, int classIndex, int classId, Collection<Skill> skills) {
-        final Subclass subclass = new Subclass();
-        subclass.setPlayerClass(classId);
-        subclass.setClassIndex(classIndex);
-        PlayerClasses.put(player, subclass);
+        PlayerClasses.put(player, new Subclass(classId, classIndex));
         LearnedSkills.learn(player, classIndex, skills);
     }
 

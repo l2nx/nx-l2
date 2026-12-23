@@ -4,9 +4,6 @@
  */
 package app.l2nx.highfive.playerclass;
 
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
-
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.repository.character.model.CharacterSubclass;
 import java.util.Collection;
@@ -17,13 +14,14 @@ public final class HeldClasses {
 
     public static void give(Player player, Collection<CharacterSubclass> rows) {
         for (CharacterSubclass row : rows) {
-            final Subclass subclass = mock(Subclass.class);
-            when(subclass.getClassIndex()).thenReturn(row.id().classIndex());
-            when(subclass.getId()).thenReturn(row.classId());
-            when(subclass.getExp()).thenReturn(row.exp());
-            when(subclass.getSp()).thenReturn(row.sp());
-            when(subclass.getLevel()).thenReturn((byte) row.level());
-            PlayerClasses.put(player, subclass);
+            PlayerClasses.put(
+                    player,
+                    new Subclass(
+                            row.classId(),
+                            row.exp(),
+                            (int) row.sp(),
+                            (byte) row.level(),
+                            row.id().classIndex()));
         }
     }
 }
