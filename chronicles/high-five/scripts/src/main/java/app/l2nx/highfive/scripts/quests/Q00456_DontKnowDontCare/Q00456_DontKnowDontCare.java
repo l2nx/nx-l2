@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -142,10 +146,7 @@ public class Q00456_DontKnowDontCare extends Quest {
     public String onFirstTalk(Npc npc, Player player) {
         final QuestState qs = getQuestState(player, false);
         final Set<Integer> allowedPlayers = allowedPlayerMap.get(npc.getObjectId());
-        if ((qs == null)
-                || !qs.isCond(1)
-                || (allowedPlayers == null)
-                || !allowedPlayers.contains(player.getObjectId())) {
+        if ((qs == null) || !qs.isCond(1) || (allowedPlayers == null)) {
             return npc.getId() + "-02.html";
         }
 
@@ -153,6 +154,9 @@ public class Q00456_DontKnowDontCare extends Quest {
         final String htmltext;
         if (hasQuestItems(player, essence)) {
             htmltext = npc.getId() + "-03.html";
+        } else if (!allowedPlayers.remove(player.getObjectId())) {
+            // One essence for one raid, whatever has become of it since.
+            htmltext = npc.getId() + "-02.html";
         } else {
             giveItems(player, essence, 1);
             htmltext = npc.getId() + "-01.html";
@@ -268,10 +272,9 @@ public class Q00456_DontKnowDontCare extends Quest {
         }
 
         if (!allowedPlayers.isEmpty()) {
-            // This depends on the boss respawn delay being at least 5 minutes.
             final Npc spawned = addSpawn(MONSTER_NPCS.get(npc.getId()), npc, true, 0);
             allowedPlayerMap.put(spawned.getObjectId(), allowedPlayers);
-            startQuestTimer("unspawnRaidCorpse", 300000, npc, null);
+            startQuestTimer("unspawnRaidCorpse", 300000, spawned, null);
         }
     }
 
