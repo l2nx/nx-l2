@@ -252,7 +252,7 @@ public final class Enchants {
 
     private static void destroy(Player player, Item item) {
         // Asked before the item is gone.
-        final int crystals = item.getCrystalCount() - ((item.getTemplate().getCrystalCount() + 1) / 2);
+        final int crystals = item.getTemplate().getCrystalCount(0) - ((item.getTemplate().getCrystalCount() + 1) / 2);
         if (!ItemTransfers.take(ItemProcessType.DESTROY, player, item, item.getCount(), null)) {
             cancel(player);
             return;
