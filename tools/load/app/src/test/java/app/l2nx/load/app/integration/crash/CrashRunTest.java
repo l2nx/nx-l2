@@ -24,6 +24,7 @@ import app.l2nx.load.app.integration.crash.model.SaleKind;
 import app.l2nx.load.app.integration.crash.model.SkillLevel;
 import app.l2nx.load.app.integration.crash.model.StreamMark;
 import app.l2nx.load.app.integration.crash.model.UnaskedLoss;
+import app.l2nx.load.app.integration.crash.model.Workbench;
 import app.l2nx.load.app.integration.server.LocalServers;
 import app.l2nx.load.bot.intent.CreateCharacter;
 import app.l2nx.load.protocol.c621.C621Settings;
@@ -132,6 +133,8 @@ class CrashRunTest {
     private static final int FEWEST_REWARDS = 3;
     /** The one it adds and the one it replaces come first. */
     private static final int FEWEST_CLASS_CHANGES = 8;
+
+    private static final int FEWEST_ENCHANTS = 8;
 
     private static final int FEWEST_CLASS_LESSONS = 10;
     private static final Duration BETWEEN_LESSONS = Duration.ofSeconds(5);
@@ -430,8 +433,11 @@ class CrashRunTest {
         shops.assertStockShown();
         shops.leave();
         final SubclassClient changing = enterChanging(connection, loop);
+        final EnchantClient enchanting = enterEnchanting(connection, loop);
         await("a changed class after the last restart", () -> changes(loop, changing) >= 1);
+        await("an enchant after the last restart", () -> enchants(loop, enchanting) >= 1);
         leave(changing);
+        leave(enchanting);
         awaitInTheGame(connection, names);
         bots.forEach(CrashBot::assertNotBroken);
         for (CrashBot bot : bots) {
@@ -469,8 +475,8 @@ class CrashRunTest {
                 leave(client);
             }
         }
-        final List<String> others =
-                new ArrayList<>(List.of(GameMaster.NAME, QuestClient.NAME, LearnClient.NAME, SubclassClient.NAME));
+        final List<String> others = new ArrayList<>(
+                List.of(GameMaster.NAME, QuestClient.NAME, LearnClient.NAME, SubclassClient.NAME, EnchantClient.NAME));
         others.addAll(ShopClient.NAMES);
         for (String name : others) {
             final GameClient client = new GameClient(
@@ -512,6 +518,9 @@ class CrashRunTest {
         connection.commit();
         storeClasses(connection);
         CommitStream.mark(connection, StreamMark.CLASSES_STORED);
+        connection.commit();
+        SeededItems.storeEnchantables(connection, EnchantClient.NAME);
+        CommitStream.mark(connection, StreamMark.ENCHANTER_STORED);
         connection.commit();
         connection.setAutoCommit(true);
     }
@@ -819,6 +828,7 @@ class CrashRunTest {
         loop.submit(quester::play).sync();
         // Nor there: it would change on while the last saves are waited for.
         final SubclassClient changing = round.lateCommits() ? null : enterChanging(connection, loop);
+        final EnchantClient enchanting = round.lateCommits() ? null : enterEnchanting(connection, loop);
         final List<LearnClient> learners = new ArrayList<>();
         if (!round.lateCommits()) {
             learners.add(enterLearner(connection, loop));
@@ -921,6 +931,9 @@ class CrashRunTest {
             await(
                     "changed classes of " + SubclassClient.NAME,
                     () -> changing == null || changes(loop, changing) >= FEWEST_CLASS_CHANGES);
+            await(
+                    "enchants of " + EnchantClient.NAME,
+                    () -> enchanting == null || enchants(loop, enchanting) >= FEWEST_ENCHANTS);
             await("lessons of " + LearnClient.NAME, () -> {
                 if (!isRefusedWhatItHas(loop, learners.getLast())) {
                     return false;
@@ -1009,6 +1022,13 @@ class CrashRunTest {
                     loop.submit(changing::asked).get(),
                     killedAtNanos);
         }
+        if (enchanting != null) {
+            assertEnchantsStored(
+                    connection,
+                    loop.submit(enchanting::told).get(),
+                    loop.submit(enchanting::asked).get(),
+                    killedAtNanos);
+        }
         assertThat(contradictions).as("moves that are not explained").isEmpty();
         if (round.lateCommits()) {
             assertOnlyLostCommits(round.name());
@@ -1017,6 +1037,72 @@ class CrashRunTest {
         } else {
             assertNoErrors(round.name());
         }
+    }
+
+    private EnchantClient enterEnchanting(Connection connection, EventLoop loop) throws Exception {
+        final Workbench stored = storedWorkbench(connection);
+        final EnchantClient enchanting = new EnchantClient(loop, random.split());
+        enchanting
+                .enter(protocol(servers.loginPort(), servers.serverId()))
+                .get(ENTRY_TIMEOUT.toSeconds(), TimeUnit.SECONDS);
+        log.info("{} has {}", EnchantClient.NAME, stored);
+        loop.submit(() -> enchanting.play(stored)).sync();
+        return enchanting;
+    }
+
+    private static long enchants(EventLoop loop, EnchantClient enchanting) throws Exception {
+        if (enchanting.stopped().isDone()) {
+            enchanting.stopped().get();
+            throw new AssertionError(EnchantClient.NAME + " was thrown out");
+        }
+        // The first one is what it came with.
+        return loop.submit(enchanting::told).get().size() - 1;
+    }
+
+    private static Workbench storedWorkbench(Connection connection) throws SQLException {
+        final Map<Integer, Long> pieces = new HashMap<>();
+        final List<Integer> levels = new ArrayList<>();
+        try (Statement statement = connection.createStatement();
+                ResultSet row = statement.executeQuery("""
+                    SELECT item_template_id, count, enchant_level FROM game.items
+                    JOIN game.characters owner ON owner_id = owner.id
+                    WHERE owner.name = '%s'""".formatted(EnchantClient.NAME))) {
+            while (row.next()) {
+                if (row.getInt(1) == EnchantLaws.NECKLACE) {
+                    levels.add(row.getInt(3));
+                } else {
+                    pieces.merge(row.getInt(1), row.getLong(2), Long::sum);
+                }
+            }
+        }
+        return Workbench.builder()
+                .scrolls(pieces.getOrDefault(EnchantLaws.SCROLL, 0L))
+                .blessedScrolls(pieces.getOrDefault(EnchantLaws.BLESSED_SCROLL, 0L))
+                .levels(levels)
+                .crystals(pieces.getOrDefault(EnchantLaws.CRYSTAL, 0L))
+                .build();
+    }
+
+    /** The laws see an enchant that is lost as a whole no more than one that never was. */
+    private static void assertEnchantsStored(
+            Connection connection, List<EnchantClient.Told> told, List<Workbench> asked, long killedAtNanos)
+            throws SQLException {
+        log.info(
+                "{} did {} enchants and has {}",
+                EnchantClient.NAME,
+                told.size() - 1,
+                told.getLast().has());
+        final List<Workbench> possible = new ArrayList<>(asked);
+        int newestThatIsSafe = 0;
+        for (int i = 0; i < told.size(); i++) {
+            if (killedAtNanos - told.get(i).at() > LOSS_ALLOWANCE.toNanos()) {
+                newestThatIsSafe = i;
+            }
+        }
+        told.subList(newestThatIsSafe, told.size()).forEach(state -> possible.add(state.has()));
+        assertThat(storedWorkbench(connection))
+                .as("one of the states told since %s before the kill, or one asked for last", LOSS_ALLOWANCE)
+                .isIn(possible);
     }
 
     private SubclassClient enterChanging(Connection connection, EventLoop loop) throws Exception {
@@ -2541,10 +2627,12 @@ class CrashRunTest {
         final LearningLaws learning = new LearningLaws(LearnClient.NAME, classPrices, clanPrices);
         final ShopLaws shopping = new ShopLaws(Set.copyOf(ShopClient.NAMES), shopGoods);
         final SubclassLaws classes = new SubclassLaws(SubclassClient.NAME, classTrees);
+        final EnchantLaws enchants = new EnchantLaws(EnchantClient.NAME);
         commits.forEach(commit -> {
             laws.accept(shopping.accept(commit));
             learning.accept(commit);
             classes.accept(commit);
+            enchants.accept(commit);
         });
         log.info("{} commits checked, {} items removed by starts", laws.checked(), laws.removedByStarts());
         assertThat(laws.violation()).as("the item laws").isEmpty();
@@ -2560,6 +2648,10 @@ class CrashRunTest {
                 .as("the laws of the classes know the beginning")
                 .isTrue();
         assertThat(classes.violation()).as("the laws of the classes").isEmpty();
+        assertThat(enchants.hasBegun())
+                .as("the laws of enchanting know the beginning")
+                .isTrue();
+        assertThat(enchants.violation()).as("the laws of enchanting").isEmpty();
         return laws;
     }
 
