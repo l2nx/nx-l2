@@ -46,7 +46,7 @@ public final class RecipeDecoders {
 
     /** What stands behind the recipe is an offering for a better chance, which High Five has not; so it is in {@link #order}. */
     public static Object craft(ByteBuf frame, GameConnection connection) {
-        return Bodies.parse("RequestRecipeItemMakeSelf", frame, in -> new CraftItem(in.readIntLE()));
+        return Bodies.parse("RequestRecipeItemMakeSelf", frame, in -> new CraftItem(in.readIntLE(), true));
     }
 
     public static Object title(ByteBuf frame, GameConnection connection) {
@@ -82,11 +82,7 @@ public final class RecipeDecoders {
     }
 
     public static Object order(ByteBuf frame, GameConnection connection) {
-        return Bodies.parse("RequestRecipeShopMakeItem", frame, in -> {
-            final int master = in.readIntLE();
-            final WorkshopOffer seen = offer(in);
-            return new OrderCraft(master, seen.recipeId(), seen.price());
-        });
+        return Bodies.parse("RequestRecipeShopMakeItem", frame, in -> new OrderCraft(in.readIntLE(), offer(in), true));
     }
 
     private static WorkshopOffer offer(ByteBuf in) {
