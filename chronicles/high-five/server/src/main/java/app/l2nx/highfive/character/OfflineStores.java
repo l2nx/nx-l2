@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 L2NX contributors
  * SPDX-License-Identifier: Apache-2.0
  */
-package app.l2nx.highfive.trade;
+package app.l2nx.highfive.character;
 
 import app.l2nx.highfive.data.sql.OfflineTraderTable;
 import app.l2nx.highfive.entity.actor.Player;
@@ -11,7 +11,11 @@ import app.l2nx.highfive.recipe.WorkshopOffer;
 import app.l2nx.highfive.recipe.Workshops;
 import app.l2nx.highfive.repository.offline.model.OfflineTrade;
 import app.l2nx.highfive.repository.offline.model.OfflineTradeItem;
+import app.l2nx.highfive.trade.BuffSales;
 import app.l2nx.highfive.trade.BuffSales.BuffOffer;
+import app.l2nx.highfive.trade.PrivateStores;
+import app.l2nx.highfive.trade.StoreLists;
+import app.l2nx.highfive.trade.StoreRow;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
