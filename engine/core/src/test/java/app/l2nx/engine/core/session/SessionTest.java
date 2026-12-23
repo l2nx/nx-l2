@@ -51,6 +51,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
@@ -85,6 +86,19 @@ class SessionTest {
     }
 
     record Move(int value) implements CoalescableCommand {}
+
+    /** Stands for two earlier ones of its kind at most, for none of another kind. */
+    record Turn(String kind, List<Integer> values) implements CoalescableCommand {
+        @Override
+        public CoalescableCommand mergedWith(CoalescableCommand earlier) {
+            final Turn before = (Turn) earlier;
+            if (!kind.equals(before.kind) || (before.values.size() == 3)) {
+                return null;
+            }
+            return new Turn(
+                    kind, Stream.concat(before.values.stream(), values.stream()).toList());
+        }
+    }
 
     private final List<String> log = new CopyOnWriteArrayList<>();
     private final AtomicReference<String> hero = new AtomicReference<>();
@@ -294,6 +308,19 @@ class SessionTest {
             runDrains();
 
             assertThat(log).containsExactly("move 2", "step 3", "move 4");
+        }
+
+        @Test
+        void drain_shouldRunWhatTheLaterCommandsMakeOfTheRun() {
+            final Session session = session(limits(256, 16));
+
+            for (int i = 1; i <= 7; i++) {
+                session.offer(session.input(new Turn("key", List.of(i))));
+            }
+            session.offer(session.input(new Turn("click", List.of(8))));
+            runDrains();
+
+            assertThat(log).containsExactly("key [1, 2, 3]", "key [4, 5, 6]", "key [7]", "click [8]");
         }
     }
 
@@ -953,11 +980,17 @@ class SessionTest {
                 log.add("move " + command.value());
             }
         };
+        final SessionCommandHandler<Turn> turns = new SessionCommandHandler<>() {
+            @Override
+            public void handle(Session session, Turn command) {
+                log.add(command.kind() + " " + command.values());
+            }
+        };
         return new Session(
                 limits,
                 pool,
                 authedScheduler,
-                dispatcher(List.of(steps(command -> log.add("step " + command.value())), moves, enters())),
+                dispatcher(List.of(steps(command -> log.add("step " + command.value())), moves, turns, enters())),
                 metrics,
                 transport,
                 time,
