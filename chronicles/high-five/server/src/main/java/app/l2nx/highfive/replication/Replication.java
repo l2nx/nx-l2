@@ -60,6 +60,11 @@ public final class Replication {
         current().mark(creature, change);
     }
 
+    /** Drops what waits of a creature that is taken apart: in a busy pass it would be asked for long after. */
+    public static void forget(Creature creature) {
+        current().forget(creature);
+    }
+
     /** Sends a waiting status at once, ahead of an event that shows wrong without it: a death, a revival. */
     public static void sendStatus(Creature creature) {
         current().sendStatus(creature);

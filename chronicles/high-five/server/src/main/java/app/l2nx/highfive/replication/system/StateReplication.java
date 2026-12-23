@@ -79,6 +79,16 @@ public final class StateReplication {
         lane(change).waiting.add(creature);
     }
 
+    public void forget(Creature creature) {
+        WorldPartition.assertOwner();
+        for (Lane lane : lanes) {
+            if (lane.waiting.remove(creature)) {
+                creature.changedState(lane.receivers)
+                        .takeAll(WorldPartition.loop().gameNow());
+            }
+        }
+    }
+
     public void sendStatus(Creature creature) {
         WorldPartition.assertOwner();
         // A door shows its HP to every viewer.

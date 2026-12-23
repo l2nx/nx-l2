@@ -179,6 +179,50 @@ public final class PlayerWorldEntry {
         }
     }
 
+    /**
+     * The windows of an entry that show the player to its own client. Nobody else learns of it and nothing outside the player
+     * changes, so a character that never enters can go through them ({@code LoginWarmUp}).
+     */
+    public static void showWindows(Player player) {
+        WorldPartition.assertOwner();
+        showItself(player);
+        showWhatItHas(player);
+        QuestLog.show(player);
+        showItsStanding(player);
+        showWhatItCanDo(player);
+    }
+
+    private static void showItself(Player player) {
+        player.getPort().emit(new WorldEntered(ZonedDateTime.now(ClockBridge.wallClock())));
+        player.getPort().emit(OwnStateShown.of(player));
+    }
+
+    private static void showWhatItHas(Player player) {
+        Macros.show(player);
+        player.getInventory().showFirst();
+        Bookmarks.show(player);
+        player.getPort().emit(ShortcutsShown.of(player));
+        player.tell(ActionsListed.ALL);
+    }
+
+    private static void showItsStanding(Player player) {
+        player.updateEffectIcons();
+        player.getPort().emit(StatusIconsShown.of(player));
+        player.tell(StorageLimitsShown.of(player));
+        player.tell(Subclasses.shown(player));
+        Friendships.getInstance().show(player);
+        Blocks.getInstance().show(player);
+    }
+
+    private static void showWhatItCanDo(Player player) {
+        player.sendSkillList();
+        player.tell(CooldownsShown.of(player));
+        if (PlayerConfig.NEVIT_ENABLED) {
+            Recommendations.show(player);
+        }
+        player.sendPacket(new ExShowContactList(player));
+    }
+
     private static void enterWorld(Player player, List<Inet4Address> route) {
         final GameClient client = player.getClient();
 
@@ -197,8 +241,7 @@ public final class PlayerWorldEntry {
         LoginService.getInstance().reportRoute(client.getAccountId(), addresses);
         client.setClientTracert(tracert);
 
-        player.getPort().emit(new WorldEntered(ZonedDateTime.now(ClockBridge.wallClock())));
-        player.getPort().emit(OwnStateShown.of(player));
+        showItself(player);
 
         if (GeneralConfig.RESTORE_PLAYER_INSTANCE) {
             player.setInstanceId(InstanceManager.getInstance().getPlayer(player.getObjectId()));
@@ -367,15 +410,7 @@ public final class PlayerWorldEntry {
             }
         }
 
-        Macros.show(player);
-
-        player.getInventory().showFirst();
-
-        Bookmarks.show(player);
-
-        player.getPort().emit(ShortcutsShown.of(player));
-
-        player.tell(ActionsListed.ALL);
+        showWhatItHas(player);
 
         QuestLog.open(player);
         OldScriptEvents.enter(player);
@@ -423,14 +458,7 @@ public final class PlayerWorldEntry {
                     .cursedOnLogin();
         }
 
-        player.updateEffectIcons();
-
-        player.getPort().emit(StatusIconsShown.of(player));
-
-        player.tell(StorageLimitsShown.of(player));
-        player.tell(Subclasses.shown(player));
-        Friendships.getInstance().show(player);
-        Blocks.getInstance().show(player);
+        showItsStanding(player);
         MessageShownBuilder sm = MessageShown.builder(MessageKey.YOUR_FRIEND_S1_JUST_LOGGED_IN);
         sm.text(player.getName());
         for (int id : FriendLists.of(player)) {
@@ -483,14 +511,7 @@ public final class PlayerWorldEntry {
 
         player.getInventory().applyItemSkills();
 
-        player.sendSkillList();
-
-        player.tell(CooldownsShown.of(player));
-        if (PlayerConfig.NEVIT_ENABLED) {
-            Recommendations.show(player);
-        }
-
-        player.sendPacket(new ExShowContactList(player));
+        showWhatItCanDo(player);
         try (Snapshot<Item> items = ScratchBuffers.empty()) {
             player.getInventory()
                     .collectItems(items, i -> i.isTimeLimitedItem() || (i.isShadowItem() && i.isEquipped()));

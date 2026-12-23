@@ -112,6 +112,21 @@ class StateReplicationTest {
         }
 
         @Test
+        void forget_shouldSendNothingOfTheCreature_andLeaveTheOthers() {
+            final Creature gone = creature("gone", () -> {});
+            final Creature other = creature("other", () -> {});
+
+            WorldLoopExtension.runInPass(() -> {
+                Replication.markChanged(gone, StateChange.STATUS);
+                Replication.markChanged(gone, StateChange.APPEARANCE);
+                Replication.markChanged(other, StateChange.STATUS);
+                Replication.forget(gone);
+            });
+
+            assertThat(sent).containsExactly("other[STATUS]100");
+        }
+
+        @Test
         void markChanged_shouldSendTheKindsTogether() {
             final Creature creature = creature("a", () -> {});
 

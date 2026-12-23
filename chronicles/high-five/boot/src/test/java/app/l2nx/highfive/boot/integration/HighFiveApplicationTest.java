@@ -5,6 +5,7 @@
 package app.l2nx.highfive.boot.integration;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.within;
 import static org.awaitility.Awaitility.await;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -21,6 +22,8 @@ import app.l2nx.boot.ServerExitCode;
 import app.l2nx.boot.integration.BootSmokeTest;
 import app.l2nx.database.PostgresDatabase;
 import app.l2nx.engine.core.identity.EntityIds;
+import app.l2nx.engine.core.loop.Loop;
+import app.l2nx.engine.core.loop.timer.TimeBase;
 import app.l2nx.engine.core.partition.PartitionRuntime;
 import app.l2nx.engine.core.session.SessionFactory;
 import app.l2nx.engine.core.session.command.CommandDispatcher;
@@ -37,6 +40,8 @@ import app.l2nx.highfive.boot.integration.recording.KarmaDeath;
 import app.l2nx.highfive.boot.integration.recording.RecordedFight;
 import app.l2nx.highfive.boot.integration.recording.WornScenes;
 import app.l2nx.highfive.cache.HtmCache;
+import app.l2nx.highfive.character.CharacterLoader;
+import app.l2nx.highfive.character.StoredCharacter;
 import app.l2nx.highfive.combat.DeathPenalty;
 import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.combat.LostExp;
@@ -44,6 +49,7 @@ import app.l2nx.highfive.config.ConfigLoader;
 import app.l2nx.highfive.config.FeatureConfig;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.ServerConfig;
+import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.data.xml.AdminData;
 import app.l2nx.highfive.data.xml.BuyListData;
 import app.l2nx.highfive.data.xml.MultisellData;
@@ -65,9 +71,11 @@ import app.l2nx.highfive.entity.actor.instance.Trap;
 import app.l2nx.highfive.entity.actor.stat.StatChanges;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.groups.Party;
+import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.enums.ShotType;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.entity.item.instance.LiveItems;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.fishing.Angling;
 import app.l2nx.highfive.html.DialogAction.ScriptEvent;
@@ -77,6 +85,7 @@ import app.l2nx.highfive.login.ListingAttribute;
 import app.l2nx.highfive.login.LoginCommand;
 import app.l2nx.highfive.login.LoginPort;
 import app.l2nx.highfive.login.command.AuthenticationResult;
+import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.events.EventDispatcher;
 import app.l2nx.highfive.mechanics.events.EventType;
@@ -101,6 +110,7 @@ import app.l2nx.highfive.mechanics.stats.ModifierTemplate;
 import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.mechanics.undergroundColiseum.UCTeam;
 import app.l2nx.highfive.minigame.KrateiCube;
+import app.l2nx.highfive.network.LoginWarmUp;
 import app.l2nx.highfive.network.gslink.LoginServerLink;
 import app.l2nx.highfive.network.protocol.GameProtocolAdapter;
 import app.l2nx.highfive.network.protocol.GameProtocolRegistry;
@@ -111,6 +121,8 @@ import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.reload.Reload;
 import app.l2nx.highfive.reload.Reloads;
+import app.l2nx.highfive.replication.Receivers;
+import app.l2nx.highfive.repository.item.model.ItemEntity;
 import app.l2nx.highfive.script.ScriptLoader;
 import app.l2nx.highfive.script.ScriptState;
 import app.l2nx.highfive.script.Scripts;
@@ -131,6 +143,7 @@ import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
 import com.zaxxer.hikari.HikariDataSource;
+import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufUtil;
@@ -148,6 +161,7 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.DoubleSummaryStatistics;
 import java.util.List;
 import java.util.Map;
@@ -169,6 +183,7 @@ import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import javax.management.JMException;
 import javax.management.ObjectName;
+import javax.sql.DataSource;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -806,6 +821,139 @@ class HighFiveApplicationTest extends BootSmokeTest {
         // No client can tell whether another one got its packet before or after.
         private static Map<String, List<String>> byClient(List<String> lines) {
             return lines.stream().collect(Collectors.groupingBy(line -> line.split(" ", 3)[1]));
+        }
+    }
+
+    @Nested
+    @Order(3)
+    class FirstLogin {
+        @Autowired
+        LoginWarmUp warmUp;
+
+        @Autowired
+        CharacterLoader loader;
+
+        @Autowired
+        DataSource database;
+
+        @Autowired
+        MeterRegistry meters;
+
+        private Map<String, Integer> held() {
+            final Loop loop = WorldPartition.loop();
+            return Map.of(
+                    "objects",
+                    World.getVisibleObjectsCount(),
+                    "players",
+                    World.getPlayersCount(),
+                    "items",
+                    LiveItems.size(),
+                    "handles",
+                    IdManager.getInstance().getAllocatedIdCount(),
+                    "aggregates",
+                    WorldPartition.writeBehind().aggregates().size(),
+                    "in flight",
+                    WorldPartition.inFlightAggregates().aggregates().size(),
+                    "busy characters",
+                    WorldPartition.loadedCharacters().busy().size(),
+                    "timers",
+                    loop.timers(TimeBase.GAME).size()
+                            + loop.timers(TimeBase.WALL).size(),
+                    "mass work",
+                    meters.get("l2nx.mass.work.waiting").gauges().stream()
+                            .mapToInt(waiting -> (int) waiting.value())
+                            .sum());
+        }
+
+        private List<Integer> rows() {
+            final JdbcClient jdbc = JdbcClient.create(database);
+            return Stream.of("characters", "items", "character_skills", "account_variables")
+                    .map(table -> jdbc.sql("SELECT count(*) FROM game." + table)
+                            .query(Integer.class)
+                            .single())
+                    .toList();
+        }
+
+        /** The character does not exist: no player, no save and no later pass may meet it. */
+        @Test
+        void warmUp_shouldLeaveNothingBehind() {
+            final List<Integer> rowsBefore = rows();
+
+            // In one pass, so nothing else changes the numbers meanwhile.
+            final List<Map<String, Integer>> actual = StatCalculation.onLoop(() -> {
+                final Map<String, Integer> before = held();
+                assertThat(warmUp.run()).as("went through").isTrue();
+                return List.of(before, held());
+            });
+
+            assertThat(actual.get(1)).isEqualTo(actual.get(0));
+            assertThat(rows()).isEqualTo(rowsBefore);
+            assertThat(isKnown("The warm-up of the login")).isFalse();
+        }
+
+        /** With an item of no known template, which gets a handle all the same. */
+        @Test
+        void rehearse_shouldLeaveNothingBehind_whenItFails() {
+            final StoredCharacter sample = StatScenario.stored("Rehearsal", PlayerClass.DUELIST, 80).toBuilder()
+                    .inventory(List.of(item(57), item(999_999)))
+                    .build();
+
+            final List<Map<String, Integer>> actual = StatCalculation.onLoop(() -> {
+                final Map<String, Integer> before = held();
+                assertThatThrownBy(() -> loader.rehearse(sample, _ -> {
+                            throw new IllegalStateException("a window failed");
+                        }))
+                        .hasMessage("a window failed");
+                return List.of(before, held());
+            });
+
+            assertThat(actual.get(1)).isEqualTo(actual.get(0));
+            assertThat(isKnown("Rehearsal")).isFalse();
+        }
+
+        /** The warm-up spends the time of its pass, so what it had left in a queue would wait for a later one. */
+        @Test
+        void warmUp_shouldLeaveNothingToTheNextPass() {
+            final double failedBefore = failures();
+            final List<Player> built = new ArrayList<>();
+            StatCalculation.onLoop(() -> {
+                warmUp.run();
+                loader.rehearse(StatScenario.stored("Rehearsal", PlayerClass.DUELIST, 80), built::add);
+                return null;
+            });
+
+            final boolean waits = StatCalculation.onLoop(() -> {
+                final Player player = built.getFirst();
+                return player.getStats().isMarked()
+                        || Arrays.stream(Receivers.values())
+                                .anyMatch(receivers ->
+                                        !player.changedState(receivers).isEmpty());
+            });
+
+            assertThat(waits).as("waits in a queue").isFalse();
+            assertThat(failures()).as("work of the loop that threw").isEqualTo(failedBefore);
+            assertThat(isKnown("Rehearsal")).isFalse();
+            assertThat(isKnown("The warm-up of the login")).isFalse();
+        }
+
+        private double failures() {
+            return meters.get("l2nx.engine.failures").tag("loop", "world").counters().stream()
+                    .mapToDouble(Counter::count)
+                    .sum();
+        }
+
+        // Whoever is found by name can be blocked, invited and written to.
+        private boolean isKnown(String name) {
+            return StatCalculation.onLoop(() -> CharInfoTable.getInstance().doesCharNameExist(name));
+        }
+
+        private ItemEntity item(int templateId) {
+            return ItemEntity.builder()
+                    .id(EntityIds.next())
+                    .itemTemplateId(templateId)
+                    .count(1)
+                    .location(ItemLocation.INVENTORY)
+                    .build();
         }
     }
 
@@ -1996,8 +2144,12 @@ class HighFiveApplicationTest extends BootSmokeTest {
         @Bean
         @Primary
         WorldLoader recordingWorldLoader(
-                ServerExit serverExit, MeterRegistry meterRegistry, ScriptLoader scripts, TextFiles texts) {
-            return new WorldLoader(serverExit, meterRegistry, scripts, texts) {
+                ServerExit serverExit,
+                MeterRegistry meterRegistry,
+                ScriptLoader scripts,
+                TextFiles texts,
+                LoginWarmUp loginWarmUp) {
+            return new WorldLoader(serverExit, meterRegistry, scripts, texts, loginWarmUp) {
                 @Override
                 public void load() {
                     super.load();

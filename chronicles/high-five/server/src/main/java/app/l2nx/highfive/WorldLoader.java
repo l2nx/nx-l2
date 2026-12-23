@@ -158,6 +158,7 @@ import app.l2nx.highfive.mechanics.olympiad.Olympiad;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadGameManager;
 import app.l2nx.highfive.mechanics.sevensigns.SevenSigns;
 import app.l2nx.highfive.mechanics.sevensigns.SevenSignsFestival;
+import app.l2nx.highfive.network.LoginWarmUp;
 import app.l2nx.highfive.network.protocol.text.TextFiles;
 import app.l2nx.highfive.script.ScriptLoader;
 import app.l2nx.highfive.scripting.ScriptEngine;
@@ -185,6 +186,7 @@ public class WorldLoader {
     private final MeterRegistry meterRegistry;
     private final ScriptLoader scripts;
     private final TextFiles texts;
+    private final LoginWarmUp loginWarmUp;
 
     public void load() {
         startTime = ClockBridge.gameMillis();
@@ -418,6 +420,7 @@ public class WorldLoader {
         }
 
         PathWarmUp.run(DoorData.getInstance().getDoors());
+        loginWarmUp.run();
 
         System.gc();
         final long totalMem = Runtime.getRuntime().maxMemory() / 1048576;
