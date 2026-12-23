@@ -23,6 +23,7 @@ import lombok.Builder;
 /**
  * What the character is and has when a case begins.
  *
+ * @param variables the number that each variable of the script is, {@code null} when it set none yet
  * @param memoState {@code null} when the script set none yet
  * @param completed the other quests it is done with: all the quest asks about, or none
  * @param items the quest items it holds many of
@@ -36,6 +37,9 @@ record QuestStart(
         byte state,
         int step,
         Integer memoState,
+        Integer variables,
+        SortedSet<String> namesOfVariables,
+        Set<Rank> ranks,
         Set<String> completed,
         SortedSet<Integer> items,
         String holds,
@@ -44,6 +48,11 @@ record QuestStart(
     static final int HIGHEST_LEVEL = 85;
 
     private static final String NOTHING = "nothing";
+    private static final String ALL = "all";
+    private static final String ONE_OF_EACH = "one of each";
+    /** A script that keeps a flag or one of a few choices. */
+    private static final int HIGHEST_NUMBER = 4;
+
     private static final long MANY_ITEMS = 100_000;
     private static final long ADENA = 100_000_000;
     // The names QuestState stores the two under.
@@ -58,6 +67,7 @@ record QuestStart(
                 .playerClass(USUAL_CLASS)
                 .level(HIGHEST_LEVEL)
                 .state(State.CREATED)
+                .ranks(Set.of())
                 .completed(Set.of())
                 .items(new TreeSet<>())
                 .holds(NOTHING)
@@ -70,7 +80,47 @@ record QuestStart(
         }
         addStarted(starts, plan, created.toBuilder().state(State.STARTED).build());
         starts.add(created.toBuilder().state(State.COMPLETED).build());
+        addWithVariables(starts, plan, created.toBuilder().state(State.STARTED).build());
+        addRanked(starts, plan);
         return starts;
+    }
+
+    private static void addWithVariables(Set<QuestStart> starts, QuestPlan plan, QuestStart started) {
+        if (plan.variables().isEmpty()) {
+            return;
+        }
+        for (int number = 1; number <= HIGHEST_NUMBER; number++) {
+            final QuestStart with = started.toBuilder()
+                    .variables(number)
+                    .namesOfVariables(plan.variables())
+                    .build();
+            for (int step : plan.steps()) {
+                addWithAndWithoutItems(starts, plan, with.toBuilder().step(step).build());
+            }
+            for (int memoState : plan.memoStates()) {
+                addWithAndWithoutItems(
+                        starts,
+                        plan,
+                        with.toBuilder()
+                                .step(plan.steps().getFirst())
+                                .memoState(memoState)
+                                .build());
+            }
+        }
+    }
+
+    /** Everything once more by a player the quest is for. */
+    private static void addRanked(Set<QuestStart> starts, QuestPlan plan) {
+        if (plan.ranks().isEmpty()) {
+            return;
+        }
+        for (QuestStart start : List.copyOf(starts)) {
+            final QuestStart ranked = start.toBuilder().ranks(plan.ranks()).build();
+            starts.add(ranked);
+            if (ALL.equals(start.holds())) {
+                starts.add(ranked.toBuilder().holds(ONE_OF_EACH).build());
+            }
+        }
     }
 
     /** One of the two has no quest or both are at the same step. The script chooses among them. */
@@ -83,6 +133,7 @@ record QuestStart(
                 .playerClass(USUAL_CLASS)
                 .level(HIGHEST_LEVEL)
                 .state(State.CREATED)
+                .ranks(Set.of())
                 .completed(Set.of())
                 .items(new TreeSet<>())
                 .holds(NOTHING)
@@ -164,7 +215,7 @@ record QuestStart(
     }
 
     private QuestStart withAll(QuestPlan plan) {
-        return toBuilder().items(plan.items()).holds("all").build();
+        return toBuilder().items(plan.items()).holds(ALL).build();
     }
 
     private QuestStart withAllBut(QuestPlan plan, int item) {
@@ -174,31 +225,38 @@ record QuestStart(
     }
 
     QuestPoint point() {
-        final Map<String, String> variables = new TreeMap<>();
+        final Map<String, String> variablesOfTheQuest = new TreeMap<>();
         if (state == State.STARTED) {
-            variables.put(STEP, Integer.toString(step));
+            variablesOfTheQuest.put(STEP, Integer.toString(step));
         }
         if (memoState != null) {
-            variables.put(MEMO_STATE, memoState.toString());
+            variablesOfTheQuest.put(MEMO_STATE, memoState.toString());
+        }
+        if (variables != null) {
+            namesOfVariables.forEach(name -> variablesOfTheQuest.put(name, variables.toString()));
         }
         return QuestPoint.builder()
                 .playerClass(playerClass)
                 .level(level)
+                .ranks(ranks)
                 .state(state == State.CREATED ? null : state)
                 .completed(completed)
-                .variables(variables)
-                .items(NOTHING.equals(holds) ? new TreeMap<>() : manyOf(items))
+                .variables(variablesOfTheQuest)
+                .items(
+                        NOTHING.equals(holds)
+                                ? new TreeMap<>()
+                                : countsOf(items, ONE_OF_EACH.equals(holds) ? 1 : MANY_ITEMS))
                 .member(member == null ? null : member.point())
                 .build();
     }
 
-    private static SortedMap<Integer, Long> manyOf(Set<Integer> itemIds) {
+    private static SortedMap<Integer, Long> countsOf(Set<Integer> itemIds, long many) {
         final SortedMap<Integer, Long> counts = new TreeMap<>();
         counts.put(Inventory.ADENA_ID, ADENA);
         for (int itemId : itemIds) {
             final ItemTemplate template = ItemData.getInstance().getTemplate(itemId);
             if (template != null) {
-                counts.put(itemId, template.isStackable() ? MANY_ITEMS : 1);
+                counts.put(itemId, template.isStackable() ? many : 1);
             }
         }
         return counts;
@@ -214,6 +272,10 @@ record QuestStart(
         if (memoState != null) {
             parts.add("memo " + memoState);
         }
+        if (variables != null) {
+            parts.add("variables " + variables);
+        }
+        ranks.forEach(rank -> parts.add(rank.name()));
         if (!completed.isEmpty()) {
             parts.add("others done");
         }

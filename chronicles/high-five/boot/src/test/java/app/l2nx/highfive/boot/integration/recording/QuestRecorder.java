@@ -775,7 +775,8 @@ final class QuestRecorder {
     }
 
     private static String textOf(QuestPoint point) {
-        return progressOf(point) + " " + point.items() + " " + point.playerClass() + " " + point.level();
+        return progressOf(point) + " " + point.items() + " " + point.playerClass() + " " + point.level()
+                + (point.ranks().isEmpty() ? "" : " " + point.ranks());
     }
 
     /** Neither kind of timer tells its delay, and the executor does not list its timers: read from their fields. */

@@ -23,6 +23,7 @@ import lombok.Builder;
 record QuestPoint(
         PlayerClass playerClass,
         int level,
+        Set<Rank> ranks,
         Byte state,
         Set<String> completed,
         Map<String, String> variables,

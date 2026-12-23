@@ -32,6 +32,8 @@ import lombok.Builder;
  *
  * @param others the quests it asks about
  * @param party {@code null} when it never looks at a party
+ * @param variables what it keeps in numbers besides the step and the memo state; often another script sets them
+ * @param ranks what a player has to be for it
  * @param items what it asks a player for, by a number or a constant; many of them are not among its quest items
  */
 @Builder(toBuilder = true)
@@ -44,6 +46,8 @@ record QuestSources(
         SortedSet<Integer> items,
         SortedSet<Integer> skills,
         SortedSet<String> events,
+        SortedSet<String> variables,
+        SortedSet<Rank> ranks,
         PartyMoves party) {
     private static final Pattern ASKS_FOR_PARTY = Pattern.compile("\\bgetParty\\(");
     private static final Pattern CHOOSES_MEMBER =
@@ -60,6 +64,13 @@ record QuestSources(
     private static final List<Pattern> MEMO_STATES = List.of(
             Pattern.compile("\\b(?:setMemoState|isMemoState)\\(\\s*(\\d+)\\s*\\)"),
             Pattern.compile("\\bgetMemoState\\(\\)\\s*[=!<>]=?\\s*(\\d+)"));
+    private static final Pattern SWITCH_OF_STEPS = Pattern.compile("\\bswitch \\(\\w+\\.getCond\\(\\)\\) \\{");
+    private static final Pattern SWITCH_OF_MEMO_STATES =
+            Pattern.compile("\\bswitch \\(\\w+\\.getMemoState\\(\\)\\) \\{");
+    private static final Pattern CASE = Pattern.compile("\\bcase (\\d+)\\s*:");
+    private static final Pattern VARIABLE = Pattern.compile("\\bgetInt\\(\\s*\"(?!cond\"|memoState)(\\w+)\"");
+    private static final Pattern ASKS_FOR_NOBLE = Pattern.compile("\\bisNoble\\(");
+    private static final Pattern ASKS_FOR_CLAN_LEADER = Pattern.compile("\\bisClanLeader\\(");
     private static final List<Pattern> LEVELS = List.of(
             Pattern.compile("\\b\\w*(?:LEVEL|LVL|LV)\\w*\\s*=\\s*(\\d+)"),
             Pattern.compile("\\b(?:getLevel\\(\\)|level)\\s*[=!<>]=?\\s*(\\d+)"));
@@ -105,6 +116,8 @@ record QuestSources(
                 .items(new TreeSet<>())
                 .skills(new TreeSet<>())
                 .events(new TreeSet<>())
+                .variables(new TreeSet<>())
+                .ranks(new TreeSet<>())
                 .build();
         // The first step is set by QuestState.startQuest, which names no number.
         found.steps.add(1);
@@ -131,8 +144,18 @@ record QuestSources(
 
     private void add(String source) {
         // More than 31 steps do not fit the quest list of the client.
-        numbers(STEPS, source).filter(step -> (step > 0) && (step < 32)).forEach(steps::add);
-        numbers(MEMO_STATES, source).forEach(memoStates::add);
+        Stream.concat(numbers(STEPS, source), casesOf(SWITCH_OF_STEPS, source))
+                .filter(step -> (step > 0) && (step < 32))
+                .forEach(steps::add);
+        Stream.concat(numbers(MEMO_STATES, source), casesOf(SWITCH_OF_MEMO_STATES, source))
+                .forEach(memoStates::add);
+        matches(VARIABLE, source).forEach(variables::add);
+        if (ASKS_FOR_NOBLE.matcher(source).find()) {
+            ranks.add(Rank.NOBLE);
+        }
+        if (ASKS_FOR_CLAN_LEADER.matcher(source).find()) {
+            ranks.add(Rank.CLAN_LEADER);
+        }
         // Around the limit, so a limit that moved by one shows.
         numbers(LEVELS, source)
                 .flatMap(limit -> Stream.of(limit - 1, limit, limit + 1))
@@ -159,6 +182,25 @@ record QuestSources(
         if (ASKS_FOR_CLASS.matcher(source).find()) {
             addOneOfEachKind();
         }
+    }
+
+    /** Not those of a switch within it, which is about something else. */
+    private static Stream<Integer> casesOf(Pattern start, String source) {
+        return start.matcher(source).results().flatMap(found -> {
+            final StringBuilder outermost = new StringBuilder();
+            int depth = 1;
+            for (int i = found.end(); (depth > 0) && (i < source.length()); i++) {
+                final char next = source.charAt(i);
+                if (next == '{') {
+                    depth++;
+                } else if (next == '}') {
+                    depth--;
+                } else if (depth == 1) {
+                    outermost.append(next);
+                }
+            }
+            return matches(CASE, outermost.toString()).map(Integer::valueOf);
+        });
     }
 
     private static Stream<Integer> numbersIn(Pattern array, String source) {
