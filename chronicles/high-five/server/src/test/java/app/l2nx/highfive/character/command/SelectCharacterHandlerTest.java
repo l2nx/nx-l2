@@ -30,17 +30,23 @@ import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.character.CharacterAggregate;
 import app.l2nx.highfive.character.CharacterLoader;
+import app.l2nx.highfive.character.view.CharacterSelected;
 import app.l2nx.highfive.character.view.CharacterSummary;
 import app.l2nx.highfive.character.view.WorldLeft;
+import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.data.xml.SecondaryAuthData;
 import app.l2nx.highfive.entity.ClientView;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.PunishmentManager;
+import app.l2nx.highfive.mechanics.sevensigns.SevenSigns;
+import app.l2nx.highfive.mechanics.variables.PlayerVariables;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.security.SecondaryPasswordAuth;
+import app.l2nx.highfive.session.SessionKey;
+import app.l2nx.highfive.siege.EntryPlace;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
 import app.l2nx.highfive.util.FloodProtectors;
 import java.time.Clock;
@@ -50,6 +56,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Consumer;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -284,6 +291,42 @@ class SelectCharacterHandlerTest {
             verify(loader, never()).load(any(), any(), any());
             verify(session, never()).release();
             WorldLoopExtension.runInPass(() -> WorldPartition.loadedCharacters().release(characterId, previous));
+        }
+
+        /** The client loads the ground around the place it is told here. */
+        @Test
+        void handle_shouldSettleThePlaceOfTheCharacter_beforeTheClientLearnsIt() {
+            final Player selected = mock(Player.class);
+            when(selected.getVariables()).thenReturn(mock(PlayerVariables.class));
+            final ClientPort port = mock(ClientPort.class);
+            when(client.port()).thenReturn(port);
+            when(client.getSessionId()).thenReturn(new SessionKey(1, 2, 3, 4));
+            when(client.getConnectionState()).thenReturn(SessionState.AUTHED);
+            doAnswer(call -> {
+                        call.<Consumer<Player>>getArgument(2).accept(selected);
+                        return null;
+                    })
+                    .when(loader)
+                    .load(eq(characterId), eq(client), any());
+            final CharacterSelected told = mock(CharacterSelected.class);
+
+            try (MockedStatic<PunishmentManager> punishments = mockStatic(PunishmentManager.class);
+                    MockedStatic<CharInfoTable> names = mockStatic(CharInfoTable.class);
+                    MockedStatic<SevenSigns> signs = mockStatic(SevenSigns.class);
+                    MockedStatic<CharacterSelected> answers = mockStatic(CharacterSelected.class);
+                    MockedStatic<EntryPlace> places = mockStatic(EntryPlace.class)) {
+                punishments.when(PunishmentManager::getInstance).thenReturn(mock(PunishmentManager.class));
+                names.when(CharInfoTable::getInstance).thenReturn(mock(CharInfoTable.class));
+                signs.when(SevenSigns::getInstance).thenReturn(mock(SevenSigns.class));
+                answers.when(() -> CharacterSelected.of(eq(selected), anyInt(), anyInt()))
+                        .thenReturn(told);
+                WorldLoopExtension.runInPass(() -> handler.handle(client, new SelectCharacter(SLOT)));
+
+                final InOrder order = inOrder(EntryPlace.class, CharacterSelected.class, port);
+                order.verify(places, () -> EntryPlace.settle(selected));
+                order.verify(answers, () -> CharacterSelected.of(eq(selected), anyInt(), anyInt()));
+                order.verify(port).emit(told);
+            }
         }
 
         @Test
