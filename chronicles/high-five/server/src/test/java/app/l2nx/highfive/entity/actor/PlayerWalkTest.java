@@ -68,11 +68,11 @@ class PlayerWalkTest {
     private static final int SPEED = 200;
 
     private final Player player = mock(Player.class, CALLS_REAL_METHODS);
+    private final PlayerStat stat = mock(PlayerStat.class);
     private int passMillis = 100;
 
     @BeforeEach
     void standingPlayer() {
-        final PlayerStat stat = mock(PlayerStat.class);
         when(stat.getMoveSpeed()).thenReturn((double) SPEED);
         ReflectionTestUtils.setField(player, "stat", stat);
         ReflectionTestUtils.setField(player, "location", new Location(100, 0, 0));
@@ -345,7 +345,7 @@ class PlayerWalkTest {
     @ParameterizedTest(name = "wall at {0}, speed {1}, a pass every {2} ms")
     @CsvSource({"250,200,100", "200,200,400", "150,200,1000", "138,39,100", "142,39,100", "146,39,100", "150,39,100"})
     void updatePosition_shouldEndASwim_beforeAWall(int wall, double speed, int passMillis) {
-        when(player.getStat().getMoveSpeed()).thenReturn(speed);
+        when(stat.getMoveSpeed()).thenReturn(speed);
         this.passMillis = passMillis;
 
         final GeoPoint actual =
