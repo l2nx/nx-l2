@@ -24,10 +24,10 @@ package app.l2nx.highfive.movement.command;
 
 import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.engine.core.session.command.ContextResolver;
+import app.l2nx.engine.geo.GeoPoint;
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.data.xml.DoorData;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.geo.Geo;
@@ -35,15 +35,22 @@ import app.l2nx.highfive.managers.ZoneBuildManager;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.movement.MoveInput;
+import app.l2nx.highfive.movement.ReportedPlaces;
+import app.l2nx.highfive.movement.model.Steps;
 import app.l2nx.highfive.session.GameContexts;
 import org.springframework.stereotype.Component;
 
 @Component
 class MoveToHandler implements ContextCommandHandler<Player, MoveTo> {
-    private static final int KEYBOARD_SYNC_RANGE_SQ = 1_000 * 1_000;
     private static final int MAX_MOVE_RANGE_SQ = 9_900 * 9_900;
     private static final int TELE_MODE_ONCE = 1;
     private static final int TELE_MODE_ZONE_BUILD = 3;
+
+    private final ReportedPlaces places;
+
+    MoveToHandler(ReportedPlaces places) {
+        this.places = places;
+    }
 
     @Override
     public ContextResolver<Player> context() {
@@ -66,6 +73,11 @@ class MoveToHandler implements ContextCommandHandler<Player, MoveTo> {
             return;
         }
 
+        if ((command.steps() != null) && !walkSteps(player, command.steps())) {
+            player.getPort().emit(ActionCancelled.INSTANCE);
+            return;
+        }
+
         final int targetX = command.targetX();
         final int targetY = command.targetY();
         final int targetZ = command.targetZ();
@@ -80,10 +92,7 @@ class MoveToHandler implements ContextCommandHandler<Player, MoveTo> {
             return;
         }
 
-        // A door between the last server position and the current one is the door logout exploit.
-        if (DoorData.getInstance()
-                .checkIfDoorsBetween(player.getLastServerPosition(), player.getLocation(), player.getInstanceId())) {
-            player.stopMove(player.getLastServerPosition());
+        if (stoppedAtADoor(player)) {
             player.getPort().emit(ActionCancelled.INSTANCE);
             return;
         }
@@ -96,15 +105,10 @@ class MoveToHandler implements ContextCommandHandler<Player, MoveTo> {
                 return;
             }
 
-            // In double: an int square wraps, so an origin 65536 away would pass as near and teleport the player.
-            final double dx = (double) command.originX() - player.getX();
-            final double dy = (double) command.originY() - player.getY();
-            if (((dx * dx) + (dy * dy)) < KEYBOARD_SYNC_RANGE_SQ) {
-                player.setSyncedXYZ(command.originX(), command.originY(), command.originZ());
+            if (isLedByItsClient(player)) {
+                places.follow(player, command.originX(), command.originY(), command.originZ());
             }
-
             player.setCursorKeyMovement(true);
-            player.setLastServerPosition(player.getX(), player.getY(), player.getZ());
         }
 
         final int teleMode = player.getTeleMode();
@@ -139,5 +143,38 @@ class MoveToHandler implements ContextCommandHandler<Player, MoveTo> {
         player.getAI().setIntentionMoveTo(new Location(targetX, targetY, targetZ));
 
         player.onActionRequest();
+    }
+
+    /** The steps this one stands for, as if each had come alone; {@code false} when a door has stopped the player. */
+    private boolean walkSteps(Player player, Steps steps) {
+        if (!PlayerConfig.ENABLE_KEYBOARD_MOVEMENT || !isLedByItsClient(player)) {
+            return true;
+        }
+        if (stoppedAtADoor(player)) {
+            return false;
+        }
+        for (GeoPoint step : steps.inOrder()) {
+            places.follow(player, step.x(), step.y(), step.z());
+            player.setLastServerPosition(player.getX(), player.getY(), player.getZ());
+        }
+        return true;
+    }
+
+    /** On board its place is that of the vehicle, and the client means one on the deck. */
+    private static boolean isLedByItsClient(Player player) {
+        return !player.isBlinkActive() && !player.isInVehicle();
+    }
+
+    /** A door between the last server position and the current one is the door logout exploit. */
+    private static boolean stoppedAtADoor(Player player) {
+        final Location last = player.getLastServerPosition();
+        if (!Geo.obstructed(
+                new GeoPoint(last.getX(), last.getY(), last.getZ()),
+                new GeoPoint(player.getX(), player.getY(), player.getZ()),
+                player.getInstanceId())) {
+            return false;
+        }
+        player.stopMove(last);
+        return true;
     }
 }

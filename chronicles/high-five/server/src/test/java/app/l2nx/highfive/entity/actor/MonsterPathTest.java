@@ -131,20 +131,29 @@ class MonsterPathTest {
     }
 
     private TestAttackable monster() {
-        return creature(null);
+        return creature(null, false);
     }
 
-    /** No monster: it stands for a summon of the player, or for the player. */
     private TestAttackable summon() {
+        return playable(true);
+    }
+
+    /** Stands for a player, which cannot be built here. */
+    private TestAttackable player() {
+        return playable(false);
+    }
+
+    private TestAttackable playable(boolean isSummon) {
         final Player owner = mock(Player.class);
         when(owner.getPathSearches()).thenReturn(PathSearchLimit.newBucket());
-        final TestAttackable summon = creature(owner);
+        final TestAttackable summon = creature(owner, isSummon);
         ReflectionTestUtils.setField(summon.getAI(), "intention", Intention.ATTACK);
         return summon;
     }
 
-    private TestAttackable creature(Player owner) {
+    private TestAttackable creature(Player owner, boolean isSummon) {
         final WorldRegion region = mock(WorldRegion.class);
+        when(region.hasDoors()).thenReturn(true);
         when(region.areNeighborsActive()).thenReturn(true);
         when(region.isActive()).thenReturn(true);
         final TestAttackable monster = new TestAttackable() {
@@ -161,6 +170,21 @@ class MonsterPathTest {
             @Override
             public boolean isAttackable() {
                 return owner == null;
+            }
+
+            @Override
+            public boolean isSummon() {
+                return isSummon;
+            }
+
+            @Override
+            public Summon asSummon() {
+                return isSummon ? mock(Summon.class) : null;
+            }
+
+            @Override
+            public boolean isPlayer() {
+                return (owner != null) && !isSummon;
             }
 
             @Override
@@ -185,6 +209,7 @@ class MonsterPathTest {
         };
         place(monster, 0, 0, 0);
         monster.setRunning();
+        monster.setSpawned(true);
         sent.clear();
         return monster;
     }
@@ -507,6 +532,66 @@ class MonsterPathTest {
         });
     }
 
+    /** The way around knows no doors: this look ahead is all that keeps a player from walking through a gate. */
+    @Test
+    void updatePosition_shouldStopAPlayer_whenItsPathLeadsThroughAClosedDoor() {
+        path(new GeoPath(List.of(NEAREST, new GeoPoint(TARGET_X, TARGET_Y, 0)), true));
+        final TestAttackable player = WorldLoopExtension.callInPass(() -> {
+            final TestAttackable walking = player();
+            ReflectionTestUtils.setField(walking.getAI(), "intention", Intention.MOVE_TO);
+            walking.moveToLocation(TARGET_X, TARGET_Y, 0, 0);
+            return walking;
+        });
+        WorldLoopExtension.passAfter(Duration.ofMillis(100));
+
+        when(geo.obstructed(anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt()))
+                .thenReturn(true);
+        WorldLoopExtension.runInPass(() -> {
+            assertThat(player.updatePosition()).isTrue();
+            assertThat(player.isMoving()).isFalse();
+        });
+    }
+
+    /** Within its own radius of the goal it was put there, so short clicks in a row doubled the speed of a player. */
+    @Test
+    void updatePosition_shouldNotStepFartherThanItWalked() {
+        path(new GeoPath(List.of(NEAREST, new GeoPoint(TARGET_X, TARGET_Y, 0)), true));
+        final TestAttackable walker = WorldLoopExtension.callInPass(() -> {
+            final TestAttackable monster = monster();
+            ReflectionTestUtils.setField(monster.getTemplate(), "collisionRadius", 50);
+            monster.moveToLocation(TARGET_X, TARGET_Y, 0, 0);
+            place(monster, NEAREST.x() - 40, NEAREST.y(), 0);
+            return monster;
+        });
+        WorldLoopExtension.passAfter(Duration.ofMillis(10));
+
+        WorldLoopExtension.runInPass(() -> {
+            assertThat(walker.updatePosition()).isFalse();
+            assertThat(walker.getX()).isLessThan(NEAREST.x() - 30);
+        });
+    }
+
+    /** The tick after it walked the same time once more, so forty reports a second doubled the speed of a player. */
+    @Test
+    void setSyncedXYZ_shouldSpendTheTimeUntilNow() {
+        path(new GeoPath(List.of(NEAREST, new GeoPoint(TARGET_X, TARGET_Y, 0)), true));
+        final TestAttackable walker = WorldLoopExtension.callInPass(() -> {
+            final TestAttackable monster = monster();
+            monster.moveToLocation(TARGET_X, TARGET_Y, 0, 0);
+            monster.updatePosition();
+            return monster;
+        });
+        WorldLoopExtension.passAfter(Duration.ofMillis(500));
+
+        WorldLoopExtension.runInPass(() -> {
+            walker.setSyncedXYZ(20, 15, 0);
+            assertThat(walker.updatePosition()).isFalse();
+
+            assertThat(walker.getX()).isEqualTo(20);
+            assertThat(walker.getY()).isEqualTo(15);
+        });
+    }
+
     @Test
     void moveToNextRoutePoint_shouldLeadHomeThroughADoorThatHasClosed() {
         path(new GeoPath(List.of(NEAREST, new GeoPoint(TARGET_X, TARGET_Y, 0)), true));
@@ -527,7 +612,7 @@ class MonsterPathTest {
         WorldLoopExtension.runInPass(() -> {
             final TestAttackable gate = monster();
             place(gate, TARGET_X, TARGET_Y, 0);
-            final TestAttackable player = summon();
+            final TestAttackable player = player();
             sent.clear();
             player.getAI().moveToPawn(gate, 40);
         });
