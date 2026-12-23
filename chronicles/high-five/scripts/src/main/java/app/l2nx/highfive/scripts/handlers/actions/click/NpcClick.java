@@ -39,6 +39,8 @@ import app.l2nx.highfive.script.OldScriptEvents;
 import app.l2nx.highfive.world.combat.Hostility;
 
 public class NpcClick implements IActionClickHandler {
+    private static final int TALK_DISTANCE = 100;
+
     /**
      * Manage actions when a player click on the Npc.<br>
      * <br>
@@ -90,8 +92,9 @@ public class NpcClick implements IActionClickHandler {
                         player.getAI().setIntentionActive();
                     }
 
-                    // Turn NPC to the player.
-                    player.getPort().emit(MovementStarted.toward(player, npc, 100));
+                    // Only turns the player: told to stop nearer than it stands, its client would walk there alone.
+                    final int away = (int) Math.ceil(player.calculateDistance3D(npc));
+                    player.getPort().emit(MovementStarted.toward(player, npc, Math.max(TALK_DISTANCE, away)));
                     if (npc.hasRandomAnimation()) {
                         npc.onRandomAnimation(ClockBridge.random().nextInt(8));
                     }
