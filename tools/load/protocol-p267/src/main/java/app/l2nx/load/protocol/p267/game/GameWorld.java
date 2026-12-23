@@ -86,6 +86,9 @@ final class GameWorld {
     private final EventLoop loop;
     private final LongSupplier clock;
     private final OwnPosition own;
+    /** What the listener knows of {@link #own}: the only place it hears of, so both cannot part. */
+    private Position ownTold;
+
     private final Inventory inventory = new Inventory();
     private final ArrayDeque<Position> moves = new ArrayDeque<>();
     private Position teleport;
@@ -117,6 +120,7 @@ final class GameWorld {
         this.loop = loop;
         this.clock = clock;
         own = new OwnPosition(start, runSpeed);
+        ownTold = start;
     }
 
     void startValidating() {
@@ -175,6 +179,7 @@ final class GameWorld {
                     own.runSpeed(runSpeed, clock.getAsLong());
                     listener.observed(new RunSpeedChanged(runSpeed));
                 }
+                ownMoved();
             }
             case CHAR_INFO -> seen(CharInfoHead.read(body));
             case NPC_INFO -> seen(NpcInfoHead.read(body));
@@ -329,8 +334,9 @@ final class GameWorld {
     private void approaching(SMoveToPawn packet) {
         final Position target = position(packet.targetX(), packet.targetY(), packet.targetZ());
         if (packet.objectId() == selfObjectId) {
-            own.moveTo(position(packet.x(), packet.y(), packet.z()), target, clock.getAsLong());
-            objectMoved(selfObjectId, target);
+            final Position from = position(packet.x(), packet.y(), packet.z());
+            own.moveTo(from, shortOf(target, from, packet.distance()), clock.getAsLong());
+            ownMoved();
         } else {
             objectMoved(packet.objectId(), target);
         }
@@ -340,7 +346,7 @@ final class GameWorld {
         final Position target = position(packet.targetX(), packet.targetY(), packet.targetZ());
         if (packet.objectId() == selfObjectId) {
             own.moveTo(position(packet.originX(), packet.originY(), packet.originZ()), target, clock.getAsLong());
-            objectMoved(selfObjectId, target);
+            ownMoved();
             // From the goal to the goal: the walk before is over, which answers no order that waits.
             if (packet.originX() != packet.targetX() || packet.originY() != packet.targetY()) {
                 acknowledgeMove(target);
@@ -372,16 +378,20 @@ final class GameWorld {
         final Position position = position(packet.x(), packet.y(), packet.z());
         if (packet.objectId() == selfObjectId) {
             own.stop(position);
+            ownMoved();
+        } else {
+            objectMoved(packet.objectId(), position);
         }
-        objectMoved(packet.objectId(), position);
     }
 
     private void corrected(SValidateLocation packet) {
         final Position position = position(packet.x(), packet.y(), packet.z());
         if (packet.objectId() == selfObjectId) {
             own.sync(position, clock.getAsLong());
+            ownMoved();
+        } else {
+            objectMoved(packet.objectId(), position);
         }
-        objectMoved(packet.objectId(), position);
     }
 
     private void teleported(STeleportToLocation packet) {
@@ -394,7 +404,7 @@ final class GameWorld {
         out.accept(CAppearing.INSTANCE::encode);
         own.stop(position);
         clearTarget();
-        objectMoved(selfObjectId, position);
+        ownMoved();
         final Position awaited = teleport;
         if (awaited != null && awaited.x() == position.x() && awaited.y() == position.y()) {
             teleport = null;
@@ -405,12 +415,13 @@ final class GameWorld {
     private void attacked(SAttack packet) {
         final Position position = position(packet.x(), packet.y(), packet.z());
         own.stop(position);
-        objectMoved(selfObjectId, position);
+        ownMoved();
         listener.acknowledged(IntentKind.ATTACK, packet.hit().targetObjectId());
     }
 
     private void cast(SMagicSkillUse packet) {
         own.stop(position(packet.x(), packet.y(), packet.z()));
+        ownMoved();
         listener.observed(new CastStarted(Duration.ofMillis(packet.hitTime())));
         listener.acknowledged(IntentKind.USE_SKILL, packet.skillId());
     }
@@ -432,7 +443,8 @@ final class GameWorld {
 
     /** {@link #approaching} reported the place of the target as the load bot's own; it only got part of the way. */
     private void stoppedOnTheWay() {
-        objectMoved(selfObjectId, own.current(clock.getAsLong()));
+        ownTold = own.current(clock.getAsLong());
+        objectMoved(selfObjectId, ownTold);
     }
 
     private void revived(int objectId) {
@@ -465,6 +477,28 @@ final class GameWorld {
                 .y(position.y())
                 .z(position.z())
                 .build()::encode);
+    }
+
+    private void ownMoved() {
+        final Position goal = own.goal();
+        if (!goal.equals(ownTold)) {
+            ownTold = goal;
+            objectMoved(selfObjectId, goal);
+        }
+    }
+
+    /** Where a client ends that is sent to a target and told how far from it to stop. Who is nearer stays. */
+    private static Position shortOf(Position target, Position from, int distance) {
+        final double left = Math.hypot((double) target.x() - from.x(), (double) target.y() - from.y());
+        if (left <= distance) {
+            return from;
+        }
+        final double part = (left - distance) / left;
+        return Position.builder()
+                .x(from.x() + (int) Math.round((target.x() - from.x()) * part))
+                .y(from.y() + (int) Math.round((target.y() - from.y()) * part))
+                .z(from.z() + (int) Math.round((target.z() - from.z()) * part))
+                .build();
     }
 
     private void objectMoved(int objectId, Position position) {

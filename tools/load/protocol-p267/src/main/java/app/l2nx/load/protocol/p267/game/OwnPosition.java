@@ -48,6 +48,11 @@ final class OwnPosition {
         target = null;
     }
 
+    /** Where its walk ends, or where it stands. */
+    Position goal() {
+        return (target == null) || (runSpeed <= 0) ? origin : target;
+    }
+
     Position current(long now) {
         if (target == null || runSpeed <= 0) {
             return origin;
