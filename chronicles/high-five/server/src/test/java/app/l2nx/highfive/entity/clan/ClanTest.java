@@ -45,7 +45,6 @@ import app.l2nx.highfive.entity.actor.enums.player.Sex;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.ItemManager;
 import app.l2nx.highfive.managers.PlayerPersistenceManager;
-import app.l2nx.highfive.managers.SiegeManager;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -641,40 +640,6 @@ class ClanTest {
             });
 
             assertThat(actual).containsExactly(Clan.SUBUNIT_ACADEMY, 9);
-        }
-    }
-
-    @Nested
-    class SetNewLeader {
-        @Test
-        void setNewLeader_shouldGiveAllRightsToTheNewLeader_andLeaveTheOldOneThoseOfTheirRank() {
-            final Clan restored = restoredClan(10, 10, 20);
-            final Player exLeader = online(restored, 10);
-            final Player newLeader = online(restored, 20);
-
-            final List<ClanPrivileges> actual = WorldLoopExtension.callInPass(() -> {
-                try (MockedStatic<SiegeManager> sieges = mockStatic(SiegeManager.class)) {
-                    sieges.when(SiegeManager::getInstance).thenReturn(mock(SiegeManager.class));
-                    restored.getRanks().setRights(6, PRIVILEGES);
-                    restored.setNewLeader(restored.getClanMember(20));
-                }
-                return List.of(ClanMemberships.privilegesOf(exLeader), ClanMemberships.privilegesOf(newLeader));
-            });
-
-            assertThat(actual).containsExactly(new ClanPrivileges(PRIVILEGES), ClanPrivileges.ALL);
-        }
-
-        // A game master names one for a clan that was restored without its leader.
-        @Test
-        void setNewLeader_shouldWork_whenThereIsNone() {
-            final Clan restored = restoredClan(10, 20);
-
-            final int actual = WorldLoopExtension.callInPass(() -> {
-                restored.setNewLeader(restored.getClanMember(20));
-                return restored.getLeaderId();
-            });
-
-            assertThat(actual).isEqualTo(20);
         }
     }
 

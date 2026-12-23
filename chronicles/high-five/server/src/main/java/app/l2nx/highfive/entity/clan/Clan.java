@@ -50,7 +50,6 @@ import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.data.sql.CrestTable;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.ScratchBuffers.Snapshot;
-import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.itemcontainer.ClanWarehouse;
 import app.l2nx.highfive.entity.itemcontainer.ItemContainer;
@@ -65,7 +64,6 @@ import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.MassWork.Kind;
-import app.l2nx.highfive.partition.OfflineRows;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.repository.character.model.CharacterClanMember;
@@ -424,54 +422,6 @@ public class Clan {
         WorldPartition.assertOwner();
         this.leader = leader;
         members.put(leader.getObjectId(), leader);
-    }
-
-    public void setNewLeader(ClanMember member) {
-        WorldPartition.assertOwner();
-        final ClanMember exMember = leader;
-        final Player exLeader = getLeaderPlayer();
-        if (exLeader != null) {
-            if (exLeader.isFlying()) {
-                exLeader.dismount();
-            }
-
-            if (getLevel() >= SiegeManager.getInstance().getSiegeClanMinLevel()) {
-                SiegeManager.getInstance().removeSiegeSkills(exLeader, getCastleId() > 0);
-            }
-        }
-
-        setLeader(member);
-        newLeaderId = 0;
-        if (exMember != null) {
-            OfflineRows.whenInWorld(exMember.getObjectId(), this::lostLeadership);
-        }
-        OfflineRows.whenInWorld(member.getObjectId(), this::tookLeadership);
-
-        broadcastClanStatus();
-        broadcastToOnlineMembers(MessageShown.builder(MessageKey.CLAN_LORD_PRIVILEGES_HAVE_BEEN_TRANSFERRED_TO_C1)
-                .text(member.getName())
-                .build());
-
-        log.info(
-                "Leader of clan {} changed to {} from {}",
-                getName(),
-                member.getName(),
-                exMember == null ? null : exMember.getName());
-    }
-
-    private void lostLeadership(Player exLeader) {
-        ClanSkillGrants.refresh(exLeader);
-        exLeader.broadcastUserInfo();
-        exLeader.checkItemRestriction();
-    }
-
-    private void tookLeadership(Player newLeader) {
-        ClanSkillGrants.refresh(newLeader);
-        if (getLevel() >= SiegeManager.getInstance().getSiegeClanMinLevel()) {
-            SiegeManager.getInstance().addSiegeSkills(newLeader);
-        }
-
-        newLeader.broadcastUserInfo();
     }
 
     /** @return {@code null} when the leader is not in the world, and for a clan restored without its leader */
@@ -1109,11 +1059,6 @@ public class Clan {
     public void setNewLeaderId(int objectId) {
         WorldPartition.assertOwner();
         newLeaderId = objectId;
-    }
-
-    public Player getNewLeader() {
-        WorldPartition.assertOwner();
-        return World.getPlayer(newLeaderId);
     }
 
     public String getNewLeaderName() {
