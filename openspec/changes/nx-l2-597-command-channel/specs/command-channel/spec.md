@@ -32,6 +32,20 @@ Only the leader of the channel SHALL bring further parties in and dismiss one, a
 - **WHEN** a leader whose party is in a channel that somebody else leads invites or dismisses a party
 - **THEN** nothing changes, and it is told that it may not
 
+### Requirement: The leadership of the channel goes with its party
+
+When another member becomes the leader of the party that leads the channel, or that leader is disconnected, the new leader of the party SHALL lead the channel, and everybody in it is told. The new leader SHALL bring further parties in as the former did, without a right of its own.
+
+#### Scenario: The guide of the former leader
+
+- **WHEN** a leader has formed the channel with a guide, is disconnected, and the next leader of its party invites another party
+- **THEN** the party can come in, and no guide is taken
+
+#### Scenario: The leader leaves its party
+
+- **WHEN** the leader of the channel leaves its party by its own choice, and the server is set so that a party ends then
+- **THEN** the party disperses and the channel ends
+
 ### Requirement: A channel has at least two parties
 
 A channel SHALL end when its leader dissolves it, when one party is left, or when the party of its leader disperses. Everybody in it SHALL be told once, however many parties there are.
