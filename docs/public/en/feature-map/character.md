@@ -358,8 +358,8 @@ Sub-features: add · change · cancel · quest requirements · race/class restri
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/holders/player/SubClassHolder.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/subclass/`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/custom/Validators/SubClassSkills.java`
-- `mobius-il:java/org/l2jmobius/gameserver/entity/actor/holders/player/SubClassHolder.java`, `mobius-il:java/org/l2jmobius/gameserver/entity/actor/instance/VillageMaster.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/playerclass/Subclass.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/subclass/`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/custom/Validators/SubClassSkills.java`
+- `mobius-il:java/org/l2jmobius/gameserver/playerclass/Subclass.java`, `mobius-il:java/org/l2jmobius/gameserver/entity/actor/instance/VillageMaster.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/entity/actor/Player.java` (`addSubClass(..., isDualClass)`), `mobius-ess:dist/game/config/Player.ini` (`MaxSubclass = 0`)
 
 Packets

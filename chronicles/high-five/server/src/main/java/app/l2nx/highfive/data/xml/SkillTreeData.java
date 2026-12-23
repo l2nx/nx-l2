@@ -27,7 +27,6 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.actor.enums.player.SocialClass;
-import app.l2nx.highfive.entity.actor.holders.player.SubClassHolder;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.mechanics.skill.CommonSkill;
@@ -35,6 +34,7 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.mechanics.skill.holders.SkillLearn;
 import app.l2nx.highfive.mechanics.skill.holders.SkillLearn.SubClassData;
+import app.l2nx.highfive.playerclass.Subclass;
 import app.l2nx.highfive.skill.SkillTreeKind;
 import app.l2nx.highfive.util.StatSet;
 import java.io.File;
@@ -816,7 +816,7 @@ public class SkillTreeData implements IXmlReader {
         for (SkillLearn skill : subClassSkillTree.values()) {
             if (player.getLevel() >= skill.getGetLevel()) {
                 List<SubClassData> subClassConds = null;
-                for (SubClassHolder subClass : player.getSubClasses().values()) {
+                for (Subclass subClass : player.getSubClasses().values()) {
                     subClassConds = skill.getSubClassConditions();
                     if (!subClassConds.isEmpty()
                             && (subClass.getClassIndex() <= subClassConds.size())

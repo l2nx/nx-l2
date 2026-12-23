@@ -2,15 +2,15 @@
  * SPDX-FileCopyrightText: 2026 L2NX contributors
  * SPDX-License-Identifier: Apache-2.0
  */
-package app.l2nx.highfive.subclass.model;
+package app.l2nx.highfive.playerclass.model;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import app.l2nx.highfive.entity.actor.holders.player.SubClassHolder;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.playerclass.Subclass;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -26,13 +26,13 @@ class ClassSetTest {
     void getAll_shouldBeAReadOnlySnapshotByIndex() {
         final ClassSet classes = new ClassSet();
 
-        final Map<Integer, SubClassHolder> actual = WorldLoopExtension.callInPass(() -> {
+        final Map<Integer, Subclass> actual = WorldLoopExtension.callInPass(() -> {
             for (int index : new int[] {3, 1, 2}) {
-                final SubClassHolder subclass = mock(SubClassHolder.class);
+                final Subclass subclass = mock(Subclass.class);
                 when(subclass.getClassIndex()).thenReturn(index);
                 classes.put(subclass);
             }
-            final Map<Integer, SubClassHolder> all = classes.getAll();
+            final Map<Integer, Subclass> all = classes.getAll();
             classes.remove(2);
             return all;
         });
