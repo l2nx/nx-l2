@@ -70,7 +70,6 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.MassWork.Kind;
 import app.l2nx.highfive.partition.OfflineRows;
@@ -1244,10 +1243,7 @@ public class Clan {
             return false;
         }
 
-        final StatusUpdate su = new StatusUpdate(player);
-        su.addAttribute(StatusUpdate.SP, (int) player.getSp());
-        player.sendPacket(su);
-
+        player.updateUserInfo();
         player.getInventory().show(false);
         changeLevel(level + 1);
 
