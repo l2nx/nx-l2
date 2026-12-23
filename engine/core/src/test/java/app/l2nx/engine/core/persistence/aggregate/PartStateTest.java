@@ -6,11 +6,13 @@ package app.l2nx.engine.core.persistence.aggregate;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Set;
+import java.util.UUID;
 import java.util.function.Function;
 import net.jqwik.api.Example;
 import net.jqwik.api.ForAll;
@@ -53,10 +55,26 @@ class PartStateTest {
                 "values",
                 List.of(),
                 () -> byTheWriter ? new Values() : Snapshot.of(new Values().rows(_ -> null)),
-                Entry::getKey,
                 null,
-                table::entrySet,
+                new HolderReader<>(new UUID(0, 1), new Table()),
                 () -> memory);
+    }
+
+    private final class Table implements StoredTable<Integer, Entry<Integer, Integer>> {
+        @Override
+        public Collection<Entry<Integer, Integer>> read(Set<UUID> holders, Set<Integer> held) {
+            return table.entrySet();
+        }
+
+        @Override
+        public UUID holderOf(Entry<Integer, Integer> row) {
+            return new UUID(0, 1);
+        }
+
+        @Override
+        public Integer keyOf(Entry<Integer, Integer> row) {
+            return row.getKey();
+        }
     }
 
     @Example
