@@ -35,12 +35,18 @@ public record CharacterKit(
 
     public static final int LEATHER_BOOTS = 40;
     public static final int HASTE_POTION = 734;
+    public static final int HASTE_POTIONS = 30;
 
     /** Gives 100 MP back. */
     public static final int MANA_POTION = 728;
 
+    /** Ten minutes of the normal battle. They weigh 180 each, and with half of its limit a Sorcerer gets a weight penalty. */
+    public static final int MANA_POTIONS = 100;
+
     /** Aura Flash uses up four at a time. */
     public static final int SPIRIT_ORE = 3031;
+
+    public static final int ORES = 10_000;
 
     private static final int HUMAN = 0;
 
@@ -53,7 +59,7 @@ public record CharacterKit(
             .selfBuffSkillId(78)
             .townSkillId(75)
             .itemId(1835)
-            .itemCount(1_000)
+            .itemCount(100)
             .build();
 
     /** Sorcerer with Prominence, Seed of Fire, Aura Flash, Slow and Self Heal, and no-grade spiritshots. */
@@ -67,7 +73,7 @@ public record CharacterKit(
             .areaSkillId(1417)
             .slowSkillId(1160)
             .itemId(2509)
-            .itemCount(1_000)
+            .itemCount(100)
             .build();
 
     /** In pairs of indexes, as teams go by parity: each team gets both kits. */

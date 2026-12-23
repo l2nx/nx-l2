@@ -287,6 +287,11 @@ public final class LoadRun {
                         .map(intents::get)
                         .anyMatch(stats -> stats == null || stats.acknowledged() == 0)) {
             reasons.add(InvalidReason.INTENT_NEVER_ACKNOWLEDGED);
+        } else if (tooFewWalks(intents.get(IntentKind.MOVE_TO), scenario.minWalkShare())) {
+            reasons.add(InvalidReason.WALKS_REFUSED);
+        }
+        if (loadBots.stream().anyMatch(LoadBot::overweight)) {
+            reasons.add(InvalidReason.OVERWEIGHT);
         }
         final List<LevelStats> levels = levels(settings, timeline, lag, loadBots, levelWindows, levelServers);
         return RunSummary.builder()
@@ -335,6 +340,10 @@ public final class LoadRun {
     }
 
     /** @param stats {@code null} for a kind no load bot sent */
+    private static boolean tooFewWalks(IntentStats walks, double minShare) {
+        return walks != null && walks.acknowledged() < minShare * walks.sent();
+    }
+
     private static boolean neverAcknowledged(IntentStats stats) {
         return stats != null && stats.sent() > 0 && stats.acknowledged() == 0;
     }
