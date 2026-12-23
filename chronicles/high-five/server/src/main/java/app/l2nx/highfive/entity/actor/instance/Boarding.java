@@ -6,7 +6,12 @@ package app.l2nx.highfive.entity.actor.instance;
 
 import app.l2nx.highfive.entity.ComponentKey;
 
-/** A player on its way from the pier to the deck of a boat. */
-record Boarding(long untilGameMillis) {
+/**
+ * A player on its way from the pier to the deck of a boat.
+ *
+ * @param units the way it has to the deck
+ * @param missed whether the time is over: its client has been told that it is ashore, and will say where that is
+ */
+record Boarding(Boat boat, double units, long untilGameMillis, boolean missed) {
     static final ComponentKey<Boarding> KEY = ComponentKey.of(Boarding.class);
 }

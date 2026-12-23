@@ -164,6 +164,33 @@ class BoatPacketsTest {
         verify(player).setVehicle(boat);
     }
 
+    /** The side of the boat drops the client into the water, and it says so only after it has been told that it is ashore. */
+    @Test
+    void unitsToMissedDeck_shouldLetTheClientSayOnce_whereItCameTo() {
+        run(new RequestMoveToLocationInVehicle(), 6);
+        assertThat(unitsToMissedDeck()).as("still on its way").isZero();
+
+        toldAshoreAfter(Duration.ofMillis(2_200));
+
+        assertThat(unitsToMissedDeck()).isPositive();
+        assertThat(unitsToMissedDeck()).as("a second time").isZero();
+    }
+
+    @ParameterizedTest(name = "by the boat: {0}, {1} ms after it was told")
+    @CsvSource({"false,0", "true,2100"})
+    void unitsToMissedDeck_shouldBeZero_whenThePlaceIsNotByTheBoat_orTheWordIsLate(boolean near, int late) {
+        run(new RequestMoveToLocationInVehicle(), 6);
+        toldAshoreAfter(Duration.ofMillis(2_200));
+        when(boat.isNear(anyInt(), anyInt(), anyInt())).thenReturn(near);
+        WorldLoopExtension.passAfter(Duration.ofMillis(late));
+
+        assertThat(unitsToMissedDeck()).isZero();
+    }
+
+    private double unitsToMissedDeck() {
+        return WorldLoopExtension.callInPass(() -> Boat.unitsToMissedDeck(player, 1, 2, 3));
+    }
+
     private long toldAshoreAfter(Duration time) {
         final List<ViewEvent> told = new ArrayList<>();
         try (MockedStatic<Replication> replication = mockStatic(Replication.class)) {

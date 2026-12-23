@@ -88,7 +88,9 @@ public class RequestMoveToLocationInVehicle extends ClientPacket {
             return;
         }
 
-        if (player.isSitting() || player.isMovementDisabled()) {
+        if (player.isSitting()
+                || player.isMovementDisabled()
+                || (player.getStat().getMoveSpeed() <= 0)) {
             player.tell(ActionCancelled.INSTANCE);
             return;
         }

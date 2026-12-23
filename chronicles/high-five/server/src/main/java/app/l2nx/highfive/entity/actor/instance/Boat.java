@@ -98,21 +98,40 @@ public class Boat extends Vehicle {
         WorldPartition.assertOwner();
         final long walk = (long) ((units * 1_000) / player.getStat().getMoveSpeed());
         final long wait = walk + LATE_BOARDING_MILLIS;
-        Boarding.KEY.attach(player, new Boarding(WorldPartition.loop().gameNow() + wait));
+        Boarding.KEY.attach(
+                player, new Boarding(this, units, WorldPartition.loop().gameNow() + wait, false));
         WorldPartition.loop().schedule(() -> leaveAshore(player), wait, TimeUnit.MILLISECONDS);
     }
 
     private void leaveAshore(Player player) {
         final Boarding boarding = Boarding.KEY.get(player);
-        if ((boarding == null) || (WorldPartition.loop().gameNow() < boarding.untilGameMillis())) {
+        final long now = WorldPartition.loop().gameNow();
+        if ((boarding == null) || (now < boarding.untilGameMillis())) {
             return;
         }
-        Boarding.KEY.detach(player);
+        Boarding.KEY.attach(player, new Boarding(this, boarding.units(), now + LATE_BOARDING_MILLIS, true));
         if (player.isOnline()) {
             Replication.emit(
                     player,
                     new WentAshore(player.getObjectId(), getObjectId(), player.getX(), player.getY(), player.getZ()));
         }
+    }
+
+    /**
+     * The client of a player that has not got on board says for the first time where the side of the boat has stopped it,
+     * often in the water below. The server has left the player on the pier meanwhile.
+     *
+     * @return how far from the pier that can be; 0 when the player was not on its way to a boat, or the place is not by it
+     */
+    public static double unitsToMissedDeck(Player player, int x, int y, int z) {
+        WorldPartition.assertOwner();
+        final Boarding boarding = Boarding.KEY.get(player);
+        if ((boarding == null) || !boarding.missed()) {
+            return 0;
+        }
+        Boarding.KEY.detach(player);
+        final boolean late = WorldPartition.loop().gameNow() > boarding.untilGameMillis();
+        return late || !boarding.boat().isNear(x, y, z) ? 0 : boarding.units();
     }
 
     public void takeOnBoard(Player player, Location deck) {

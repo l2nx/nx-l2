@@ -410,11 +410,14 @@ furthest reachable point, path. Game code asks the SPI and never a cell or a mes
     is told his place. With the arrow keys the client goes ahead, as far as he can have walked since the last place the
     server took over (`ReportedPlaces`): an allowance that grows with the time and his speed, up to 2 s of walking, so a
     late line and a late pass of the server both pass as a walk.
-  - **Steps that wait together keep their places.** The commands of a player that wait for a pass run as one
-    ([execution.md §3](003-engine-core/execution.md)); a step by the keys keeps the places of up to 20 before it, and
-    the terrain is asked about each part of the way. The straight line to the last place would lead through the corner he
-    has walked round, and send him back for it. Two seconds of a walk cost 1.4 µs in 20 parts, 0.9 µs in one. A step and
-    a click never run as one.
+  - **Steps that wait together keep their places.** With a key held down the client sends a step every 45 to 95 ms. The
+    commands of a player that wait for a pass run as one ([execution.md §3](003-engine-core/execution.md)); a step by the
+    keys keeps the places of up to 20 before it, and the terrain is asked about each part of the way. The straight line
+    to the last place would lead through the corner he has walked round, and send him back for it. More than 20 run as
+    two commands. Twenty parts of a walk cost 1.4 µs, the same way in one 0.9 µs. A step and a click never run as one.
+  - **A boarding that comes to nothing** leaves him on the pier for the server, while the side of the boat has often
+    dropped his client into the water, which says so only once it has been told that it is ashore. The first place it
+    names then is taken over: by the boat, no farther than the deck was, with nothing between.
   - Searches a player causes, his summon's included, are limited in number. Over the limit he walks straight as far as he
     can.
 - **The default implementation is classic L2J geodata:** `Geodata` holds the cells of the `.l2j` files;

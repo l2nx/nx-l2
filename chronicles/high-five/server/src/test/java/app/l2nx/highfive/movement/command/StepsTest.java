@@ -51,7 +51,7 @@ import org.mockito.MockedStatic;
 @ResourceLock("PlayerConfig")
 class StepsTest {
     /** What a client that holds a key down sends in. */
-    private static final int STEP_MILLIS = 95;
+    private static final int STEP_MILLIS = 47;
 
     private static final int SPEED = 200;
     private static final int STEP = (SPEED * STEP_MILLIS) / 1_000;

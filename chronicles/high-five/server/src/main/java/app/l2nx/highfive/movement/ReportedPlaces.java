@@ -131,6 +131,29 @@ public class ReportedPlaces {
     }
 
     /**
+     * Moves a player to where its client has walked it by itself, in a straight way of so many units at most.
+     *
+     * @return whether it was moved: the place is not farther, and nothing lies between
+     */
+    public boolean followStraight(Player player, double units, int x, int y, int z) {
+        final GeoPoint here = placeOf(player);
+        final GeoPoint reported = new GeoPoint(x, y, z);
+        if (isHeld(player) || (flatDistance(here, reported) > (units + TOLERANCE))) {
+            return false;
+        }
+        final GeoPoint reached = reached(player, here, reported, !floats(player) && Geo.covers(x, y));
+        if (flatDistance(reached, reported) > TOLERANCE) {
+            return false;
+        }
+
+        final WalkAllowance allowance = grown(player, here);
+        take(player, allowance, reached, allowance.units());
+        player.setSyncedXYZ(reached.x(), reached.y(), reached.z());
+        player.revalidateZone(false);
+        return true;
+    }
+
+    /**
      * Lets a swimming or flying player, or one without ground in the geodata, move to the height its client reports: down
      * to the ground at any speed, up as far as it can have moved.
      */
