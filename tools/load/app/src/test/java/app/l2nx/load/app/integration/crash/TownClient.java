@@ -15,6 +15,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.TimeUnit;
 
 /** A client that opens warehouses the way a player does, through the dialogs: the server refuses a link it never showed. */
 class TownClient extends GameClient {
@@ -36,12 +37,23 @@ class TownClient extends GameClient {
     private static final int PRIVATE_KIND = 1;
     private static final int CLAN_KIND = 4;
 
+    private final EventLoop loop;
     private final Map<Integer, Integer> npcs = new ConcurrentHashMap<>();
     private volatile Map<Integer, HeldItem> shelf = Map.of();
     private int depositKind;
 
     TownClient(EventLoop loop, String account, CreateCharacter newCharacter, int slot) {
         super(loop, account, account, newCharacter, slot);
+        this.loop = loop;
+    }
+
+    /** A turn that fails ends the client: a scheduled task keeps its exception to itself. */
+    void turnLater(Runnable turn, int pauseMs) {
+        loop.schedule(turn, pauseMs, TimeUnit.MILLISECONDS).addListener(done -> {
+            if (!done.isSuccess()) {
+                failed(done.cause());
+            }
+        });
     }
 
     /** What a player does to have the warehouse open, one step after another. */

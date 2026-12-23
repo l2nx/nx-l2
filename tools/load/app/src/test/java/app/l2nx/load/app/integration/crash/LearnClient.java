@@ -47,7 +47,6 @@ final class LearnClient extends TownClient {
     private static final int MOST_CLAN_LESSONS = 15;
 
     private static final long PATIENCE_NANOS = TimeUnit.SECONDS.toNanos(10);
-    private final EventLoop loop;
     private final SplittableRandom random;
     private final SkillPrices ofTheClass;
     private final List<Lesson> lessons = new ArrayList<>();
@@ -69,7 +68,6 @@ final class LearnClient extends TownClient {
 
     LearnClient(EventLoop loop, SplittableRandom random, SkillPrices ofTheClass) {
         super(loop, NAME, null, 0);
-        this.loop = loop;
         this.random = random;
         this.ofTheClass = ofTheClass;
     }
@@ -84,7 +82,7 @@ final class LearnClient extends TownClient {
         this.paid.addAll(paid);
         learns = longestPause != null;
         longestPauseMs = learns ? (int) longestPause.toMillis() : 0;
-        turnLater(PAUSE_MS);
+        turnLater(this::turn, PAUSE_MS);
     }
 
     /** Called on the event loop. */
@@ -125,15 +123,6 @@ final class LearnClient extends TownClient {
     /** Called on the event loop; the level by skill. */
     Map<Integer, Integer> clanSkills() {
         return clanSkills;
-    }
-
-    private void turnLater(int pauseMs) {
-        // A scheduled task keeps its exception to itself.
-        loop.schedule(this::turn, pauseMs, TimeUnit.MILLISECONDS).addListener(turn -> {
-            if (!turn.isSuccess()) {
-                failed(turn.cause());
-            }
-        });
     }
 
     private void turn() {
@@ -187,7 +176,7 @@ final class LearnClient extends TownClient {
                 }
             }
         }
-        turnLater(pauseMs);
+        turnLater(this::turn, pauseMs);
     }
 
     /** The first one is of its class. */
