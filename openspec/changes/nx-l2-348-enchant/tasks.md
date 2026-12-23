@@ -8,3 +8,4 @@
 
 - [x] 2.1 Tests on the old code: putting attributes on and taking them off.
 - [x] 2.2 `enchant/Attributes`, the commands and the events, both clients.
+- [x] 2.3 The rules of what an item can carry, each with a test.

@@ -5,7 +5,6 @@
 package app.l2nx.highfive.enchant;
 
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.holders.ElementalItemHolder;
 import app.l2nx.highfive.enchant.view.AttributeEnchanted;
@@ -19,7 +18,6 @@ import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.exchange.Exchanges;
 import app.l2nx.highfive.item.Items;
-import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
@@ -83,16 +81,10 @@ public final class Attributes {
         final byte attribute =
                 item.isArmor() ? Elementals.getOppositeElement(data.getElementId()) : data.getElementId();
         final Elementals present = item.getElemental(attribute);
-        if (item.isArmor() && (present == null) && (item.elementalCount() >= MOST_ON_AN_ARMOR)) {
+        if ((present == null) && !hasRoomFor(item, attribute)) {
             refuse(
                     player,
                     MessageKey.ANOTHER_ELEMENTAL_POWER_HAS_ALREADY_BEEN_ADDED_THIS_ELEMENTAL_POWER_CANNOT_BE_ADDED);
-            return;
-        }
-        if (item.isArmor() && (item.getElemental(data.getElementId()) != null)) {
-            EnchantWindows.closeStone(player);
-            PunishmentManager.handleIllegalPlayerAction(
-                    player, player + " tried to add the opposite attribute to an item", GeneralConfig.DEFAULT_PUNISH);
             return;
         }
 
@@ -146,6 +138,15 @@ public final class Attributes {
         EnchantWindows.closeStone(player);
     }
 
+    /** A weapon has one attribute, an armor up to three and no two opposite ones. */
+    private static boolean hasRoomFor(Item item, byte attribute) {
+        if (item.isWeapon()) {
+            return item.elementalCount() == 0;
+        }
+        return (item.elementalCount() < MOST_ON_AN_ARMOR)
+                && (item.getElemental(Elementals.getOppositeElement(attribute)) == null);
+    }
+
     private static int stepOf(Item item, int power) {
         if (item.isArmor()) {
             return Elementals.ARMOR_BONUS;
@@ -165,6 +166,7 @@ public final class Attributes {
     /** What the NPC can take an attribute off. */
     public static void showRemovable(Player player) {
         player.tell(new RemovableAttributesShown(player.getInventory().getElementItems().stream()
+                .filter(item -> removalPrice(item) > 0)
                 .map(item -> new RemovableAttributesShown.Row(item.getObjectId(), removalPrice(item)))
                 .toList()));
     }
@@ -173,10 +175,11 @@ public final class Attributes {
     public static void remove(Player player, int itemHandle, byte attribute) {
         final Item item = player.getInventory().getItemByObjectId(itemHandle);
         final Elementals present = item == null ? null : item.getElemental(attribute);
-        if (present == null) {
+        final long price = present == null ? 0 : removalPrice(item);
+        if (price == 0) {
             return;
         }
-        if (!Items.charge(ItemProcessType.FEE, player, Inventory.ADENA_ID, removalPrice(item), player)) {
+        if (!Items.charge(ItemProcessType.FEE, player, Inventory.ADENA_ID, price, player)) {
             player.tell(MessageKey.YOU_DO_NOT_HAVE_ENOUGH_FUNDS_TO_CANCEL_THIS_ATTRIBUTE);
             return;
         }
@@ -189,7 +192,11 @@ public final class Attributes {
         player.tell(new AttributeRemoved(itemHandle, attribute));
     }
 
-    /** TODO: the prices of the top, middle and low grades of S80 and S84. */
+    /**
+     * TODO: the prices of the top, middle and low grades of S80 and S84.
+     *
+     * @return 0 for a grade the NPC does not work with
+     */
     private static long removalPrice(Item item) {
         final boolean weapon = item.isWeapon();
         return switch (item.getTemplate().getCrystalType()) {

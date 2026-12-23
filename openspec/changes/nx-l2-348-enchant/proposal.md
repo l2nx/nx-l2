@@ -8,7 +8,7 @@
 
 - `enchant/Enchants` holds the rules: what goes into the window, how an enchant ends, what the item becomes.
 - Both clients have the same commands and are told the same events: the window opens, the item and the support item are in, the enchant has ended.
-- `enchant/Attributes` holds the rules of attributes: stones put them on, an NPC takes them off.
+- `enchant/Attributes` holds the rules of attributes: stones put them on, an NPC takes them off. An item takes only the attributes its kind allows, and one it cannot have is refused, not punished.
 - The log has one line for every enchant.
 - An enchant is decided first and paid for then: a refusal takes no scroll. One that comes before the bar of the High Five client is full is refused and no longer punished.
 
