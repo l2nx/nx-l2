@@ -45,6 +45,7 @@ import app.l2nx.highfive.mechanics.events.EventDispatcher;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.OnDailyReset;
 import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.character.CharacterSkillSaveRepository;
 import app.l2nx.highfive.skill.Cooldowns;
@@ -173,10 +174,33 @@ public class DailyResetManager {
                 .build();
     }
 
+    /** One player after another: everybody online at once would hold up the world. */
     private void finish(DailyReset reset) {
-        resetDailySkills(reset.busy(), reset.held());
-        resetNevit();
-        resetRecommends(reset.busy(), reset.held(), reset.day());
+        for (CharacterAggregate character : reset.held()) {
+            final Player player = character.player();
+            if (player.isOnline()) {
+                MassWork.run(MassWork.Kind.CROWD, player, () -> resetHeld(player, reset.day()));
+            } else {
+                // Its last save may have taken its rows by the next pass.
+                resetHeld(player, reset.day());
+            }
+        }
+        whenSettled(reset.busy(), player -> resetHeld(player, reset.day()), characterId -> {
+            for (int skillId : RESET_SKILLS) {
+                skillSaveRepository.deleteSkill(characterId, skillId);
+            }
+            recommendations.resetStored(characterId, reset.day());
+        });
+        if (PlayerConfig.NEVIT_ENABLED) {
+            for (Player player : World.getPlayers()) {
+                MassWork.run(MassWork.Kind.CROWD, player, () -> {
+                    if (player.isOnline()) {
+                        Nevit.resetHuntingTime(player);
+                        Recommendations.restartBonus(player);
+                    }
+                });
+            }
+        }
 
         if (EventDispatcher.getInstance().hasListener(EventType.ON_DAILY_RESET)) {
             EventDispatcher.getInstance().notifyEvent(new OnDailyReset());
@@ -254,18 +278,9 @@ public class DailyResetManager {
         recommendations.resetStored(day, spared);
     }
 
-    private void resetDailySkills(Set<UUID> busy, List<CharacterAggregate> held) {
-        for (CharacterAggregate character : held) {
-            resetDailyReuse(character.player());
-        }
-
-        whenSettled(busy, DailyResetManager::resetDailyReuse, characterId -> {
-            for (int skillId : RESET_SKILLS) {
-                skillSaveRepository.deleteSkill(characterId, skillId);
-            }
-        });
-
-        log.info("Daily skill reuse cleaned.");
+    private static void resetHeld(Player player, LocalDate day) {
+        resetDailyReuse(player);
+        Recommendations.resetDaily(player, day);
     }
 
     private static void resetDailyReuse(Player player) {
@@ -282,39 +297,6 @@ public class DailyResetManager {
 
         if (enabled) {
             player.tell(CooldownsShown.of(player));
-        }
-    }
-
-    private void resetNevit() {
-        if (!PlayerConfig.NEVIT_ENABLED) {
-            return;
-        }
-
-        for (Player player : World.getPlayers()) {
-            if ((player == null) || !player.isOnline()) {
-                continue;
-            }
-
-            Nevit.resetHuntingTime(player);
-        }
-    }
-
-    private void resetRecommends(Set<UUID> busy, List<CharacterAggregate> held, LocalDate day) {
-        for (CharacterAggregate character : held) {
-            Recommendations.resetDaily(character.player(), day);
-        }
-
-        whenSettled(
-                busy,
-                player -> Recommendations.resetDaily(player, day),
-                characterId -> recommendations.resetStored(characterId, day));
-
-        if (PlayerConfig.NEVIT_ENABLED) {
-            for (Player player : World.getPlayers()) {
-                if (player != null) {
-                    Recommendations.restartBonus(player);
-                }
-            }
         }
     }
 
