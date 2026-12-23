@@ -14,6 +14,7 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.database.JdbcTimes;
 import app.l2nx.engine.core.persistence.SpringDataJdbc;
+import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.entity.actor.holders.player.CursedWeapon;
 import app.l2nx.highfive.integration.repository.RepositoryTest;
@@ -93,7 +94,8 @@ class RepeatedAbsentWritesTest extends RepositoryTest {
                     itemRows,
                     mock(ItemManager.class),
                     transactions,
-                    mock(JdbcAggregateOperations.class));
+                    mock(JdbcAggregateOperations.class),
+                    mock(BackgroundQueries.class));
             final CursedWeapon weapon = mock(CursedWeapon.class);
             when(weapon.getItemId()).thenReturn(CURSED_WEAPON);
             when(weapon.getPlayerKarma()).thenReturn(10);

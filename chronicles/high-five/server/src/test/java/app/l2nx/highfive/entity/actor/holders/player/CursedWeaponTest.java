@@ -13,6 +13,7 @@ import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
+import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.actor.Player;
@@ -154,7 +155,8 @@ class CursedWeaponTest {
                     mock(ItemRepository.class),
                     mock(ItemManager.class),
                     mock(TransactionTemplate.class),
-                    mock(JdbcAggregateOperations.class));
+                    mock(JdbcAggregateOperations.class),
+                    mock(BackgroundQueries.class));
             final Player holder = items.player(80, 20, 1_000);
             final PlayerInventory inventory = spy(holder.getInventory());
             when(holder.getInventory()).thenReturn(inventory);

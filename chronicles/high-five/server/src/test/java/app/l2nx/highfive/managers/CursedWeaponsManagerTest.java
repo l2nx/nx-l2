@@ -15,6 +15,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.entity.actor.Attackable;
@@ -80,7 +81,8 @@ class CursedWeaponsManagerTest {
                     mock(ItemRepository.class),
                     mock(ItemManager.class),
                     mock(TransactionTemplate.class),
-                    mock(JdbcAggregateOperations.class));
+                    mock(JdbcAggregateOperations.class),
+                    mock(BackgroundQueries.class));
 
             try (MockedConstruction<CursedWeapon> _ = mockConstruction(CursedWeapon.class, (weapon, context) -> {
                 final int itemId = (Integer) context.arguments().get(0);
@@ -123,7 +125,8 @@ class CursedWeaponsManagerTest {
                     items,
                     mock(ItemManager.class),
                     transactions,
-                    mock(JdbcAggregateOperations.class));
+                    mock(JdbcAggregateOperations.class),
+                    mock(BackgroundQueries.class));
             final CursedWeapon weapon = mock(CursedWeapon.class);
             when(weapon.getItemId()).thenReturn(8190);
             when(weapon.getPlayerKarma()).thenReturn(10);

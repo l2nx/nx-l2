@@ -5,6 +5,7 @@
 package app.l2nx.highfive.integration.character;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
@@ -47,7 +48,6 @@ class CursedWeaponFallJdbcTest extends CharacterLoopFixture {
     private Path datapack;
 
     private UUID characterId;
-    private Player holder;
     private CursedWeapon weapon;
 
     @BeforeEach
@@ -88,7 +88,8 @@ class CursedWeaponFallJdbcTest extends CharacterLoopFixture {
                 itemRows,
                 mock(ItemManager.class),
                 TRANSACTIONS,
-                data.template());
+                data.template(),
+                queries);
         // Only for the weapons: everything else reads the real datapack.
         ServerConfig.DATAPACK_ROOT = datapack.toFile();
         GeneralConfig.ALLOW_CURSED_WEAPONS = true;
@@ -102,9 +103,13 @@ class CursedWeaponFallJdbcTest extends CharacterLoopFixture {
                 })
                 .when(bridge)
                 .joinMove();
-        holder = login(characterId);
+        doAnswer(call -> {
+                    weapons.endWithoutHolder(call.getArgument(0), call.getArgument(1));
+                    return null;
+                })
+                .when(bridge)
+                .endWithoutHolder(any(), anyInt());
         weapon = WorldLoopExtension.callInPass(() -> weapons.getCursedWeapon(STONE_ID));
-        WorldLoopExtension.runInPass(() -> weapon.setPlayer(holder));
     }
 
     @AfterEach
@@ -115,6 +120,8 @@ class CursedWeaponFallJdbcTest extends CharacterLoopFixture {
 
     @Test
     void dropIt_shouldTakeTheWeaponAndItsCurseInOneSave() {
+        final Player holder = login(characterId);
+        WorldLoopExtension.runInPass(() -> weapon.setPlayer(holder));
         assertThat(stored()).isEqualTo(new Curse(1, 1, KARMA, 0));
 
         WorldLoopExtension.runInPass(() -> {
@@ -123,16 +130,27 @@ class CursedWeaponFallJdbcTest extends CharacterLoopFixture {
             holder.setKarma(KARMA_AFTER_THE_DEATH);
         });
 
-        // Whoever the fall has not saved is saved now, each on its own.
+        assertSavedWhole(new Curse(0, 0, KARMA_AFTER_THE_DEATH, KILLS_BEFORE));
+    }
+
+    @Test
+    void endOfLife_shouldTakeTheWeaponAndItsCurseInOneSave_whenTheHolderIsNotInTheWorld() {
+        WorldLoopExtension.runInPass(weapon::endOfLife);
+
+        assertSavedWhole(new Curse(0, 0, KARMA_BEFORE, KILLS_BEFORE));
+        assertThat(WorldLoopExtension.callInPass(weapon::isActivated)).isFalse();
+    }
+
+    private void assertSavedWhole(Curse after) {
+        // Whoever has not been saved is saved now, each on its own.
         WorldLoopExtension.runInPass(() -> WorldPartition.writeBehind().saveAll(() -> {}));
         while (!executor.isEmpty()) {
-            executor.poll().run();
-            assertThat(stored())
-                    .as("what a dying server would leave")
-                    .isIn(new Curse(1, 1, KARMA, 0), new Curse(0, 0, KARMA_AFTER_THE_DEATH, KILLS_BEFORE));
+            // The writes are free to overtake each other: the newest first finds a row that goes by itself.
+            executor.pollLast().run();
+            assertThat(stored()).as("what a dying server would leave").isIn(new Curse(1, 1, KARMA, 0), after);
             WorldLoopExtension.passAfter(Duration.ZERO);
         }
-        assertThat(stored()).isEqualTo(new Curse(0, 0, KARMA_AFTER_THE_DEATH, KILLS_BEFORE));
+        assertThat(stored()).isEqualTo(after);
     }
 
     private Curse stored() {

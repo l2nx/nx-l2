@@ -246,29 +246,34 @@ public class CursedWeapon {
             return;
         }
 
+        if (activated && (playerId != 0) && (holder() == null)) {
+            CursedWeaponsManager.getInstance().endWithoutHolder(this, playerId);
+            return;
+        }
         WorldPartition.writeBehind().move(this::end);
+    }
+
+    /** @return {@code null} when it is not in the world */
+    private Player holder() {
+        return (player != null) && player.isOnline() ? player : World.getPlayer(playerId);
     }
 
     // One move: the weapon leaves its holder and its row goes in the same commit.
     private void end() {
-        if (activated) {
-            if ((player != null) && player.isOnline()) {
-                log.info("{} being removed online.", name);
-                player.abortAttack();
+        // An administrator can put a weapon into play that nobody holds.
+        if (activated && (playerId != 0)) {
+            log.info("{} being removed online.", name);
+            player = holder();
+            player.abortAttack();
 
-                player.setKarma(playerKarma);
-                player.setPkKills(playerPkKills);
-                player.setCursedWeaponEquippedId(0);
-                removeSkill();
+            player.setKarma(playerKarma);
+            player.setPkKills(playerPkKills);
+            player.setCursedWeaponEquippedId(0);
+            removeSkill();
 
-                ItemTransfers.take(ItemProcessType.NONE, player, itemId, 1, null);
-                player.getInventory().show(true);
-                player.broadcastUserInfo();
-            } else {
-                log.info("{} being removed offline.", name);
-
-                CursedWeaponsManager.getInstance().removeFromOfflinePlayer(this, playerId);
-            }
+            ItemTransfers.take(ItemProcessType.NONE, player, itemId, 1, null);
+            player.getInventory().show(true);
+            player.broadcastUserInfo();
         }
 
         // Held by someone with another cursed weapon equipped, or lying on the ground.
@@ -282,7 +287,12 @@ public class CursedWeapon {
         }
 
         CursedWeaponsManager.getInstance().joinMove();
+        vanish();
+    }
 
+    /** It is out of play; whoever calls this sees to the rows. */
+    public void vanish() {
+        WorldPartition.assertOwner();
         final MessageShownBuilder sm = MessageShown.builder(MessageKey.S1_HAS_DISAPPEARED);
         sm.item(itemId);
         CursedWeaponsManager.announce(sm.build());
@@ -432,12 +442,12 @@ public class CursedWeapon {
     public void reActivate() {
         WorldPartition.assertOwner();
         activated = true;
+        // An end that is refused is tried again by the timer.
+        removeTask = WorldPartition.loop()
+                .scheduleAtFixedRate(
+                        new RemoveTask(), durationLost * 12000, durationLost * 12000, TimeUnit.MILLISECONDS);
         if ((endTime - ClockBridge.wallMillis()) <= 0) {
             endOfLife();
-        } else {
-            removeTask = WorldPartition.loop()
-                    .scheduleAtFixedRate(
-                            new RemoveTask(), durationLost * 12000, durationLost * 12000, TimeUnit.MILLISECONDS);
         }
     }
 

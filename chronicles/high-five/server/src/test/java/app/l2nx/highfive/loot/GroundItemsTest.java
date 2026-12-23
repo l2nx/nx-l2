@@ -180,7 +180,7 @@ class GroundItemsTest {
     class TakeACursedWeapon {
         @Test
         void take_shouldLeaveTheWeaponOnTheGround_whenThePlayerCannotGetOffTheMount() {
-            final CursedWeaponsManager weapons = new CursedWeaponsManager(null, null, null, null, null, null);
+            final CursedWeaponsManager weapons = new CursedWeaponsManager(null, null, null, null, null, null, null);
             LootScene.set(
                     CursedWeaponsManager.class,
                     "cursedWeapons",

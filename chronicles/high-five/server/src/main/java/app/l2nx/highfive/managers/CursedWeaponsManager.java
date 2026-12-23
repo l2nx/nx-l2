@@ -31,6 +31,7 @@ import app.l2nx.engine.core.loop.StartupPass;
 import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
 import app.l2nx.engine.core.persistence.aggregate.TemplatePartWriter;
+import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.character.CharacterRowHolder;
 import app.l2nx.highfive.clock.ClockBridge;
@@ -55,6 +56,8 @@ import app.l2nx.highfive.loot.PickUpRule;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
+import app.l2nx.highfive.partition.HeldRows;
+import app.l2nx.highfive.partition.OfflineRows;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.character.CharacterRepository;
 import app.l2nx.highfive.repository.item.CursedWeaponRepository;
@@ -96,6 +99,7 @@ public class CursedWeaponsManager implements CharacterRowHolder, PickUpRule {
     private final ItemManager itemManager;
     private final TransactionTemplate transactionTemplate;
     private final JdbcAggregateOperations template;
+    private final BackgroundQueries queries;
 
     public CursedWeaponsManager(
             CursedWeaponRepository cursedWeaponRepository,
@@ -103,13 +107,15 @@ public class CursedWeaponsManager implements CharacterRowHolder, PickUpRule {
             ItemRepository itemRepository,
             ItemManager itemManager,
             TransactionTemplate transactionTemplate,
-            JdbcAggregateOperations template) {
+            JdbcAggregateOperations template,
+            BackgroundQueries queries) {
         this.cursedWeaponRepository = cursedWeaponRepository;
         this.characterRepository = characterRepository;
         this.itemRepository = itemRepository;
         this.itemManager = itemManager;
         this.transactionTemplate = transactionTemplate;
         this.template = template;
+        this.queries = queries;
         instance = this;
     }
 
@@ -281,6 +287,57 @@ public class CursedWeaponsManager implements CharacterRowHolder, PickUpRule {
     }
 
     /**
+     * Its row, the item and the curse of the holder go in one commit, and nobody saves any of them meanwhile. The
+     * weapon stays in play until then: a refused commit leaves everything as it was, and its timer comes again.
+     */
+    public void endWithoutHolder(CursedWeapon cw, int playerId) {
+        WorldPartition.assertOwner();
+        final UUID characterId = IdManager.getInstance().findId(playerId).orElseThrow();
+        HeldRows.change(
+                queries,
+                "End of the cursed weapon " + cw.getItemId(),
+                Set.of(AGGREGATE_ID, characterId),
+                () -> {
+                    if (!isHeldBy(cw, playerId)) {
+                        return null;
+                    }
+                    if (OfflineRows.isLoaded(playerId)) {
+                        endWithHolder(cw, playerId);
+                        return null;
+                    }
+                    final int itemId = cw.getItemId();
+                    final int karma = cw.getPlayerKarma();
+                    final int pkKills = cw.getPlayerPkKills();
+                    return () -> takeFrom(itemId, characterId, karma, pkKills);
+                },
+                committed -> {
+                    if (!committed || !isHeldBy(cw, playerId)) {
+                        return;
+                    }
+                    if (OfflineRows.isLoaded(playerId)) {
+                        // Offline play is restored at the start without waiting for this commit.
+                        endWithHolder(cw, playerId);
+                        return;
+                    }
+                    log.info("{} taken from a holder who is not in the world.", cw.getName());
+                    cw.vanish();
+                });
+    }
+
+    /** The holder has come meanwhile. */
+    private static void endWithHolder(CursedWeapon cw, int playerId) {
+        WorldPartition.loop().execute(() -> {
+            if (isHeldBy(cw, playerId)) {
+                cw.endOfLife();
+            }
+        });
+    }
+
+    private static boolean isHeldBy(CursedWeapon cw, int playerId) {
+        return cw.isActivated() && (cw.getPlayerId() == playerId);
+    }
+
+    /**
      * Takes the weapon from a holder that is not online and gives back its karma and PK count: in memory once it is
      * in the world, else in one transaction with the weapon's row, as a write of that character.
      */
@@ -297,14 +354,18 @@ public class CursedWeaponsManager implements CharacterRowHolder, PickUpRule {
                             player.setPkKills(pkKills);
                             ItemTransfers.take(ItemProcessType.NONE, player, itemId, 1, null);
                         },
-                        // A write repeated after a lost commit finds the weapon gone already.
-                        characterId -> transactionTemplate.executeWithoutResult(status -> {
-                            cursedWeaponRepository.deleteById(itemId);
-                            itemRepository.deleteByOwner(characterId, itemId);
-                            if (!characterRepository.updateKarmaAndPkKills(characterId, karma, pkKills)) {
-                                log.warn("Error while updating karma & pkkills for {}", characterId);
-                            }
-                        }));
+                        characterId -> takeFrom(itemId, characterId, karma, pkKills));
+    }
+
+    // A write repeated after a lost commit finds the weapon gone already.
+    private void takeFrom(int itemId, UUID characterId, int karma, int pkKills) {
+        transactionTemplate.executeWithoutResult(status -> {
+            cursedWeaponRepository.deleteById(itemId);
+            itemRepository.deleteByOwner(characterId, itemId);
+            if (!characterRepository.updateKarmaAndPkKills(characterId, karma, pkKills)) {
+                log.warn("Error while updating karma & pkkills for {}", characterId);
+            }
+        });
     }
 
     public void checkDrop(Attackable attackable, Player player) {

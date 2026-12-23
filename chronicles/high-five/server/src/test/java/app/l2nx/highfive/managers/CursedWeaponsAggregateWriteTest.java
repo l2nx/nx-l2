@@ -13,6 +13,7 @@ import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.engine.core.persistence.aggregate.AggregateWriter;
 import app.l2nx.engine.core.persistence.aggregate.CommitMode;
 import app.l2nx.engine.core.persistence.aggregate.SaveOutcome;
+import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.data.xml.SkillData;
@@ -45,6 +46,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.MockedStatic;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
+import org.springframework.scheduling.TaskScheduler;
 
 /**
  * The cursed weapons in play: what memory holds after a change is what the database holds after a save. It sits in
@@ -67,7 +69,8 @@ class CursedWeaponsAggregateWriteTest extends RepositoryTest {
             mock(ItemRepository.class),
             mock(ItemManager.class),
             TRANSACTIONS,
-            DATA.template());
+            DATA.template(),
+            new BackgroundQueries(Runnable::run, mock(TaskScheduler.class)));
     private final List<SaveOutcome> outcomes = new ArrayList<>();
 
     private MockedStatic<PlayerPersistenceManager> persistence;
