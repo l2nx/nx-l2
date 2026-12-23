@@ -13,8 +13,10 @@ import java.util.EnumSet;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.function.DoubleUnaryOperator;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
@@ -94,15 +96,13 @@ public final class Stats {
             }
         }
 
+        final Map<Stat, List<Modifier>> old = before.stream().collect(Collectors.groupingBy(Modifier::stat));
+        final Map<Stat, List<Modifier>> now = modifiers.stream().collect(Collectors.groupingBy(Modifier::stat));
         return Stream.concat(before.stream(), modifiers.stream())
                 .map(Modifier::stat)
                 .distinct()
-                .filter(stat -> !of(before, stat).equals(of(modifiers, stat)))
+                .filter(stat -> !Objects.equals(old.get(stat), now.get(stat)))
                 .toList();
-    }
-
-    private static List<Modifier> of(List<Modifier> modifiers, Stat stat) {
-        return modifiers.stream().filter(modifier -> modifier.stat() == stat).toList();
     }
 
     public List<Stat> remove(Object source) {
