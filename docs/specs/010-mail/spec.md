@@ -271,8 +271,8 @@ not an own timer map.
 
 ```
 app.l2nx.engine.mail
-  (root)       MailService, MailRules, MailType, AttachmentState, MailRefusal, MailSettings, the SPI interfaces and
-               their value types
+  (root)       MailService, MailRules, UnreadMail, MailType, AttachmentState, MailRefusal, MailSettings, the SPI
+               interfaces and their value types
   command/     commands and their handlers
   view/        view events and the read-only views of a mail and a snapshot
   system/      MailExpiry
@@ -494,7 +494,9 @@ ledger rows, and offers the outcome to `resultLoop`; semantics in
 
 ## 4. Flows
 
-Every refusal is a `MailRefused` to the acting character.
+Every refusal is a `MailRefused` to the acting character. A request to receive, return or cancel always gets an answer
+while the character is in the world: a mail that is not in its box (settled meanwhile, somebody else's or unknown, all
+alike) answers `ALREADY_RECEIVED`, one that cannot be read `FAILED`.
 
 ### 4.1 Send
 
@@ -538,8 +540,8 @@ created during the transaction is not saved and merges into the committed row, s
 
 ### 4.4 Return, cancel, delete
 
-- **Return** (receiver): attachment rules; `ATTACHED`, not a returned mail, a `PLAYER` mail; creates the returned mail
-  (D16) and notifies the sender.
+- **Return** (receiver): attachment rules; `ATTACHED`, not a returned mail, a `PLAYER` mail (else `NOT_RETURNABLE`);
+  creates the returned mail (D16) and notifies the sender.
 - **Cancel** (sender): attachment rules; `ATTACHED` (else `ALREADY_RECEIVED`); the items back to the sender with
   merge; hides the mail for the receiver.
 - **Delete** (either side, several mails at once): hides each mail whose attachments are not `ATTACHED`, refuses the

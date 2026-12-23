@@ -51,10 +51,15 @@ public class BackgroundQueries implements DisposableBean {
         submit(query, resultLoop, onResult, e -> deliver(resultLoop, onFailure, e));
     }
 
-    public <T> void runAfter(Duration pause, Supplier<T> query, Executor resultLoop, Consumer<T> onResult) {
+    public <T> void runAfter(
+            Duration pause,
+            Supplier<T> query,
+            Executor resultLoop,
+            Consumer<T> onResult,
+            Consumer<RuntimeException> onFailure) {
         try {
             scheduler.schedule(
-                    () -> run(query, resultLoop, onResult),
+                    () -> run(query, resultLoop, onResult, onFailure),
                     scheduler.getClock().instant().plus(pause));
         } catch (TaskRejectedException e) {
             log.error("Background query not scheduled: the scheduler has stopped", e);

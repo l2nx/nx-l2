@@ -25,6 +25,7 @@ import app.l2nx.engine.mail.MailRules;
 import app.l2nx.engine.mail.MailSettings;
 import app.l2nx.engine.mail.ParticipantState;
 import app.l2nx.engine.mail.ReserveResult;
+import app.l2nx.engine.mail.UnreadMail;
 import app.l2nx.engine.mail.repository.MailAttachmentRepository;
 import app.l2nx.engine.mail.repository.MailRepository;
 import app.l2nx.engine.mail.repository.MailRow;
@@ -46,7 +47,6 @@ import java.util.UUID;
 import lombok.AccessLevel;
 import lombok.Builder;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import org.springframework.util.backoff.BackOffExecution;
 
@@ -54,7 +54,6 @@ import org.springframework.util.backoff.BackOffExecution;
  * A sender in the world has its adena row reserved; an offline one is paid by delta. No cash on delivery is charged
  * when the sender was deleted.
  */
-@Slf4j
 @Component
 @RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 class ReceiveAttachmentsHandler implements ContextCommandHandler<MailActor, ReceiveAttachments> {
@@ -79,16 +78,27 @@ class ReceiveAttachmentsHandler implements ContextCommandHandler<MailActor, Rece
             actor.port().emit(MailRefused.of(MailAction.RECEIVE, MailRefusal.DISABLED));
             return;
         }
+        final UnreadMail unread = unread(actor, command.mailId());
         queries.run(
-                () -> mails.findReceived(command.mailId(), actor.characterId())
-                        .map(row -> new Loaded(row, attachments.findByMail(row.id()))),
+                () -> find(actor, command.mailId()),
                 participants.loop(),
                 loaded -> loaded.ifPresentOrElse(
-                        mail -> receiveIfPresent(actor, mail, ScheduledRetry.pauses()),
-                        () -> log.debug(
-                                "{} asked for the attachments of mail {} that is not in its box",
-                                actor.name(),
-                                command.mailId())));
+                        mail -> receiveIfPresent(actor, mail, ScheduledRetry.pauses()), unread::missing),
+                unread.failed());
+    }
+
+    private Optional<Loaded> find(MailActor actor, UUID mailId) {
+        return mails.findReceived(mailId, actor.characterId())
+                .map(row -> new Loaded(row, attachments.findByMail(row.id())));
+    }
+
+    private UnreadMail unread(MailActor actor, UUID mailId) {
+        return UnreadMail.builder()
+                .participants(participants)
+                .actor(actor)
+                .action(MailAction.RECEIVE)
+                .mailId(mailId)
+                .build();
     }
 
     // A receiver that left the world while the mail was read has nobody to answer and nothing reserved.
@@ -160,12 +170,13 @@ class ReceiveAttachmentsHandler implements ContextCommandHandler<MailActor, Rece
 
     // Cash on delivery would land in rows the sender's load is reading; retry once the sender is built.
     private void retryAfterSenderLoad(MailActor actor, UUID mailId, BackOffExecution pauses) {
+        final UnreadMail unread = unread(actor, mailId);
         queries.runAfter(
                 Duration.ofMillis(pauses.nextBackOff()),
-                () -> mails.findReceived(mailId, actor.characterId())
-                        .map(row -> new Loaded(row, attachments.findByMail(row.id()))),
+                () -> find(actor, mailId),
                 participants.loop(),
-                loaded -> loaded.ifPresent(mail -> receiveIfPresent(actor, mail, pauses)));
+                loaded -> loaded.ifPresentOrElse(mail -> receiveIfPresent(actor, mail, pauses), unread::missing),
+                unread.failed());
     }
 
     private void submit(Claim claim) {
