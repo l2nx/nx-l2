@@ -25,6 +25,7 @@ package app.l2nx.highfive.entity.actor.instance;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.clan.Alliances;
+import app.l2nx.highfive.clan.ClanGrowth;
 import app.l2nx.highfive.clan.ClanSubunitManagement;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.PlayerConfig;
@@ -268,7 +269,7 @@ public class VillageMaster extends Folk {
         } else if (actualCommand.equalsIgnoreCase("recover_clan")) {
             recoverClan(player, player.getClanId());
         } else if (actualCommand.equalsIgnoreCase("increase_clan_level")) {
-            if (player.getClan().levelUpClan(player)) {
+            if (ClanGrowth.raiseLevel(player)) {
                 Replication.emit(player, SkillAnimationPlayed.of(player, 5103, 1));
                 Replication.emit(player, CastLaunched.of(player, 5103, 1, List.of(player)));
             }

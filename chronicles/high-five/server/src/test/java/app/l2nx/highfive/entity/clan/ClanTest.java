@@ -24,6 +24,7 @@ import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.action.view.ActionCancelled;
+import app.l2nx.highfive.clan.ClanGrowth;
 import app.l2nx.highfive.clan.ClanMemberships;
 import app.l2nx.highfive.clan.ClanSkillGrants;
 import app.l2nx.highfive.clan.ClanSubunit;
@@ -670,7 +671,7 @@ class ClanTest {
         final Clan restored = restoredClan(10, 20);
 
         final int actual = WorldLoopExtension.callInPass(() -> {
-            restored.changeLevel(6);
+            ClanGrowth.changeLevel(restored, 6);
             return restored.getLevel();
         });
 
