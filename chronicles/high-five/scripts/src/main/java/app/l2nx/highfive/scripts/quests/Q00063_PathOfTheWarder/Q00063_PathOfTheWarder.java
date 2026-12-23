@@ -233,27 +233,25 @@ public class Q00063_PathOfTheWarder extends Quest {
             switch (npc.getId()) {
                 case OL_MAHUM_PATROL: {
                     if (qs.isMemoState(2) && (getQuestItemsCount(killer, ORGANIZATION_CHART) < 5)) {
-                        if ((getQuestItemsCount(killer, ORDERS) >= 10)
-                                && (getQuestItemsCount(killer, ORGANIZATION_CHART) >= 4)) {
-                            qs.setCond(3, true);
-                        } else {
-                            playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
-
                         giveItems(killer, ORGANIZATION_CHART, 1);
-                    }
-                    break;
-                }
-                case OL_MAHUM_NOVICE: {
-                    if (qs.isMemoState(2) && (getQuestItemsCount(killer, ORDERS) < 10)) {
-                        if ((getQuestItemsCount(killer, ORDERS) >= 9)
+                        if ((getQuestItemsCount(killer, ORDERS) >= 10)
                                 && (getQuestItemsCount(killer, ORGANIZATION_CHART) >= 5)) {
                             qs.setCond(3, true);
                         } else {
                             playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_ITEMGET);
                         }
-
+                    }
+                    break;
+                }
+                case OL_MAHUM_NOVICE: {
+                    if (qs.isMemoState(2) && (getQuestItemsCount(killer, ORDERS) < 10)) {
                         giveItems(killer, ORDERS, 1);
+                        if ((getQuestItemsCount(killer, ORDERS) >= 10)
+                                && (getQuestItemsCount(killer, ORGANIZATION_CHART) >= 5)) {
+                            qs.setCond(3, true);
+                        } else {
+                            playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_ITEMGET);
+                        }
                     }
                     break;
                 }

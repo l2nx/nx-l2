@@ -412,16 +412,7 @@ public class Q00066_CertifiedArbalester extends Quest {
                 case GRANITIC_GOLEM:
                 case HANGMAN_TREE: {
                     if (qs.isMemoState(8) && (getQuestItemsCount(killer, MANUSCRIPT_PAGE) < 30)) {
-                        if (getQuestItemsCount(killer, MANUSCRIPT_PAGE) >= 29) {
-                            qs.setCond(8, true);
-                        } else {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
-
-                        giveItems(killer, MANUSCRIPT_PAGE, 1);
-                        if ((getRandom(1000) < 100) && (getQuestItemsCount(killer, MANUSCRIPT_PAGE) < 29)) {
-                            giveItems(killer, MANUSCRIPT_PAGE, 1);
-                        }
+                        gather(killer, qs, MANUSCRIPT_PAGE, 100, 8);
                     }
                     break;
                 }
@@ -429,13 +420,7 @@ public class Q00066_CertifiedArbalester extends Quest {
                     if (qs.isMemoState(8)
                             && (getQuestItemsCount(killer, MANUSCRIPT_PAGE) < 30)
                             && (getRandom(1000) < 980)) {
-                        if (getQuestItemsCount(killer, MANUSCRIPT_PAGE) >= 29) {
-                            qs.setCond(8, true);
-                        } else {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
-
-                        giveItems(killer, MANUSCRIPT_PAGE, 1);
+                        gather(killer, qs, MANUSCRIPT_PAGE, 0, 8);
                     }
                     break;
                 }
@@ -443,37 +428,19 @@ public class Q00066_CertifiedArbalester extends Quest {
                     if (qs.isMemoState(8)
                             && (getQuestItemsCount(killer, MANUSCRIPT_PAGE) < 30)
                             && (getRandom(1000) < 860)) {
-                        if (getQuestItemsCount(killer, MANUSCRIPT_PAGE) >= 29) {
-                            qs.setCond(8, true);
-                        } else {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
-
-                        giveItems(killer, MANUSCRIPT_PAGE, 1);
+                        gather(killer, qs, MANUSCRIPT_PAGE, 0, 8);
                     }
                     break;
                 }
                 case GHOUL:
                 case DEAD_SEEKER: {
                     if (qs.isMemoState(8) && (getQuestItemsCount(killer, MANUSCRIPT_PAGE) < 30)) {
-                        if (getQuestItemsCount(killer, MANUSCRIPT_PAGE) >= 29) {
-                            qs.setCond(8, true);
-                        } else {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
-
-                        giveItems(killer, MANUSCRIPT_PAGE, 1);
-                        if ((getRandom(1000) < 20) && (getQuestItemsCount(killer, MANUSCRIPT_PAGE) < 29)) {
-                            giveItems(killer, MANUSCRIPT_PAGE, 1);
-                        }
+                        gather(killer, qs, MANUSCRIPT_PAGE, 20, 8);
                     }
                     break;
                 }
                 case GRANDIS: {
-                    if ((qs.isMemoState(21)
-                                    || (qs.isMemoState(22)
-                                            && (getQuestItemsCount(killer, FRAGMENT_OF_ATTACK_ORDERS) < 10)))
-                            && (getRandom(1000) < 780)) {
+                    if ((qs.isMemoState(21) || qs.isMemoState(22)) && (getRandom(1000) < 780)) {
                         if (qs.isMemoState(21) && !hasQuestItems(killer, FRAGMENT_OF_ATTACK_ORDERS)) {
                             qs.setMemoState(22);
                             qs.setCond(12, true);
@@ -491,9 +458,7 @@ public class Q00066_CertifiedArbalester extends Quest {
                     break;
                 }
                 case MANASHEN_GARGOYLE: {
-                    if ((qs.isMemoState(25)
-                                    || (qs.isMemoState(26) && (getQuestItemsCount(killer, MANASHENS_TALISMAN) < 10)))
-                            && (getRandom(1000) < 840)) {
+                    if ((qs.isMemoState(25) || qs.isMemoState(26)) && (getRandom(1000) < 840)) {
                         if (qs.isMemoState(25) && !hasQuestItems(killer, MANASHENS_TALISMAN)) {
                             qs.setMemoState(26);
                             qs.setCond(15, true);
@@ -524,16 +489,7 @@ public class Q00066_CertifiedArbalester extends Quest {
                 case DELU_LIZARDMAN_SHAMAN:
                 case DELU_LIZARDMAN_SUPPLIER: {
                     if (qs.isMemoState(3) && (getQuestItemsCount(killer, ENMITY_CRYSTAL) < 30)) {
-                        if (getQuestItemsCount(killer, ENMITY_CRYSTAL) >= 29) {
-                            qs.setCond(4, true);
-                        } else {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
-
-                        giveItems(killer, ENMITY_CRYSTAL, 1);
-                        if ((getRandom(1000) < 80) && (getQuestItemsCount(killer, ENMITY_CRYSTAL) < 29)) {
-                            giveItems(killer, ENMITY_CRYSTAL, 1);
-                        }
+                        gather(killer, qs, ENMITY_CRYSTAL, 80, 4);
                     }
                     break;
                 }
@@ -541,13 +497,7 @@ public class Q00066_CertifiedArbalester extends Quest {
                     if (qs.isMemoState(3)
                             && (getQuestItemsCount(killer, ENMITY_CRYSTAL) < 30)
                             && (getRandom(1000) < 840)) {
-                        if (getQuestItemsCount(killer, ENMITY_CRYSTAL) >= 29) {
-                            qs.setCond(4, true);
-                        } else {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
-
-                        giveItems(killer, ENMITY_CRYSTAL, 1);
+                        gather(killer, qs, ENMITY_CRYSTAL, 0, 4);
                     }
                     break;
                 }
@@ -555,65 +505,33 @@ public class Q00066_CertifiedArbalester extends Quest {
                     if (qs.isMemoState(3)
                             && (getQuestItemsCount(killer, ENMITY_CRYSTAL) < 30)
                             && (getRandom(1000) < 860)) {
-                        if (getQuestItemsCount(killer, ENMITY_CRYSTAL) >= 29) {
-                            qs.setCond(4, true);
-                        } else {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
-
-                        giveItems(killer, ENMITY_CRYSTAL, 1);
+                        gather(killer, qs, ENMITY_CRYSTAL, 0, 4);
                     }
                     break;
                 }
                 case DELU_LIZARDMAN_AGENT: {
                     if (qs.isMemoState(3) && (getQuestItemsCount(killer, ENMITY_CRYSTAL) < 30)) {
-                        if (getQuestItemsCount(killer, ENMITY_CRYSTAL) >= 29) {
-                            qs.setCond(4, true);
-                        } else {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
-
-                        giveItems(killer, ENMITY_CRYSTAL, 1);
-                        if ((getRandom(1000) < 240) && (getQuestItemsCount(killer, ENMITY_CRYSTAL) < 29)) {
-                            giveItems(killer, ENMITY_CRYSTAL, 1);
-                        }
+                        gather(killer, qs, ENMITY_CRYSTAL, 240, 4);
                     }
                     break;
                 }
                 case CURSED_SEER: {
                     if (qs.isMemoState(3) && (getQuestItemsCount(killer, ENMITY_CRYSTAL) < 30)) {
-                        if (getQuestItemsCount(killer, ENMITY_CRYSTAL) >= 29) {
-                            qs.setCond(4, true);
-                        } else {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
-
-                        giveItems(killer, ENMITY_CRYSTAL, 1);
-                        if ((getRandom(1000) < 40) && (getQuestItemsCount(killer, ENMITY_CRYSTAL) < 29)) {
-                            giveItems(killer, ENMITY_CRYSTAL, 1);
-                        }
+                        gather(killer, qs, ENMITY_CRYSTAL, 40, 4);
                     }
                     break;
                 }
                 case DELU_LIZARDMAN_COMMANDER: {
                     if (qs.isMemoState(3) && (getQuestItemsCount(killer, ENMITY_CRYSTAL) < 30)) {
-                        if (getQuestItemsCount(killer, ENMITY_CRYSTAL) >= 28) {
-                            qs.setCond(4, true);
-                        }
-
                         if (getQuestItemsCount(killer, ENMITY_CRYSTAL) < 29) {
                             giveItems(killer, ENMITY_CRYSTAL, 2);
                             if ((getRandom(1000) < 220) && (getQuestItemsCount(killer, ENMITY_CRYSTAL) < 28)) {
                                 giveItems(killer, ENMITY_CRYSTAL, 1);
-                                if (getQuestItemsCount(killer, ENMITY_CRYSTAL) >= 27) {
-                                    qs.setCond(4, true);
-                                } else {
-                                    playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                                }
                             }
                         } else {
                             giveItems(killer, ENMITY_CRYSTAL, 1);
                         }
+                        goOnWithEnough(killer, qs, ENMITY_CRYSTAL, 4);
                     }
                     break;
                 }
@@ -843,5 +761,22 @@ public class Q00066_CertifiedArbalester extends Quest {
         }
 
         return htmltext;
+    }
+
+    /** @param chanceOfAnother of 1000 */
+    private void gather(Player killer, QuestState qs, int item, int chanceOfAnother, int nextStep) {
+        giveItems(killer, item, 1);
+        if ((chanceOfAnother > 0) && (getRandom(1000) < chanceOfAnother) && (getQuestItemsCount(killer, item) < 29)) {
+            giveItems(killer, item, 1);
+        }
+        goOnWithEnough(killer, qs, item, nextStep);
+    }
+
+    private void goOnWithEnough(Player killer, QuestState qs, int item, int nextStep) {
+        if (getQuestItemsCount(killer, item) >= 30) {
+            qs.setCond(nextStep, true);
+        } else {
+            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
+        }
     }
 }

@@ -107,10 +107,9 @@ public class Q10273_GoodDayToFly extends Quest {
             return;
         }
 
-        final long count = getQuestItemsCount(killer, MARK);
-        if (qs.isCond(1) && (count < 5)) {
+        if (qs.isCond(1) && (getQuestItemsCount(killer, MARK) < 5)) {
             giveItems(killer, MARK, 1);
-            if (count == 4) {
+            if (getQuestItemsCount(killer, MARK) >= 5) {
                 qs.setCond(2, true);
             } else {
                 playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
