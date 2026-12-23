@@ -112,6 +112,7 @@ class CrowdReplicationTest {
     @Test
     void serve_shouldBringEveryViewerUpToDate_whenTheCrowdIsOver() {
         WorldLoopExtension.passAfter(CrowdReplication.ROUND);
+        WorldLoopExtension.passAfter(REFRESH);
         when(crowd.isBehind(far)).thenReturn(true);
         when(shown.viewerCount()).thenReturn(1);
 
@@ -126,8 +127,24 @@ class CrowdReplicationTest {
         when(shown.viewerCount()).thenReturn(1);
 
         WorldLoopExtension.passAfter(CrowdReplication.ROUND);
+        WorldLoopExtension.passAfter(REFRESH);
 
         verify(shown, never()).becomeCrowd();
+    }
+
+    @Test
+    void serve_shouldPrepareNoCrowd_whenItIsGoneBeforeTheTurn_andPrepareTheNextOne() {
+        WorldLoopExtension.passAfter(CrowdReplication.ROUND);
+        when(shown.viewerCount()).thenReturn(1);
+        WorldLoopExtension.passAfter(REFRESH);
+        verify(shown, never()).becomeCrowd();
+
+        when(shown.viewerCount()).thenReturn(2);
+        WorldLoopExtension.passAfter(CrowdReplication.ROUND);
+        WorldLoopExtension.passAfter(REFRESH);
+
+        verify(shown).becomeCrowd();
+        assertThat(choices).containsExactly(List.of(near));
     }
 
     /** Its owner is a viewer of the summon, though not of itself. */
@@ -180,7 +197,7 @@ class CrowdReplicationTest {
         // Both are due by now, 1 and 5 ms after they were found.
         WorldLoopExtension.passAfter(Duration.ofMillis(5));
         assertThat(choices).hasSize(1);
-        verify(ofTheSecond, never()).choose(any());
+        verify(second, never()).becomeCrowd();
 
         WorldLoopExtension.passAfter(Duration.ofMillis(1));
         verify(ofTheSecond).choose(any());
