@@ -4,9 +4,6 @@
  */
 package app.l2nx.highfive.boot.integration.recording;
 
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.withSettings;
-
 import app.l2nx.engine.core.session.Session;
 import app.l2nx.engine.core.session.SessionState;
 import app.l2nx.engine.core.session.outbound.ClientPort;
@@ -24,15 +21,29 @@ import app.l2nx.highfive.network.GameClientAdapter;
 import app.l2nx.highfive.network.GameConnection;
 import app.l2nx.highfive.network.protocol.p267.P267Adapter;
 import app.l2nx.highfive.partition.MassWork;
+import app.l2nx.engine.core.loop.Loop;
+import app.l2nx.highfive.replication.Replication;
+import app.l2nx.highfive.replication.system.ViewFilling;
+import app.l2nx.highfive.replication.system.ViewProperties;
+import java.lang.reflect.Field;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
 import org.springframework.context.ApplicationContext;
+import org.springframework.util.unit.DataSize;
+import sun.reflect.ReflectionFactory;
 
 /** Temporary: a half of a crowd is sent out of a castle by the teleport of the server. */
 public final class CrowdLeaves {
+    // Not what is measured: they shall see each other soon.
+    private static final ViewProperties VIEWS = ViewProperties.builder()
+            .fillRate(DataSize.ofGigabytes(100))
+            .unsentLimit(DataSize.ofGigabytes(1))
+            .build();
+
     private static final class Client extends GameClient {
-        private final Session session = mock(Session.class, withSettings().stubOnly());
+        private final Session session = bareSession();
         private final ClientPort port;
 
         Client(GameConnection connection) {
@@ -57,6 +68,21 @@ public final class CrowdLeaves {
         }
     }
 
+    /** Real, without its constructor: a mock would cost more than what is measured. */
+    private static Session bareSession() {
+        try {
+            final Session session = (Session) ReflectionFactory.getReflectionFactory()
+                    .newConstructorForSerialization(Session.class, Object.class.getDeclaredConstructor())
+                    .newInstance();
+            final Field signalled = Session.class.getDeclaredField("signalled");
+            signalled.setAccessible(true);
+            signalled.set(session, new AtomicBoolean(true));
+            return session;
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     private final RecordedFight fight;
     private final CrowdConnections connections;
     private final List<Player> all = new ArrayList<>();
@@ -73,6 +99,9 @@ public final class CrowdLeaves {
             RecordedFight fight, ApplicationContext server, RecordedFight.Characters characters, int crowd, boolean summons, String tag) {
         final CrowdLeaves scene = new CrowdLeaves(fight, server);
         final MassWork of = MassWork.swap(new MassWork(System::nanoTime));
+        final ViewFilling filling = new ViewFilling(VIEWS, Duration.ofSeconds(1), System::nanoTime);
+        final ViewFilling fillingOf = Replication.swapFilling(filling);
+        fight.act(() -> filling.install(Loop.current()));
         try {
             scene.gather(characters, crowd, summons);
             for (int round = 0; round < 5; round++) {
@@ -89,6 +118,7 @@ public final class CrowdLeaves {
                 }
             }));
             MassWork.swap(of);
+            Replication.swapFilling(fillingOf);
             scene.connections.close();
         }
     }
@@ -119,7 +149,7 @@ public final class CrowdLeaves {
             });
             settle(5);
         }
-        settle(120);
+        settleUntilAllSeeAll();
         final long[] seen = new long[1];
         final long[] standing = new long[1];
         fight.act(() -> all.forEach(player -> {
@@ -128,6 +158,17 @@ public final class CrowdLeaves {
         }));
         System.out.println("CROWD in view of each on average " + seen[0] / all.size() + ", summons in the world "
                 + standing[0]);
+    }
+
+    private void settleUntilAllSeeAll() {
+        final boolean[] waits = {true};
+        for (int i = 0; waits[0] && i < 400; i++) {
+            settle(10);
+            fight.act(() -> waits[0] = all.stream().anyMatch(player -> player.clientView().isWaiting()));
+        }
+        if (waits[0]) {
+            System.out.println("CROWD some still wait to see somebody");
+        }
     }
 
     private void settle(int steps) {
@@ -187,13 +228,13 @@ public final class CrowdLeaves {
                 settle(3);
             }
         }
-        settle(120);
+        settleUntilAllSeeAll();
     }
 
     /** Each leaves the world and comes back: the common way of a logout and a teleport. */
     private String leaveOneByOne() {
         final List<Long> times = new ArrayList<>();
-        for (int i = 0; i < 400; i++) {
+        for (int i = 0; i < 120; i++) {
             final Player player = all.get(i);
             final Location place = places.get(i);
             final long[] took = new long[1];
@@ -203,10 +244,10 @@ public final class CrowdLeaves {
                 took[0] = System.nanoTime() - start;
                 player.spawnMe(place.getX(), place.getY(), place.getZ());
             });
-            if (i >= 200) {
+            if (i >= 40) {
                 times.add(took[0] / 1_000);
             }
-            settle(2);
+            settleUntilAllSeeAll();
         }
         times.sort(null);
         return "one of the crowd leaves, us: median " + times.get(times.size() / 2) + " p10 " + times.get(times.size() / 10)
