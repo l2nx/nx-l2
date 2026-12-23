@@ -75,6 +75,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
 
@@ -305,12 +307,40 @@ class PetTest {
             verify(masterInventory, never()).destroyItem(any(), any(Item.class), anyLong(), any(), any());
         }
 
+        /** The operator has taken this pet, or its NPC, out of the data. */
+        @ParameterizedTest(name = "the pet is in the data: {0}")
+        @ValueSource(booleans = {false, true})
+        void endWhenItsBodyIsGone_shouldLeaveTheControlItem_whenTheDataDoNotKnowThePet(
+                boolean known, ManualGameClock clock) {
+            store(dead(WorldLoopExtension.callInPass(() -> Instant.ofEpochMilli(ClockBridge.wallMillis()))));
+            clock.advance(A_DAY);
+
+            assertThat(ends(known ? mock(PetData.class) : null, null)).isFalse();
+        }
+
+        @Test
+        void controlItem_shouldNotChangeHands_whileItsPetIsDead() {
+            store(dead(null).toBuilder().currentHp(1).build());
+            assertThat(givable()).containsOnly(true);
+
+            store(dead(null));
+            assertThat(givable()).containsOnly(false);
+        }
+
+        private List<Boolean> givable() {
+            return WorldLoopExtension.callInPass(
+                    () -> List.of(control.isTradeable(), control.isDropable(), control.isSellable()));
+        }
+
         private boolean ends() {
+            return ends(mock(PetData.class), template);
+        }
+
+        private boolean ends(PetData kind, NpcTemplate npc) {
             return inPetWorld(() -> {
-                final PetData kind = mock(PetData.class);
                 when(PetDataTable.getInstance().getPetDataByItemId(COLLAR_ID)).thenReturn(kind);
                 final NpcData npcs = mock(NpcData.class);
-                when(npcs.getTemplate(anyInt())).thenReturn(template);
+                when(npcs.getTemplate(anyInt())).thenReturn(npc);
                 try (MockedStatic<NpcData> bridge = mockStatic(NpcData.class)) {
                     bridge.when(NpcData::getInstance).thenReturn(npcs);
                     return Pet.endWhenItsBodyIsGone(master, control);

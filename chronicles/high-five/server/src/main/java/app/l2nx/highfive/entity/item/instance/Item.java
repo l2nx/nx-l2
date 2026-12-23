@@ -538,9 +538,14 @@ public class Item {
         return template.isStackable();
     }
 
+    /** Its time runs out: whoever took the control item would soon have nothing. */
+    private boolean isOfADeadPet() {
+        return (row.pet() != null) && row.pet().isDead();
+    }
+
     public boolean isDropable() {
         WorldPartition.assertOwner();
-        if (!template.isDropable()) {
+        if (!template.isDropable() || isOfADeadPet()) {
             return false;
         }
 
@@ -570,7 +575,7 @@ public class Item {
 
     public boolean isTradeable() {
         WorldPartition.assertOwner();
-        if (!template.isTradeable()) {
+        if (!template.isTradeable() || isOfADeadPet()) {
             return false;
         }
 
@@ -587,7 +592,7 @@ public class Item {
 
     public boolean isSellable() {
         WorldPartition.assertOwner();
-        if (!template.isSellable()) {
+        if (!template.isSellable() || isOfADeadPet()) {
             return false;
         }
 
