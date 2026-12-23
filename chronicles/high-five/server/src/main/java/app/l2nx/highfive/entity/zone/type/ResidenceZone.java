@@ -48,6 +48,9 @@ public abstract class ResidenceZone extends ZoneRespawn {
         this.residenceId = residenceId;
     }
 
+    /** @return 0 while nobody owns the residence */
+    public abstract int ownerClanId();
+
     public void banishForeigners(int owningClanId) {
         WorldPartition.assertOwner();
         try (Snapshot<Player> players = ScratchBuffers.empty()) {
