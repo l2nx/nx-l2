@@ -343,7 +343,7 @@ public abstract class ClanHallSiegeEngine extends Script implements Siegable {
         hall.updateSiegeZone(true);
         hall.updateSiegeStatus(SiegeStatus.RUNNING);
         onSiegeStarts();
-        siegeTask = WorldPartition.loop().schedule(new SiegeEnds(), hall.getSiegeLength(), TimeUnit.MILLISECONDS);
+        scheduleSiegeEnd();
     }
 
     /** For lack of attackers: the registration for the next siege opens. */
@@ -449,6 +449,10 @@ public abstract class ClanHallSiegeEngine extends Script implements Siegable {
 
     protected void scheduleSiegeStart(long delay) {
         siegeTask = WorldPartition.loop().schedule(new SiegeStarts(), delay, TimeUnit.MILLISECONDS);
+    }
+
+    protected void scheduleSiegeEnd() {
+        siegeTask = WorldPartition.loop().schedule(new SiegeEnds(), hall.getSiegeLength(), TimeUnit.MILLISECONDS);
     }
 
     public void cancelSiegeTask() {

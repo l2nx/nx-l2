@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -30,7 +34,9 @@ import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.mechanics.siege.clanhalls.ClanHallSiegeEngine;
 import app.l2nx.highfive.partition.WorldPartition;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
 import lombok.extern.slf4j.Slf4j;
@@ -46,13 +52,14 @@ public class FortressOfResistance extends ClanHallSiegeEngine {
     private static final int MESSENGER = 35382;
     private static final int BLOODY_LORD_NURKA = 35375;
 
-    private final Location[] NURKA_COORDS = {
-        new Location(45109, 112124, -1900), // 30%
-        new Location(47653, 110816, -2110), // 40%
-        new Location(47247, 109396, -2000), // 30%
-    };
+    private static final List<Location> PLACES_OF_NURKA = List.of(
+            new Location(45109, 112124, -1900), // 30%
+            new Location(47653, 110816, -2110), // 40%
+            new Location(47247, 109396, -2000)); // 30%
 
-    private Spawn nurka;
+    /** One for each place: a spawn stays where it has been used first. */
+    private final List<Spawn> nurkas = new ArrayList<>();
+
     private final Map<Integer, Long> damageToNurka = new HashMap<>();
     private HtmlDialog messengerMsg;
 
@@ -64,25 +71,13 @@ public class FortressOfResistance extends ClanHallSiegeEngine {
         buildMessengerMessage();
 
         try {
-            nurka = new Spawn(BLOODY_LORD_NURKA);
-            nurka.setAmount(1);
-            nurka.setRespawnDelay(10800);
-            // 			@formatter:off
-            // 			int chance = getRandom(100) + 1;
-            // 			if (chance <= 30)
-            // 			{
-            // 				coords = NURKA_COORDS[0];
-            // 			}
-            // 			else if ((chance > 30) && (chance <= 70))
-            // 			{
-            // 				coords = NURKA_COORDS[1];
-            // 			}
-            // 			else
-            // 			{
-            // 				coords = NURKA_COORDS[2];
-            // 			}
-            // 			@formatter:on
-            nurka.setLocation(NURKA_COORDS[0]);
+            for (Location place : PLACES_OF_NURKA) {
+                final Spawn nurka = new Spawn(BLOODY_LORD_NURKA);
+                nurka.setAmount(1);
+                nurka.setRespawnDelay(10800);
+                nurka.setLocation(place);
+                nurkas.add(nurka);
+            }
         } catch (Exception e) {
             log.warn("{}: Could not set the Bloody Lord Nurka spawn", getName(), e);
         }
@@ -130,8 +125,6 @@ public class FortressOfResistance extends ClanHallSiegeEngine {
 
         missionAccomplished = true;
 
-        npc.getSpawn().stopRespawn();
-        npc.deleteMe();
         cancelSiegeTask();
         endSiege();
     }
@@ -154,11 +147,21 @@ public class FortressOfResistance extends ClanHallSiegeEngine {
 
     @Override
     protected void onSiegeStarts() {
+        final int chance = getRandom(100);
+        final Spawn nurka = nurkas.get(chance < 30 ? 0 : chance < 70 ? 1 : 2);
+        nurka.startRespawn();
         nurka.init();
     }
 
     @Override
     protected void onSiegeEnds() {
+        for (Spawn nurka : nurkas) {
+            nurka.stopRespawn();
+            if (nurka.getLastSpawn() != null) {
+                nurka.getLastSpawn().deleteMe();
+            }
+        }
+
         buildMessengerMessage();
     }
 

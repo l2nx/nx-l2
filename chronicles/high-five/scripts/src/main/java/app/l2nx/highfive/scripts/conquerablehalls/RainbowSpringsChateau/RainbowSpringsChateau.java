@@ -34,8 +34,8 @@ import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.config.ConquerableHallSiegeConfig;
 import app.l2nx.highfive.data.sql.ClanTable;
-import app.l2nx.highfive.data.xml.MapRegionData;
 import app.l2nx.highfive.data.xml.SkillData;
+import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
@@ -53,12 +53,12 @@ import app.l2nx.highfive.managers.CHSiegeManager;
 import app.l2nx.highfive.mechanics.siege.SiegeClan;
 import app.l2nx.highfive.mechanics.siege.SiegeClanType;
 import app.l2nx.highfive.mechanics.siege.clanhalls.ClanHallSiegeEngine;
+import app.l2nx.highfive.mechanics.siege.clanhalls.SiegeStatus;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.siege.model.RainbowSpringsAttacker;
 import app.l2nx.highfive.script.OldScriptEvents;
 import app.l2nx.highfive.util.ArrayUtil;
-import app.l2nx.highfive.util.LocationUtil;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.format.DateTimeFormatter;
@@ -88,11 +88,13 @@ public class RainbowSpringsChateau extends ClanHallSiegeEngine {
     private static final int MESSENGER = 35604;
     private static final int CARETAKER = 35603;
     private static final int CHEST = 35593;
+    private static final int CHESTS_OF_AN_ARENA = 4;
     private static final int ENRAGED_YETI = 35592;
 
     protected static final Map<Integer, Long> warDecreesCount = new HashMap<>();
     protected static final List<Clan> acceptedClans = new ArrayList<>();
     protected static ArrayList<Integer> playersOnArena = new ArrayList<>();
+    /** The script value is the arena. */
     protected static final List<Npc> chests = new ArrayList<>();
 
     private static final int ITEM_A = 8035;
@@ -139,10 +141,6 @@ public class RainbowSpringsChateau extends ClanHallSiegeEngine {
 
     private static Npc[] gourds = new Npc[4];
     private static Npc[] yetis = new Npc[4];
-    protected Npc chest1;
-    protected Npc chest2;
-    protected Npc chest3;
-    protected Npc chest4;
 
     private static final Skill[] DEBUFFS = {SkillData.getInstance().getSkill(4991, 1)};
 
@@ -169,8 +167,6 @@ public class RainbowSpringsChateau extends ClanHallSiegeEngine {
         {153884, -127534, -2221},
         {155657, -125753, -2221},
     };
-
-    protected final int[] arenaChestsCnt = {0, 0, 0, 0};
 
     protected static final Word[] WORLD_LIST = {
         new Word(
@@ -356,48 +352,7 @@ public class RainbowSpringsChateau extends ClanHallSiegeEngine {
             case CARETAKER: {
                 switch (event) {
                     case "GoToArena": {
-                        final Party party = player.getParty();
-                        if (!hall.isWaitingBattle()) {
-                            htmltext = "35603-00.htm";
-                        } else if (clan == null) {
-                            htmltext = "35603-07.htm";
-                        } else if (!player.isClanLeader()) {
-                            htmltext = "35603-02.htm";
-                        } else if (!player.isInParty()) {
-                            htmltext = "35603-03.htm";
-                        } else if (party.getLeaderObjectId() != player.getObjectId()) {
-                            htmltext = "35603-04.htm";
-                        } else {
-                            final int clanId = player.getId();
-                            boolean nonClanMemberInParty = false;
-                            try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-                                party.collectMembers(members);
-                                for (Player member : members) {
-                                    if (member.getId() != clanId) {
-                                        nonClanMemberInParty = true;
-                                        break;
-                                    }
-                                }
-                            }
-
-                            if (nonClanMemberInParty) {
-                                htmltext = "35603-05.htm";
-                            } else if (party.getMemberCount() < 5) {
-                                htmltext = "35603-06.htm";
-                            }
-
-                            if ((clan.getCastleId() > 0) || (clan.getFortId() > 0) || (clan.getHideoutId() > 0)) {
-                                htmltext = "35603-08.htm";
-                            } else if (clan.getLevel() < ConquerableHallSiegeConfig.CHS_CLAN_MINLEVEL) {
-                                htmltext = "35603-09.htm";
-                            } else if (!acceptedClans.contains(clan)) {
-                                htmltext = "35603-10.htm";
-                            } else {
-                                portToArena(player, acceptedClans.indexOf(clan));
-                            }
-
-                            return null;
-                        }
+                        htmltext = enterArena(player);
                         break;
                     }
                 }
@@ -460,6 +415,54 @@ public class RainbowSpringsChateau extends ClanHallSiegeEngine {
         }
 
         return htmltext;
+    }
+
+    /** @return the page that says why not, or {@code null} when the party is on its way */
+    private String enterArena(Player player) {
+        final Clan clan = player.getClan();
+        final Party party = player.getParty();
+        if (!hall.isWaitingBattle()) {
+            return "35603-00.htm";
+        }
+        if (clan == null) {
+            return "35603-07.htm";
+        }
+        if (!player.isClanLeader()) {
+            return "35603-02.htm";
+        }
+        if (party == null) {
+            return "35603-03.htm";
+        }
+        if (party.getLeaderObjectId() != player.getObjectId()) {
+            return "35603-04.htm";
+        }
+
+        try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
+            party.collectMembers(members);
+            for (Player member : members) {
+                if (member.getClan() != clan) {
+                    return "35603-05.htm";
+                }
+            }
+        }
+
+        if (party.getMemberCount() < 5) {
+            return "35603-06.htm";
+        }
+        // The owner of this hall plays for it like the others.
+        final boolean ownsAnotherHall = (clan.getHideoutId() > 0) && (clan.getHideoutId() != hall.getId());
+        if ((clan.getCastleId() > 0) || (clan.getFortId() > 0) || ownsAnotherHall) {
+            return "35603-08.htm";
+        }
+        if (clan.getLevel() < ConquerableHallSiegeConfig.CHS_CLAN_MINLEVEL) {
+            return "35603-09.htm";
+        }
+        if (!acceptedClans.contains(clan)) {
+            return "35603-10.htm";
+        }
+
+        portToArena(player, acceptedClans.indexOf(clan));
+        return null;
     }
 
     @Override
@@ -556,16 +559,11 @@ public class RainbowSpringsChateau extends ClanHallSiegeEngine {
                             return;
                         }
 
-                        moveGourds(warIndex);
+                        exchangeGourds(index, warIndex);
                         break;
                     }
                     case 2243: {
-                        warIndex = rndEx(acceptedClans.size(), index);
-                        if (warIndex == Integer.MIN_VALUE) {
-                            return;
-                        }
-
-                        castDebuffsOnEnemies(caster, warIndex);
+                        castDebuffsOnEnemies(caster);
                         break;
                     }
                 }
@@ -576,6 +574,7 @@ public class RainbowSpringsChateau extends ClanHallSiegeEngine {
     @Override
     public void onKill(Npc npc, Player killer, boolean isSummon) {
         WorldPartition.assertOwner();
+        chests.remove(npc);
         final Clan clan = killer.getClan();
         if ((clan == null) || !acceptedClans.contains(clan)) {
             return;
@@ -584,9 +583,6 @@ public class RainbowSpringsChateau extends ClanHallSiegeEngine {
         final int index = acceptedClans.indexOf(clan);
 
         if (npc.getId() == CHEST) {
-            chestDie(npc);
-            chests.remove(npc);
-
             final int chance = ClockBridge.random().nextInt(100);
             if (chance <= 5) {
                 npc.dropItem(killer, ITEM_A, 1);
@@ -631,30 +627,13 @@ public class RainbowSpringsChateau extends ClanHallSiegeEngine {
             }
         }
 
-        if (npc.getId() == GOURDS[index]) {
+        // Dragon Water may have brought the gourd of another clan into the arena.
+        if (npc == gourds[index]) {
             missionAccomplished = true;
-            winner = ClanTable.getInstance().getClan(clan.getId());
+            winner = clan;
 
             cancelSiegeTask();
             endSiege();
-
-            WorldPartition.loop()
-                    .schedule(
-                            () -> {
-                                try (ScratchBuffers.Snapshot<Integer> arenaPlayerIds =
-                                        ScratchBuffers.snapshot(playersOnArena)) {
-                                    for (int id : arenaPlayerIds) {
-                                        final Player pl = World.getPlayer(id);
-                                        if (pl != null) {
-                                            pl.teleToLocation(TeleportWhereType.TOWN);
-                                        }
-                                    }
-                                }
-
-                                playersOnArena = new ArrayList<>();
-                            },
-                            120 * 1000,
-                            TimeUnit.MILLISECONDS);
         }
     }
 
@@ -674,14 +653,17 @@ public class RainbowSpringsChateau extends ClanHallSiegeEngine {
     @Override
     public void startSiege() {
         WorldPartition.assertOwner();
-        if ((acceptedClans == null) || acceptedClans.isEmpty() || (acceptedClans.size() < 2)) {
+        if (acceptedClans.size() < 2) {
             cancelSiege();
-            acceptedClans.clear();
             return;
         }
 
         spawnGourds();
         spawnYetis();
+        chesttask = WorldPartition.loop().scheduleAtFixedRate(new ChestsSpawn(), 5000, 5000, TimeUnit.MILLISECONDS);
+        // This also closes the way into the arenas.
+        hall.updateSiegeStatus(SiegeStatus.RUNNING);
+        scheduleSiegeEnd();
     }
 
     /** It keeps the hall until the siege has ended. */
@@ -705,10 +687,50 @@ public class RainbowSpringsChateau extends ClanHallSiegeEngine {
 
     @Override
     protected void onSiegeEnds() {
-        unSpawnGourds();
-        unSpawnYetis();
-        unSpawnChests();
+        removeAll(gourds);
+        removeAll(yetis);
+        chests.forEach(Npc::deleteMe);
+        chests.clear();
+        if (task != null) {
+            task.cancel(false);
+            task = null;
+        }
+        if (chesttask != null) {
+            chesttask.cancel(false);
+            chesttask = null;
+        }
+        generated = -1;
+
         warDecreesCount.clear();
+        acceptedClans.clear();
+        sendAwayPlayers();
+    }
+
+    private static void removeAll(Npc[] npcs) {
+        for (int i = 0; i < npcs.length; i++) {
+            if (npcs[i] != null) {
+                npcs[i].deleteMe();
+                npcs[i] = null;
+            }
+        }
+    }
+
+    /** They have two minutes to pick up what lies in the arenas. */
+    private static void sendAwayPlayers() {
+        final List<Integer> left = playersOnArena;
+        playersOnArena = new ArrayList<>();
+        WorldPartition.loop()
+                .schedule(
+                        () -> {
+                            for (int id : left) {
+                                final Player player = World.getPlayer(id);
+                                if (player != null) {
+                                    player.teleToLocation(TeleportWhereType.TOWN);
+                                }
+                            }
+                        },
+                        120 * 1000,
+                        TimeUnit.MILLISECONDS);
     }
 
     protected void portToArena(Player leader, int arena) {
@@ -734,97 +756,30 @@ public class RainbowSpringsChateau extends ClanHallSiegeEngine {
     }
 
     protected void spawnYetis() {
-        if ((acceptedClans == null) || acceptedClans.isEmpty()) {
-            return;
+        for (int i = 0; i < acceptedClans.size(); i++) {
+            yetis[i] = addSpawn(YETIS[i], YETIS_SPAWN[i][0], YETIS_SPAWN[i][1], YETIS_SPAWN[i][2], 0, false, 0, false);
+            yetis[i].setHeading(1);
         }
 
-        for (int i = 0; i < acceptedClans.size(); i++) {
-            if (yetis[i] == null) {
-                try {
-                    yetis[i] = addSpawn(
-                            YETIS[i], YETIS_SPAWN[i][0], YETIS_SPAWN[i][1], YETIS_SPAWN[i][2], 0, false, 0, false);
-                    yetis[i].setHeading(1);
-                    task = WorldPartition.loop()
-                            .scheduleAtFixedRate(new GenerateTask(yetis[i]), 10000, 300000, TimeUnit.MILLISECONDS);
-                } catch (Exception e) {
-                    log.warn("Problem with spawnYetis: {}", e.getMessage());
-                }
-            }
-        }
+        task = WorldPartition.loop().scheduleAtFixedRate(new GenerateTask(), 10000, 300000, TimeUnit.MILLISECONDS);
     }
 
     protected void spawnGourds() {
-        if ((acceptedClans == null) || acceptedClans.isEmpty() || (acceptedClans.size() < 2)) {
-            return;
-        }
-
         for (int i = 0; i < acceptedClans.size(); i++) {
-
-            try {
-                gourds[i] = addSpawn(GOURDS[i], ARENAS[i][0] + 150, ARENAS[i][1] + 150, ARENAS[i][2], 1);
-            } catch (Exception e) {
-                log.warn("Problem with spawnGourds: {}", e.getMessage());
-            }
-        }
-
-        chesttask = WorldPartition.loop().scheduleAtFixedRate(new ChestsSpawn(), 5000, 5000, TimeUnit.MILLISECONDS);
-    }
-
-    protected void unSpawnYetis() {
-        if ((acceptedClans == null) || acceptedClans.isEmpty()) {
-            return;
-        }
-
-        for (int i = 0; i < acceptedClans.size(); i++) {
-            if (yetis[i] != null) {
-                yetis[i].deleteMe();
-            }
-
-            if (task != null) {
-                task.cancel(false);
-                task = null;
-            }
+            gourds[i] = addSpawn(GOURDS[i], placeOfGourd(i));
         }
     }
 
-    protected void unSpawnGourds() {
-        if ((acceptedClans == null) || acceptedClans.isEmpty()) {
-            return;
-        }
-
-        for (int i = 0; i < acceptedClans.size(); i++) {
-            if ((gourds[i] != null) && (gourds[i].getSpawn().getLastSpawn() != null)) {
-                gourds[i].getSpawn().getLastSpawn().deleteMe();
-            }
-        }
+    private static Location placeOfGourd(int arena) {
+        return new Location(ARENAS[arena][0] + 150, ARENAS[arena][1] + 150, ARENAS[arena][2], 1);
     }
 
-    protected void unSpawnChests() {
-        if (!chests.isEmpty()) {
-            for (Npc chest : chests) {
-                if (chest != null) {
-                    chest.deleteMe();
-                    if (chesttask != null) {
-                        chesttask.cancel(false);
-                        chesttask = null;
-                    }
-                }
-            }
-        }
-    }
-
-    private static void moveGourds(int index) {
-        final Npc[] tempArray = gourds;
-        for (int i = 0; i < index; i++) {
-            final Npc oldSpawn = gourds[(index - 1) - i];
-            final Npc curSpawn = tempArray[i];
-            gourds[(index - 1) - i] = curSpawn;
-
-            final int newX = oldSpawn.getX();
-            final int newY = oldSpawn.getY();
-            final int newZ = oldSpawn.getZ();
-            curSpawn.getSpawn().getLastSpawn().teleToLocation(newX, newY, newZ, true);
-        }
+    private static void exchangeGourds(int arena, int other) {
+        final Npc gourd = gourds[arena];
+        gourds[arena] = gourds[other];
+        gourds[other] = gourd;
+        gourds[arena].teleToLocation(placeOfGourd(arena), false);
+        gourds[other].teleToLocation(placeOfGourd(other), false);
     }
 
     private static void reduceGourdHp(int index, Player player) {
@@ -844,24 +799,13 @@ public class RainbowSpringsChateau extends ClanHallSiegeEngine {
         }
     }
 
-    private void castDebuffsOnEnemies(Player player, int myArena) {
-        final Clan clan = player.getClan();
-        if (acceptedClans.contains(clan)) {
-            final int index = acceptedClans.indexOf(clan);
-            if (playersOnArena.contains(player.getObjectId())) {
-                try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-                    player.getParty().collectMembers(members);
-                    for (Player pl : members) {
-                        if (index != myArena) {
-                            continue;
-                        }
-
-                        if (pl != null) {
-                            for (Skill sk : DEBUFFS) {
-                                sk.applyEffects(pl, pl);
-                            }
-                        }
-                    }
+    /** On everybody in the arenas of the others. */
+    private static void castDebuffsOnEnemies(Player caster) {
+        for (int id : playersOnArena) {
+            final Player player = World.getPlayer(id);
+            if ((player != null) && (player.getClan() != caster.getClan())) {
+                for (Skill debuff : DEBUFFS) {
+                    debuff.applyEffects(player, player);
                 }
             }
         }
@@ -908,6 +852,7 @@ public class RainbowSpringsChateau extends ClanHallSiegeEngine {
             final Clan loadClan = ClanTable.getInstance().getClan(clanId);
             if (loadClan != null) {
                 acceptedClans.add(loadClan);
+                addAttacker(new SiegeClan(clanId, SiegeClanType.ATTACKER));
             }
         }
     }
@@ -916,102 +861,39 @@ public class RainbowSpringsChateau extends ClanHallSiegeEngine {
         @Override
         public void run() {
             for (int i = 0; i < acceptedClans.size(); i++) {
-                if (arenaChestsCnt[i] < 4) {
+                final int arena = i;
+                final long standing = chests.stream()
+                        .filter(chest -> chest.getScriptValue() == arena)
+                        .count();
+                for (long count = standing; count < CHESTS_OF_AN_ARENA; count++) {
                     final Npc chest = addSpawn(
                             CHEST,
-                            CHESTS_SPAWN[i][0] + getRandom(-400, 400),
-                            CHESTS_SPAWN[i][1] + getRandom(-400, 400),
-                            CHESTS_SPAWN[i][2],
+                            CHESTS_SPAWN[arena][0] + getRandom(-400, 400),
+                            CHESTS_SPAWN[arena][1] + getRandom(-400, 400),
+                            CHESTS_SPAWN[arena][2],
                             0,
                             false,
                             0,
                             false);
-                    if (chest != null) {
-                        chests.add(chest);
-                    }
-
-                    arenaChestsCnt[i]++;
-                }
-
-                if (arenaChestsCnt[i] < 4) {
-                    final Npc chest = addSpawn(
-                            CHEST,
-                            CHESTS_SPAWN[i][0] + getRandom(-400, 400),
-                            CHESTS_SPAWN[i][1] + getRandom(-400, 400),
-                            CHESTS_SPAWN[i][2],
-                            0,
-                            false,
-                            0,
-                            false);
-                    if (chest != null) {
-                        chests.add(chest);
-                    }
-
-                    arenaChestsCnt[i]++;
-                }
-
-                if (arenaChestsCnt[i] < 4) {
-                    final Npc chest = addSpawn(
-                            CHEST,
-                            CHESTS_SPAWN[i][0] + getRandom(-400, 400),
-                            CHESTS_SPAWN[i][1] + getRandom(-400, 400),
-                            CHESTS_SPAWN[i][2],
-                            0,
-                            false,
-                            0,
-                            false);
-                    if (chest != null) {
-                        chests.add(chest);
-                    }
-
-                    arenaChestsCnt[i]++;
-                }
-
-                if (arenaChestsCnt[i] < 4) {
-                    final Npc chest = addSpawn(
-                            CHEST,
-                            CHESTS_SPAWN[i][0] + getRandom(-400, 400),
-                            CHESTS_SPAWN[i][1] + getRandom(-400, 400),
-                            CHESTS_SPAWN[i][2],
-                            0,
-                            false,
-                            0,
-                            false);
-                    if (chest != null) {
-                        chests.add(chest);
-                    }
-
-                    arenaChestsCnt[i]++;
+                    chest.setScriptValue(arena);
+                    chests.add(chest);
                 }
             }
         }
     }
 
+    /** One word for all arenas. */
     protected class GenerateTask implements Runnable {
-        protected final Npc npc;
-
-        protected GenerateTask(Npc npc) {
-            this.npc = npc;
-        }
-
         @Override
         public void run() {
             generated = getRandom(WORLD_LIST.length);
             final Word word = WORLD_LIST[generated];
             final ScreenLineShown line = ScreenLineShown.of(word.getName(), Duration.ofSeconds(5));
-            final int region = MapRegionData.getInstance().getMapRegionLocId(npc.getX(), npc.getY());
-            for (Player player : World.getPlayers()) {
-                if ((region == MapRegionData.getInstance().getMapRegionLocId(player.getX(), player.getY()))
-                        && LocationUtil.checkIfInRange(750, npc, player, false)) {
-                    player.tell(line);
+            for (Npc yeti : yetis) {
+                if (yeti != null) {
+                    World.forEachVisibleObjectInRange(yeti, Player.class, 750, player -> player.tell(line));
                 }
             }
-        }
-    }
-
-    protected void chestDie(Npc npc) {
-        for (int i = 0; i < acceptedClans.size(); i++) {
-            arenaChestsCnt[i]--;
         }
     }
 
