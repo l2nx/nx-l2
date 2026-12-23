@@ -1,0 +1,193 @@
+BIG_BANG at a gate: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/130.713 effects 0 at 1 1 0 | told 144,50 | 24 6d5ee81f
+BIG_BANG at a wall: door 1357680.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/130.713 effects 0 at 1 1 0 | told 144,50 | 24 307eec6b
+BIG_BANG at an inner gate: door 316500.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/130.713 effects 0 at 1 1 0 | told 144,50 | 24 882c4fa7
+CANNON_FODDER at a gate: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/130.713 effects 0 at 1 1 0 | told 144,50 | 24 6d5ee81f
+CANNON_FODDER at a wall: door 1357680.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/130.713 effects 0 at 1 1 0 | told 144,50 | 24 307eec6b
+CANNON_FODDER at an inner gate: door 316500.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/130.713 effects 0 at 1 1 0 | told 144,50 | 24 882c4fa7
+SIEGE_HAMMER at a gate: door 532778.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/130.713 effects 0 at 1 1 0 | told 2261 | 31 392ef78a
+SIEGE_HAMMER at a wall: door 1284933.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/130.713 effects 0 at 1 1 0 | told 2261 | 31 f61a8229
+SIEGE_HAMMER at an inner gate: door 224788.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/130.713 effects 0 at 1 1 0 | told 2261 | 31 47090173
+WILD_CANNON at a gate: door 421895.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/130.713 effects 0 at 1 1 0 | told 2261 | 29 33f6e771
+WILD_CANNON at a wall: door 1198154.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/130.713 effects 0 at 1 1 0 | told 2261 | 29 6a02ec07
+WILD_CANNON at an inner gate: door 109165.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/130.713 effects 0 at 1 1 0 | told 2261 | 29 5de61845
+blow of a golem at a gate: door 631855.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/80.267 effects 0 at 1 1 0 | told 2261,2261,2261 | 22 3203ca56
+blow of a golem at a wall: door 1356755.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/80.267 effects 0 at 1 1 0 | told 2261,2261,2261 | 22 e21a077a
+blow with bow at a gate: door 632987.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/458.000/80.267 effects 0 at 1 1 0 | told 2266,35,35,35 | 28 eeecc5b
+blow with bow at a wall: door 1357680.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/458.000/80.267 effects 0 at 1 1 0 | told 35,2266,35,35 | 22 8ae4a866
+blow with dagger at a gate: door 632990.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/80.267 effects 0 at 1 1 0 | told 35,35,35,35,35,35,35,35,35,35 | 44 563f0011
+blow with dagger at a wall: door 1357680.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/80.267 effects 0 at 1 1 0 | told 35,35,2266,35,35,35,35,35,35,35,35 | 25 4a4257b3
+blow with dual swords at a gate: door 632889.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/80.267 effects 0 at 1 1 0 | told 35,35,2265,35,35,35,35,35,2266,35,35,35,35,35,2266,35 | 54 e9da3fa
+blow with dual swords at a wall: door 1357680.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/80.267 effects 0 at 1 1 0 | told 35,35,2266,35,35,35,2266,35,35,35,35,35,35,35,35,35 | 28 852fa5c3
+blow with fists at a gate: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/80.267 effects 0 at 1 1 0 | told 35,35,35,35,35,35,2266,35,35,35,35,35,35,35 | 24 e8189736
+blow with fists at a wall: door 1357680.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/80.267 effects 0 at 1 1 0 | told 35,35,35,35,35,35,35,35,35,35,35,35,35 | 23 625bce73
+blow with pole at a gate: door 632966.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/80.267 effects 0 at 1 1 0 | told 35,35,35,35,35,35,35 | 33 f4055b3d
+blow with pole at a gate beside a murderer: door 632960.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/80.267 effects 0 at 1 1 0 | victim 1475.285/459.000/0.000 effects 0 at 25 1 0 | told 35,2265,35,2265,35,2261,2265,2261,2266,35,2261,35,2261,35,2261 | 40 3e04dce6
+blow with pole at a monster beside a gate: door 632974.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 951.214/459.000/80.267 effects 0 at 1 1 0 | victim 1452.000/584.000/0.000 effects 0 at 20 1 0 | told 2265,35,2261,2265,2262,2261,35,2264,2261,35,2265,35,2262,2261,35,2262,2261,35 | 53 474d45b4
+blow with pole at a wall: door 1357680.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/80.267 effects 0 at 1 1 0 | told 35,35,35,35,35,35,35 | 19 70503d5d
+blow with sword at a gate: door 632992.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/80.267 effects 0 at 1 1 0 | told 35,35,35,35,35,35,35,35 | 37 2f71593b
+blow with sword at a wall: door 1357680.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/80.267 effects 0 at 1 1 0 | told 35,35,2266,35,35,35,35,35,2266,35 | 23 606338f0
+cast of heal at a gate: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/454.269/80.267 effects 0 at 1 1 0 | told 936 | 15 b382a600
+cast of might at a gate: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/454.269/80.267 effects 0 at 1 1 0 | told 936 | 15 e37852b1
+cast of poison at a gate: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/454.269/80.267 effects 0 at 1 1 0 | told 936 | 16 b6f741fd
+cast of power strike at a gate: door 632995.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/80.267 effects 0 at 1 1 0 | told 936,35 | 17 25ab072b
+cast of sleep at a gate: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/80.267 effects 0 at 1 1 0 | told 936 | 13 11fa5540
+cast of spoil at a gate: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/456.808/80.267 effects 0 at 1 1 0 | told 936,109 | 15 8358a942
+cast of stun attack at a gate: door 632995.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/449.808/80.267 effects 0 at 1 1 0 | told 936,35 | 17 e4eec7a3
+cast of vampiric touch at a gate: door 632992.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/442.269/80.267 effects 0 at 1 1 0 | told 936,35 | 19 a239e1dd
+cast of wind strike at a gate: door 632995.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/455.269/80.267 effects 0 at 1 1 0 | told 936,35 | 19 cef23351
+detection at a hidden door: door 3258432.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 3 a510a4f1
+effect AddHate: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
+effect AttackTrait: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
+effect Backstab: door 632840.281/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told 2266,35 | 4 2af6074b
+effect Betray: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
+effect Blink: door 633000.000/0.000/0.000 effects 0 at 520 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 2 a694ed8d
+effect BlockAbnormalSlot: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
+effect BlockChat: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
+effect BlockParty: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
+effect BlockResurrection: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
+effect Bluff: door 632604.403/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told 2266,35 | 6 79ea7f19
+effect Buff: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
+effect CallParty: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
+effect CallPc: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1 fails with NullPointerException
+effect CallSkill: door 630719.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told 2266,35 | 6 8bffb770
+effect ChameleonRest: door 633000.000/0.000/0.000 effects 1 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
+effect ChangeFace: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
+effect ChangeFishingMastery: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
+effect ChangeHairColor: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
+effect ChangeHairStyle: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
+effect ClanGate: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
+effect Confuse: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
+effect ConsumeBody: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
+effect ConvertItem: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
+effect CpDamPercent: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
+effect CpHeal: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
+effect CpHealPercent: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
+effect DamOverTime: door 632999.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told 35 | 3 5fb10f1c
+effect DamOverTimePercent: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
+effect DeathLink: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
+effect Debuff: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
+effect DefenceTrait: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
+effect DeleteHate: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
+effect DeleteHateOfMe: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
+effect DetectHiddenObjects: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
+effect Detection: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
+effect Disarm: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
+effect DispelAll: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
+effect DispelByCategory: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
+effect DispelBySlot: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
+effect DispelBySlotProbability: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
+effect Distrust: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
+effect EnemyCharge: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
+effect EnergyDamage: door 632845.298/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told 35 | 3 3bf14d23
+effect Escape: door 633000.000/0.000/0.000 effects 0 at 10733 16369 -4495 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 1 e9c3c99a fails with NullPointerException
+effect FakeDeath: door 633000.000/0.000/0.000 effects 1 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
+effect FatalBlow: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
+effect Fear: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
+effect Fishing: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told 1453 | 1 85a59761
+effect Flag: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
+effect FlipBlock: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
+effect FocusEnergy: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
+effect FocusMaxEnergy: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
+effect FocusSouls: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
+effect GetAgro: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
+effect GiveRecommendation: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
+effect GiveSp: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
+effect Grow: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
+effect Harvesting: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
+effect HeadquarterCreate: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
+effect Heal: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
+effect HealOverTime: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
+effect HealPercent: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
+effect Hide: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
+effect HpByLevel: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told 1066 | 1 bc000fae
+effect HpDrain: door 632991.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told 35 | 3 9978b804
+effect ImmobileBuff: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
+effect ImmobilePetBuff: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
+effect Invincible: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
+effect Lethal: door 632840.281/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told 2266,35 | 4 2af6074b
+effect MagicalDamage: door 632979.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told 35 | 3 345d88bf
+effect MagicalDamageByAbnormal: door 632987.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told 35 | 3 f8c8b4af
+effect MagicalDamageMp: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told 158 | 1 f8273645
+effect MagicalSoulDamage: door 632969.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told 35 | 3 82532ad0
+effect ManaDamOverTime: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
+effect ManaHeal: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
+effect ManaHealByLevel: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
+effect ManaHealOverTime: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
+effect ManaHealPercent: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
+effect MaxCp: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
+effect MaxHp: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
+effect MpConsumePerLevel: door 633000.000/0.000/0.000 effects 1 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
+effect Mute: door 632883.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told 35 | 3 b19c9439
+effect NevitsHourglass: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
+effect NoblesseBless: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
+effect OpenChest: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told 319 | 1 f71a73cd
+effect OpenCommonRecipeBook: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 1 2c58489d
+effect OpenDoor: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told 319 | 1 f71a73cd
+effect OpenDwarfRecipeBook: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 1 e226af5c
+effect OutpostCreate: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
+effect OutpostDestroy: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
+effect Paralyze: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
+effect Passive: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
+effect Petrification: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
+effect PhysicalDamage: door 632852.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told 2266,35 | 4 cd34a79
+effect PhysicalDamageHpLink: door 632999.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told 35 | 3 5fb10f1c
+effect PhysicalDamageMute: door 632965.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told 35 | 3 64cbd63c
+effect PhysicalMute: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
+effect PhysicalSoulDamage: door 632984.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told 35 | 3 b941b05a
+effect PolearmSingleTarget: door 633000.000/0.000/0.000 effects 1 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
+effect ProtectionBlessing: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
+effect Pumping: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told 1462 | 2 9ef78221
+effect RandomizeHate: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
+effect RebalanceHP: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
+effect Recovery: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
+effect Reeling: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told 1463 | 2 80896000
+effect RefuelAirship: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1 fails with NullPointerException
+effect Relax: door 633000.000/0.000/0.000 effects 1 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
+effect ResistSkill: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
+effect Restoration: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
+effect RestorationRandom: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1 fails with NullPointerException
+effect Resurrection: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
+effect ResurrectionSpecial: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
+effect Root: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
+effect RunAway: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
+effect ServitorShare: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
+effect SetSkill: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
+effect SilentMove: door 633000.000/0.000/0.000 effects 1 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 2 e1a45b00
+effect SkillTurning: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
+effect Sleep: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
+effect SoulBlow: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
+effect Sow: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
+effect Spoil: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told 109 | 1 f9963267
+effect StaticDamage: door 632900.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told 35 | 3 6a83f819
+effect StealAbnormal: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
+effect Stun: door 632940.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told 35 | 3 52f758b
+effect Summon: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1 fails with NullPointerException
+effect SummonAgathion: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
+effect SummonCubic: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
+effect SummonNpc: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
+effect SummonPet: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
+effect SummonTrap: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
+effect Sweeper: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
+effect TakeCastle: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1 fails with NullPointerException
+effect TakeFort: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
+effect TakeTerritoryFlag: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
+effect TargetCancel: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
+effect TargetMe: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
+effect TargetMeProbability: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
+effect Teleport: door 633000.000/0.000/0.000 effects 0 at -84183 244521 -3723 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 1 e9c3c99a
+effect TeleportToTarget: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at -5 1 0 | told  | 2 68be48af
+effect ThrowUp: door 628156.000/0.000/0.000 effects 0 at 620 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told 35 | 5 6fb98f88
+effect TransferDamage: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
+effect TransferHate: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
+effect Transformation: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
+effect TrapDetect: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
+effect TrapRemove: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
+effect TriggerSkillByDamageDealt: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
+effect TriggerSkillByDamageReceived: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
+effect Unsummon: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
+effect UnsummonAgathion: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 2 a10534da
+effect VitalityPointUp: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
+key at its door: door 126600.000/0.000/0.000 effects 0 at 20 1 0 open mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 2 96fadec1
+repair of the gate of Gludio: whole 633000/633000, broken 0/633000 dead, weak 316500/633000, not broken, so as it was 316500/633000, strengthened 1899000/1899000, again 633000/633000
+rush at a gate: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/448.808/80.267 effects 0 at 20 1 0 | told 936 | 15 79b3ecdd
+way through the gate of Gludio: closed true, in an instance false, open false, broken false, repaired true
