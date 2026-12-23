@@ -2382,7 +2382,7 @@ class CrashRunTest {
                 () -> loop.submit(() -> staying.isInParty() && partner.isInParty())
                         .get());
 
-        final int dropped = awaitAdena(partner, othersAdena);
+        final int dropped = awaitAdena(loop, invited, partner, othersAdena);
         final long ofStaying = staying.adena();
         final long ofPartner = partner.adena();
         loop.submit(() -> partner.click(dropped)).sync();
@@ -2400,7 +2400,7 @@ class CrashRunTest {
         final Set<Integer> before = partner.adenaOnTheGround();
         final long left = staying.adena() - ADENA_TO_SHARE;
         loop.submit(() -> staying.dropAdena(ADENA_TO_SHARE)).sync();
-        final int droppedAgain = awaitAdena(partner, before);
+        final int droppedAgain = awaitAdena(loop, staying, partner, before);
         await(staying.account() + " has dropped its adena", () -> staying.adena() == left);
         final long ofLeaving = partner.adena();
         loop.submit(() -> {
@@ -2446,13 +2446,21 @@ class CrashRunTest {
     }
 
     /** @return the object id of the pile that was not there before */
-    private static int awaitAdena(CrashBot seeing, Set<Integer> before) throws Exception {
+    private static int awaitAdena(EventLoop loop, CrashBot dropping, CrashBot seeing, Set<Integer> before)
+            throws Exception {
         final Set<Integer> piles = new HashSet<>();
-        await("adena on the ground", () -> {
-            piles.addAll(seeing.adenaOnTheGround());
-            piles.removeAll(before);
-            return !piles.isEmpty();
-        });
+        // The server takes a drop only near the place it knows the character at: the state says where that one took
+        // itself for.
+        await(
+                "adena of %s on the ground, seen by %s".formatted(dropping.account(), seeing.account()),
+                () -> {
+                    piles.addAll(seeing.adenaOnTheGround());
+                    piles.removeAll(before);
+                    return piles.isEmpty()
+                            ? loop.submit(dropping::stateAndMessages).get()
+                            : "";
+                },
+                String::isEmpty);
         return piles.iterator().next();
     }
 
