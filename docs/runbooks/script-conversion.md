@@ -82,11 +82,12 @@ The run fails, and still records the other quests, when a quest takes longer tha
 quest comes without `-Pquest.plans`. Read "links and timers not reached" in `summary.txt` before the rewrite: a page there is either dead in the old script, no page links to
 it, or it needs a test.
 
-The record plays talks, links, kills, hits and skills cast at an NPC. It writes down pages, messages, sounds, items, progress, timers and spawns, and of the NPC what it says and casts, its death and that it is gone. Gestures and lines on the
+The record plays talks, links, kills, hits and skills cast at an NPC, and then goes on with what the answer has left: it waits for the next timer, and talks to, hits and kills an NPC the script has brought ("brought 27278"). It writes down
+pages, messages, sounds, items, progress, timers by their time (a rewritten script gives them no names), NPCs that come and go, and of the NPC what it says and casts, its death and that it is gone. Gestures and lines on the
 screen it does not. A hit is played at 100, 75, 35, 25 and 5 % of health, with each weapon among the items and each skill the old source asks for, and with one skill it does not ask for. A note in `summary.txt` names the NPCs no hit and
-no skill got an answer from.
+no skill got an answer from. Before every case the fields of the script are put back to what they were at the start, so no answer depends on the cases before it.
 
-Not seen: a hit by a summon, what an NPC says that the script has just brought, an NPC that must have been brought by the script itself (the sagas), zones and ways. All of this needs a test with `ScriptPlay` (`server`, test fixtures):
+Not seen: a hit by a summon (Q00129, Q00230, Q00421, Q00422), what an NPC says in the moment the script brings it, more than 3,000 such sequels of a quest or 300,000 moves played for them, zones and ways. All of this needs a test with `ScriptPlay` (`server`, test fixtures):
 
 | Part | Test |
 | --- | --- |

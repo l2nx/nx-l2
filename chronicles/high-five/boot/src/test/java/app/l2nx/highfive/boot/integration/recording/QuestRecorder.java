@@ -35,9 +35,7 @@ import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcSkillSee;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttackableAttack;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttackableKill;
 import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestTimer;
 import app.l2nx.highfive.mechanics.script.State;
-import app.l2nx.highfive.mechanics.script.timers.TimerHolder;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.replication.Replication;
@@ -46,12 +44,17 @@ import app.l2nx.highfive.replication.system.ReplicationProperties;
 import app.l2nx.highfive.replication.system.StateReplication;
 import app.l2nx.highfive.script.OldScriptEvents;
 import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.script.Scripts;
 import app.l2nx.highfive.skill.Casts;
 import app.l2nx.highfive.skill.LastSkill;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
+import it.unimi.dsi.fastutil.ints.Int2ObjectMaps;
+import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
+import it.unimi.dsi.fastutil.ints.IntSet;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Duration;
@@ -60,11 +63,10 @@ import java.time.ZoneOffset;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.Collections;
+import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.IdentityHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -87,7 +89,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 
 /**
  * Plays a quest as players do, one line per answer. Cases begin at points a player reaches ("reached") and
- * at each {@link QuestStart}, reachable or not. World loop, one pass: no timer of a case fires.
+ * at each {@link QuestStart}, reachable or not. World loop, one pass: a timer of a case fires only as a move of it.
  */
 final class QuestRecorder {
     private static final int LAST_QUEST_ID = 19_999;
@@ -98,9 +100,16 @@ final class QuestRecorder {
     private static final int SEEDS = 64;
     // Stops a page that leads back to itself with one item more each time.
     private static final int MAX_LINKS_OF_CASE = 300;
+    // Timers that start one another, and an NPC that counts the hits.
+    private static final int MAX_SEQUELS = 3_000;
     // A quest that can be repeated without an end has points without an end.
+    // Moves, not time: every run is cut at the same one. A game of chance asks for each of its answers 64 times.
+    private static final int MAX_MOVES_OF_SEQUELS = 300_000;
     private static final int MAX_POINTS = 1_000;
+    private static final int MAX_POINTS_OF_SEQUELS = 200;
     private static final int KILLS_IN_VAIN = 60;
+    // Some NPCs go after so many hits: sixteen in the sagas.
+    private static final int HITS_TO_THE_END = 60;
     // Some quests take trophies without a limit.
     private static final int MAX_KILLS_OF_HUNT = 5_000;
     private static final Duration LIMIT_OF_QUEST = Duration.ofHours(1);
@@ -129,6 +138,7 @@ final class QuestRecorder {
     private GameClock clock;
     private DrawnRandom random = generator("start");
     private long deadline;
+    private int movesOfSequels;
     private WorldTimers worldTimers;
 
     /** @param sources the source root of the scripts */
@@ -168,6 +178,7 @@ final class QuestRecorder {
     /** Fails for a quest that takes longer than an hour, with the move it was at. */
     QuestRecord record(Quest quest, QuestPlan plan) {
         deadline = System.nanoTime() + LIMIT_OF_QUEST.toNanos();
+        movesOfSequels = 0;
         return bound(() -> {
             worldTimers = new WorldTimers();
             try {
@@ -181,12 +192,15 @@ final class QuestRecorder {
     private QuestRecord play(Quest quest, QuestPlan plan) {
         final Recording recording = Recording.builder()
                 .quest(quest)
+                .plan(plan)
                 .pages(new QuestPages(pagesOf(quest), QuestCharacter.NAME))
                 .world(handlesOfTheWorld())
+                .memory(new ScriptMemory(scriptOf(quest)))
                 .lines(new TreeSet<>())
                 .followed(new HashSet<>())
                 .notes(new TreeSet<>())
                 .endless(new HashSet<>())
+                .sequels(new HashSet<>())
                 .unanswered(new TreeSet<>())
                 .build();
         final List<QuestMove> firstMoves = new ArrayList<>();
@@ -221,11 +235,21 @@ final class QuestRecorder {
 
         final SortedSet<String> notReached = new TreeSet<>(plan.events());
         notReached.removeAll(recording.followed());
+        recording.memory().restore();
         return QuestRecord.builder()
                 .lines(List.copyOf(recording.lines()))
                 .notes(recording.notes())
                 .notReached(notReached)
                 .build();
+    }
+
+    /** The registry of the rewritten ones does not hand them out. */
+    private Object scriptOf(Quest quest) {
+        if (!scripts.owns(quest.getName())) {
+            return quest;
+        }
+        final Map<?, ?> registrations = (Map<?, ?>) ReflectionTestUtils.getField(scripts, "registrations");
+        return ((ScriptRegistration) registrations.get(quest.getName())).script();
     }
 
     /** Bare-handed from full health down, and with each weapon and each skill the script may ask for. The kill comes last. */
@@ -278,6 +302,7 @@ final class QuestRecorder {
             Recording recording, Set<QuestStart> starts, List<QuestMove> firstMoves, List<List<QuestMove>> fights) {
         final Set<QuestPoint> known = new HashSet<>();
         final Queue<QuestPoint> next = new ArrayDeque<>();
+        final Set<QuestPoint> bySequels = new LinkedHashSet<>();
         for (QuestStart start : starts) {
             // One class that may start the quest is enough: the others differ at single answers, and those are played.
             if ((start.state() != State.CREATED) || known.stream().anyMatch(QuestRecorder::isStarted)) {
@@ -285,20 +310,49 @@ final class QuestRecorder {
             }
             next.add(start.point());
             while (!next.isEmpty() && (known.size() < MAX_POINTS)) {
-                final QuestPoint point = next.remove();
-                final String label = "reached " + textOf(point);
-                final Set<QuestPoint> reached = new LinkedHashSet<>();
-                firstMoves.forEach(move -> reached.addAll(explore(recording, label, point, move)));
-                fights.forEach(fight -> reached.addAll(fight(recording, label, point, fight)));
-                reached.stream().filter(known::add).forEach(next::add);
+                final Reached reached = playAt(recording, next.remove(), firstMoves, fights);
+                reached.points().stream().filter(known::add).forEach(next::add);
+                bySequels.addAll(reached.bySequels());
             }
         }
         if (!next.isEmpty()) {
             recording.notes().add("more than " + MAX_POINTS + " points");
         }
+        followSequels(recording, known, bySequels, firstMoves, fights);
         if (known.stream().noneMatch(QuestRecorder::isStarted)) {
             recording.notes().add("cannot be started");
         }
+    }
+
+    /** Apart from the others, so that a quest cut short at its many points is cut at the same ones as without sequels. */
+    private void followSequels(
+            Recording recording,
+            Set<QuestPoint> known,
+            Set<QuestPoint> bySequels,
+            List<QuestMove> firstMoves,
+            List<List<QuestMove>> fights) {
+        final Queue<QuestPoint> next = new ArrayDeque<>();
+        bySequels.stream().filter(known::add).forEach(next::add);
+        int played = 0;
+        while (!next.isEmpty()) {
+            if (++played > MAX_POINTS_OF_SEQUELS) {
+                recording.notes().add("more than " + MAX_POINTS_OF_SEQUELS + " points by sequels");
+                return;
+            }
+            final Reached reached = playAt(recording, next.remove(), firstMoves, fights);
+            Stream.concat(reached.points().stream(), reached.bySequels().stream())
+                    .filter(known::add)
+                    .forEach(next::add);
+        }
+    }
+
+    private Reached playAt(
+            Recording recording, QuestPoint point, List<QuestMove> firstMoves, List<List<QuestMove>> fights) {
+        final String label = "reached " + textOf(point);
+        final Reached all = Reached.none();
+        firstMoves.forEach(move -> all.add(explore(recording, label, point, move)));
+        fights.forEach(fight -> all.add(fight(recording, label, point, fight)));
+        return all;
     }
 
     private static boolean isStarted(QuestPoint point) {
@@ -306,8 +360,9 @@ final class QuestRecorder {
     }
 
     /** @return the points the answers lead to, that of the beginning too when an answer changes nothing */
-    private Set<QuestPoint> explore(Recording recording, String start, QuestPoint point, QuestMove first) {
+    private Reached explore(Recording recording, String start, QuestPoint point, QuestMove first) {
         final Set<QuestPoint> reached = new LinkedHashSet<>();
+        final List<Answer> withSequel = new ArrayList<>();
         final Queue<List<Play>> paths = new ArrayDeque<>();
         final Set<String> offered = new HashSet<>();
         paths.add(List.of(new Play(first, 0)));
@@ -319,6 +374,9 @@ final class QuestRecorder {
                     continue;
                 }
                 reached.add(answer.end());
+                if (!answer.sequels().isEmpty()) {
+                    withSequel.add(answer);
+                }
                 for (String event : answer.events()) {
                     recording.followed().add(event);
                     if (offered.add(answer.after() + " " + event)) {
@@ -333,18 +391,93 @@ final class QuestRecorder {
                 break;
             }
         }
+        return new Reached(reached, exploreSequels(recording, start, point, withSequel));
+    }
+
+    /**
+     * What becomes of the NPCs and the timers the answers have left behind. Only once from each state of the quest: many
+     * beginnings lead to the same.
+     */
+    private Set<QuestPoint> exploreSequels(
+            Recording recording, String start, QuestPoint point, List<Answer> beginnings) {
+        final Set<QuestPoint> reached = new LinkedHashSet<>();
+        final Queue<List<Play>> paths = new ArrayDeque<>();
+        final Set<String> offered = recording.sequels();
+        beginnings.forEach(answer -> addSequels(paths, offered, answer));
+        while (!paths.isEmpty()) {
+            if (offered.size() > MAX_SEQUELS) {
+                recording.notes().add("more than " + MAX_SEQUELS + " sequels");
+                break;
+            }
+            if (movesOfSequels > MAX_MOVES_OF_SEQUELS) {
+                recording.notes().add("more than " + MAX_MOVES_OF_SEQUELS + " moves of sequels");
+                break;
+            }
+            final Collection<Answer> answers;
+            try {
+                final List<Play> path = paths.remove();
+                answers = recordedAnswersTo(recording, start, point, path);
+                movesOfSequels += path.size() * (answers.stream().anyMatch(Answer::drew) ? SEEDS : 1);
+            } catch (NotThereException e) {
+                recording.notes().add(e.getMessage());
+                continue;
+            }
+            for (Answer answer : answers) {
+                if (answer.exception() != null) {
+                    recording.notes().add(answer.exception());
+                    continue;
+                }
+                reached.add(answer.end());
+                // Nobody answers a click at an NPC that is gone.
+                for (String event : answer.npcGone() ? Set.<String>of() : answer.events()) {
+                    recording.followed().add(event);
+                    addLonger(
+                            paths,
+                            offered,
+                            answer,
+                            answer.path().getLast().move().link(event));
+                }
+                addSequels(paths, offered, answer);
+            }
+        }
         return reached;
     }
 
+    private static void addSequels(Queue<List<Play>> paths, Set<String> offered, Answer answer) {
+        answer.sequels().forEach(move -> addLonger(paths, offered, answer, move));
+    }
+
+    private static void addLonger(Queue<List<Play>> paths, Set<String> offered, Answer answer, QuestMove move) {
+        final QuestPoint end = answer.end();
+        if (offered.add(
+                answer.after() + " " + end.playerClass() + " " + end.level() + " " + answer.around() + " " + move)) {
+            final List<Play> longer = new ArrayList<>(answer.path());
+            longer.add(new Play(move, 0));
+            paths.add(longer);
+        }
+    }
+
     /** Hit by hit against the same NPC. Where a script draws, the fight goes on after the first answer. */
-    private Set<QuestPoint> fight(Recording recording, String start, QuestPoint point, List<QuestMove> moves) {
+    private Reached fight(Recording recording, String start, QuestPoint point, List<QuestMove> moves) {
         final Set<QuestPoint> reached = new LinkedHashSet<>();
+        final List<Answer> withSequel = new ArrayList<>();
+        playFight(recording, start, point, moves, reached, withSequel);
+        return new Reached(reached, exploreSequels(recording, start, point, withSequel));
+    }
+
+    private void playFight(
+            Recording recording,
+            String start,
+            QuestPoint point,
+            List<QuestMove> moves,
+            Set<QuestPoint> reached,
+            List<Answer> withSequel) {
         final List<Play> path = new ArrayList<>();
         for (QuestMove move : moves) {
             path.add(new Play(move, 0));
             if (move.kind() == Kind.WIELD) {
                 if (!point.items().containsKey(move.weaponId())) {
-                    return reached;
+                    return;
                 }
                 continue;
             }
@@ -352,6 +485,9 @@ final class QuestRecorder {
             for (Answer answer : recordedAnswersTo(recording, start, point, List.copyOf(path))) {
                 if (answer.exception() == null) {
                     reached.add(answer.end());
+                    if (!answer.sequels().isEmpty()) {
+                        withSequel.add(answer);
+                    }
                 } else {
                     recording.notes().add(answer.exception());
                 }
@@ -359,10 +495,9 @@ final class QuestRecorder {
                 goesOn &= !first || ((answer.exception() == null) && !answer.npcGone());
             }
             if (!goesOn) {
-                return reached;
+                return;
             }
         }
-        return reached;
     }
 
     private Collection<Answer> recordedAnswersTo(Recording recording, String start, QuestPoint point, List<Play> path) {
@@ -413,29 +548,57 @@ final class QuestRecorder {
                 point.playerClass(), playerClass -> new QuestCharacter(playerClass, questNames, NOW));
         final Player player = character.getPlayer();
         character.reset(quest, point);
+        recording.memory().restore();
         final Party party = point.member() == null ? null : partyWithMember(quest, point.member(), player);
         final Npc npc = npcOf(path.getFirst().move().npcId());
         npc.setXYZInvisible(player.getX(), player.getY(), player.getZ());
         Onlookers.add(npc, player);
-        final Set<Object> timers = timersOf(quest);
+        final CaseTimers timers = new CaseTimers(quest, scripts.owns(quest.getName()));
+        // The scripts ask the world for the player of an NPC they have brought.
+        World.addObject(player);
         try {
             for (Play play : path.subList(0, path.size() - 1)) {
                 random = generator(quest.getName() + start + play);
-                run(quest, play.move(), player, npc);
+                try {
+                    run(recording, play.move(), player, npc, timers);
+                } catch (NoEnd | NotThereException e) {
+                    throw e;
+                } catch (RuntimeException | StackOverflowError | LinkageError e) {
+                    return failedBeforeTheEnd(path, play, e);
+                }
             }
-            return lastAnswer(recording, start, path, character, npc);
+            return lastAnswer(recording, start, path, character, npc, timers);
         } finally {
+            // One on the way to another place would stay in the world.
+            player.setTeleporting(false);
+            World.removeObject(player);
             if (party != null) {
                 end(party, player);
             }
             // Before the NPCs go, whose removal ends their timers.
-            endTimers(quest, timers);
+            timers.end();
             arrived(recording.world()).forEach(QuestRecorder::remove);
             InstanceManager.getInstance().destroyInstance(player.getInstanceId());
             npc.deleteMe();
             IdManager.getInstance().releaseId(npc.getObjectId());
             worldTimers.cancelWhenMany();
         }
+    }
+
+    /** A move that was answered before fails when it is played again: something is remembered of another case. */
+    private static Answer failedBeforeTheEnd(List<Play> path, Play failed, Throwable failure) {
+        final String exception = placeOf(failure) + ", played again at " + failed.move();
+        return Answer.builder()
+                .path(path)
+                .text("exception " + exception)
+                .events(Set.of())
+                .sequels(List.of())
+                .exception(exception)
+                .build();
+    }
+
+    private static String placeOf(Throwable failure) {
+        return failure.getClass().getName() + " at " + failure.getStackTrace()[0];
     }
 
     /** The member stands where the player does. */
@@ -458,8 +621,15 @@ final class QuestRecorder {
         }
     }
 
-    private Answer lastAnswer(Recording recording, String start, List<Play> path, QuestCharacter character, Npc npc) {
+    private Answer lastAnswer(
+            Recording recording,
+            String start,
+            List<Play> path,
+            QuestCharacter character,
+            Npc first,
+            CaseTimers timers) {
         final Quest quest = recording.quest();
+        final Npc npc = targetOf(recording, path.getLast().move(), first);
         final Player player = character.getPlayer();
         character.getClient().takePages();
         character.getClient().takeMessages();
@@ -468,7 +638,7 @@ final class QuestRecorder {
         final long sp = player.getSp();
         final Location place = player.getLocation();
         final Gains gainsOfMember = player.isInParty() ? new Gains(quest, member) : null;
-        final Set<Object> timers = timersOf(quest);
+        final Set<Object> timersBefore = Set.copyOf(timers.running());
         final SortedMap<Integer, Integer> npcs = npcsOf(arrived(recording.world()));
         final Play last = path.getLast();
         random = generator(quest.getName() + start + last);
@@ -477,16 +647,25 @@ final class QuestRecorder {
         Casts.forgetTheLastSkill(npc);
         final List<HtmlDialogShown> shown = new ArrayList<>();
         String exception = null;
+        List<QuestMove> sequels = List.of();
+        String around = "";
+        // A walk through the world costs more than the rest of an answer.
+        SortedMap<Integer, Integer> npcsAfter = null;
         try {
-            run(quest, last.move(), player, npc);
+            run(recording, last.move(), player, first, timers);
             shown.addAll(character.getClient().takePages());
-            if ((last.move().kind() == Kind.KILL) && start.startsWith("reached")) {
-                hunt(recording, last.move(), character, npc);
+            // Before the hunt, which is no part of the case when it is played again.
+            npcsAfter = npcsOf(arrived(recording.world()));
+            sequels = sequelsOf(recording.plan(), path, npcsAfter.keySet(), timers.next());
+            around = timers.running().size() + " timers, " + npcsAfter.keySet();
+            if ((last.move().kind() == Kind.KILL) && !last.move().brought() && start.startsWith("reached")) {
+                hunt(recording, last.move(), character, first, timers);
+                npcsAfter = null;
             }
-        } catch (NoEnd e) {
+        } catch (NoEnd | NotThereException e) {
             throw e;
         } catch (RuntimeException | StackOverflowError | LinkageError e) {
-            exception = e.getClass().getName() + " at " + e.getStackTrace()[0];
+            exception = placeOf(e);
         }
         final boolean drew = random.drew;
 
@@ -506,14 +685,22 @@ final class QuestRecorder {
         final String progress = progressOf(end);
         parts.add(progress);
         final String afterMember = gainsOfMember == null ? "" : gainsOfMember.addTo(parts, recording.pages());
-        startedTimers(quest, timers).forEach(timer -> parts.add("timer " + timer));
-        npcsOf(arrived(recording.world())).forEach((npcId, count) -> {
+        timers.startedSince(timersBefore).forEach(timer -> parts.add("timer " + timer));
+        final SortedMap<Integer, Integer> npcsNow = npcsAfter == null ? npcsOf(arrived(recording.world())) : npcsAfter;
+        npcsNow.forEach((npcId, count) -> {
             final int more = count - npcs.getOrDefault(npcId, 0);
             if (more > 0) {
                 parts.add("spawn " + npcId + " x" + more);
             }
         });
-        if ((last.move().kind() == Kind.HIT) || (last.move().kind() == Kind.CAST)) {
+        npcs.forEach((npcId, count) -> {
+            final int fewer = count - npcsNow.getOrDefault(npcId, 0);
+            if (fewer > 0) {
+                parts.add("despawn " + npcId + " x" + fewer);
+            }
+        });
+        if (Set.of(Kind.HIT, Kind.HIT_ON, Kind.CAST, Kind.WAIT)
+                .contains(last.move().kind())) {
             addNpc(parts, npc);
             // A new value of the NPC is no answer to compare, a rewritten script keeps it elsewhere. It shows at the
             // kill.
@@ -532,6 +719,8 @@ final class QuestRecorder {
                 .text(String.join("; ", parts))
                 .after(progress + " " + end.items() + afterMember)
                 .events(events)
+                .sequels(sequels)
+                .around(around)
                 .end(end)
                 .drew(drew)
                 .npcGone(npc.isDead() || npc.isDecayed())
@@ -543,7 +732,7 @@ final class QuestRecorder {
      * Kills on until the next step or until nothing more is given: the many points between the first and the last of
      * thirty trophies tell nothing new. Of a hunt without an end only the first kill counts.
      */
-    private void hunt(Recording recording, QuestMove kill, QuestCharacter character, Npc npc) {
+    private void hunt(Recording recording, QuestMove kill, QuestCharacter character, Npc npc, CaseTimers timers) {
         final Quest quest = recording.quest();
         final QuestPoint afterTheFirst = character.point(quest);
         final String progress = progressOf(afterTheFirst);
@@ -562,10 +751,83 @@ final class QuestRecorder {
                 character.reset(quest, afterTheFirst);
                 return;
             }
-            run(quest, kill, character.getPlayer(), npc);
+            run(recording, kill, character.getPlayer(), npc, timers);
             final SortedMap<Integer, Long> now = character.items();
             inVain = now.equals(items) ? inVain + 1 : 0;
             items = now;
+        }
+    }
+
+    /** @param wait for the next timer, {@code null} when none runs */
+    private static List<QuestMove> sequelsOf(
+            QuestPlan plan, List<Play> path, Collection<Integer> brought, QuestMove wait) {
+        final List<QuestMove> moves = new ArrayList<>();
+        final Set<QuestMove> played = path.stream().map(Play::move).collect(Collectors.toSet());
+        if (wait != null) {
+            moves.add(wait);
+        }
+        for (int npcId : brought) {
+            final QuestMove talk = QuestMove.of(Kind.TALK, npcId).atBrought();
+            final QuestMove kill = talk.toBuilder().kind(Kind.KILL).build();
+            // Nobody has a dead one before them, though the kill here is only the word of it.
+            if (played.contains(kill)) {
+                continue;
+            }
+            if (plan.firstTalks().contains(npcId)) {
+                moves.add(talk.toBuilder().kind(Kind.FIRST_TALK).build());
+            }
+            if (plan.talks().contains(npcId)) {
+                moves.add(talk);
+            }
+            if ((plan.hits() != null) && plan.hits().contains(npcId)) {
+                final QuestMove hit = QuestMove.hit(npcId, FULL_HEALTH).atBrought();
+                moves.add(
+                        played.contains(hit)
+                                ? talk.toBuilder().kind(Kind.HIT_ON).build()
+                                : hit);
+            }
+            if ((plan.casts() != null) && plan.casts().contains(npcId)) {
+                moves.add(QuestMove.cast(npcId, OTHER_SKILL, FULL_HEALTH).atBrought());
+            }
+            if (plan.kills().contains(npcId)) {
+                moves.add(kill);
+            }
+        }
+        return moves;
+    }
+
+    /** Of several the script has brought the first one: they are alike. */
+    private Npc targetOf(Recording recording, QuestMove move, Npc first) {
+        if (!move.brought()) {
+            return first;
+        }
+        return arrived(recording.world()).stream()
+                .filter(object -> object.isNpc() && (object.getId() == move.npcId()))
+                .map(WorldObject::asNpc)
+                .min(Comparator.comparingInt(Npc::getObjectId))
+                .orElseThrow(() -> new NotThereException(move));
+    }
+
+    private void run(Recording recording, QuestMove move, Player player, Npc first, CaseTimers timers) {
+        final Npc npc = targetOf(recording, move, first);
+        if (move.brought()) {
+            Onlookers.add(npc, player);
+        }
+        try {
+            if (move.kind() == Kind.WAIT) {
+                recording.followed().addAll(timers.pass(move));
+                failOnANewFailure(recording.quest().getName());
+            } else if (move.kind() == Kind.HIT_ON) {
+                final QuestMove hit =
+                        move.toBuilder().kind(Kind.HIT).health(FULL_HEALTH).build();
+                for (int hits = 0; (hits < HITS_TO_THE_END) && !npc.isDecayed(); hits++) {
+                    run(recording.quest(), hit, player, npc);
+                }
+            } else {
+                run(recording.quest(), move, player, npc);
+            }
+        } finally {
+            timers.notice();
         }
     }
 
@@ -639,6 +901,7 @@ final class QuestRecorder {
                 LastSkill.set(player, skillOf(move));
                 fire(quest, npc, new OnNpcSkillSee(npc, player, skillOf(move), List.of(npc), false));
             }
+            case WAIT, HIT_ON -> throw new IllegalArgumentException("No single move at an NPC: " + move);
         }
         if (isNew) {
             failOnANewFailure(quest.getName());
@@ -711,20 +974,31 @@ final class QuestRecorder {
         return QuestPages.pagesIn(folder).isEmpty() ? scripts.resolve("quests").resolve(quest.getName()) : folder;
     }
 
-    /** What cases put into the world. Most put nothing, which the count tells without a walk through the world. */
-    private List<WorldObject> arrived(Set<Integer> world) {
-        if (World.getVisibleObjectsCount() == world.size()) {
+    /**
+     * What cases put into the world, besides the player of the case. Most put nothing, which the count tells without a walk
+     * through the world.
+     */
+    private List<WorldObject> arrived(IntSet world) {
+        if ((World.getVisibleObjectsCount() - World.getPlayersCount()) == world.size()) {
             return List.of();
         }
-        return World.getVisibleObjects().stream()
-                .filter(object -> !world.contains(object.getObjectId()))
-                .toList();
+        final List<WorldObject> arrived = new ArrayList<>();
+        for (Int2ObjectMap.Entry<WorldObject> object : Int2ObjectMaps.fastIterable(objectsOfTheWorld())) {
+            if (!world.contains(object.getIntKey()) && !object.getValue().isPlayer()) {
+                arrived.add(object.getValue());
+            }
+        }
+        return arrived;
     }
 
-    private static Set<Integer> handlesOfTheWorld() {
-        return World.getVisibleObjects().stream()
-                .map(WorldObject::getObjectId)
-                .collect(Collectors.toCollection(HashSet::new));
+    private static IntSet handlesOfTheWorld() {
+        return new IntOpenHashSet(objectsOfTheWorld().keySet());
+    }
+
+    /** Itself, since what the world hands out is a copy of all of it, too dear for every move against an NPC brought. */
+    @SuppressWarnings("unchecked")
+    private static Int2ObjectMap<WorldObject> objectsOfTheWorld() {
+        return (Int2ObjectMap<WorldObject>) ReflectionTestUtils.getField(World.class, "allObjects");
     }
 
     private static SortedMap<Integer, Integer> npcsOf(List<WorldObject> objects) {
@@ -772,42 +1046,6 @@ final class QuestRecorder {
 
     private static String textOf(QuestPoint point) {
         return progressOf(point) + " " + point.items() + " " + point.playerClass() + " " + point.level();
-    }
-
-    /** Neither kind of timer tells its delay, and the executor does not list its timers: read from their fields. */
-    private static Set<Object> timersOf(Quest quest) {
-        final Set<Object> timers = Collections.newSetFromMap(new IdentityHashMap<>());
-        timers.addAll(quest.getQuestTimers());
-        final Map<?, ?> named = (Map<?, ?>) ReflectionTestUtils.getField(quest.getTimers(), "timers");
-        named.values().forEach(holders -> timers.addAll((Collection<?>) holders));
-        return timers;
-    }
-
-    private static List<String> startedTimers(Quest quest, Set<Object> before) {
-        final List<String> started = new ArrayList<>();
-        for (Object timer : timersOf(quest)) {
-            if (!before.contains(timer)) {
-                final long delay = (long) ReflectionTestUtils.getField(timer, "time");
-                final String name =
-                        timer instanceof TimerHolder<?> holder ? String.valueOf(holder.getEvent()) : timer.toString();
-                started.add(QuestPages.masked(name) + " " + delay + " ms");
-            }
-        }
-        Collections.sort(started);
-        return started;
-    }
-
-    private static void endTimers(Quest quest, Set<Object> before) {
-        for (Object timer : timersOf(quest)) {
-            if (before.contains(timer)) {
-                continue;
-            }
-            if (timer instanceof QuestTimer questTimer) {
-                questTimer.cancel();
-            } else if (timer instanceof TimerHolder<?> holder) {
-                holder.cancelTimer();
-            }
-        }
     }
 
     private <T> T bound(Supplier<T> work) {
@@ -873,6 +1111,18 @@ final class QuestRecorder {
         }
     }
 
+    /** @param bySequels the points only a sequel leads to */
+    private record Reached(Set<QuestPoint> points, Set<QuestPoint> bySequels) {
+        private static Reached none() {
+            return new Reached(new LinkedHashSet<>(), new LinkedHashSet<>());
+        }
+
+        private void add(Reached other) {
+            points.addAll(other.points());
+            bySequels.addAll(other.bySequels());
+        }
+    }
+
     private record Play(QuestMove move, int seed) {
         @Override
         public String toString() {
@@ -887,24 +1137,30 @@ final class QuestRecorder {
     }
 
     /**
+     * @param sequels the moves offered by what a case has brought, each with the state it was offered in
      * @param endless the kills, each with the progress it was made at, whose hunt has no end
      * @param unanswered the NPCs that tell the script of hits or skills, and to none of them it has done anything yet
      */
     @Builder(toBuilder = true)
     private record Recording(
             Quest quest,
+            QuestPlan plan,
             QuestPages pages,
-            Set<Integer> world,
+            IntSet world,
+            ScriptMemory memory,
             SortedSet<String> lines,
             Set<String> followed,
             SortedSet<String> notes,
             Set<String> endless,
+            Set<String> sequels,
             SortedSet<Integer> unanswered) {}
 
     /**
      * @param end where the character is then
      * @param after what decides the next answer
      * @param events the links the page offers
+     * @param sequels the moves its NPCs and timers offer
+     * @param around what decides the answer to a sequel besides {@code after}
      * @param exception {@code null} when the script threw none
      */
     @Builder(toBuilder = true)
@@ -914,6 +1170,8 @@ final class QuestRecorder {
             QuestPoint end,
             String after,
             Set<String> events,
+            List<QuestMove> sequels,
+            String around,
             boolean drew,
             boolean npcGone,
             String exception) {}

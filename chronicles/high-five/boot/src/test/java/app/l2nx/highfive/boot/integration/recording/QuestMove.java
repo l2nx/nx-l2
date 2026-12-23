@@ -16,7 +16,15 @@ import lombok.Builder;
  * @param weaponId {@code null} unless a weapon is taken in hand
  */
 @Builder(toBuilder = true)
-record QuestMove(Kind kind, int npcId, String event, Integer health, Integer skillId, Integer weaponId) {
+record QuestMove(
+        Kind kind,
+        int npcId,
+        boolean brought,
+        String event,
+        Integer health,
+        Integer skillId,
+        Integer weaponId,
+        Long millis) {
     enum Kind {
         TALK,
         /** Clicks the NPC, which answers with a page of the quest instead of its own. */
@@ -26,8 +34,12 @@ record QuestMove(Kind kind, int npcId, String event, Integer health, Integer ski
         /** Takes a weapon in hand before a fight. */
         WIELD,
         HIT,
+        /** Hits until the NPC is gone or has had enough of them. */
+        HIT_ON,
         /** Casts a skill at the NPC, which sees it. */
-        CAST
+        CAST,
+        /** Lets time pass, and with it the timers of the quest run out. */
+        WAIT
     }
 
     static QuestMove of(Kind kind, int npcId) {
@@ -46,6 +58,15 @@ record QuestMove(Kind kind, int npcId, String event, Integer health, Integer ski
         return of(Kind.WIELD, npcId).toBuilder().weaponId(weaponId).build();
     }
 
+    static QuestMove waitFor(long millis) {
+        return of(Kind.WAIT, 0).toBuilder().millis(millis).build();
+    }
+
+    /** The same at the NPC the script itself has brought. */
+    QuestMove atBrought() {
+        return toBuilder().brought(true).build();
+    }
+
     QuestMove withSkill(int skillId) {
         return toBuilder().skillId(skillId).build();
     }
@@ -57,13 +78,19 @@ record QuestMove(Kind kind, int npcId, String event, Integer health, Integer ski
     @Override
     public String toString() {
         return switch (kind) {
-            case TALK -> "talk " + npcId;
-            case FIRST_TALK -> "first talk " + npcId;
+            case TALK -> "talk " + npc();
+            case FIRST_TALK -> "first talk " + npc();
             case LINK -> event;
-            case KILL -> "kill " + npcId;
+            case KILL -> "kill " + npc();
             case WIELD -> "wield " + weaponId;
-            case HIT -> "hit " + npcId + " at " + health + "%" + (skillId == null ? "" : " with skill " + skillId);
-            case CAST -> "cast " + skillId + " on " + npcId + " at " + health + "%";
+            case HIT -> "hit " + npc() + " at " + health + "%" + (skillId == null ? "" : " with skill " + skillId);
+            case HIT_ON -> "hit on " + npc();
+            case CAST -> "cast " + skillId + " on " + npc() + " at " + health + "%";
+            case WAIT -> "wait " + millis + " ms";
         };
+    }
+
+    private String npc() {
+        return brought ? "brought " + npcId : String.valueOf(npcId);
     }
 }
