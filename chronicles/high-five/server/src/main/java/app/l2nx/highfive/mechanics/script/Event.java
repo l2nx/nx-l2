@@ -42,11 +42,19 @@ public abstract class Event extends Script {
     /** Prefix the script's timer handler matches to start the event and reschedule via {@link #scheduleStart}. */
     protected static final String SCHEDULE_TIMER = "Schedule";
 
+    /** @param eventMaker {@code null} when the schedule starts it */
     public abstract boolean eventStart(Player eventMaker);
 
     public abstract boolean eventStop();
 
     public abstract boolean eventBypass(Player player, String bypass);
+
+    /** Says why an event does not start to whoever asked for it. */
+    protected static void refuse(Player eventMaker, String reason) {
+        if (eventMaker != null) {
+            eventMaker.sendMessage(reason);
+        }
+    }
 
     protected void loadSchedules(String configFile) {
         new IXmlReader() {
