@@ -36,7 +36,12 @@ class WriteBehindSystem implements WorldSystem {
     @Override
     public void install(Loop loop) {
         final WriteBehind writeBehind = new WriteBehind(
-                writer, WorldPartition.inFlightAggregates(), loop, properties.writeBehindInterval(), registry);
+                writer,
+                WorldPartition.inFlightAggregates(),
+                loop,
+                properties.writeBehindInterval(),
+                properties.linkedShare(),
+                registry);
         WorldPartition.install(writeBehind);
         loop.scheduleAtFixedRate(
                 () -> unsavedAgeMillis = writeBehind.unsavedAge().toMillis(),
