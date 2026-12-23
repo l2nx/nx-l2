@@ -531,6 +531,10 @@ the details.
 settings, a restart is needed for `DatapackRoot`, `config/ipconfig.xml`, `config/hexid.txt` and whatever the server uses
 only as it starts, such as its port.
 
+Without `config/ipconfig.xml` the game server asks `checkip.amazonaws.com` for its external address as it starts. When no
+answer comes within a few seconds it starts with `127.0.0.1`, so nobody from outside can enter, and the log has a `WARN`.
+Then copy `config/default-ipconfig.xml` to `config/ipconfig.xml` and write the address into `<gameserver address="...">`.
+
 ## Restart
 
 The process never restarts itself. It exits with a code, and the supervisor decides.
