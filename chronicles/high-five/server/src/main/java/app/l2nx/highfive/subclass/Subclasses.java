@@ -38,7 +38,11 @@ import java.util.List;
 import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
 
-/** The subclasses of a character: a new one, another one in play, another one in the place of one it has. */
+/**
+ * The subclasses of a character: a new one, another one in play, another one in the place of one it has. Each action
+ * finishes the work that waits for the player before it decides: that may hurt or transform the player, and its
+ * experience was earned by the class still in play.
+ */
 @Slf4j
 public final class Subclasses {
     private Subclasses() {}
@@ -108,18 +112,14 @@ public final class Subclasses {
      * @return {@code false} when nothing changed
      */
     public static boolean add(Player player, int classId) {
+        MassWork.finish(player);
         final ClassSet classes = classes(player);
         if (!mayPlay(player, classId) || (classes.getAll().size() >= PlayerConfig.MAX_SUBCLASS)) {
             return false;
         }
-        int classIndex = PlayedClasses.BASE_INDEX + 1;
-        while (classes.get(classIndex) != null) {
-            classIndex++;
-        }
+        final int classIndex = firstFreeIndex(classes);
         final Collection<Skill> skills = firstSkillsOf(classId);
-        leave(player);
-        put(player, classIndex, classId, skills);
-        enter(player, classIndex);
+        step(player, classIndex, () -> put(player, classIndex, classId, skills));
         return true;
     }
 
@@ -129,6 +129,7 @@ public final class Subclasses {
      * @return {@code false} when nothing changed
      */
     public static boolean replace(Player player, int classIndex, int classId) {
+        MassWork.finish(player);
         final SubClassHolder replaced = classes(player).get(classIndex);
         if ((replaced == null) || !mayPlay(player, classId)) {
             return false;
@@ -136,16 +137,17 @@ public final class Subclasses {
         final Collection<Skill> skills = firstSkillsOf(classId);
         // In the same step of the world: a save in between would leave the new class with the items of the old one.
         EventDispatcher.getInstance().notifyEvent(new OnPlayerProfessionCancel(player, replaced.getId()), player);
-        // What the class in play leaves is kept under its index, which may be this one.
-        leave(player);
-        forget(player, classIndex);
-        put(player, classIndex, classId, skills);
-        enter(player, classIndex);
+        step(player, classIndex, () -> {
+            // After leaving: what the class in play leaves is kept under its index, which may be this one.
+            forget(player, classIndex);
+            put(player, classIndex, classId, skills);
+        });
         return true;
     }
 
     /** @return {@code false} when nothing changed */
     public static boolean change(Player player, int classIndex) {
+        MassWork.finish(player);
         final ClassSet classes = classes(player);
         final SubClassHolder subclass = classes.get(classIndex);
         if ((subclass == null) && (classIndex != PlayedClasses.BASE_INDEX)) {
@@ -154,9 +156,16 @@ public final class Subclasses {
         if (!mayPlay(player, subclass == null ? classes.getBase() : subclass.getId())) {
             return false;
         }
-        leave(player);
-        enter(player, classIndex);
+        step(player, classIndex, () -> {});
         return true;
+    }
+
+    private static int firstFreeIndex(ClassSet classes) {
+        int classIndex = PlayedClasses.BASE_INDEX + 1;
+        while (classes.get(classIndex) != null) {
+            classIndex++;
+        }
+        return classIndex;
     }
 
     /** Asked before anything changes: a change that stops halfway would be stored like that. */
@@ -183,7 +192,6 @@ public final class Subclasses {
         subclass.setPlayerClass(classId);
         subclass.setClassIndex(classIndex);
         classes(player).put(subclass);
-        LearnedSkills.forgetClass(player, classIndex);
         LearnedSkills.learn(player, classIndex, skills);
     }
 
@@ -196,10 +204,22 @@ public final class Subclasses {
         PlayerLifecycles.current().classRemoved(player, classIndex);
     }
 
+    /** @param between what happens to the classes while the character is in none of them */
+    private static void step(Player player, int classIndex, Runnable between) {
+        final ClassSet classes = classes(player);
+        classes.setChanging(true);
+        try {
+            leave(player);
+            between.run();
+            enter(player, classIndex);
+        } finally {
+            classes.setChanging(false);
+        }
+        ClassTransfers.announce(player);
+    }
+
     /** Ends what the class in play began, and keeps what it gets back. */
     private static void leave(Player player) {
-        // Its experience was earned by the class that is active still.
-        MassWork.finish(player);
         // Item skills go before saving: the worn items can differ next time this class is chosen.
         for (Item item : player.getInventory().getAugmentedItems()) {
             if ((item != null) && item.isEquipped()) {
@@ -223,73 +243,67 @@ public final class Subclasses {
 
     private static void enter(Player player, int classIndex) {
         final ClassSet classes = classes(player);
-        classes.setChanging(true);
-        try {
-            ClassTransfers.become(
-                    player,
-                    classIndex == PlayedClasses.BASE_INDEX
-                            ? classes.getBase()
-                            : classes.get(classIndex).getId());
-            classes.setIndex(classIndex);
-            player.setLearningClass(player.getPlayerClass());
+        ClassTransfers.become(
+                player,
+                classIndex == PlayedClasses.BASE_INDEX
+                        ? classes.getBase()
+                        : classes.get(classIndex).getId());
+        classes.setIndex(classIndex);
+        player.setLearningClass(player.getPlayerClass());
 
-            if (player.isInParty()) {
-                player.getParty().recalculatePartyLevel();
-            }
-
-            player.getAutoUseSettings().clearAutoSkills();
-            player.getAutoUseSettings().clearAutoBuffs();
-            for (Skill oldSkill : player.getAllSkills()) {
-                player.removeSkill(oldSkill, false, true);
-            }
-
-            player.stopAllEffectsExceptThoseThatLastThroughDeath();
-            player.stopAllEffectsNotStayOnSubclassChange();
-            player.getEffectList().stopAllToggles();
-            player.stopCubics();
-
-            player.restoreDeathPenaltyBuffLevel();
-
-            LearnedSkills.restore(player);
-            player.rewardSkills();
-            player.regiveTemporarySkills();
-            player.getInventory().applyItemSkills();
-
-            player.restoreEffects();
-
-            player.getPort().emit(StatusIconsShown.of(player));
-
-            final QuestState st = player.getQuestState("Q00422_RepentYourSins");
-            if (st != null) {
-                st.exitQuest(true);
-            }
-
-            PlayerLifecycles.current().classChanged(player);
-            if (player.getCurrentHp() > player.getMaxHp()) {
-                player.setCurrentHp(player.getMaxHp());
-            }
-
-            if (player.getCurrentMp() > player.getMaxMp()) {
-                player.setCurrentMp(player.getMaxMp());
-            }
-
-            if (player.getCurrentCp() > player.getMaxCp()) {
-                player.setCurrentCp(player.getMaxCp());
-            }
-
-            player.refreshOverloaded();
-            player.refreshExpertisePenalty();
-            player.broadcastUserInfo();
-
-            player.setExpBeforeDeath(0);
-
-            player.getPort().emit(ShortcutsShown.of(player));
-            Replication.emit(player, GestureShown.of(player, GestureShown.LEVEL_UP));
-            player.tell(CooldownsShown.of(player));
-            player.tell(StorageLimitsShown.of(player));
-        } finally {
-            classes.setChanging(false);
+        if (player.isInParty()) {
+            player.getParty().recalculatePartyLevel();
         }
-        ClassTransfers.announce(player);
+
+        player.getAutoUseSettings().clearAutoSkills();
+        player.getAutoUseSettings().clearAutoBuffs();
+        for (Skill oldSkill : player.getAllSkills()) {
+            player.removeSkill(oldSkill, false, true);
+        }
+
+        player.stopAllEffectsExceptThoseThatLastThroughDeath();
+        player.stopAllEffectsNotStayOnSubclassChange();
+        player.getEffectList().stopAllToggles();
+        player.stopCubics();
+
+        player.restoreDeathPenaltyBuffLevel();
+
+        LearnedSkills.restore(player);
+        player.rewardSkills();
+        player.regiveTemporarySkills();
+        player.getInventory().applyItemSkills();
+
+        player.restoreEffects();
+
+        player.getPort().emit(StatusIconsShown.of(player));
+
+        final QuestState st = player.getQuestState("Q00422_RepentYourSins");
+        if (st != null) {
+            st.exitQuest(true);
+        }
+
+        PlayerLifecycles.current().classChanged(player);
+        if (player.getCurrentHp() > player.getMaxHp()) {
+            player.setCurrentHp(player.getMaxHp());
+        }
+
+        if (player.getCurrentMp() > player.getMaxMp()) {
+            player.setCurrentMp(player.getMaxMp());
+        }
+
+        if (player.getCurrentCp() > player.getMaxCp()) {
+            player.setCurrentCp(player.getMaxCp());
+        }
+
+        player.refreshOverloaded();
+        player.refreshExpertisePenalty();
+        player.broadcastUserInfo();
+
+        player.setExpBeforeDeath(0);
+
+        player.getPort().emit(ShortcutsShown.of(player));
+        Replication.emit(player, GestureShown.of(player, GestureShown.LEVEL_UP));
+        player.tell(CooldownsShown.of(player));
+        player.tell(StorageLimitsShown.of(player));
     }
 }
