@@ -202,6 +202,26 @@ class AggregatePartTest {
     }
 
     @Nested
+    class DeletedElsewhere {
+        @Test
+        void deletedElsewhere_shouldInsertTheRowOfMemory_thatTookThePlaceOfAGoneOne() {
+            memory.put("b", 5);
+
+            part.deletedElsewhere(row -> row == 2);
+
+            assertThat(part.changes().inserts()).containsExactly(Map.entry("b", 5));
+            assertThat(part.changes().updates()).isEmpty();
+        }
+
+        @Test
+        void deletedElsewhere_shouldLeaveTheOtherRows() {
+            part.deletedElsewhere(row -> row == 7);
+
+            assertThat(part.changes().isEmpty()).isTrue();
+        }
+    }
+
+    @Nested
     class Movable {
         private final Set<String> destroyed = new HashSet<>();
         private final Map<String, Row> moving = new HashMap<>(Map.of("a", new Row(1, 1), "b", new Row(2, 1)));

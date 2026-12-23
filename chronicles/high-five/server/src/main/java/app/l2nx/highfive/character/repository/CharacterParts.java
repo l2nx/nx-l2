@@ -222,7 +222,7 @@ public class CharacterParts {
                         held -> items.findHeld(characterId, held)));
         // Last: their rows reference item rows, and the current ones only items the character holds.
         parts.add(AggregatePart.taken(
-                "character_shortcuts",
+                CharacterAggregate.SHORTCUTS,
                 byClass(stored.shortcuts()),
                 () -> Shortcuts.take(player),
                 CharacterShortcut::id,
@@ -230,7 +230,7 @@ public class CharacterParts {
                 () -> shortcuts.findAllByCharacterId(characterId),
                 () -> Shortcuts.state(player)));
         parts.add(part(
-                "character_item_reuse_saves",
+                CharacterAggregate.ITEM_REUSES,
                 stored.itemReuses(),
                 player::itemReuseRows,
                 CharacterItemReuse::id,
