@@ -13,6 +13,7 @@ import app.l2nx.engine.core.session.outbound.Broadcast;
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.engine.core.session.outbound.LegacyPacket;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
+import app.l2nx.highfive.character.view.OwnStateShown;
 import app.l2nx.highfive.data.xml.ExperienceData;
 import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.entity.World;
@@ -34,10 +35,13 @@ import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.replication.system.ReplicationMetrics;
 import app.l2nx.highfive.replication.system.ReplicationProperties;
 import app.l2nx.highfive.replication.system.StateReplication;
+import app.l2nx.highfive.skill.view.CooldownsShown;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
 import app.l2nx.highfive.taskmanagers.CreatureFollowTaskManager;
 import app.l2nx.highfive.taskmanagers.DecayTaskManager;
 import app.l2nx.highfive.taskmanagers.GameTimeTaskManager;
+import app.l2nx.highfive.taskmanagers.ItemLifeTimeTaskManager;
+import app.l2nx.highfive.taskmanagers.ItemManaTaskManager;
 import app.l2nx.highfive.taskmanagers.PvpFlagTaskManager;
 import app.l2nx.highfive.taskmanagers.RandomAnimationTaskManager;
 import app.l2nx.protocol.codec.Frames;
@@ -58,6 +62,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
+import java.util.function.Function;
+import java.util.function.Supplier;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.springframework.context.ApplicationContext;
@@ -102,6 +108,8 @@ public final class RecordedFight {
         AttackStanceTaskManager.getInstance();
         CreatureFollowTaskManager.getInstance();
         DecayTaskManager.getInstance();
+        ItemLifeTimeTaskManager.getInstance();
+        ItemManaTaskManager.getInstance();
         PvpFlagTaskManager.getInstance();
         RandomAnimationTaskManager.getInstance();
         final StateReplication replication = new StateReplication(
@@ -265,17 +273,55 @@ public final class RecordedFight {
     }
 
     public Player player(String name, PlayerClass playerClass, int x) {
-        final Player player = characters.load(name, playerClass, LEVEL);
+        return player(name, playerClass, LEVEL, x);
+    }
+
+    Player player(String name, PlayerClass playerClass, int level, int x) {
+        final Player player = characters.load(name, playerClass, level);
+        // Without it the first experience gained would take the level.
+        player.getStat().setExp(ExperienceData.getInstance().getExpForLevel(level));
+        player.setCurrentHpMp(player.getMaxHp(), player.getMaxMp());
+        connect(name, player);
+        return place(name, player, x);
+    }
+
+    private void connect(String name, Player player) {
         final Client client = new Client(name);
         client.connection().bind(null, client);
         client.setAccountName(name);
         client.setPlayer(player);
         player.setClient(client);
         player.setOnline(true);
-        // Without it the first experience gained would take the level.
-        player.getStat().setExp(ExperienceData.getInstance().getExpForLevel(LEVEL));
-        player.setCurrentHpMp(player.getMaxHp(), player.getMaxMp());
-        return place(name, player, x);
+    }
+
+    /**
+     * The character leaves the game and comes back at once. The steps are those of the entry into the world that show or
+     * change what is worn, in their order.
+     *
+     * @param saved what is stored of the character, and then loads it
+     */
+    Player reenter(String name, Function<Player, Supplier<Player>> saved) {
+        final Player left = (Player) creatures.get(name);
+        final Supplier<Player> load = saved.apply(left);
+        remove(left);
+        left.getInventory().discard();
+
+        final Player loaded = load.get();
+        connect(name, loaded);
+        items.addAll(loaded.getInventory().getItems());
+        loaded.getPort().emit(OwnStateShown.of(loaded));
+        loaded.getInventory().showFirst();
+        place(name, loaded, left.getX());
+        loaded.updateEffectIcons();
+        loaded.restoreEffects();
+        loaded.getInventory().applyItemSkills();
+        loaded.sendSkillList();
+        loaded.tell(CooldownsShown.of(loaded));
+        loaded.getInventory().getItems().stream()
+                .filter(item -> item.isShadowItem() && item.isEquipped())
+                .forEach(item -> item.decreaseMana(false));
+        loaded.broadcastUserInfo();
+        return loaded;
     }
 
     public Monster monster(String name, int x) {
@@ -311,6 +357,30 @@ public final class RecordedFight {
     /** From here on every packet is written down. */
     public void record() {
         recording = true;
+    }
+
+    /** The opcodes of what the client gets by it, in order; nothing goes into the transcript. */
+    List<String> packetsOf(String client, Runnable work, Duration listen) {
+        final int from = lines.size();
+        recording = true;
+        try {
+            act(work);
+            play(listen);
+            final String got = " " + client + " gets ";
+            return lines.subList(from, lines.size()).stream()
+                    .filter(line -> line.contains(got))
+                    .map(line -> opcode(line.substring(line.indexOf(got) + got.length())))
+                    .toList();
+        } finally {
+            recording = false;
+            lines.subList(from, lines.size()).clear();
+        }
+    }
+
+    private static String opcode(String packet) {
+        return packet.startsWith("fe")
+                ? "fe:" + packet.substring(4, 6) + packet.substring(2, 4)
+                : packet.substring(0, 2);
     }
 
     private void write(String line) {
@@ -417,21 +487,24 @@ public final class RecordedFight {
     /** @param packet hex with the opcode, a name in angle brackets for a handle */
     public void send(String name, String packet) {
         write(name + " sends " + packet);
+        act(() -> sendNow(name, packet));
+    }
+
+    /** Inside a pass. */
+    void sendNow(String name, String packet) {
         String bytes = packet.replace(" ", "");
         for (Map.Entry<Integer, String> known : names.entrySet()) {
             bytes = bytes.replace("<" + known.getValue() + ">", hex(known.getKey()));
         }
         final Player player = (Player) creatures.get(name);
         final ByteBuf frame = Unpooled.wrappedBuffer(ByteBufUtil.decodeHexDump(bytes));
-        act(() -> {
-            final Object decoded =
-                    adapter.lookup(frame).decoder().decode(frame, ((Client) player.getClient()).connection());
-            if (decoded instanceof ClientPacket legacy) {
-                legacy.run();
-            } else {
-                handlerOf(decoded.getClass()).handle(player, (Command) decoded);
-            }
-        });
+        final Object decoded =
+                adapter.lookup(frame).decoder().decode(frame, ((Client) player.getClient()).connection());
+        if (decoded instanceof ClientPacket legacy) {
+            legacy.run();
+        } else {
+            handlerOf(decoded.getClass()).handle(player, (Command) decoded);
+        }
     }
 
     @SuppressWarnings("unchecked")
@@ -474,6 +547,8 @@ public final class RecordedFight {
         DecayTaskManager.getInstance().cancel(creature);
         CreatureFollowTaskManager.getInstance().remove(creature);
         if (creature instanceof Player player) {
+            // Without a client it counts as gone: its worn items no longer lose mana.
+            player.setClient(null);
             PvpFlagTaskManager.getInstance().remove(player);
             World.removePet(player.getObjectId());
         }
@@ -488,6 +563,7 @@ public final class RecordedFight {
         if (World.findObject(item.getObjectId()) instanceof GroundItem ground) {
             ground.decayMe();
         }
+        item.stopAllTasks();
         LiveItems.remove(item);
     }
 
@@ -499,7 +575,7 @@ public final class RecordedFight {
         return named;
     }
 
-    private static String hex(int handle) {
+    static String hex(int handle) {
         return "%08x".formatted(Integer.reverseBytes(handle));
     }
 }

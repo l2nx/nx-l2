@@ -1,0 +1,8 @@
+put on 641 | evasion=137.000>129.000, +slot 7=641+0 | 62 32 fe:00da 21
+put on 365 | onTargetPDef=139.200>382.800, pDef=139.200>382.800, +slot 6=365+0 | 62 32 fe:00da 21
+take off 641 | evasion=129.000>137.000, -slot 7=641+0 | 62 32 fe:00da 21 5f
+put on again 641 | evasion=137.000>129.000, +skill 3550=1, +slot 7=641+0 | 62 32 fe:00da 21 5f
+take off 365 | onTargetPDef=382.800>139.200, pDef=382.800>139.200, -skill 3550=1, -slot 6=365+0 | 62 62 32 fe:00da 21 85 5f
+put on again 365 | onTargetPDef=139.200>382.800, pDef=139.200>382.800, +slot 6=365+0 | 62 32 fe:00da 21
+take off 365 | onTargetPDef=382.800>139.200, pDef=382.800>139.200, -slot 6=365+0 | 62 32 fe:00da 21 5f
+take off 641 | evasion=129.000>137.000, -slot 7=641+0 | 62 32 fe:00da 21
