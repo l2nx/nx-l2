@@ -70,6 +70,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.actor.instance.EffectPoint;
 import app.l2nx.highfive.entity.actor.instance.GrandBoss;
+import app.l2nx.highfive.entity.actor.instance.Merchant;
 import app.l2nx.highfive.entity.actor.instance.Monster;
 import app.l2nx.highfive.entity.actor.instance.Servitor;
 import app.l2nx.highfive.entity.actor.instance.Trap;
@@ -2199,7 +2200,49 @@ class HighFiveApplicationTest extends BootSmokeTest {
             }));
         }
 
+        @ParameterizedTest(name = "skill {0}")
+        @ValueSource(ints = {MANA_BURN, MANA_STORM, FIRE_VORTEX})
+        void manaBurn_shouldTakeNothingFromAPeacefulNpc(int skillId) {
+            StatCalculation.onLoop(() -> RecordedFight.stage(context, StatScenario::player, 1, fight -> {
+                fight.act(() -> {
+                    fight.player("hero", PlayerClass.MAGE, 1);
+                    fight.monster("monster", 20).disableCoreAI(true);
+                    final Merchant merchant = new Merchant(NpcData.getInstance().getTemplate(MERCHANT));
+                    Health.fillHpMp(merchant);
+                    fight.place("merchant", merchant, 40);
+                });
+                fight.act(() -> {
+                    final Creature merchant = fight.creature("merchant");
+                    final Creature monster = fight.creature("monster");
+                    final double full = merchant.getCurrentMp();
+                    assertThat(full).isPositive();
+
+                    burn(skillId, fight.creature("hero"), merchant);
+                    burn(skillId, fight.creature("hero"), monster);
+
+                    assertThat(merchant.getCurrentMp()).isEqualTo(full);
+                    assertThat(monster.getCurrentMp()).isLessThan(monster.getMaxMp());
+                });
+            }));
+        }
+
+        /** What the skill does to the MP of its target, once. */
+        private static void burn(int skillId, Creature hero, Creature target) {
+            final Skill skill = SkillData.getInstance().getSkill(skillId, 1);
+            for (AbstractEffect effect : skill.getEffects(EffectScope.GENERAL)) {
+                switch (effect.getClass().getSimpleName()) {
+                    case "MagicalDamageMp" -> effect.onStart(hero, target, skill);
+                    case "ManaDamOverTime" -> effect.onActionTime(hero, target, skill);
+                    default -> {}
+                }
+            }
+        }
+
         private static final int BATTLE_ROAR = 121;
+        private static final int MANA_BURN = 1_398;
+        private static final int MANA_STORM = 1_399;
+        private static final int FIRE_VORTEX = 1_339;
+        private static final int MERCHANT = 30_001;
         private static final int DAY_OF_DOOM = 1_422;
         private static final int DAY_OF_DOOM_SYMBOL = 13_028;
         private static final int ANTI_SUMMONING_FIELD = 1_424;
