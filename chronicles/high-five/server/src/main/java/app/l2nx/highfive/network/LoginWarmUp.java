@@ -40,7 +40,7 @@ import org.springframework.stereotype.Component;
 @Component
 @RequiredArgsConstructor
 public class LoginWarmUp {
-    /** The entry takes 28 ms after 10 rounds and 25 after 30, and none over 31 any more. */
+    /** After so many no entry was measured that takes much longer than the others; ten were too few. */
     static final int ROUNDS = 30;
 
     /** Longer than a character may be called: no real one loses its name to it. */
