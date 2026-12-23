@@ -98,6 +98,7 @@ public final class FightScenes {
         scenes.put("blows on an arcane shield", FightScenes::blowsOnAnArcaneShield);
         scenes.put("blows on a gate", FightScenes::blowsOnAGate);
         scenes.put("blows on a wall", FightScenes::blowsOnAWall);
+        scenes.put("attack on a gate", FightScenes::attackOnAGate);
         scenes.put("target dies before the blow lands", FightScenes::targetDies);
         scenes.put("target leaves before the blow lands", FightScenes::targetLeaves);
         scenes.put("defeat in a duel", FightScenes::duel);
@@ -584,6 +585,22 @@ public final class FightScenes {
         fight.require("the gate is destroyed", () -> fight.creature("gate").isDead());
     }
 
+    /** By clicks: a gate is not attacked by force, but the second click on an enemy's gate strikes until it is broken. */
+    private static void attackOnAGate(RecordedFight fight) {
+        fight.act(() -> {
+            fight.equip(warrior(fight), SWORD);
+            stranger(fight);
+            door(fight, "gate", GATE_OF_GLUDIO);
+            fight.<Door>creature("gate").setIsAttackableDoor(true);
+            Health.setHp(fight.creature("gate"), 10);
+        });
+        attack(fight, "gate");
+        fight.play(Duration.ofSeconds(1));
+        fight.send("hero", "1f <gate> 01000000 01000000 00000000 00");
+        fight.playUntil(() -> fight.creature("gate").isDead());
+        fight.play(Duration.ofSeconds(2));
+    }
+
     private static void blowsOnAWall(RecordedFight fight) {
         fight.act(() -> {
             final Player hero = warrior(fight);
@@ -601,7 +618,7 @@ public final class FightScenes {
         fight.require("a siege weapon does", () -> isHurt(fight.creature("wall")));
     }
 
-    private static void door(RecordedFight fight, String name, int template) {
+    static void door(RecordedFight fight, String name, int template) {
         final Door door = new Door(new DoorTemplate(DoorData.getInstance().getDoorTemplate(template)));
         Health.setHp(door, door.getMaxHp());
         fight.place(name, door, REACH);
