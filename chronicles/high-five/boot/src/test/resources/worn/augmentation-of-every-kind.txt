@@ -1,0 +1,7 @@
+augment | nothing | 21
+put on 52 | accuracy=143.000>127.000, attackSpeed=1.21000>1.18067, critical=44.0000>70.0000, mAtk=11.9185>349.608, magicCritical=10.0000>60.0000, onTargetPDef=139.200>154.650, pAtk=8.35200>905.774, pAtkOnTarget=8.35200>905.774, pAtkSpd=330.000>322.000, pDef=139.200>154.650, +skill 3552=1, +skill 6209=2, +slot 5=52+0, +trigger 3081=yes | 62 f9 32 fe:00da 21 5f
+put on 881 | mDef=91.3152>129.178, +skill 3203=1, +skill 3252=1, +slot 14=881+0 | c7 62 32 fe:00da 21 5f
+put on 881 | mDef=129.178>167.040, +slot 13=881+0 | c7 62 32 fe:00da 21 5f
+take off 881 | mDef=167.040>129.178, -skill 3203=1, -skill 3252=1, -slot 14=881+0 | 62 62 32 fe:00da 21 85 5f
+take off 881 | mDef=129.178>91.3152, -slot 13=881+0 | 62 32 fe:00da 21 5f
+take off 52 | accuracy=127.000>143.000, attackSpeed=1.18067>1.21000, critical=70.0000>44.0000, mAtk=349.608>11.9185, magicCritical=60.0000>10.0000, onTargetPDef=154.650>139.200, pAtk=905.774>8.35200, pAtkOnTarget=905.774>8.35200, pAtkSpd=322.000>330.000, pDef=154.650>139.200, -skill 3552=1, -skill 6209=2, -slot 5=52+0, -trigger 3081=yes | 62 62 62 f9 32 fe:00da 21 85 5f
