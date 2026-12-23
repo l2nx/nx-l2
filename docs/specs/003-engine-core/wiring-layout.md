@@ -54,7 +54,8 @@ code on other threads are not used in partition code:
      loop is idle. On stop the loops drain and stop, bounded by `spring.lifecycle.timeout-per-shutdown-phase`.
   4. **World** (above the partition runtime): offers static data and world loading to the world loop as its first
      message, waits for it and until the loop has caught up with the work it left behind
-     ([execution.md §7.1](execution.md#71-work-routed-into-the-world-partition-e6)). A
+     ([execution.md §7.1](execution.md#71-work-routed-into-the-world-partition-e6)). The last of it is 300 path searches
+     along walls (`PathWarmUp`): their code is compiled before a player asks for a way. A
      failure makes `start()` throw: Boot closes the context and the process exits with code 1 before any port
      opens ([spec 002 §3](../002-spring-boot-runtime.md#start)). On stop it offers the shutdown work to the world
      loop and waits for it to the end, unless the loop hangs, as the synchronous save of spec 002 does: players logged out and saved
