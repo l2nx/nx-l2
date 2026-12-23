@@ -11,10 +11,11 @@
 - The rank of the leader follows from leading the clan and is stored nowhere. Who leads is one column of the clan.
 - A clan without a leader can be given one.
 - Naming, withdrawing and changing the leader are in the slice `clan`.
+- So are founding a clan and dissolving it.
 
 ## Impact
 
-- **Code:** `clan` gets `ClanLeadership`; the village master, the daily reset and the commands of game masters call it.
+- **Code:** `clan` gets `ClanLeadership`, `ClanFounding` and `ClanDissolution`; the village master, the daily reset and the commands of game masters call it.
 - **Players:** a former leader has the rank they had before.
 - **Data, API, other repositories:** none.
 

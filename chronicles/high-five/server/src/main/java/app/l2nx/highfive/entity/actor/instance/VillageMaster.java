@@ -25,14 +25,14 @@ package app.l2nx.highfive.entity.actor.instance;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.clan.Alliances;
+import app.l2nx.highfive.clan.ClanDissolution;
+import app.l2nx.highfive.clan.ClanFounding;
 import app.l2nx.highfive.clan.ClanGrowth;
 import app.l2nx.highfive.clan.ClanLeadership;
 import app.l2nx.highfive.clan.ClanSubunitManagement;
-import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.data.enums.CategoryType;
-import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.data.xml.CategoryData;
 import app.l2nx.highfive.data.xml.ClassListData;
 import app.l2nx.highfive.entity.actor.Player;
@@ -42,16 +42,9 @@ import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.actor.holders.player.SubClassHolder;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.clan.Clan;
-import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.html.HtmlDialog;
-import app.l2nx.highfive.managers.CastleManager;
-import app.l2nx.highfive.managers.FortManager;
-import app.l2nx.highfive.managers.FortSiegeManager;
-import app.l2nx.highfive.managers.SiegeManager;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadManager;
 import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.siege.Castle;
-import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -65,7 +58,6 @@ import java.util.EnumSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Set;
-import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
 
@@ -159,7 +151,7 @@ public class VillageMaster extends Folk {
                 return;
             }
 
-            ClanTable.getInstance().createClan(player, cmdParams, created -> {});
+            ClanFounding.getInstance().found(player, cmdParams, _ -> {});
         } else if (actualCommand.equalsIgnoreCase("create_academy")) {
             if (cmdParams.isEmpty()) {
                 return;
@@ -199,7 +191,7 @@ public class VillageMaster extends Folk {
         } else if (actualCommand.equalsIgnoreCase("dissolve_ally")) {
             Alliances.dissolve(player);
         } else if (actualCommand.equalsIgnoreCase("dissolve_clan")) {
-            dissolveClan(player, player.getClanId());
+            ClanDissolution.getInstance().request(player);
         } else if (actualCommand.equalsIgnoreCase("change_clan_leader")) {
             if (cmdParams.isEmpty()) {
                 return;
@@ -209,7 +201,7 @@ public class VillageMaster extends Folk {
         } else if (actualCommand.equalsIgnoreCase("cancel_clan_leader_change")) {
             ClanLeadership.withdraw(player, getObjectId());
         } else if (actualCommand.equalsIgnoreCase("recover_clan")) {
-            recoverClan(player, player.getClanId());
+            ClanDissolution.getInstance().takeBack(player);
         } else if (actualCommand.equalsIgnoreCase("increase_clan_level")) {
             if (ClanGrowth.raiseLevel(player)) {
                 Replication.emit(player, SkillAnimationPlayed.of(player, 5103, 1));
@@ -763,73 +755,6 @@ public class VillageMaster extends Folk {
 
     private static Iterator<SubClassHolder> iterSubClasses(Player player) {
         return player.getSubClasses().values().iterator();
-    }
-
-    private void dissolveClan(Player player, int clanId) {
-        if (!player.isClanLeader()) {
-            player.tell(MessageKey.YOU_ARE_NOT_AUTHORIZED_TO_DO_THAT);
-            return;
-        }
-
-        final Clan clan = player.getClan();
-        if (clan.getAllyId() != 0) {
-            player.tell(MessageKey.YOU_CANNOT_DISPERSE_THE_CLANS_IN_YOUR_ALLIANCE);
-            return;
-        }
-
-        if (clan.isAtWar()) {
-            player.tell(MessageKey.YOU_CANNOT_DISSOLVE_A_CLAN_WHILE_ENGAGED_IN_A_WAR);
-            return;
-        }
-
-        if ((clan.getCastleId() != 0) || (clan.getHideoutId() != 0) || (clan.getFortId() != 0)) {
-            player.tell(MessageKey.YOU_CANNOT_DISSOLVE_A_CLAN_WHILE_OWNING_A_CLAN_HALL_OR_CASTLE);
-            return;
-        }
-
-        for (Castle castle : CastleManager.getInstance().getCastles()) {
-            if (SiegeManager.getInstance().checkIsRegistered(clan, castle.getResidenceId())) {
-                player.tell(MessageKey.YOU_CANNOT_DISSOLVE_A_CLAN_DURING_A_SIEGE_OR_WHILE_PROTECTING_A_CASTLE);
-                return;
-            }
-        }
-
-        for (Fort fort : FortManager.getInstance().getForts()) {
-            if (FortSiegeManager.getInstance().checkIsRegistered(clan, fort.getResidenceId())) {
-                player.tell(MessageKey.YOU_CANNOT_DISSOLVE_A_CLAN_DURING_A_SIEGE_OR_WHILE_PROTECTING_A_CASTLE);
-                return;
-            }
-        }
-
-        if (player.isInsideZone(ZoneId.SIEGE)) {
-            player.tell(MessageKey.YOU_CANNOT_DISSOLVE_A_CLAN_DURING_A_SIEGE_OR_WHILE_PROTECTING_A_CASTLE);
-            return;
-        }
-
-        if (clan.getDissolvingExpiryTime() != 0) {
-            player.tell(MessageKey.YOU_HAVE_ALREADY_REQUESTED_THE_DISSOLUTION_OF_YOUR_CLAN);
-            return;
-        }
-
-        clan.setDissolvingExpiryTime(
-                ClockBridge.wallMillis() + TimeUnit.DAYS.toMillis(PlayerConfig.ALT_CLAN_DISSOLVE_DAYS));
-
-        // The clan leader should take the XP penalty of a full death.
-        player.calculateDeathExpPenalty(null, false);
-        ClanTable.getInstance().scheduleRemoveClan(clan.getId());
-    }
-
-    private void recoverClan(Player player, int clanId) {
-        if (!player.isClanLeader()) {
-            player.tell(MessageKey.YOU_ARE_NOT_AUTHORIZED_TO_DO_THAT);
-            return;
-        }
-
-        final Clan clan = player.getClan();
-        // Too late: it is being dissolved.
-        if (clan.getDissolvingExpiryTime() > ClockBridge.wallMillis()) {
-            clan.setDissolvingExpiryTime(0);
-        }
     }
 
     private static boolean isValidName(String name) {
