@@ -436,6 +436,7 @@ class CharacterAggregateWriteTest extends RepositoryTest {
                     new InFlightAggregates(),
                     loop,
                     WorldLoopExtension.NO_WINDOW,
+                    WorldLoopExtension.IN_ONE_PASS,
                     new SimpleMeterRegistry());
             final StoredCharacter stored = storedCharacter(characterId, loaded, List.of());
 
@@ -1356,6 +1357,7 @@ class CharacterAggregateWriteTest extends RepositoryTest {
                 new InFlightAggregates(),
                 loop,
                 WorldLoopExtension.NO_WINDOW,
+                WorldLoopExtension.IN_ONE_PASS,
                 new SimpleMeterRegistry());
     }
 

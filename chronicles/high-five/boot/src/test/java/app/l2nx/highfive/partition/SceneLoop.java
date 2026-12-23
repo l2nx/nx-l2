@@ -60,8 +60,13 @@ public final class SceneLoop {
         final SimpleMeterRegistry registry = new SimpleMeterRegistry();
         final AggregateWriter writer = new AggregateWriter(
                 mock(JdbcTemplate.class), mock(PlatformTransactionManager.class), Runnable::run, registry);
-        WorldPartition.install(
-                new WriteBehind(writer, WorldPartition.inFlightAggregates(), loop, Duration.ofDays(365_000), registry));
+        WorldPartition.install(new WriteBehind(
+                writer,
+                WorldPartition.inFlightAggregates(),
+                loop,
+                Duration.ofDays(365_000),
+                Duration.ofDays(1),
+                registry));
     }
 
     // Swapping the loop alone would lose what the server keeps beside it: its write-behind and its loaded characters.

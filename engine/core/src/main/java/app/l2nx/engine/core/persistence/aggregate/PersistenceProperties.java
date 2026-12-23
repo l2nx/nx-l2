@@ -9,14 +9,23 @@ import java.time.Duration;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
 
-/** @param writeBehindInterval the window of each aggregate: a crash loses at most this much of its progress */
+/**
+ * @param writeBehindInterval the window of each aggregate: a crash loses at most this much of its progress
+ * @param linkedShare how long the loop works on linked saves before it goes on with the game; with zero it takes one
+ *     aggregate at a time
+ */
 @ConfigurationProperties("l2nx.persistence")
 public record PersistenceProperties(
         @DefaultValue("30s") Duration writeBehindInterval,
+        @DefaultValue("5ms") Duration linkedShare,
         @DefaultValue("60s") Duration lastSavesStallTimeout,
         @DefaultValue("140s") Duration lastSavesTimeout) {
     public PersistenceProperties {
         Durations.requireWholeMillis("l2nx.persistence.write-behind-interval", writeBehindInterval);
+        if (linkedShare.isNegative()) {
+            throw new IllegalArgumentException(
+                    "l2nx.persistence.linked-share (%s) must not be negative".formatted(linkedShare));
+        }
         Durations.requireWholeMillis("l2nx.persistence.last-saves-stall-timeout", lastSavesStallTimeout);
         Durations.requireWholeMillis("l2nx.persistence.last-saves-timeout", lastSavesTimeout);
         if (lastSavesStallTimeout.compareTo(lastSavesTimeout) > 0) {
