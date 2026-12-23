@@ -372,7 +372,7 @@ final class P557Inbound {
         inventory(table);
         pet(table);
         store(table);
-        // As for the High Five client; a key mapping is up to 8 KiB either way.
+        // As for the High Five client; a key mapping is up to 12 KiB either way.
         table.extraCost(CSay2.OPCODE, 3);
         table.extraCost(GameClientOpcode.PASS_CMD_TO_SERVER.opcode(), 3);
         table.extraCost(CMoveToLocation.OPCODE, 1);

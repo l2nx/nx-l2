@@ -18,7 +18,7 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class KeyMappings implements PlayerLifecycle {
     /** The client chooses the bytes, so what it may store is bounded; the table has the same limit. */
-    public static final int MAX_BYTES = 8 * 1024;
+    public static final int MAX_BYTES = 12 * 1024;
 
     private final KeyMappingTable table;
 

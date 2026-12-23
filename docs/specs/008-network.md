@@ -544,10 +544,10 @@ Delivery 2a:
 - **A key mapping is opaque bytes of one client.** The commands carry the id of the format they are in and the game
   stores one mapping per format, so a player who changes clients loses neither. Rejected: one stored mapping for both,
   the layouts differ and the client would read garbage. A mapping is a client's bytes in our database, so it is
-  bounded: at most 8 KiB, a longer one is refused, the upload and the request for it each cost ten of the rate limit,
+  bounded: at most 12 KiB, a longer one is refused, the upload and the request for it each cost ten of the rate limit,
   and the bytes go into `character_key_mappings`, one row per format, which write-behind saves with the character,
   never into a statement per packet. The table checks the same size. Rejected: a variable of the character, a store of
-  named strings that is being taken apart. The limit is ours: no recorded session uploads a mapping. The slice is
+  named strings that is being taken apart. The limit is ours: stock clients upload up to 8.6 KiB, and a frame holds 16 KiB. The slice is
   `shortcut`. The High Five client keeps its legacy packets and its player variable until `p267` is removed: moving
   them would be work on code about to go.
 - **A chat channel the client has and the game has not** (the world channel) is counted as unsupported and dropped.
