@@ -9,21 +9,16 @@ import app.l2nx.engine.core.loop.EngineProperties;
 import app.l2nx.engine.core.loop.Loop;
 import app.l2nx.engine.core.loop.LoopBinding;
 import app.l2nx.engine.core.partition.PartitionRuntime;
-import app.l2nx.engine.core.session.Session;
 import app.l2nx.engine.core.session.outbound.Audience;
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.network.CrowdConnections;
-import app.l2nx.highfive.network.GameClient;
-import app.l2nx.highfive.network.GameClientAdapter;
 import app.l2nx.highfive.network.GameClientGroup;
 import app.l2nx.highfive.network.GameClientGroup.Lane;
-import app.l2nx.highfive.network.GameConnection;
 import app.l2nx.highfive.network.protocol.p267.mapper.P267Benchmarks;
 import app.l2nx.highfive.partition.BenchmarkLoop;
 import app.l2nx.highfive.replication.view.Despawned;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
-import java.lang.reflect.Field;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
@@ -45,7 +40,6 @@ import org.openjdk.jmh.annotations.State;
 import org.openjdk.jmh.annotations.TearDown;
 import org.openjdk.jmh.annotations.Warmup;
 import org.openjdk.jmh.infra.Blackhole;
-import sun.reflect.ReflectionFactory;
 
 /** Who a broadcast goes to, in a crowd of 2,500 whose viewers change between two of them. */
 @BenchmarkMode(Mode.AverageTime)
@@ -67,12 +61,11 @@ public class GroupPortBenchmark {
     private final Viewers viewers = new Viewers();
     private CrowdConnections connections;
     private int next;
-    private Loop loop;
     private Loop previous;
 
     @Setup
     public void setUp() {
-        loop = new Loop(
+        final Loop loop = new Loop(
                 PartitionRuntime.WORLD,
                 new ManualGameClock(Instant.parse("2026-12-22T12:00:00Z"), ZoneOffset.UTC),
                 1L,
@@ -82,7 +75,8 @@ public class GroupPortBenchmark {
         previous = BenchmarkLoop.swap(loop);
         connections = new CrowdConnections(P267Benchmarks.replication(), 267, eventLoops);
         for (int i = 0; i < CROWD; i++) {
-            final Player player = player(connections.connect());
+            final Player player = Bare.of(Player.class);
+            Bare.set(Player.class, player, "client", Bare.client(connections.connect()));
             final Viewer viewer = new Viewer(player, GameClientGroup.laneOf(player.getPort()));
             all.add(viewer);
             viewers.add(viewer.player(), viewer.lane());
@@ -98,7 +92,7 @@ public class GroupPortBenchmark {
     @Benchmark
     @OperationsPerInvocation(BROADCASTS)
     public void changeAndSend() {
-        loop.execute(() -> {
+        BenchmarkLoop.runInPass(() -> {
             for (int i = 0; i < BROADCASTS; i++) {
                 next = (next + 1_009) % CROWD;
                 final Viewer viewer = all.get(next);
@@ -107,7 +101,6 @@ public class GroupPortBenchmark {
                 Audience.emit(new Despawned(1), viewers::forEachPort);
             }
         });
-        loop.runPass(loop.getPassTime());
     }
 
     @TearDown(Level.Invocation)
@@ -130,35 +123,5 @@ public class GroupPortBenchmark {
     public void tearDown() {
         connections.close();
         BenchmarkLoop.swap(previous);
-    }
-
-    private static Player player(GameConnection connection) {
-        final Session session = bare(Session.class);
-        session.bindPort(new GameClientAdapter(connection));
-        final GameClient client = new GameClient(connection);
-        connection.bind(session, client);
-        final Player player = bare(Player.class);
-        set(Player.class, player, "client", client);
-        return player;
-    }
-
-    private static <T> T bare(Class<T> type) {
-        try {
-            return type.cast(ReflectionFactory.getReflectionFactory()
-                    .newConstructorForSerialization(type, Object.class.getDeclaredConstructor())
-                    .newInstance());
-        } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException(e);
-        }
-    }
-
-    private static void set(Class<?> owner, Object target, String name, Object value) {
-        try {
-            final Field field = owner.getDeclaredField(name);
-            field.setAccessible(true);
-            field.set(target, value);
-        } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException(e);
-        }
     }
 }

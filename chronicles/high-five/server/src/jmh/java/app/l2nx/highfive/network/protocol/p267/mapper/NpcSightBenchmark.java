@@ -11,11 +11,11 @@ import app.l2nx.engine.core.loop.EngineProperties;
 import app.l2nx.engine.core.loop.Loop;
 import app.l2nx.engine.core.loop.LoopBinding;
 import app.l2nx.engine.core.partition.PartitionRuntime;
-import app.l2nx.engine.core.session.Session;
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.clock.FixedClockBinding;
 import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.data.holders.AccessLevel;
+import app.l2nx.highfive.entity.Bare;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Npc;
@@ -25,32 +25,24 @@ import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.InstanceManager;
-import app.l2nx.highfive.network.GameClient;
-import app.l2nx.highfive.network.GameClientAdapter;
-import app.l2nx.highfive.network.GameConnection;
-import app.l2nx.highfive.network.protocol.p267.P267Adapter;
+import app.l2nx.highfive.network.CrowdConnections;
+import app.l2nx.highfive.network.GameClientGroup;
 import app.l2nx.highfive.partition.BenchmarkLoop;
 import app.l2nx.highfive.util.StatSet;
-import app.l2nx.network.channel.outbound.OutboundQueue;
-import app.l2nx.network.config.NetworkProperties;
-import app.l2nx.network.metrics.NetworkMetrics;
-import app.l2nx.network.test.TestChannels;
-import app.l2nx.protocol.codec.crypt.GameFrameCipher;
-import app.l2nx.protocol.game.p267.GameXorKeys;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
-import io.netty.channel.embedded.EmbeddedChannel;
 import java.io.File;
-import java.lang.reflect.Field;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.SplittableRandom;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
+import java.util.stream.Collectors;
 import org.openjdk.jmh.annotations.Benchmark;
 import org.openjdk.jmh.annotations.BenchmarkMode;
 import org.openjdk.jmh.annotations.Fork;
@@ -64,7 +56,6 @@ import org.openjdk.jmh.annotations.Setup;
 import org.openjdk.jmh.annotations.State;
 import org.openjdk.jmh.annotations.TearDown;
 import org.openjdk.jmh.annotations.Warmup;
-import sun.reflect.ReflectionFactory;
 
 /**
  * What the sight of NPCs costs the world loop: the frames are made and handed over, the event loops write them outside the measured time.
@@ -83,8 +74,13 @@ public class NpcSightBenchmark {
     @Param({"1", "100", "2500"})
     private int viewers;
 
-    private final List<EmbeddedChannel> channels = new ArrayList<>();
+    @Param({"8", "64"})
+    private int eventLoops;
+
+    private CrowdConnections connections;
     private final List<Player> players = new ArrayList<>();
+    // As the viewers of an NPC are kept: one port for each event loop.
+    private List<GameClientGroup> groups;
     private final List<Npc> npcs = new ArrayList<>();
     private Loop previous;
     private FixedClockBinding clockBinding;
@@ -103,38 +99,26 @@ public class NpcSightBenchmark {
         // The speeds are calculated from the table of the basic stats.
         ServerConfig.DATAPACK_ROOT = new File("../datapack");
 
-        final P267Adapter adapter = new P267Adapter(new P267Mappers(List.of(), List.of(new ReplicationMappers())));
-        final AccessLevel user = bare(AccessLevel.class);
+        connections = new CrowdConnections(P267Benchmarks.replication(), 267, eventLoops);
+        final AccessLevel user = Bare.of(AccessLevel.class);
         for (int i = 0; i < viewers; i++) {
-            final Player player = bare(Player.class);
-            set(WorldObject.class, player, "objectId", i + 1);
-            set(WorldObject.class, player, "location", new Location(i, 0, 0));
-            set(Player.class, player, "client", client(adapter));
-            set(Player.class, player, "accessLevel", user);
+            final Player player = Bare.of(Player.class);
+            Bare.set(WorldObject.class, player, "objectId", i + 1);
+            Bare.set(WorldObject.class, player, "location", new Location(i, 0, 0));
+            Bare.set(Player.class, player, "client", Bare.client(connections.connect()));
+            Bare.set(Player.class, player, "accessLevel", user);
             players.add(player);
         }
+        groups = players.stream()
+                .map(Player::getPort)
+                .collect(Collectors.groupingBy(GameClientGroup::laneOf, LinkedHashMap::new, Collectors.toList()))
+                .values()
+                .stream()
+                .map(ports -> new GameClientGroup(ports.toArray(ClientPort[]::new)))
+                .toList();
         for (int i = 0; i < AROUND_A_PLACE; i++) {
             npcs.add(monster(i));
         }
-    }
-
-    private GameClient client(P267Adapter adapter) {
-        final GameFrameCipher cipher = GameFrameCipher.server();
-        final byte[] key = GameXorKeys.random();
-        cipher.setKey(key);
-        final OutboundQueue outbound = new OutboundQueue(cipher, NetworkProperties.defaults(), NetworkMetrics.noop());
-        final EmbeddedChannel channel = TestChannels.embedded(outbound);
-        final GameConnection connection =
-                new GameConnection(channel, cipher, outbound, NetworkMetrics.noop(), NetworkProperties.defaults());
-        channel.attr(GameConnection.KEY).set(connection);
-        final GameClient client = new GameClient(connection);
-        final Session session = bare(Session.class);
-        session.bindPort(new GameClientAdapter(connection));
-        connection.bind(session, client);
-        connection.accept(adapter, 267);
-        connection.outbound().send(adapter.keyFrame(channel.alloc(), key));
-        channels.add(channel);
-        return client;
     }
 
     private Monster monster(int id) {
@@ -153,30 +137,23 @@ public class NpcSightBenchmark {
                 players.forEach(action);
             }
 
-            // Every embedded channel has an event loop of its own, so nothing is saved by grouping: the upper end.
             @Override
             public void forEachViewerPort(Consumer<ClientPort> action) {
-                for (Player player : players) {
-                    action.accept(player.getPort());
-                }
+                groups.forEach(action);
             }
         };
-        set(WorldObject.class, monster, "location", new Location(id, id, 0));
+        Bare.set(WorldObject.class, monster, "location", new Location(id, id, 0));
         return monster;
     }
 
     @TearDown(Level.Invocation)
     public void write() {
-        for (EmbeddedChannel channel : channels) {
-            channel.flush();
-            channel.runPendingTasks();
-            channel.releaseOutbound();
-        }
+        connections.drain();
     }
 
     @TearDown
     public void tearDown() {
-        channels.forEach(EmbeddedChannel::finishAndReleaseAll);
+        connections.close();
         clockBinding.close();
         BenchmarkLoop.swap(previous);
     }
@@ -184,35 +161,13 @@ public class NpcSightBenchmark {
     /** One NPC changes, all its viewers are told. */
     @Benchmark
     public void change() {
-        npcs.getFirst().broadcastInfo();
+        BenchmarkLoop.runInPass(() -> npcs.getFirst().broadcastInfo());
     }
 
     /** One player arrives where 500 NPCs stand. */
     @Benchmark
     public void arrival() {
         final Player arriving = players.getFirst();
-        for (Npc npc : npcs) {
-            npc.sendInfo(arriving);
-        }
-    }
-
-    private static <T> T bare(Class<T> type) {
-        try {
-            return type.cast(ReflectionFactory.getReflectionFactory()
-                    .newConstructorForSerialization(type, Object.class.getDeclaredConstructor())
-                    .newInstance());
-        } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException(e);
-        }
-    }
-
-    private static void set(Class<?> owner, Object target, String name, Object value) {
-        try {
-            final Field field = owner.getDeclaredField(name);
-            field.setAccessible(true);
-            field.set(target, value);
-        } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException(e);
-        }
+        BenchmarkLoop.runInPass(() -> npcs.forEach(npc -> npc.sendInfo(arriving)));
     }
 }
