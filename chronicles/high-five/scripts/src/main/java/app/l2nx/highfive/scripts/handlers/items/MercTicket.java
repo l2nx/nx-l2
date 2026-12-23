@@ -35,6 +35,7 @@ import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
+import app.l2nx.highfive.partition.WorldPartition;
 
 public class MercTicket implements IItemHandler {
     /**
@@ -113,12 +114,22 @@ public class MercTicket implements IItemHandler {
             return false;
         }
 
-        MercTicketManager.getInstance().addTicket(item.getId(), player);
-        ItemTransfers.take(ItemProcessType.NONE, player, item, 1, null); // Remove item from char's inventory.
+        // One move: the mercenary commits with the ticket it costs.
+        if (!WorldPartition.writeBehind().move(() -> layDown(player, item))) {
+            return false;
+        }
         final MessageShownBuilder sm =
                 MessageShown.builder(MessageKey.PLACE_S1_IN_THE_CURRENT_LOCATION_AND_DIRECTION_DO_YOU_WISH_TO_CONTINUE);
         sm.item(item.getId());
         player.tell(sm.build());
+        return true;
+    }
+
+    private static boolean layDown(Player player, Item item) {
+        if (!ItemTransfers.take(ItemProcessType.NONE, player, item, 1, null)) {
+            return false;
+        }
+        MercTicketManager.getInstance().addTicket(item.getId(), player);
         return true;
     }
 }
