@@ -106,8 +106,9 @@ public class OlympiadManager {
         return takeOpponents(registeredNonClassBased);
     }
 
-    private static Participant[] takeOpponents(List<Integer> list) {
+    private Participant[] takeOpponents(List<Integer> list) {
         int playerOneObjectId = 0;
+        int playerTwoObjectId = 0;
         Player playerOne = null;
         Player playerTwo = null;
 
@@ -115,11 +116,14 @@ public class OlympiadManager {
             playerOneObjectId = list.remove(ClockBridge.random().nextInt(list.size()));
             playerOne = World.getPlayer(playerOneObjectId);
             if ((playerOne == null) || !playerOne.isOnline()) {
+                giveBackThePlace(playerOneObjectId);
                 continue;
             }
 
-            playerTwo = World.getPlayer(list.remove(ClockBridge.random().nextInt(list.size())));
+            playerTwoObjectId = list.remove(ClockBridge.random().nextInt(list.size()));
+            playerTwo = World.getPlayer(playerTwoObjectId);
             if ((playerTwo == null) || !playerTwo.isOnline()) {
+                giveBackThePlace(playerTwoObjectId);
                 list.add(playerOneObjectId);
                 continue;
             }
@@ -160,6 +164,7 @@ public class OlympiadManager {
             }
 
             if (teamOnePlayers.isEmpty()) {
+                teamOne.forEach(this::giveBackThePlace);
                 continue;
             }
 
@@ -181,6 +186,7 @@ public class OlympiadManager {
             }
 
             if (teamTwoPlayers.isEmpty()) {
+                teamTwo.forEach(this::giveBackThePlace);
                 registeredTeamsBased.add(teamOne);
                 teamOnePlayers.clear();
                 continue;
@@ -326,8 +332,38 @@ public class OlympiadManager {
         return false;
     }
 
+    /** The place at the address goes back once the noble neither waits nor takes part in a match. */
+    void giveBackThePlace(int noble) {
+        if (!isWaiting(noble) && !OlympiadGameManager.getInstance().isInAMatch(noble)) {
+            AntiFeedManager.getInstance().removeCharacter(AntiFeedManager.OLYMPIAD_ID, noble);
+        }
+    }
+
+    private boolean isWaiting(Integer noble) {
+        return registeredNonClassBased.contains(noble)
+                || registeredClassBased.values().stream().anyMatch(classed -> classed.contains(noble))
+                || registeredTeamsBased.stream().anyMatch(team -> team.contains(noble));
+    }
+
     public boolean registerNoble(Player player, CompetitionType type) {
         WorldPartition.assertOwner();
+        if (register(player, type)) {
+            return true;
+        }
+
+        // Taken before the last checks.
+        giveBackThePlace(player.getObjectId());
+        final Party party = player.getParty();
+        if ((type == CompetitionType.TEAMS) && (party != null)) {
+            party.forEachMember(member -> {
+                giveBackThePlace(member.getObjectId());
+                return true;
+            });
+        }
+        return false;
+    }
+
+    private boolean register(Player player, CompetitionType type) {
         if (!Olympiad.getInstance().inCompPeriod()) {
             player.tell(MessageKey.THE_GRAND_OLYMPIAD_GAMES_ARE_NOT_CURRENTLY_IN_PROGRESS);
             return false;
@@ -407,20 +443,6 @@ public class OlympiadManager {
                     party.collectMembers(groupMembers);
                     for (Player noble : groupMembers) {
                         if (!checkNoble(noble, player)) {
-                            // remove previously registered party members
-                            if (DualboxCheckConfig.DUALBOX_CHECK_MAX_OLYMPIAD_PARTICIPANTS_PER_IP > 0) {
-                                try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-                                    party.collectMembers(members);
-                                    for (Player unreg : members) {
-                                        if (unreg == noble) {
-                                            break;
-                                        }
-
-                                        AntiFeedManager.getInstance().removePlayer(AntiFeedManager.OLYMPIAD_ID, unreg);
-                                    }
-                                }
-                            }
-
                             return false;
                         }
 
@@ -439,16 +461,6 @@ public class OlympiadManager {
                 if (teamPoints < 10) {
                     // TODO: replace with retail message
                     player.tell(ServerText.OLYMPIAD_TEAM_POINTS_NEEDED);
-
-                    // remove previously registered party members
-                    if (DualboxCheckConfig.DUALBOX_CHECK_MAX_OLYMPIAD_PARTICIPANTS_PER_IP > 0) {
-                        try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-                            party.collectMembers(members);
-                            for (Player unreg : members) {
-                                AntiFeedManager.getInstance().removePlayer(AntiFeedManager.OLYMPIAD_ID, unreg);
-                            }
-                        }
-                    }
 
                     return false;
                 }
@@ -490,9 +502,7 @@ public class OlympiadManager {
 
         final Integer objId = noble.getObjectId();
         if (registeredNonClassBased.remove(objId)) {
-            if (DualboxCheckConfig.DUALBOX_CHECK_MAX_OLYMPIAD_PARTICIPANTS_PER_IP > 0) {
-                AntiFeedManager.getInstance().removePlayer(AntiFeedManager.OLYMPIAD_ID, noble);
-            }
+            giveBackThePlace(objId);
 
             noble.tell(MessageKey.YOU_HAVE_BEEN_REMOVED_FROM_THE_GRAND_OLYMPIAD_WAITING_LIST);
             return true;
@@ -502,9 +512,7 @@ public class OlympiadManager {
         if ((classed != null) && classed.remove(objId)) {
             registeredClassBased.put(noble.getBaseClass(), classed);
 
-            if (DualboxCheckConfig.DUALBOX_CHECK_MAX_OLYMPIAD_PARTICIPANTS_PER_IP > 0) {
-                AntiFeedManager.getInstance().removePlayer(AntiFeedManager.OLYMPIAD_ID, noble);
-            }
+            giveBackThePlace(objId);
 
             noble.tell(MessageKey.YOU_HAVE_BEEN_REMOVED_FROM_THE_GRAND_OLYMPIAD_WAITING_LIST);
             return true;
@@ -530,11 +538,13 @@ public class OlympiadManager {
 
         final Integer objId = player.getObjectId();
         if (registeredNonClassBased.remove(objId)) {
+            giveBackThePlace(objId);
             return;
         }
 
         final List<Integer> classed = registeredClassBased.get(player.getBaseClass());
         if ((classed != null) && classed.remove(objId)) {
+            giveBackThePlace(objId);
             return;
         }
 
@@ -647,7 +657,7 @@ public class OlympiadManager {
         return true;
     }
 
-    private static class AnnounceUnregToTeam implements Runnable {
+    private class AnnounceUnregToTeam implements Runnable {
         private final List<Integer> team;
 
         public AnnounceUnregToTeam(List<Integer> t) {
@@ -662,10 +672,8 @@ public class OlympiadManager {
                 final Player teamMember = World.getPlayer(objectId);
                 if (teamMember != null) {
                     teamMember.tell(sm.build());
-                    if (DualboxCheckConfig.DUALBOX_CHECK_MAX_OLYMPIAD_PARTICIPANTS_PER_IP > 0) {
-                        AntiFeedManager.getInstance().removePlayer(AntiFeedManager.OLYMPIAD_ID, teamMember);
-                    }
                 }
+                giveBackThePlace(objectId);
             }
         }
     }

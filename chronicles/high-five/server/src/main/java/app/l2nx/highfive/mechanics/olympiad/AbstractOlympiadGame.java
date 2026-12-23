@@ -24,7 +24,6 @@ import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.clan.ClanSkillGrants;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.OlympiadConfig;
-import app.l2nx.highfive.config.custom.DualboxCheckConfig;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
@@ -36,7 +35,6 @@ import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.zone.type.OlympiadStadiumZone;
 import app.l2nx.highfive.item.Items;
-import app.l2nx.highfive.managers.AntiFeedManager;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.managers.FortManager;
 import app.l2nx.highfive.mechanics.siege.Castle;
@@ -356,18 +354,8 @@ public abstract class AbstractOlympiadGame {
         if (participant.isDefaulted()) {
             // It has never been in the arena: nothing was taken from it, and it is not healed.
             player.setOlympiadGameId(-1);
-            // A store left open has given it back when its owner logged out.
-            if (!player.isInOfflineMode()) {
-                giveBackTheAddress(player);
-            }
         } else {
             playerStatusBack(player);
-        }
-    }
-
-    private static void giveBackTheAddress(Player player) {
-        if (DualboxCheckConfig.DUALBOX_CHECK_MAX_OLYMPIAD_PARTICIPANTS_PER_IP > 0) {
-            AntiFeedManager.getInstance().removePlayer(AntiFeedManager.OLYMPIAD_ID, player);
         }
     }
 
@@ -412,8 +400,6 @@ public abstract class AbstractOlympiadGame {
             player.setCurrentHp(player.getMaxHp());
             player.setCurrentMp(player.getMaxMp());
             player.getStatus().startHpMpRegeneration();
-
-            giveBackTheAddress(player);
         } catch (Exception e) {
             log.warn("portPlayersToArena()", e);
         }
@@ -481,6 +467,9 @@ public abstract class AbstractOlympiadGame {
     protected abstract void playersStatusBack();
 
     protected abstract void clearPlayers();
+
+    /** Their handles. */
+    protected abstract List<Integer> participants();
 
     protected abstract void handleDisconnect(Player player);
 

@@ -34,7 +34,9 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ExOlympiadMatchResu
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExOlympiadUserInfo;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
+import java.util.stream.Stream;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -295,6 +297,13 @@ public class OlympiadGameTeams extends AbstractOlympiadGame {
         for (int i = teamTwoSize; --i >= 0; ) {
             statusBack(teamTwo[i]);
         }
+    }
+
+    @Override
+    protected List<Integer> participants() {
+        return Stream.concat(Arrays.stream(teamOne, 0, teamOneSize), Arrays.stream(teamTwo, 0, teamTwoSize))
+                .map(Participant::getObjectId)
+                .toList();
     }
 
     @Override

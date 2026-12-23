@@ -27,6 +27,7 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.partition.WorldPartition;
+import java.util.List;
 import java.util.concurrent.TimeUnit;
 import lombok.extern.slf4j.Slf4j;
 
@@ -46,6 +47,8 @@ public class OlympiadGameTask implements Runnable {
     private final int zoneId;
 
     private AbstractOlympiadGame game;
+    // The game forgets them when it is cleaned up.
+    private List<Integer> participants = List.of();
 
     private OlympiadGameState state = OlympiadGameState.IDLE;
     private boolean needAnnounce = false;
@@ -106,6 +109,7 @@ public class OlympiadGameTask implements Runnable {
         }
 
         this.game = game;
+        participants = game == null ? List.of() : game.participants();
         state = OlympiadGameState.BEGIN;
         needAnnounce = false;
         WorldPartition.loop().execute(this);
@@ -235,8 +239,7 @@ public class OlympiadGameTask implements Runnable {
                 // Removals
                 case CLEANUP: {
                     cleanupGame();
-                    state = OlympiadGameState.IDLE;
-                    game = null;
+                    end();
                     return;
                 }
             }
@@ -249,8 +252,7 @@ public class OlympiadGameTask implements Runnable {
                 case CLEANUP:
                 case IDLE: {
                     log.warn("Unable to return players back in town, exception: {}", e.getMessage());
-                    state = OlympiadGameState.IDLE;
-                    game = null;
+                    end();
                     return;
                 }
             }
@@ -259,6 +261,13 @@ public class OlympiadGameTask implements Runnable {
             state = OlympiadGameState.GAME_STOPPED;
             WorldPartition.loop().schedule(this, 1000, TimeUnit.MILLISECONDS);
         }
+    }
+
+    private void end() {
+        state = OlympiadGameState.IDLE;
+        game = null;
+        participants.forEach(OlympiadManager.getInstance()::giveBackThePlace);
+        participants = List.of();
     }
 
     private int getDelay(int[] times) {

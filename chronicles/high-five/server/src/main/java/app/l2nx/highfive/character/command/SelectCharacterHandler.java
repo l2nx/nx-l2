@@ -184,42 +184,6 @@ class SelectCharacterHandler implements ContextCommandHandler<GameClient, Select
             return false;
         }
 
-        if (info.accessLevel() < 100) {
-            if ((previous != null)
-                    && previous.hasPremiumStatus()
-                    && (DualboxCheckConfig.DUALBOX_CHECK_MAX_OFFLINEPLAY_PREMIUM_PER_IP > 0)
-                    && !AntiFeedManager.getInstance()
-                            .tryAddPlayer(
-                                    AntiFeedManager.OFFLINE_PLAY,
-                                    previous,
-                                    DualboxCheckConfig.DUALBOX_CHECK_MAX_OFFLINEPLAY_PREMIUM_PER_IP)) {
-                showHtml(
-                        client,
-                        IP_RESTRICTION,
-                        Map.of(
-                                "%max%",
-                                String.valueOf(AntiFeedManager.getInstance()
-                                        .getLimit(
-                                                client,
-                                                DualboxCheckConfig.DUALBOX_CHECK_MAX_OFFLINEPLAY_PREMIUM_PER_IP))));
-                return false;
-            } else if ((DualboxCheckConfig.DUALBOX_CHECK_MAX_PLAYERS_PER_IP > 0)
-                    && !AntiFeedManager.getInstance()
-                            .tryAddClient(
-                                    AntiFeedManager.GAME_ID,
-                                    client,
-                                    DualboxCheckConfig.DUALBOX_CHECK_MAX_PLAYERS_PER_IP)) {
-                showHtml(
-                        client,
-                        IP_RESTRICTION,
-                        Map.of(
-                                "%max%",
-                                String.valueOf(AntiFeedManager.getInstance()
-                                        .getLimit(client, DualboxCheckConfig.DUALBOX_CHECK_MAX_PLAYERS_PER_IP))));
-                return false;
-            }
-        }
-
         if (FactionSystemConfig.FACTION_SYSTEM_ENABLED && FactionSystemConfig.FACTION_BALANCE_ONLINE_PLAYERS) {
             if (info.good()
                     && (World.getGoodPlayersCount()
@@ -244,6 +208,25 @@ class SelectCharacterHandler implements ContextCommandHandler<GameClient, Select
                         Map.of(
                                 "%more%", FactionSystemConfig.FACTION_EVIL_TEAM_NAME,
                                 "%less%", FactionSystemConfig.FACTION_GOOD_TEAM_NAME));
+                return false;
+            }
+        }
+
+        // Last: whoever is refused takes no place.
+        if (info.accessLevel() < 100) {
+            if ((DualboxCheckConfig.DUALBOX_CHECK_MAX_PLAYERS_PER_IP > 0)
+                    && !AntiFeedManager.getInstance()
+                            .tryAddClient(
+                                    AntiFeedManager.GAME_ID,
+                                    client,
+                                    DualboxCheckConfig.DUALBOX_CHECK_MAX_PLAYERS_PER_IP)) {
+                showHtml(
+                        client,
+                        IP_RESTRICTION,
+                        Map.of(
+                                "%max%",
+                                String.valueOf(AntiFeedManager.getInstance()
+                                        .getLimit(client, DualboxCheckConfig.DUALBOX_CHECK_MAX_PLAYERS_PER_IP))));
                 return false;
             }
         }
