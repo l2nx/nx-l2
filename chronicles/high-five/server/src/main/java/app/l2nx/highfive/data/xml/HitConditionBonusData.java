@@ -20,6 +20,7 @@
 package app.l2nx.highfive.data.xml;
 
 import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Damageable;
 import app.l2nx.highfive.taskmanagers.GameTimeTaskManager;
 import java.io.File;
 import lombok.extern.slf4j.Slf4j;
@@ -99,7 +100,7 @@ public class HitConditionBonusData implements IXmlReader {
      * @param target the attacked character.
      * @return the bonus of the attacker against the target.
      */
-    public double getConditionBonus(Creature attacker, Creature target) {
+    public double getConditionBonus(Creature attacker, Damageable target) {
         double mod = 100;
 
         // Get high or low bonus.
