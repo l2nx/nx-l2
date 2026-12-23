@@ -21,6 +21,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.engine.geo.GeoEngine;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
@@ -30,11 +31,14 @@ import app.l2nx.highfive.entity.actor.instance.AirShip;
 import app.l2nx.highfive.entity.actor.instance.Boat;
 import app.l2nx.highfive.entity.actor.stat.PlayerStat;
 import app.l2nx.highfive.entity.zone.ZoneId;
+import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.managers.BoatManager;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.util.FloodProtectors;
+import app.l2nx.highfive.util.PacketLimit;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import java.lang.reflect.Field;
@@ -72,6 +76,10 @@ class BoatPeaceTest {
         doReturn(0).when(player).getInstanceId();
         doReturn(false).when(player).isTeleporting();
         doReturn(false).when(player).isGM();
+        doReturn(false).when(player).isJailed();
+        doReturn(false).when(player).isAlikeDead();
+        doReturn(false).when(player).isCastingNow();
+        doReturn(false).when(player).isInOlympiadMode();
         doReturn(false).when(player).isAttackingNow();
         doReturn(false).when(player).isMovementDisabled();
         doReturn(false).when(player).isTransformed();
@@ -87,6 +95,7 @@ class BoatPeaceTest {
         when(boat.getObjectId()).thenReturn(BOAT);
         when(boat.isBoat()).thenReturn(true);
         doCallRealMethod().when(boat).isWith(any());
+        doCallRealMethod().when(boat).admits(any());
         doCallRealMethod().when(boat).takeOnBoard(any(), any());
         near(boat, true);
         final MockedStatic<InstanceManager> instances = mockStatic(InstanceManager.class);
@@ -97,7 +106,11 @@ class BoatPeaceTest {
         final MockedStatic<BoatManager> manager = mockStatic(BoatManager.class);
         statics.add(manager);
         manager.when(BoatManager::getInstance).thenReturn(boats);
-        WorldLoopExtension.runInPass(() -> player.setInsideZone(ZoneId.PVP, true));
+        WorldLoopExtension.runInPass(() -> {
+            // It covers nothing.
+            Geo.bind(mock(GeoEngine.class), null);
+            player.setInsideZone(ZoneId.PVP, true);
+        });
     }
 
     private void set(Class<?> owner, String name, Object value) throws ReflectiveOperationException {
@@ -109,6 +122,7 @@ class BoatPeaceTest {
     @AfterEach
     void closeStatics() {
         statics.forEach(MockedStatic::close);
+        WorldLoopExtension.runInPass(() -> Geo.bind(null, null));
     }
 
     private static void near(Vehicle vehicle, boolean near) {
@@ -221,6 +235,9 @@ class BoatPeaceTest {
     private void run(ClientPacket packet, int coordinates) {
         final GameClient client = mock(GameClient.class);
         when(client.getPlayer()).thenReturn(player);
+        final FloodProtectors limits = mock(FloodProtectors.class);
+        when(limits.admits(PacketLimit.DECK)).thenReturn(true);
+        when(client.getFloodProtectors()).thenReturn(limits);
         final ByteBuf frame = Unpooled.buffer().writeIntLE(BOAT);
         for (int i = 0; i < coordinates; i++) {
             frame.writeIntLE(i);

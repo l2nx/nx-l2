@@ -19,10 +19,14 @@
  */
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
+import app.l2nx.engine.geo.GeoPoint;
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.Vehicle;
+import app.l2nx.highfive.movement.Routes;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.GetOffVehicle;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.StopMoveInVehicle;
+import app.l2nx.highfive.util.PacketLimit;
 
 /**
  * @author Maktakien
@@ -48,20 +52,28 @@ public class RequestGetOffVehicle extends ClientPacket {
             return;
         }
 
-        if (!player.isInBoat()
-                || (player.getBoat().getObjectId() != boatId)
-                || player.getBoat().isMoving()
-                || !player.isInsideRadius3D(x, y, z, 1000)) {
+        if (!getClient().getFloodProtectors().admits(PacketLimit.DECK)) {
             player.tell(ActionCancelled.INSTANCE);
             return;
         }
 
+        if (!player.isInBoat()
+                || (player.getBoat().getObjectId() != boatId)
+                || player.getBoat().isMoving()
+                || !player.isInsideRadius3D(x, y, z, 1000)
+                || !player.getBoat().isNear(x, y, z)) {
+            player.tell(ActionCancelled.INSTANCE);
+            return;
+        }
+
+        Vehicle.endWalkOnDeck(player);
         player.broadcastPacket(new StopMoveInVehicle(player, boatId));
         player.setVehicle(null);
         player.setInVehiclePosition(null);
         player.tell(ActionCancelled.INSTANCE);
         player.broadcastPacket(new GetOffVehicle(player.getObjectId(), boatId, x, y, z));
-        player.setXYZ(x, y, z);
+        final GeoPoint ashore = Routes.ashore(new GeoPoint(x, y, z));
+        player.setXYZ(ashore.x(), ashore.y(), ashore.z());
         player.revalidateZone(true);
     }
 }

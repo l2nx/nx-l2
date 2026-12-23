@@ -28,6 +28,7 @@ import app.l2nx.engine.geo.GeoPoint;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.instance.Boat;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.movement.ReportedPlaces;
 import app.l2nx.highfive.movement.Routes;
@@ -97,7 +98,11 @@ class ReportPositionHandler implements ContextCommandHandler<Player, ReportPosit
 
         final GeoPoint reported = new GeoPoint(x, y, z);
         final GeoPoint before = new GeoPoint(player.getX(), player.getY(), player.getZ());
-        if (player.isBlinkActive()) {
+        final double unitsToDeck = Boat.unitsToMissedDeck(player, x, y, z);
+        if ((unitsToDeck > 0) && places.followStraight(player, unitsToDeck, x, y, z)) {
+            Replication.emitPlaceToViewers(player, PositionCorrected.of(player));
+            keepLastPlace(player, before, reported);
+        } else if (player.isBlinkActive()) {
             // The client is still on its way to where a skill has put the player.
             WorldPartition.loop()
                     .schedule(() -> player.setBlinkActive(false), BLINK_RESET_MILLIS, TimeUnit.MILLISECONDS);

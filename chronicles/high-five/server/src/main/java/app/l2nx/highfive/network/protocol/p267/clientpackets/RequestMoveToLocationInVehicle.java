@@ -34,6 +34,7 @@ import app.l2nx.highfive.managers.BoatManager;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MoveToLocationInVehicle;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.StopMoveInVehicle;
+import app.l2nx.highfive.util.PacketLimit;
 
 public class RequestMoveToLocationInVehicle extends ClientPacket {
     private int boatId;
@@ -59,6 +60,11 @@ public class RequestMoveToLocationInVehicle extends ClientPacket {
     protected void runImpl() {
         final Player player = getPlayer();
         if (player == null) {
+            return;
+        }
+
+        if (!getClient().getFloodProtectors().admits(PacketLimit.DECK)) {
+            player.tell(ActionCancelled.INSTANCE);
             return;
         }
 
@@ -114,10 +120,7 @@ public class RequestMoveToLocationInVehicle extends ClientPacket {
             player.setInVehiclePosition(pos);
         } else {
             final Boat boat = BoatManager.getInstance().getBoat(boatId);
-            if (player.isTeleporting()
-                    || (boat == null)
-                    || boat.isMoving()
-                    || !boat.isNear(player.getX(), player.getY(), player.getZ())) {
+            if ((boat == null) || !boat.admits(player)) {
                 player.tell(ActionCancelled.INSTANCE);
                 return;
             }
