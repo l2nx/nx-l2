@@ -24,10 +24,11 @@ the database pool, logging, the HTTP management surface, packaging and tests. In
   allowed everywhere (§1).
 - **`nx-l2.spring-boot-conventions`** in `build-logic` (renamed from `nx-l2.launcher-conventions`) is applied by
   every `boot` module:
-  - the `org.springframework.boot` plugin for the BOM and `springBoot { buildInfo() }`; `bootJar` is disabled, the
+  - the `org.springframework.boot` plugin for the BOM and `springBoot { buildInfo { … } }` without the time of the build; `bootJar` is disabled, the
     plain `jar` and the Gradle `application` distribution stay (§8);
   - the JVM flags both servers share (§8);
-  - `com.gorylenko.gradle-git-properties` for the git section of `info`;
+  - `com.gorylenko.gradle-git-properties` for the git section of `info`: the id and the time of the commit only. So two
+    builds of one commit give the same jars, whoever builds them, and a class cache of the JVM made for one fits the other;
   - `spring-boot-starter-logging` excluded from every configuration; `spring-boot-starter-log4j2` and
     `com.lmax:disruptor` instead (§6);
   - starters `actuator`, `webmvc` (Tomcat), `jdbc`, plus `micrometer-registry-prometheus`;
