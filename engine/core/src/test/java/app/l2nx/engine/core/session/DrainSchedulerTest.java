@@ -93,7 +93,7 @@ class DrainSchedulerTest {
         void schedule_shouldClearTheSignal_whenTheLoopHasTerminated() {
             group.shutdown(STOP_TIMEOUT);
 
-            assertThat(session.offer(session.input(new Step(1)))).isTrue();
+            session.offer(session.input(new Step(1)));
 
             assertThat(session.trySignal()).as("the refused signal was cleared").isTrue();
             assertThat(session.queued()).isEqualTo(1);

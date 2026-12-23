@@ -457,7 +457,7 @@ class GamePipelineTest {
     @Nested
     class Flood {
         @Test
-        void queueOverflow_shouldCloseAsFlood_whenTheSessionQueueIsFull() {
+        void queueOverflow_shouldPauseReadingAndKeepTheConnection_whenTheServerIsBehind() {
             final Session.Limits limits = Session.Limits.of(NetworkProperties.defaults()).toBuilder()
                     .queueLimit(2)
                     .build();
@@ -465,10 +465,11 @@ class GamePipelineTest {
 
             send(command(0x01, 1));
             send(command(0x01, 2));
-            assertThat(channel.isOpen()).isTrue();
             send(command(0x01, 3));
 
-            assertThat(Connections.closeReason(channel)).isEqualTo(CloseReason.FLOOD);
+            assertThat(channel.config().isAutoRead()).isFalse();
+            assertThat(channel.isOpen()).isTrue();
+            assertThat(GameConnection.of(channel).session().queued()).isEqualTo(3);
         }
 
         @ParameterizedTest(name = "{0}")

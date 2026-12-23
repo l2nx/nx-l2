@@ -95,7 +95,7 @@ class SessionAutoConfigurationTest {
                     final Session session =
                             context.getBean(SessionFactory.class).create(new FakeTransport());
 
-                    assertThat(session.offer(session.input(new Ping()))).isTrue();
+                    session.offer(session.input(new Ping()));
 
                     assertThat(PINGED.await(5, TimeUnit.SECONDS)).isTrue();
                 });

@@ -6,8 +6,6 @@ package app.l2nx.highfive.network.pipeline;
 
 import app.l2nx.engine.core.session.Session;
 import app.l2nx.highfive.network.GameConnection;
-import app.l2nx.network.channel.CloseReason;
-import app.l2nx.network.channel.Connections;
 import io.netty.channel.ChannelHandler.Sharable;
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.ChannelInboundHandlerAdapter;
@@ -20,9 +18,7 @@ public final class GameSessionHandler extends ChannelInboundHandlerAdapter {
 
     @Override
     public void channelRead(ChannelHandlerContext ctx, Object msg) {
-        if (!GameConnection.of(ctx.channel()).session().offer((Session.Input) msg)) {
-            Connections.close(ctx.channel(), CloseReason.FLOOD);
-        }
+        GameConnection.of(ctx.channel()).session().offer((Session.Input) msg);
     }
 
     @Override

@@ -107,6 +107,55 @@ class RateLimitTest {
             assertThat(rateLimited("packets", "closed")).isEqualTo(1.0);
         }
 
+        /** Each time the server reads on, all comes at once that the client has sent at its usual pace. */
+        @Test
+        void channelRead_shouldKeepAClient_whoseServerFallsBehindAgainAndAgain() {
+            channel = channel(packets(80, 40));
+
+            // For two minutes, and the next backlog begins while the client still waits for the last burst.
+            for (int i = 0; i < 30; i++) {
+                ReadingPauses.pause(channel, ReadingPauses.Pause.BACKLOG);
+                advance(Duration.ofSeconds(3));
+                ReadingPauses.resume(channel, ReadingPauses.Pause.BACKLOG);
+                channel.writeInbound(frames(130));
+                advance(Duration.ofSeconds(1));
+            }
+
+            assertThat(rateLimited("packets", "throttled")).isGreaterThan(3.0);
+            assertThat(channel.isOpen()).isTrue();
+        }
+
+        /** Its bursts fill the queue of a server that is not behind at all. */
+        @Test
+        void channelRead_shouldCloseAsFlood_whenTheClientHasMadeTheBacklogItself() {
+            channel = channel(packets(80, 40));
+
+            for (int i = 0; (i < 10) && channel.isOpen(); i++) {
+                channel.writeInbound(frames(340));
+                ReadingPauses.pause(channel, ReadingPauses.Pause.BACKLOG);
+                advance(Duration.ofMillis(50));
+                ReadingPauses.resume(channel, ReadingPauses.Pause.BACKLOG);
+                advance(Duration.ofSeconds(10));
+            }
+
+            assertThat(Connections.closeReason(channel)).isEqualTo(CloseReason.FLOOD);
+        }
+
+        @Test
+        void channelRead_shouldCloseAsFloodAgain_aMinuteAfterTheServerHasCaughtUp() {
+            channel = channel(packets(1, 1));
+            ReadingPauses.pause(channel, ReadingPauses.Pause.BACKLOG);
+            ReadingPauses.resume(channel, ReadingPauses.Pause.BACKLOG);
+            advance(Duration.ofSeconds(61));
+
+            for (int i = 0; i < 4; i++) {
+                read(2);
+                advance(Duration.ofSeconds(2));
+            }
+
+            assertThat(Connections.closeReason(channel)).isEqualTo(CloseReason.FLOOD);
+        }
+
         @Test
         void channelRead_shouldCloseAsFlood_whenTheDebtExceedsAMinute() {
             channel = channel(packets(1, 1));

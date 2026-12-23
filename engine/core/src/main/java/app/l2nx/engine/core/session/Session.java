@@ -60,7 +60,10 @@ public final class Session implements InputSource {
     private boolean held;
     // Off the queue but not yet run, so the item that is ordered by its arrival is the item that runs.
     private Input pulled;
-    private volatile int sizeLimit;
+    /** The queue is full and the client is not read; only the IO thread changes it. */
+    private volatile boolean backlogged;
+    /** A task on its way to the IO thread looks whether to read on. Set by the drain thread, cleared by that task. */
+    private volatile boolean readOnAsked;
     // Transitions are rare; holding the lock across the notification keeps the transport's view in transition order.
     private final ReentrantLock transitions = new ReentrantLock();
     private volatile SessionState state = SessionState.CONNECTED;
@@ -102,7 +105,6 @@ public final class Session implements InputSource {
             Runnable finished) {
         queueLimit = limits.queueLimit();
         perDrain = limits.perDrain();
-        sizeLimit = queueLimit;
         queue = new SpscUnboundedAtomicArrayQueue<>(limits.queueLimit());
         failures = Bucket.builder()
                 .addLimit(limit -> limit.capacity(limits.failureLimit())
@@ -127,37 +129,51 @@ public final class Session implements InputSource {
         return new Input(this, item);
     }
 
-    /** IO thread only. {@code false} is a flood and the caller closes the connection. */
-    public boolean offer(Input input) {
+    /** IO thread only. A full queue pauses the reading: the server is behind, which is no fault of the client. */
+    public void offer(Input input) {
         if (input.session != this) {
             throw new IllegalArgumentException("Input of session " + input.session.id + " offered to session " + id);
         }
-        if (closed.get() || inputStopped.getAsBoolean()) {
-            return true;
+        if (!closed.get() && !inputStopped.getAsBoolean()) {
+            enqueue(input);
         }
-        return enqueue(input);
     }
 
     /** Any thread: a command the server addresses to this session. */
     public void offerInternal(Command command) {
         transport.execute(() -> {
-            if (!closed.get() && !inputStopped.getAsBoolean() && !enqueue(new Input(this, command))) {
-                transport.close(CloseReason.FLOOD);
+            if (!closed.get() && !inputStopped.getAsBoolean()) {
+                enqueue(new Input(this, command));
             }
         });
     }
 
-    private boolean enqueue(Input input) {
-        // The queue grows in chunks, so the limit is enforced here.
-        if (queue.size() >= sizeLimit) {
-            return false;
-        }
+    private void enqueue(Input input) {
         input.arrivedAt = metrics.now();
         input.enqueuedAt = input.arrivedAt;
         queue.offer(input);
-        metrics.queued(queue.size());
+        final int queued = queue.size();
+        metrics.queued(queued);
+        if (!backlogged && (queued >= queueLimit)) {
+            backlogged = true;
+            metrics.backlogged();
+            transport.pauseReading();
+            // The drain may have emptied the queue before it could see the backlog, and then nobody else would ask.
+            readOnOnceDrained();
+        }
         signal();
-        return true;
+    }
+
+    /** IO thread only. Half of the queue is free then, so a client is not paused for each packet. */
+    private void readOnOnceDrained() {
+        if (backlogged && isHalfFree()) {
+            backlogged = false;
+            transport.resumeReading();
+        }
+    }
+
+    private boolean isHalfFree() {
+        return queue.size() <= (queueLimit / 2);
     }
 
     // Producer side of the InputSource protocol: the offer is a release store, so the fence orders it before the flag.
@@ -221,22 +237,18 @@ public final class Session implements InputSource {
 
     /**
      * Drain thread only: hands out no input until {@link #release()}, so input behind a command with a deferred outcome
-     * (character loading) runs after it. The queue then ignores the queue limit; only the rate limit bounds it.
+     * (character loading) runs after it.
      */
     public void hold() {
         held = true;
-        sizeLimit = Integer.MAX_VALUE;
     }
 
-    /**
-     * Drain thread only: until the backlog queued while held drains, the queue accepts a further queue limit of input.
-     */
+    /** Drain thread only. */
     public void release() {
         if (!held) {
             return;
         }
         held = false;
-        sizeLimit = queue.size() + queueLimit;
         signal();
     }
 
@@ -274,9 +286,6 @@ public final class Session implements InputSource {
         if ((held || inputStopped.getAsBoolean()) && !closed.get()) {
             return null;
         }
-        if ((sizeLimit != queueLimit) && (queue.size() < queueLimit)) {
-            sizeLimit = queueLimit;
-        }
         if (closed.get()) {
             finishClose();
             return null;
@@ -309,11 +318,25 @@ public final class Session implements InputSource {
         return pulled.arrivedAt;
     }
 
+    // Asked after every item and, once the queue is empty, behind the fence that follows the cleared signal. So either
+    // this sees the backlog, or the IO thread sees the empty queue.
     @Override
     public boolean hasInput() {
+        askToReadOn();
         return closed.get()
                 ? !closeHandled.get()
                 : !held && !inputStopped.getAsBoolean() && ((pulled != null) || !queue.isEmpty());
+    }
+
+    private void askToReadOn() {
+        if (backlogged && !readOnAsked && isHalfFree()) {
+            readOnAsked = true;
+            transport.execute(() -> {
+                // Before the look: a backlog that comes after it is asked about anew.
+                readOnAsked = false;
+                readOnOnceDrained();
+            });
+        }
     }
 
     @Override

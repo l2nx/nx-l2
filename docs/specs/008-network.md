@@ -67,7 +67,7 @@ The GS-link is configured by Spring Boot's gRPC properties (`spring.grpc.server.
 | `ping-misses`                          | 3              | unanswered pings in a row that close an authenticated connection                                                                                   |
 | `handshake-timeout`                    | 10 s           | time from accept to the protocol version (game) or `AuthGameGuard` (login)                                                                         |
 | `auth-timeout`                         | 60 s           | time from accept to a completed login or game authentication                                                                                       |
-| `inbound-queue-limit`                  | 256            | session queue capacity (§5)                                                                                                                        |
+| `inbound-queue-limit`                  | 256            | items that wait before the server stops reading from the client (§5)                                                                                                                        |
 | `packets-per-drain`                    | 16             | items one session drain run executes before the session is `AUTHED` (§5)                                                                           |
 | `max-concurrent-drains`                | 32             | session drains of sessions not yet `AUTHED` running at once (§5)                                                                                   |
 | `rate-limit.packets.burst` / `.per-second` | 80 / 40 (login 16 / 8) | inbound frames per connection, at the pipeline edge (§5); over it the connection is throttled                                      |
@@ -157,9 +157,23 @@ Game connection, in order:
    - A decode error closes the connection before authentication; after it such errors are counted and more than
      `decode-error-limit` closes it. A decoder returning neither a command nor a legacy packet
      is a server bug: it reaches the tail handler, which logs its stack and closes with `error`.
-6. **Session handler:** offers the command to the session queue, a bounded SPSC queue of `inbound-queue-limit`
-   ([execution.md §3](003-engine-core/execution.md#3-inbox-and-session-queues)). A full queue is a flood and closes
-   the connection; the rate itself is bounded at the edge (step 2).
+6. **Session handler:** offers the command to the session queue
+   ([execution.md §3](003-engine-core/execution.md#3-inbox-and-session-queues)). The rate of a client is bounded at the edge
+   (step 2), so `inbound-queue-limit` items that wait mean that the **server** is behind, and an honest client is not closed for
+   it ([#578](https://github.com/l2nx/nx-l2/issues/578)):
+   - The server stops reading (auto-read off, TCP holds the client back) and reads on once half of the queue has run.
+     Nothing is lost. The limit is not a hard one: what has been read already still comes in past it, and the rate limit
+     bounds it: at worst about 2,600 items of one client, some 250 KB by estimate, so 2.5 GB for 10,000 clients at once. That
+     needs a world that stands still, so there is no lower limit. `l2nx.session.backlogs` counts the pauses.
+   - What the client has sent meanwhile comes all at once when the server reads on, over the burst of the rate limit. It waits as
+     any debt, but for a minute after a backlog such a throttle does not count towards `rate-limit.throttles-before-close`: else
+     a server that falls behind again and again would close an honest client after all. A debt over a minute still closes. A
+     client that is over its rate when the queue fills has filled it itself, by one burst, and gets no such minute.
+   - A pause has a reason (`ReadingPauses`): the rate limit, a backlog, the shutdown. The connection is read again when the last
+     reason is over, whichever that is.
+   - A client that goes away meanwhile is found out once the server reads on: a closed or reset connection by the read itself, one
+     that is silent by the pings. The missed pings are not cleared by a pause, only by a packet, so repeated pauses do not
+     keep a character in the world.
 
 **Who drains the session queue.** One drain per session runs at a time, so a session's commands execute strictly in
 order. Before the world partition exists (E6), the drain runs on the bounded virtual-thread executor of `libs/network`
@@ -386,9 +400,7 @@ authentication, and for the lobby, restart, delete, restore and create paths, th
 sent; a list that cannot be read closes the connection with `ServerClosed`.
 
 A held session (`Session.hold()` until `release()`, drain thread only) hands out no input, and a close still runs.
-While held, its queue takes input with no `queueLimit`, bounded by the rate bucket only, since a client that keeps
-playing while its outcome is read is no flood. After `release()` the queue accepts `queueLimit` more beyond what
-accumulated, and the normal limit applies again once the backlog is below it. An item without its context is rejected, not run: counted as
+While held, its queue fills as at any other time, and a full one pauses the reading. An item without its context is rejected, not run: counted as
 `l2nx.session.rejected` (tags `type`, `context`) and logged rate-limited at debug; an item that races the session's
 close is discarded uncounted like the rest of the queue. Commands the server addresses to a session itself carry no
 context and always run.

@@ -28,12 +28,14 @@ public final class SessionMetrics {
     public static final String DRAIN = "l2nx-game-packets";
     public static final String QUEUE_DEPTH = "l2nx.session.queue.depth";
     public static final String INPUT = "l2nx.session.input";
+    public static final String BACKLOGS = "l2nx.session.backlogs";
 
     private final RunTimers commands;
     private final RunTimers legacyPackets;
     private final Counter inboxFailures;
     private final MeterProvider<Counter> rejected;
     private final DistributionSummary queueDepth;
+    private final Counter backlogs;
 
     public SessionMetrics(MeterRegistry registry, int queueLimit) {
         final MeterProvider<Timer> inputTime = Timer.builder(INPUT)
@@ -48,6 +50,9 @@ public final class SessionMetrics {
         rejected = Counter.builder(REJECTED)
                 .description("Session inputs not run because the game context they need is missing")
                 .withRegistry(registry);
+        backlogs = Counter.builder(BACKLOGS)
+                .description("Times a full session queue has paused the reading of its client: the server is behind")
+                .register(registry);
         // No session tag: one series per connection would be unbounded.
         queueDepth = DistributionSummary.builder(QUEUE_DEPTH)
                 .description("Items in a session queue right after an enqueue")
@@ -70,6 +75,10 @@ public final class SessionMetrics {
 
     void legacyPacket(Runnable packet, long enqueuedAt) {
         legacyPackets.run(packet.getClass(), enqueuedAt, packet);
+    }
+
+    void backlogged() {
+        backlogs.increment();
     }
 
     void queued(int depth) {
