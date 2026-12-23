@@ -29,6 +29,7 @@ import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.script.CalledNpc;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -68,7 +69,7 @@ public class Q00142_FallenAngelRequestOfDawn extends Quest {
     // Misc
     private static final int MAX_REWARD_LEVEL = 43;
     private static final int FRAGMENT_COUNT = 30;
-    private boolean angelSpawned = false;
+    private final CalledNpc angel = new CalledNpc();
 
     public Q00142_FallenAngelRequestOfDawn() {
         super(142);
@@ -124,19 +125,13 @@ public class Q00142_FallenAngelRequestOfDawn extends Quest {
                 break;
             }
             case "32368-04.html": {
-                if (angelSpawned) {
+                if (angel.isThere()) {
                     return "32368-03.html";
                 }
 
-                addSpawn(FALLEN_ANGEL, npc.getX() + 100, npc.getY() + 100, npc.getZ(), 0, false, 120000);
-                angelSpawned = true;
-                startQuestTimer("despawn", 120000, null, player);
-                break;
-            }
-            case "despawn": {
-                if (angelSpawned) {
-                    angelSpawned = false;
-                }
+                angel.set(
+                        addSpawn(FALLEN_ANGEL, npc.getX() + 100, npc.getY() + 100, npc.getZ(), 0, false, 120000),
+                        player);
                 break;
             }
             default: {
@@ -152,7 +147,6 @@ public class Q00142_FallenAngelRequestOfDawn extends Quest {
     public void onKill(Npc npc, Player player, boolean isSummon) {
         final QuestState qs;
         if (npc.getId() == FALLEN_ANGEL) {
-            angelSpawned = false;
             qs = getQuestState(player, false);
             if ((qs != null) && qs.isCond(5)) {
                 giveItems(player, FALLEN_ANGEL_BLOOD, 1);

@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -31,6 +35,8 @@ import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.network.enums.Movie;
+import app.l2nx.highfive.script.CalledNpc;
+import app.l2nx.highfive.script.ScriptState;
 import app.l2nx.highfive.scripts.quests.Q00197_SevenSignsTheSacredBookOfSeal.Q00197_SevenSignsTheSacredBookOfSeal;
 
 /**
@@ -49,7 +55,8 @@ public class Q00198_SevenSignsEmbryo extends Quest {
 
     // Misc
     private static final int MIN_LEVEL = 79;
-    private boolean busy = false;
+    /** Each instance has its own Franz. */
+    private final ScriptState<CalledNpc> evilThoughts = ScriptState.of(CalledNpc.class, CalledNpc::new);
 
     // Skill
     private static final SkillHolder NPC_HEAL = new SkillHolder(4065, 8);
@@ -66,7 +73,6 @@ public class Q00198_SevenSignsEmbryo extends Quest {
     public String onEvent(String event, Npc npc, Player player) {
         if ((npc.getId() == SHILENS_EVIL_THOUGHTS) && "despawn".equals(event)) {
             if (!npc.isDead()) {
-                busy = false;
                 npc.say(ChatType.NPC_GENERAL, NpcStringId.NEXT_TIME_YOU_WILL_NOT_ESCAPE);
                 npc.deleteMe();
             }
@@ -96,8 +102,9 @@ public class Q00198_SevenSignsEmbryo extends Quest {
             }
             case "fight": {
                 htmltext = "32597-05.html";
-                if (qs.isCond(1)) {
-                    busy = true;
+                if (evilThoughts.of(npc).isThere()) {
+                    htmltext = "32597-06.html";
+                } else if (qs.isCond(1)) {
                     npc.say(
                             ChatType.NPC_GENERAL,
                             NpcStringId.S1_THAT_STRANGER_MUST_BE_DEFEATED_HERE_IS_THE_ULTIMATE_HELP,
@@ -118,11 +125,16 @@ public class Q00198_SevenSignsEmbryo extends Quest {
                     monster.setRunning();
                     monster.addDamageHate(player, 0, 999);
                     monster.getAI().setIntentionAttack(player);
+                    evilThoughts.of(npc).set(monster, player);
                     startQuestTimer("despawn", 300000, monster, null);
                 }
                 break;
             }
             case "heal": {
+                if (!evilThoughts.of(npc).isThere() || !evilThoughts.of(npc).isCalledBy(player)) {
+                    return null;
+                }
+
                 if (!npc.isInsideRadius3D(player, 600)) {
                     npc.say(ChatType.NPC_GENERAL, NpcStringId.LOOK_HERE_S1_DON_T_FALL_TOO_FAR_BEHIND, player.getName());
                 } else if (!player.isDead()) {
@@ -172,9 +184,6 @@ public class Q00198_SevenSignsEmbryo extends Quest {
             qs.setCond(2, true);
         }
 
-        busy = false;
-        cancelQuestTimers("despawn");
-        cancelQuestTimers("heal");
         npc.say(
                 ChatType.NPC_GENERAL,
                 NpcStringId.S1_YOU_MAY_HAVE_WON_THIS_TIME_BUT_NEXT_TIME_I_WILL_SURELY_CAPTURE_YOU,
@@ -219,7 +228,7 @@ public class Q00198_SevenSignsEmbryo extends Quest {
                 } else if (npc.getId() == FRANZ) {
                     switch (qs.getCond()) {
                         case 1: {
-                            htmltext = busy ? "32597-06.html" : "32597-01.html";
+                            htmltext = evilThoughts.of(npc).isThere() ? "32597-06.html" : "32597-01.html";
                             break;
                         }
                         case 2: {

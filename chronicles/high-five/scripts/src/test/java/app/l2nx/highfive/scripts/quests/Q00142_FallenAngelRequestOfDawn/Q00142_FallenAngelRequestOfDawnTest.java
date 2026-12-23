@@ -6,6 +6,7 @@ package app.l2nx.highfive.scripts.quests.Q00142_FallenAngelRequestOfDawn;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -26,6 +27,7 @@ import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.scripts.quests.QuestFields;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -57,6 +59,7 @@ class Q00142_FallenAngelRequestOfDawnTest {
 
     @BeforeEach
     void putTheMemberAtTheFragments() {
+        QuestFields.fill(quest, Q00142_FallenAngelRequestOfDawn.class);
         doNothing().when(quest).startQuestTimer(anyString(), anyLong(), any(), any());
         statics = mockStatic(Quest.class);
         when(progress.isSet("cond")).thenReturn(true);
@@ -80,11 +83,16 @@ class Q00142_FallenAngelRequestOfDawnTest {
     @Test
     void onKill_shouldLetTheAngelBeCalledAgain_whenAPlayerWithoutTheQuestKilledIt() {
         final Npc stone = mock(Npc.class);
+        final Npc angel = npc(FALLEN_ANGEL);
+        statics.when(() -> Quest.addSpawn(
+                        eq(FALLEN_ANGEL), anyInt(), anyInt(), anyInt(), anyInt(), anyBoolean(), anyLong()))
+                .thenReturn(angel);
 
         final List<String> actual = WorldLoopExtension.callInPass(() -> {
             quest.onEvent(CALL_THE_ANGEL, stone, member);
             final String second = quest.onEvent(CALL_THE_ANGEL, stone, member);
-            quest.onKill(npc(FALLEN_ANGEL), killer, false);
+            when(angel.isDead()).thenReturn(true);
+            quest.onKill(angel, killer, false);
             return List.of(second, quest.onEvent(CALL_THE_ANGEL, stone, member));
         });
 

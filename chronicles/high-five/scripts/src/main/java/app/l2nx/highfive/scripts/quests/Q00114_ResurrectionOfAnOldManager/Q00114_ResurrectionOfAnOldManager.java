@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -30,6 +34,7 @@ import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.script.CalledNpc;
 import app.l2nx.highfive.scripts.quests.Q00121_PavelTheGiant.Q00121_PavelTheGiant;
 import java.time.Duration;
 
@@ -55,8 +60,9 @@ public class Q00114_ResurrectionOfAnOldManager extends Quest {
 
     // Monster
     private static final int GUARDIAN = 27318;
+    private static final String CALLER_NAME = "CALLER_NAME";
 
-    private static Attackable golem = null;
+    private final CalledNpc golem = new CalledNpc();
 
     public Q00114_ResurrectionOfAnOldManager() {
         super(114);
@@ -69,6 +75,18 @@ public class Q00114_ResurrectionOfAnOldManager extends Quest {
 
     @Override
     public String onEvent(String event, Npc npc, Player player) {
+        // It goes whether or not the player who called it is still in the world.
+        if ("golem_despawn".equals(event)) {
+            if (!npc.isDead()) {
+                npc.say(
+                        ChatType.NPC_GENERAL,
+                        NpcStringId.S1_YOUR_ENEMY_WAS_DRIVEN_OUT_I_WILL_NOW_WITHDRAW_AND_AWAIT_YOUR_NEXT_COMMAND,
+                        npc.getVariables().getString(CALLER_NAME));
+                npc.deleteMe();
+            }
+            return null;
+        }
+
         final QuestState qs = getQuestState(player, false);
         if (qs == null) {
             return null;
@@ -216,19 +234,20 @@ public class Q00114_ResurrectionOfAnOldManager extends Quest {
                 break;
             }
             case "32047-15b.html": {
-                if ((golem == null) || golem.isDead()) {
-                    golem = addSpawn(GUARDIAN, 96977, -110625, -3280, 0, false, 0)
+                if (!golem.isThere()) {
+                    final Attackable spawned = addSpawn(GUARDIAN, 96977, -110625, -3280, 0, false, 0)
                             .asAttackable();
-                    golem.say(
+                    spawned.say(
                             ChatType.NPC_GENERAL,
                             NpcStringId.YOU_S1_YOU_ATTACKED_WENDY_PREPARE_TO_DIE,
                             player.getName());
-                    golem.setRunning();
-                    golem.addDamageHate(player, 0, 999);
-                    golem.getAI().setIntentionAttack(player);
-                    qs.set("spawned", "1");
-                    startQuestTimer("golem_despawn", 300000, null, player);
-                } else if (qs.getInt("spawned") == 1) {
+                    spawned.setRunning();
+                    spawned.addDamageHate(player, 0, 999);
+                    spawned.getAI().setIntentionAttack(player);
+                    spawned.getVariables().set(CALLER_NAME, player.getName());
+                    golem.set(spawned, player);
+                    startQuestTimer("golem_despawn", 300000, spawned, null);
+                } else if (golem.isCalledBy(player)) {
                     htmltext = "32047-17b.html";
                 } else {
                     htmltext = "32047-16b.html";
@@ -312,17 +331,6 @@ public class Q00114_ResurrectionOfAnOldManager extends Quest {
                 qs.setCond(22, true);
                 break;
             }
-            case "golem_despawn": {
-                qs.unset("spawned");
-                golem.say(
-                        ChatType.NPC_GENERAL,
-                        NpcStringId.S1_YOUR_ENEMY_WAS_DRIVEN_OUT_I_WILL_NOW_WITHDRAW_AND_AWAIT_YOUR_NEXT_COMMAND,
-                        player.getName());
-                golem.deleteMe();
-                golem = null;
-                htmltext = null;
-                break;
-            }
             case "32041-05.html":
             case "32041-06.html":
             case "32041-07.html":
@@ -378,11 +386,9 @@ public class Q00114_ResurrectionOfAnOldManager extends Quest {
     @Override
     public void onKill(Npc npc, Player player, boolean isSummon) {
         final QuestState qs = getQuestState(player, false);
-        if ((qs != null) && qs.isCond(10) && (qs.getInt("spawned") == 1)) {
+        if ((qs != null) && qs.isCond(10) && golem.isCalledBy(player)) {
             npc.say(ChatType.NPC_GENERAL, NpcStringId.THIS_ENEMY_IS_FAR_TOO_POWERFUL_FOR_ME_TO_FIGHT_I_MUST_WITHDRAW);
             qs.setCond(11, true);
-            qs.unset("spawned");
-            cancelQuestTimers("golem_despawn");
         }
     }
 
