@@ -72,7 +72,6 @@ public class HallOfErosionDefence extends Script {
         private List<Attackable> npcList = new ArrayList<>();
         private List<Npc> alivetumor = new ArrayList<>();
         private List<Npc> deadTumors = new ArrayList<>();
-        private Npc deadTumor;
         private long startTime = 0;
         private ScheduledFuture<?> finishTask = null;
         private boolean ended;
@@ -105,6 +104,11 @@ public class HallOfErosionDefence extends Script {
             deadTumors.add(element);
         }
 
+        public void removeDeadTumors(Npc element) {
+            WorldPartition.assertOwner();
+            deadTumors.remove(element);
+        }
+
         public Npc getDeadTumorsAt(int index) {
             WorldPartition.assertOwner();
             return deadTumors.get(index);
@@ -123,16 +127,6 @@ public class HallOfErosionDefence extends Script {
         public void clearDeadTumors() {
             WorldPartition.assertOwner();
             deadTumors.clear();
-        }
-
-        public Npc getDeadTumor() {
-            WorldPartition.assertOwner();
-            return deadTumor;
-        }
-
-        public void setDeadTumor(Npc deadTumor) {
-            WorldPartition.assertOwner();
-            this.deadTumor = deadTumor;
         }
 
         public long getStartTime() {
@@ -512,13 +506,8 @@ public class HallOfErosionDefence extends Script {
                     return null;
                 }
 
-                Npc victim = null;
-                victim = world.getDeadTumor();
-                if (victim != null) {
-                    world.addDeadTumors(victim);
-                }
-
-                if (!Items.charge(ItemProcessType.FEE, player, 13797, 1, player)) {
+                // The page of a dead tumor stays open after it has revived, with no other tumor dead.
+                if ((world.getDeadTumorsCount() == 0) || !Items.charge(ItemProcessType.FEE, player, 13797, 1, player)) {
                     return null;
                 }
 
@@ -602,7 +591,6 @@ public class HallOfErosionDefence extends Script {
                 npc.deleteMe();
                 notifyTumorDeath(npc, world);
                 final Npc deadTumor = addSpawn(TUMOR_DEAD, npc.getLocation(), world.getInstanceId());
-                world.setDeadTumor(deadTumor);
                 world.addDeadTumors(deadTumor);
                 tell(
                         world,
@@ -617,6 +605,7 @@ public class HallOfErosionDefence extends Script {
                                         return;
                                     }
 
+                                    world.removeDeadTumors(deadTumor);
                                     deadTumor.deleteMe();
                                     final Npc tumor =
                                             addSpawn(TUMOR_ALIVE, deadTumor.getLocation(), world.getInstanceId());

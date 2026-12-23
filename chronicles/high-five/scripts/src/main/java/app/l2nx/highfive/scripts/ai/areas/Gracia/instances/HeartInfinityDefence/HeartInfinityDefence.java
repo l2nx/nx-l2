@@ -54,7 +54,8 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.partition.WorldPartition;
-import app.l2nx.highfive.scripts.quests.Q00697_DefendTheHallOfErosion.Q00697_DefendTheHallOfErosion;
+import app.l2nx.highfive.scripts.ai.areas.Gracia.instances.DailyReentry;
+import app.l2nx.highfive.scripts.quests.Q00698_BlockTheLordsEscape.Q00698_BlockTheLordsEscape;
 import app.l2nx.highfive.util.ArrayUtil;
 import app.l2nx.highfive.util.LocationUtil;
 import java.time.Duration;
@@ -73,9 +74,7 @@ public class HeartInfinityDefence extends Script {
 
         private List<Npc> npcList = new ArrayList<>();
         private List<Npc> deadTumors = new ArrayList<>();
-        private Npc deadTumor;
         private long startTime = 0;
-        private ScheduledFuture<?> finishTask = null;
         private ScheduledFuture<?> timerTask = null;
         private ScheduledFuture<?> wagonSpawnTask = null;
         private boolean ended;
@@ -99,6 +98,11 @@ public class HeartInfinityDefence extends Script {
             deadTumors.add(element);
         }
 
+        public void removeDeadTumors(Npc element) {
+            WorldPartition.assertOwner();
+            deadTumors.remove(element);
+        }
+
         public Npc getDeadTumorsAt(int index) {
             WorldPartition.assertOwner();
             return deadTumors.get(index);
@@ -119,16 +123,6 @@ public class HeartInfinityDefence extends Script {
             deadTumors.clear();
         }
 
-        public Npc getDeadTumor() {
-            WorldPartition.assertOwner();
-            return deadTumor;
-        }
-
-        public void setDeadTumor(Npc deadTumor) {
-            WorldPartition.assertOwner();
-            this.deadTumor = deadTumor;
-        }
-
         public long getStartTime() {
             WorldPartition.assertOwner();
             return startTime;
@@ -137,16 +131,6 @@ public class HeartInfinityDefence extends Script {
         public void setStartTime(long startTime) {
             WorldPartition.assertOwner();
             this.startTime = startTime;
-        }
-
-        public ScheduledFuture<?> getFinishTask() {
-            WorldPartition.assertOwner();
-            return finishTask;
-        }
-
-        public void setFinishTask(ScheduledFuture<?> finishTask) {
-            WorldPartition.assertOwner();
-            this.finishTask = finishTask;
         }
 
         public ScheduledFuture<?> getTimerTask() {
@@ -434,9 +418,8 @@ public class HeartInfinityDefence extends Script {
             }
 
             ((HIDWorld) world).setStartTime(ClockBridge.gameMillis());
-            ((HIDWorld) world)
-                    .setFinishTask(WorldPartition.loop()
-                            .schedule(new FinishTask((HIDWorld) world), 30 * 60000, TimeUnit.MILLISECONDS));
+            // From the beginning: who leaves before the end has had their run too.
+            DailyReentry.restrict(world, INSTANCEID);
             ((HIDWorld) world)
                     .setTimerTask(WorldPartition.loop()
                             .scheduleAtFixedRate(
@@ -540,7 +523,7 @@ public class HeartInfinityDefence extends Script {
                                                                     false,
                                                                     world.getInstanceId());
                                                             Health.setHp(npc4, npc4.getMaxHp() * .5);
-                                                            world.addDeadTumors(npc4);
+                                                            world.addNpcList(npc4);
                                                         }
                                                     }
 
@@ -585,6 +568,12 @@ public class HeartInfinityDefence extends Script {
         if (tmpworld instanceof HIDWorld) {
             final HIDWorld world = (HIDWorld) tmpworld;
 
+            // Before anything is taken: the page stays open after its reader has left the party.
+            final Party party = player.getParty();
+            if ((party == null) || (party.getLeader() != player)) {
+                return null;
+            }
+
             if (event.startsWith("warpechmus")) {
                 tell(
                         world,
@@ -592,7 +581,7 @@ public class HeartInfinityDefence extends Script {
                                 NpcStringId.S1_S_PARTY_HAS_MOVED_TO_A_DIFFERENT_LOCATION_THROUGH_THE_CRACK_IN_THE_TUMOR,
                                 Duration.ofSeconds(8)));
                 try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-                    player.getParty().collectMembers(members);
+                    party.collectMembers(members);
                     for (Player partyMember : members) {
                         if (partyMember.isInsideRadius3D(player, 800)) {
                             partyMember.teleToLocation(-179548, 209584, -15504, true);
@@ -605,7 +594,7 @@ public class HeartInfinityDefence extends Script {
                 }
 
                 try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-                    player.getParty().collectMembers(members);
+                    party.collectMembers(members);
                     for (Player partyMember : members) {
                         if (partyMember.isInsideRadius3D(player, 400)) {
                             partyMember.teleToLocation(-179548, 209584, -15504, true);
@@ -613,13 +602,8 @@ public class HeartInfinityDefence extends Script {
                     }
                 }
             } else if (event.startsWith("warp")) {
-                Npc victim = null;
-                victim = world.getDeadTumor();
-                if (victim != null) {
-                    world.addDeadTumors(victim);
-                }
-
-                if (!Items.charge(ItemProcessType.FEE, player, 13797, 1, player)) {
+                // The page of a dead tumor stays open after it has revived, with no other tumor dead.
+                if ((world.getDeadTumorsCount() == 0) || !Items.charge(ItemProcessType.FEE, player, 13797, 1, player)) {
                     return null;
                 }
 
@@ -633,7 +617,7 @@ public class HeartInfinityDefence extends Script {
                                             .S1_S_PARTY_HAS_MOVED_TO_A_DIFFERENT_LOCATION_THROUGH_THE_CRACK_IN_THE_TUMOR,
                                     Duration.ofSeconds(8)));
                     try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-                        player.getParty().collectMembers(members);
+                        party.collectMembers(members);
                         for (Player partyMember : members) {
                             if (partyMember.isInsideRadius3D(player, 500)) {
                                 partyMember.teleToLocation(loc, true);
@@ -702,7 +686,6 @@ public class HeartInfinityDefence extends Script {
                 npc.dropItem(player, 13797, getRandom(2, 5));
                 npc.deleteMe();
                 final Npc deadTumor = addSpawn(DEADTUMOR, loc, world.getInstanceId());
-                world.setDeadTumor(deadTumor);
                 world.addDeadTumors(deadTumor);
                 world.wagonRespawnTime += 10000;
                 tell(
@@ -719,6 +702,7 @@ public class HeartInfinityDefence extends Script {
                                         return;
                                     }
 
+                                    world.removeDeadTumors(deadTumor);
                                     deadTumor.deleteMe();
                                     final Npc alivetumor = addSpawn(ALIVETUMOR, loc, world.getInstanceId());
                                     Health.setHp(alivetumor, alivetumor.getMaxHp() * .25);
@@ -744,7 +728,7 @@ public class HeartInfinityDefence extends Script {
     protected void notifyWagonArrived(Npc npc, HIDWorld world) {
         world.coffinsCreated++;
         if (world.coffinsCreated == maxCoffins) {
-            conquestConclusion(world);
+            end(world, NpcStringId.YOU_HAVE_FAILED_AT_S1_S2_THE_INSTANCE_WILL_SHORTLY_EXPIRE);
         } else {
             world.preawakenedEchmus.say(ChatType.SHOUT, NpcStringId.BRING_MORE_MORE_SOULS);
             final ScreenLineShown message = ScreenLineShown.of(
@@ -766,8 +750,8 @@ public class HeartInfinityDefence extends Script {
         @Override
         public void run() {
             final long time = ((world.getStartTime() + (25 * 60 * 1000)) - ClockBridge.gameMillis()) / 60000;
-            if (time == 0) {
-                conquestConclusion(world);
+            if (time <= 0) {
+                win(world);
             } else {
                 if (time == 15) {
                     for (int[] spawn : ROOMS_BOSSES) {
@@ -789,61 +773,34 @@ public class HeartInfinityDefence extends Script {
         }
     }
 
-    class FinishTask implements Runnable {
-        private final HIDWorld world;
-
-        FinishTask(HIDWorld world) {
-            this.world = world;
-        }
-
-        @Override
-        public void run() {
-            if (!world.ended) {
-                world.ended = true;
-                final Instance inst = InstanceManager.getInstance().getInstance(world.getInstanceId());
-                if (inst != null) {
-                    for (Player player : world.getAllowed()) {
-                        final QuestState qs = player.getQuestState(Q00697_DefendTheHallOfErosion.class.getSimpleName());
-                        if ((qs != null) && qs.isCond(1)) {
-                            qs.set("defenceDone", 1);
-                        }
-                    }
-
-                    tell(
-                            world,
-                            ScreenLineShown.of(
-                                    NpcStringId
-                                            .CONGRATULATIONS_YOU_HAVE_SUCCEEDED_AT_S1_S2_THE_INSTANCE_WILL_SHORTLY_EXPIRE,
-                                    Duration.ofSeconds(8)));
-                    inst.removeNpcs();
-                    if (inst.getPlayerCount() == 0) {
-                        inst.setDuration(5 * 60000);
-                    } else {
-                        inst.setDuration(5 * 60000);
-                        inst.setEmptyDestroyTime(5 * 60000);
-                    }
+    private void win(HIDWorld world) {
+        for (Player player : world.getAllowed()) {
+            // Only who is still there has defended it.
+            if (player.getInstanceId() == world.getInstanceId()) {
+                final QuestState qs = player.getQuestState(Q00698_BlockTheLordsEscape.class.getSimpleName());
+                if ((qs != null) && qs.isCond(1)) {
+                    qs.set("defenceDone", 1);
                 }
             }
         }
+
+        end(world, NpcStringId.CONGRATULATIONS_YOU_HAVE_SUCCEEDED_AT_S1_S2_THE_INSTANCE_WILL_SHORTLY_EXPIRE);
     }
 
-    protected void conquestConclusion(HIDWorld world) {
-        if (world.getTimerTask() != null) {
-            world.getTimerTask().cancel(false);
+    private void end(HIDWorld world, NpcStringId outcome) {
+        if (world.ended) {
+            return;
         }
 
-        if (world.getFinishTask() != null) {
-            world.getFinishTask().cancel(false);
+        if (world.getTimerTask() != null) {
+            world.getTimerTask().cancel(false);
         }
 
         if (world.getWagonSpawnTask() != null) {
             world.getWagonSpawnTask().cancel(false);
         }
 
-        tell(
-                world,
-                ScreenLineShown.of(
-                        NpcStringId.YOU_HAVE_FAILED_AT_S1_S2_THE_INSTANCE_WILL_SHORTLY_EXPIRE, Duration.ofSeconds(8)));
+        tell(world, ScreenLineShown.of(outcome, Duration.ofSeconds(8)));
 
         world.ended = true;
         final Instance inst = InstanceManager.getInstance().getInstance(world.getInstanceId());
