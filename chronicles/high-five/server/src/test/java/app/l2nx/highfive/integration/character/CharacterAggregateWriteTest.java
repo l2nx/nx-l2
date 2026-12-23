@@ -714,6 +714,37 @@ class CharacterAggregateWriteTest extends RepositoryTest {
     }
 
     @Nested
+    class LostRows {
+        @Test
+        void save_shouldFail_whenARowToUpdateIsGone_andWriteItWithTheNextOne(Loop loop) {
+            final UUID characterId = insertCharacter();
+            final CharacterVariable now = CharacterVariable.builder()
+                    .id(new CharacterVariable.Key(characterId, "visits"))
+                    .content("2")
+                    .build();
+            final CharacterEntity loaded = characterRows.findById(characterId).orElseThrow();
+            when(player.characterRow()).thenReturn(loaded);
+            when(player.variableRows()).thenReturn(List.of(now));
+            final WriteBehind writeBehind = writeBehind(loop);
+            final StoredCharacter stored = storedCharacter(characterId, loaded, List.of()).toBuilder()
+                    .variables(Map.of("visits", "1"))
+                    .build();
+            WorldLoopExtension.runInPass(() -> writeBehind.register(parts.aggregate(stored, player)));
+
+            for (int i = 0; i < 2; i++) {
+                WorldLoopExtension.runInPass(
+                        () -> writeBehind.save(characterId, CommitMode.SYNCHRONOUS, outcomes::add));
+                WorldLoopExtension.passAfter(Duration.ZERO);
+            }
+
+            assertThat(outcomes)
+                    .extracting(outcome -> outcome.getClass().getSimpleName())
+                    .containsExactly("Failed", "Committed");
+            assertThat(variableRows.findAllByCharacterId(characterId)).containsExactly(now);
+        }
+    }
+
+    @Nested
     class Items {
         private static final EtcItem SWORD = new EtcItem(new StatSet(Map.of("item_id", 1060, "name", "Sword")));
 
@@ -998,6 +1029,22 @@ class CharacterAggregateWriteTest extends RepositoryTest {
             assertThat(outcomes).containsExactly(new SaveOutcome.Committed());
             assertThat(tradeRows.findById(characterId)).isEmpty();
             assertThat(tradeItemRows.findAllByCharacterId(characterId)).isEmpty();
+        }
+
+        @Test
+        void save_shouldFail_whenTheRowOfAListedItemIsGone(Loop loop) {
+            final UUID characterId = insertCharacter();
+            final OfflineTrade trade = new OfflineTrade(characterId, NOW, PrivateStoreType.BUY, null);
+            final OfflineTradeItem stem = buy(characterId, 1864, 5, 1);
+            DATA.template().insert(trade);
+            final OfflineTradeItem stemLeft = stem.toBuilder().itemCount(3).build();
+            WorldLoopExtension.runInPass(() -> StoreTestObjects.leaveOpen(player, trade, List.of(stemLeft)));
+
+            save(loop, characterId, trade, List.of(stem));
+
+            assertThat(outcomes)
+                    .extracting(outcome -> outcome.getClass().getSimpleName())
+                    .containsExactly("Failed");
         }
 
         private void save(Loop loop, UUID characterId, OfflineTrade trade, List<OfflineTradeItem> items) {
