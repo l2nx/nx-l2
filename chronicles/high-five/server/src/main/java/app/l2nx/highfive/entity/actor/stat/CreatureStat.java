@@ -28,6 +28,7 @@ import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.custom.ChampionMonstersConfig;
 import app.l2nx.highfive.config.custom.ClassBalanceConfig;
 import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Damageable;
 import app.l2nx.highfive.entity.actor.templates.CreatureTemplate;
 import app.l2nx.highfive.entity.actor.transform.Transform;
 import app.l2nx.highfive.entity.item.holders.Elementals;
@@ -125,7 +126,7 @@ public class CreatureStat {
         gmSpeedMultiplier = value;
     }
 
-    protected final double calc(Stat stat, double initVal, Creature target, Skill skill) {
+    protected final double calc(Stat stat, double initVal, Damageable target, Skill skill) {
         return activeChar.calcStat(stat, initVal, target, skill);
     }
 
@@ -139,12 +140,12 @@ public class CreatureStat {
         return (float) ((1.1 * getPAtkSpd()) / template().getBasePAtkSpd());
     }
 
-    public double getCriticalDmg(Creature target, double init) {
+    public double getCriticalDmg(Damageable target, double init) {
         WorldPartition.assertOwner();
         return calc(Stat.CRITICAL_DAMAGE, init, target, null);
     }
 
-    public int getCriticalHit(Creature target, Skill skill) {
+    public int getCriticalHit(Damageable target, Skill skill) {
         WorldPartition.assertOwner();
         double val = calc(Stat.CRITICAL_RATE, template().getBaseCritRate(), target, skill);
 
@@ -153,7 +154,7 @@ public class CreatureStat {
         return (int) (val + .5);
     }
 
-    public int getEvasionRate(Creature target) {
+    public int getEvasionRate(Damageable target) {
         WorldPartition.assertOwner();
         int val = (int) Math.round(calc(Stat.EVASION_RATE, 0, target, null));
 
@@ -201,7 +202,7 @@ public class CreatureStat {
         return (int) calc(Stat.MAX_RECOVERABLE_MP, getMaxMp(), null, null);
     }
 
-    public double getMAtk(Creature target, Skill skill) {
+    public double getMAtk(Damageable target, Skill skill) {
         WorldPartition.assertOwner();
         float bonusAtk = 1;
         if (ChampionMonstersConfig.CHAMPION_ENABLE && activeChar.isChampion()) {
@@ -230,7 +231,7 @@ public class CreatureStat {
         return (int) val;
     }
 
-    public int getMCriticalHit(Creature target, Skill skill) {
+    public int getMCriticalHit(Damageable target, Skill skill) {
         WorldPartition.assertOwner();
         int val = (int) calc(Stat.MCRITICAL_RATE, 1, target, skill) * 10;
 
@@ -249,7 +250,7 @@ public class CreatureStat {
         return val;
     }
 
-    public double getMDef(Creature target, Skill skill) {
+    public double getMDef(Damageable target, Skill skill) {
         WorldPartition.assertOwner();
         double defence = template().getBaseMDef();
 
@@ -373,7 +374,7 @@ public class CreatureStat {
         return calc(Stat.MAGIC_REUSE_RATE, 1, null, skill);
     }
 
-    public double getPAtk(Creature target) {
+    public double getPAtk(Damageable target) {
         WorldPartition.assertOwner();
         float bonusAtk = 1;
         if (ChampionMonstersConfig.CHAMPION_ENABLE && activeChar.isChampion()) {
@@ -398,7 +399,7 @@ public class CreatureStat {
         return Math.round(calc(Stat.POWER_ATTACK_SPEED, template().getBasePAtkSpd() * bonusAtk, null, null));
     }
 
-    public double getPDef(Creature target) {
+    public double getPDef(Damageable target) {
         WorldPartition.assertOwner();
         if (activeChar.isPlayable() && (target != null)) {
             if (target.isPlayable()) {
@@ -453,7 +454,7 @@ public class CreatureStat {
         return 0;
     }
 
-    public double getWeaponReuseModifier(Creature target) {
+    public double getWeaponReuseModifier(Damageable target) {
         WorldPartition.assertOwner();
         return calc(Stat.ATK_REUSE, 1, target, null);
     }

@@ -29,6 +29,7 @@ import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.data.xml.SkillTreeData;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Damageable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Cubic;
 import app.l2nx.highfive.entity.groups.Party;
@@ -418,7 +419,7 @@ public class Skill {
                 EffectType.PHYSICAL_ATTACK_HP_LINK);
     }
 
-    public double getPower(Creature creature, Creature target, boolean isPvP, boolean isPvE) {
+    public double getPower(Creature creature, Damageable target, boolean isPvP, boolean isPvE) {
         if (creature == null) {
             return getPower(isPvP, isPvE);
         }
@@ -428,7 +429,7 @@ public class Skill {
         }
 
         if (hasEffectType(EffectType.PHYSICAL_ATTACK_HP_LINK)) {
-            return getPower(isPvP, isPvE) * (-((target.getCurrentHp() * 2) / target.getMaxHp()) + 2);
+            return getPower(isPvP, isPvE) * (-((target.vitals().hp() * 2) / target.getMaxHp()) + 2);
         }
 
         return getPower(isPvP, isPvE);

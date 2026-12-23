@@ -20,6 +20,7 @@
 package app.l2nx.highfive.mechanics.conditions;
 
 import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Damageable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.managers.CastleManager;
@@ -59,7 +60,7 @@ public class ConditionSiegeZone extends Condition {
     }
 
     @Override
-    public boolean testImpl(Creature effector, Creature effected, Skill skill, ItemTemplate item) {
+    public boolean testImpl(Creature effector, Damageable effected, Skill skill, ItemTemplate item) {
         if (((value & COND_TW_PROGRESS) != 0)
                 && !TerritoryWarManager.getInstance().isTWInProgress()) {
             return false;
@@ -70,7 +71,7 @@ public class ConditionSiegeZone extends Condition {
             return false;
         }
 
-        final Creature target = self ? effector : effected;
+        final Damageable target = self ? effector : effected;
         final Castle castle = CastleManager.getInstance().getCastle(target);
         final Fort fort = FortManager.getInstance().getFort(target);
         if ((castle == null) && (fort == null)) {
@@ -91,7 +92,7 @@ public class ConditionSiegeZone extends Condition {
      * @param value the value
      * @return true, if successful
      */
-    public static boolean checkIfOk(Creature creature, Castle castle, int value) {
+    public static boolean checkIfOk(Damageable creature, Castle castle, int value) {
         if (!(creature instanceof Player player)) {
             return false;
         }
@@ -125,7 +126,7 @@ public class ConditionSiegeZone extends Condition {
      * @param value the value
      * @return true, if successful
      */
-    public static boolean checkIfOk(Creature creature, Fort fort, int value) {
+    public static boolean checkIfOk(Damageable creature, Fort fort, int value) {
         if (!(creature instanceof Player player)) {
             return false;
         }

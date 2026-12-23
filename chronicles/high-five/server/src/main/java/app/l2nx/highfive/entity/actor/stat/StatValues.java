@@ -6,6 +6,7 @@ package app.l2nx.highfive.entity.actor.stat;
 
 import app.l2nx.highfive.config.NpcConfig;
 import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Damageable;
 import app.l2nx.highfive.entity.actor.enums.creature.Position;
 import app.l2nx.highfive.entity.actor.transform.Transform;
 import app.l2nx.highfive.mechanics.stats.BaseStat;
@@ -39,7 +40,7 @@ public final class StatValues {
     private StatValues() {}
 
     /** @param target {@code null} when nobody is attacked: bonuses for the side of a target are left out */
-    public static double of(Creature creature, Stat stat, double base, Creature target) {
+    public static double of(Creature creature, Stat stat, double base, Damageable target) {
         final Stats stats = creature.getStats();
         final boolean derived = isDerived(creature, stat);
         if (!derived && !stats.changes(stat)) {

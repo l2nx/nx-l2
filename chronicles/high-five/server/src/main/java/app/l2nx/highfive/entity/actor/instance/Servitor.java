@@ -29,6 +29,7 @@ import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.sql.CharSummonTable;
 import app.l2nx.highfive.data.sql.SummonEffectTable;
 import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Damageable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
@@ -325,7 +326,7 @@ public class Servitor extends Summon implements Runnable {
     }
 
     @Override
-    public double getMAtk(Creature target, Skill skill) {
+    public double getMAtk(Damageable target, Skill skill) {
         WorldPartition.assertOwner();
         final Player player = controller();
         if (player == null) {
@@ -337,7 +338,7 @@ public class Servitor extends Summon implements Runnable {
     }
 
     @Override
-    public double getMDef(Creature target, Skill skill) {
+    public double getMDef(Damageable target, Skill skill) {
         WorldPartition.assertOwner();
         final Player player = controller();
         if (player == null) {
@@ -349,7 +350,7 @@ public class Servitor extends Summon implements Runnable {
     }
 
     @Override
-    public double getPAtk(Creature target) {
+    public double getPAtk(Damageable target) {
         WorldPartition.assertOwner();
         final Player player = controller();
         if (player == null) {
@@ -361,7 +362,7 @@ public class Servitor extends Summon implements Runnable {
     }
 
     @Override
-    public double getPDef(Creature target) {
+    public double getPDef(Damageable target) {
         WorldPartition.assertOwner();
         final Player player = controller();
         if (player == null) {
@@ -407,7 +408,7 @@ public class Servitor extends Summon implements Runnable {
     }
 
     @Override
-    public int getCriticalHit(Creature target, Skill skill) {
+    public int getCriticalHit(Damageable target, Skill skill) {
         WorldPartition.assertOwner();
         final Player player = controller();
         if (player == null) {

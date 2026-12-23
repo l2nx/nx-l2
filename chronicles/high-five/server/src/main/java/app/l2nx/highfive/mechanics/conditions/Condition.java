@@ -20,6 +20,7 @@
 package app.l2nx.highfive.mechanics.conditions;
 
 import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Damageable;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.DatapackMessages;
@@ -70,15 +71,15 @@ public abstract class Condition implements ConditionListener {
         notifyChanged();
     }
 
-    public boolean test(Creature caster, Creature target, Skill skill) {
+    public boolean test(Creature caster, Damageable target, Skill skill) {
         return test(caster, target, skill, null);
     }
 
-    public boolean test(Creature caster, Creature target, ItemTemplate item) {
+    public boolean test(Creature caster, Damageable target, ItemTemplate item) {
         return test(caster, target, null, null);
     }
 
-    public boolean test(Creature caster, Creature target, Skill skill, ItemTemplate item) {
+    public boolean test(Creature caster, Damageable target, Skill skill, ItemTemplate item) {
         final boolean res = testImpl(caster, target, skill, item);
         if ((listener != null) && (res != result)) {
             result = res;
@@ -96,7 +97,7 @@ public abstract class Condition implements ConditionListener {
      * @param item the item
      * @return {@code true} if successful, {@code false} otherwise
      */
-    public abstract boolean testImpl(Creature effector, Creature effected, Skill skill, ItemTemplate item);
+    public abstract boolean testImpl(Creature effector, Damageable effected, Skill skill, ItemTemplate item);
 
     @Override
     public void notifyChanged() {

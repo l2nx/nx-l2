@@ -5,6 +5,7 @@
 package app.l2nx.highfive.mechanics.stats;
 
 import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Damageable;
 import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.conditions.StatCondition;
 import app.l2nx.highfive.mechanics.skill.Skill;
@@ -49,7 +50,7 @@ public final class ModifierTemplate {
 
     /** @param owner whose stats change; {@code caster} and {@code target} are for the attach condition */
     public static List<Modifier> bind(
-            List<ModifierTemplate> templates, Creature owner, Creature caster, Creature target, Skill skill) {
+            List<ModifierTemplate> templates, Creature owner, Creature caster, Damageable target, Skill skill) {
         final List<Modifier> modifiers = new ArrayList<>(templates.size());
         for (ModifierTemplate template : templates) {
             if ((template.attachCondition == null) || template.attachCondition.test(caster, target, skill)) {

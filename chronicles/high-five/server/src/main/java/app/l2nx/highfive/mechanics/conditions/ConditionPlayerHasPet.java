@@ -23,6 +23,7 @@
 package app.l2nx.highfive.mechanics.conditions;
 
 import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Damageable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.entity.actor.instance.Pet;
@@ -50,7 +51,7 @@ public class ConditionPlayerHasPet extends Condition {
     }
 
     @Override
-    public boolean testImpl(Creature effector, Creature effected, Skill skill, ItemTemplate item) {
+    public boolean testImpl(Creature effector, Damageable effected, Skill skill, ItemTemplate item) {
         if (controlItemIds == null) {
             return true;
         }

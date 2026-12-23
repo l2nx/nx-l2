@@ -45,6 +45,7 @@ import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Damageable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
@@ -721,7 +722,7 @@ public class Pet extends Summon {
     }
 
     @Override
-    public int getCriticalHit(Creature target, Skill skill) {
+    public int getCriticalHit(Damageable target, Skill skill) {
         WorldPartition.assertOwner();
         return getStat().getCriticalHit(target, skill);
     }
