@@ -35,14 +35,19 @@ import app.l2nx.highfive.movement.view.RunningChanged;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.time.Duration;
 import java.util.List;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.test.util.ReflectionTestUtils;
 
 /** What the clients see of the orders one client gives its player. */
@@ -186,13 +191,27 @@ class MovementBroadcastTest {
         assertThat(movements(viewer)).containsExactly(500, "MovementStopped", "PositionCorrected", "PositionCorrected");
     }
 
-    /** A stop behind a hit or a cast would end its animation. */
-    @Test
-    void emit_shouldSendAWaitingMovementFirst() {
+    static Stream<Named<BiConsumer<Player, RunningChanged>>> waysToTheViewers() {
+        return Stream.of(
+                Named.of("a hit", Replication::emit),
+                Named.of(
+                        "a cast, which names its targets",
+                        (player, event) -> Replication.emit(player, event, List.of())),
+                Named.of("what the player itself does not get", Replication::emitToViewers));
+    }
+
+    /**
+     * Seen before the step that waits, a hit or a cast begins where the player no longer stands and the copy jumps after
+     * it; a stop behind it would end its animation.
+     */
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("waysToTheViewers")
+    void emit_shouldSendAWaitingMovementFirst(BiConsumer<Player, RunningChanged> emit) {
         order(500);
         stop();
+        assertThat(movements(viewer)).as("the stop waits").containsExactly(500);
 
-        WorldLoopExtension.runInPass(() -> Replication.emit(player, new RunningChanged(1, true)));
+        WorldLoopExtension.runInPass(() -> emit.accept(player, new RunningChanged(1, true)));
         WorldLoopExtension.passAfter(INTERVAL);
 
         assertThat(movements(viewer)).containsExactly(500, "MovementStopped", "RunningChanged");

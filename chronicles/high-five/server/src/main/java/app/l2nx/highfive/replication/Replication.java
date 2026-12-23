@@ -106,6 +106,7 @@ public final class Replication {
     public static <E extends ViewEvent & CrowdEvent> void emit(
             Creature creature, E event, Collection<? extends WorldObject> targets) {
         WorldPartition.assertOwner();
+        sendMovement(creature);
         Audience.emit(event, send -> {
             if (creature instanceof Player player) {
                 send.accept(player.getPort());
