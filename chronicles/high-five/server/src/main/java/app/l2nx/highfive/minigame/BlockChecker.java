@@ -29,7 +29,7 @@ public class BlockChecker implements PlayerLifecycle {
 
     /** The player is playing. */
     public static int arenaOf(Player player) {
-        return BLOCK_CHECKER_SEAT.get(player).arena();
+        return BLOCK_CHECKER_SEAT.require(player).arena();
     }
 
     @Override

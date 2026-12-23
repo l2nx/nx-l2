@@ -35,7 +35,7 @@ public class ReentryTable implements PlayerTable<CharacterInstanceTime.Key, Char
 
     @Override
     public List<CharacterInstanceTime> rows(Player player) {
-        return ReentryLocks.KEY.get(player).getUntilByTemplate().entrySet().stream()
+        return ReentryLocks.KEY.require(player).getUntilByTemplate().entrySet().stream()
                 .map(lock -> CharacterInstanceTime.builder()
                         .id(new CharacterInstanceTime.Key(player.getCharacterId(), lock.getKey()))
                         .reenterAt(Instant.ofEpochMilli(lock.getValue()))

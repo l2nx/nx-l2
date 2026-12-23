@@ -55,7 +55,7 @@ public final class Subclasses {
         if (ClassSet.KEY.get(player) == null) {
             ClassSet.KEY.attach(player, new ClassSet());
         }
-        return ClassSet.KEY.get(player);
+        return ClassSet.KEY.require(player);
     }
 
     public static PlayedClasses of(Player player) {

@@ -125,7 +125,7 @@ public final class ClassTransfers {
 
     /** The character is of the class from now on, with its stats; the skills are up to the caller. */
     static void become(Player player, int classId) {
-        ClassSet.KEY.get(player).setActive(classId);
+        ClassSet.KEY.require(player).setActive(classId);
         player.changeTemplate(PlayerTemplateData.getInstance().getTemplate(classId));
     }
 

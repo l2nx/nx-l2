@@ -35,7 +35,7 @@ public final class SitAnimation {
 
     /** @return whether the player sits after it: what was asked for last */
     public static boolean end(Player player) {
-        final Running ended = RUNNING.get(player);
+        final Running ended = RUNNING.require(player);
         RUNNING.detach(player);
         return ended.sitsAfterIt();
     }

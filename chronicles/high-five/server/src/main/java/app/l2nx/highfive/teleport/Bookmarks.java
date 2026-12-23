@@ -56,17 +56,17 @@ public class Bookmarks implements PlayerLifecycle {
     }
 
     public static int slotsOf(Player player) {
-        return SavedBookmarks.KEY.get(player).getSlots();
+        return SavedBookmarks.KEY.require(player).getSlots();
     }
 
     public static void addSlots(Player player, int slots) {
-        final SavedBookmarks saved = SavedBookmarks.KEY.get(player);
+        final SavedBookmarks saved = SavedBookmarks.KEY.require(player);
         saved.setSlots(saved.getSlots() + slots);
         show(player);
     }
 
     public static void show(Player player) {
-        final SavedBookmarks saved = SavedBookmarks.KEY.get(player);
+        final SavedBookmarks saved = SavedBookmarks.KEY.require(player);
         player.getPort()
                 .emit(new BookmarksShown(
                         saved.getSlots(), List.copyOf(saved.getById().values())));
@@ -82,7 +82,7 @@ public class Bookmarks implements PlayerLifecycle {
             tell(player, refusal);
             return;
         }
-        final SavedBookmarks saved = SavedBookmarks.KEY.get(player);
+        final SavedBookmarks saved = SavedBookmarks.KEY.require(player);
         final Int2ObjectSortedMap<Bookmark> byId = saved.getById();
         if (byId.size() >= saved.getSlots()) {
             tell(player, MessageKey.BOOKMARKS_FULL);
@@ -114,7 +114,7 @@ public class Bookmarks implements PlayerLifecycle {
             return;
         }
         SavedBookmarks.KEY
-                .get(player)
+                .require(player)
                 .getById()
                 .computeIfPresent(
                         id,
@@ -127,7 +127,7 @@ public class Bookmarks implements PlayerLifecycle {
     }
 
     public static void delete(Player player, int id) {
-        if (SavedBookmarks.KEY.get(player).getById().remove(id) != null) {
+        if (SavedBookmarks.KEY.require(player).getById().remove(id) != null) {
             show(player);
         }
     }
@@ -143,7 +143,7 @@ public class Bookmarks implements PlayerLifecycle {
             tell(player, MessageKey.BOOKMARK_TELEPORT_ITEM_MISSING);
             return;
         }
-        final Bookmark bookmark = SavedBookmarks.KEY.get(player).getById().get(id);
+        final Bookmark bookmark = SavedBookmarks.KEY.require(player).getById().get(id);
         if (bookmark != null) {
             Items.charge(ItemProcessType.NONE, player, scroll, 1, null);
             player.teleToLocation(new Location(bookmark.x(), bookmark.y(), bookmark.z()), false);
@@ -158,7 +158,7 @@ public class Bookmarks implements PlayerLifecycle {
             startWith(player, 0);
         }
         final Int2ObjectSortedMap<Bookmark> byId =
-                SavedBookmarks.KEY.get(player).getById();
+                SavedBookmarks.KEY.require(player).getById();
         rows.of(table)
                 .forEach(row -> byId.put(
                         row.id().bookmarkId(),

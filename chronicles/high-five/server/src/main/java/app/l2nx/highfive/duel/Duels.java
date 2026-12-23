@@ -36,7 +36,7 @@ public final class Duels {
 
     /** The player is in a duel. */
     public static int duelOf(Player player) {
-        return DUELIST.get(player).duel();
+        return DUELIST.require(player).duel();
     }
 
     /** Neither defeated nor a winner yet, and nobody has interfered. */
