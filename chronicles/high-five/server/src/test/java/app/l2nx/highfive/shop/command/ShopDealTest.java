@@ -10,10 +10,13 @@ import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.mockingDetails;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -94,6 +97,7 @@ class ShopDealTest {
     private final EtcItem adena = items.adena();
     private final EtcItem arrows = items.template(ARROW_ID, "is_stackable", true, "price", 100);
     private final EtcItem ring = items.template(RING_ID, "price", 1000);
+    private final Product limited = spy(new Product(LIST_ID, ring, 100, 60, 5));
     private final Player player = items.player(80, 80, 1000);
     private final PlayerInventory inventory = player.getInventory();
     private final Merchant merchant = mock(Merchant.class);
@@ -103,7 +107,6 @@ class ShopDealTest {
     private final Shops shops = ShopTestObjects.shops(lists);
     private final SevenSigns sevenSigns = mock(SevenSigns.class);
     private final Siege siege = mock(Siege.class);
-    private final Product limited = mock(Product.class);
 
     private final boolean karmaCanShop = PlayerConfig.ALT_GAME_KARMA_PLAYER_CAN_SHOP;
     private final boolean allowRefund = GeneralConfig.ALLOW_REFUND;
@@ -143,11 +146,8 @@ class ShopDealTest {
         when(merchant.canInteract(player)).thenReturn(true);
         when(merchant.isInsideRadius3D(player, Npc.INTERACTION_DISTANCE)).thenReturn(true);
 
-        when(limited.getItem()).thenReturn(ring);
-        when(limited.getItemId()).thenReturn(RING_ID);
-        when(limited.getPrice()).thenReturn(100L);
-        when(limited.hasLimitedStock()).thenReturn(true);
-        when(limited.getCount()).thenReturn(5L);
+        doReturn(5L).when(limited).getCount();
+        doNothing().when(limited).decreaseCount(anyLong());
         seals = mockStatic(SevenSigns.class);
         seals.when(SevenSigns::getInstance).thenReturn(sevenSigns);
         world = mockStatic(World.class, CALLS_REAL_METHODS);

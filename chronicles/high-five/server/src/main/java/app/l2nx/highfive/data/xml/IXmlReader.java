@@ -28,6 +28,7 @@ import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Metrics;
 import io.micrometer.core.instrument.binder.jvm.ExecutorServiceMetrics;
 import java.io.File;
+import java.io.IOException;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Iterator;
@@ -88,8 +89,7 @@ public interface IXmlReader {
 
     private Optional<Document> readDocument(File file) {
         if (!isValidXmlFile(file)) {
-            LoggerFactory.getLogger(getClass())
-                    .warn("Cannot parse {}: file does not exist or is not valid.", file.getName());
+            badFile(file, new IOException("the file does not exist or is not valid"));
             return Optional.empty();
         }
 
@@ -102,16 +102,8 @@ public interface IXmlReader {
             final DocumentBuilder builder = factory.newDocumentBuilder();
             builder.setEntityResolver(IXmlReader::resolveLocalEntity);
             return Optional.of(builder.parse(file));
-        } catch (SAXParseException e) {
-            LoggerFactory.getLogger(getClass())
-                    .warn(
-                            "Error parsing {} at line {}, column {}.",
-                            file.getName(),
-                            e.getLineNumber(),
-                            e.getColumnNumber(),
-                            e);
         } catch (Exception e) {
-            LoggerFactory.getLogger(getClass()).warn("Error parsing {}", file.getName(), e);
+            badFile(file, e);
         }
         return Optional.empty();
     }
@@ -130,8 +122,27 @@ public interface IXmlReader {
         try {
             parseDocument(document, file);
         } catch (Exception e) {
-            LoggerFactory.getLogger(getClass()).warn("Error parsing {}", file.getName(), e);
+            badFile(file, e);
         }
+    }
+
+    /** At the start a bad file is skipped; a reload is refused for it, so that nothing is replaced. */
+    default boolean refusesBadFiles() {
+        return false;
+    }
+
+    private void badFile(File file, Exception reason) {
+        if (refusesBadFiles()) {
+            throw new IllegalArgumentException(file.getPath() + ", " + describe(reason), reason);
+        }
+        LoggerFactory.getLogger(getClass()).warn("Error parsing {}: {}", file.getName(), describe(reason), reason);
+    }
+
+    private static String describe(Exception reason) {
+        return reason instanceof SAXParseException place
+                ? "line %d, column %d: %s"
+                        .formatted(place.getLineNumber(), place.getColumnNumber(), reason.getMessage())
+                : String.valueOf(reason.getMessage());
     }
 
     /**
@@ -172,7 +183,7 @@ public interface IXmlReader {
      */
     default boolean parseDirectory(File directory, boolean recursive, int threads) {
         if (!directory.exists()) {
-            LoggerFactory.getLogger(getClass()).warn("Directory not found: {}", directory.getAbsolutePath());
+            badFile(directory, new IOException("the folder does not exist"));
             return false;
         }
 

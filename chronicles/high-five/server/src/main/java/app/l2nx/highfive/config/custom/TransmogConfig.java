@@ -47,7 +47,7 @@ public class TransmogConfig {
         TRANSMOG_SHARE_ACCOUNT = config.getBoolean("TransmogShareAccount", false);
         TRANSMOG_APPLY_COST = config.getInt("TransmogApplyCost", 0);
         TRANSMOG_REMOVE_COST = config.getInt("TransmogRemoveCost", 0);
-        TRANSMOG_BANNED_ITEM_IDS.clear();
+        TRANSMOG_BANNED_ITEM_IDS = new HashSet<>();
         final String transmogBannedItemIds = config.getString("TransmogBannedItemIds", "");
         if (!transmogBannedItemIds.isEmpty()) {
             for (String s : transmogBannedItemIds.split(",")) {

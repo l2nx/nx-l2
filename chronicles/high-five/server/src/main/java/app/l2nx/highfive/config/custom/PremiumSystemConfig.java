@@ -23,15 +23,12 @@
 package app.l2nx.highfive.config.custom;
 
 import app.l2nx.highfive.config.ConfigReader;
-import java.util.HashMap;
 import java.util.Map;
-import lombok.extern.slf4j.Slf4j;
 
 /**
  * This class loads all the custom premium system related configurations.
  * @author Mobius
  */
-@Slf4j
 public class PremiumSystemConfig {
 
     // File
@@ -102,53 +99,7 @@ public class PremiumSystemConfig {
         PREMIUM_RATE_SPOIL_AMOUNT = config.getFloat("PremiumRateSpoilAmount", 1);
         PREMIUM_RATE_QUEST_XP = config.getFloat("PremiumRateQuestXp", 1);
         PREMIUM_RATE_QUEST_SP = config.getFloat("PremiumRateQuestSp", 1);
-        final String[] premiumDropChanceMultiplier =
-                config.getString("PremiumRateDropChanceByItemId", "").split(";");
-        PREMIUM_RATE_DROP_CHANCE_BY_ID = new HashMap<>(premiumDropChanceMultiplier.length);
-        if (!premiumDropChanceMultiplier[0].isEmpty()) {
-            for (String item : premiumDropChanceMultiplier) {
-                final String[] itemSplit = item.split(",");
-                if (itemSplit.length != 2) {
-                    log.warn(
-                            "PremiumSystemConfig.load(): invalid config property -> PremiumRateDropChanceByItemId \"{}\"",
-                            item);
-                } else {
-                    try {
-                        PREMIUM_RATE_DROP_CHANCE_BY_ID.put(
-                                Integer.parseInt(itemSplit[0]), Float.parseFloat(itemSplit[1]));
-                    } catch (NumberFormatException nfe) {
-                        if (!item.isEmpty()) {
-                            log.warn(
-                                    "PremiumSystemConfig.load(): invalid config property -> PremiumRateDropChanceByItemId \"{}\"",
-                                    item);
-                        }
-                    }
-                }
-            }
-        }
-        final String[] premiumDropAmountMultiplier =
-                config.getString("PremiumRateDropAmountByItemId", "").split(";");
-        PREMIUM_RATE_DROP_AMOUNT_BY_ID = new HashMap<>(premiumDropAmountMultiplier.length);
-        if (!premiumDropAmountMultiplier[0].isEmpty()) {
-            for (String item : premiumDropAmountMultiplier) {
-                final String[] itemSplit = item.split(",");
-                if (itemSplit.length != 2) {
-                    log.warn(
-                            "PremiumSystemConfig.load(): invalid config property -> PremiumRateDropAmountByItemId \"{}\"",
-                            item);
-                } else {
-                    try {
-                        PREMIUM_RATE_DROP_AMOUNT_BY_ID.put(
-                                Integer.parseInt(itemSplit[0]), Float.parseFloat(itemSplit[1]));
-                    } catch (NumberFormatException nfe) {
-                        if (!item.isEmpty()) {
-                            log.warn(
-                                    "PremiumSystemConfig.load(): invalid config property -> PremiumRateDropAmountByItemId \"{}\"",
-                                    item);
-                        }
-                    }
-                }
-            }
-        }
+        PREMIUM_RATE_DROP_CHANCE_BY_ID = config.getById("PremiumRateDropChanceByItemId", Float::valueOf);
+        PREMIUM_RATE_DROP_AMOUNT_BY_ID = config.getById("PremiumRateDropAmountByItemId", Float::valueOf);
     }
 }

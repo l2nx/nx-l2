@@ -4,6 +4,7 @@
  */
 package app.l2nx.highfive.boot.architecture.time.fixture;
 
+import app.l2nx.highfive.reload.Reload;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
@@ -32,6 +33,44 @@ public final class FileReads {
     public static final class InALambda {
         Runnable onClick(File page) {
             return () -> page.listFiles();
+        }
+    }
+
+    public static final class LoadAtAClick {
+        public void onClick(File folder) {
+            load(folder);
+        }
+
+        public void load(File folder) {
+            folder.listFiles();
+        }
+    }
+
+    public static final class InTheBackgroundOfAReload implements Reload<File[]> {
+        private final File folder;
+
+        InTheBackgroundOfAReload(File folder) {
+            this.folder = folder;
+        }
+
+        @Override
+        public File[] read() {
+            return folder.listFiles();
+        }
+
+        @Override
+        public void swap(File[] files) {}
+    }
+
+    public static final class InTheSwapOfAReload implements Reload<File> {
+        @Override
+        public File read() {
+            return null;
+        }
+
+        @Override
+        public void swap(File folder) {
+            folder.listFiles();
         }
     }
 

@@ -29,13 +29,11 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
-import lombok.extern.slf4j.Slf4j;
 
 /**
  * This class loads all the custom multilingual support related configurations.
  * @author Mobius
  */
-@Slf4j
 public class MultilingualSupportConfig {
 
     // File
@@ -57,8 +55,7 @@ public class MultilingualSupportConfig {
                 "p557", languages(config.getString("MultiLangAllowedP557", "ru;en;uk;es")));
         MULTILANG_ALLOWED.forEach((protocol, languages) -> {
             if (!languages.contains(MULTILANG_DEFAULT)) {
-                log.warn(
-                        "Multilingual support: {} does not allow the default language {}", protocol, MULTILANG_DEFAULT);
+                config.badValue("MultiLangDefault", MULTILANG_DEFAULT);
             }
         });
         MULTILANG_NAMES = MULTILANG_ALLOWED.values().stream()

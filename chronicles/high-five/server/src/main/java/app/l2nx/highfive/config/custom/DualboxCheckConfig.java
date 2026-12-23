@@ -57,32 +57,31 @@ public class DualboxCheckConfig {
         DUALBOX_CHECK_MAX_OFFLINEPLAY_PER_IP = config.getInt("DualboxCheckMaxOfflinePlayPerIP", 0);
         DUALBOX_CHECK_MAX_OFFLINEPLAY_PREMIUM_PER_IP = config.getInt("DualboxCheckMaxOfflinePlayPremiumPerIP", 0);
         DUALBOX_COUNT_OFFLINE_TRADERS = config.getBoolean("DualboxCountOfflineTraders", false);
+    }
 
-        final String[] dualboxCheckWhiteList =
-                config.getString("DualboxCheckWhitelist", "127.0.0.1,0").split(";");
-        DUALBOX_CHECK_WHITELIST = new HashMap<>(dualboxCheckWhiteList.length);
-        for (String entry : dualboxCheckWhiteList) {
-            final String[] entrySplit = entry.split(",");
-            if (entrySplit.length != 2) {
-                log.warn(
-                        "DualboxCheck[DualboxCheckConfig.load()]: invalid config property -> DualboxCheckWhitelist \"{}\"",
-                        entry);
-            } else {
-                try {
-                    int num = Integer.parseInt(entrySplit[1]);
-                    num = num == 0 ? -1 : num;
-                    DUALBOX_CHECK_WHITELIST.put(
-                            InetAddress.getByName(entrySplit[0]).getHostAddress(), num);
-                } catch (UnknownHostException e) {
-                    log.warn(
-                            "DualboxCheck[DualboxCheckConfig.load()]: invalid address -> DualboxCheckWhitelist \"{}\"",
-                            entrySplit[0]);
-                } catch (NumberFormatException e) {
-                    log.warn(
-                            "DualboxCheck[DualboxCheckConfig.load()]: invalid number -> DualboxCheckWhitelist \"{}\"",
-                            entrySplit[1]);
+    /**
+     * Looks host names up, so never on the world loop: at the start and in the background part of a reload.
+     *
+     * @param refusesBadEntries for a reload; else a bad entry is skipped
+     */
+    public static Map<String, Integer> readWhitelist(boolean refusesBadEntries) {
+        final Map<String, Integer> whitelist = new HashMap<>();
+        for (String entry : new ConfigReader(DUALBOX_CHECK_CONFIG_FILE)
+                .getString("DualboxCheckWhitelist", "127.0.0.1,0")
+                .split(";")) {
+            final String[] parts = entry.split(",");
+            try {
+                final int number = Integer.parseInt(parts.length == 2 ? parts[1].trim() : "");
+                whitelist.put(InetAddress.getByName(parts[0].trim()).getHostAddress(), number == 0 ? -1 : number);
+            } catch (UnknownHostException | NumberFormatException e) {
+                final String reason = "DualboxCheckWhitelist in DualboxCheck.ini: '" + entry
+                        + "' is not a known address and a number";
+                if (refusesBadEntries) {
+                    throw new IllegalArgumentException(reason, e);
                 }
+                log.warn("{}, it is skipped.", reason);
             }
         }
+        return whitelist;
     }
 }

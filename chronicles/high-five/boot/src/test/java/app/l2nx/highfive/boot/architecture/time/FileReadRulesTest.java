@@ -17,13 +17,20 @@ class FileReadRulesTest {
     private static final ArchRule RULE = FileReadRules.noFileWhileTheWorldRuns("app.l2nx.highfive", Map.of());
 
     @ParameterizedTest
-    @ValueSource(classes = {FileReads.AtAClick.class, FileReads.BehindAPrivateMethod.class, FileReads.InALambda.class})
+    @ValueSource(
+            classes = {
+                FileReads.AtAClick.class,
+                FileReads.BehindAPrivateMethod.class,
+                FileReads.InALambda.class,
+                FileReads.LoadAtAClick.class,
+                FileReads.InTheSwapOfAReload.class
+            })
     void rule_shouldReport_whenAClickReachesTheDisk(Class<?> fixture) {
         assertThat(isViolatedBy(fixture)).isTrue();
     }
 
     @ParameterizedTest
-    @ValueSource(classes = FileReads.AtTheLoad.class)
+    @ValueSource(classes = {FileReads.AtTheLoad.class, FileReads.InTheBackgroundOfAReload.class})
     void rule_shouldPass_whenTheLoadReachesTheDisk(Class<?> fixture) {
         assertThat(isViolatedBy(fixture)).isFalse();
     }

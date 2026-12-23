@@ -31,11 +31,8 @@ import app.l2nx.highfive.config.custom.MultilingualSupportConfig;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.WorldPartition;
-import java.io.BufferedInputStream;
+import app.l2nx.highfive.reload.Reload;
 import java.io.File;
-import java.io.FileInputStream;
-import java.nio.charset.StandardCharsets;
-import java.util.HashMap;
 import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
 
@@ -46,103 +43,55 @@ import lombok.extern.slf4j.Slf4j;
 @SingleWriter
 public class HtmCache {
 
-    private final Map<String, String> htmlCache = new HashMap<>();
-
-    private int loadedFiles;
-
-    private long bytesBuffLen;
+    private Map<String, String> pages;
 
     protected HtmCache() {
-        reload();
-    }
-
-    /** All pages: an open dialog must not wait for the disk. */
-    public void reload() {
         WorldPartition.assertOwner();
-        htmlCache.clear();
-        loadedFiles = 0;
-        bytesBuffLen = 0;
-        reload(new File(ServerConfig.DATAPACK_ROOT, "data"));
+        pages = new PageReader(false).read(folder());
+        log.info("Loaded {} pages.", pages.size());
     }
 
-    /** One page or a folder of them. */
-    public void reload(File file) {
+    /** All pages: one that is no longer on the disk is gone. */
+    public Reload<Map<String, String>> all() {
         WorldPartition.assertOwner();
-        if (file.isDirectory()) {
-            parseDir(file);
-        } else {
-            loadFile(file);
-        }
-        log.info("Cache[HTML]: {} megabytes on {} files loaded.", String.format("%.3f", getMemoryUsage()), loadedFiles);
-    }
-
-    public int getLoadedFiles() {
-        WorldPartition.assertOwner();
-        return loadedFiles;
-    }
-
-    public double getMemoryUsage() {
-        WorldPartition.assertOwner();
-        return (float) bytesBuffLen / 1048576;
-    }
-
-    private void parseDir(File dir) {
-        final File[] files = dir.listFiles();
-        if (files != null) {
-            for (File file : files) {
-                if (!file.isDirectory()) {
-                    loadFile(file);
-                } else {
-                    parseDir(file);
-                }
-            }
-        }
-    }
-
-    public String loadFile(File file) {
-        WorldPartition.assertOwner();
-        if ((file == null) || !file.isFile()) {
-            return null;
-        }
-
-        final String lowerCaseName = file.getName().toLowerCase();
-        if (!(lowerCaseName.endsWith(".htm") || lowerCaseName.endsWith(".html"))) {
-            return null;
-        }
-
-        String filePath = null;
-        String content = null;
-        try (FileInputStream fis = new FileInputStream(file);
-                BufferedInputStream bis = new BufferedInputStream(fis)) {
-            final int bytes = bis.available();
-            final byte[] raw = new byte[bytes];
-
-            bis.read(raw);
-            content = new String(raw, StandardCharsets.UTF_8);
-            content = content.replaceAll("(?s)<!--.*?-->", ""); // Remove html comments.
-            content = content.replaceAll("[\\t\\n]", ""); // Remove tabs and new lines.
-
-            filePath = file.toURI()
-                    .getPath()
-                    .substring(ServerConfig.DATAPACK_ROOT.toURI().getPath().length());
-            if (GeneralConfig.CHECK_HTML_ENCODING
-                    && !filePath.startsWith("data/lang")
-                    && !StandardCharsets.US_ASCII.newEncoder().canEncode(content)) {
-                log.warn("HTML encoding check: File {} contains non ASCII content.", filePath);
+        return new Reload<>() {
+            @Override
+            public Map<String, String> read() {
+                return new PageReader(true).read(folder());
             }
 
-            final String oldContent = htmlCache.put(filePath, content);
-            if (oldContent == null) {
-                bytesBuffLen += bytes;
-                loadedFiles++;
-            } else {
-                bytesBuffLen = (bytesBuffLen - oldContent.length()) + bytes;
+            @Override
+            public void swap(Map<String, String> read) {
+                WorldPartition.assertOwner();
+                pages = read;
             }
-        } catch (Exception e) {
-            log.warn("Problem with htm file:", e);
-        }
+        };
+    }
 
-        return content;
+    /** One page or a folder of them; the others stay. */
+    public Reload<Map<String, String>> only(File file) {
+        WorldPartition.assertOwner();
+        return new Reload<>() {
+            @Override
+            public Map<String, String> read() {
+                return new PageReader(true).read(file);
+            }
+
+            @Override
+            public void swap(Map<String, String> read) {
+                WorldPartition.assertOwner();
+                pages.putAll(read);
+            }
+        };
+    }
+
+    private static File folder() {
+        return new File(ServerConfig.DATAPACK_ROOT, "data");
+    }
+
+    public int size() {
+        WorldPartition.assertOwner();
+        return pages.size();
     }
 
     public String getHtm(Player player, String path) {
@@ -157,10 +106,10 @@ public class HtmCache {
         final String language = (client == null) ? MultilingualSupportConfig.MULTILANG_DEFAULT : client.language();
         final String prefix = language.equals("en") ? "" : ("data/lang/" + language + "/");
         String newPath = prefix + path;
-        String content = htmlCache.get(newPath);
+        String content = pages.get(newPath);
         // In case localisation does not exist try the default path.
         if ((content == null) && !prefix.contentEquals("")) {
-            content = htmlCache.get(path);
+            content = pages.get(path);
             newPath = path;
         }
 
@@ -173,7 +122,7 @@ public class HtmCache {
 
     public boolean contains(String path) {
         WorldPartition.assertOwner();
-        return htmlCache.containsKey(path);
+        return pages.containsKey(path);
     }
 
     public static HtmCache getInstance() {

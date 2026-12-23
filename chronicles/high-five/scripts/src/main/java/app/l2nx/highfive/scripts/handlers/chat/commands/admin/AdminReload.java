@@ -34,6 +34,8 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.network.protocol.text.TextFiles;
+import app.l2nx.highfive.reload.Reload;
+import app.l2nx.highfive.reload.Reloads;
 import java.io.File;
 import java.util.Arrays;
 import java.util.List;
@@ -64,69 +66,49 @@ public class AdminReload implements IAdminCommandHandler {
                 return true;
             }
 
-            final String type = st.nextToken();
-            switch (type.toLowerCase()) {
-                case "access": {
-                    AdminData.getInstance().load();
-                    CharacterAccessTable.getInstance().refreshOnline();
-                    GmListTable.getInstance().broadcastMessageToGMs(activeChar.getName() + ": Reloaded Access.");
-                    break;
+            final String type = st.nextToken().toLowerCase();
+            switch (type) {
+                case "access" -> {
+                    // The rights of those online follow in the same pass.
+                    final Runnable refresh = CharacterAccessTable.getInstance()::refreshOnline;
+                    reload(activeChar, "Access", AdminData.getInstance(), refresh);
                 }
-                case "buylist": {
-                    BuyListData.getInstance().load();
-                    GmListTable.getInstance().broadcastMessageToGMs(activeChar.getName() + ": Reloaded Buylists.");
-                    break;
-                }
-                case "config": {
-                    ConfigLoader.reload();
-                    GmListTable.getInstance().broadcastMessageToGMs(activeChar.getName() + ": Reloaded Configs.");
-                    break;
-                }
-                case "htm":
-                case "html": {
-                    if (st.hasMoreElements()) {
+                case "buylist" -> reload(activeChar, "Buylists", BuyListData.getInstance());
+                case "config" -> reload(activeChar, "Configs", ConfigLoader.reload());
+                case "htm", "html" -> {
+                    if (st.hasMoreTokens()) {
                         final String path = st.nextToken();
                         final File file = new File(ServerConfig.DATAPACK_ROOT, "data/html/" + path);
-                        if (file.exists()) {
-                            HtmCache.getInstance().reload(file);
-                            GmListTable.getInstance()
-                                    .broadcastMessageToGMs(
-                                            activeChar.getName() + ": Reloaded Htm File:" + file.getName() + ".");
-                        } else {
-                            activeChar.sendSysMessage("File or Directory does not exist.");
-                        }
+                        reload(activeChar, "Htm " + path, HtmCache.getInstance().only(file));
                     } else {
-                        HtmCache.getInstance().reload();
-                        activeChar.sendSysMessage(
-                                "Cache[HTML]: " + HtmCache.getInstance().getMemoryUsage() + " megabytes on "
-                                        + HtmCache.getInstance().getLoadedFiles() + " files loaded");
-                        GmListTable.getInstance().broadcastMessageToGMs(activeChar.getName() + ": Reloaded Htms.");
+                        reload(activeChar, "Htms", HtmCache.getInstance().all());
                     }
-                    break;
                 }
-                case "localisations": {
-                    TextFiles.getInstance().load();
-                    GmListTable.getInstance()
-                            .broadcastMessageToGMs(activeChar.getName() + ": Reloaded Localisation data.");
-                    break;
-                }
-                case "multisell": {
-                    MultisellData.getInstance().load();
-                    GmListTable.getInstance().broadcastMessageToGMs(activeChar.getName() + ": Reloaded Multisells.");
-                    break;
-                }
-                default: {
-                    activeChar.sendMessage(RELOAD_USAGE);
-                    return true;
-                }
+                case "localisations" -> reload(activeChar, "Localisation data", TextFiles.getInstance());
+                case "multisell" -> reload(activeChar, "Multisells", MultisellData.getInstance());
+                default -> activeChar.sendMessage(RELOAD_USAGE);
             }
-
-            activeChar.sendSysMessage(
-                    "WARNING: There are several known issues regarding this feature. Reloading server data during"
-                            + " runtime is STRONGLY NOT RECOMMENDED for live servers, just for developing environments.");
         }
 
         return true;
+    }
+
+    private static void reload(Player gm, String what, Reload<?> reload) {
+        reload(gm, what, reload, () -> {});
+    }
+
+    private static void reload(Player gm, String what, Reload<?> reload, Runnable then) {
+        final String name = gm.getName();
+        gm.sendSysMessage(what + ": reading the files.");
+        Reloads.getInstance()
+                .request(
+                        what,
+                        reload,
+                        () -> {
+                            then.run();
+                            GmListTable.getInstance().broadcastMessageToGMs(name + ": Reloaded " + what + ".");
+                        },
+                        reason -> gm.sendSysMessage(what + " not reloaded, nothing has changed. " + reason));
     }
 
     // @formatter:off

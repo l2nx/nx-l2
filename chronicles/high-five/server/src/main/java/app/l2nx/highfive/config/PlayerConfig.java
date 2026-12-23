@@ -25,17 +25,14 @@ package app.l2nx.highfive.config;
 import app.l2nx.highfive.entity.actor.enums.player.IllegalActionPunishmentType;
 import app.l2nx.highfive.entity.groups.PartyExpType;
 import java.util.Arrays;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
-import lombok.extern.slf4j.Slf4j;
 
 /**
  * This class loads all the player related configurations.
  * @author Mobius
  */
-@Slf4j
 public class PlayerConfig {
 
     // File
@@ -260,49 +257,11 @@ public class PlayerConfig {
         CP_REGEN_MULTIPLIER = config.getDouble("CpRegenMultiplier", 100) / 100;
         ENABLE_MODIFY_SKILL_DURATION = config.getBoolean("EnableModifySkillDuration", false);
         if (ENABLE_MODIFY_SKILL_DURATION) {
-            final String[] propertySplit =
-                    config.getString("SkillDurationList", "").split(";");
-            SKILL_DURATION_LIST = new HashMap<>(propertySplit.length);
-            for (String skill : propertySplit) {
-                final String[] skillSplit = skill.split(",");
-                if (skillSplit.length != 2) {
-                    log.warn("[SkillDurationList]: invalid config property -> SkillDurationList {}", skill);
-                } else {
-                    try {
-                        SKILL_DURATION_LIST.put(Integer.parseInt(skillSplit[0]), Integer.parseInt(skillSplit[1]));
-                    } catch (NumberFormatException nfe) {
-                        if (!skill.isEmpty()) {
-                            log.warn(
-                                    "[SkillDurationList]: invalid config property -> SkillList \"{}\"{}",
-                                    skillSplit[0],
-                                    skillSplit[1]);
-                        }
-                    }
-                }
-            }
+            SKILL_DURATION_LIST = config.getById("SkillDurationList", Integer::valueOf);
         }
         ENABLE_MODIFY_SKILL_REUSE = config.getBoolean("EnableModifySkillReuse", false);
         if (ENABLE_MODIFY_SKILL_REUSE) {
-            final String[] propertySplit =
-                    config.getString("SkillReuseList", "").split(";");
-            SKILL_REUSE_LIST = new HashMap<>(propertySplit.length);
-            for (String skill : propertySplit) {
-                final String[] skillSplit = skill.split(",");
-                if (skillSplit.length != 2) {
-                    log.warn("[SkillReuseList]: invalid config property -> SkillReuseList \"{}\"", skill);
-                } else {
-                    try {
-                        SKILL_REUSE_LIST.put(Integer.parseInt(skillSplit[0]), Integer.parseInt(skillSplit[1]));
-                    } catch (NumberFormatException nfe) {
-                        if (!skill.isEmpty()) {
-                            log.warn(
-                                    "[SkillReuseList]: invalid config property -> SkillList \"{}\"{}",
-                                    skillSplit[0],
-                                    skillSplit[1]);
-                        }
-                    }
-                }
-            }
+            SKILL_REUSE_LIST = config.getById("SkillReuseList", Integer::valueOf);
         }
         AUTO_LEARN_SKILLS = config.getBoolean("AutoLearnSkills", false);
         AUTO_LEARN_SKILLS_WITHOUT_ITEMS = config.getBoolean("AutoLearnSkillsWithoutItems", false);
@@ -505,15 +464,13 @@ public class PlayerConfig {
                 config.getString("AutoLootItemIds", "0").split(",");
         AUTO_LOOT_ITEM_IDS = new HashSet<>(autoLootItemIds.length);
         for (String item : autoLootItemIds) {
-            Integer itm = 0;
             try {
-                itm = Integer.parseInt(item);
-            } catch (NumberFormatException nfe) {
-                log.warn("Auto loot item ids: Wrong ItemId passed: {}", item);
-                log.warn(nfe.getMessage());
-            }
-            if (itm != 0) {
-                AUTO_LOOT_ITEM_IDS.add(itm);
+                final int id = Integer.parseInt(item);
+                if (id != 0) {
+                    AUTO_LOOT_ITEM_IDS.add(id);
+                }
+            } catch (NumberFormatException e) {
+                config.badValue("AutoLootItemIds", item);
             }
         }
         ENABLE_KEYBOARD_MOVEMENT = config.getBoolean("KeyboardMovement", true);

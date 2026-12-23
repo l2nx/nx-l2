@@ -56,7 +56,7 @@ public class OfflinePlayConfig {
         OFFLINE_PLAY_LOGIN_MESSAGE = config.getString("OfflinePlayLoginMessage", "");
         OFFLINE_PLAY_SET_NAME_COLOR = config.getBoolean("OfflinePlaySetNameColor", false);
         OFFLINE_PLAY_NAME_COLOR = Integer.decode("0x" + config.getString("OfflinePlayNameColor", "808080"));
-        OFFLINE_PLAY_ABNORMAL_EFFECTS.clear();
+        OFFLINE_PLAY_ABNORMAL_EFFECTS = new ArrayList<>();
         final String offlinePlayAbnormalEffects =
                 config.getString("OfflinePlayAbnormalEffect", "").trim();
         if (!offlinePlayAbnormalEffects.isEmpty()) {

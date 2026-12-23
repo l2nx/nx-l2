@@ -5,9 +5,11 @@
 package app.l2nx.highfive.cache;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.reload.Reload;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -64,8 +66,42 @@ class HtmCacheTest {
 
         assertThat(WorldLoopExtension.callInPass(() -> pages.getHtm(null, later)))
                 .isNull();
-        WorldLoopExtension.runInPass(pages::reload);
+        reload(WorldLoopExtension.callInPass(pages::all));
         assertThat(WorldLoopExtension.callInPass(() -> pages.getHtm(null, later)))
                 .isNotNull();
+    }
+
+    @Test
+    void only_shouldReplaceThePageAndLeaveTheOthers() throws IOException {
+        final HtmCache pages = WorldLoopExtension.callInPass(HtmCache::new);
+        final Path other = file.resolveSibling("30002.htm");
+        Files.writeString(other, "<html>New</html>");
+        Files.delete(file);
+
+        reload(WorldLoopExtension.callInPass(() -> pages.only(other.toFile())));
+
+        assertThat(WorldLoopExtension.callInPass(() -> pages.getHtm(null, "data/html/default/30002.htm")))
+                .isEqualTo("<html>New</html>");
+        assertThat(WorldLoopExtension.<Boolean>callInPass(() -> pages.contains(PAGE)))
+                .isTrue();
+    }
+
+    @Test
+    void only_shouldRefuseWithTheName_whenThereIsNoSuchPage() {
+        final HtmCache pages = WorldLoopExtension.callInPass(HtmCache::new);
+
+        final Reload<?> missing = WorldLoopExtension.callInPass(
+                () -> pages.only(file.resolveSibling("30003.htm").toFile()));
+
+        assertThatThrownBy(missing::read).hasMessageContaining("30003.htm");
+    }
+
+    private static <T> void reload(Reload<T> reload) {
+        try {
+            final T read = reload.read();
+            WorldLoopExtension.runInPass(() -> reload.swap(read));
+        } catch (Exception e) {
+            throw new AssertionError(e);
+        }
     }
 }

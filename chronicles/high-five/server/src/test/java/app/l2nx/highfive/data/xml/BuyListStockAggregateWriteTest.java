@@ -88,7 +88,7 @@ class BuyListStockAggregateWriteTest extends RepositoryTest {
             list.addProduct(stored);
             list.addProduct(fresh);
             list.addProduct(new Product(LIST_ID, template(1_062), 10, 0, -1));
-            buyLists.restoreStock(Map.of(LIST_ID, list));
+            buyLists.restoreStock(new BuyLists(Map.of(LIST_ID, list), List.of(stored, fresh)));
         });
     }
 

@@ -60,17 +60,17 @@ public class AutoPotionsConfig {
         AUTO_HP_PERCENTAGE = config.getInt("AutoHpPercentage", 70);
         AUTO_MP_PERCENTAGE = config.getInt("AutoMpPercentage", 70);
 
-        AUTO_CP_ITEM_IDS.clear();
+        AUTO_CP_ITEM_IDS = new HashSet<>();
         for (String s : config.getString("AutoCpItemIds", "0").split(",")) {
             AUTO_CP_ITEM_IDS.add(Integer.parseInt(s));
         }
 
-        AUTO_HP_ITEM_IDS.clear();
+        AUTO_HP_ITEM_IDS = new HashSet<>();
         for (String s : config.getString("AutoHpItemIds", "0").split(",")) {
             AUTO_HP_ITEM_IDS.add(Integer.parseInt(s));
         }
 
-        AUTO_MP_ITEM_IDS.clear();
+        AUTO_MP_ITEM_IDS = new HashSet<>();
         for (String s : config.getString("AutoMpItemIds", "0").split(",")) {
             AUTO_MP_ITEM_IDS.add(Integer.parseInt(s));
         }

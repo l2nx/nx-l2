@@ -44,7 +44,7 @@ ID: `server.config` · Shared: **engine**
 
 Typed configuration loaded from ini/xml files at boot, with reload of selected files.
 Sub-features: ini loader · typed config classes · reload.
-In nx-l2 all dialog pages are read at boot: after an edit of a page on a running server use `//reload htm`.
+In nx-l2 all dialog pages are read at boot: after an edit of a page on a running server use `//reload htm`. A reload reads off the world loop, and a bad file or value changes nothing.
 
 | Chronicle | Present | Builds (evidence)                             | Difference                               |
 | --------- | ------- | --------------------------------------------- | ---------------------------------------- |

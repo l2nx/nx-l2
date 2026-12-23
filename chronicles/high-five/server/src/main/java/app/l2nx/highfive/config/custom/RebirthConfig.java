@@ -29,7 +29,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
-import lombok.extern.slf4j.Slf4j;
 
 /**
  * Loads and stores rebirth system configuration values from the custom rebirth configuration file.<br>
@@ -42,7 +41,6 @@ import lombok.extern.slf4j.Slf4j;
  * </ul>
  * @author BazookaRpm
  */
-@Slf4j
 public class RebirthConfig {
 
     // Configuration file.
@@ -103,9 +101,8 @@ public class RebirthConfig {
         REBIRTH_MAX_COUNT = config.getInt("RebirthMaxCount", 3);
         REBIRTH_INHERIT_SKILLS_TO_SUBCLASSES = config.getBoolean("RebirthInheritSkillsToSubclasses", true);
         REBIRTH_DELETE_ALL_SKILLS = config.getBoolean("RebirthDeleteAllSkills", true);
-        REBIRTH_SKILL_DELETE_WHITELIST = parseIntegerSet(config.getString("RebirthSkillDeleteWhitelist", ""));
-        REBIRTH_DELETE_PROTECTED_SKILL_GROUPS =
-                parseProtectedSkillGroups(config.getString("RebirthDeleteProtectedSkillGroups", ""));
+        REBIRTH_SKILL_DELETE_WHITELIST = parseIntegerSet(config, "RebirthSkillDeleteWhitelist");
+        REBIRTH_DELETE_PROTECTED_SKILL_GROUPS = parseProtectedSkillGroups(config, "RebirthDeleteProtectedSkillGroups");
         REBIRTH_DELETE_RESTORE_TEMPORARY_SKILLS = config.getBoolean("RebirthDeleteRestoreTemporarySkills", true);
         REBIRTH_ITEM_ID = config.getInt("RebirthItemId", 57);
         REBIRTH_ITEM_AMOUNT = config.getInt("RebirthItemAmount", 3000);
@@ -138,11 +135,10 @@ public class RebirthConfig {
 
     /**
      * Parses a semicolon-separated skill list string into a list of entries.
-     * @param value
      * @return The parsed skill list, or an empty list if the value is blank.
      */
     private static List<String> parseSkillList(String value) {
-        if ((value == null) || value.trim().isEmpty()) {
+        if (value.isBlank()) {
             return new ArrayList<>();
         }
 
@@ -151,12 +147,12 @@ public class RebirthConfig {
 
     /**
      * Parses a comma-separated integer list into a skill id set.
-     * @param value
      * @return The parsed skill id set.
      */
-    private static Set<Integer> parseIntegerSet(String value) {
+    private static Set<Integer> parseIntegerSet(ConfigReader config, String key) {
+        final String value = config.getString(key, "");
         final Set<Integer> skillIds = new HashSet<>();
-        if ((value == null) || value.trim().isEmpty()) {
+        if (value.isBlank()) {
             return skillIds;
         }
 
@@ -169,7 +165,7 @@ public class RebirthConfig {
             try {
                 skillIds.add(Integer.valueOf(Integer.parseInt(trimmedToken)));
             } catch (NumberFormatException e) {
-                log.warn("Invalid rebirth whitelist skill id: rawValue={} fullValue={}", trimmedToken, value, e);
+                config.badValue(key, trimmedToken);
             }
         }
 
@@ -178,12 +174,12 @@ public class RebirthConfig {
 
     /**
      * Parses a comma-separated group list into a protected skill group set.
-     * @param value
      * @return The parsed protected skill group set.
      */
-    private static Set<String> parseProtectedSkillGroups(String value) {
+    private static Set<String> parseProtectedSkillGroups(ConfigReader config, String key) {
+        final String value = config.getString(key, "");
         final Set<String> skillGroups = new HashSet<>();
-        if ((value == null) || value.trim().isEmpty()) {
+        if (value.isBlank()) {
             return skillGroups;
         }
 
@@ -208,7 +204,7 @@ public class RebirthConfig {
                     break;
                 }
                 default: {
-                    log.warn("Ignoring invalid rebirth protected skill group: {}", normalizedToken);
+                    config.badValue(key, normalizedToken);
                     break;
                 }
             }
