@@ -256,6 +256,8 @@ Left out on purpose: `heapdump` (gigabytes of memory with credentials in it; `jc
 - **JVM flags of both servers** live in the start scripts (`applicationDefaultJvmArgs`), so a distribution and an image
   run alike; `JAVA_OPTS` and `GAME_SERVER_OPTS` / `LOGIN_SERVER_OPTS` are appended and win. Besides the heap, ZGC and
   the exit on `OutOfMemoryError` (§3):
+  - the game server takes its whole heap at the start (`-Xms` equals `-Xmx`, `-XX:+AlwaysPreTouch`): the world loop would
+    otherwise pay in play for each part of it that is used for the first time;
   - `--enable-native-access=ALL-UNNAMED`: Netty 4.2 does not use `Unsafe` on Java 25 and then prefers `malloc` and
     `free` called directly, which needs native access; without it Netty falls back to shared memory segments, whose
     release stops every thread for a handshake and, for unpooled buffers, waits for the collector. `ALL-UNNAMED`, since

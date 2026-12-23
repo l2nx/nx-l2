@@ -17,8 +17,10 @@ application {
     mainClass = "app.l2nx.highfive.boot.HighFiveApplication"
     applicationDefaultJvmArgs = applicationDefaultJvmArgs + listOf(
         "-XX:+UseZGC",
-        "-Xms1g",
+        // All of it at the start: a heap that grows, or memory touched for the first time, would hold the world up in play.
+        "-Xms3g",
         "-Xmx3g",
+        "-XX:+AlwaysPreTouch",
         // Twice: the JDK counts the geodata tiles against it, Netty its buffers with a counter of its own.
         "-XX:MaxDirectMemorySize=1g",
     )

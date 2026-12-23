@@ -387,6 +387,14 @@ server needs 1 GB. `LOGIN_SERVER_OPTS` and `GAME_SERVER_OPTS` are added after th
 wins. The use is in `jvm_memory_used_bytes` (heap, metaspace and code cache), `netty_allocator_memory_used_bytes`
 (network buffers) and `l2nx_geodata_memory_used_bytes`.
 
+The game server takes its whole heap when it starts (`-Xms` equals `-Xmx`, `-XX:+AlwaysPreTouch`), so that nothing has to be
+fetched from the system while people play. Change both values together: `GAME_SERVER_OPTS="-Xms2g -Xmx2g"`. With a smaller
+`-Xmx` alone the server does not start.
+
+Keep swap away from the game server. When the system moves a part of its memory to the disk, the world waits for the disk
+to get it back. `compose.yaml` allows no swap (`memswap_limit` equals `mem_limit`); without Docker turn it off (`swapoff -a`)
+or set `vm.swappiness=1`, and leave some memory of the machine free.
+
 When the heap runs out, the JVM writes a heap dump to `log/heap.hprof` and exits with code 3. The dump is as
 large as the used heap, so leave that much free disk space; the server answers nobody while it is written. It holds
 everything the server had in memory, passwords and keys included: do not share it or attach it to a public issue. An
