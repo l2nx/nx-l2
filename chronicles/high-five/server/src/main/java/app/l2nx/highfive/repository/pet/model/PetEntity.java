@@ -4,6 +4,7 @@
  */
 package app.l2nx.highfive.repository.pet.model;
 
+import java.time.Instant;
 import java.util.List;
 import lombok.Builder;
 import org.springframework.data.relational.core.mapping.Column;
@@ -26,6 +27,7 @@ public record PetEntity(
         int fed,
         @Column("restore_on_login") boolean restore,
         Long effectsSavedAtGameMs,
+        Instant diedAt,
 
         @MappedCollection(idColumn = "item_id", keyColumn = "buff_index")
         List<PetSkillSave> skillSaves) {

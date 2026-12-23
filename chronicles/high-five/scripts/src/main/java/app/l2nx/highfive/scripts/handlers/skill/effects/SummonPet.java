@@ -90,6 +90,10 @@ public class SummonPet extends AbstractEffect {
             return;
         }
 
+        if (Pet.endWhenItsBodyIsGone(player, item)) {
+            return;
+        }
+
         final NpcTemplate npcTemplate = NpcData.getInstance().getTemplate(petData.getNpcId());
         final Pet pet = Pet.spawnPet(npcTemplate, player, item);
         if (pet == null) {

@@ -4,6 +4,7 @@
  */
 package app.l2nx.highfive.repository.pet;
 
+import app.l2nx.database.JdbcTimes;
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.highfive.repository.pet.model.PetEntity;
 import app.l2nx.highfive.repository.pet.model.PetSkillSave;
@@ -37,7 +38,7 @@ public class PetRepository {
         """;
     private static final String SELECT_PETS = """
         SELECT p.item_id, p.name, p.pet_level, p.current_hp, p.current_mp, p.exp, p.sp, p.fed,
-               p.restore_on_login, p.effects_saved_at_game_ms
+               p.restore_on_login, p.effects_saved_at_game_ms, p.died_at
         FROM pets p
         JOIN items i ON i.id = p.item_id
         WHERE %s\
@@ -96,6 +97,7 @@ public class PetRepository {
                             .fed(rs.getInt("fed"))
                             .restore(rs.getBoolean("restore_on_login"))
                             .effectsSavedAtGameMs(rs.getObject("effects_saved_at_game_ms", Long.class))
+                            .diedAt(JdbcTimes.instant(rs, "died_at"))
                             .skillSaves(saves.getOrDefault(itemId, List.of()))
                             .build());
         });
