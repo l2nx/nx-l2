@@ -8,8 +8,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.session.outbound.ClientPort;
@@ -19,6 +21,7 @@ import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.groups.PartyDistributionType;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.party.PartyLoot.Share;
 import app.l2nx.highfive.util.LocationUtil;
@@ -66,6 +69,26 @@ class PartyLootTest {
                     .hasSize(2)
                     .extracting(Share::count)
                     .containsOnly(1L);
+        }
+
+        @Test
+        void shares_shouldSplitTheAdenaAmongTheOthers_whenAMemberCannotHoldTheirShare() {
+            when(second.getInventory().hasRoomForAdena(anyLong())).thenAnswer(call -> call.<Long>getArgument(0) < 3);
+
+            assertThat(shares(PartyDistributionType.FINDERS_KEEPERS, Inventory.ADENA_ID, 10, null))
+                    .containsExactly(new Share(leader, 5), new Share(third, 5));
+            verify(second).tell(MessageKey.YOU_HAVE_EXCEEDED_YOUR_OUT_OF_POCKET_ADENA_LIMIT);
+        }
+
+        /** The third could hold a third of it, but not a half. */
+        @Test
+        void shares_shouldBeEmpty_whenNobodyCanHoldWhatIsLeftForThem() {
+            when(second.getInventory().hasRoomForAdena(anyLong())).thenReturn(false);
+            when(third.getInventory().hasRoomForAdena(anyLong())).thenAnswer(call -> call.<Long>getArgument(0) < 5);
+            when(leader.getInventory().hasRoomForAdena(anyLong())).thenAnswer(call -> call.<Long>getArgument(0) < 10);
+
+            assertThat(shares(PartyDistributionType.FINDERS_KEEPERS, Inventory.ADENA_ID, 10, null))
+                    .isEmpty();
         }
 
         /** Killed from afar: the adena must not be lost. */
@@ -144,6 +167,7 @@ class PartyLootTest {
     private static Player player(int objectId) {
         final PlayerInventory bag = mock(PlayerInventory.class);
         when(bag.validateCapacityByItemId(RING)).thenReturn(true);
+        when(bag.hasRoomForAdena(anyLong())).thenReturn(true);
         final Player player = PartyTestObjects.shownInAParty(mock(Player.class));
         when(player.getPort()).thenReturn(ClientPort.DETACHED);
         when(player.getObjectId()).thenReturn(objectId);

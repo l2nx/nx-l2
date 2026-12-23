@@ -27,6 +27,7 @@ import app.l2nx.highfive.entity.item.instance.GroundItem;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.instance.ItemHolding;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
+import app.l2nx.highfive.entity.itemcontainer.ItemContainer;
 import app.l2nx.highfive.exchange.Exchanges;
 import app.l2nx.highfive.handler.IItemHandler;
 import app.l2nx.highfive.handler.ItemHandler;
@@ -258,6 +259,15 @@ public final class GroundItems {
         final List<Share> shares = party == null
                 ? List.of(new Share(player, item.getCount()))
                 : PartyLoot.shares(party, player, item.getId(), item.getCount(), false, picker);
+        if (shares.isEmpty()) {
+            // Everybody has been told why.
+            player.getPort().emit(ActionCancelled.INSTANCE);
+            return;
+        }
+        if ((shares.size() == 1) && !hasRoomForAdena(shares.getFirst().player().getInventory(), item)) {
+            refuse(player, MessageShown.of(MessageKey.YOU_HAVE_EXCEEDED_YOUR_OUT_OF_POCKET_ADENA_LIMIT));
+            return;
+        }
         if ((shares.size() == 1) && !shares.getFirst().player().getInventory().validateCapacityByItemId(item.getId())) {
             refuse(player, MessageShown.of(MessageKey.YOUR_INVENTORY_IS_FULL));
             return;
@@ -312,10 +322,19 @@ public final class GroundItems {
         ItemManager.destroyItem(ItemProcessType.NONE, herb, player, null);
     }
 
+    /** What does not fit would be lost. */
+    private static boolean hasRoomForAdena(ItemContainer bag, Item item) {
+        return (item.getId() != Inventory.ADENA_ID) || bag.hasRoomForAdena(item.getCount());
+    }
+
     private static void takeIntoThePetsBag(Pet pet, GroundItem ground, Player master) {
         final Item item = ground.item();
         if (!pet.getInventory().validateCapacity(item)) {
             refuse(master, MessageShown.of(MessageKey.YOUR_PET_CANNOT_CARRY_ANY_MORE_ITEMS));
+            return;
+        }
+        if (!hasRoomForAdena(pet.getInventory(), item)) {
+            refuse(master, MessageShown.of(MessageKey.YOU_HAVE_EXCEEDED_YOUR_OUT_OF_POCKET_ADENA_LIMIT));
             return;
         }
         ground.pickUp(pet);
