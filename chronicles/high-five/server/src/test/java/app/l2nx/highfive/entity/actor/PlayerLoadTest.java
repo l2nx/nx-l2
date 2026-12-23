@@ -68,6 +68,7 @@ import app.l2nx.highfive.entity.groups.PartyDistributionType;
 import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.entity.item.instance.LiveItems;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.itemcontainer.PetInventory;
 import app.l2nx.highfive.friend.FriendLists;
@@ -217,7 +218,7 @@ class PlayerLoadTest {
     // The world is static, and each test gives the same handles again.
     @AfterEach
     void forgetTheWorld() {
-        WorldLoopExtension.runInPass(() -> World.getVisibleObjects().forEach(World::removeObject));
+        WorldLoopExtension.runInPass(() -> LiveItems.all(_ -> true).forEach(LiveItems::remove));
     }
 
     @Nested
@@ -315,7 +316,7 @@ class PlayerLoadTest {
 
             final boolean actual = inWorld(() -> {
                 assertThatThrownBy(() -> Player.load(broken)).isInstanceOf(NullPointerException.class);
-                return World.findObject(registry.findHandle(adenaId).orElseThrow()) == null;
+                return LiveItems.find(registry.findHandle(adenaId).orElseThrow()) == null;
             });
 
             assertThat(actual).as("the adena left the world").isTrue();
@@ -346,7 +347,7 @@ class PlayerLoadTest {
             withSlices(List.of(failing), () -> {
                 assertThatThrownBy(() -> Player.load(stored(null))).isSameAs(failure);
 
-                assertThat(World.findObject(registry.findHandle(adenaId).orElseThrow()))
+                assertThat(LiveItems.find(registry.findHandle(adenaId).orElseThrow()))
                         .isNull();
                 assertThat(WorldPartition.loadedGameAccounts().isLoaded(accountId))
                         .isFalse();
@@ -863,7 +864,7 @@ class PlayerLoadTest {
             final List<Object> actual = inWorld(() -> {
                 final Player player = Player.load(stored(null));
                 final Item notHeld = new Item(registry.allocateTransient(), Inventory.ADENA_ID);
-                World.addObject(notHeld);
+                LiveItems.add(notHeld);
                 try {
                     StoreTestObjects.putOnSale(player, player.getInventory().getAdenaInstance(), 1, 0);
                     StoreTestObjects.putOnSale(player, notHeld, 1, 0);
@@ -872,7 +873,7 @@ class PlayerLoadTest {
                     player.setOfflineStartTime(STARTED_AT);
                     return List.of(OfflineStores.rowOf(player), OfflineStores.itemRowsOf(player));
                 } finally {
-                    World.removeObject(notHeld);
+                    LiveItems.remove(notHeld);
                 }
             });
 

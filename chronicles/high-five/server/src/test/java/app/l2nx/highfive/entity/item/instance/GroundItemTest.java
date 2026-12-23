@@ -164,11 +164,11 @@ class GroundItemTest {
         }
     }
 
-    /** The client knows both by one handle, and the world gives it to one of them at a time. */
+    /** The client knows both by one handle. */
     @Nested
-    class Exchange {
+    class Handle {
         @Test
-        void lay_shouldTakeTheHandleOfTheItem_andPickUpShouldGiveItBack() {
+        void lay_shouldLieInTheWorldUnderTheHandleOfTheItem_untilItIsPickedUp() {
             WorldLoopExtension.runInPass(() -> {
                 World.init();
                 final Item item = inTheWorld();
@@ -176,13 +176,14 @@ class GroundItemTest {
                 final GroundItem ground = GroundItem.lay(item, null, 0, 0, 0);
 
                 assertThat(World.findObject(item.getObjectId())).isSameAs(ground);
-                assertThat(GroundItem.itemOf(ground)).isSameAs(item);
+                assertThat(LiveItems.find(item.getObjectId())).isSameAs(item);
 
                 ground.pickUp(mock(Creature.class));
 
-                assertThat(World.findObject(item.getObjectId())).isSameAs(item);
+                assertThat(World.findObject(item.getObjectId())).isNull();
+                assertThat(LiveItems.find(item.getObjectId())).isSameAs(item);
                 assertThat(ground.isSpawned()).isFalse();
-                World.removeObject(item);
+                LiveItems.remove(item);
             });
         }
 
@@ -198,9 +199,9 @@ class GroundItemTest {
 
                 assertThat(ground.decayMe()).isFalse();
 
-                assertThat(World.findObject(item.getObjectId())).isSameAs(item);
+                assertThat(LiveItems.find(item.getObjectId())).isSameAs(item);
                 assertThat(holding.destroyed()).isEmpty();
-                World.removeObject(item);
+                LiveItems.remove(item);
             });
         }
     }
@@ -271,7 +272,7 @@ class GroundItemTest {
     private Item inTheWorld() {
         final Item item = new Item(registry.handleOf(EntityIds.next()), template);
         item.setItemLocation(ItemLocation.VOID);
-        World.addObject(item);
+        LiveItems.add(item);
         return item;
     }
 }

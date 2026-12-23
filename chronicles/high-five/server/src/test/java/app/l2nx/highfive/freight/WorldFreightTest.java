@@ -25,6 +25,7 @@ import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.instance.ItemHolding;
+import app.l2nx.highfive.entity.item.instance.LiveItems;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
 import app.l2nx.highfive.freight.repository.FreightSendTransaction;
@@ -180,7 +181,7 @@ class WorldFreightTest {
                 registry.allocateTransient(),
                 new EtcItem(new StatSet(Map.of("item_id", itemId, "name", "Stack", "is_stackable", true))));
         item.setCount(count);
-        World.addObject(item);
+        LiveItems.add(item);
         inventory.addItem(ItemProcessType.NONE, item, null, null);
         return item;
     }

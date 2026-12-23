@@ -55,6 +55,7 @@ import app.l2nx.highfive.entity.item.holders.Elementals;
 import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.instance.ItemHolding;
+import app.l2nx.highfive.entity.item.instance.LiveItems;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.itemcontainer.PetInventory;
 import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
@@ -1206,7 +1207,7 @@ class CharacterAggregateWriteTest extends RepositoryTest {
         private Item item(EtcItem template, long count) {
             final Item item = new Item(registry.allocateTransient(), template);
             item.setCount(count);
-            World.addObject(item);
+            LiveItems.add(item);
             return item;
         }
 

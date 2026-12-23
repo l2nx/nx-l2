@@ -24,6 +24,7 @@ import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.GroundItem;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.entity.item.instance.LiveItems;
 import app.l2nx.highfive.entity.itemcontainer.PetInventory;
 import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.loot.GroundItems;
@@ -538,10 +539,12 @@ class ItemsOnTheGroundJdbcTest extends CharacterLoopFixture {
     }
 
     private void forgetTheWorld() {
-        WorldLoopExtension.runInPass(() -> World.getVisibleObjects().stream()
-                .filter(object -> GroundItem.itemOf(object) != null)
-                .toList()
-                .forEach(World::removeObject));
+        WorldLoopExtension.runInPass(() -> {
+            World.getVisibleObjects().stream()
+                    .filter(GroundItem.class::isInstance)
+                    .forEach(World::removeObject);
+            LiveItems.all(_ -> true).forEach(LiveItems::remove);
+        });
     }
 
     private UUID idOf(GroundItem item) {

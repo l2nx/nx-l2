@@ -266,9 +266,10 @@ public class ItemManager {
      */
     public Optional<UnheldRow> unheldRow(Item item) {
         WorldPartition.assertOwner();
-        // A destroyed item's handle has no id left: the destroy linked its delete before it released the handle.
-        final Optional<UUID> itemId =
-                item.keepsNoRow() ? registry.findId(item.getObjectId()) : Optional.of(item.getPersistentId());
+        // A destroyed item's handle has no id left, and its delete may still wait for a write of its last holder.
+        final Optional<UUID> itemId = item.keepsNoRow() && !item.hasPersistentId()
+                ? registry.findId(item.getObjectId())
+                : Optional.of(item.getPersistentId());
         return itemId.map(id -> new UnheldItem(id, item));
     }
 
@@ -417,11 +418,7 @@ public class ItemManager {
                 yield (pet != null) && pet.useUp(ItemProcessType.DESTROY, item, count);
             }
             case VOID -> {
-                if (!(World.findObject(item.getObjectId()) instanceof GroundItem ground) || !ground.decayMe()) {
-                    yield false;
-                }
-                destroyItem(ItemProcessType.DESTROY, item, null, null);
-                yield true;
+                yield (World.findObject(item.getObjectId()) instanceof GroundItem ground) && ground.decayMe();
             }
             default -> {
                 final ItemContainer container = storageOf(item);

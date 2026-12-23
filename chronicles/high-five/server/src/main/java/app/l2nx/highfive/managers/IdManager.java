@@ -64,7 +64,9 @@ public class IdManager {
     public int handleOfNewObject(UUID id) {
         WorldPartition.assertOwner();
         final int handle = registry.handleOf(id);
-        return (World.findObject(handle) == null) && (LiveItems.find(handle) == null) ? handle : registry.renewHandle(id);
+        return (World.findObject(handle) == null) && (LiveItems.find(handle) == null)
+                ? handle
+                : registry.renewHandle(id);
     }
 
     public OptionalInt findHandle(UUID id) {

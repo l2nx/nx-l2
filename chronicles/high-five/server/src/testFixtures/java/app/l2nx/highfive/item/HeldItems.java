@@ -30,6 +30,7 @@ import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.GroundItem;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.instance.ItemHolding;
+import app.l2nx.highfive.entity.item.instance.LiveItems;
 import app.l2nx.highfive.entity.itemcontainer.ClanWarehouse;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.itemcontainer.ItemContainer;
@@ -139,7 +140,7 @@ public final class HeldItems implements AutoCloseable {
     public Item hold(ItemContainer container, ItemTemplate template, long count) {
         final Item item = new Item(registry.handleOf(EntityIds.next()), template);
         item.setCount(count);
-        World.addObject(item);
+        LiveItems.add(item);
         return container.addItem(ItemProcessType.NONE, item, null, null);
     }
 
@@ -147,11 +148,10 @@ public final class HeldItems implements AutoCloseable {
         return template(Inventory.ADENA_ID, "is_stackable", true);
     }
 
-    /** On the world loop. All of them: the next registry gives the same handles again, and the world keeps the first. */
+    /** On the world loop. All of them: the next registry gives the same handles again, and the first one keeps it. */
     public void forgetTheItems() {
-        World.getVisibleObjects().stream()
-                .filter(object -> GroundItem.itemOf(object) != null)
-                .forEach(World::removeObject);
+        World.getVisibleObjects().stream().filter(GroundItem.class::isInstance).forEach(World::removeObject);
+        LiveItems.all(_ -> true).forEach(LiveItems::remove);
     }
 
     @Override
