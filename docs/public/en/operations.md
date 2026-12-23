@@ -38,8 +38,9 @@ development only: set your own before the database is reachable from anywhere el
 
 The login server listens on one port per client protocol variant (`l2nx.login.client.ports`, a list of
 `{port, variant}`; the shipped one is `2106` for `c621`, High Five clients; port `0` binds a free port and logs it). Its blocking work (decrypting the
-credentials, the account lookup, the password check) runs at most `l2nx.login.client.max-concurrent-tasks` tasks at
-once across all connections (default `32`); the others wait their turn.
+credentials, the account lookup) runs at most `l2nx.login.client.max-concurrent-tasks` tasks at
+once across all connections (default `32`); the others wait their turn. Logins that wait for their password check do not count towards it,
+so the work of the game servers does not wait behind passwords. When too many wait (`l2nx.password.max-queued-hashes` below), a login is answered "system error, log in later".
 
 Addresses banned for good are listed in `l2nx.login.ban.addresses`: a CIDR range such as `203.0.113.0/24`, or a single
 address (an IPv6 address bans its whole /64); a malformed entry stops the login server from starting. It replaces the

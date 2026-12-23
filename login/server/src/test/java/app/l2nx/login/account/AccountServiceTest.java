@@ -11,6 +11,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
@@ -26,6 +27,7 @@ import app.l2nx.login.config.TestLoginProperties;
 import app.l2nx.login.config.TestPasswordEncoders;
 import app.l2nx.login.session.AddressBans;
 import app.l2nx.login.session.LoginBackoff;
+import app.l2nx.password.PasswordHashRefusedException;
 import java.io.File;
 import java.net.InetAddress;
 import java.time.Duration;
@@ -225,6 +227,16 @@ class AccountServiceTest {
         void authenticate_shouldReportADatabaseError_andCountNoFailure_whenTheLookupFails() {
             when(repository.findAccountInfo(eq(LOGIN), any()))
                     .thenThrow(new QueryTimeoutException("statement timeout"));
+
+            assertThat(service.authenticate(ADDRESS, LOGIN, "secret")).isEqualTo(Refused.DATABASE_ERROR);
+            verify(addressBans, never()).loginFailed(anyString());
+        }
+
+        @Test
+        void authenticate_shouldAskToComeLater_andCountNoFailure_whenTooManyWaitForAHash() {
+            when(repository.findAccountInfo(eq(LOGIN), any()))
+                    .thenReturn(Optional.of(account(ENCODER.encode("secret"))));
+            doThrow(mock(PasswordHashRefusedException.class)).when(encoder).matches(any(), anyString());
 
             assertThat(service.authenticate(ADDRESS, LOGIN, "secret")).isEqualTo(Refused.DATABASE_ERROR);
             verify(addressBans, never()).loginFailed(anyString());

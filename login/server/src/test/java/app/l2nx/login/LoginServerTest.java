@@ -24,9 +24,13 @@ import app.l2nx.login.session.LoginController;
 import app.l2nx.login.session.model.ScrambledKeyPair;
 import app.l2nx.network.config.NetworkProperties;
 import app.l2nx.network.config.Transport;
+import app.l2nx.network.exec.BlockingTaskExecutor;
 import app.l2nx.network.metrics.NetworkMetrics;
 import app.l2nx.network.transport.NetworkEventLoops;
 import app.l2nx.network.transport.TransportResolver;
+import app.l2nx.password.PasswordHashRefusedException;
+import app.l2nx.password.PasswordHashing;
+import app.l2nx.password.PasswordProperties;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.io.File;
 import java.net.InetAddress;
@@ -36,7 +40,10 @@ import java.security.KeyPair;
 import java.security.KeyPairGenerator;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -148,6 +155,54 @@ class LoginServerTest {
     }
 
     @Nested
+    class BlockingTasks {
+        private static final int BURST = 20;
+
+        @Test
+        void blockingTasks_shouldRefuseTheSurplusAndKeepRoomForOtherWork_whenManyLogInAtOnce() throws Exception {
+            final PasswordProperties passwords = PasswordProperties.builder()
+                    .maxConcurrentHashes(1)
+                    .maxQueuedHashes(3)
+                    .build();
+            final LoginProperties.Client client = TestLoginProperties.create(new File(".")).client().toBuilder()
+                    .maxConcurrentTasks(2)
+                    .build();
+            final SimpleMeterRegistry registry = new SimpleMeterRegistry();
+            final CompletableFuture<Void> hashing = new CompletableFuture<>();
+            final CountDownLatch refused = new CountDownLatch(BURST - 4);
+            final CountDownLatch otherWork = new CountDownLatch(1);
+            try (PasswordHashing hashes = new PasswordHashing(passwords, registry);
+                    BlockingTaskExecutor tasks =
+                            LoginServer.blockingTasks(client, passwords, Duration.ofSeconds(5), registry)) {
+                try {
+                    for (int login = 0; login < BURST; login++) {
+                        tasks.execute(() -> logIn(hashes, hashing, refused), () -> {});
+                    }
+
+                    assertThat(refused.await(5, TimeUnit.SECONDS))
+                            .as("those beyond the hash that runs and the three that wait")
+                            .isTrue();
+                    tasks.execute(otherWork::countDown, () -> {});
+                    assertThat(otherWork.await(5, TimeUnit.SECONDS)).isTrue();
+                } finally {
+                    hashing.complete(null);
+                }
+            }
+        }
+
+        private static void logIn(PasswordHashing hashes, CompletableFuture<Void> hashing, CountDownLatch refused) {
+            final CompletableFuture<Void> hashed = new CompletableFuture<>();
+            try {
+                hashes.execute(() -> hashed.complete(hashing.join()));
+            } catch (PasswordHashRefusedException e) {
+                refused.countDown();
+                return;
+            }
+            hashed.join();
+        }
+    }
+
+    @Nested
     class Phase {
         @Test
         void getPhase_shouldStartBeforeAndStopAfterTheGrpcServer() throws Exception {
@@ -164,6 +219,10 @@ class LoginServerTest {
     private LoginServer server(LoginProperties properties) {
         return new LoginServer(
                 properties,
+                PasswordProperties.builder()
+                        .maxConcurrentHashes(1)
+                        .maxQueuedHashes(1)
+                        .build(),
                 loginController,
                 mock(GameServerTable.class),
                 addressBans,

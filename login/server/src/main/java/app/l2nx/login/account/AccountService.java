@@ -81,7 +81,15 @@ public class AccountService implements InitializingBean {
                 upgrade(info, password);
             }
             return new Authenticated(info);
-        } catch (DataAccessException | PasswordHashRefusedException e) {
+        } catch (PasswordHashRefusedException e) {
+            // Many at once: whoever comes while the queue is full.
+            if (RATE.tryAcquire("password-hash-refused")) {
+                log.warn(
+                        "Refused the login of account '{}' and maybe others: too many wait for a password check.",
+                        login);
+            }
+            return Refused.DATABASE_ERROR;
+        } catch (DataAccessException e) {
             log.warn("Could not authenticate account '{}'.", login, e);
             return Refused.DATABASE_ERROR;
         }
