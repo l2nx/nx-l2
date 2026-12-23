@@ -2107,6 +2107,26 @@ class HighFiveApplicationTest extends BootSmokeTest {
             assertThat(found[0]).isBetween(least, most);
         }
 
+        /** The share is of the maximum before the skill. */
+        @ParameterizedTest(name = "level {0} at {1} % of the HP gives {2} %")
+        @CsvSource({"1, 100, 10", "1, 50, 10", "6, 100, 35", "6, 50, 35", "201, 100, 35"})
+        void battleRoar_shouldRestoreAsMuchAsItRaisesTheMaximumBy(int level, int fullness, int share) {
+            StatCalculation.onLoop(() -> RecordedFight.stage(context, StatScenario::player, level, fight -> {
+                fight.act(() -> fight.player("hero", PlayerClass.WARRIOR, 1));
+                fight.act(() -> {
+                    final Creature hero = fight.creature("hero");
+                    final double before = hero.getMaxHp();
+                    Health.setHp(hero, before * fullness / 100);
+
+                    SkillData.getInstance().getSkill(BATTLE_ROAR, level).applyEffects(hero, hero);
+
+                    assertThat((double) hero.getMaxHp()).isCloseTo(before * (100 + share) / 100, within(2.0));
+                    assertThat(hero.getCurrentHp()).isCloseTo(before * (fullness + share) / 100, within(2.0));
+                });
+            }));
+        }
+
+        private static final int BATTLE_ROAR = 121;
         private static final int DAY_OF_DOOM = 1_422;
         private static final int DAY_OF_DOOM_SYMBOL = 13_028;
         private static final int ANTI_SUMMONING_FIELD = 1_424;
