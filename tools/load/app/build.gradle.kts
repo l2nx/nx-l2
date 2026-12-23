@@ -57,22 +57,28 @@ val crashTag = "crash"
 
 tasks.test {
     useJUnitPlatform { excludeTags(crashTag) }
+    // CrashRoundsTest reads it.
+    inputs.file(rootProject.file(".github/workflows/ci.yml"))
+        .withPropertyName("workflow")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
 // Not a part of check: it plays for minutes, and only main and the merge trains need it.
 tasks.register<Test>("crashTest") {
-    description = "Kills the game server under bots that hand items on, -Pcrash.seed repeats what they try, -Pcrash.round=<name> plays one round, -Pcrash.assertions=false runs the server like a real one."
+    description = "Kills the game server under bots that hand items on, -Pcrash.seed repeats what they try, -Pcrash.round=<name> plays one round instead of all on one database, -Pcrash.assertions=false runs the server like a real one."
     group = LifecycleBasePlugin.VERIFICATION_GROUP
     testClassesDirs = sourceSets.test.get().output.classesDirs
     classpath = sourceSets.test.get().runtimeClasspath
-    useJUnitPlatform { includeTags(crashTag) }
+    val round = providers.gradleProperty("crash.round").getOrElse("all")
+    useJUnitPlatform { includeTags("$crashTag-$round") }
+    // Without a filter by name Gradle takes a round that does not exist for a green run.
+    filter { includeTestsMatching("*CrashRunTest") }
     // A result from the build cache would be green for a server nobody played on.
     doNotTrackState("Plays against the real servers")
     // What a green run did: how often items changed hands and how many commits were checked.
     testLogging.showStandardStreams = true
     systemProperty("log4j2.level", "INFO")
     providers.gradleProperty("crash.seed").orNull?.let { systemProperty("l2nx.crash.seed", it) }
-    providers.gradleProperty("crash.round").orNull?.let { systemProperty("l2nx.crash.round", it) }
     providers.gradleProperty("crash.assertions").orNull?.let { systemProperty("l2nx.crash.assertions", it) }
     // Both change the config of the same distribution.
     mustRunAfter(tasks.test)

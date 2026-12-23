@@ -93,24 +93,29 @@ class CrashRunTest {
     private static final Round OPEN_COMMIT =
             Round.builder().name("open-commit").goodsOnlySold(true).build();
 
-    /** A saved ground comes last: a round that does not save it would leave those items in the database, not the game. */
-    private static final List<Round> ROUNDS = List.of(
-            Round.builder()
-                    .name("ground-not-saved")
-                    .goodsOnlySold(true)
-                    .petsDie(true)
-                    .build(),
-            Round.builder()
-                    .name("late-commits")
-                    .lateCommits(true)
-                    .goodsOnlySold(true)
-                    .build(),
-            OPEN_COMMIT,
-            Round.builder()
-                    .name("ground-saved")
-                    .groundSaved(true)
-                    .refusedValue(true)
-                    .build());
+    private static final Round GROUND_NOT_SAVED = Round.builder()
+            .name("ground-not-saved")
+            .goodsOnlySold(true)
+            .petsDie(true)
+            .build();
+
+    private static final Round LATE_COMMITS = Round.builder()
+            .name("late-commits")
+            .lateCommits(true)
+            .goodsOnlySold(true)
+            .tradersRestored(true)
+            .build();
+
+    private static final Round GROUND_SAVED = Round.builder()
+            .name("ground-saved")
+            .groundSaved(true)
+            .refusedValue(true)
+            .tradersRestored(true)
+            .build();
+
+    /** Before a round that wants traders put back: they open their stores, and the server is killed. */
+    private static final Round TRADERS_LEAVE =
+            Round.builder().name("traders-leave").goodsOnlySold(true).build();
 
     private static final Round LAST =
             Round.builder().name("last").groundSaved(true).build();
@@ -219,9 +224,6 @@ class CrashRunTest {
     private static final Pattern LOST_COMMIT = Pattern.compile(".*Commit exception overridden by rollback exception.*");
 
     private final long seed = Long.getLong("l2nx.crash.seed", 1);
-    /** {@code null} for all of them. */
-    private final String onlyRound = System.getProperty("l2nx.crash.round");
-
     private final boolean assertions = !"false".equals(System.getProperty("l2nx.crash.assertions"));
 
     private final SplittableRandom random = new SplittableRandom(seed);
@@ -289,10 +291,54 @@ class CrashRunTest {
         database.stop();
     }
 
+    // Each limit is about twice what the test takes in CI, the first start and the last look included.
+
     @Test
-    @Timeout(value = 20, unit = TimeUnit.MINUTES)
-    void kill_shouldNeitherLoseNorDoubleAnItem() throws Exception {
-        log.info("Seed {}, assertions {}, evidence in {}", seed, assertions, evidence.toAbsolutePath());
+    @Tag("crash-ground-not-saved")
+    @Timeout(value = 14, unit = TimeUnit.MINUTES)
+    void kill_shouldNeitherLoseNorDoubleAnItem_whenTheGroundIsNotSaved() throws Exception {
+        killAfterEach(List.of(GROUND_NOT_SAVED));
+    }
+
+    @Test
+    @Tag("crash-late-commits")
+    @Timeout(value = 13, unit = TimeUnit.MINUTES)
+    void kill_shouldNeitherLoseNorDoubleAnItem_whenCommitsAreLate() throws Exception {
+        killAfterEach(List.of(LATE_COMMITS));
+    }
+
+    @Test
+    @Tag("crash-open-commit")
+    @Timeout(value = 6, unit = TimeUnit.MINUTES)
+    void kill_shouldNeitherLoseNorDoubleAnItem_whenACommitIsOpen() throws Exception {
+        killAfterEach(List.of(OPEN_COMMIT));
+    }
+
+    @Test
+    @Tag("crash-ground-saved")
+    @Timeout(value = 13, unit = TimeUnit.MINUTES)
+    void kill_shouldNeitherLoseNorDoubleAnItem_whenTheGroundIsSaved() throws Exception {
+        killAfterEach(List.of(GROUND_SAVED));
+    }
+
+    /**
+     * On one database, which has then outlived every kill before the last. A saved ground comes last: a round that does
+     * not save it would leave those items in the database, not the game.
+     */
+    @Test
+    @Tag("crash-all")
+    @Timeout(value = 40, unit = TimeUnit.MINUTES)
+    void kill_shouldNeitherLoseNorDoubleAnItem_inOneRoundAfterAnother() throws Exception {
+        killAfterEach(List.of(GROUND_NOT_SAVED, LATE_COMMITS, OPEN_COMMIT, GROUND_SAVED));
+    }
+
+    private void killAfterEach(List<Round> rounds) throws Exception {
+        log.info(
+                "{}: seed {}, assertions {}, evidence in {}",
+                rounds.stream().map(Round::name).toList(),
+                seed,
+                assertions,
+                evidence.toAbsolutePath());
         try (Connection connection = database.createConnection("");
                 MultiThreadIoEventLoopGroup group =
                         new MultiThreadIoEventLoopGroup(1, protocol(1, 1).ioHandlerFactory())) {
@@ -300,7 +346,7 @@ class CrashRunTest {
             seed(connection, loop);
 
             try {
-                killEachRound(connection, loop);
+                playAndLook(connection, loop, rounds);
             } catch (Exception | AssertionError e) {
                 // A failed run is judged by its commits, and by what the bots asked for and saw.
                 for (Evidence part : List.<Evidence>of(
@@ -328,13 +374,12 @@ class CrashRunTest {
         assertNoBrokenAssertion();
     }
 
-    private void killEachRound(Connection connection, EventLoop loop) throws Exception {
+    private void playAndLook(Connection connection, EventLoop loop, List<Round> rounds) throws Exception {
         LateCommits.install(connection);
-        final List<Round> rounds = ROUNDS.stream()
-                .filter(round -> onlyRound == null || round.name().equals(onlyRound))
-                .toList();
-        assertThat(rounds).as("rounds called %s", onlyRound).isNotEmpty();
         for (Round round : rounds) {
+            if (round.tradersRestored() && traders.isEmpty()) {
+                leaveTraders(connection, loop);
+            }
             startGame(connection, round);
             if (round == OPEN_COMMIT) {
                 startDuringAnOpenCommit(connection, loop);
@@ -345,6 +390,9 @@ class CrashRunTest {
         startGame(connection, LAST);
         final List<CrashBot> bots = enter(connection, loop, names);
         putSomethingAway(connection, loop, bots);
+        for (String shelf : List.of("WAREHOUSE", "CLANWH")) {
+            assertThat(storedCounts(connection, shelf)).as(shelf).isNotEmpty();
+        }
         assertShelvesShown(connection, bots, Window.WITHDRAW, "WAREHOUSE", CrashBot::account);
         assertShelvesShown(
                 connection, bots, Window.CLAN_WITHDRAW, "CLANWH", bot -> clanOf(names.indexOf(bot.account())));
@@ -353,9 +401,9 @@ class CrashRunTest {
         final LearnClient learner = enterLearner(connection, loop);
         learnTwice(connection, loop, learner, null);
         await("refusals of what it has", () -> isRefusedWhatItHas(loop, learner));
-        final List<SkillLevel> learned = levels(storedSkills(connection, SKILLS));
-        if (classPrices.points(learned) > 0) {
-            // Else only the round without lessons was played.
+        if (rounds.stream().anyMatch(round -> round != OPEN_COMMIT)) {
+            // That one has no lessons.
+            final List<SkillLevel> learned = levels(storedSkills(connection, SKILLS));
             assertThat(classPrices.items(learned)).as("books paid for skills").isNotEmpty();
         }
         leave(learner);
@@ -365,7 +413,7 @@ class CrashRunTest {
             leave(bot);
         }
         awaitOutOfTheGame(connection, names);
-        assertFreightShown(connection, loop);
+        assertFreightShown(connection, loop, rounds);
         final ItemLaws laws = assertItemLaws(connection);
         assertThat(laws.feesWithoutALine())
                 .as("warehouse fees nothing was put in for")
@@ -699,8 +747,28 @@ class CrashRunTest {
         assertNoErrors(next);
     }
 
+    /** The server that starts next has traders to put back. */
+    private void leaveTraders(Connection connection, EventLoop loop) throws Exception {
+        startGame(connection, TRADERS_LEAVE);
+        final List<CrashBot> bots = enter(connection, loop, names);
+        final Duties duties = new Duties(Set.of());
+        final Journal journal = new Journal(InstantSource.system(), holders(connection), duties::moved);
+        this.journal = journal;
+        journalRound = TRADERS_LEAVE.name();
+        loop.submit(() -> bots.forEach(bot -> bot.play(bots, journal, duties, TRADERS_LEAVE)))
+                .sync();
+        leaveAsTraders(connection, loop, bots);
+        loop.submit(() -> bots.forEach(CrashBot::stopPlaying)).sync();
+        bots.forEach(CrashBot::assertNotBroken);
+        killGame(connection);
+        writeJournal(loop);
+        assertItemLaws(connection);
+        assertNoErrors(TRADERS_LEAVE.name());
+    }
+
     private void playAndKill(Connection connection, EventLoop loop, Round round) throws Exception {
         final Set<String> restored = traders;
+        assertThat(restored.isEmpty()).as("no traders to put back").isNotEqualTo(round.tradersRestored());
         final List<CrashBot> bots = new ArrayList<>(enter(
                 connection,
                 loop,
@@ -2242,7 +2310,7 @@ class CrashRunTest {
         }
     }
 
-    private void assertFreightShown(Connection connection, EventLoop loop) throws Exception {
+    private void assertFreightShown(Connection connection, EventLoop loop, List<Round> rounds) throws Exception {
         final P267Protocol protocol = protocol(servers.loginPort(), servers.serverId());
         final List<TownClient> receivers = new ArrayList<>();
         for (String name : names) {
@@ -2251,6 +2319,10 @@ class CrashRunTest {
             receivers.add(receiver);
         }
         TimeUnit.MILLISECONDS.sleep(SETTLE.toMillis());
+        if (rounds.stream().anyMatch(round -> round != OPEN_COMMIT && !round.lateCommits())) {
+            // Only there somebody has to send freight.
+            assertThat(storedCounts(connection, "FREIGHT")).as("FREIGHT").isNotEmpty();
+        }
         assertShelvesShown(
                 connection, receivers, Window.FREIGHT_WITHDRAW, "FREIGHT", receiver -> receiverOf(receiver.account()));
     }
@@ -2267,9 +2339,6 @@ class CrashRunTest {
             TimeUnit.MILLISECONDS.sleep(DIALOG_PAUSE.toMillis());
         }
         final Map<String, Map<Integer, Long>> stored = storedCounts(connection, location);
-        if (onlyRound == null) {
-            assertThat(stored).as(location).isNotEmpty();
-        }
         for (T client : clients) {
             final Map<Integer, Long> expected = stored.getOrDefault(owner.apply(client), Map.of());
             final Instant deadline = Instant.now().plus(DIALOG_TIMEOUT);

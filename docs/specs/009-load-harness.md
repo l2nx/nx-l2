@@ -507,8 +507,8 @@ and checks that no crash loses or doubles one ([spec 003, persistence §4.3](003
   for the clan joins them, and the player and the clan have to be tried again together. The learner leaves meanwhile and is back at once with every lesson it was told.
 - **The server is killed while the database works on a commit** (round `open-commit`). A mail with an item stays at its commit for 40 s, the server is killed as soon as it does, and the next one starts at once, while the test touches no row.
   It has to wait for that commit (`EarlierWrites`): the sender comes back without the item, and the receiver takes it. A mail, because it changes no row of a character. For those a start waits anyway, when it marks everybody as offline.
-- **A seed repeats what the bots try, not how the threads meet** (`-Pcrash.seed`), so a failure may not come back. `-Pcrash.round=late-commits` plays only the round of that name, to work on one step. A failed run
-  keeps the commits, the server logs and the journal as the artifact `crash-run`.
+- **A seed repeats what the bots try, not how the threads meet** (`-Pcrash.seed`), so a failure may not come back. `-Pcrash.round=late-commits` plays only the round of that name, on a database of its own. A failed run
+  keeps the commits, the server logs and the journal as the artifact `crash-run-<round>` or `crash-run-seed-<n>`.
 - **It can fail:** without the fix of [#328](https://github.com/l2nx/nx-l2/issues/328) the laws break one commit before the dropped stack
   leaves `items`, and without the fix
   of [#40](https://github.com/l2nx/nx-l2/issues/40), in the days of a separate ground row, items lay on the ground and in a bag after the start. Without the
@@ -526,7 +526,11 @@ and checks that no crash loses or doubles one ([spec 003, persistence §4.3](003
 - **The game server runs with its assertions on** (`-ea:app.l2nx...`), which a real one does not: they tell when the state of a loop is touched from
   another thread. One that breaks and is logged before the kill fails the run with its place, whatever else the server makes of it.
   `-Pcrash.assertions=false` leaves them off.
-- **Where it runs:** the job `crash` (about 9 minutes) on `main`, `gate/train*` and by hand. `check` leaves it out.
+- **Where it runs:** the job `crash` on `main`, `gate/train*` and by hand, each round in a job of its own with a database and
+  servers of its own; `CrashRoundsTest` fails when a round has no job. The job `crash-all` is started by hand before a train
+  goes to `main`: all rounds one after another on one database, which has outlived every kill before the last by then, with six seeds.
+  A round that looks at restored traders and is the first one gets them by a short round before it (`traders-leave`).
+  `check` leaves both out.
 - **The packets of the bots are numbers in the test,** an exception from §1: the wire library has no records for items, trade and pets of
   High Five, and the protocol is not developed further.
 - **A green run says nothing about a way no bot takes.** Not covered: items with
