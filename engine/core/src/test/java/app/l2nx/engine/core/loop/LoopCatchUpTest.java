@@ -67,7 +67,8 @@ class LoopCatchUpTest {
 
             assertThat(logs.events())
                     .extracting(ILoggingEvent::getFormattedMessage)
-                    .containsExactly("The loop has caught up in 4 passes and 51 ms");
+                    // Loops of other tests log at the same time.
+                    .contains("The loop has caught up in 4 passes and 51 ms");
         }
     }
 
