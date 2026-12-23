@@ -4,76 +4,51 @@
  */
 package app.l2nx.highfive.data.xml;
 
-import static org.assertj.core.api.Assertions.assertThatNoException;
+import static org.assertj.core.api.Assertions.assertThat;
 
-import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.stream.Stream;
 import javax.xml.XMLConstants;
-import javax.xml.transform.stream.StreamSource;
-import javax.xml.validation.SchemaFactory;
-import javax.xml.validation.Validator;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
-import org.junit.jupiter.params.provider.MethodSource;
+import javax.xml.parsers.DocumentBuilder;
+import javax.xml.parsers.DocumentBuilderFactory;
+import org.junit.jupiter.api.Test;
+import org.xml.sax.SAXParseException;
+import org.xml.sax.helpers.DefaultHandler;
 
-/**
- * Loaders only log schema errors and load a broken file partly; this validation fails on the first error.
- */
+/** Loaders only log schema errors and load the rest of the file. */
 class StaticDataSchemaTest {
+    @Test
+    void everyFileOfTheDatapack_shouldFollowItsSchema() throws Exception {
+        final DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+        factory.setNamespaceAware(true);
+        factory.setValidating(true);
+        factory.setAttribute(
+                "http://java.sun.com/xml/jaxp/properties/schemaLanguage", XMLConstants.W3C_XML_SCHEMA_NS_URI);
+        final DocumentBuilder builder = factory.newDocumentBuilder();
+        final List<String> errors = new ArrayList<>();
 
-    @ParameterizedTest(name = "{0}")
-    @CsvSource({
-        "data/RaidBossSpawns.xml, data/xsd/RaidBossSpawns.xsd",
-        "data/GrandBosses.xml, data/xsd/GrandBosses.xsd",
-        "data/AutoSpawns.xml, data/xsd/AutoSpawns.xsd",
-        "data/DimensionalRift.xml, data/xsd/DimensionalRift.xsd",
-        "data/Castles.xml, data/xsd/Castles.xsd",
-        "data/Forts.xml, data/xsd/Forts.xsd",
-        "data/ClanHalls.xml, data/xsd/ClanHalls.xsd",
-        "data/SiegableClanHalls.xml, data/xsd/SiegableClanHalls.xsd",
-        "data/Territories.xml, data/xsd/Territories.xsd",
-        "data/zones/fishing.xml, data/xsd/zones.xsd",
-        "data/PrimeShop.xml, data/xsd/PrimeShop.xsd",
-        "data/Recipes.xml, data/xsd/Recipes.xsd"
-    })
-    void validate_shouldAcceptDatapackFile(String xml, String xsd) throws Exception {
-        assertValid(new File(xml), xsd);
-    }
-
-    @ParameterizedTest(name = "{0}")
-    @MethodSource("itemFiles")
-    void validate_shouldAcceptItemFile(File xml) throws Exception {
-        assertValid(xml, "data/xsd/items.xsd");
-    }
-
-    @ParameterizedTest(name = "{0}")
-    @MethodSource("multisellFiles")
-    void validate_shouldAcceptMultisellFile(File xml) throws Exception {
-        assertValid(xml, "data/xsd/multisell.xsd");
-    }
-
-    static Stream<File> itemFiles() throws IOException {
-        return xmlFilesOf("data/stats/items");
-    }
-
-    static Stream<File> multisellFiles() throws IOException {
-        return xmlFilesOf("data/multisell");
-    }
-
-    private static Stream<File> xmlFilesOf(String directory) throws IOException {
-        try (Stream<Path> files = Files.walk(Path.of(directory))) {
-            return files.filter(file -> file.toString().endsWith(".xml")).sorted().map(Path::toFile).toList().stream();
+        final List<Path> files = datapackFiles();
+        for (Path file : files) {
+            builder.setErrorHandler(new DefaultHandler() {
+                @Override
+                public void error(SAXParseException e) {
+                    errors.add(file + ":" + e.getLineNumber() + " " + e.getMessage());
+                }
+            });
+            builder.parse(file.toFile());
         }
+
+        assertThat(errors).isEmpty();
+        assertThat(files).hasSizeGreaterThan(2_000);
     }
 
-    private static void assertValid(File xml, String xsd) throws Exception {
-        final Validator validator = SchemaFactory.newInstance(XMLConstants.W3C_XML_SCHEMA_NS_URI)
-                .newSchema(new File(xsd))
-                .newValidator();
-
-        assertThatNoException().isThrownBy(() -> validator.validate(new StreamSource(xml)));
+    private static List<Path> datapackFiles() throws IOException {
+        try (Stream<Path> files = Files.walk(Path.of("data"))) {
+            return files.filter(file -> file.toString().endsWith(".xml")).toList();
+        }
     }
 }
