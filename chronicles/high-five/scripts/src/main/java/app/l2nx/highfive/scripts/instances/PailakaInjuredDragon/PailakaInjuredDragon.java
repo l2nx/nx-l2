@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: MIT
+ */
+/*
  * SPDX-License-Identifier: MIT
  *
  * Copyright (c) 2013 L2jMobius
@@ -479,7 +483,13 @@ public class PailakaInjuredDragon extends InstanceScript {
                         startQuestTimer("SCE_RATANA_CAMERA_START", 2000, npc, player);
                         startQuestTimer("LATANA_500", 1000, npc, player);
                         npc.getVariables().set("i_ai2", true);
+                        npc.getVariables().set("fights", player);
                     }
+                } else if (creature.isPlayer()
+                        && (npc.getVariables().getObject("fights", Player.class) != creature.asPlayer())) {
+                    // The player is back from a new login, which has ended the timers of the fight.
+                    npc.getVariables().set("fights", creature.asPlayer());
+                    startQuestTimer("LATANA_2000", 3000, npc, creature.asPlayer());
                 }
                 break;
             }
@@ -509,6 +519,7 @@ public class PailakaInjuredDragon extends InstanceScript {
                 startQuestTimer("SCE_RATANA_CAMERA_START", 4000, npc, player);
                 startQuestTimer("LATANA_600", 1000, npc, player);
                 npc.getVariables().set("i_ai2", true);
+                npc.getVariables().set("fights", player);
             }
         }
 
