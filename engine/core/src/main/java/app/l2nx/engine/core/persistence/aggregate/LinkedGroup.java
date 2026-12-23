@@ -6,8 +6,11 @@ package app.l2nx.engine.core.persistence.aggregate;
 
 import app.l2nx.engine.core.persistence.ScheduledRetry;
 import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
@@ -19,6 +22,11 @@ final class LinkedGroup {
     final Set<UnheldRow> unheld = new LinkedHashSet<>();
     final List<Consumer<SaveOutcome>> waiters = new ArrayList<>();
     final List<Runnable> afterWrite = new ArrayList<>();
+    /** Before the write: whose in-flight marks are this group's, and what it has of them. */
+    final Set<UUID> held = new HashSet<>();
+
+    final Map<UUID, LinkedMember> taken = new LinkedHashMap<>();
+    int takes;
     BackOffExecution pauses = ScheduledRetry.pauses();
     long linkedAt;
     long notBefore;

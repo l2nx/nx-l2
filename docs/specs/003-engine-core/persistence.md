@@ -352,7 +352,7 @@ flowchart TB
   The records are immutable, so the write off the loop reads the same frozen rows the diff saw.
 - **Who compares** (`PartDiff`): the loop does for the small parts, whose rows it builds anyway, so a save with nothing to
   write ends there. A part taken as a snapshot is compared by the writer: its rows are most of a character, and a
-  linked group has them of all its members in one pass. The saved-rows are lent to the writer meanwhile. The loop
+  linked group has many of them. The saved-rows are lent to the writer meanwhile. The loop
   changes them in place only when it takes the answer; rows committed elsewhere in between go into a copy
   (`committedElsewhere`).
 - **An unchanged item is compared, not rebuilt.** The diff asks what an item stores whether it still equals the saved row,
@@ -441,6 +441,17 @@ flowchart TB
   clan warehouse row, a bid row) into one group, saved in one synchronous-commit transaction before their windows and
   retried together; no member is saved alone meanwhile, so a crash keeps both ends of the move or neither. A move
   that touched one holder and no unheld row links nothing and waits for that aggregate's window.
+- **No pass takes all members of a big linked group** ([#538](https://github.com/l2nx/nx-l2/issues/538)). A group is as big as what its members trade while it waits for the database: with one
+  that does not answer, everybody who buys in a shop comes in through the treasury of the castle. So its members are taken over several passes, 5 ms of every 20 for all groups together
+  (`l2nx.persistence.linked-share`; one member a group in any case), and a commit is handed back to them the same way. Left in one pass, at the start and at the end of the write, are the
+  marks and the lists of the group.
+  - **Each member is taken after the last move that touched it.** A move that touches a member before the write begins joins the group with all it touches, and those already taken are
+    taken again. So no save has one end of a move only. It rests on nothing but the link that every move between holders makes anyway.
+  - What a member does alone after it is taken belongs to the next save, as during a write. From the first portion to the commit the members are in flight: a value transaction is refused, a logout waits.
+  - **It ends.** After the first round only those are left whom a move has touched meanwhile, or all of them again when a group that failed has joined. Members would have to move faster than they are taken, about 75 in 20 ms for characters with 1,000 items;
+    a group that has taken each of its members four times over takes the rest in one pass, as long as that is.
+  - The last saves, at a stop or after the death of the loop, take a group whole, and a commit that is still being handed back reaches the rest of its members first.
+  - Not kept: the snapshot of a failed try for the next one. To find out who has not changed costs half of taking them all, and the snapshots of 2,500 characters with 1,000 items would hold about 100 MB through the pause.
 
 ### 4.3 Schedule and ordering
 
@@ -541,7 +552,7 @@ flowchart TB
   `outcome`), `l2nx.persistence.rows` (counter, tag `op` = `upsert` | `delete`), `l2nx.persistence.diff` (timer of what
   the loop does for a diff: the snapshots and the small parts) and `l2nx.persistence.unsaved.age` (gauge: age of the oldest change not yet committed, the
   signal that saves fail). `l2nx.persistence.linked.members` (histogram, tag `repeated`) counts the aggregates of a linked
-  save, whose rows one pass takes at once. `l2nx.persistence.refused` (counter, tags `table` and `constraint`) counts repeated saves the
+  save. `l2nx.persistence.refused` (counter, tags `table` and `constraint`) counts repeated saves the
   database refused for a value in them: a check before memory is missing.
 - **A refused value costs only itself** (`RefusedRows`). A save that fails is repeated against the rows of the database; refused
   again for a value (SQLState class 22 or 23), it is written row by row with a savepoint for each.

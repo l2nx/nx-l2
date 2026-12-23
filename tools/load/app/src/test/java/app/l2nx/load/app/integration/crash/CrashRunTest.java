@@ -105,12 +105,14 @@ class CrashRunTest {
             .visitors(true)
             .comeBacks(true)
             .smith(true)
+            .linkedOneByOne(true)
             .build();
 
     private static final Round LATE_COMMITS = Round.builder()
             .name("late-commits")
             .lateCommits(true)
             .goodsOnlySold(true)
+            .linkedOneByOne(true)
             .tradersRestored(true)
             .build();
 
@@ -120,6 +122,7 @@ class CrashRunTest {
             .refusedValue(true)
             .visitors(true)
             .comeBacks(true)
+            .linkedOneByOne(true)
             .tradersRestored(true)
             .build();
 
@@ -874,6 +877,9 @@ class CrashRunTest {
         final List<String> options = new ArrayList<>();
         options.add("--l2nx.persistence.write-behind-interval=" + SAVE_WINDOW.toSeconds() + "s");
         options.add("--l2nx.mail.send-interval=0s");
+        if (round.linkedOneByOne()) {
+            options.add("--l2nx.persistence.linked-share=0ms");
+        }
         // Bots walk up to each other, and a client the server has elsewhere is refused every trade.
         options.add("--logging.level.app.l2nx.highfive.movement.ReportedPlaces=DEBUG");
         // What the server drops without a word to the client, for a bot that waits in vain.
