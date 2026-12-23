@@ -142,8 +142,8 @@ final class Viewers {
         private final Lane lane;
         private Player[] players;
         private int size;
-        // Made for the first broadcast: in a mass arrival most groups change again before one.
-        private ClientPort port;
+        // Made for the first broadcast to more than one, and kept up to date from then on.
+        private GameClientGroup clients;
 
         private Group(Lane lane, Player[] players, int size) {
             this.lane = lane;
@@ -152,10 +152,13 @@ final class Viewers {
         }
 
         private ClientPort port() {
-            if (port == null) {
-                port = size == 1 ? players[0].getPort() : GameClientGroup.of(lane, ports());
+            if (size == 1) {
+                return players[0].getPort();
             }
-            return port;
+            if (clients == null) {
+                clients = new GameClientGroup(ports());
+            }
+            return clients;
         }
 
         private ClientPort[] ports() {
@@ -171,21 +174,32 @@ final class Viewers {
                 players = Arrays.copyOf(players, size * 2);
             }
             players[size++] = viewer;
+            if (clients != null) {
+                clients.add(viewer.getPort());
+            }
         }
 
         // Into the spare part of the array, behind what a walk reads.
         private Group with(Player viewer) {
             final Player[] grown = size == players.length ? Arrays.copyOf(players, size * 2) : players;
             grown[size] = viewer;
-            return new Group(lane, grown, size + 1);
+            final Group more = new Group(lane, grown, size + 1);
+            more.clients = clients;
+            if (clients != null) {
+                clients.add(viewer.getPort());
+            }
+            return more;
         }
 
         private Group without(int index) {
             final Group rest = walks == 0 ? this : new Group(lane, players.clone(), size);
+            rest.clients = clients;
             System.arraycopy(rest.players, index + 1, rest.players, index, size - index - 1);
             rest.size--;
             rest.players[rest.size] = null;
-            rest.port = null;
+            if (clients != null) {
+                clients.remove(index);
+            }
             return rest;
         }
 

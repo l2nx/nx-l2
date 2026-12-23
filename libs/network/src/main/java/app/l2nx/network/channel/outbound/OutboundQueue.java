@@ -112,7 +112,7 @@ public final class OutboundQueue extends ChannelDuplexHandler {
             return;
         }
         if ((handoff != null) && handoff.isOpen()) {
-            handoff.add(ctx.executor(), alone, frame, false);
+            handoff.add(ctx.executor(), alone, 1, frame, false);
         } else {
             enqueue(frame);
         }
@@ -132,7 +132,7 @@ public final class OutboundQueue extends ChannelDuplexHandler {
         }
         closing = true;
         if ((handoff != null) && handoff.isOpen()) {
-            handoff.add(ctx.executor(), alone, frame, true);
+            handoff.add(ctx.executor(), alone, 1, frame, true);
         } else {
             closeAfter = frame;
             enqueue(frame);

@@ -238,13 +238,13 @@ included, since selecting, creating and entering load and create world objects
   ([#194](https://github.com/l2nx/nx-l2/issues/194), [#307](https://github.com/l2nx/nx-l2/issues/307)):
   - inside an open hand-off a send appends `(frame, connections)` to the batch of their event loop, a plain list only
     the loop writes. **A broadcast to the viewers of an object is one entry per event loop,** whatever their number: `Viewers` keeps
-    them by event loop and protocol in arrays, and `GameClientGroup` is the one port of such an array. The array a batch
-    keeps is never changed, so a broadcast reaches who had the object at that moment. A group remembers its event loop and protocol, never a
+    them by event loop and protocol in arrays, and `GameClientGroup` is the one port of such an array. A batch keeps the array and how many
+    of it are meant, and those never change, so a broadcast reaches who had the object at that moment. A group remembers its event loop and protocol, never a
     connection, and so does the view of a player, which finds the group again after its client has left. A viewer that comes or goes
-    changes its own group only, in place, and the
-    port of that group is made again at the next broadcast, once however many came or went. An object that leaves the world drops its
+    changes its own group only, in place, and the port of that group with it: a new one goes behind the others, and one that leaves copies the array only
+    if a batch may still read it. To make the port anew at the next broadcast was half of the cost of a death among 2,500 (profiled). An object that leaves the world drops its
     viewers as a whole, with one despawn per event loop. In a crowd of 2,000 over 24 event loops one player who leaves is looked
-    up in 2,000 groups of about 84 and copies nothing (computed). Rejected: all groups built at the next broadcast after a change, 24 times that. What differs per client (relation, NPC info) stays an entry
+    up in 2,000 groups of about 84 (computed). Rejected: all groups built at the next broadcast after a change, 24 times that. What differs per client (relation, NPC info) stays an entry
     per connection, and so do broadcasts to a party, a clan or everybody online;
   - closing puts every batch into the queue of its event loop and wakes **one thread, which wakes the event loops** (`<loop>-waker`, one per
     world loop). Waking an event loop is a system call of about 13 µs; 24 of them after each pass took 13% of the world loop's time

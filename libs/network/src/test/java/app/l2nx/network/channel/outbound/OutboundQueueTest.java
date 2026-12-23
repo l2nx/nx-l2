@@ -668,7 +668,7 @@ class OutboundQueueTest {
 
             for (int value = 2; value <= 3; value++) {
                 handoff.open();
-                handoff.add(executor, new OutboundBatch.Receiver[] {failing}, lost.retain(), false);
+                handoff.add(executor, new OutboundBatch.Receiver[] {failing}, 1, lost.retain(), false);
                 OutboundQueue.of(other).send(frame(value), handoff);
                 handoff.wake();
                 executor.runAll();

@@ -72,7 +72,7 @@ public final class OutboundHandoff {
     }
 
     /** Takes over the reference to the frame. */
-    void add(EventExecutor executor, Receiver[] receivers, ByteBuf frame, boolean last) {
+    void add(EventExecutor executor, Receiver[] receivers, int count, ByteBuf frame, boolean last) {
         Lane lane = lanes.get(executor);
         if (lane == null) {
             final AtomicLong backlog = new AtomicLong();
@@ -83,8 +83,8 @@ public final class OutboundHandoff {
         if (lane.batch == null) {
             lane.batch = new OutboundBatch(lane.capacity, lane.backlog);
         }
-        lane.batch.add(receivers, frame, last);
-        sentBytes += (long) frame.readableBytes() * receivers.length;
+        lane.batch.add(receivers, count, frame, last);
+        sentBytes += (long) frame.readableBytes() * count;
     }
 
     /** All so far, a shared frame once for each of its receivers. */

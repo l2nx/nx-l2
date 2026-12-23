@@ -6,6 +6,7 @@ package app.l2nx.highfive.network;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
@@ -52,6 +53,7 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.InOrder;
 import org.mockito.MockedStatic;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -171,6 +173,19 @@ class DisconnectionTest {
 
     private double saveFailures() {
         return meters.get("l2nx.character.logout.save.failures").counter().count();
+    }
+
+    /** Its connection may go on with the list of characters. */
+    @Test
+    void of_shouldTakeThePlayerOutOfTheViewers_soThatItsClientHearsNothingMoreOfTheWorld() {
+        final ClientView view = mock(ClientView.class);
+        when(player.clientView()).thenReturn(view);
+
+        WorldLoopExtension.runInPass(() -> Disconnection.of(player));
+
+        final InOrder order = inOrder(player, view);
+        order.verify(player).setClient(null);
+        order.verify(view).clear();
     }
 
     @Nested

@@ -8,6 +8,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.engine.core.session.outbound.Audience;
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.network.GameClientAdapter;
@@ -63,6 +64,66 @@ class ViewersTest {
         }
 
         @Test
+        void forEachPort_shouldKeepThePortOfAGroup_whenItsViewersChange() {
+            final Player leaves = viewer(one, protocol);
+            add(viewer(one, protocol));
+            add(leaves);
+            add(viewer(one, protocol));
+            final List<ClientPort> before = ports();
+
+            remove(leaves);
+            add(viewer(one, protocol));
+
+            assertThat(ports()).hasSize(1).isEqualTo(before);
+        }
+
+        /** An offline shop, or a lost connection: the lane is known, the client is not. */
+        @Test
+        void forEachPort_shouldReachTheOthers_whenAClientIsLostInAGroupThatHasSent() {
+            final Player stays = viewer(one, protocol);
+            final Player lost = viewer(one, protocol);
+            final Player staysToo = viewer(one, protocol);
+            List.of(stays, lost, staysToo).forEach(ViewersTest.this::add);
+            final Lane lane = GameClientGroup.laneOf(lost.getPort());
+            ports();
+            when(lost.getPort()).thenReturn(ClientPort.DETACHED);
+
+            viewers.remove(lost, lane);
+
+            assertThat(reached()).containsExactly(true, false, true);
+        }
+
+        /** The new connection may be of another event loop. */
+        @Test
+        void forEachPort_shouldReachTheNewClientOnly_whenThePlayerIsBackAtOnce() {
+            final Player stays = viewer(one, protocol);
+            final Player before = viewer(one, protocol);
+            final Player back = viewer(other, protocol);
+            final Player backOnTheSame = viewer(one, protocol);
+            List.of(stays, before).forEach(ViewersTest.this::add);
+            ports();
+
+            remove(before);
+            add(back);
+            add(backOnTheSame);
+
+            assertThat(reached()).containsExactly(true, false, true, true);
+        }
+
+        /** By a broadcast, each client in the order they were made. */
+        private List<Boolean> reached() {
+            Audience.emit(new StubAdapter.Shown(1), viewers::forEachPort);
+            one.runAll();
+            other.runAll();
+            return channels.stream()
+                    .map(channel -> {
+                        channel.runPendingTasks();
+                        return channel.releaseOutbound();
+                    })
+                    .toList();
+        }
+
+        @Test
         void forEachPort_shouldNotReachAViewerThatLeft() {
             final Player stays = viewer(one, protocol);
             final Player leaves = viewer(one, protocol);
@@ -91,18 +152,6 @@ class ViewersTest {
             viewers.remove(second, lane);
 
             assertThat(players()).containsExactly(first);
-        }
-
-        @Test
-        void forEachPort_shouldLeaveOutAClientThatHasLeftItsPlayer() {
-            final Player stays = viewer(one, protocol);
-            final Player left = viewer(one, protocol);
-            final ClientPort expected = stays.getPort();
-            add(stays);
-            add(left);
-            when(left.getPort()).thenReturn(ClientPort.DETACHED);
-
-            assertThat(ports()).containsExactly(expected);
         }
 
         @Test

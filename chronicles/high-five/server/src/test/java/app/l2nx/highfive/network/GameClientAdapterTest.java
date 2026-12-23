@@ -111,7 +111,7 @@ class GameClientAdapterTest {
             for (int i = 0; i < size; i++) {
                 ports[i] = viewer(shared, executor);
             }
-            return GameClientGroup.of(GameClientGroup.laneOf(ports[0]), ports);
+            return new GameClientGroup(ports);
         }
 
         private List<String> received() {
@@ -192,6 +192,38 @@ class GameClientAdapterTest {
             assertThat(actual).hasSize(3);
             assertThat(Set.copyOf(actual)).as("the same frame").hasSize(1);
             verify(shared).serialize(any(), any(), any());
+        }
+
+        /** The event loop reads who gets a frame after the world loop has gone on. */
+        @Test
+        void emit_shouldReachWhoWasInTheGroupThen_whenItChangesInTheSamePass() {
+            final ClientPort[] ports = {viewer(shared, executor), viewer(shared, executor), viewer(shared, executor)};
+            final ClientPort late = viewer(shared, executor);
+            final GameClientGroup group = new GameClientGroup(ports);
+
+            inPass(() -> {
+                Audience.emit(new StubAdapter.Shown(1), send -> send.accept(group));
+                group.remove(0);
+                group.add(late);
+                Audience.emit(new StubAdapter.Shown(2), send -> send.accept(group));
+            });
+            executor.runAll();
+
+            final List<Integer> actual =
+                    channels.stream().map(this::bytesSentTo).toList();
+            final int one = actual.getFirst();
+            assertThat(one).isPositive();
+            assertThat(actual).containsExactly(one, 2 * one, 2 * one, one);
+        }
+
+        private int bytesSentTo(EmbeddedChannel viewer) {
+            viewer.runPendingTasks();
+            int bytes = 0;
+            for (ByteBuf out = viewer.readOutbound(); out != null; out = viewer.readOutbound()) {
+                bytes += out.readableBytes();
+                out.release();
+            }
+            return bytes;
         }
 
         @Test
