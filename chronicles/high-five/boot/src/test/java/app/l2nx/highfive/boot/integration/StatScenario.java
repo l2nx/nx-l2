@@ -245,7 +245,7 @@ final class StatScenario implements AutoCloseable {
         return () -> Player.load(now);
     }
 
-    private static StoredCharacter stored(String name, PlayerClass playerClass, int level) {
+    static StoredCharacter stored(String name, PlayerClass playerClass, int level) {
         final UUID id = EntityIds.next();
         return StoredCharacter.builder()
                 .characterId(id)

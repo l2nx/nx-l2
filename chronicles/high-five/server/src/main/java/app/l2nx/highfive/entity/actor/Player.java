@@ -6486,6 +6486,11 @@ public class Player extends Playable {
 
         questTimers.clear();
 
+        if (skillListTask != null) {
+            skillListTask.cancel(false);
+            skillListTask = null;
+        }
+
         try (Snapshot<TimerHolder<?>> timers = ScratchBuffers.snapshot(timerHolders)) {
             for (TimerHolder<?> timer : timers) {
                 timer.cancelTimer();

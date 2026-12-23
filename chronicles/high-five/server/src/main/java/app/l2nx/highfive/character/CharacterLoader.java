@@ -5,6 +5,7 @@
 package app.l2nx.highfive.character;
 
 import app.l2nx.engine.core.identity.IdentityRegistry;
+import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
 import app.l2nx.engine.core.persistence.aggregate.InFlightAggregates;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.engine.core.session.SessionState;
@@ -14,10 +15,14 @@ import app.l2nx.highfive.character.view.ServerClosed;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.entity.SavedRows;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.item.KeptPetItems;
 import app.l2nx.highfive.managers.DailyResetManager;
+import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.replication.Replication;
+import app.l2nx.highfive.repository.item.model.ItemEntity;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -25,6 +30,7 @@ import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.UUID;
 import java.util.function.Consumer;
+import java.util.stream.Stream;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -158,6 +164,52 @@ public class CharacterLoader {
         WorldPartition.loadedCharacters().loaded(stored.characterId(), player);
         WorldPartition.loadedCharacters().entered(stored.characterId(), player);
         return player;
+    }
+
+    /**
+     * Builds a character that does not exist, as a real one, and takes it apart again: it is not registered, never saved, and
+     * nothing of it is left. For the warm-up of the login.
+     *
+     * @param sample with a name no real character can have, which would lose it here
+     */
+    public void rehearse(StoredCharacter sample, Consumer<Player> built) {
+        try {
+            final Player player = Player.load(sample);
+            try {
+                final CharacterAggregate aggregate = parts.aggregate(sample, player);
+                built.accept(player);
+                // What the first save asks.
+                aggregate.parts().forEach(AggregatePart::changes);
+            } finally {
+                takeApart(player, sample.character().accountId());
+            }
+        } finally {
+            forget(sample);
+        }
+    }
+
+    // As a load that fails half way.
+    private static void takeApart(Player player, UUID accountId) {
+        player.stopAllTasks();
+        player.getStatus().stopHpMpRegeneration();
+        player.getInventory().discard();
+        player.getWarehouse().discard();
+        player.getFreight().discard();
+        KeptPetItems.forget(player);
+        WorldPartition.loadedGameAccounts().detach(player, accountId);
+        Replication.forget(player);
+    }
+
+    // By its rows, however far it was built: nobody may find it by its name, nor its handles be kept.
+    private void forget(StoredCharacter sample) {
+        final IdManager handles = IdManager.getInstance();
+        handles.findHandle(sample.characterId()).ifPresent(characters::removeName);
+        Stream.concat(
+                        Stream.of(sample.characterId()),
+                        Stream.of(sample.inventory(), sample.warehouse(), sample.freight())
+                                .flatMap(List::stream)
+                                .map(ItemEntity::id))
+                .forEach(id -> handles.findHandle(id).ifPresent(handles::releaseId));
     }
 
     /** Builds the player and registers it for write-behind; its release unregisters it. */
