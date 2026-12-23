@@ -62,6 +62,7 @@ import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.MockedStatic;
+import org.springframework.test.util.ReflectionTestUtils;
 
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
@@ -434,6 +435,76 @@ class ItemsPartTest {
                 ItemManager.destroyItem(ItemProcessType.DESTROY, received, null, null);
 
                 assertThat(part.changes().deletes()).containsOnlyKeys(receivedId);
+            });
+        }
+    }
+
+    /** The snapshot of a save is needed until its commit, and not for as long as the character plays. */
+    @Nested
+    class SnapshotOfASave {
+        private final Item sword = WorldLoopExtension.callInPass(ItemsPartTest.this::stored);
+        private final AggregatePart<UUID, ItemEntity> part =
+                WorldLoopExtension.callInPass(() -> part(List.of(row(sword))));
+
+        private SnapshotOfASave() {
+            owned.add(sword);
+        }
+
+        private static RowChanges<UUID, ItemEntity> written(RowChanges<UUID, ItemEntity> changes) {
+            return changes.toBuilder()
+                    .inserts(AnyOrder.nextVersions(changes.inserts()))
+                    .updates(AnyOrder.nextVersions(changes.updates()))
+                    .build();
+        }
+
+        private Object held() {
+            return ReflectionTestUtils.getField(items, "diffed");
+        }
+
+        @Test
+        void committed_shouldLetTheSnapshotGo() {
+            WorldLoopExtension.runInPass(() -> {
+                sword.setCustomType1(5);
+
+                part.committed(written(part.changes()));
+
+                assertThat(sword.getVersion()).isEqualTo(2);
+                assertThat(held()).isEqualTo(List.of());
+            });
+        }
+
+        /** Nobody knows yet whether the failed save has committed. */
+        @Test
+        void changes_shouldKeepTheSnapshot_untilASaveIsCommitted() {
+            WorldLoopExtension.runInPass(() -> {
+                sword.setCustomType1(5);
+                part.changes();
+
+                assertThat(held()).isEqualTo(List.of(sword));
+
+                part.committed(written(part.changes()));
+                assertThat(sword.getVersion()).isEqualTo(2);
+                assertThat(held()).isEqualTo(List.of());
+            });
+        }
+
+        @Test
+        void committed_shouldGiveTheVersion_whenTheNextChangesWereAskedForWhileTheSaveRan() {
+            WorldLoopExtension.runInPass(() -> {
+                sword.setCustomType1(5);
+                final RowChanges<UUID, ItemEntity> running = part.changes();
+                final Item received = stored();
+                received.setVersion(0);
+                owned.addFirst(received);
+                part.changes();
+
+                part.committed(written(running));
+
+                assertThat(sword.getVersion()).isEqualTo(2);
+                assertThat(received.getVersion()).isZero();
+                part.committed(written(part.changes()));
+                assertThat(sword.getVersion()).isEqualTo(2);
+                assertThat(received.getVersion()).isOne();
             });
         }
     }
