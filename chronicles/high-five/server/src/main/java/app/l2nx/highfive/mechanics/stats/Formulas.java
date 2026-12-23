@@ -34,11 +34,14 @@ import app.l2nx.highfive.data.xml.HitConditionBonusData;
 import app.l2nx.highfive.data.xml.KarmaLossData;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.ScratchBuffers.Snapshot;
+import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Damageable;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Cubic;
 import app.l2nx.highfive.entity.actor.instance.SiegeFlag;
+import app.l2nx.highfive.entity.actor.stat.CreatureStat;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.item.Armor;
 import app.l2nx.highfive.entity.item.ItemTemplate;
@@ -330,7 +333,11 @@ public class Formulas {
         return 1.5;
     }
 
-    public static double calcBlowDamage(Creature attacker, Creature target, Skill skill, byte shld, boolean ss) {
+    private static boolean isACommonMonster(Damageable target) {
+        return (target instanceof Attackable monster) && !monster.isRaid() && !monster.isRaidMinion();
+    }
+
+    public static double calcBlowDamage(Creature attacker, Damageable target, Skill skill, byte shld, boolean ss) {
         double defence = target.getPDef(attacker);
 
         switch (shld) {
@@ -391,10 +398,7 @@ public class Formulas {
                 PlayerConfig.RANDOMIZE_PHYSICAL_SKILL_DAMAGE ? attacker.getRandomDamageMultiplier() : 1.0;
 
         double penaltyMod = 1;
-        if (target.isAttackable()
-                && !target.isRaid()
-                && !target.isRaidMinion()
-                && (target.getLevel() >= NpcConfig.MIN_NPC_LEVEL_DMG_PENALTY)) {
+        if (isACommonMonster(target) && (target.getLevel() >= NpcConfig.MIN_NPC_LEVEL_DMG_PENALTY)) {
             final Player attackerPlayer = attacker.controller();
             if ((attackerPlayer != null) && ((target.getLevel() - attackerPlayer.getLevel()) >= 2)) {
                 final int levelDiff = target.getLevel() - attackerPlayer.getLevel() - 1;
@@ -418,7 +422,7 @@ public class Formulas {
         return Math.max(damage, 1);
     }
 
-    public static double calcBackstabDamage(Creature attacker, Creature target, Skill skill, byte shld, boolean ss) {
+    public static double calcBackstabDamage(Creature attacker, Damageable target, Skill skill, byte shld, boolean ss) {
         double defence = target.getPDef(attacker);
 
         switch (shld) {
@@ -464,10 +468,7 @@ public class Formulas {
                 PlayerConfig.RANDOMIZE_PHYSICAL_SKILL_DAMAGE ? attacker.getRandomDamageMultiplier() : 1.0;
 
         double penaltyMod = 1;
-        if (target.isAttackable()
-                && !target.isRaid()
-                && !target.isRaidMinion()
-                && (target.getLevel() >= NpcConfig.MIN_NPC_LEVEL_DMG_PENALTY)) {
+        if (isACommonMonster(target) && (target.getLevel() >= NpcConfig.MIN_NPC_LEVEL_DMG_PENALTY)) {
             final Player attackerPlayer = attacker.controller();
             if ((attackerPlayer != null) && ((target.getLevel() - attackerPlayer.getLevel()) >= 2)) {
                 final int levelDiff = target.getLevel() - attackerPlayer.getLevel() - 1;
@@ -491,7 +492,7 @@ public class Formulas {
     }
 
     public static double calcPhysDam(
-            Creature attacker, Creature target, Skill skill, byte shld, boolean crit, boolean ss) {
+            Creature attacker, Damageable target, Skill skill, byte shld, boolean crit, boolean ss) {
         final boolean isPvP = attacker.isPlayable() && target.isPlayable();
         final boolean isPvE = attacker.isPlayable() && target.isAttackable();
         final double proximityBonus = attacker.isBehind(target) ? 1.2 : attacker.isInFrontOf(target) ? 1 : 1.1;
@@ -612,9 +613,7 @@ public class Formulas {
                 }
             }
 
-            if (!target.isRaid()
-                    && !target.isRaidMinion()
-                    && (target.getLevel() >= NpcConfig.MIN_NPC_LEVEL_DMG_PENALTY)) {
+            if (isACommonMonster(target) && (target.getLevel() >= NpcConfig.MIN_NPC_LEVEL_DMG_PENALTY)) {
                 final Player attackerPlayer = attacker.controller();
                 if ((attackerPlayer != null) && ((target.getLevel() - attackerPlayer.getLevel()) >= 2)) {
                     final int levelDiff = target.getLevel() - attackerPlayer.getLevel() - 1;
@@ -645,7 +644,7 @@ public class Formulas {
     }
 
     public static double calcMagicDam(
-            Creature attacker, Creature target, Skill skill, byte shld, boolean sps, boolean bss, boolean mcrit) {
+            Creature attacker, Damageable target, Skill skill, byte shld, boolean sps, boolean bss, boolean mcrit) {
         double mDef = target.getMDef(attacker, skill);
         switch (shld) {
             case SHIELD_DEFENSE_SUCCEED: {
@@ -744,8 +743,7 @@ public class Formulas {
                 damage *= ClassBalanceConfig.PVE_MAGICAL_SKILL_DAMAGE_MULTIPLIERS[
                         attackerPlayer.getPlayerClass().getId()];
 
-                if (!target.isRaid()
-                        && !target.isRaidMinion()
+                if (isACommonMonster(target)
                         && (target.getLevel() >= NpcConfig.MIN_NPC_LEVEL_DMG_PENALTY)
                         && ((target.getLevel() - attackerPlayer.getLevel()) >= 2)) {
                     final int levelDiff = target.getLevel() - attackerPlayer.getLevel() - 1;
@@ -761,7 +759,7 @@ public class Formulas {
         return damage;
     }
 
-    public static double calcMagicDam(Cubic attacker, Creature target, Skill skill, boolean mcrit, byte shld) {
+    public static double calcMagicDam(Cubic attacker, Damageable target, Skill skill, boolean mcrit, byte shld) {
         double mDef = target.getMDef(attacker.getOwner(), skill);
         switch (shld) {
             case SHIELD_DEFENSE_SUCCEED: {
@@ -819,8 +817,7 @@ public class Formulas {
             damage *= ClassBalanceConfig.PVE_MAGICAL_SKILL_DAMAGE_MULTIPLIERS[
                     owner.getPlayerClass().getId()];
 
-            if (!target.isRaid()
-                    && !target.isRaidMinion()
+            if (isACommonMonster(target)
                     && (target.getLevel() >= NpcConfig.MIN_NPC_LEVEL_DMG_PENALTY)
                     && ((target.getLevel() - owner.getLevel()) >= 2)) {
                 final int levelDiff = target.getLevel() - attacker.getOwner().getLevel() - 1;
@@ -835,11 +832,11 @@ public class Formulas {
         return damage;
     }
 
-    public static boolean calcCrit(Creature attacker, Creature target) {
+    public static boolean calcCrit(Creature attacker, Damageable target) {
         return calcCrit(attacker, target, null);
     }
 
-    public static boolean calcCrit(Creature attacker, Creature target, Skill skill) {
+    public static boolean calcCrit(Creature attacker, Damageable target, Skill skill) {
         double rate;
         if (skill != null) {
             rate = skill.getBaseCritRate() * 10 * BaseStat.STR.calcBonus(attacker);
@@ -923,7 +920,7 @@ public class Formulas {
         return (int) ((skillTime / attacker.getPAtkSpd()) * 300);
     }
 
-    public static boolean calcHitMiss(Creature attacker, Creature target) {
+    public static boolean calcHitMiss(Creature attacker, Damageable target) {
         int chance = (80 + (2 * (attacker.getAccuracy() - target.getEvasionRate(attacker)))) * 10;
 
         chance *= HitConditionBonusData.getInstance().getConditionBonus(attacker, target);
@@ -934,17 +931,20 @@ public class Formulas {
         return chance < ClockBridge.random().nextInt(1000);
     }
 
-    public static byte calcShldUse(Creature attacker, Creature target, Skill skill, boolean sendSysMsg) {
+    public static byte calcShldUse(Creature attacker, Damageable target, Skill skill, boolean sendSysMsg) {
         if ((skill != null) && skill.ignoreShield()) {
             return 0;
         }
 
-        final ItemTemplate item = target.getSecondaryWeaponItem();
+        if (!(target instanceof Creature defender)) {
+            return 0;
+        }
+        final ItemTemplate item = defender.getSecondaryWeaponItem();
         if ((item == null) || !(item instanceof Armor) || (((Armor) item).getItemType() == ArmorType.SIGIL)) {
             return 0;
         }
 
-        double shldRate = target.calcStat(Stat.SHIELD_RATE, 0, attacker, null) * BaseStat.DEX.calcBonus(target);
+        double shldRate = target.calcStat(Stat.SHIELD_RATE, 0, attacker, null) * BaseStat.DEX.calcBonus(defender);
         if (shldRate <= 1e-6) {
             return 0;
         }
@@ -989,11 +989,11 @@ public class Formulas {
         return shldSuccess;
     }
 
-    public static byte calcShldUse(Creature attacker, Creature target, Skill skill) {
+    public static byte calcShldUse(Creature attacker, Damageable target, Skill skill) {
         return calcShldUse(attacker, target, skill, true);
     }
 
-    public static byte calcShldUse(Creature attacker, Creature target) {
+    public static byte calcShldUse(Creature attacker, Damageable target) {
         return calcShldUse(attacker, target, null, true);
     }
 
@@ -1017,7 +1017,7 @@ public class Formulas {
         return d > 0;
     }
 
-    public static double calcLvlBonusMod(Creature attacker, Creature target, Skill skill) {
+    public static double calcLvlBonusMod(Creature attacker, Damageable target, Skill skill) {
         final int attackerLvl = skill.getMagicLevel() > 0 ? skill.getMagicLevel() : attacker.getLevel();
         final double skillLevelBonusRateMod = 1 + (skill.getLvlBonusRate() / 100.);
         final double lvlMod = 1 + ((attackerLvl - target.getLevel()) / 100.);
@@ -1150,7 +1150,7 @@ public class Formulas {
         return (ClockBridge.random().nextInt(100) < finalRate);
     }
 
-    public static boolean calcMagicSuccess(Creature attacker, Creature target, Skill skill) {
+    public static boolean calcMagicSuccess(Creature attacker, Damageable target, Skill skill) {
         if ((skill.getPower() == -1) || (skill.getActivateRate() > 99)) {
             return true;
         }
@@ -1162,10 +1162,7 @@ public class Formulas {
                                 ? skill.getMagicLevel()
                                 : attacker.getLevel()));
         float targetModifier = 1;
-        if (target.isAttackable()
-                && !target.isRaid()
-                && !target.isRaidMinion()
-                && (target.getLevel() >= NpcConfig.MIN_NPC_LEVEL_MAGIC_PENALTY)) {
+        if (isACommonMonster(target) && (target.getLevel() >= NpcConfig.MIN_NPC_LEVEL_MAGIC_PENALTY)) {
             final Player attackerPlayer = attacker.controller();
             if ((attackerPlayer != null) && ((target.getLevel() - attackerPlayer.getLevel()) >= 3)) {
                 final int levelDiff = target.getLevel() - attackerPlayer.getLevel() - 2;
@@ -1214,8 +1211,7 @@ public class Formulas {
                 damage *= ClassBalanceConfig.PVE_MAGICAL_SKILL_DAMAGE_MULTIPLIERS[
                         attackerPlayer.getPlayerClass().getId()];
 
-                if (!target.isRaid()
-                        && !target.isRaidMinion()
+                if (isACommonMonster(target)
                         && (target.getLevel() >= NpcConfig.MIN_NPC_LEVEL_DMG_PENALTY)
                         && ((target.getLevel() - attackerPlayer.getLevel()) >= 2)) {
                     final int levelDiff = target.getLevel() - attackerPlayer.getLevel() - 1;
@@ -1270,7 +1266,7 @@ public class Formulas {
         return restorePercent;
     }
 
-    public static boolean calcPhysicalSkillEvasion(Creature creature, Creature target, Skill skill) {
+    public static boolean calcPhysicalSkillEvasion(Creature creature, Damageable target, Skill skill) {
         if (skill.isMagic() || skill.isDebuff()) {
             return false;
         }
@@ -1328,7 +1324,7 @@ public class Formulas {
     }
 
     /** {@code skill} may be null. Skills without an element still use the attacker's biggest attack attribute. */
-    public static double calcAttributeBonus(Creature attacker, Creature target, Skill skill) {
+    public static double calcAttributeBonus(Creature attacker, Damageable target, Skill skill) {
         int attackAttribute;
         int defenceAttribute;
 
@@ -1350,13 +1346,13 @@ public class Formulas {
         return 1;
     }
 
-    public static void calcDamageReflected(Creature attacker, Creature target, Skill skill, boolean crit) {
+    public static void calcDamageReflected(Creature attacker, Damageable target, Skill skill, boolean crit) {
         if (skill.isMagic() || (skill.getCastRange() > MELEE_ATTACK_RANGE)) {
             return;
         }
 
         final double chance = target.calcStat(Stat.VENGEANCE_SKILL_PHYSICAL_DAMAGE, 0, target, skill);
-        if (ClockBridge.random().nextInt(100) < chance) {
+        if ((ClockBridge.random().nextInt(100) < chance) && (target instanceof Creature defender)) {
             if (target.isPlayer()) {
                 final MessageShownBuilder sm = MessageShown.builder(MessageKey.YOU_COUNTERED_C1_S_ATTACK);
                 sm.text(attacker.getName());
@@ -1369,14 +1365,14 @@ public class Formulas {
                 attacker.tell(sm.build());
             }
 
-            double counterdmg = (((target.getPAtk(attacker) * 10.0) * 70.0) / attacker.getPDef(target));
+            double counterdmg = (((defender.getPAtk(attacker) * 10.0) * 70.0) / attacker.getPDef(target));
             counterdmg *= calcWeaponTraitBonus(attacker, target);
             counterdmg *= calcGeneralTraitBonus(attacker, target, skill.getTraitType(), false);
             counterdmg *= calcAttributeBonus(attacker, target, skill);
-            attacker.reduceCurrentHp(counterdmg, target, skill);
+            attacker.reduceCurrentHp(counterdmg, defender, skill);
             if (crit) // TODO: retail may counter once per skill effect on a crit; unverified.
             {
-                attacker.reduceCurrentHp(counterdmg, target, skill);
+                attacker.reduceCurrentHp(counterdmg, defender, skill);
             }
         }
     }
@@ -1399,7 +1395,7 @@ public class Formulas {
         return creature.calcStat(Stat.FALL, (fallHeight * creature.getMaxHp()) / 1000, null, null);
     }
 
-    public static boolean calcBlowSuccess(Creature creature, Creature target, Skill skill) {
+    public static boolean calcBlowSuccess(Creature creature, Damageable target, Skill skill) {
         final double dexMod = BaseStat.DEX.calcBonus(creature);
 
         final double blowChance = skill.getBlowChance();
@@ -1538,19 +1534,22 @@ public class Formulas {
     }
 
     public static double calcGeneralTraitBonus(
-            Creature attacker, Creature target, TraitType traitType, boolean ignoreResistance) {
+            Creature attacker, Damageable target, TraitType traitType, boolean ignoreResistance) {
         if (traitType == TraitType.NONE) {
             return 1.0;
         }
 
-        if (target.getStat().isTraitInvul(traitType)) {
+        // Only a creature has traits against something.
+        final CreatureStat defence = target instanceof Creature defender ? defender.getStat() : null;
+        if ((defence != null) && defence.isTraitInvul(traitType)) {
             return 0;
         }
 
         switch (traitType.getType()) {
             case 2: {
                 if (!attacker.getStat().hasAttackTrait(traitType)
-                        || !target.getStat().hasDefenceTrait(traitType)) {
+                        || (defence == null)
+                        || !defence.hasDefenceTrait(traitType)) {
                     return 1.0;
                 }
                 break;
@@ -1566,18 +1565,22 @@ public class Formulas {
             }
         }
 
-        final double result =
-                (attacker.getStat().getAttackTrait(traitType) - target.getStat().getDefenceTrait(traitType)) + 1.0;
+        final double result = (attacker.getStat().getAttackTrait(traitType)
+                        - (defence == null ? 1 : defence.getDefenceTrait(traitType)))
+                + 1.0;
         return Math.clamp(result, 0.05, 2.0);
     }
 
-    public static double calcWeaponTraitBonus(Creature attacker, Creature target) {
+    public static double calcWeaponTraitBonus(Creature attacker, Damageable target) {
         final TraitType type = attacker.getAttackType().getTraitType();
-        final double result = target.getStat().getDefenceTrait(type) - 1.0;
+        if (!(target instanceof Creature defender)) {
+            return 1;
+        }
+        final double result = defender.getStat().getDefenceTrait(type) - 1.0;
         return 1.0 - result;
     }
 
-    public static double calcAttackTraitBonus(Creature attacker, Creature target) {
+    public static double calcAttackTraitBonus(Creature attacker, Damageable target) {
         final double weaponTraitBonus = calcWeaponTraitBonus(attacker, target);
         if (weaponTraitBonus == 0) {
             return 0;
