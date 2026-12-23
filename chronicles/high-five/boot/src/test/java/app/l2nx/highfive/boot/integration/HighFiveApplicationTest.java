@@ -54,6 +54,7 @@ import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.data.xml.AdminData;
 import app.l2nx.highfive.data.xml.BuyListData;
 import app.l2nx.highfive.data.xml.GrandBossData;
+import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.data.xml.MultisellData;
 import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.data.xml.OptionData;
@@ -75,6 +76,7 @@ import app.l2nx.highfive.entity.actor.stat.StatChanges;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.instancezone.InstanceWorld;
+import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.enums.ShotType;
@@ -167,10 +169,12 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.DoubleSummaryStatistics;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -1132,6 +1136,14 @@ class HighFiveApplicationTest extends BootSmokeTest {
     @Nested
     @Order(3)
     class Worn {
+        private static final int DISMISS_AGATHION = 3_267;
+        private static final int TRANSFORM_DISPEL = 3_499;
+        private static final int BUFFALO = 103;
+        private static final int CRITICAL_UP = 8_239;
+        private static final int CANCELS_CRITICAL_UP = 8_249;
+        private static final List<Integer> WORN_FROM_HEAD_TO_FOOT =
+                List.of(1, 641, 365, 388, 512, 5_765, 5_777, 881, 9_592, 9_914);
+
         static Stream<String> scenes() {
             return WornScenes.all(StatScenario::saved).keySet().stream();
         }
@@ -1146,6 +1158,50 @@ class HighFiveApplicationTest extends BootSmokeTest {
             final String file = scene.replace(' ', '-') + ".txt";
             write(ofTheRun("worn"), file, actual);
             assertThat(actual).isEqualTo(recorded("/worn/" + file));
+        }
+
+        /**
+         * {@code PlayerInventory.changed} counts on it: one that put an item on or took one off in the middle of a change
+         * would let the skill of the new item start without its delay.
+         */
+        @Test
+        void skillsOfTakingOff_shouldLeaveWhatIsWorn() {
+            final ItemData data = ItemData.getInstance();
+            final Map<Integer, Skill> ofTakingOff = Stream.of(
+                            data.getAllArmorsId(), data.getAllWeaponsId(), data.getAllEtcItemsId())
+                    .flatMap(Collection::stream)
+                    .map(data::getTemplate)
+                    .map(ItemTemplate::getUnequipSkill)
+                    .filter(Objects::nonNull)
+                    .collect(Collectors.toMap(Skill::getId, Function.identity(), (one, _) -> one));
+            assertThat(ofTakingOff)
+                    .as("skills of taking off: a new one may not put an item on or take one off")
+                    .containsOnlyKeys(DISMISS_AGATHION, 619, 839, TRANSFORM_DISPEL, 3_422, CANCELS_CRITICAL_UP);
+
+            StatCalculation.onLoop(() -> RecordedFight.stage(
+                    context,
+                    StatScenario::player,
+                    1,
+                    fight -> ofTakingOff
+                            .values()
+                            .forEach(skill -> fight.act(() -> {
+                                final Player player =
+                                        fight.player("taking off " + skill.getId(), PlayerClass.WARRIOR, 1);
+                                for (int item : WORN_FROM_HEAD_TO_FOOT) {
+                                    fight.equip(player, item);
+                                }
+                                // Two of the effects they end.
+                                TransformData.getInstance().transformPlayer(BUFFALO, player);
+                                SkillData.getInstance().getSkill(CRITICAL_UP, 1).applyEffects(player, player);
+                                final List<Item> worn = player.getInventory().getPaperdollItems();
+                                assertThat(worn).hasSameSizeAs(WORN_FROM_HEAD_TO_FOOT);
+
+                                skill.activateSkill(player, List.of(player));
+
+                                assertThat(player.getInventory().getPaperdollItems())
+                                        .as("what is worn after skill %s", skill)
+                                        .isEqualTo(worn);
+                            }))));
         }
 
         /**
