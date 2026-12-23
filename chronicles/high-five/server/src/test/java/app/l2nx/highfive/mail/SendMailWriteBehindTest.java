@@ -77,6 +77,7 @@ import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.mockito.MockedStatic;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 
 /**
  * A mail's committed item rows against the write-behind of a loaded character: the next save neither writes them
@@ -93,8 +94,12 @@ class SendMailWriteBehindTest extends RepositoryTest {
     private static final int COLLAR_ID = 20_000_062;
 
     private final SpringDataJdbc data = SpringDataJdbc.over(DATA_SOURCE);
-    private final ItemRepository itemRows =
-            new ItemRepository(JDBC, registry, data.template(), new PetRepository(JDBC, registry));
+    private final ItemRepository itemRows = new ItemRepository(
+            JDBC,
+            new NamedParameterJdbcTemplate(JDBC_TEMPLATE),
+            registry,
+            data.template(),
+            new PetRepository(JDBC, registry));
     private final MailItemRepository mailRows = new MailItemRepository(
             JDBC,
             new ManualGameClock(NOW, ZoneOffset.UTC),
