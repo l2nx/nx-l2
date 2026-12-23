@@ -663,6 +663,19 @@ class ClanTest {
 
             assertThat(actual).containsExactly(new ClanPrivileges(PRIVILEGES), ClanPrivileges.ALL);
         }
+
+        // A game master names one for a clan that was restored without its leader.
+        @Test
+        void setNewLeader_shouldWork_whenThereIsNone() {
+            final Clan restored = restoredClan(10, 20);
+
+            final int actual = WorldLoopExtension.callInPass(() -> {
+                restored.setNewLeader(restored.getClanMember(20));
+                return restored.getLeaderId();
+            });
+
+            assertThat(actual).isEqualTo(20);
+        }
     }
 
     // A game master may do it for a clan whose leader is stored nowhere any more.

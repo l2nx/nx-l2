@@ -429,7 +429,7 @@ public class Clan {
     public void setNewLeader(ClanMember member) {
         WorldPartition.assertOwner();
         final ClanMember exMember = leader;
-        final Player exLeader = exMember.getPlayer();
+        final Player exLeader = getLeaderPlayer();
         if (exLeader != null) {
             if (exLeader.isFlying()) {
                 exLeader.dismount();
@@ -442,7 +442,9 @@ public class Clan {
 
         setLeader(member);
         newLeaderId = 0;
-        OfflineRows.whenInWorld(exMember.getObjectId(), this::lostLeadership);
+        if (exMember != null) {
+            OfflineRows.whenInWorld(exMember.getObjectId(), this::lostLeadership);
+        }
         OfflineRows.whenInWorld(member.getObjectId(), this::tookLeadership);
 
         broadcastClanStatus();
@@ -450,7 +452,11 @@ public class Clan {
                 .text(member.getName())
                 .build());
 
-        log.info("Leader of Clan: {} changed to: {} ex leader: {}", getName(), member.getName(), exMember.getName());
+        log.info(
+                "Leader of clan {} changed to {} from {}",
+                getName(),
+                member.getName(),
+                exMember == null ? null : exMember.getName());
     }
 
     private void lostLeadership(Player exLeader) {
