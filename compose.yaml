@@ -140,10 +140,10 @@ services:
         condition: service_healthy
       login-server:
         condition: service_healthy
-    # The world save, which has no bound, then the client farewells and session close (shutdown-timeout, 15s), the
-    # GS-link (shutdown-timeout, 15s), the session drain executor (shutdown-timeout, 15s) and the event loops (quiet
-    # period 2s + shutdown-timeout 15s + 1s): about 55s are left for the save.
-    stop_grace_period: 120s
+    # The world save (l2nx.persistence.last-saves-timeout, 140s), then the client farewells and session close
+    # (shutdown-timeout, 15s), the GS-link (shutdown-timeout, 15s), the session drain executor (shutdown-timeout, 15s) and
+    # the event loops (quiet period 2s + shutdown-timeout 15s + 1s), and a write that is stuck in its executor (30s).
+    stop_grace_period: 240s
     cpuset: ${L2NX_LOAD_GAME_CPUSET:-0-3}
     cpus: ${L2NX_LOAD_GAME_CPUS:-4}
     # -Xmx3g and twice MaxDirectMemorySize=1g of the image, the rest for metaspace, code cache, stacks and the collector
