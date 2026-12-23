@@ -135,6 +135,7 @@ import app.l2nx.highfive.shortcut.Shortcut;
 import app.l2nx.highfive.shortcut.ShortcutType;
 import app.l2nx.highfive.shortcut.Shortcuts;
 import app.l2nx.highfive.skill.Cooldowns;
+import app.l2nx.highfive.subclass.Subclasses;
 import app.l2nx.highfive.teleport.Bookmarks;
 import app.l2nx.highfive.trade.BuffSales;
 import app.l2nx.highfive.trade.OfflineStores;
@@ -469,9 +470,9 @@ class PlayerLoadTest {
                 actual = inWorld(() -> {
                     final Player player = Player.load(stored(null));
                     clearInvocations(stores.get(PlayerPersistenceManager.class));
-                    assertThat(player.addSubClass(PlayerClass.KNIGHT.getId(), 1))
+                    assertThat(Subclasses.add(player, PlayerClass.KNIGHT.getId(), 1))
                             .isTrue();
-                    player.modifySubClass(1, PlayerClass.WARRIOR.getId());
+                    Subclasses.replace(player, 1, PlayerClass.WARRIOR.getId());
                     return player.subclassRows();
                 });
             } finally {
@@ -1164,11 +1165,11 @@ class PlayerLoadTest {
                             .build());
                     player.restoreEffects();
                     clock.advance(Duration.ofSeconds(10));
-                    player.setActiveClass(1);
+                    Subclasses.change(player, 1);
                     final List<CharacterSkillSave> left = player.skillSaveRows();
                     clock.advance(Duration.ofSeconds(60));
                     final List<CharacterSkillSave> later = player.skillSaveRows();
-                    player.setActiveClass(0);
+                    Subclasses.change(player, 0);
                     return List.of(left, later);
                 });
 
@@ -1223,13 +1224,13 @@ class PlayerLoadTest {
                     Cooldowns.holdBack(player, heldBack);
                     final Instant end = Cooldowns.of(player, used).endsAt();
 
-                    player.setActiveClass(1);
+                    Subclasses.change(player, 1);
 
                     assertThat(Cooldowns.isReady(player, used)).isTrue();
                     assertThat(Cooldowns.isReady(player, heldBack)).isTrue();
                     assertThat(Cooldowns.isReady(player, ofTheClan)).isFalse();
 
-                    player.setActiveClass(0);
+                    Subclasses.change(player, 0);
 
                     assertThat(Cooldowns.of(player, used).endsAt()).isEqualTo(end);
                     return null;
@@ -1318,9 +1319,9 @@ class PlayerLoadTest {
             withSlices(List.of(slice), () -> {
                 final Player player =
                         Player.load(withSubclass(stored(null).toBuilder()).build());
-                player.setActiveClass(1);
+                Subclasses.change(player, 1);
                 player.setPlayerClass(PlayerClass.PALADIN.getId());
-                player.modifySubClass(1, PlayerClass.WIZARD.getId());
+                Subclasses.replace(player, 1, PlayerClass.WIZARD.getId());
                 verify(slice).classRemoved(player, 1);
                 return null;
             });
@@ -1338,7 +1339,7 @@ class PlayerLoadTest {
                 final Player player =
                         Player.load(withSubclass(stored(null).toBuilder()).build());
 
-                assertThat(player.setActiveClass(1)).isTrue();
+                assertThat(Subclasses.change(player, 1)).isTrue();
 
                 assertThat(player.getClassIndex()).isEqualTo(1);
                 assertThat(player.isChangingClass()).isFalse();
@@ -1385,7 +1386,7 @@ class PlayerLoadTest {
                                         .build())))
                         .build());
                 stores.values().forEach(Mockito::clearInvocations);
-                player.setActiveClass(1);
+                Subclasses.change(player, 1);
                 return List.of(
                         player.getClassIndex(),
                         player.getKnownSkill(1177) == subclassSkill,
@@ -1413,9 +1414,9 @@ class PlayerLoadTest {
                         .build());
                 player.addSkill(learned, true);
                 Shortcuts.put(player, new Shortcut(17, ShortcutType.ACTION, 7, -1, false));
-                player.setActiveClass(1);
+                Subclasses.change(player, 1);
                 final boolean leftBehind = player.getKnownSkill(4) == null;
-                player.setActiveClass(0);
+                Subclasses.change(player, 0);
                 return List.of(
                         leftBehind,
                         player.getKnownSkill(3) == baseSkill,
