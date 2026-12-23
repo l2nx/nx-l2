@@ -29,12 +29,15 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.concurrent.atomic.AtomicReferenceArray;
+import java.util.function.IntUnaryOperator;
 import java.util.function.Supplier;
 import lombok.extern.slf4j.Slf4j;
 
 /**
  * Cells of 16 x 16 world units from the {@code .l2j} tile files, addressed by geo coordinates counted over the whole
- * grid. Without a tile every direction is open and the height is the one asked for.
+ * grid. Without a tile every direction is open and the height is the one asked for. Any thread may ask, one at a time
+ * may edit: a question is answered from one tile as it was before or after an edit, two questions may see one each.
  */
 @Slf4j
 public final class Geodata {
@@ -47,7 +50,7 @@ public final class Geodata {
     private static final int WORLD_SIDE = GRID_CELLS * CELL_SIZE;
 
     private final Path directory;
-    private final Tile[] tiles = new Tile[GRID_SIDE * GRID_SIDE];
+    private final AtomicReferenceArray<Tile> tiles = new AtomicReferenceArray<>(GRID_SIDE * GRID_SIDE);
     private int loadedTiles;
 
     private Geodata(Path directory) {
@@ -102,7 +105,8 @@ public final class Geodata {
     /** Direct memory in bytes. Any thread may ask: a tile that is being replaced counts as the old or the new one. */
     public long memoryUsed() {
         long used = 0;
-        for (Tile tile : tiles) {
+        for (int i = 0; i < tiles.length(); i++) {
+            final Tile tile = tiles.getAcquire(i);
             used += tile == null ? 0 : tile.memoryUsed();
         }
         return used;
@@ -145,7 +149,7 @@ public final class Geodata {
     }
 
     public boolean hasTile(int tileX, int tileY) {
-        return tiles[index(tileX, tileY)] != null;
+        return tiles.getAcquire(index(tileX, tileY)) != null;
     }
 
     /** Any thread may read a tile; it is in use after {@link #putTile}. */
@@ -155,7 +159,7 @@ public final class Geodata {
         }
         final byte[] file = Files.readAllBytes(file(tileX, tileY));
         try {
-            return edit(() -> new Tile(ByteBuffer.wrap(file).order(ByteOrder.LITTLE_ENDIAN)));
+            return inDirectMemory(() -> new Tile(ByteBuffer.wrap(file).order(ByteOrder.LITTLE_ENDIAN)));
         } catch (BufferUnderflowException | IllegalArgumentException e) {
             throw new IOException(fileName(tileX, tileY) + " holds no geodata of a tile", e);
         }
@@ -164,15 +168,15 @@ public final class Geodata {
     /** Drops the edits of the tile that was there. */
     public void putTile(int tileX, int tileY, Tile tile) {
         final int index = index(tileX, tileY);
-        if (tiles[index] == null) {
+        if (tiles.getAcquire(index) == null) {
             loadedTiles++;
         }
-        tiles[index] = tile;
+        tiles.setRelease(index, tile);
     }
 
     /** Writes a loaded tile, edits included. */
     public void saveTile(int tileX, int tileY, Path target) throws IOException {
-        tiles[index(tileX, tileY)].write(target);
+        tiles.getAcquire(index(tileX, tileY)).write(target);
     }
 
     public boolean covers(int geoX, int geoY) {
@@ -187,22 +191,25 @@ public final class Geodata {
 
     /** Opens directions in the layer nearest to {@code z}. */
     public void open(int geoX, int geoY, int z, int directions) {
-        final Tile tile = tileAt(geoX, geoY);
-        if (tile != null) {
-            edit(() -> tile.setOpenDirections(geoX, geoY, z, tile.openDirections(geoX, geoY, z) | directions));
-        }
+        edit(geoX, geoY, z, now -> now | directions);
     }
 
     /** Closes directions in the layer nearest to {@code z}. */
     public void close(int geoX, int geoY, int z, int directions) {
+        edit(geoX, geoY, z, now -> now & ~directions);
+    }
+
+    private void edit(int geoX, int geoY, int z, IntUnaryOperator change) {
         final Tile tile = tileAt(geoX, geoY);
         if (tile != null) {
-            edit(() -> tile.setOpenDirections(geoX, geoY, z, tile.openDirections(geoX, geoY, z) & ~directions));
+            final int directions = change.applyAsInt(tile.openDirections(geoX, geoY, z));
+            final Tile edited = inDirectMemory(() -> tile.withOpenDirections(geoX, geoY, z, directions));
+            tiles.setRelease(index(geoX / Tile.SIDE_CELLS, geoY / Tile.SIDE_CELLS), edited);
         }
     }
 
     /** A lack of direct memory fails the edit and leaves the cells as they were; as an error it would end the server. */
-    private static <T> T edit(Supplier<T> change) {
+    private static <T> T inDirectMemory(Supplier<T> change) {
         try {
             return change.get();
         } catch (OutOfMemoryError e) {
@@ -248,7 +255,7 @@ public final class Geodata {
         if ((geoX < 0) || (geoX >= GRID_CELLS) || (geoY < 0) || (geoY >= GRID_CELLS)) {
             return null;
         }
-        return tiles[index(geoX / Tile.SIDE_CELLS, geoY / Tile.SIDE_CELLS)];
+        return tiles.getAcquire(index(geoX / Tile.SIDE_CELLS, geoY / Tile.SIDE_CELLS));
     }
 
     private void loadTile(int tileX, int tileY) {

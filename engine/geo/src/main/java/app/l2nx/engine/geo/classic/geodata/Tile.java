@@ -69,9 +69,13 @@ public final class Tile {
     // An int for each block: the type in the low bits, above them the height of a flat block, or where the block starts
     // in the values behind these ints. A complex block has the value of each cell there; a multilayer one where the
     // layers of each cell start behind this table, and where the last ones end, then the values of the layers. A value
-    // is a height with the open directions. Equal blocks share their values. Never written: an edit replaces the
-    // segment, which is freed once nobody reads it.
-    private MemorySegment cells;
+    // is a height with the open directions. Equal blocks share their values. Never written: an edit makes another tile,
+    // and the memory of this one is freed once nobody reads it.
+    private final MemorySegment cells;
+
+    private Tile(MemorySegment cells) {
+        this.cells = cells;
+    }
 
     Tile(ByteBuffer file) {
         final int[] blocks = new int[BLOCKS];
@@ -147,10 +151,10 @@ public final class Tile {
         return (block & TYPE_MASK) == FLAT ? Direction.ALL : directions(value(nearest(block, cell(geoX, geoY), z)));
     }
 
-    /** @return {@code false} when the cell has just these directions already */
-    boolean setOpenDirections(int geoX, int geoY, int z, int directions) {
+    /** @return a tile with the edited cell, this one when the cell has just these directions already */
+    Tile withOpenDirections(int geoX, int geoY, int z, int directions) {
         if (openDirections(geoX, geoY, z) == directions) {
-            return false;
+            return this;
         }
 
         final int index = index(geoX, geoY);
@@ -172,18 +176,17 @@ public final class Tile {
             edited = nearest(block, cell, z) - start;
         }
         values[edited] = (short) ((values[edited] & ~Direction.ALL) | directions);
-        replace(index, Math.max(block & TYPE_MASK, COMPLEX), values);
-        return true;
+        return withBlock(index, Math.max(block & TYPE_MASK, COMPLEX), values);
     }
 
     /** Puts the block behind the others: the values it had may be those of other blocks too. */
-    private void replace(int index, int type, short[] values) {
+    private Tile withBlock(int index, int type, short[] values) {
         final int start = (int) ((cells.byteSize() - VALUES) / JAVA_SHORT.byteSize());
         final MemorySegment edited = allocate(start + values.length);
         MemorySegment.copy(cells, 0, edited, 0, cells.byteSize());
         MemorySegment.copy(values, 0, edited, JAVA_SHORT, cells.byteSize(), values.length);
         edited.setAtIndex(JAVA_INT, index, (start << TYPE_BITS) | type);
-        cells = edited;
+        return new Tile(edited);
     }
 
     int nearestZ(int geoX, int geoY, int z) {
