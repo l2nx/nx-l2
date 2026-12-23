@@ -404,7 +404,8 @@ class EffectZoneTest {
     @Nested
     class Crowd {
         private static final int SKILL = 4644;
-        private static final int PLAYERS = 450;
+        private static final int PLAYERS = 250;
+        private static final int PORTION = 10;
         private static final Duration TICK = Duration.ofSeconds(6);
 
         /** Until the next portions, also when the timers of the pass before were late. */
@@ -466,15 +467,22 @@ class EffectZoneTest {
             return player;
         }
 
+        /** Enough passes for everybody. */
+        private void letTheTickEnd() {
+            for (int i = 0; i < PLAYERS / PORTION; i++) {
+                WorldLoopExtension.passAfter(INTERVAL);
+            }
+        }
+
         @Test
         void crowd_shouldGetTheEffect_overSeveralPasses() {
             fill(PLAYERS, TICK);
 
             WorldLoopExtension.passAfter(TICK);
-            assertThat(given).hasSize(200);
+            assertThat(given).hasSize(2 * PORTION);
             WorldLoopExtension.passAfter(INTERVAL);
-            assertThat(given).hasSize(400);
-            WorldLoopExtension.passAfter(INTERVAL);
+            assertThat(given).hasSize(4 * PORTION);
+            letTheTickEnd();
 
             assertThat(given).containsExactlyElementsOf(players);
         }
@@ -497,21 +505,19 @@ class EffectZoneTest {
         void whoIsGoneBeforeTheirTurn_shouldGetNothing_andWhoComesShouldWait() {
             fill(PLAYERS, TICK);
             WorldLoopExtension.passAfter(TICK);
-            final Player left = players.get(300);
-            final Player dead = players.get(301);
+            final Player left = players.get(100);
+            final Player dead = players.get(101);
             when(dead.isDead()).thenReturn(true);
 
             final Player came = WorldLoopExtension.callInPass(() -> {
                 zone.removeCharacter(left);
                 return enter(268_500_000);
             });
-            WorldLoopExtension.passAfter(INTERVAL);
-            WorldLoopExtension.passAfter(INTERVAL);
+            letTheTickEnd();
 
             assertThat(given).hasSize(PLAYERS - 2).doesNotContain(left, dead, came);
             WorldLoopExtension.passAfter(TICK);
-            WorldLoopExtension.passAfter(INTERVAL);
-            WorldLoopExtension.passAfter(INTERVAL);
+            letTheTickEnd();
             assertThat(given).contains(came);
         }
 
@@ -534,8 +540,7 @@ class EffectZoneTest {
             final int before = given.size();
 
             WorldLoopExtension.runInPass(() -> zone.setEnabled(false));
-            WorldLoopExtension.passAfter(INTERVAL);
-            WorldLoopExtension.passAfter(INTERVAL);
+            letTheTickEnd();
 
             assertThat(given).hasSize(before);
         }
@@ -543,13 +548,14 @@ class EffectZoneTest {
         @Test
         void aFailure_shouldCostItsPortion_andNotTheZone() {
             fill(PLAYERS, TICK);
-            final Player broken = players.get(150);
+            final Player broken = players.get(105);
             when(broken.isDead()).thenThrow(new IllegalStateException("broken"));
 
             WorldLoopExtension.passAfter(TICK);
-            WorldLoopExtension.passAfter(INTERVAL);
-            WorldLoopExtension.passAfter(INTERVAL);
-            assertThat(given).contains(players.getFirst(), players.getLast()).doesNotContain(broken);
+            letTheTickEnd();
+            assertThat(given)
+                    .contains(players.getFirst(), players.get(110), players.getLast())
+                    .doesNotContain(broken);
 
             given.clear();
             WorldLoopExtension.passAfter(TICK);

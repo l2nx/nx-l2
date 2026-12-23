@@ -54,8 +54,8 @@ public class EffectZone extends ZoneType {
     /** So many get their effects in the tick itself. */
     private static final int AT_ONCE = 200;
 
-    /** Of a crowd, whose members all lie apart in memory: less than a millisecond of three effects. */
-    private static final int PORTION = 100;
+    /** Few, since the time is looked at only between portions, and code that runs for the first time is many times slower. */
+    private static final int PORTION = 10;
 
     private int chance;
 
