@@ -40,7 +40,7 @@ public final class ClanRules {
             return false;
         }
 
-        if (target.getClanId() != 0) {
+        if ((target.getClanId() != 0) || ClanFounding.getInstance().isFounding(target)) {
             final MessageShownBuilder sm = MessageShown.builder(MessageKey.S1_IS_ALREADY_A_MEMBER_OF_ANOTHER_CLAN);
             sm.text(target.getName());
             inviter.tell(sm.build());
