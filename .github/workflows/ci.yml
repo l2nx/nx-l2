@@ -14,12 +14,11 @@ concurrency:
 jobs:
   real:
     runs-on: ubuntu-latest
-    timeout-minutes: 75
+    timeout-minutes: 100
     strategy:
       fail-fast: false
       matrix:
-        code: [accepted, part, part-and-walk]
-        machine: [1, 2]
+        machine: [1, 2, 3, 4, 5, 6]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -29,4 +28,4 @@ jobs:
           distribution: temurin
           java-version: 25
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
-      - run: bash bench/real.sh ${{ matrix.code }}
+      - run: bash bench/real.sh ${{ matrix.machine }}

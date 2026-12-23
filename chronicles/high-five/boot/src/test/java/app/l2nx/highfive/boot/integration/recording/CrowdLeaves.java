@@ -104,7 +104,7 @@ public final class CrowdLeaves {
         fight.act(() -> filling.install(Loop.current()));
         try {
             scene.gather(characters, crowd, summons);
-            for (int round = 0; round < 5; round++) {
+            for (int round = 0; round < 4; round++) {
                 System.out.println("CROWD " + tag + " summons " + summons + " round " + round + " " + scene.sendAHalfAway());
                 scene.comeBack();
             }
@@ -134,7 +134,7 @@ public final class CrowdLeaves {
                     client.setPlayer(player);
                     player.setClient(client);
                     player.setOnline(true);
-                    final Location place = castle.getZone().getRandomPoint();
+                    final Location place = closePlace();
                     places.add(place);
                     player.spawnMe(place.getX(), place.getY(), place.getZ());
                     if (summons) {
@@ -158,6 +158,15 @@ public final class CrowdLeaves {
         }));
         System.out.println("CROWD in view of each on average " + seen[0] / all.size() + ", summons in the world "
                 + standing[0]);
+    }
+
+    /** All of them near enough for everybody to see everybody. */
+    private Location closePlace() {
+        Location place = castle.getZone().getRandomPoint();
+        while (!places.isEmpty() && Math.hypot(place.getX() - places.getFirst().getX(), place.getY() - places.getFirst().getY()) > 900) {
+            place = castle.getZone().getRandomPoint();
+        }
+        return place;
     }
 
     private void settleUntilAllSeeAll() {
