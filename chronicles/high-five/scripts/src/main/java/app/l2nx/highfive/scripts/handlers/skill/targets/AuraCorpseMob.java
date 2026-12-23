@@ -27,6 +27,7 @@ import app.l2nx.highfive.entity.actor.Damageable;
 import app.l2nx.highfive.handler.ITargetTypeHandler;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.targets.TargetType;
+import app.l2nx.highfive.skill.Reach;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -37,22 +38,10 @@ public class AuraCorpseMob implements ITargetTypeHandler {
     @Override
     public List<WorldObject> getTargetList(Skill skill, Creature creature, boolean onlyFirst, Damageable target) {
         final List<WorldObject> targetList = new ArrayList<>();
-
-        // Go through the Creature _knownList
-        final int maxTargets = skill.getAffectLimit();
-        for (Attackable obj : World.getVisibleObjectsInRange(creature, Attackable.class, skill.getAffectRange())) {
-            if (obj.isDead()) {
-                targetList.add(obj);
-
-                if (onlyFirst) {
-                    return targetList;
-                }
-
-                if ((maxTargets > 0) && (targetList.size() >= maxTargets)) {
-                    break;
-                }
-            }
-        }
+        final int limit = skill.getAffectLimit();
+        final List<Attackable> inRange =
+                World.getVisibleObjectsInRange(creature, Attackable.class, skill.getAffectRange(), Creature::isDead);
+        Reach.fill(targetList, creature, inRange, onlyFirst ? 1 : limit, target, _ -> true);
 
         return targetList;
     }

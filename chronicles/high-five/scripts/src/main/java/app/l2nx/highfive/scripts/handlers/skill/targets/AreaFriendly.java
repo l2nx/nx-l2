@@ -32,8 +32,8 @@ import app.l2nx.highfive.handler.ITargetTypeHandler;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.targets.TargetType;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.skill.Reach;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 
 /**
@@ -61,18 +61,10 @@ public class AreaFriendly implements ITargetTypeHandler {
 
         targetList.add(target); // Add target to target list
         if (target != null) {
-            final int maxTargets = skill.getAffectLimit();
-            World.forEachVisibleObjectInRange(target, Creature.class, skill.getAffectRange(), obj -> {
-                if (!checkTarget(player, obj) || (obj == creature)) {
-                    return;
-                }
-
-                if ((maxTargets > 0) && (targetList.size() >= maxTargets)) {
-                    return;
-                }
-
-                targetList.add(obj);
-            });
+            final int limit = skill.getAffectLimit();
+            final List<Creature> inRange = World.getVisibleObjectsInRange(
+                    target, Creature.class, skill.getAffectRange(), obj -> obj != creature);
+            Reach.fill(targetList, target, inRange, limit, null, obj -> checkTarget(player, obj));
         }
 
         return targetList;
@@ -123,13 +115,6 @@ public class AreaFriendly implements ITargetTypeHandler {
         }
 
         return true;
-    }
-
-    public class CharComparator implements Comparator<Creature> {
-        @Override
-        public int compare(Creature char1, Creature char2) {
-            return Double.compare((char1.getCurrentHp() / char1.getMaxHp()), (char2.getCurrentHp() / char2.getMaxHp()));
-        }
     }
 
     @Override

@@ -27,6 +27,7 @@ import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.handler.ITargetTypeHandler;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.targets.TargetType;
+import app.l2nx.highfive.skill.Reach;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -49,26 +50,19 @@ public class AreaSummon implements ITargetTypeHandler {
         }
 
         final boolean srcInArena = (creature.isInsideZone(ZoneId.PVP) && !creature.isInsideZone(ZoneId.SIEGE));
-        final int maxTargets = skill.getAffectLimit();
-        World.forEachVisibleObjectInRange(targetCreature, Creature.class, skill.getAffectRange(), obj -> {
-            if (obj == creature) {
-                return;
-            }
-
-            if (!(obj.isAttackable() || obj.isPlayable())) {
-                return;
-            }
-
-            if (!Skill.checkForAreaOffensiveSkills(creature, obj, skill, srcInArena)) {
-                return;
-            }
-
-            if ((maxTargets > 0) && (targetList.size() >= maxTargets)) {
-                return;
-            }
-
-            targetList.add(obj);
-        });
+        final int limit = skill.getAffectLimit();
+        final List<Creature> inRange = World.getVisibleObjectsInRange(
+                targetCreature,
+                Creature.class,
+                skill.getAffectRange(),
+                obj -> (obj != creature) && (obj.isAttackable() || obj.isPlayable()));
+        Reach.fill(
+                targetList,
+                targetCreature,
+                inRange,
+                limit,
+                target,
+                obj -> Skill.checkForAreaOffensiveSkills(creature, obj, skill, srcInArena));
 
         return targetList;
     }
