@@ -12,7 +12,6 @@ import app.l2nx.load.app.integration.client.GroundItem;
 import app.l2nx.load.app.integration.client.HeldItem;
 import app.l2nx.load.app.integration.crash.LearnClient.Lesson;
 import app.l2nx.load.app.integration.crash.LearnClient.PaidSkill;
-import app.l2nx.load.app.integration.crash.SubclassClient.Told;
 import app.l2nx.load.app.integration.crash.TownClient.Window;
 import app.l2nx.load.app.integration.crash.model.Duty;
 import app.l2nx.load.app.integration.crash.model.Holder;
@@ -22,7 +21,9 @@ import app.l2nx.load.app.integration.crash.model.PlayedClasses;
 import app.l2nx.load.app.integration.crash.model.Round;
 import app.l2nx.load.app.integration.crash.model.SaleKind;
 import app.l2nx.load.app.integration.crash.model.SkillLevel;
+import app.l2nx.load.app.integration.crash.model.SmithBench;
 import app.l2nx.load.app.integration.crash.model.StreamMark;
+import app.l2nx.load.app.integration.crash.model.Told;
 import app.l2nx.load.app.integration.crash.model.UnaskedLoss;
 import app.l2nx.load.app.integration.crash.model.Workbench;
 import app.l2nx.load.app.integration.server.LocalServers;
@@ -103,6 +104,7 @@ class CrashRunTest {
             .petsDie(true)
             .visitors(true)
             .comeBacks(true)
+            .smith(true)
             .build();
 
     private static final Round LATE_COMMITS = Round.builder()
@@ -135,6 +137,10 @@ class CrashRunTest {
             .comeBacks(true)
             .build();
 
+    // A part of its own too: the rounds with either ground have no time left in theirs.
+    private static final Round SMITH =
+            Round.builder().name("smith").goodsOnlySold(true).smith(true).build();
+
     /** Before a round that wants traders put back: they open their stores, and the server is killed. */
     private static final Round TRADERS_LEAVE =
             Round.builder().name("traders-leave").goodsOnlySold(true).build();
@@ -154,6 +160,7 @@ class CrashRunTest {
     private static final int FEWEST_CLASS_CHANGES = 8;
 
     private static final int FEWEST_ENCHANTS = 10;
+    private static final int FEWEST_SMITH_DEEDS = 40;
 
     private static final int FEWEST_CLASS_LESSONS = 10;
     private static final Duration BETWEEN_LESSONS = Duration.ofSeconds(5);
@@ -354,7 +361,7 @@ class CrashRunTest {
     @Tag("crash-ground-not-saved")
     @Timeout(value = 14, unit = TimeUnit.MINUTES)
     void kill_shouldNeitherLoseNorDoubleAnItem_whenTheGroundIsNotSaved() throws Exception {
-        killAfterEach(List.of(withoutComeBacks(GROUND_NOT_SAVED)));
+        killAfterEach(List.of(withoutOtherParts(GROUND_NOT_SAVED)));
     }
 
     @Test
@@ -362,6 +369,13 @@ class CrashRunTest {
     @Timeout(value = 14, unit = TimeUnit.MINUTES)
     void kill_shouldNeitherLoseNorDoubleAnItem_whenBotsComeBackAndTheGroundIsNotSaved() throws Exception {
         killAfterEach(List.of(COME_BACKS_GROUND_NOT_SAVED));
+    }
+
+    @Test
+    @Tag("crash-smith")
+    @Timeout(value = 13, unit = TimeUnit.MINUTES)
+    void kill_shouldNeitherLoseNorDoubleAnItem_whenWeaponsAreAugmentedAndASkillIsEnchanted() throws Exception {
+        killAfterEach(List.of(SMITH));
     }
 
     @Test
@@ -382,7 +396,7 @@ class CrashRunTest {
     @Tag("crash-ground-saved")
     @Timeout(value = 13, unit = TimeUnit.MINUTES)
     void kill_shouldNeitherLoseNorDoubleAnItem_whenTheGroundIsSaved() throws Exception {
-        killAfterEach(List.of(withoutComeBacks(GROUND_SAVED)));
+        killAfterEach(List.of(withoutOtherParts(GROUND_SAVED)));
     }
 
     @Test
@@ -392,8 +406,8 @@ class CrashRunTest {
         killAfterEach(List.of(COME_BACKS_GROUND_SAVED));
     }
 
-    private static Round withoutComeBacks(Round round) {
-        return round.toBuilder().comeBacks(false).build();
+    private static Round withoutOtherParts(Round round) {
+        return round.toBuilder().comeBacks(false).smith(false).build();
     }
 
     /**
@@ -514,6 +528,11 @@ class CrashRunTest {
                 "the end of the last enchant",
                 () -> loop.submit(enchanting::isAtRest).get());
         leave(enchanting);
+        if (rounds.stream().anyMatch(Round::smith)) {
+            final SmithClient smith = enterSmith(connection, loop);
+            await("a deed of the smith after the last restart", () -> deeds(loop, smith, smith::told) >= 1);
+            leave(smith);
+        }
         awaitInTheGame(connection, names);
         bots.forEach(CrashBot::assertNotBroken);
         for (CrashBot bot : bots) {
@@ -551,8 +570,13 @@ class CrashRunTest {
                 leave(client);
             }
         }
-        final List<String> others = new ArrayList<>(
-                List.of(GameMaster.NAME, QuestClient.NAME, LearnClient.NAME, SubclassClient.NAME, EnchantClient.NAME));
+        final List<String> others = new ArrayList<>(List.of(
+                GameMaster.NAME,
+                QuestClient.NAME,
+                LearnClient.NAME,
+                SubclassClient.NAME,
+                EnchantClient.NAME,
+                SmithClient.NAME));
         others.addAll(ShopClient.NAMES);
         others.addAll(DeathScenes.NAMES);
         others.addAll(LootScenes.NAMES);
@@ -605,6 +629,9 @@ class CrashRunTest {
                         .formatted(EnchantClient.NAME));
         SeededItems.storeEnchantables(connection, EnchantClient.NAME);
         CommitStream.mark(connection, StreamMark.ENCHANTER_STORED);
+        connection.commit();
+        storeSmith(connection);
+        CommitStream.mark(connection, StreamMark.SMITH_STORED);
         connection.commit();
         connection.setAutoCommit(true);
     }
@@ -690,6 +717,20 @@ class CrashRunTest {
             FROM changing, (VALUES (1, %d), (2, 5)) AS subclass (class_index, class_id)
             """.formatted(SubclassClient.NAME, SubclassLaws.POMANDER_GIVEN, SubclassLaws.CARDINAL));
         SeededItems.store(connection, SubclassClient.NAME, Map.of(SubclassLaws.POMANDER, 1L));
+    }
+
+    /** A Duelist, with a skill it may enchant. */
+    private static void storeSmith(Connection connection) throws SQLException {
+        execute(connection, """
+            WITH smith AS (
+                UPDATE game.characters
+                SET class_id = 88, base_class_id = 88, character_level = 76, exp = 931275828, sp = 2000000000
+                WHERE name = '%s'
+                RETURNING id)
+            INSERT INTO game.character_skills (character_id, class_index, skill_id, skill_level)
+            SELECT id, 0, %d, %d FROM smith
+            """.formatted(SmithClient.NAME, SmithLaws.SKILL, SmithLaws.PLAIN_LEVEL));
+        SeededItems.storeForTheSmith(connection, SmithClient.NAME);
     }
 
     private void storeClans(Connection connection) throws SQLException {
@@ -803,6 +844,9 @@ class CrashRunTest {
         execute(
                 connection,
                 "UPDATE game.characters SET %s WHERE name = '%s'".formatted(EnchantClient.PLACE, EnchantClient.NAME));
+        execute(
+                connection,
+                "UPDATE game.characters SET %s WHERE name = '%s'".formatted(SmithClient.PLACE, SmithClient.NAME));
         launchGame(round, round.name());
         assertThat(restoredTraders(round.name()))
                 .as("traders the server put back in %s", round.name())
@@ -926,6 +970,7 @@ class CrashRunTest {
         // None in the round with late commits: they would go on while its last saves are waited for.
         final SubclassClient changing = round.visitors() ? enterChanging(connection, loop) : null;
         final EnchantClient enchanting = round.visitors() ? enterEnchanting(connection, loop) : null;
+        final SmithClient smith = round.smith() ? enterSmith(connection, loop) : null;
         final List<LearnClient> learners = new ArrayList<>();
         if (round.visitors()) {
             learners.add(enterLearner(connection, loop));
@@ -1034,6 +1079,9 @@ class CrashRunTest {
             await(
                     "enchants and hennas of " + EnchantClient.NAME,
                     () -> enchanting == null || deeds(loop, enchanting, enchanting::told) >= FEWEST_ENCHANTS);
+            await(
+                    "augmentations and enchants of " + SmithClient.NAME,
+                    () -> smith == null || deeds(loop, smith, smith::told) >= FEWEST_SMITH_DEEDS);
             await("lessons of " + LearnClient.NAME, () -> {
                 if (learners.isEmpty()) {
                     return true;
@@ -1151,10 +1199,19 @@ class CrashRunTest {
                     killedAtNanos);
         }
         if (enchanting != null) {
-            assertEnchantsStored(
-                    connection,
+            assertOneToldIsStored(
+                    EnchantClient.NAME,
+                    storedWorkbench(connection),
                     loop.submit(enchanting::told).get(),
                     loop.submit(enchanting::asked).get(),
+                    killedAtNanos);
+        }
+        if (smith != null) {
+            assertOneToldIsStored(
+                    SmithClient.NAME,
+                    storedSmithBench(connection),
+                    loop.submit(smith::told).get(),
+                    loop.submit(smith::asked).get(),
                     killedAtNanos);
         }
         assertThat(contradictions).as("moves that are not explained").isEmpty();
@@ -1251,16 +1308,15 @@ class CrashRunTest {
                 .build();
     }
 
-    /** The laws see an enchant that is lost as a whole no more than one that never was. */
-    private static void assertEnchantsStored(
-            Connection connection, List<EnchantClient.Told> told, List<Workbench> asked, long killedAtNanos)
-            throws SQLException {
+    /** The laws see a deed that is lost as a whole no more than one that never was. */
+    private static <T> void assertOneToldIsStored(
+            String name, T stored, List<Told<T>> told, List<T> asked, long killedAtNanos) {
         log.info(
                 "{} did {} deeds and has {}",
-                EnchantClient.NAME,
+                name,
                 told.size() - 1,
                 told.getLast().has());
-        final List<Workbench> possible = new ArrayList<>(asked);
+        final List<T> possible = new ArrayList<>(asked);
         int newestThatIsSafe = 0;
         for (int i = 0; i < told.size(); i++) {
             if (killedAtNanos - told.get(i).at() > LOSS_ALLOWANCE.toNanos()) {
@@ -1268,9 +1324,48 @@ class CrashRunTest {
             }
         }
         told.subList(newestThatIsSafe, told.size()).forEach(state -> possible.add(state.has()));
-        assertThat(storedWorkbench(connection))
+        assertThat(stored)
                 .as("one of the states told since %s before the kill, or one asked for last", LOSS_ALLOWANCE)
                 .isIn(possible);
+    }
+
+    private SmithClient enterSmith(Connection connection, EventLoop loop) throws Exception {
+        final SmithBench stored = storedSmithBench(connection);
+        final SmithClient smith = new SmithClient(loop, random.split());
+        smith.enter(protocol(servers.loginPort(), servers.serverId())).get(ENTRY_TIMEOUT.toSeconds(), TimeUnit.SECONDS);
+        log.info("{} has {}", SmithClient.NAME, stored);
+        loop.submit(() -> smith.play(stored)).sync();
+        return smith;
+    }
+
+    private static SmithBench storedSmithBench(Connection connection) throws SQLException {
+        final Map<Integer, Long> pieces = new HashMap<>();
+        int augmented = 0;
+        try (Statement statement = connection.createStatement();
+                ResultSet row = statement.executeQuery("""
+                    SELECT item_template_id, count, augmentation_id IS NOT NULL FROM game.items item
+                    JOIN game.characters owner ON owner_id = owner.id
+                    LEFT JOIN game.item_augmentations ON item_id = item.id
+                    WHERE owner.name = '%s'""".formatted(SmithClient.NAME))) {
+            while (row.next()) {
+                pieces.merge(row.getInt(1), row.getLong(2), Long::sum);
+                if (row.getBoolean(3)) {
+                    augmented++;
+                }
+            }
+        }
+        return SmithBench.builder()
+                .augmented(augmented)
+                .lifeStones(pieces.getOrDefault(SmithLaws.LIFE_STONE, 0L))
+                .gemstones(pieces.getOrDefault(SmithLaws.GEMSTONE, 0L))
+                .skillLevel((int) count(connection, """
+                        SELECT skill_level FROM game.character_skills JOIN game.characters ON character_id = id
+                        WHERE name = '%s' AND skill_id = %d""".formatted(SmithClient.NAME, SmithLaws.SKILL)))
+                .books(pieces.getOrDefault(SmithLaws.BOOK, 0L))
+                .untrainBooks(pieces.getOrDefault(SmithLaws.UNTRAIN_BOOK, 0L))
+                .sp(count(connection, "SELECT sp FROM game.characters WHERE name = '%s'".formatted(SmithClient.NAME)))
+                .adena(pieces.getOrDefault(SeededItems.ADENA, 0L))
+                .build();
     }
 
     private SubclassClient enterChanging(Connection connection, EventLoop loop) throws Exception {
@@ -1312,29 +1407,23 @@ class CrashRunTest {
         return new PlayedClasses(baseClassId, subclasses, playing);
     }
 
-    /** The laws see a change that is lost as a whole no more than one that never was. */
     private static void assertClassesStored(
-            Connection connection, List<Told> told, Optional<PlayedClasses> asked, long killedAtNanos)
+            Connection connection, List<SubclassClient.Told> told, Optional<PlayedClasses> asked, long killedAtNanos)
             throws SQLException {
         log.info(
                 "{} did {}",
                 SubclassClient.NAME,
                 told.stream()
                         .filter(state -> state.deed() != null)
-                        .collect(Collectors.groupingBy(Told::deed, Collectors.counting())));
-        int newestThatIsSafe = 0;
-        for (int i = 0; i < told.size(); i++) {
-            if (killedAtNanos - told.get(i).at() > LOSS_ALLOWANCE.toNanos()) {
-                newestThatIsSafe = i;
-            }
-        }
-        final List<PlayedClasses> possible = new ArrayList<>(told.subList(newestThatIsSafe, told.size()).stream()
-                .map(Told::classes)
-                .toList());
-        asked.ifPresent(possible::add);
-        assertThat(storedClasses(connection))
-                .as("one of the states told since %s before the kill, or the one asked for last", LOSS_ALLOWANCE)
-                .isIn(possible);
+                        .collect(Collectors.groupingBy(SubclassClient.Told::deed, Collectors.counting())));
+        assertOneToldIsStored(
+                SubclassClient.NAME,
+                storedClasses(connection),
+                told.stream()
+                        .map(state -> new Told<>(state.classes(), state.at()))
+                        .toList(),
+                asked.stream().toList(),
+                killedAtNanos);
     }
 
     /** What is stored is what the client is told it has: nothing that was paid for is gone after the restart. */
@@ -2941,11 +3030,12 @@ class CrashRunTest {
         final ReputationLaws war = new ReputationLaws(DeathScenes.CLANS);
         final EnchantLaws enchants = new EnchantLaws(EnchantClient.NAME);
         final HennaLaws hennas = new HennaLaws(EnchantClient.NAME);
+        final SmithLaws forging = new SmithLaws(SmithClient.NAME);
         commits.forEach(commit -> {
             dying.accept(commit);
             war.accept(commit);
             loot.accept(commit);
-            laws.accept(hennas.accept(shopping.accept(commit)));
+            laws.accept(forging.accept(hennas.accept(shopping.accept(commit))));
             learning.accept(commit);
             classes.accept(commit);
             enchants.accept(commit);
@@ -2981,6 +3071,10 @@ class CrashRunTest {
                 .as("points have moved between the clans at war")
                 .isTrue();
         log.info("{} commits have moved points between the clans at war", war.moves());
+        assertThat(forging.hasBegun())
+                .as("the laws of the smith know the beginning")
+                .isTrue();
+        assertThat(forging.violation()).as("the laws of the smith").isEmpty();
         return laws;
     }
 
