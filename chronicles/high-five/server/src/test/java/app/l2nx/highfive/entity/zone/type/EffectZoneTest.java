@@ -9,12 +9,14 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.withSettings;
 
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.data.xml.SkillData;
@@ -28,6 +30,7 @@ import app.l2nx.highfive.entity.zone.ZoneTestObjects;
 import app.l2nx.highfive.mechanics.skill.BuffInfo;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
+import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -119,6 +122,12 @@ class EffectZoneTest {
         }
     }
 
+    /** A zone with somebody in it goes on in the world of the next test, and so does a tick that has not reached everybody. */
+    private static void empty(EffectZone zone) {
+        zone.setEnabled(false);
+        zone.getCharactersInside().forEach(zone::removeCharacter);
+    }
+
     @Nested
     class Act {
         private static final int SKILL = 4644;
@@ -129,6 +138,7 @@ class EffectZoneTest {
         private final WorldRegion region = mock(WorldRegion.class);
         private final Player player = ZoneTestObjects.player(268_300_101);
         private final Creature npc = ZoneTestObjects.creature(268_300_102);
+        private final List<EffectZone> zones = new ArrayList<>();
         private MockedStatic<SkillData> skills;
 
         @BeforeEach
@@ -152,6 +162,7 @@ class EffectZoneTest {
 
         @AfterEach
         void close() {
+            WorldLoopExtension.runInPass(() -> zones.forEach(EffectZoneTest::empty));
             skills.close();
         }
 
@@ -159,6 +170,7 @@ class EffectZoneTest {
         private EffectZone zoneFor(String targetClass, boolean enabled) {
             return WorldLoopExtension.callInPass(() -> {
                 final EffectZone zone = new EffectZone(70_402);
+                zones.add(zone);
                 zone.setZone(ZoneTestObjects.boxAroundOrigin());
                 if (targetClass != null) {
                     zone.setParameter("targetClass", targetClass);
@@ -371,6 +383,8 @@ class EffectZoneTest {
                 final Duration tick = Duration.ofMillis(pair.get(1));
                 final int ticks = (int) (lasts.dividedBy(tick) * 3) + 6;
                 assertThat(timesOfTheEffect(lasts, tick, ticks)).isEqualTo(onceTheEffectIsGone(lasts, tick, ticks));
+                // Thousands of ticks, each of which the mocks remember.
+                clearInvocations(player, skill);
             });
         }
 
@@ -383,6 +397,190 @@ class EffectZoneTest {
                 }
                 return texts;
             }
+        }
+    }
+
+    /** More stand inside than one pass may serve. */
+    @Nested
+    class Crowd {
+        private static final int SKILL = 4644;
+        private static final int PLAYERS = 250;
+        private static final int PORTION = 10;
+        private static final Duration TICK = Duration.ofSeconds(6);
+
+        /** Until the next portions, also when the timers of the pass before were late. */
+        private static final Duration INTERVAL = Duration.ofMillis(25);
+
+        private final Skill skill = mock(Skill.class);
+        private final List<Player> players = new ArrayList<>();
+        private final List<Creature> given = new ArrayList<>();
+        private long nanos;
+        private long costOfAPortion = 3_000_000;
+        private MockedStatic<SkillData> skills;
+        private MassWork workOfTheWorld;
+        private EffectZone zone;
+
+        @BeforeEach
+        void setUp() {
+            when(skill.getId()).thenReturn(SKILL);
+            when(skill.checkCondition(any(), any(), anyBoolean())).thenReturn(true);
+            doAnswer(call -> given.add(call.getArgument(0))).when(skill).applyEffects(any(), any());
+            final SkillData data = mock(SkillData.class);
+            when(data.getSkill(SKILL, 2)).thenReturn(skill);
+            skills = mockStatic(SkillData.class);
+            skills.when(SkillData::getInstance).thenReturn(data);
+            // Asked before and after each portion.
+            workOfTheWorld =
+                    WorldLoopExtension.callInPass(() -> MassWork.swap(new MassWork(() -> nanos += costOfAPortion)));
+        }
+
+        @AfterEach
+        void close() {
+            WorldLoopExtension.runInPass(() -> {
+                empty(zone);
+                MassWork.swap(workOfTheWorld);
+            });
+            skills.close();
+        }
+
+        private void fill(int count, Duration tick) {
+            WorldLoopExtension.runInPass(() -> {
+                zone = new EffectZone(70_404);
+                zone.setZone(ZoneTestObjects.boxAroundOrigin());
+                zone.setParameter("skillIdLvl", SKILL + "-2");
+                zone.setParameter("reuse", Long.toString(tick.toMillis()));
+                zone.setParameter("initialDelay", Long.toString(tick.toMillis()));
+                zone.setParameter("showDangerIcon", "false");
+                for (int i = 0; i < count; i++) {
+                    enter(268_400_000 + i);
+                }
+            });
+        }
+
+        private Player enter(int handle) {
+            final Player player = mock(Player.class, withSettings().stubOnly());
+            when(player.getObjectId()).thenReturn(handle);
+            when(player.isPlayer()).thenReturn(true);
+            when(player.isInstanceTypes(InstanceType.Playable)).thenReturn(true);
+            players.add(player);
+            zone.revalidateInZone(player);
+            return player;
+        }
+
+        /** Enough passes for everybody. */
+        private void letTheTickEnd() {
+            for (int i = 0; i < PLAYERS / PORTION; i++) {
+                WorldLoopExtension.passAfter(INTERVAL);
+            }
+        }
+
+        @Test
+        void crowd_shouldGetTheEffect_overSeveralPasses() {
+            fill(PLAYERS, TICK);
+
+            WorldLoopExtension.passAfter(TICK);
+            assertThat(given).hasSize(2 * PORTION);
+            WorldLoopExtension.passAfter(INTERVAL);
+            assertThat(given).hasSize(4 * PORTION);
+            letTheTickEnd();
+
+            assertThat(given).containsExactlyElementsOf(players);
+        }
+
+        /** A portion asks for the next one: called instead of queued, five hundred of them would lie on the stack. */
+        @Test
+        void portions_shouldNotLieInOneAnother_whenThereIsTimeForAll() {
+            costOfAPortion = 0;
+            final Set<Long> depths = new HashSet<>();
+            doAnswer(call -> {
+                        depths.add(StackWalker.getInstance().walk(Stream::count));
+                        return given.add(call.getArgument(0));
+                    })
+                    .when(skill)
+                    .applyEffects(any(), any());
+            fill(5_000, TICK);
+
+            WorldLoopExtension.passAfter(TICK);
+
+            assertThat(given).containsExactlyElementsOf(players);
+            assertThat(depths)
+                    .as("depths of the stack, the first portion and the others")
+                    .hasSizeLessThanOrEqualTo(2);
+        }
+
+        @Test
+        void aFewHundred_shouldGetTheEffectInTheTick_whateverElseWaits() {
+            costOfAPortion = Duration.ofSeconds(1).toNanos();
+            fill(200, TICK);
+
+            WorldLoopExtension.runInPass(() -> {
+                MassWork.run(MassWork.Kind.HIT, () -> {});
+                MassWork.run(MassWork.Kind.HIT, () -> {});
+            });
+            WorldLoopExtension.passAfter(TICK);
+
+            assertThat(given).containsExactlyElementsOf(players);
+        }
+
+        @Test
+        void whoIsGoneBeforeTheirTurn_shouldGetNothing_andWhoComesShouldWait() {
+            fill(PLAYERS, TICK);
+            WorldLoopExtension.passAfter(TICK);
+            final Player left = players.get(100);
+            final Player dead = players.get(101);
+            when(dead.isDead()).thenReturn(true);
+
+            final Player came = WorldLoopExtension.callInPass(() -> {
+                zone.removeCharacter(left);
+                return enter(268_500_000);
+            });
+            letTheTickEnd();
+
+            assertThat(given).hasSize(PLAYERS - 2).doesNotContain(left, dead, came);
+            WorldLoopExtension.passAfter(TICK);
+            letTheTickEnd();
+            assertThat(given).contains(came);
+        }
+
+        @Test
+        void aTick_shouldNotBeginBeforeTheLastOneHasReachedEverybody() {
+            costOfAPortion = 6_000_000;
+            fill(PLAYERS, INTERVAL);
+
+            while (given.size() < PLAYERS) {
+                WorldLoopExtension.passAfter(INTERVAL);
+            }
+
+            assertThat(given).containsExactlyElementsOf(players);
+        }
+
+        @Test
+        void aZoneSwitchedOff_shouldGiveNothingAnyMore() {
+            fill(PLAYERS, TICK);
+            WorldLoopExtension.passAfter(TICK);
+            final int before = given.size();
+
+            WorldLoopExtension.runInPass(() -> zone.setEnabled(false));
+            letTheTickEnd();
+
+            assertThat(given).hasSize(before);
+        }
+
+        @Test
+        void aFailure_shouldCostItsPortion_andNotTheZone() {
+            fill(PLAYERS, TICK);
+            final Player broken = players.get(105);
+            when(broken.isDead()).thenThrow(new IllegalStateException("broken"));
+
+            WorldLoopExtension.passAfter(TICK);
+            letTheTickEnd();
+            assertThat(given)
+                    .contains(players.getFirst(), players.get(110), players.getLast())
+                    .doesNotContain(broken);
+
+            given.clear();
+            WorldLoopExtension.passAfter(TICK);
+            assertThat(given).isNotEmpty();
         }
     }
 }
