@@ -25,6 +25,7 @@ package app.l2nx.highfive.entity.item;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Damageable;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.type.WeaponType;
@@ -260,7 +261,7 @@ public class Weapon extends ItemTemplate {
      * @param caster the Creature pointing out the caster
      * @param target the Creature pointing out the target
      */
-    public void castOnCriticalSkill(Creature caster, Creature target) {
+    public void castOnCriticalSkill(Creature caster, Damageable target) {
         if (skillsOnCrit == null) {
             return;
         }
@@ -284,7 +285,7 @@ public class Weapon extends ItemTemplate {
      * @param target the Creature pointing out the target
      * @param trigger the Skill pointing out the skill triggering this action
      */
-    public void castOnMagicSkill(Creature caster, Creature target, Skill trigger) {
+    public void castOnMagicSkill(Creature caster, Damageable target, Skill trigger) {
         if (skillsOnMagic == null) {
             return;
         }

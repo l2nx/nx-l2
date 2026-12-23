@@ -2895,7 +2895,7 @@ public abstract non-sealed class Creature extends Damageable {
     }
 
     /** The skills of options of the equipment that answer a hit of the weapon. */
-    public void castTriggersOfAHit(Creature target, boolean critical) {
+    public void castTriggersOfAHit(Damageable target, boolean critical) {
         WorldPartition.assertOwner();
         if (triggerSkills.isEmpty()) {
             return;
@@ -2913,7 +2913,7 @@ public abstract non-sealed class Creature extends Damageable {
     }
 
     /** The skills of options of the equipment that answer a skill. */
-    public void castTriggersOfASkill(Skill skill, Creature target) {
+    public void castTriggersOfASkill(Skill skill, Damageable target) {
         WorldPartition.assertOwner();
         if (triggerSkills.isEmpty()) {
             return;
@@ -2929,7 +2929,7 @@ public abstract non-sealed class Creature extends Damageable {
         }
     }
 
-    public void makeTriggerCast(Skill skill, Creature target, boolean ignoreTargetType) {
+    public void makeTriggerCast(Skill skill, Damageable target, boolean ignoreTargetType) {
         WorldPartition.assertOwner();
         try {
             if (skill == null) {
@@ -2952,10 +2952,10 @@ public abstract non-sealed class Creature extends Damageable {
                     return;
                 }
 
-                Creature skillTarget = target;
+                Damageable skillTarget = target;
                 for (WorldObject obj : targets) {
-                    if ((obj != null) && obj.isCreature()) {
-                        skillTarget = obj.asCreature();
+                    if (obj instanceof Damageable first) {
+                        skillTarget = first;
                         break;
                     }
                 }
@@ -2986,7 +2986,7 @@ public abstract non-sealed class Creature extends Damageable {
         }
     }
 
-    public void makeTriggerCast(Skill skill, Creature target) {
+    public void makeTriggerCast(Skill skill, Damageable target) {
         WorldPartition.assertOwner();
         makeTriggerCast(skill, target, false);
     }
