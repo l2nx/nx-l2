@@ -7,7 +7,6 @@ package app.l2nx.highfive.action.command;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
-import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -23,7 +22,6 @@ import app.l2nx.highfive.entity.actor.holders.creature.EffectList;
 import app.l2nx.highfive.session.GameContexts;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.InOrder;
 import org.mockito.MockedStatic;
 import org.mockito.Mockito;
 
@@ -50,10 +48,15 @@ class SelectTargetHandlerTest {
     void handle_shouldSelectTheCreatureAndDoNothingWithIt() {
         select(monster);
 
-        final InOrder order = inOrder(player, monster);
-        order.verify(player).onActionRequest();
-        order.verify(monster).onAction(player, false);
+        verify(monster).onAction(player, false);
         verify(monster, never()).onAction(player);
+    }
+
+    @Test
+    void handle_shouldKeepTheProtectionAfterATeleport() {
+        select(monster);
+
+        verify(player, never()).onActionRequest();
     }
 
     @Test

@@ -15,7 +15,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * Unlike a click it has no interval of its own: a client sends it within milliseconds of a click, and the packet limit
- * bounds it.
+ * bounds it. Nor does it end the protection after a teleport: a client also selects by itself, before the player acts.
  */
 @Component
 class SelectTargetHandler implements ContextCommandHandler<Player, SelectTarget> {
@@ -36,7 +36,6 @@ class SelectTargetHandler implements ContextCommandHandler<Player, SelectTarget>
             return;
         }
 
-        player.onActionRequest();
         object.onAction(player, false);
     }
 }
