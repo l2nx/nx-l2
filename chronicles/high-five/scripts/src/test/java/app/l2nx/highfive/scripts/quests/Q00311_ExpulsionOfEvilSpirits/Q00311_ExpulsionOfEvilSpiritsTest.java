@@ -132,6 +132,13 @@ class Q00311_ExpulsionOfEvilSpiritsTest {
         verify(quest).startQuestTimer(eq(ALTAR_SPAWN), anyLong(), any(), any());
     }
 
+    @Test
+    void onKill_shouldBringTheAltar_whenAGameMasterSpawnedVarangkaWithoutIt() {
+        WorldLoopExtension.runInPass(() -> quest.onKill(spawn(VARANGKA), player, false));
+
+        verify(quest).startQuestTimer(eq(ALTAR_SPAWN), anyLong(), any(), any());
+    }
+
     private void callVarangka() {
         quest.onEvent(ALTAR_SPAWN, null, null);
         for (int hit = 0; hit < HITS_THAT_SURELY_CALL; hit++) {
