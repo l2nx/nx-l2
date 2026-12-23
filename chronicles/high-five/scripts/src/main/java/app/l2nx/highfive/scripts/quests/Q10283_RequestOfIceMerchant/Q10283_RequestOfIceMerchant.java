@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -38,6 +42,8 @@ public class Q10283_RequestOfIceMerchant extends Quest {
 
     // Misc
     private static final int MIN_LEVEL = 82;
+    /** Enough to read her pages; she must not stay for good when the player who found her never talks to her. */
+    private static final long JINIA_STAYS_MILLIS = 180_000;
 
     // Variables
     private boolean busy = false;
@@ -96,7 +102,8 @@ public class Q10283_RequestOfIceMerchant extends Quest {
                         busy = true;
                         talker = player.getObjectId();
                         qs.setCond(3);
-                        addSpawn(JINIA, 104476, -107535, -3688, 44954, false, 0, false);
+                        final Npc jinia = addSpawn(JINIA, 104476, -107535, -3688, 44954, false, 0, false);
+                        startQuestTimer("DESPAWN", JINIA_STAYS_MILLIS, jinia, null);
                     } else {
                         htmltext = (talker == player.getObjectId() ? event : "32022-03.html");
                     }
@@ -116,6 +123,7 @@ public class Q10283_RequestOfIceMerchant extends Quest {
                     addExpAndSp(player, 627000, 50300);
                     qs.exitQuest(false, true);
                     htmltext = event;
+                    cancelQuestTimers("DESPAWN");
                     startQuestTimer("DESPAWN", 2000, npc, null);
                 }
                 break;
