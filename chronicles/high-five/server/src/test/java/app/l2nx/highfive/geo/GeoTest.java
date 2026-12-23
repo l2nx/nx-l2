@@ -11,6 +11,8 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.engine.geo.GeoEngine;
+import app.l2nx.engine.geo.GeoPoint;
 import app.l2nx.engine.geo.classic.ClassicGeoEngine;
 import app.l2nx.engine.geo.classic.ClassicGeoSettings;
 import app.l2nx.engine.geo.classic.geodata.Geodata;
@@ -35,6 +37,7 @@ import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.MockedStatic;
 
@@ -121,6 +124,26 @@ class GeoTest {
         @Test
         void reachable_shouldStayBeforeTheClosedDoorOfTheInstance() {
             assertThat(inInstance(() -> Geo.reachable(creature, 200, 0, 0))).isEqualTo(new Location(0, 0, 0));
+        }
+    }
+
+    @Nested
+    class OverAnEdge {
+        @ParameterizedTest(name = "a way of {0} that ends {1} deeper: {2}")
+        @CsvSource({"100, 1000, true", "100, 100, false", "100, 101, true", "5, 32, false", "5, -33, true"})
+        void overAnEdge_shouldBeTrue_whenTheWayGoesFartherDownThanAhead(int way, int deeper, boolean expected) {
+            final boolean actual = WorldLoopExtension.callInPass(() -> {
+                final GeoEngine engine = mock(GeoEngine.class);
+                when(engine.reachable(0, 0, 0, way, 0, 0, 0)).thenReturn(new GeoPoint(way, 0, -deeper));
+                Geo.bind(engine, null);
+                try {
+                    return Geo.overAnEdge(0, 0, 0, way, 0, 0);
+                } finally {
+                    Geo.bind(null, null);
+                }
+            });
+
+            assertThat(actual).isEqualTo(expected);
         }
     }
 
