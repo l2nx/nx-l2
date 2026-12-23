@@ -30,6 +30,7 @@ import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.engine.core.loop.StartupPass;
 import app.l2nx.engine.core.persistence.ScheduledRetry;
+import app.l2nx.engine.core.persistence.aggregate.Aggregate;
 import app.l2nx.engine.core.persistence.aggregate.InFlightAggregates;
 import app.l2nx.engine.core.persistence.aggregate.UnheldRow;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
@@ -72,7 +73,7 @@ import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Function;
 import java.util.function.IntConsumer;
-import java.util.function.Predicate;
+import java.util.stream.Collectors;
 import lombok.EqualsAndHashCode;
 import lombok.extern.slf4j.Slf4j;
 import org.slf4j.Logger;
@@ -257,10 +258,8 @@ public class ItemManager {
 
     /**
      * In portions, as thousands may hold them. Loaded items go in memory, their holders' saves delete their rows; the
-     * rows of the other owners go in one statement per template off the loop. An owner whose rows another read or write
-     * may hold meanwhile (a character loading or in a value transaction) keeps them until it settles, then loses them as
-     * its own write. Mail rows go through the mail ledger, once no transaction is in flight any more, so a claim finds
-     * them destroyed.
+     * rows of the others go in one statement per template off the loop, but those of {@link KeptOwners}. Mail rows go
+     * through the mail ledger, once no transaction is in flight any more, so a claim finds them destroyed.
      */
     public void destroyItemsOfTemplates(List<Integer> itemIds) {
         WorldPartition.assertOwner();
@@ -290,12 +289,12 @@ public class ItemManager {
 
     private void finishTemplates(List<Integer> templates) {
         final InFlightAggregates inFlight = WorldPartition.inFlightAggregates();
-        final Set<UUID> kept = keptOwners();
-        forEachTemplate(templates, itemId -> destroyItemsOfTemplate(itemId, kept));
+        final KeptOwners kept = KeptOwners.now();
+        forEachTemplate(templates, itemId -> destroyItemsOfTemplate(itemId, kept, ScheduledRetry.pauses()));
 
         final Set<UUID> transacting = inFlight.aggregates();
         if (transacting.isEmpty()) {
-            worldMail.purgeItemTemplates(templates);
+            purgeMails(templates);
             return;
         }
         final int[] waiting = {transacting.size()};
@@ -303,17 +302,40 @@ public class ItemManager {
             inFlight.whenIdle(aggregateId, () -> {
                 waiting[0]--;
                 if (waiting[0] == 0) {
-                    worldMail.purgeItemTemplates(templates);
+                    purgeMails(templates);
                 }
             });
         }
     }
 
-    /** Owners whose rows another read or write may hold now: a character loading or an aggregate in a transaction. */
-    private static Set<UUID> keptOwners() {
-        final Set<UUID> kept = new HashSet<>(WorldPartition.loadedCharacters().busy());
-        kept.addAll(WorldPartition.inFlightAggregates().aggregates());
-        return Set.copyOf(kept);
+    /** An item taken out of a mail just before the purge is in a bag by then. */
+    private void purgeMails(List<Integer> templates) {
+        worldMail.purgeItemTemplates(templates, () -> templates.forEach(itemId -> destroyLoaded(LiveItems.of(itemId))));
+    }
+
+    /**
+     * Owners whose rows the statement leaves alone.
+     *
+     * @param inMemory their own save deletes the rows of what was destroyed: a row that is gone by then would fail it
+     * @param unsettled loading, leaving or in a transaction: whether they have the item is known only when that ends
+     */
+    private record KeptOwners(Set<UUID> inMemory, Set<UUID> unsettled) {
+        static KeptOwners now() {
+            final Set<UUID> unsettled =
+                    new HashSet<>(WorldPartition.loadedCharacters().busy());
+            unsettled.addAll(WorldPartition.inFlightAggregates().aggregates());
+            return new KeptOwners(
+                    WorldPartition.writeBehind().aggregates().stream()
+                            .map(Aggregate::id)
+                            .collect(Collectors.toSet()),
+                    unsettled);
+        }
+
+        Set<UUID> all() {
+            final Set<UUID> all = new HashSet<>(inMemory);
+            all.addAll(unsettled);
+            return all;
+        }
     }
 
     private static void forEachTemplate(List<Integer> itemIds, IntConsumer destroy) {
@@ -326,27 +348,29 @@ public class ItemManager {
         }
     }
 
-    private void destroyItemsOfTemplate(int itemId, Set<UUID> kept) {
-        destroyLoaded(loadedItems(itemId, item -> true));
-        deleteStoredRows(itemId, kept, ScheduledRetry.pauses());
-    }
-
-    // A failed delete is tried again on a loop timer, with the owners kept then: one that loaded meanwhile holds rows.
-    private void deleteStoredRows(int itemId, Set<UUID> kept, BackOffExecution pauses) {
-        final List<Integer> stillLoaded = objectIds(loadedItems(itemId, item -> true));
+    // A failed delete is tried again on a loop timer, from the start: an owner kept by then may have an item in memory.
+    private void destroyItemsOfTemplate(int itemId, KeptOwners kept, BackOffExecution pauses) {
+        destroyLoaded(LiveItems.of(itemId));
+        final List<Integer> stillLoaded = objectIds(LiveItems.of(itemId));
         queries.run(
                 () -> {
-                    itemRepository.deleteByItemIdExcept(itemId, stillLoaded, kept);
-                    return itemRepository.findOwnersOfTemplate(itemId, kept);
+                    itemRepository.deleteByItemIdExcept(itemId, stillLoaded, kept.all());
+                    return itemId;
                 },
                 WorldPartition::offer,
-                owners -> owners.forEach(owner -> destroyItemsOfTemplateOf(owner, itemId)),
+                _ -> kept.unsettled()
+                        .forEach(owner -> MassWork.run(
+                                MassWork.Kind.CROWD,
+                                () -> WorldPartition.inFlightAggregates()
+                                        .whenIdle(owner, () -> destroyItemsOfTemplateOf(owner, itemId)))),
                 failure -> {
                     final long pause = pauses.nextBackOff();
                     log.warn("Rows of item template {} not deleted, tried again in {} ms", itemId, pause, failure);
                     WorldPartition.loop()
                             .schedule(
-                                    () -> deleteStoredRows(itemId, keptOwners(), pauses), pause, TimeUnit.MILLISECONDS);
+                                    () -> destroyItemsOfTemplate(itemId, KeptOwners.now(), pauses),
+                                    pause,
+                                    TimeUnit.MILLISECONDS);
                 });
     }
 
@@ -363,7 +387,9 @@ public class ItemManager {
         PlayerPersistenceManager.getInstance()
                 .applyToCharacter(
                         handle.getAsInt(),
-                        player -> destroyLoaded(loadedItems(itemId, item -> item.getOwnerId() == player.getObjectId())),
+                        player -> destroyLoaded(LiveItems.of(itemId).stream()
+                                .filter(item -> item.getOwnerId() == player.getObjectId())
+                                .toList()),
                         characterId -> itemRepository.deleteOfOwnerByItemIdExcept(itemId, characterId, List.of()));
     }
 
@@ -395,10 +421,6 @@ public class ItemManager {
         }
     }
 
-    private static List<Item> loadedItems(int itemId, Predicate<Item> filter) {
-        return LiveItems.of(itemId).stream().filter(filter).toList();
-    }
-
     private static List<Integer> objectIds(List<Item> items) {
         return items.stream().map(Item::getObjectId).toList();
     }
@@ -406,7 +428,7 @@ public class ItemManager {
     private static boolean destroyQuietly(Item item) {
         try {
             return destroyLoaded(item);
-        } catch (RuntimeException e) {
+        } catch (RuntimeException | StackOverflowError | LinkageError e) {
             log.warn("Could not destroy the loaded item {}: {}", item, e.getMessage(), e);
             return false;
         }

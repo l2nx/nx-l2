@@ -90,11 +90,18 @@ public class WorldMail {
         mailService.onCharacterDeleted(characterId, deletionKey(characterId), participants.loop(), done);
     }
 
+    /** As {@link #purgeItemTemplates(Collection, Runnable)}, with nothing to do after it. */
+    public void purgeItemTemplates(Collection<Integer> itemTemplateIds) {
+        purgeItemTemplates(itemTemplateIds, () -> {});
+    }
+
     /**
      * Destroys every mailed item of the templates through the value ledger; the caller does not wait. A failed purge is
      * resubmitted with its key until it commits.
+     *
+     * @param purged runs on the loop once no mail has any of them
      */
-    public void purgeItemTemplates(Collection<Integer> itemTemplateIds) {
+    public void purgeItemTemplates(Collection<Integer> itemTemplateIds, Runnable purged) {
         final ItemTemplatePurge purge = ItemTemplatePurge.builder()
                 .idempotencyKey(EntityIds.next())
                 .itemTemplateIds(List.copyOf(itemTemplateIds))
@@ -102,19 +109,22 @@ public class WorldMail {
                 .build();
         submit(
                 purge,
+                purged,
                 new ScheduledRetry(scheduler, "Purge of item templates " + purge.itemTemplateIds() + " from mails"));
     }
 
-    private void submit(ItemTemplatePurge purge, ScheduledRetry retry) {
+    private void submit(ItemTemplatePurge purge, Runnable purged, ScheduledRetry retry) {
         submitter.submit(purge, participants.loop(), new ValueOutcomeHandler<>() {
             @Override
-            public void committed(Integer purged) {
-                log.info("Purged {} items of templates {} from mails", purged, purge.itemTemplateIds());
+            public void committed(Integer items) {
+                log.info("Purged {} items of templates {} from mails", items, purge.itemTemplateIds());
+                purged.run();
             }
 
             @Override
             public void replayed(UUID subjectId, List<ItemMovement> movements) {
                 log.info("Purge of templates {} from mails was committed before", purge.itemTemplateIds());
+                purged.run();
             }
 
             @Override
@@ -124,7 +134,7 @@ public class WorldMail {
 
             @Override
             public void failed() {
-                retry.again(() -> submit(purge, retry), null);
+                retry.again(() -> submit(purge, purged, retry), null);
             }
 
             @Override
