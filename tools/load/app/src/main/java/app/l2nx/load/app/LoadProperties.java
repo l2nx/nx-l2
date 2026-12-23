@@ -17,6 +17,7 @@ import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.PositiveOrZero;
 import java.net.URI;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -62,6 +63,7 @@ public record LoadProperties(
         String cpuAffinity,
         @NotNull @Valid Accounts accounts,
         @NotNull @Valid LoginStorm loginStorm,
+        @NotNull @Valid Town town,
         @NotNull @Valid InMemory inMemory,
         @NotNull @Valid C621 c621,
         @NotNull @Valid Prometheus prometheus,
@@ -97,6 +99,24 @@ public record LoadProperties(
         public Accounts {
             prefix = StringUtils.trimToNull(prefix);
             password = normalizedPassword(password);
+        }
+    }
+
+    /**
+     * Of 100 load bots of {@code load-town} so many walk and so many cast on themselves; the others stand.
+     *
+     * @param walkEvery how often a walker sets a new goal
+     */
+    public record Town(
+            @PositiveOrZero int walkPercent,
+
+            @NotNull @DurationMin(nanos = 0, inclusive = false)
+            Duration walkEvery,
+
+            @PositiveOrZero int buffPercent) {
+        @AssertTrue(message = "l2nx.load.town.walk-percent and buff-percent must not exceed 100 together")
+        public boolean isShareValid() {
+            return walkPercent + buffPercent <= 100;
         }
     }
 

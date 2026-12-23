@@ -26,6 +26,7 @@ final class FakeBot implements LoadBotView {
     boolean casting;
     int mp = 1_000;
     double runSpeed = 120;
+    int index;
 
     FakeBot(Position position) {
         this.position = position;
@@ -38,8 +39,8 @@ final class FakeBot implements LoadBotView {
     @Override
     public LoadBotIdentity identity() {
         return LoadBotIdentity.builder()
-                .index(0)
-                .account("load0")
+                .index(index)
+                .account("load" + index)
                 .password("secret")
                 .build();
     }
