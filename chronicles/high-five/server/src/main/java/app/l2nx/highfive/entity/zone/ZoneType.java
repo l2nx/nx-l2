@@ -370,10 +370,6 @@ public abstract class ZoneType extends ListenersContainer {
         WorldPartition.assertOwner();
     }
 
-    public void onPlayerLogoutInside(Player player) {
-        WorldPartition.assertOwner();
-    }
-
     /** Read-only snapshot in entry order. */
     public List<Creature> getCharactersInside() {
         WorldPartition.assertOwner();

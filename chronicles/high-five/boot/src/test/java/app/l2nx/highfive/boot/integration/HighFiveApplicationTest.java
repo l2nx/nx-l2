@@ -88,6 +88,7 @@ import app.l2nx.highfive.entity.zone.type.ClanHallZone;
 import app.l2nx.highfive.entity.zone.type.FortZone;
 import app.l2nx.highfive.entity.zone.type.ResidenceZone;
 import app.l2nx.highfive.entity.zone.type.SiegableHallZone;
+import app.l2nx.highfive.entity.zone.type.SiegeZone;
 import app.l2nx.highfive.fishing.Angling;
 import app.l2nx.highfive.html.DialogAction.ScriptEvent;
 import app.l2nx.highfive.html.DialogLinks;
@@ -96,6 +97,7 @@ import app.l2nx.highfive.login.ListingAttribute;
 import app.l2nx.highfive.login.LoginCommand;
 import app.l2nx.highfive.login.LoginPort;
 import app.l2nx.highfive.login.command.AuthenticationResult;
+import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.managers.GrandBossManager;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.InstanceManager;
@@ -135,6 +137,7 @@ import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.reload.Reload;
 import app.l2nx.highfive.reload.Reloads;
 import app.l2nx.highfive.replication.Receivers;
+import app.l2nx.highfive.repository.character.model.CharacterEntity;
 import app.l2nx.highfive.repository.item.model.ItemEntity;
 import app.l2nx.highfive.script.ScriptLoader;
 import app.l2nx.highfive.script.ScriptState;
@@ -1731,6 +1734,8 @@ class HighFiveApplicationTest extends BootSmokeTest {
     @Nested
     @Order(3)
     class EntryPlaces {
+        private static final int GIRAN = 3;
+
         @Test
         void town_shouldLieOutsideEveryResidence_forWhoeverIsSentOutOfOne() {
             final List<String> sentIntoAnother = StatCalculation.onLoop(() -> {
@@ -1754,6 +1759,30 @@ class HighFiveApplicationTest extends BootSmokeTest {
             });
 
             assertThat(sentIntoAnother).isEmpty();
+        }
+
+        /** The one place where a logout and a crash could differ: what is saved is where the player stands. */
+        @Test
+        void leaveWorld_shouldSaveWhatACrashWouldLeave_onTheFieldOfACastle() {
+            StatCalculation.onLoop(() -> {
+                final SiegeZone field =
+                        CastleManager.getInstance().getCastleById(GIRAN).getZone();
+                final Player player = StatScenario.player(PlayerClass.DUELIST, 80);
+                final Location place = field.getZone().getRandomPoint();
+                player.setOnline(true);
+                player.spawnMe(place.getX(), place.getY(), place.getZ());
+                assertThat(field.isCharacterInZone(player))
+                        .as("is on the field")
+                        .isTrue();
+                final CharacterEntity afterACrash = player.characterRow();
+
+                player.leaveWorld();
+
+                final CharacterEntity saved = player.characterRow();
+                assertThat(List.of(saved.x(), saved.y(), saved.z()))
+                        .isEqualTo(List.of(afterACrash.x(), afterACrash.y(), afterACrash.z()));
+                return null;
+            });
         }
     }
 

@@ -5214,11 +5214,6 @@ public class Player extends Playable {
         });
         MassWork.finish(this);
         PlayerLifecycles.current().leaving(this);
-        PlayerLifecycles.guarded("zones told of the logout", this, () -> {
-            for (ZoneType zone : ZoneManager.getInstance().getZones(this)) {
-                zone.onPlayerLogoutInside(this);
-            }
-        });
         PlayerLifecycles.guarded("offline status", this, () -> {
             if (!online) {
                 log.error("leaveWorld() called on offline character {}", this, new RuntimeException());
