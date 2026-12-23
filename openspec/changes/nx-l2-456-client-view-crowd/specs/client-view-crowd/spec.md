@@ -114,6 +114,15 @@ Out of turn, whoever stands nearer, a client SHALL be shown its own summon, the 
 All turns together SHALL stay within a rate of bytes, 36 MB a second by default (setting `l2nx.replication.view.fill-rate`). A client that has not yet taken more than 512 KB of what it was sent (setting
 `l2nx.replication.view.unsent-limit`) SHALL be passed over until it has.
 
+When everybody arrives at once, each client SHALL know the 100 nearest and the 400 nearest within these times, at the default rate:
+
+| In one place | 100 nearest | 400 nearest | everybody (follows from the rate, no requirement) |
+| ------------ | ----------- | ----------- | ------------------------------------------------- |
+| 1,000        | 1.5 s       | 6 s         | 12 to 14 s                                        |
+| 2,500        | 3.6 s       | 14 s        | 75 to 90 s                                        |
+
+The rate sets them, not the processor: characters shown × 450 to 540 bytes / rate. Of the last column 500 and 1,000 players are measured (3.3 to 4.1 s and 13 to 18 s), the rest is computed.
+
 What the server decides is not touched: whom an area reaches, whom a monster sees and whom a skill may select are asked of the world, never of a view.
 
 #### Scenario: An ordinary town
@@ -130,7 +139,7 @@ What the server decides is not touched: whom an area reaches, whom a monster see
 #### Scenario: Everybody arrives at once
 
 - **WHEN** a siege begins and 2,500 players are sent to one town
-- **THEN** each client is shown players around it within about a second, and the nearest 400 before the others
+- **THEN** each client is shown the first players around it within about a second, the nearest 100 within 3.6 seconds and the nearest 400 within 14 seconds, before the others
 
 #### Scenario: Attacked by somebody unseen
 
