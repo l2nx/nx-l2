@@ -12,7 +12,6 @@
 				<run ground="120" />
 			</speed>
 		</stats>
-		<status attackable="false" />
 		<collision>
 			<radius normal="8" />
 			<height normal="23" />
@@ -31,7 +30,7 @@
 			</speed>
 		</stats>
 		
-		<status attackable="false" showName="true" canMove="false" />
+		<status showName="true" canMove="false" />
 		<collision>
 			<radius normal="10" />
 			<height normal="80" />
@@ -49,7 +48,7 @@
 				<run ground="120" />
 			</speed>
 		</stats>
-		<status attackable="false" showName="true" canMove="false" />
+		<status showName="true" canMove="false" />
 		<collision>
 			<radius normal="10" />
 			<height normal="80" />
@@ -67,7 +66,7 @@
 				<run ground="120" />
 			</speed>
 		</stats>
-		<status attackable="false" showName="false" targetable="false" />
+		<status showName="false" targetable="false" />
 		<collision>
 			<radius normal="30" />
 			<height normal="31" />

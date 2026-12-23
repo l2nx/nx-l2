@@ -26,6 +26,7 @@ import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.w3c.dom.Document;
+import org.xml.sax.SAXParseException;
 
 @ResourceLock("io.micrometer.core.instrument.Metrics.globalRegistry")
 class IXmlReaderTest {
@@ -112,6 +113,45 @@ class IXmlReaderTest {
             reader.parseFile(file.toFile());
 
             assertThat(reader.names).containsExactly("local");
+        }
+
+        @Test
+        void parseFile_shouldTellOfAnAttributeTheSchemaDoesNotKnow_andLoadTheRest(@TempDir Path directory)
+                throws IOException {
+            Files.writeString(directory.resolve("list.xsd"), """
+                <xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"><xs:element name="list"><xs:complexType>\
+                <xs:attribute name="name" type="xs:string"/></xs:complexType></xs:element></xs:schema>\
+                """);
+            final Path file = directory.resolve("list.xml");
+            Files.writeString(file, """
+                <list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                    xsi:noNamespaceSchemaLocation="list.xsd" name="known" attackable="false"/>\
+                """);
+            final List<String> names = new ArrayList<>();
+            final List<String> errors = new ArrayList<>();
+            final IXmlReader reader = new IXmlReader() {
+                @Override
+                public void load() {}
+
+                @Override
+                public void parseDocument(Document document, File read) {
+                    names.add(document.getDocumentElement().getAttribute("name"));
+                }
+
+                @Override
+                public void onSchemaError(File read, SAXParseException error) {
+                    errors.add(read.getName() + ":" + error.getLineNumber() + " " + error.getMessage());
+                }
+            };
+
+            reader.parseFile(file.toFile());
+
+            assertThat(names).containsExactly("known");
+            assertThat(errors)
+                    .singleElement()
+                    .asString()
+                    .startsWith("list.xml:2 ")
+                    .contains("'attackable'");
         }
 
         // The JDK built-in catalog maps this system id to a bundled DTD: a parse that still went through it would read

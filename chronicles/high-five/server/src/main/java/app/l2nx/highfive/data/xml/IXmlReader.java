@@ -51,9 +51,11 @@ import org.w3c.dom.Document;
 import org.w3c.dom.NamedNodeMap;
 import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
+import org.xml.sax.ErrorHandler;
 import org.xml.sax.InputSource;
 import org.xml.sax.SAXException;
 import org.xml.sax.SAXParseException;
+import org.xml.sax.helpers.DefaultHandler;
 
 /**
  * Interface for XML parsers.
@@ -101,11 +103,26 @@ public interface IXmlReader {
             factory.setAttribute(JAXP_SCHEMA_LANGUAGE, W3C_XML_SCHEMA);
             final DocumentBuilder builder = factory.newDocumentBuilder();
             builder.setEntityResolver(IXmlReader::resolveLocalEntity);
+            builder.setErrorHandler(errorsOf(file));
             return Optional.of(builder.parse(file));
         } catch (Exception e) {
             badFile(file, e);
         }
         return Optional.empty();
+    }
+
+    private ErrorHandler errorsOf(File file) {
+        return new DefaultHandler() {
+            @Override
+            public void error(SAXParseException e) {
+                onSchemaError(file, e);
+            }
+        };
+    }
+
+    /** The file does not follow its schema, such as by an attribute nobody reads; what the reader knows is still loaded. */
+    default void onSchemaError(File file, SAXParseException error) {
+        LoggerFactory.getLogger(getClass()).warn("{} breaks its schema: {}", file.getName(), describe(error));
     }
 
     // Without an own resolver every schema reference goes through the JDK built-in catalog, one instance per JVM that
