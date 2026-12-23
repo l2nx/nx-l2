@@ -25,9 +25,9 @@ import app.l2nx.highfive.mechanics.events.ListenersContainer;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.stats.MoveType;
 import app.l2nx.highfive.util.StatSet;
+import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
+import it.unimi.dsi.fastutil.ints.Int2ObjectMaps;
 import java.util.Arrays;
-import java.util.Collections;
-import java.util.Map;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -256,11 +256,8 @@ public class CreatureTemplate extends ListenersContainer {
         return moveType[mt.ordinal()];
     }
 
-    /**
-     * Overridden in NpcTemplate
-     * @return the characters skills
-     */
-    public Map<Integer, Skill> getSkills() {
-        return Collections.emptyMap();
+    /** Read-only, by skill id. */
+    public Int2ObjectMap<Skill> getSkills() {
+        return Int2ObjectMaps.emptyMap();
     }
 }
