@@ -376,18 +376,15 @@ final class LootScenes extends TurnScenes {
         final long before = countOf(from, template);
         final long part = random.nextLong(held.count()) + 1;
         from.drop(held.objectId(), part);
-        // Nothing can be put down before the cast of the sweep is over.
-        awaitRepeating(
-                "a part of it is put down",
-                () -> lying(hunter, template) != null
-                        && lying(friend, template) != null
-                        && countOf(from, template) == before - part,
-                CLICK_AGAIN,
-                () -> {
-                    if (countOf(from, template) == before) {
-                        from.drop(held.objectId(), part);
-                    }
-                });
+        await("a part of it is put down", () -> {
+            // The cast of a sweep goes on after its loot. A drop nobody has refused may still be on its way.
+            if (from.isDropRefused()) {
+                from.drop(held.objectId(), part);
+            }
+            return lying(hunter, template) != null
+                    && lying(friend, template) != null
+                    && countOf(from, template) == before - part;
+        });
         pickUp(!isGroundSaved || from == friend ? hunter : friend, template);
     }
 
