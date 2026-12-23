@@ -35,6 +35,13 @@ public interface GeoEngine {
     PathSearch pathSearch();
 
     /**
+     * Where a straight swim gets: the target, or the last point before the terrain or an obstacle stops it. It goes over
+     * whatever lies deeper and is held between the bottom and what is above it; how high the water stands it does not
+     * know.
+     */
+    GeoPoint swim(int x, int y, int z, int targetX, int targetY, int targetZ, int instanceId);
+
+    /**
      * Leaves out the turns a walk does not need. One before a closed door or a fence stays, so a way past it does not turn
      * into one through it.
      *
