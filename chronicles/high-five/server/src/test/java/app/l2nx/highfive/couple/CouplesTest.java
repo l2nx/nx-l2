@@ -110,7 +110,7 @@ class CouplesTest {
                 assertThat(Couples.hasGivenVow(first)).isFalse();
             });
 
-            verify(couple).marry();
+            verify(manager).marry(couple);
         }
     }
 

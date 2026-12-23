@@ -26,6 +26,8 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.item.HeldItems;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.partition.WorldPartition;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
@@ -120,6 +122,10 @@ class WeddingTest {
             hold(500, 700);
             final CoupleManager couples = mock(CoupleManager.class);
             when(couples.getCouple(anyLong())).thenReturn(couple);
+            final List<Boolean> inOneMove = new ArrayList<>();
+            doAnswer(_ -> inOneMove.add(WorldPartition.writeBehind().isMoving()))
+                    .when(couples)
+                    .marry(couple);
 
             final List<String> actual;
             try (MockedStatic<CoupleManager> managers = mockStatic(CoupleManager.class);
@@ -130,7 +136,9 @@ class WeddingTest {
             }
 
             assertThat(actual).containsExactly("Requested.html", "Accepted.html");
-            verify(couple).marry();
+            assertThat(inOneMove)
+                    .as("they marry in the move that takes the price")
+                    .containsExactly(true);
             assertThat(adenaLeft()).containsExactly(0L, 200L);
         }
 
