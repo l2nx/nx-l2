@@ -72,7 +72,6 @@ import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.residences.AuctionableHall;
-import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.friend.FriendLists;
 import app.l2nx.highfive.friend.Friendships;
 import app.l2nx.highfive.html.HtmlDialog;
@@ -119,7 +118,7 @@ import app.l2nx.highfive.quest.QuestLog;
 import app.l2nx.highfive.script.OldScriptEvents;
 import app.l2nx.highfive.shortcut.Macros;
 import app.l2nx.highfive.shortcut.view.ShortcutsShown;
-import app.l2nx.highfive.siege.SiegeSides;
+import app.l2nx.highfive.siege.EntryPlace;
 import app.l2nx.highfive.skill.SkillSource;
 import app.l2nx.highfive.skill.Skills;
 import app.l2nx.highfive.skill.view.CooldownsShown;
@@ -128,7 +127,6 @@ import app.l2nx.highfive.taskmanagers.GameTimeTaskManager;
 import app.l2nx.highfive.teleport.Bookmarks;
 import app.l2nx.highfive.vitality.Recommendations;
 import app.l2nx.highfive.vitality.Vitality;
-import app.l2nx.highfive.world.view.StandingView.SiegeSide;
 import java.net.Inet4Address;
 import java.time.Duration;
 import java.time.ZonedDateTime;
@@ -499,7 +497,8 @@ public final class PlayerWorldEntry {
             }
         }
 
-        if (!player.isGM() && player.isInsideZone(ZoneId.SIEGE) && (SiegeSides.here(player) != SiegeSide.DEFENDER)) {
+        // Settled when it was selected; a siege may have begun since.
+        if (EntryPlace.isForbidden(player)) {
             player.teleToLocation(TeleportWhereType.TOWN);
         }
 

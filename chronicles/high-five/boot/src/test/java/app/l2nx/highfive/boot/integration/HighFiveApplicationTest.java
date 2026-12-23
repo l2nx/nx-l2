@@ -54,6 +54,7 @@ import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.data.xml.AdminData;
 import app.l2nx.highfive.data.xml.BuyListData;
 import app.l2nx.highfive.data.xml.GrandBossData;
+import app.l2nx.highfive.data.xml.MapRegionData;
 import app.l2nx.highfive.data.xml.MultisellData;
 import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.data.xml.OptionData;
@@ -66,6 +67,7 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
+import app.l2nx.highfive.entity.actor.enums.player.TeleportWhereType;
 import app.l2nx.highfive.entity.actor.instance.EffectPoint;
 import app.l2nx.highfive.entity.actor.instance.GrandBoss;
 import app.l2nx.highfive.entity.actor.instance.Monster;
@@ -81,6 +83,11 @@ import app.l2nx.highfive.entity.item.enums.ShotType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.instance.LiveItems;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
+import app.l2nx.highfive.entity.zone.type.CastleZone;
+import app.l2nx.highfive.entity.zone.type.ClanHallZone;
+import app.l2nx.highfive.entity.zone.type.FortZone;
+import app.l2nx.highfive.entity.zone.type.ResidenceZone;
+import app.l2nx.highfive.entity.zone.type.SiegableHallZone;
 import app.l2nx.highfive.fishing.Angling;
 import app.l2nx.highfive.html.DialogAction.ScriptEvent;
 import app.l2nx.highfive.html.DialogLinks;
@@ -93,6 +100,7 @@ import app.l2nx.highfive.managers.GrandBossManager;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.managers.ScriptManager;
+import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.events.EventDispatcher;
 import app.l2nx.highfive.mechanics.events.EventType;
@@ -1716,6 +1724,36 @@ class HighFiveApplicationTest extends BootSmokeTest {
             });
 
             assertThat(outcome).succeedsWithin(Duration.ofMinutes(1)).isEqualTo("done");
+        }
+    }
+
+    /** Whoever logs in inside a residence of somebody else comes into the game in the town of that place. */
+    @Nested
+    @Order(3)
+    class EntryPlaces {
+        @Test
+        void town_shouldLieOutsideEveryResidence_forWhoeverIsSentOutOfOne() {
+            final List<String> sentIntoAnother = StatCalculation.onLoop(() -> {
+                final Player player = StatScenario.player(PlayerClass.DUELIST, 80);
+                final List<ResidenceZone> residences = Stream.of(
+                                CastleZone.class, FortZone.class, ClanHallZone.class, SiegableHallZone.class)
+                        .flatMap(type -> ZoneManager.getInstance().getAllZones(type).stream())
+                        .map(ResidenceZone.class::cast)
+                        .toList();
+                assertThat(residences).hasSizeGreaterThan(70);
+                final List<String> wrong = new ArrayList<>();
+                for (ResidenceZone residence : residences) {
+                    final Location inside = residence.getZone().getRandomPoint();
+                    player.setXYZ(inside.getX(), inside.getY(), inside.getZ());
+                    final Location town = MapRegionData.getInstance().getTeleToLocation(player, TeleportWhereType.TOWN);
+                    if (ZoneManager.getInstance().getZones(town).stream().anyMatch(ResidenceZone.class::isInstance)) {
+                        wrong.add(residence.getName() + " to " + town);
+                    }
+                }
+                return wrong;
+            });
+
+            assertThat(sentIntoAnother).isEmpty();
         }
     }
 
