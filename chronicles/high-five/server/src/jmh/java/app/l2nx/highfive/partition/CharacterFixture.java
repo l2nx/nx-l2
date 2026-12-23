@@ -200,6 +200,7 @@ final class CharacterFixture implements AutoCloseable {
     private final Map<UUID, ItemEntity> storedItems = new HashMap<>();
     private StoredCharacter stored;
     private Player player;
+    private final List<Player> crowd = new ArrayList<>();
 
     CharacterFixture(int skillsPerClass, int inventoryItems, int warehouseItems) {
         this.skillsPerClass = skillsPerClass;
@@ -209,6 +210,11 @@ final class CharacterFixture implements AutoCloseable {
 
     /** On the benchmark thread, which therefore owns the world loop and the thread-local static mocks. */
     void open() {
+        open(0);
+    }
+
+    /** @param others characters beside the one of the fixture, as loaded and with no quests */
+    void open(int others) {
         clock = new ManualGameClock(Instant.parse("2026-10-26T12:00:00Z"), ZoneOffset.UTC);
         loop = new Loop(PartitionRuntime.WORLD, clock, 1L, EngineProperties.defaults(), new SimpleMeterRegistry());
         LoopBinding.bindToCurrentThread(loop);
@@ -267,6 +273,12 @@ final class CharacterFixture implements AutoCloseable {
         try {
             player = Player.load(stored);
             enterWorld(player, buffs, reused);
+            for (int i = 0; i < others; i++) {
+                final Player other = Player.load(stored(EntityIds.next()));
+                other.restoreEffects();
+                other.getStat().setMaxBuffCount(MAX_BUFFS);
+                crowd.add(other);
+            }
         } finally {
             bound.forEach(MockedStatic::close);
         }
@@ -278,6 +290,10 @@ final class CharacterFixture implements AutoCloseable {
 
     Player player() {
         return player;
+    }
+
+    List<Player> crowd() {
+        return crowd;
     }
 
     ManualGameClock clock() {
