@@ -24,12 +24,15 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
+import java.util.TreeSet;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.function.Supplier;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -41,6 +44,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.util.TestSocketUtils;
+import tools.jackson.core.JacksonException;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
@@ -109,6 +113,9 @@ class QuestRecordingTest extends BootSmokeTest {
                 System.err.println("The script of " + name + " never returns, the world loop is lost");
                 Runtime.getRuntime().halt(1);
                 throw e;
+            } catch (JacksonException e) {
+                broken.add(name + ": its plan cannot be read, " + e.getOriginalMessage());
+                continue;
             }
             if (recorded.lines().isEmpty()) {
                 withoutCase.add(name);
@@ -127,9 +134,14 @@ class QuestRecordingTest extends BootSmokeTest {
             eventsNotReached += recorded.notReached().size();
             Files.write(RECORDS.resolve(name + ".txt"), recorded.lines());
         }
+        final Set<String> asked = quests.stream().map(Quest::getName).collect(Collectors.toCollection(TreeSet::new));
+        // A quest the old version had and this one does not load.
+        asked.addAll(namesIn(PLANS, PLAN));
+        final Set<String> missing = new TreeSet<>(asked);
+        missing.removeAll(namesIn(RECORDS.toString(), ".txt"));
 
         final List<String> summary = new ArrayList<>();
-        summary.add("quests: " + quests.size());
+        summary.add("quests: " + asked.size() + ", recorded: " + (asked.size() - missing.size()));
         summary.add("cases: " + cases);
         summary.add("links and timers in the sources: " + events + ", not reached: " + eventsNotReached);
         summary.add("time: " + Duration.ofNanos(System.nanoTime() - start).toSeconds() + " s");
@@ -140,6 +152,21 @@ class QuestRecordingTest extends BootSmokeTest {
         Files.write(RECORDS.resolve(SUMMARY), summary);
         assertThat(cases).isPositive();
         assertThat(broken).as("quests not recorded").isEmpty();
+        assertThat(missing).as("quests asked for and without a record").isEmpty();
+    }
+
+    /** Of the quests asked for. */
+    private static List<String> namesIn(String folder, String suffix) throws IOException {
+        if (folder == null) {
+            return List.of();
+        }
+        try (Stream<Path> files = Files.list(Path.of(folder))) {
+            return files.map(file -> file.getFileName().toString())
+                    .filter(file -> file.endsWith(suffix))
+                    .map(file -> file.substring(0, file.length() - suffix.length()))
+                    .filter(name -> name.matches(QUESTS))
+                    .toList();
+        }
     }
 
     private static void addSection(List<String> summary, String title, List<String> lines) {
