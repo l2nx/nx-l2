@@ -112,7 +112,7 @@ public class SummonPet extends AbstractEffect {
 
         item.setEnchantLevel(pet.getLevel());
         player.setPet(pet);
-        pet.spawnMe(player.getX() + 50, player.getY() + 100, player.getZ());
+        pet.spawnMe();
         pet.startFeed();
         pet.setFollowStatus(true);
         pet.broadcastStatusUpdate();

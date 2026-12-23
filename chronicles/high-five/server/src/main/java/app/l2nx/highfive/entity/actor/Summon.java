@@ -106,6 +106,8 @@ public abstract class Summon extends Playable {
 
     private boolean followStatus = true;
     private boolean previousFollowStatus = true;
+    private static final int PLACES_TRIED = 10;
+
     protected boolean restoreSummon = true;
     private int shotsMask = 0;
 
@@ -125,18 +127,24 @@ public abstract class Summon extends Playable {
         this.owner = owner;
         getAI();
 
+        final Location location = placeBeside(owner);
+        setXYZInvisible(location.getX(), location.getY(), location.getZ());
+    }
+
+    /** On the edge of a pier or on a narrow bridge a few places are tried, and then it is the place of the owner. */
+    private static Location placeBeside(Player owner) {
         final int x = owner.getX();
         final int y = owner.getY();
         final int z = owner.getZ();
-        final Location location = Geo.reachable(
-                x,
-                y,
-                z,
-                x + ClockBridge.random().nextInt(-100, 101),
-                y + ClockBridge.random().nextInt(-100, 101),
-                z,
-                owner.getInstanceId());
-        setXYZInvisible(location.getX(), location.getY(), location.getZ());
+        final int instanceId = owner.getInstanceId();
+        for (int i = 0; i < PLACES_TRIED; i++) {
+            final int besideX = x + ClockBridge.random().nextInt(-100, 101);
+            final int besideY = y + ClockBridge.random().nextInt(-100, 101);
+            if (!Geo.overAnEdge(x, y, z, besideX, besideY, instanceId)) {
+                return Geo.reachable(x, y, z, besideX, besideY, z, instanceId);
+            }
+        }
+        return new Location(x, y, z);
     }
 
     public Player getOwner() {

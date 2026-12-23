@@ -819,7 +819,8 @@ public abstract class Creature extends WorldObject {
             while ((count++ < 100)
                     && ((LocationUtil.calculateDistance(xValue, yValue, zValue, x, y, z, true, false) < collision)
                             || !Geo.canSee(xValue, yValue, zValue, x, y, z, instanceId)
-                            || !Geo.canMove(xValue, yValue, zValue, x, y, z, instanceId))) {
+                            || !Geo.canMove(xValue, yValue, zValue, x, y, z, instanceId)
+                            || (!flying && Geo.overAnEdge(xValue, yValue, z, x, y, instanceId)))) {
                 x = xValue + (randomOffset > 0 ? random.nextInt(-randomOffset, randomOffset + 1) : -randomOffset);
                 y = yValue + (randomOffset > 0 ? random.nextInt(-randomOffset, randomOffset + 1) : -randomOffset);
             }

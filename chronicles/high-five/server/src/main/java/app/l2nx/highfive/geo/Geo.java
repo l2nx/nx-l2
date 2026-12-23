@@ -21,6 +21,9 @@ import app.l2nx.highfive.interfaces.ILocational;
  * (https://github.com/l2nx/nx-l2/issues/41).
  */
 public final class Geo {
+    /** A stair or a kerb is no edge, however short the way. */
+    private static final int STEP = 32;
+
     // Not volatile: only the world loop binds and asks the engine.
     private static GeoEngine engine;
     private static Geodata geodata;
@@ -99,6 +102,16 @@ public final class Geo {
     public static Location reachable(int x, int y, int z, int targetX, int targetY, int targetZ, int instanceId) {
         final GeoPoint reached = engine().reachable(x, y, z, targetX, targetY, targetZ, instanceId);
         return new Location(reached.x(), reached.y(), reached.z());
+    }
+
+    /**
+     * Whether the straight way to a place beside leads over an edge: it ends farther up or down than it is long. The
+     * terrain lets a walk step off a pier, but nobody is to be put down there.
+     */
+    public static boolean overAnEdge(int x, int y, int z, int targetX, int targetY, int instanceId) {
+        final GeoPoint reached = engine().reachable(x, y, z, targetX, targetY, z, instanceId);
+        final double way = Math.hypot((double) reached.x() - x, (double) reached.y() - y);
+        return Math.abs(reached.z() - z) > Math.max(way, STEP);
     }
 
     public static GeoPath findPath(WorldObject from, ILocational target, boolean playable) {
