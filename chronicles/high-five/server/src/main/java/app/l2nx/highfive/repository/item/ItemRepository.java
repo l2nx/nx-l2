@@ -19,6 +19,7 @@ import app.l2nx.highfive.repository.pet.PetRepository;
 import app.l2nx.highfive.repository.pet.model.PetEntity;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Types;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -35,6 +36,9 @@ import org.springframework.data.jdbc.core.JdbcAggregateOperations;
 import org.springframework.data.util.Streamable;
 import org.springframework.jdbc.core.RowCallbackHandler;
 import org.springframework.jdbc.core.RowMapper;
+import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcOperations;
+import org.springframework.jdbc.core.namedparam.SqlParameterSource;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
@@ -80,6 +84,13 @@ public class ItemRepository implements PartWriter<ItemEntity> {
                 :customType1, :customType2, :manaLeft, :expiresAt)
         ON CONFLICT (id) DO NOTHING\
         """;
+    private static final String UPDATE_ITEM = """
+        UPDATE items SET
+            owner_id = :ownerId, mail_id = :mailId, item_template_id = :itemTemplateId, count = :count, location = :location,
+            location_slot = :locationSlot, enchant_level = :enchantLevel, custom_type1 = :customType1, custom_type2 = :customType2,
+            mana_left = :manaLeft, expires_at = :expiresAt, version = version + 1
+        WHERE id = :id AND version = :version\
+        """;
     // Equipped items only: other locations have no slot to keep.
     private static final String UNEQUIP_ALL =
             "UPDATE items SET location = 'INVENTORY', version = version + 1 WHERE owner_id = ? AND location ="
@@ -111,6 +122,7 @@ public class ItemRepository implements PartWriter<ItemEntity> {
     private static final String AND_OWNED_BY = " AND i.owner_id = :owner";
 
     private final JdbcClient jdbcClient;
+    private final NamedParameterJdbcOperations batches;
     private final IdentityRegistry registry;
     private final JdbcAggregateOperations template;
     private final PetRepository pets;
@@ -141,6 +153,57 @@ public class ItemRepository implements PartWriter<ItemEntity> {
     @Override
     public List<ItemEntity> update(List<ItemEntity> items) {
         return Streamable.of(template.saveAll(items)).toList();
+    }
+
+    /**
+     * Most changes are of a count or a place: those rows go in one batch. The template would clear every table beside
+     * {@code items}, so it writes only an item whose rows there have changed.
+     *
+     * @throws OptimisticLockingFailureException when another write moved a row since the item was read
+     */
+    @Override
+    public List<ItemEntity> update(List<ItemEntity> items, List<ItemEntity> replaced) {
+        final List<ItemEntity> alone = new ArrayList<>();
+        final List<ItemEntity> whole = new ArrayList<>();
+        for (int i = 0; i < items.size(); i++) {
+            (items.get(i).hasTheChildrenOf(replaced.get(i)) ? alone : whole).add(items.get(i));
+        }
+        updateAlone(alone);
+        // Together: the tables beside are cleared once for all of them.
+        final Map<UUID, ItemEntity> written = new HashMap<>();
+        update(whole).forEach(item -> written.put(item.id(), item));
+        alone.forEach(item -> written.put(
+                item.id(), item.toBuilder().version(item.version() + 1).build()));
+        return items.stream().map(item -> written.get(item.id())).toList();
+    }
+
+    private void updateAlone(List<ItemEntity> items) {
+        final int[] updated = batches.batchUpdate(
+                UPDATE_ITEM, items.stream().map(ItemRepository::columns).toArray(SqlParameterSource[]::new));
+        for (int i = 0; i < updated.length; i++) {
+            if (updated[i] == 0) {
+                throw new OptimisticLockingFailureException("items has no row %s of version %d to update"
+                        .formatted(items.get(i).id(), items.get(i).version()));
+            }
+        }
+    }
+
+    // With their types: a null without one would have the driver prepare the statement anew from row to row.
+    private static SqlParameterSource columns(ItemEntity item) {
+        return new MapSqlParameterSource()
+                .addValue("id", item.id())
+                .addValue("version", item.version())
+                .addValue("ownerId", item.ownerId(), Types.OTHER)
+                .addValue("mailId", item.mailId(), Types.OTHER)
+                .addValue("itemTemplateId", item.itemTemplateId())
+                .addValue("count", item.count())
+                .addValue("location", item.location().name())
+                .addValue("locationSlot", item.locationSlot(), Types.INTEGER)
+                .addValue("enchantLevel", item.enchantLevel())
+                .addValue("customType1", item.customType1())
+                .addValue("customType2", item.customType2())
+                .addValue("manaLeft", item.manaLeft(), Types.INTEGER)
+                .addValue("expiresAt", JdbcTimes.utc(item.expiresAt()), Types.TIMESTAMP_WITH_TIMEZONE);
     }
 
     @Override
