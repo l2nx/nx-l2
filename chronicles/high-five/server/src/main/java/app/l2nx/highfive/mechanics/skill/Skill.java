@@ -567,7 +567,7 @@ public class Skill {
             return true;
         }
 
-        final Creature target = object instanceof Creature ? object.asCreature() : null;
+        final Damageable target = object instanceof Damageable damageable ? damageable : null;
         for (Condition cond : preCondition) {
             if (!cond.test(creature, target, this)) {
                 final String msg = cond.getMessage();
@@ -591,18 +591,10 @@ public class Skill {
     }
 
     public List<WorldObject> getTargetList(Creature creature, boolean onlyFirst) {
-        Creature target = null;
-
-        final WorldObject objTarget = creature.getTarget();
-
-        if ((objTarget != null) && objTarget.isCreature()) {
-            target = objTarget.asCreature();
-        }
-
-        return getTargetList(creature, onlyFirst, target);
+        return getTargetList(creature, onlyFirst, creature.getTarget() instanceof Damageable target ? target : null);
     }
 
-    public List<WorldObject> getTargetList(Creature creature, boolean onlyFirst, Creature target) {
+    public List<WorldObject> getTargetList(Creature creature, boolean onlyFirst, Damageable target) {
         final ITargetTypeHandler handler = TargetHandler.getInstance().getHandler(getTargetType());
         if (handler != null) {
             try {
@@ -633,7 +625,7 @@ public class Skill {
     }
 
     public static boolean checkForAreaOffensiveSkills(
-            Creature caster, Creature target, Skill skill, boolean sourceInArena) {
+            Creature caster, Damageable target, Skill skill, boolean sourceInArena) {
         if ((target == null) || target.isDead() || (target == caster)) {
             return false;
         }
@@ -685,7 +677,8 @@ public class Skill {
                 if (player.isOnEvent()
                         && !player.isOnSoloEvent()
                         && targetPlayer.isOnEvent()
-                        && (player.getTeam() == target.getTeam())) {
+                        && (target instanceof Creature other)
+                        && (player.getTeam() == other.getTeam())) {
                     return false;
                 }
 
