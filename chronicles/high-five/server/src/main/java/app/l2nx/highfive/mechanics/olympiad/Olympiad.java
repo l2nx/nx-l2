@@ -184,7 +184,12 @@ public class Olympiad extends ListenersContainer implements CharacterRowHolder {
             AntiFeedManager.getInstance().registerEvent(AntiFeedManager.OLYMPIAD_ID);
 
             if (period == 0) {
-                init();
+                if (olympiadEnd <= ClockBridge.wallMillis()) {
+                    // The server was off when it was due.
+                    new OlympiadEndTask(heroesToBe).run();
+                } else {
+                    init();
+                }
             }
         } else {
             log.info("Disabled.");
@@ -294,9 +299,9 @@ public class Olympiad extends ListenersContainer implements CharacterRowHolder {
         final long currentTime = ClockBridge.wallMillis();
         switch (period) {
             case 0: {
-                if ((olympiadEnd == 0) || (olympiadEnd < currentTime)) {
+                if (olympiadEnd == 0) {
                     setNewOlympiadEnd();
-                } else {
+                } else if (olympiadEnd > currentTime) {
                     scheduleWeeklyChange();
                 }
                 break;
