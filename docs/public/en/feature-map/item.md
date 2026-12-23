@@ -56,7 +56,7 @@ warehouse sorting (custom).
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/itemcontainer/PlayerInventory.java`, `nx-l2:.../Inventory.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/inventory/command/ArrangeInventoryHandler.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/serverpackets/{ItemList,InventoryUpdate}.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/item/PlayerInventory.java`, `nx-l2:.../Inventory.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/inventory/command/ArrangeInventoryHandler.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/serverpackets/{ItemList,InventoryUpdate}.java`
 - `mobius-il:java/org/l2jmobius/gameserver/entity/itemcontainer/Inventory.java`, `mobius-il:java/org/l2jmobius/gameserver/network/clientpackets/RequestSaveInventoryOrder.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/entity/itemcontainer/Inventory.java`, `mobius-ess:java/org/l2jmobius/gameserver/network/clientpackets/dualinventory/RequestExDualInventorySwap.java`
 - Also: scheduled task `InventoryEnableTask` (Mobius Essence, Ess/IL): `mobius-ess:java/org/l2jmobius/gameserver/entity/actor/tasks/player/InventoryEnableTask.java`
@@ -298,7 +298,7 @@ sorting (custom).
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/itemcontainer/{Warehouse,PlayerWarehouse,ClanWarehouse}.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/clientpackets/{SendWareHouseDepositList,SendWareHouseWithDrawList}.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/item/{Warehouse,PlayerWarehouse,ClanWarehouse}.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/clientpackets/{SendWareHouseDepositList,SendWareHouseWithDrawList}.java`
 - same names in `mobius-il:java/org/l2jmobius/gameserver`; aCis: `acis:aCis_gameserver/java/net/sf/l2j/gameserver/model/itemcontainer/{PcWarehouse,ClanWarehouse}.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/entity/itemcontainer/{Warehouse,PlayerWarehouse,ClanWarehouse,GachaWarehouse}.java`, `mobius-ess:dist/game/config/Custom/CustomDepositableItems.ini`
 
@@ -330,7 +330,7 @@ Sub-features: recipient list of the account · fee per slot · freightable flag 
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/itemcontainer/PlayerFreight.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/freight/Freights.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/item/PlayerFreight.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/freight/Freights.java`
 - same names in `mobius-il:java/org/l2jmobius/gameserver`; Mobius Essence: same names in `mobius-ess:java/org/l2jmobius/gameserver`
 
 Packets
