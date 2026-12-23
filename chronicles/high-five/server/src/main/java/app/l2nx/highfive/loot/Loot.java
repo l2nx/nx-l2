@@ -8,6 +8,7 @@ import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.instance.GrandBoss;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
@@ -19,6 +20,7 @@ import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.MessageParam;
 import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.party.PartyLoot;
 import app.l2nx.highfive.party.PartyLoot.Share;
 import java.util.List;
@@ -47,8 +49,12 @@ public final class Loot {
             return;
         }
         final Party party = isHerb(template) ? null : looter.getParty();
+        final boolean ofAnEpic = (monster instanceof GrandBoss) && !isHerb(template);
         if (party == null) {
             give(process, looter, template, count, monster);
+            if (ofAnEpic) {
+                storeAtOnce(looter);
+            }
             return;
         }
         final boolean spoil = process == ItemProcessType.SWEEP;
@@ -59,8 +65,19 @@ public final class Loot {
         }
         for (Share share : shares) {
             give(process, share.player(), template, share.count(), monster);
+            if (ofAnEpic) {
+                storeAtOnce(share.player());
+            }
             PartyLoot.tellTheOthers(party, share, itemTemplateId, spoil);
         }
+    }
+
+    /**
+     * The death of an epic is stored at once, and what a player has got of it must not wait for the window of the write-behind.
+     * All that one pass gives a player is one save.
+     */
+    static void storeAtOnce(Player receiver) {
+        WorldPartition.writeBehind().link(List.of(receiver.getItemHolding().characterId()), List.of());
     }
 
     private static void give(
