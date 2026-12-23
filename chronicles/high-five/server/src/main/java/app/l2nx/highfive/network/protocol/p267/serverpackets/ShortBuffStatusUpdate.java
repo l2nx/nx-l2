@@ -23,26 +23,27 @@
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.skill.view.EffectIcon;
+import app.l2nx.highfive.skill.view.HealingPotionShown;
 import app.l2nx.network.codec.PacketWriter;
+import lombok.RequiredArgsConstructor;
 
+@RequiredArgsConstructor
 public class ShortBuffStatusUpdate extends ServerPacket {
-    public static final ShortBuffStatusUpdate RESET_SHORT_BUFF = new ShortBuffStatusUpdate(0, 0, 0);
-
-    private final int skillId;
-    private final int skillLevel;
-    private final int duration;
-
-    public ShortBuffStatusUpdate(int skillId, int skillLevel, int duration) {
-        this.skillId = skillId;
-        this.skillLevel = skillLevel;
-        this.duration = duration;
-    }
+    private final HealingPotionShown event;
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.SHORT_BUFF_STATUS_UPDATE.writeId(this, buffer);
-        buffer.writeInt(skillId);
-        buffer.writeInt(skillLevel);
-        buffer.writeInt(duration);
+        final EffectIcon icon = event.icon();
+        if (icon == null) {
+            buffer.writeInt(0);
+            buffer.writeInt(0);
+            buffer.writeInt(0);
+        } else {
+            buffer.writeInt(icon.skillId());
+            buffer.writeInt(icon.level());
+            buffer.writeInt(icon.secondsLeft() == null ? -1 : icon.secondsLeft());
+        }
     }
 }

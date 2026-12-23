@@ -34,22 +34,16 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.effects.EffectFlag;
 import app.l2nx.highfive.mechanics.effects.EffectType;
-import app.l2nx.highfive.mechanics.olympiad.OlympiadGameManager;
-import app.l2nx.highfive.mechanics.olympiad.OlympiadGameTask;
 import app.l2nx.highfive.mechanics.skill.AbnormalType;
 import app.l2nx.highfive.mechanics.skill.BuffInfo;
 import app.l2nx.highfive.mechanics.skill.EffectScope;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.AbnormalStatusUpdate;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExOlympiadSpelledInfo;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ShortBuffStatusUpdate;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.replication.StateChange;
 import app.l2nx.highfive.skill.view.EffectIcon;
-import app.l2nx.highfive.skill.view.PartyMemberAbnormalsShown;
-import app.l2nx.highfive.skill.view.PartyMemberAbnormalsShown.Kind;
+import app.l2nx.highfive.skill.view.HealingPotionShown;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectLists;
 import java.util.ArrayList;
@@ -312,12 +306,7 @@ public class EffectList {
         WorldPartition.assertOwner();
         if (owner.isPlayer()) {
             shortBuff = info;
-            if (info != null) {
-                owner.sendPacket(new ShortBuffStatusUpdate(
-                        info.getSkill().getId(), info.getSkill().getLevel(), info.getTime()));
-            } else {
-                owner.sendPacket(ShortBuffStatusUpdate.RESET_SHORT_BUFF);
-            }
+            owner.tell(new HealingPotionShown(info == null ? null : info.icon()));
         }
     }
 
@@ -834,126 +823,46 @@ public class EffectList {
         }
     }
 
-    public void sendIcons(boolean partyOnly) {
+    /** What a client draws in a row, in its order; a healing potion has a place of its own. */
+    public List<EffectIcon> icons(boolean withToggles) {
         WorldPartition.assertOwner();
-        AbnormalStatusUpdate asu = null;
-        List<EffectIcon> toOwnerOrParty = null;
-        List<EffectIcon> toPartyOfOwner = null;
-        ExOlympiadSpelledInfo os = null;
-        boolean isSummon = false;
-        Player summonOwner = null;
-
-        if (owner instanceof Player player) {
-            if (!partyOnly) {
-                asu = new AbnormalStatusUpdate();
-            }
-
-            if (owner.isInParty()) {
-                toOwnerOrParty = new ArrayList<>();
-            }
-            if (player.isInOlympiadMode() && player.isOlympiadStart()) {
-                os = new ExOlympiadSpelledInfo(player);
-            }
-        } else if (owner.isSummon()) {
-            isSummon = true;
-            toOwnerOrParty = new ArrayList<>();
-            summonOwner = owner.asSummon().getOwner();
-            if ((summonOwner != null) && summonOwner.isInParty()) {
-                toPartyOfOwner = new ArrayList<>();
-            }
+        final List<EffectIcon> icons = new ArrayList<>();
+        addIcons(icons, buffs);
+        addIcons(icons, triggered);
+        addIcons(icons, dances);
+        if (withToggles) {
+            addIcons(icons, toggles);
         }
-
-        // The short buff update sends a packet, so it runs after the walk over the live list.
-        BuffInfo healingPotion = null;
-        for (int i = 0, size = buffs.size(); i < size; i++) {
-            final BuffInfo info = buffs.get(i);
-            if (info.getSkill().isHealingPotionSkill()) {
-                healingPotion = info;
-            } else {
-                addIcon(info, asu, toOwnerOrParty, toPartyOfOwner, os, isSummon);
-            }
-        }
-
-        if (healingPotion != null) {
-            shortBuffStatusUpdate(healingPotion);
-        }
-
-        addIcons(triggered, asu, toOwnerOrParty, toPartyOfOwner, os, isSummon);
-        addIcons(dances, asu, toOwnerOrParty, toPartyOfOwner, os, isSummon);
-        addIcons(toggles, asu, toOwnerOrParty, toPartyOfOwner, os, isSummon);
-        addIcons(debuffs, asu, toOwnerOrParty, toPartyOfOwner, os, isSummon);
-
-        if (asu != null) {
-            owner.sendPacket(asu);
-        }
-
-        if (toPartyOfOwner != null) {
-            summonOwner.getParty().broadcastToPartyMembers(summonOwner, shown(toPartyOfOwner));
-        }
-        if (summonOwner != null) {
-            summonOwner.tell(shown(toOwnerOrParty));
-        } else if (!isSummon && (toOwnerOrParty != null)) {
-            owner.getParty().tell(shown(toOwnerOrParty));
-        }
-
-        if (os != null) {
-            final OlympiadGameTask game = OlympiadGameManager.getInstance()
-                    .getOlympiadTask(owner.controller().getOlympiadGameId());
-            if ((game != null) && game.isBattleStarted()) {
-                game.getZone().broadcastPacketToObservers(os);
-            }
-        }
+        addIcons(icons, debuffs);
+        return icons;
     }
 
-    private static void addIcons(
-            ObjectArrayList<BuffInfo> effects,
-            AbnormalStatusUpdate asu,
-            List<EffectIcon> toOwnerOrParty,
-            List<EffectIcon> toPartyOfOwner,
-            ExOlympiadSpelledInfo os,
-            boolean isSummon) {
+    private static void addIcons(List<EffectIcon> icons, ObjectArrayList<BuffInfo> effects) {
         for (int i = 0, size = effects.size(); i < size; i++) {
-            addIcon(effects.get(i), asu, toOwnerOrParty, toPartyOfOwner, os, isSummon);
+            final BuffInfo info = effects.get(i);
+            if (info.isInUse() && !info.getSkill().isHealingPotionSkill()) {
+                icons.add(info.icon());
+            }
         }
     }
 
-    private static void addIcon(
-            BuffInfo info,
-            AbnormalStatusUpdate asu,
-            List<EffectIcon> toOwnerOrParty,
-            List<EffectIcon> toPartyOfOwner,
-            ExOlympiadSpelledInfo os,
-            boolean isSummon) {
-        if ((info == null) || !info.isInUse()) {
-            return;
-        }
-
-        final Skill skill = info.getSkill();
-        if (asu != null) {
-            asu.addSkill(info);
-        }
-
-        if ((toOwnerOrParty != null) && (isSummon || !skill.isToggle())) {
-            toOwnerOrParty.add(icon(info));
-        }
-
-        if ((toPartyOfOwner != null) && !skill.isToggle()) {
-            toPartyOfOwner.add(icon(info));
-        }
-
-        if (os != null) {
-            os.addSkill(info);
-        }
+    /** Those a client draws with the icon of this skill. */
+    public List<BuffInfo> shownAs(int displayId) {
+        WorldPartition.assertOwner();
+        return getEffects().stream()
+                .filter(info -> info.isInUse() && (info.getSkill().getDisplayId() == displayId))
+                .toList();
     }
 
-    private PartyMemberAbnormalsShown shown(List<EffectIcon> icons) {
-        final Kind kind = owner.isServitor() ? Kind.SERVITOR : owner.isPet() ? Kind.PET : Kind.PLAYER;
-        return new PartyMemberAbnormalsShown(owner.getObjectId(), kind, icons);
-    }
-
-    private static EffectIcon icon(BuffInfo info) {
-        final Integer secondsLeft = info.getAbnormalTime() > 0 ? info.getTime() : null;
-        return new EffectIcon(info.getSkill().getDisplayId(), info.getSkill().getDisplayLevel(), secondsLeft);
+    /** @return the last of them, {@code null} for none */
+    public BuffInfo healingPotion() {
+        WorldPartition.assertOwner();
+        for (int i = buffs.size() - 1; i >= 0; i--) {
+            if (buffs.get(i).getSkill().isHealingPotionSkill()) {
+                return buffs.get(i);
+            }
+        }
+        return null;
     }
 
     private void updateEffectList(boolean update) {

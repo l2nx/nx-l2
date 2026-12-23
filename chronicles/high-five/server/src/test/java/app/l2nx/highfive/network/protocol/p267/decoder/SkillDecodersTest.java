@@ -10,6 +10,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import app.l2nx.highfive.skill.CastPoint;
 import app.l2nx.highfive.skill.SkillTreeKind;
 import app.l2nx.highfive.skill.command.AskSkillToLearn;
+import app.l2nx.highfive.skill.command.DispelAbnormal;
 import app.l2nx.highfive.skill.command.LearnSkill;
 import app.l2nx.highfive.skill.command.UseSkill;
 import app.l2nx.protocol.codec.PacketDecodeException;
@@ -57,6 +58,12 @@ class SkillDecodersTest {
         assertThat(SkillDecoders.useOnTheGround(
                         body("01000000" + "feffffff" + "03000000" + "72010000" + "00000000" + "01"), null))
                 .isEqualTo(new UseSkill(370, new CastPoint(1, -2, 3), false, true));
+    }
+
+    @Test
+    void dispel_shouldNotAskForTheLevel() {
+        assertThat(SkillDecoders.dispel(body("01000000" + "b4040000" + "02000000"), null))
+                .isEqualTo(new DispelAbnormal(1, 1_204));
     }
 
     private static ByteBuf body(String hex) {

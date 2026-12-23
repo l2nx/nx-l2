@@ -23,10 +23,14 @@ import app.l2nx.highfive.shortcut.view.MacroShown;
 import app.l2nx.highfive.shortcut.view.ShortcutShown;
 import app.l2nx.highfive.shortcut.view.ShortcutsShown;
 import app.l2nx.highfive.skill.CastPoint;
+import app.l2nx.highfive.skill.view.AbnormalsShown;
 import app.l2nx.highfive.skill.view.CastCancelled;
 import app.l2nx.highfive.skill.view.CastLaunched;
 import app.l2nx.highfive.skill.view.CastStarted;
 import app.l2nx.highfive.skill.view.CooldownsShown;
+import app.l2nx.highfive.skill.view.EffectIcon;
+import app.l2nx.highfive.skill.view.HealingPotionShown;
+import app.l2nx.highfive.skill.view.ParticipantAbnormalsShown;
 import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
 import app.l2nx.highfive.skill.view.SkillsShown;
 import app.l2nx.highfive.skill.view.SkillsShown.ShownSkill;
@@ -125,6 +129,24 @@ class ShortcutAndSkillMappersTest {
                 .isEqualTo("5f" + "02000000"
                         + "00000000" + "66000000" + "03000000" + "00" + "01"
                         + "01000000" + "02000000" + "04000000" + "01" + "00");
+    }
+
+    /** Half a minute left, and one that does not run out. */
+    @Test
+    void abnormals_shouldTellTheTimeLeft() {
+        final List<EffectIcon> icons = List.of(new EffectIcon(1_204, 2, 30), new EffectIcon(7, 101, null));
+        final String expected = "b4040000" + "0200" + "1e000000" + "07000000" + "6500" + "ffffffff";
+
+        assertThat(frame(new AbnormalsShown(icons))).isEqualTo("85" + "0200" + expected);
+        assertThat(frame(new ParticipantAbnormalsShown(9, icons)))
+                .isEqualTo("fe" + "7b00" + "09000000" + "02000000" + expected);
+    }
+
+    @Test
+    void healingPotion_shouldLeaveItsPlaceEmpty_whenItWorksNoLonger() {
+        assertThat(frame(new HealingPotionShown(new EffectIcon(2_037, 1, 15))))
+                .isEqualTo("fa" + "f5070000" + "01000000" + "0f000000");
+        assertThat(frame(new HealingPotionShown(null))).isEqualTo("fa" + "00".repeat(12));
     }
 
     private static String frame(ViewEvent event) {

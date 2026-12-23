@@ -75,3 +75,18 @@ The server SHALL tell a client which of its skills are on cooldown, with the who
 
 - **WHEN** a character enters the world with a skill whose cooldown has 5 minutes left
 - **THEN** its client shows the skill as unavailable for 5 minutes
+
+### Requirement: A player gets rid of its own effects
+
+The server SHALL take an effect off when the player clicks its icon, on the player itself and on its summon, unless the effect that is there is a debuff, a transformation, cannot be dispelled, stays after death, or is a dance and the server does not
+allow it. The level a client names SHALL NOT matter.
+
+#### Scenario: A debuff
+
+- **WHEN** a client asks to take a debuff off
+- **THEN** the debuff stays
+
+#### Scenario: Somebody else
+
+- **WHEN** a client asks to take an effect off another player
+- **THEN** nothing happens

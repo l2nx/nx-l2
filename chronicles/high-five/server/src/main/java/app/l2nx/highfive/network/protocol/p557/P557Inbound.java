@@ -140,6 +140,7 @@ import app.l2nx.highfive.shortcut.command.RemoveShortcut;
 import app.l2nx.highfive.shortcut.command.SaveKeyMapping;
 import app.l2nx.highfive.shortcut.command.SaveMacro;
 import app.l2nx.highfive.skill.command.AskSkillToLearn;
+import app.l2nx.highfive.skill.command.DispelAbnormal;
 import app.l2nx.highfive.skill.command.LearnSkill;
 import app.l2nx.highfive.skill.command.ShowCooldowns;
 import app.l2nx.highfive.skill.command.UseSkill;
@@ -173,6 +174,7 @@ import app.l2nx.protocol.game.p557.wire.CDropItem;
 import app.l2nx.protocol.game.p557.wire.CExAutoSoulshot;
 import app.l2nx.protocol.game.p557.wire.CExCharacterBack;
 import app.l2nx.protocol.game.p557.wire.CExCheckCharName;
+import app.l2nx.protocol.game.p557.wire.CExDispel;
 import app.l2nx.protocol.game.p557.wire.CExHandOverPartyMaster;
 import app.l2nx.protocol.game.p557.wire.CExMagicSkillUseGround;
 import app.l2nx.protocol.game.p557.wire.CExPartyLootingModify;
@@ -448,6 +450,7 @@ final class P557Inbound {
     private static void skills(OpcodeTable.Builder table) {
         table.command(CMagicSkillUse.OPCODE, UseSkill.class, SkillDecoders::use);
         table.exCommand(CExMagicSkillUseGround.EX_OPCODE, UseSkill.class, SkillDecoders::useOnTheGround);
+        table.exCommand(CExDispel.EX_OPCODE, DispelAbnormal.class, SkillDecoders::dispel);
         table.command(CAcquireSkillInfo.OPCODE, AskSkillToLearn.class, SkillDecoders::askToLearn);
         table.command(CReqAcquireSkill.OPCODE, LearnSkill.class, SkillDecoders::learn);
     }

@@ -35,7 +35,10 @@ import app.l2nx.highfive.mechanics.skill.BuffInfo;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.skill.AbnormalIcons;
+import app.l2nx.highfive.skill.view.AbnormalsShown;
 import app.l2nx.highfive.skill.view.EffectIcon;
+import app.l2nx.highfive.skill.view.HealingPotionShown;
 import app.l2nx.highfive.skill.view.PartyMemberAbnormalsShown;
 import app.l2nx.highfive.skill.view.PartyMemberAbnormalsShown.Kind;
 import app.l2nx.highfive.util.StatSet;
@@ -381,7 +384,7 @@ class EffectListTest {
     }
 
     @Nested
-    class IconsForTheParty {
+    class Icons {
         private static final EffectIcon STUN = new EffectIcon(1, 0, 15);
         private static final EffectIcon TOGGLE = new EffectIcon(2, 0, null);
 
@@ -401,12 +404,36 @@ class EffectListTest {
                 stun.setAbnormalTime(15);
                 effects.add(stun);
                 effects.add(withEffect(creature, toggle(2), mock(AbstractEffect.class)));
-                effects.sendIcons(true);
+                AbnormalIcons.showToOthers(creature);
             });
         }
 
         @Test
-        void sendIcons_shouldKeepTheTogglesOfAMemberFromTheParty() {
+        void show_shouldKeepAHealingPotionInItsOwnPlace_andTellItToThePlayerOnly() {
+            inAParty();
+            WorldLoopExtension.runInPass(() -> {
+                final EffectList effects = new EffectList(owner);
+                when(owner.getEffectList()).thenReturn(effects);
+                when(owner.isPlayer()).thenReturn(true);
+                when(owner.isPlayable()).thenReturn(false);
+                final Skill potion = skill(3, AbnormalType.HP_RECOVER);
+                when(potion.isHealingPotionSkill()).thenReturn(true);
+                final BuffInfo info = withEffect(owner, potion, mock(AbstractEffect.class));
+                info.setAbnormalTime(15);
+                effects.add(info);
+                effects.add(withEffect(owner, toggle(2), mock(AbstractEffect.class)));
+
+                AbnormalIcons.show(owner);
+                AbnormalIcons.showToOthers(owner);
+            });
+
+            verify(owner, times(1)).tell(new HealingPotionShown(new EffectIcon(3, 0, 15)));
+            verify(owner).tell(new AbnormalsShown(List.of(TOGGLE)));
+            verify(party, times(2)).tell(new PartyMemberAbnormalsShown(1, Kind.PLAYER, List.of()));
+        }
+
+        @Test
+        void showToOthers_shouldKeepTheTogglesOfAMemberFromTheParty() {
             inAParty();
             when(owner.isPlayable()).thenReturn(false);
 
@@ -416,7 +443,7 @@ class EffectListTest {
         }
 
         @Test
-        void sendIcons_shouldShowTheTogglesOfASummonToItsOwnerOnly() {
+        void showToOthers_shouldShowTheTogglesOfASummonToItsOwnerOnly() {
             inAParty();
 
             sendIconsOf(pet());
@@ -426,7 +453,7 @@ class EffectListTest {
         }
 
         @Test
-        void sendIcons_shouldShowASummonToItsOwner_withoutAParty() {
+        void showToOthers_shouldShowASummonToItsOwner_withoutAParty() {
             sendIconsOf(pet());
 
             verify(owner).tell(new PartyMemberAbnormalsShown(9, Kind.PET, List.of(TOGGLE, STUN)));

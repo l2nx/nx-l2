@@ -122,13 +122,13 @@ public class OlympiadStadiumZone extends ZoneRespawn {
         }
     }
 
-    public void broadcastPacketToObservers(ServerPacket packet) {
+    public void tellSpectators(ViewEvent event) {
         WorldPartition.assertOwner();
         final int instanceId = getInstanceId();
         try (Snapshot<Player> players = ScratchBuffers.empty()) {
             collectPlayersInside(players);
             players.removeIf(player -> !player.inObserverMode() || (player.getInstanceId() != instanceId));
-            packet.sendToAll(players);
+            Replication.tell(players, event);
         }
     }
 
