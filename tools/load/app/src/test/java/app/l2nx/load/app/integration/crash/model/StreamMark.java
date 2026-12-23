@@ -12,6 +12,8 @@ public enum StreamMark {
     LEARNER_STORED,
     /** What the two who deal with a merchant begin with is there, and the castle of their clan. */
     SHOPPERS_STORED,
+    /** What the character who changes its classes begins with is there. */
+    CLASSES_STORED,
     /** No server is running and one is about to start. */
     STARTING,
     /** The server about to start keeps the items on the ground over a restart. */
