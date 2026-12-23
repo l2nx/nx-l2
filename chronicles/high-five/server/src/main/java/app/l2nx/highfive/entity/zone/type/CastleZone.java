@@ -22,6 +22,7 @@ package app.l2nx.highfive.entity.zone.type;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.zone.ZoneId;
+import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.partition.WorldPartition;
 
 /**
@@ -42,6 +43,12 @@ public class CastleZone extends ResidenceZone {
         } else {
             super.setParameter(name, value);
         }
+    }
+
+    @Override
+    public int ownerClanId() {
+        WorldPartition.assertOwner();
+        return CastleManager.getInstance().getCastleById(getResidenceId()).getOwnerId();
     }
 
     @Override
