@@ -404,7 +404,7 @@ flowchart TB
     save checks it. An item whose count, place or another column of its own has changed is written alone, all of a save in one JDBC batch
     ([#421](https://github.com/l2nx/nx-l2/issues/421)): the one statement of ours here, since Spring Data updates a root with a version one by one and clears every table beside it
     first, 106 round trips for 100 items. An item whose children have changed goes through Spring Data, which rewrites them whole (a few rows per item): enchanting with an element or
-    a pet at play, a row or two of a save. The writer knows it from the saved row that each changed one replaces (`PartWriter.update(rows, replaced)`). Every `items` row in
+    a pet at play, a row or two of a save. The owner of a pet in the world has one in every save, 8 round trips instead of 1: if the database ever runs short, look here first. The writer knows it from the saved row that each changed one replaces (`PartWriter.update(rows, replaced)`). Every `items` row in
     the database has a version of at least 1 (column default 1, also for rows inserted by plain SQL such as mail and
     freight), so any item loaded from the database is an existing entity: its save is a version-checked update, and
     only an item created in memory (version 0) is inserted.
