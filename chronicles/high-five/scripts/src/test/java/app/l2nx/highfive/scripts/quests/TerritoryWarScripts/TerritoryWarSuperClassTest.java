@@ -16,6 +16,7 @@ import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
+import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.partition.BusyMassWork;
@@ -51,6 +52,7 @@ class TerritoryWarSuperClassTest {
     private final QuestState territory = mock(QuestState.class);
     private final QuestState kill = mock(QuestState.class);
     private MockedStatic<QuestLog> questLog;
+    private MockedStatic<TerritoryWarManager> wars;
 
     @BeforeEach
     void putTheFighterIntoTheWorld() {
@@ -61,7 +63,10 @@ class TerritoryWarSuperClassTest {
         when(fighter.getLevel()).thenReturn(80);
         when(fighter.getObjectId()).thenReturn(0x10000001);
         when(fighter.isPlayer()).thenReturn(true);
-        when(fighter.getSiegeSide()).thenReturn(TERRITORY);
+        wars = mockStatic(TerritoryWarManager.class);
+        final TerritoryWarManager registration = mock(TerritoryWarManager.class);
+        wars.when(TerritoryWarManager::getInstance).thenReturn(registration);
+        when(registration.getRegisteredTerritoryId(fighter)).thenReturn(TERRITORY);
         when(fighter.getQuestState("territory")).thenReturn(territory);
         when(fighter.getQuestState("kill")).thenReturn(kill);
         questLog = mockStatic(QuestLog.class);
@@ -72,6 +77,7 @@ class TerritoryWarSuperClassTest {
     void forget() {
         WorldLoopExtension.runInPass(() -> World.removeObject(fighter));
         questLog.close();
+        wars.close();
         TerritoryWarSuperClassLoader.getForTheSakeScripts().clear();
         TerritoryWarSuperClassLoader.getKillTheScripts().clear();
     }
