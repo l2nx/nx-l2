@@ -19,75 +19,32 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.data.sql.ClanTable;
-import app.l2nx.highfive.entity.clan.Clan;
-import app.l2nx.highfive.entity.clan.ClanInfo;
+import app.l2nx.highfive.clan.view.AllianceShown;
+import app.l2nx.highfive.clan.view.AllianceShown.AlliedClan;
 import app.l2nx.highfive.network.GameClient;
-import app.l2nx.highfive.network.protocol.p267.clientpackets.RequestAllyInfo;
 import app.l2nx.network.codec.PacketWriter;
-import java.util.Collection;
-import lombok.Getter;
+import lombok.RequiredArgsConstructor;
 
-/**
- * Sent in response to {@link RequestAllyInfo}, if applicable.<br>
- * @author afk5min
- */
+@RequiredArgsConstructor
 public class AllianceInfo extends ServerPacket {
-    @Getter
-    private final String name;
-
-    @Getter
-    private final int total;
-
-    @Getter
-    private final int online;
-
-    @Getter
-    private final String leaderC;
-
-    @Getter
-    private final String leaderP;
-
-    @Getter
-    private final ClanInfo[] allies;
-
-    public AllianceInfo(int allianceId) {
-        final Clan leader = ClanTable.getInstance().getClan(allianceId);
-        name = leader.getAllyName();
-        leaderC = leader.getName();
-        leaderP = leader.getLeaderName();
-        final Collection<Clan> allies = ClanTable.getInstance().getClanAllies(allianceId);
-        this.allies = new ClanInfo[allies.size()];
-        int idx = 0;
-        int total = 0;
-        int online = 0;
-        for (Clan clan : allies) {
-            final ClanInfo ci = new ClanInfo(clan);
-            this.allies[idx++] = ci;
-            total += ci.getTotal();
-            online += ci.getOnline();
-        }
-
-        this.total = total;
-        this.online = online;
-    }
+    private final AllianceShown alliance;
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.ALLIANCE_INFO.writeId(this, buffer);
-        buffer.writeString(name);
-        buffer.writeInt(total);
-        buffer.writeInt(online);
-        buffer.writeString(leaderC);
-        buffer.writeString(leaderP);
-        buffer.writeInt(allies.length);
-        for (ClanInfo aci : allies) {
-            buffer.writeString(aci.getClan().getName());
+        buffer.writeString(alliance.name());
+        buffer.writeInt(alliance.members());
+        buffer.writeInt(alliance.online());
+        buffer.writeString(alliance.leadingClanName());
+        buffer.writeString(alliance.leaderName());
+        buffer.writeInt(alliance.clans().size());
+        for (AlliedClan clan : alliance.clans()) {
+            buffer.writeString(clan.name());
             buffer.writeInt(0);
-            buffer.writeInt(aci.getClan().getLevel());
-            buffer.writeString(aci.getClan().getLeaderName());
-            buffer.writeInt(aci.getTotal());
-            buffer.writeInt(aci.getOnline());
+            buffer.writeInt(clan.level());
+            buffer.writeString(clan.leaderName());
+            buffer.writeInt(clan.members());
+            buffer.writeInt(clan.online());
         }
     }
 }

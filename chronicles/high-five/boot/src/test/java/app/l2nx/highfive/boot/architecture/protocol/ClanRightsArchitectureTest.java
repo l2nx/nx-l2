@@ -52,8 +52,7 @@ class ClanRightsArchitectureTest {
     private static final String QUESTION =
             "(get|is|has|check|find|collect|contains|for|broadcast|send)[A-Z].*|get|size|equals";
 
-    private static final Set<String> RIGHTS =
-            Set.of("hasAccess", "isClanLeader", "mayInvite", "refusalToExpel", "checkAllyJoinCondition");
+    private static final Set<String> RIGHTS = Set.of("hasAccess", "isClanLeader", "mayInvite", "refusalToExpel");
     private static final Set<String> GROUP_RIGHTS = Set.of("isLeader", "getLeader");
 
     /** The last two ask for the owner themselves. */

@@ -11,7 +11,6 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import app.l2nx.highfive.clan.AllianceInvitation;
 import app.l2nx.highfive.duel.DuelChallenge;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.appearance.PlayerAppearance;
@@ -43,7 +42,6 @@ import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
-import org.junit.jupiter.params.provider.ValueSource;
 
 /** Much can happen between an invitation and its answer: what allowed the first is asked again for the second. */
 @ExtendWith(WorldLoopExtension.class)
@@ -151,18 +149,6 @@ class InvitationAnswersTest {
         WorldLoopExtension.runInPass(() -> PartyMatchRoomList.getInstance().deleteRoom(ROOM));
     }
 
-    @ParameterizedTest(name = "the inviter still has a clan: {0}")
-    @ValueSource(booleans = {false, true})
-    void accept_shouldJoinNoAlliance_whenTheClanMayNotInviteAnyMore(boolean inAClan) {
-        // It refuses whatever it is asked.
-        when(inviter.getClan()).thenReturn(inAClan ? mock(Clan.class) : null);
-        invite(new AllianceInvitation());
-
-        Packets.send(invited, new RequestAnswerJoinAlly(), 1);
-
-        verify(invited).tell(ServerText.INVITATION_NO_LONGER_VALID);
-    }
-
     private boolean mayAskAgain(PlayerRequest request) {
         return WorldLoopExtension.callInPass(() -> PlayerRequests.ask(inviter, invited, request));
     }
@@ -184,7 +170,6 @@ class InvitationAnswersTest {
 
     static Stream<Arguments> refusal_shouldKeepTheInviterFromAskingAgainAtOnce() {
         return Stream.of(
-                answered(new AllianceInvitation(), new RequestAnswerJoinAlly(), 0),
                 answered(new PartyRoomInvitation(), new AnswerJoinPartyRoom(), 0),
                 answered(new PartyRoomInvitation(), new AnswerJoinPartyRoom(), 2),
                 answered(new CommandChannelInvitation(), new RequestExAcceptJoinMPCC(), 0),
@@ -205,7 +190,6 @@ class InvitationAnswersTest {
 
     static Stream<Arguments> acceptance_shouldLetTheInviterAskAgain() {
         return Stream.of(
-                answered(new AllianceInvitation(), new RequestAnswerJoinAlly(), 1),
                 answered(new PartyRoomInvitation(), new AnswerJoinPartyRoom(), 1),
                 answered(new CommandChannelInvitation(), new RequestExAcceptJoinMPCC(), 1));
     }

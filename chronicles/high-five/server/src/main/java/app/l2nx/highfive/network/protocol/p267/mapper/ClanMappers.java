@@ -6,6 +6,8 @@ package app.l2nx.highfive.network.protocol.p267.mapper;
 
 import static app.l2nx.highfive.network.protocol.ViewMapping.shared;
 
+import app.l2nx.highfive.clan.view.AllianceInvited;
+import app.l2nx.highfive.clan.view.AllianceShown;
 import app.l2nx.highfive.clan.view.ClanChanged;
 import app.l2nx.highfive.clan.view.ClanClosed;
 import app.l2nx.highfive.clan.view.ClanInvited;
@@ -22,7 +24,9 @@ import app.l2nx.highfive.clan.view.RankPrivilegesShown;
 import app.l2nx.highfive.clan.view.RanksShown;
 import app.l2nx.highfive.clan.view.WarsShown;
 import app.l2nx.highfive.network.protocol.ViewMapping;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.AllianceInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.AllyCrest;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.AskJoinAlly;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.AskJoinPledge;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPledgeEmblem;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.JoinPledge;
@@ -60,6 +64,8 @@ final class ClanMappers implements P267Table {
                 shared(ClanMemberLeft.class, event -> new PledgeShowMemberListDelete(event.memberName())),
                 shared(ClanClosed.class, _ -> PledgeShowMemberListDeleteAll.STATIC_PACKET),
                 shared(ClanInvited.class, AskJoinPledge::new),
+                shared(AllianceInvited.class, AskJoinAlly::new),
+                shared(AllianceShown.class, AllianceInfo::new),
                 shared(ClanNamed.class, PledgeInfo::new),
                 shared(CrestShown.class, ClanMappers::crest),
                 shared(RanksShown.class, PledgePowerGradeList::new),

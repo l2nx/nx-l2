@@ -6,6 +6,8 @@ package app.l2nx.highfive.network.protocol.p557.mapper;
 
 import static app.l2nx.highfive.network.protocol.ViewMapping.shared;
 
+import app.l2nx.highfive.clan.view.AllianceInvited;
+import app.l2nx.highfive.clan.view.AllianceShown;
 import app.l2nx.highfive.clan.view.ClanChanged;
 import app.l2nx.highfive.clan.view.ClanClosed;
 import app.l2nx.highfive.clan.view.ClanDetails;
@@ -28,6 +30,8 @@ import app.l2nx.highfive.network.protocol.ViewMapping;
 import app.l2nx.protocol.game.p557.wire.CManagePledgePower;
 import app.l2nx.protocol.game.p557.wire.PledgeState;
 import app.l2nx.protocol.game.p557.wire.SAllianceCrest;
+import app.l2nx.protocol.game.p557.wire.SAllianceInfo;
+import app.l2nx.protocol.game.p557.wire.SAskJoinAlliance;
 import app.l2nx.protocol.game.p557.wire.SAskJoinPledge;
 import app.l2nx.protocol.game.p557.wire.SExPledgePowerGradeList;
 import app.l2nx.protocol.game.p557.wire.SExSubpledgeUpdated;
@@ -64,6 +68,11 @@ final class ClanMappers implements P557Table {
                 shared(ClanMemberLeft.class, event -> new SPledgeShowMemberListDelete(event.memberName())),
                 shared(ClanClosed.class, _ -> new SPledgeShowMemberListDeleteAll()),
                 shared(ClanInvited.class, ClanMappers::invited),
+                shared(
+                        AllianceInvited.class,
+                        event ->
+                                new SAskJoinAlliance(event.inviterHandle(), event.allianceName(), event.inviterName())),
+                shared(AllianceShown.class, ClanMappers::alliance),
                 shared(
                         ClanNamed.class,
                         event -> new SPledgeInfo(
@@ -196,6 +205,25 @@ final class ClanMappers implements P557Table {
                         .map(war -> new SExViewPledgeWarlist.War(
                                 war.clanName(), war.mutual() ? SExViewPledgeWarlist.MUTUAL : oneSided))
                         .toList());
+    }
+
+    private static SAllianceInfo alliance(AllianceShown event) {
+        return SAllianceInfo.builder()
+                .name(event.name())
+                .total(event.members())
+                .online(event.online())
+                .leaderClanName(event.leadingClanName())
+                .leaderName(event.leaderName())
+                .pledges(event.clans().stream()
+                        .map(clan -> SAllianceInfo.Pledge.builder()
+                                .name(clan.name())
+                                .level(clan.level())
+                                .leaderName(clan.leaderName())
+                                .total(clan.members())
+                                .online(clan.online())
+                                .build())
+                        .toList())
+                .build();
     }
 
     private static SAskJoinPledge invited(ClanInvited event) {

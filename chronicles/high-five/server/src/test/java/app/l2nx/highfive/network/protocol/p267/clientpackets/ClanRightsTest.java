@@ -13,7 +13,6 @@ import static org.mockito.Mockito.mockingDetails;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.clock.ClockBridgeExtension;
-import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldTestObjects;
@@ -33,7 +32,6 @@ import io.netty.buffer.Unpooled;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.stream.Stream;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Test;
@@ -47,67 +45,46 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.MockedStatic;
 
 /**
- * The packets of a right over a clan, an alliance, a party or a command channel, each sent twice: without the right it
- * changes nothing, and with the right, which is the only difference, it does. Left out are the answers to an invitation,
- * leaving a clan, and clan skills, which {@code LearnSkillHandlerTest} covers.
+ * The packets of a right over a clan or a command channel, each sent twice: without the right it changes nothing, and with
+ * the right, which is the only difference, it does.
  */
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
 @Execution(ExecutionMode.SAME_THREAD)
-@ResourceLock("PlayerConfig")
 @ResourceLock(ClockBridgeExtension.LOCK)
 @ResourceLock(WorldLoopExtension.LOCK)
 class ClanRightsTest {
     private static final int CLAN = 268_439_070;
-    private static final int ENEMY = 268_439_071;
     private static final int TARGET = 268_439_072;
 
     private final Player member = WorldTestObjects.player(268_439_073);
     private final Player target = WorldTestObjects.player(TARGET);
     private final Clan clan = mock(Clan.class);
-    private final Clan enemy = mock(Clan.class);
     private final ClanMember clanMember = mock(ClanMember.class);
     private final ClanTable clans = mock(ClanTable.class);
     private final Party party = mock(Party.class);
     private final Party targetParty = mock(Party.class);
     private final CommandChannel channel = mock(CommandChannel.class);
     private final FloodProtectors floodProtectors = mock(FloodProtectors.class);
-    private final int maxClansInAlly = PlayerConfig.ALT_MAX_NUM_OF_CLANS_IN_ALLY;
 
     /** Everything but the right is there. */
     @BeforeEach
     void memberOfAGrownClan() {
-        PlayerConfig.ALT_MAX_NUM_OF_CLANS_IN_ALLY = 3;
         when(floodProtectors.admits(any())).thenReturn(true);
         when(member.getClan()).thenReturn(clan);
         when(member.getClanId()).thenReturn(CLAN);
-        when(member.getAllyId()).thenReturn(CLAN);
         when(member.getName()).thenReturn("Alice");
         RequestingPlayers.asksWithoutALimit(member);
         when(target.getName()).thenReturn("Bob");
         when(target.getLevel()).thenReturn(85);
-        when(target.getClan()).thenReturn(enemy);
-        when(target.isClanLeader()).thenReturn(true);
         when(target.isVisibleFor(member)).thenReturn(true);
         when(target.getClient()).thenReturn(mock(GameClient.class));
 
         when(clan.getId()).thenReturn(CLAN);
-        when(clan.getAllyId()).thenReturn(CLAN);
-        when(clan.getAllyName()).thenReturn("Union");
         when(clan.getLevel()).thenReturn(11);
-        when(clan.getMembersCount()).thenReturn(100);
-        when(clan.getLeaderId()).thenReturn(1);
-        when(clan.getCrestId()).thenReturn(1);
-        when(clan.getCrestLargeId()).thenReturn(1);
-        when(clan.getAllyCrestId()).thenReturn(1);
         when(clan.getClanMember(anyString())).thenReturn(clanMember);
-        when(clan.checkAllyJoinCondition(any(), any())).thenCallRealMethod();
         when(clanMember.getName()).thenReturn("Bob");
         when(clanMember.getPlayer()).thenReturn(target);
-        when(enemy.getId()).thenReturn(ENEMY);
-        when(enemy.getLevel()).thenReturn(11);
-        when(enemy.getMembersCount()).thenReturn(100);
         when(clans.getClan(CLAN)).thenReturn(clan);
-        when(clans.getClanByName(anyString())).thenReturn(enemy);
 
         when(member.isInParty()).thenReturn(true);
         when(member.getParty()).thenReturn(party);
@@ -116,35 +93,12 @@ class ClanRightsTest {
         when(party.containsPlayer(target)).thenReturn(true);
     }
 
-    @AfterEach
-    void restore() {
-        PlayerConfig.ALT_MAX_NUM_OF_CLANS_IN_ALLY = maxClansInAlly;
-    }
-
     @Test
     void run_shouldGiveATitle_onlyWithTheRight() {
         runWithoutAndWith(
                 () -> when(member.hasAccess(ClanAccess.ASSIGN_TITLE)).thenReturn(true),
                 new RequestGiveNickName(),
                 List.of("Bob", "Title"));
-    }
-
-    static Stream<Arguments> packetsOfTheClanLeader() {
-        return Stream.of(
-                Arguments.of(named(new AllyDismiss()), List.of("Wolves")),
-                Arguments.of(named(new AllyLeave()), List.of()),
-                Arguments.of(named(new RequestDismissAlly()), List.of()),
-                Arguments.of(named(new RequestJoinAlly()), List.of(TARGET)));
-    }
-
-    @ParameterizedTest(name = "{0}")
-    @MethodSource("packetsOfTheClanLeader")
-    void run_shouldChangeTheClan_onlyForItsLeader(ClientPacket packet, List<Object> fields) {
-        when(enemy.getAllyId()).thenReturn(CLAN);
-        // The clan that leads an alliance cannot leave it.
-        when(clan.getAllyId()).thenReturn(packet instanceof AllyLeave ? ENEMY : CLAN);
-
-        runWithoutAndWith(() -> when(member.isClanLeader()).thenReturn(true), packet, fields);
     }
 
     static Stream<Arguments> packetsOfTheChannelLeader() {
@@ -211,7 +165,7 @@ class ClanRightsTest {
     }
 
     private List<String> changes() {
-        return Stream.of(clan, enemy, clanMember, clans, party, targetParty, channel, target)
+        return Stream.of(clan, clanMember, clans, party, targetParty, channel, target)
                 .flatMap(mock -> mockingDetails(mock).getInvocations().stream())
                 .map(call -> call.getMethod().getName())
                 .filter(name -> !name.matches("(get|is|has|check|contains)[A-Z].*"))

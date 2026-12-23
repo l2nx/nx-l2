@@ -58,7 +58,6 @@ import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.entity.itemcontainer.ClanWarehouse;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.itemcontainer.ItemContainer;
-import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.managers.FortManager;
@@ -71,10 +70,8 @@ import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillLearn;
 import app.l2nx.highfive.message.MessageKey;
-import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
-import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExSubPledgeSkillAdd;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeSkillListAdd;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
@@ -93,7 +90,6 @@ import app.l2nx.highfive.repository.clan.model.ClanWar;
 import app.l2nx.highfive.skill.Cooldowns;
 import app.l2nx.highfive.skill.view.ClanSkillsShown;
 import app.l2nx.highfive.skill.view.ClanSkillsShown.SquadSkill;
-import app.l2nx.highfive.util.Names;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.ints.IntCollection;
 import it.unimi.dsi.fastutil.ints.IntLinkedOpenHashSet;
@@ -1314,196 +1310,10 @@ public class Clan {
         WorldPartition.writeBehind().join(persistentId);
     }
 
-    public boolean checkAllyJoinCondition(Player player, Player target) {
-        WorldPartition.assertOwner();
-        if (player == null) {
-            return false;
-        }
-
-        if ((player.getAllyId() == 0) || !player.isClanLeader() || (player.getClanId() != player.getAllyId())) {
-            player.tell(MessageKey.THIS_FEATURE_IS_ONLY_AVAILABLE_TO_ALLIANCE_LEADERS);
-            return false;
-        }
-
-        final Clan leaderClan = player.getClan();
-        if ((leaderClan.getAllyPenaltyExpiryTime() > ClockBridge.wallMillis())
-                && (leaderClan.getAllyPenaltyType() == PENALTY_TYPE_DISMISS_CLAN)) {
-            player.tell(MessageKey.YOU_MAY_NOT_ACCEPT_ANY_CLAN_WITHIN_A_DAY_AFTER_EXPELLING_ANOTHER_CLAN);
-            return false;
-        }
-
-        if (target == null) {
-            player.tell(MessageKey.YOU_HAVE_INVITED_THE_WRONG_TARGET);
-            return false;
-        }
-
-        if (player.getObjectId() == target.getObjectId()) {
-            player.tell(MessageKey.YOU_CANNOT_ASK_YOURSELF_TO_APPLY_TO_A_CLAN);
-            return false;
-        }
-
-        if (target.getClan() == null) {
-            player.tell(MessageKey.THE_TARGET_MUST_BE_A_CLAN_MEMBER);
-            return false;
-        }
-
-        if (!target.isClanLeader()) {
-            final MessageShownBuilder sm = MessageShown.builder(MessageKey.S1_IS_NOT_A_CLAN_LEADER);
-            sm.text(target.getName());
-            player.tell(sm.build());
-            return false;
-        }
-
-        final Clan targetClan = target.getClan();
-        if (target.getAllyId() != 0) {
-            final MessageShownBuilder sm = MessageShown.builder(MessageKey.S1_CLAN_IS_ALREADY_A_MEMBER_OF_S2_ALLIANCE);
-            sm.text(targetClan.getName());
-            sm.text(targetClan.getAllyName());
-            player.tell(sm.build());
-            return false;
-        }
-
-        if (targetClan.getAllyPenaltyExpiryTime() > ClockBridge.wallMillis()) {
-            if (targetClan.getAllyPenaltyType() == PENALTY_TYPE_CLAN_LEAVED) {
-                final MessageShownBuilder sm = MessageShown.builder(
-                        MessageKey
-                                .S1_CLAN_CANNOT_JOIN_THE_ALLIANCE_BECAUSE_ONE_DAY_HAS_NOT_YET_PASSED_SINCE_THEY_LEFT_ANOTHER_ALLIANCE);
-                sm.text(target.getClan().getName());
-                sm.text(target.getClan().getAllyName());
-                player.tell(sm.build());
-                return false;
-            }
-
-            if (targetClan.getAllyPenaltyType() == PENALTY_TYPE_CLAN_DISMISSED) {
-                player.tell(
-                        MessageKey
-                                .A_CLAN_THAT_HAS_WITHDRAWN_OR_BEEN_EXPELLED_CANNOT_ENTER_INTO_AN_ALLIANCE_WITHIN_ONE_DAY_OF_WITHDRAWAL_OR_EXPULSION);
-                return false;
-            }
-        }
-
-        if (player.isInsideZone(ZoneId.SIEGE) && target.isInsideZone(ZoneId.SIEGE)) {
-            player.tell(MessageKey.THE_OPPOSING_CLAN_IS_PARTICIPATING_IN_A_SIEGE_BATTLE);
-            return false;
-        }
-
-        if (leaderClan.isAtWarWith(targetClan.getId())) {
-            player.tell(
-                    MessageKey
-                            .YOU_MAY_NOT_ALLY_WITH_A_CLAN_YOU_ARE_CURRENTLY_AT_WAR_WITH_THAT_WOULD_BE_DIABOLICAL_AND_TREACHEROUS);
-            return false;
-        }
-
-        if (ClanTable.getInstance().getClanAllies(player.getAllyId()).size()
-                >= PlayerConfig.ALT_MAX_NUM_OF_CLANS_IN_ALLY) {
-            player.tell(MessageKey.YOU_HAVE_EXCEEDED_THE_LIMIT);
-            return false;
-        }
-
-        return true;
-    }
-
     public void setAllyPenaltyExpiryTime(long expiryTime, int penaltyType) {
         WorldPartition.assertOwner();
         allyPenaltyExpiryTime = expiryTime;
         allyPenaltyType = penaltyType;
-    }
-
-    public void createAlly(Player player, String allyName) {
-        WorldPartition.assertOwner();
-        if (player == null) {
-            return;
-        }
-
-        if (!player.isClanLeader()) {
-            player.tell(MessageKey.ONLY_CLAN_LEADERS_MAY_CREATE_ALLIANCES);
-            return;
-        }
-
-        if (allyId != 0) {
-            player.tell(MessageKey.YOU_ALREADY_BELONG_TO_ANOTHER_ALLIANCE);
-            return;
-        }
-
-        if (level < 5) {
-            player.tell(MessageKey.TO_CREATE_AN_ALLIANCE_YOUR_CLAN_MUST_BE_LEVEL_5_OR_HIGHER);
-            return;
-        }
-
-        if ((allyPenaltyExpiryTime > ClockBridge.wallMillis()) && (allyPenaltyType == PENALTY_TYPE_DISSOLVE_ALLY)) {
-            player.tell(MessageKey.YOU_CANNOT_CREATE_A_NEW_ALLIANCE_WITHIN_1_DAY_OF_DISSOLUTION);
-            return;
-        }
-
-        if (dissolvingExpiryTime > ClockBridge.wallMillis()) {
-            player.tell(MessageKey.AS_YOU_ARE_CURRENTLY_SCHEDULE_FOR_CLAN_DISSOLUTION_NO_ALLIANCE_CAN_BE_CREATED);
-            return;
-        }
-
-        if (!Names.isPlain(allyName)) {
-            player.tell(MessageKey.INCORRECT_ALLIANCE_NAME_PLEASE_TRY_AGAIN);
-            return;
-        }
-
-        if ((allyName.length() > 16) || (allyName.length() < 2)) {
-            player.tell(MessageKey.INCORRECT_LENGTH_FOR_AN_ALLIANCE_NAME);
-            return;
-        }
-
-        if (ClanTable.getInstance().isAllyExists(allyName)) {
-            player.tell(MessageKey.THAT_ALLIANCE_NAME_ALREADY_EXISTS);
-            return;
-        }
-
-        setAllyId(id);
-        setAllyName(allyName.trim());
-        setAllyPenaltyExpiryTime(0, 0);
-
-        player.updateUserInfo();
-
-        // TODO: replace with the system message when its id is known
-        player.tell(ServerTextShown.builder(ServerText.ALLIANCE_CREATED)
-                .text(allyName)
-                .build());
-    }
-
-    public void dissolveAlly(Player player) {
-        WorldPartition.assertOwner();
-        if (allyId == 0) {
-            player.tell(MessageKey.YOU_ARE_NOT_CURRENTLY_ALLIED_WITH_ANY_CLANS);
-            return;
-        }
-
-        if (!player.isClanLeader() || (id != allyId)) {
-            player.tell(MessageKey.THIS_FEATURE_IS_ONLY_AVAILABLE_TO_ALLIANCE_LEADERS);
-            return;
-        }
-
-        if (player.isInsideZone(ZoneId.SIEGE)) {
-            player.tell(
-                    MessageKey
-                            .YOU_CANNOT_DISSOLVE_AN_ALLIANCE_WHILE_AN_AFFILIATED_CLAN_IS_PARTICIPATING_IN_A_SIEGE_BATTLE);
-            return;
-        }
-
-        broadcastToOnlineAllyMembers(MessageShown.of(MessageKey.THE_ALLIANCE_HAS_BEEN_DISSOLVED));
-
-        // Before the alliance goes: the crest is cleared on every clan of it, so none keeps the id of a deleted crest.
-        changeAllyCrest(0, false);
-        final long currentTime = ClockBridge.wallMillis();
-        for (Clan clan : ClanTable.getInstance().getClanAllies(getAllyId())) {
-            if (clan.getId() != getId()) {
-                clan.setAllyId(0);
-                clan.setAllyName(null);
-                clan.setAllyPenaltyExpiryTime(0, 0);
-            }
-        }
-
-        setAllyId(0);
-        setAllyName(null);
-        setAllyPenaltyExpiryTime(
-                currentTime + (PlayerConfig.ALT_CREATE_ALLY_DAYS_WHEN_DISSOLVED * 86400000),
-                PENALTY_TYPE_DISSOLVE_ALLY);
     }
 
     private static boolean pay(Player player, int itemTemplateId, long count) {

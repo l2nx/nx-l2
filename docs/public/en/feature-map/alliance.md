@@ -22,7 +22,7 @@ Sub-features: create · name check · dissolve · wait time after dissolve.
 
 Entry points
 
-- `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/village_master/AllianceMaster/AllianceMaster.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/clientpackets/RequestDismissAlly.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/data/sql/ClanTable.java`
+- `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/village_master/AllianceMaster/AllianceMaster.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/clan/Alliances.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/data/sql/ClanTable.java`
 - `mobius-il:dist/game/data/scripts/village_master/AllianceMaster/AllianceMaster.java`, `mobius-il:java/org/l2jmobius/gameserver/network/clientpackets/RequestDismissAlly.java`
 - `mobius-ess:dist/game/data/scripts/village_master/AllianceMaster/AllianceMaster.java`; Mobius Essence 10.1: `mobius-ess-10-1:java/org/l2jmobius/gameserver/network/clientpackets/AllyCreate.java`
 
@@ -53,7 +53,7 @@ Sub-features: invite/answer · leave · dismiss clan · wait times · clan cap �
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/clientpackets/{RequestJoinAlly,RequestAnswerJoinAlly,AllyLeave,AllyDismiss,RequestAllyInfo}.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/clan/Alliances.java`
 - Mobius IL / Essence: same names under `mobius-il:java/org/l2jmobius/gameserver` / `mobius-ess:java/org/l2jmobius/gameserver`
 
 Packets

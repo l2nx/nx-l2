@@ -22,26 +22,19 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
+import app.l2nx.highfive.clan.view.AllianceInvited;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.network.codec.PacketWriter;
+import lombok.RequiredArgsConstructor;
 
+@RequiredArgsConstructor
 public class AskJoinAlly extends ServerPacket {
-    private final String requestorName;
-    private final int requestorObjId;
-
-    /**
-     * @param requestorObjId
-     * @param requestorName
-     */
-    public AskJoinAlly(int requestorObjId, String requestorName) {
-        this.requestorName = requestorName;
-        this.requestorObjId = requestorObjId;
-    }
+    private final AllianceInvited invited;
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.ASK_JOIN_ALLIANCE.writeId(this, buffer);
-        buffer.writeInt(requestorObjId);
-        buffer.writeString(requestorName);
+        buffer.writeInt(invited.inviterHandle());
+        buffer.writeString(invited.allianceName());
     }
 }
