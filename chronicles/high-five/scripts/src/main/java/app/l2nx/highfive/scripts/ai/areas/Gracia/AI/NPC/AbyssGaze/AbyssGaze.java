@@ -57,7 +57,12 @@ public class AbyssGaze extends Script {
                 case 5 -> "32539-4.htm";
                 default -> "32539-1.htm";
             };
-        } else if (event.equals("enter_seed") && (SeedOfInfinityManager.getCurrentStage() == 3)) {
+        } else if (event.equals("enter_seed")) {
+            // The page stays open after the seed has closed.
+            if (!SeedOfInfinityManager.isSeedOpen()) {
+                return "32539-1.htm";
+            }
+            SeedOfInfinityManager.teleportInSeed(player);
             return null;
         }
 
