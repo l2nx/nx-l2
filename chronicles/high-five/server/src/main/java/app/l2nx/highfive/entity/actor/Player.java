@@ -272,6 +272,7 @@ import app.l2nx.highfive.partition.LoadedGameAccounts;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.playerclass.PlayedClasses;
+import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.playerclass.Subclass;
 import app.l2nx.highfive.quest.QuestLog;
 import app.l2nx.highfive.replication.CrowdEvent;
@@ -697,22 +698,22 @@ public class Player extends Playable {
 
     public boolean isChangingClass() {
         WorldPartition.assertOwner();
-        return Subclasses.of(this).isChanging();
+        return PlayerClasses.of(this).isChanging();
     }
 
     public int getBaseClass() {
         WorldPartition.assertOwner();
-        return Subclasses.of(this).getBase();
+        return PlayerClasses.of(this).getBase();
     }
 
     public int getActiveClass() {
         WorldPartition.assertOwner();
-        return Subclasses.of(this).getActive();
+        return PlayerClasses.of(this).getActive();
     }
 
     public int getClassIndex() {
         WorldPartition.assertOwner();
-        return Subclasses.of(this).getIndex();
+        return PlayerClasses.of(this).getIndex();
     }
 
     public int getCurrentFeed() {
@@ -722,13 +723,13 @@ public class Player extends Playable {
 
     public Map<Integer, Subclass> getSubClasses() {
         WorldPartition.assertOwner();
-        return Subclasses.of(this).getAll();
+        return PlayerClasses.of(this).getAll();
     }
 
     /** @return the sub-class of the given class index, {@code null} for none */
     public Subclass getSubClass(int classIndex) {
         WorldPartition.assertOwner();
-        return Subclasses.of(this).get(classIndex);
+        return PlayerClasses.of(this).get(classIndex);
     }
 
     public boolean hasSubClass(int classIndex) {
@@ -1389,7 +1390,7 @@ public class Player extends Playable {
 
         player.setCreateDate(ClockBridge.calendar());
 
-        Subclasses.setBase(player, player.getPlayerClass().getId());
+        PlayerClasses.setBase(player, player.getPlayerClass().getId());
 
         player.setNewbie(1);
 

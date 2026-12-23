@@ -1,0 +1,54 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.playerclass;
+
+import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.playerclass.model.ClassSet;
+
+/**
+ * The classes of a character: everybody reads them here. Only the slice {@code subclass} changes them, since a change is
+ * more than the class: skills, shortcuts and stats go with it.
+ */
+public final class PlayerClasses {
+    private PlayerClasses() {}
+
+    public static PlayedClasses of(Player player) {
+        return classes(player);
+    }
+
+    public static void setBase(Player player, int classId) {
+        classes(player).setBase(classId);
+    }
+
+    /** The class in play is another one, still at the same index. */
+    public static void setActive(Player player, int classId) {
+        classes(player).setActive(classId);
+    }
+
+    public static void setIndex(Player player, int classIndex) {
+        classes(player).setIndex(classIndex);
+    }
+
+    /** Between the two no other change begins. */
+    public static void setChanging(Player player, boolean changing) {
+        classes(player).setChanging(changing);
+    }
+
+    /** At the index it names, in the place of the one that is there. */
+    public static void put(Player player, Subclass subclass) {
+        classes(player).put(subclass);
+    }
+
+    public static void remove(Player player, int classIndex) {
+        classes(player).remove(classIndex);
+    }
+
+    private static ClassSet classes(Player player) {
+        if (ClassSet.KEY.get(player) == null) {
+            ClassSet.KEY.attach(player, new ClassSet());
+        }
+        return ClassSet.KEY.get(player);
+    }
+}
