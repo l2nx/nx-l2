@@ -22,6 +22,7 @@ import app.l2nx.highfive.mechanics.stats.Modifier.Op;
 import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.playerclass.PlayerClasses;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -163,7 +164,7 @@ public class Hennas implements PlayerLifecycle {
     }
 
     private static int[] slotsOf(Player player) {
-        return DrawnHennas.KEY.get(player).of(player.getClassIndex());
+        return DrawnHennas.KEY.get(player).of(PlayerClasses.of(player).getIndex());
     }
 
     private void changed(Player player) {

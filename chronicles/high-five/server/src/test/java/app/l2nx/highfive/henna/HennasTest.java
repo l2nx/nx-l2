@@ -30,6 +30,7 @@ import app.l2nx.highfive.mechanics.stats.Modifier;
 import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.mechanics.stats.Stats;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.util.StatSet;
 import java.util.List;
 import java.util.Map;
@@ -214,7 +215,7 @@ class HennasTest {
             WorldLoopExtension.runInPass(() -> {
                 load(row(0, 1, STRONG), row(1, 1, STRONGER));
                 clearInvocations(stats);
-                when(player.getClassIndex()).thenReturn(1);
+                PlayerClasses.setIndex(player, 1);
 
                 hennas.classChanged(player);
             });
@@ -227,7 +228,7 @@ class HennasTest {
             WorldLoopExtension.runInPass(() -> {
                 load(row(0, 1, STRONG), row(1, 1, STRONGER));
                 clearInvocations(stats);
-                when(player.getClassIndex()).thenReturn(1);
+                PlayerClasses.setIndex(player, 1);
                 when(data.getHenna(STRONGER)).thenThrow(new IllegalStateException("bad henna"));
 
                 assertThatThrownBy(() -> hennas.classChanged(player)).hasMessage("bad henna");

@@ -49,6 +49,7 @@ import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.message.view.SoundPlayed;
 import app.l2nx.highfive.quest.view.TutorialMarkShown;
 import app.l2nx.highfive.scripts.ScriptText;
+import app.l2nx.highfive.subclass.ClassTransfers;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -383,7 +384,7 @@ public class ClassMaster extends Script implements IXmlReader {
                         }
                     }
 
-                    player.setPlayerClass(classId);
+                    ClassTransfers.transfer(player, classId);
                     if (PlayerConfig.AUTO_LEARN_SKILLS) {
                         player.giveAvailableSkills(
                                 PlayerConfig.AUTO_LEARN_FS_SKILLS, true, PlayerConfig.AUTO_LEARN_SKILLS_WITHOUT_ITEMS);
@@ -680,7 +681,7 @@ public class ClassMaster extends Script implements IXmlReader {
                 }
             }
 
-            player.setPlayerClass(newClass.getId());
+            ClassTransfers.transfer(player, newClass.getId());
             if (PlayerConfig.AUTO_LEARN_SKILLS) {
                 player.giveAvailableSkills(
                         PlayerConfig.AUTO_LEARN_FS_SKILLS, true, PlayerConfig.AUTO_LEARN_SKILLS_WITHOUT_ITEMS);

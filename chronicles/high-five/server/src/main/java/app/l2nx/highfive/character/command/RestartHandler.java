@@ -43,6 +43,7 @@ import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.MassWork.Kind;
+import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.session.GameContexts;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
 import app.l2nx.highfive.trade.PrivateStores;
@@ -73,7 +74,7 @@ class RestartHandler implements ContextCommandHandler<Player, Restart> {
     }
 
     private void restart(Player player) {
-        if (player.isChangingClass()) {
+        if (PlayerClasses.of(player).isChanging()) {
             log.warn("{} tried to restart during class change.", player);
             refuse(player);
             return;

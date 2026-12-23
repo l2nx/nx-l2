@@ -23,6 +23,7 @@ import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.util.StatSet;
 
 /**
@@ -46,7 +47,7 @@ public class Participant {
         player = plr;
         name = plr.getName();
         side = olympiadSide;
-        baseClass = plr.getBaseClass();
+        baseClass = PlayerClasses.of(plr).getBase();
         stats = Olympiad.getInstance().getNobleStats(objectId);
         clanName = plr.getClan() != null ? plr.getClan().getName() : null;
         clanId = plr.getClanId();

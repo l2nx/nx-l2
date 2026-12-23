@@ -20,6 +20,7 @@ import app.l2nx.highfive.entity.actor.instance.VillageMaster;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadManager;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.playerclass.Subclass;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -51,8 +52,8 @@ class SubclassDialogTest {
         when(player.getTransformation()).thenReturn(null);
         when(player.isInventoryUnder90(true)).thenReturn(true);
         when(player.getClient().getFloodProtectors().canChangeSubclass()).thenReturn(true);
-        when(player.hasSubClass(1)).thenReturn(true);
-        when(player.getSubClass(1)).thenReturn(knight);
+        when(knight.getClassIndex()).thenReturn(1);
+        WorldLoopExtension.runInPass(() -> PlayerClasses.put(player, knight));
         when(trainer.checkVillageMaster(any())).thenReturn(true);
         when(olympiad.isRegisteredInComp(player)).thenReturn(true);
 

@@ -24,6 +24,7 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.mechanics.script.Script;
+import app.l2nx.highfive.subclass.ClassTransfers;
 
 /**
  * Dwarf class transfer AI.
@@ -100,7 +101,7 @@ public class DwarfBlacksmithChange1 extends Script {
                 }
             } else if (hasQuestItems(player, FINAL_PASS_CERTIFICATE)) {
                 takeItems(player, FINAL_PASS_CERTIFICATE, -1);
-                player.setPlayerClass(ARTISAN);
+                ClassTransfers.transfer(player, ARTISAN);
 
                 // SystemMessage and cast skill is done by setClassId.
                 player.broadcastUserInfo();

@@ -27,6 +27,7 @@ import app.l2nx.highfive.entity.groups.PartyDistributionType;
 import app.l2nx.highfive.entity.item.instance.ItemHolding;
 import app.l2nx.highfive.mechanics.skill.LearnedSkills;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.playerclass.HeldClasses;
 import app.l2nx.highfive.repository.character.CharacterItemReuseRepository;
 import app.l2nx.highfive.repository.character.CharacterPremiumItemRepository;
 import app.l2nx.highfive.repository.character.CharacterPremiumRepository;
@@ -467,8 +468,7 @@ class CharacterPartsTest {
                             "character_subclasses",
                             (Consumer<StoredCharacter.StoredCharacterBuilder>)
                                     stored -> stored.subclasses(List.of(subclassGone)),
-                            (Consumer<Player>)
-                                    player -> when(player.subclassRows()).thenReturn(List.of(subclassAdded)),
+                            (Consumer<Player>) player -> HeldClasses.give(player, List.of(subclassAdded)),
                             subclassGone,
                             subclassAdded),
                     Arguments.of(

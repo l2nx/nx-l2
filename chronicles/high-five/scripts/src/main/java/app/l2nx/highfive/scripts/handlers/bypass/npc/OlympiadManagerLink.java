@@ -37,6 +37,7 @@ import app.l2nx.highfive.mechanics.olympiad.Olympiad;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExHeroList;
+import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.shop.Multisells;
 import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
@@ -86,7 +87,7 @@ public class OlympiadManagerLink implements IBypassHandler {
                     return false;
                 }
 
-                if (player.getClassIndex() != 0) {
+                if (PlayerClasses.of(player).getIndex() != 0) {
                     html.setFile(player, Olympiad.OLYMPIAD_HTML_PATH + "noble_sub.htm");
                     html.replace("%objectId%", String.valueOf(target.getObjectId()));
                     player.showHtml(html);

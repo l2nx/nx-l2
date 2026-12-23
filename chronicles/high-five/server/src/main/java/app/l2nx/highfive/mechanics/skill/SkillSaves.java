@@ -11,6 +11,7 @@ import app.l2nx.highfive.data.sql.StoredEffectRows;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.ComponentKey;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.repository.character.model.CharacterSkillSave;
 import app.l2nx.highfive.repository.character.model.SkillRestoreType;
 import app.l2nx.highfive.skill.Cooldown;
@@ -82,21 +83,23 @@ public final class SkillSaves {
             final long now = ClockBridge.gameMillis();
             waiting(player)
                     .put(
-                            player.getClassIndex(),
+                            PlayerClasses.of(player).getIndex(),
                             frozen(live(player, PlayerConfig.SUBCLASS_STORE_SKILL_COOLTIME, now), now));
         }
     }
 
     /** Applies the saves of the class in play once; from then on its effects and cooldowns are the live ones. */
     public static void restore(Player player) {
-        final List<CharacterSkillSave> stored = waiting(player).remove(player.getClassIndex());
+        final List<CharacterSkillSave> stored =
+                waiting(player).remove(PlayerClasses.of(player).getIndex());
         if (stored != null) {
             apply(player, stored);
         }
     }
 
     private static boolean isLive(Player player) {
-        return PlayerConfig.STORE_SKILL_COOLTIME && !waiting(player).containsKey(player.getClassIndex());
+        return PlayerConfig.STORE_SKILL_COOLTIME
+                && !waiting(player).containsKey(PlayerClasses.of(player).getIndex());
     }
 
     /** @return the state an effect is saved with, {@code null} for one that is not saved */
@@ -152,7 +155,7 @@ public final class SkillSaves {
                 saves.add(CharacterSkillSave.builder()
                         .id(CharacterSkillSave.Key.builder()
                                 .characterId(player.getCharacterId())
-                                .classIndex(player.getClassIndex())
+                                .classIndex(PlayerClasses.of(player).getIndex())
                                 .skillId(skill.getId())
                                 .skillLevel(skill.getLevel())
                                 .build())
@@ -174,7 +177,7 @@ public final class SkillSaves {
             saves.add(CharacterSkillSave.builder()
                     .id(CharacterSkillSave.Key.builder()
                             .characterId(player.getCharacterId())
-                            .classIndex(player.getClassIndex())
+                            .classIndex(PlayerClasses.of(player).getIndex())
                             .skillId(cooldown.skillId())
                             .skillLevel(cooldown.skillLevel())
                             .build())

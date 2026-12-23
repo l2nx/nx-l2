@@ -25,6 +25,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.mechanics.script.Script;
+import app.l2nx.highfive.subclass.ClassTransfers;
 
 /**
  * Elf Human class transfer AI
@@ -165,7 +166,7 @@ public class ElfHumanFighterChange1 extends Script {
                 }
             } else if (hasQuestItems(player, MEDALLION_OF_WARRIOR)) {
                 takeItems(player, MEDALLION_OF_WARRIOR, -1);
-                player.setPlayerClass(WARRIOR);
+                ClassTransfers.transfer(player, WARRIOR);
 
                 // SystemMessage and cast skill is done by setClassId.
                 player.broadcastUserInfo();
@@ -183,7 +184,7 @@ public class ElfHumanFighterChange1 extends Script {
                 }
             } else if (hasQuestItems(player, SWORD_OF_RITUAL)) {
                 takeItems(player, SWORD_OF_RITUAL, -1);
-                player.setPlayerClass(KNIGHT);
+                ClassTransfers.transfer(player, KNIGHT);
 
                 // SystemMessage and cast skill is done by setClassId.
                 player.broadcastUserInfo();
@@ -201,7 +202,7 @@ public class ElfHumanFighterChange1 extends Script {
                 }
             } else if (hasQuestItems(player, BEZIQUES_RECOMMENDATION)) {
                 takeItems(player, BEZIQUES_RECOMMENDATION, -1);
-                player.setPlayerClass(ROGUE);
+                ClassTransfers.transfer(player, ROGUE);
 
                 // SystemMessage and cast skill is done by setClassId.
                 player.broadcastUserInfo();
@@ -219,7 +220,7 @@ public class ElfHumanFighterChange1 extends Script {
                 }
             } else if (hasQuestItems(player, ELVEN_KNIGHT_BROOCH)) {
                 takeItems(player, ELVEN_KNIGHT_BROOCH, -1);
-                player.setPlayerClass(ELVEN_KNIGHT);
+                ClassTransfers.transfer(player, ELVEN_KNIGHT);
 
                 // SystemMessage and cast skill is done by setClassId.
                 player.broadcastUserInfo();
@@ -237,7 +238,7 @@ public class ElfHumanFighterChange1 extends Script {
                 }
             } else if (hasQuestItems(player, REISAS_RECOMMENDATION)) {
                 takeItems(player, REISAS_RECOMMENDATION, -1);
-                player.setPlayerClass(ELVEN_SCOUT);
+                ClassTransfers.transfer(player, ELVEN_SCOUT);
 
                 // SystemMessage and cast skill is done by setClassId.
                 player.broadcastUserInfo();

@@ -25,6 +25,7 @@ import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.network.enums.Movie;
+import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.scripts.quests.Q10293_SevenSignsForbiddenBookOfTheElmoreAdenKingdom.Q10293_SevenSignsForbiddenBookOfTheElmoreAdenKingdom;
 
 /**
@@ -325,7 +326,7 @@ public class Q10294_SevenSignsToTheMonasteryOfSilence extends Quest {
                         break;
                     }
                     case 3: {
-                        htmltext = player.isSubClassActive() ? "32792-09.html" : "32792-07.html";
+                        htmltext = PlayerClasses.of(player).isSubclassInPlay() ? "32792-09.html" : "32792-07.html";
                         break;
                     }
                 }

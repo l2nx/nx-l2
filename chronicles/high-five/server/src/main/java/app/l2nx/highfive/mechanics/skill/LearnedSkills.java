@@ -13,6 +13,7 @@ import app.l2nx.highfive.entity.ComponentKey;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.IllegalActionPunishmentType;
 import app.l2nx.highfive.managers.PunishmentManager;
+import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.repository.character.model.CharacterSkill;
 import app.l2nx.highfive.shortcut.ShortcutType;
 import app.l2nx.highfive.shortcut.Shortcuts;
@@ -82,7 +83,7 @@ public final class LearnedSkills {
     public static void restore(Player player) {
         final List<Skill> learned = new ArrayList<>();
         for (Map.Entry<Integer, Integer> row :
-                levels(player, player.getClassIndex()).entrySet()) {
+                levels(player, PlayerClasses.of(player).getIndex()).entrySet()) {
             final int id = row.getKey();
             final int level = row.getValue();
 
@@ -119,22 +120,22 @@ public final class LearnedSkills {
 
     /** By the class in play. */
     public static void learn(Player player, Skill skill) {
-        learn(player, player.getClassIndex(), List.of(skill));
+        learn(player, PlayerClasses.of(player).getIndex(), List.of(skill));
     }
 
     public static void learn(Player player, int classIndex, Collection<Skill> skills) {
         change(player, classIndex, levels -> skills.forEach(skill -> levels.put(skill.getId(), skill.getLevel())));
-        if (classIndex == player.getClassIndex()) {
+        if (classIndex == PlayerClasses.of(player).getIndex()) {
             skills.forEach(skill -> Skills.add(player, SkillSource.LEARNED, skill));
         }
     }
 
     /** By the class in play. */
     public static void forget(Player player, int skillId) {
-        if (!KEY.get(player).levels(player.getClassIndex()).containsKey(skillId)) {
+        if (!KEY.get(player).levels(PlayerClasses.of(player).getIndex()).containsKey(skillId)) {
             return;
         }
-        change(player, player.getClassIndex(), levels -> levels.remove(skillId));
+        change(player, PlayerClasses.of(player).getIndex(), levels -> levels.remove(skillId));
         Skills.remove(player, SkillSource.LEARNED, skillId);
         if (Skills.known(player, skillId) == null) {
             Shortcuts.forgetInActiveClass(player, ShortcutType.SKILL, skillId);
@@ -143,7 +144,7 @@ public final class LearnedSkills {
 
     public static void forgetClass(Player player, int classIndex) {
         change(player, classIndex, Map::clear);
-        if (classIndex == player.getClassIndex()) {
+        if (classIndex == PlayerClasses.of(player).getIndex()) {
             Skills.revoke(player, SkillSource.LEARNED);
         }
     }

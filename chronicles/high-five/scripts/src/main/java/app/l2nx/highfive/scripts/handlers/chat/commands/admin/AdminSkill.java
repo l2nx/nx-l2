@@ -43,6 +43,7 @@ import app.l2nx.highfive.mechanics.skill.holders.SkillLearn;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
+import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.skill.SkillSource;
 import app.l2nx.highfive.skill.Skills;
 import java.util.ArrayList;
@@ -170,7 +171,7 @@ public class AdminSkill implements IAdminCommandHandler {
             }
 
             final Player player = target.asPlayer();
-            LearnedSkills.forgetClass(player, player.getClassIndex());
+            LearnedSkills.forgetClass(player, PlayerClasses.of(player).getIndex());
 
             activeChar.sendSysMessage("You have removed all skills from " + player.getName() + ".");
             player.sendMessage("Admin removed all skills from you.");
@@ -530,8 +531,8 @@ public class AdminSkill implements IAdminCommandHandler {
     }
 
     private static void learnInstead(Player player, Collection<Skill> skills) {
-        LearnedSkills.forgetClass(player, player.getClassIndex());
-        LearnedSkills.learn(player, player.getClassIndex(), skills);
+        LearnedSkills.forgetClass(player, PlayerClasses.of(player).getIndex());
+        LearnedSkills.learn(player, PlayerClasses.of(player).getIndex(), skills);
     }
 
     private void adminResetSkills(Player activeChar) {

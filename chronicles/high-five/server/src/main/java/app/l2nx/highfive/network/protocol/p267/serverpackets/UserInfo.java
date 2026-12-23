@@ -38,6 +38,7 @@ import app.l2nx.highfive.mechanics.skill.AbnormalVisualEffect;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.protocol.p267.P267Looks;
 import app.l2nx.highfive.party.PartyMatchingRooms;
+import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.recipe.RecipeBooks;
 import app.l2nx.highfive.trade.PrivateStores;
 import app.l2nx.highfive.vitality.Recommendations;
@@ -99,7 +100,7 @@ public class UserInfo extends ServerPacket {
         buffer.writeString(appearance.getVisibleName());
         buffer.writeInt(player.getRace().ordinal());
         buffer.writeInt(appearance.isFemale());
-        buffer.writeInt(player.getBaseClass());
+        buffer.writeInt(PlayerClasses.of(player).getBase());
         buffer.writeInt(player.getLevel());
         buffer.writeLong(player.getExp());
         buffer.writeDouble(

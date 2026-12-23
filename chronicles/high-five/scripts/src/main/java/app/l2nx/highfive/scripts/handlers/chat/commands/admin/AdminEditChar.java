@@ -64,6 +64,8 @@ import app.l2nx.highfive.partition.OfflineRows;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.party.PartyWindows;
 import app.l2nx.highfive.party.view.PartyClosed;
+import app.l2nx.highfive.playerclass.PlayerClasses;
+import app.l2nx.highfive.subclass.ClassTransfers;
 import app.l2nx.highfive.util.Names;
 import app.l2nx.highfive.vitality.Recommendations;
 import java.util.ArrayList;
@@ -296,7 +298,7 @@ public class AdminEditChar implements IAdminCommandHandler {
                 if (valid && (player.getPlayerClass().getId() != classidval)) {
                     final Race race = player.getRace();
                     final boolean isMage = player.isMageClass();
-                    player.setPlayerClass(classidval);
+                    ClassTransfers.transfer(player, classidval);
                     // Sex checks.
                     boolean sexChange = false;
                     final PlayerAppearance appearance = player.getAppearance();
@@ -857,7 +859,9 @@ public class AdminEditChar implements IAdminCommandHandler {
         adminReply.replace("%classid%", String.valueOf(player.getPlayerClass()));
         adminReply.replace(
                 "%baseclass%",
-                ClassListData.getInstance().getClass(player.getBaseClass()).className());
+                ClassListData.getInstance()
+                        .getClass(PlayerClasses.of(player).getBase())
+                        .className());
         adminReply.replace("%x%", String.valueOf(player.getX()));
         adminReply.replace("%y%", String.valueOf(player.getY()));
         adminReply.replace("%z%", String.valueOf(player.getZ()));

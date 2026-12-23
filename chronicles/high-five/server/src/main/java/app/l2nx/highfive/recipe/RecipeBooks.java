@@ -12,6 +12,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.recipe.RecipeList;
 import app.l2nx.highfive.mechanics.skill.CommonSkill;
 import app.l2nx.highfive.mechanics.stats.Stat;
+import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.recipe.model.RecipeBook;
 import app.l2nx.highfive.recipe.repository.CharacterRecipe;
 import app.l2nx.highfive.recipe.repository.RecipeBookTable;
@@ -42,14 +43,15 @@ public class RecipeBooks implements PlayerLifecycle {
 
     /** Those of the active class. */
     public static List<RecipeList> dwarvenOf(Player player) {
-        return recipes(RecipeBook.KEY.get(player).dwarvenIdsOf(player.getClassIndex()));
+        return recipes(
+                RecipeBook.KEY.get(player).dwarvenIdsOf(PlayerClasses.of(player).getIndex()));
     }
 
     /** The active class can craft from the recipe. */
     public static boolean holds(Player player, int recipeId) {
         final RecipeBook book = RecipeBook.KEY.get(player);
         return book.common().contains(recipeId)
-                || book.dwarvenIdsOf(player.getClassIndex()).contains(recipeId);
+                || book.dwarvenIdsOf(PlayerClasses.of(player).getIndex()).contains(recipeId);
     }
 
     /** The active class has the skill for the recipe, whether it holds the recipe or not. */
@@ -62,17 +64,24 @@ public class RecipeBooks implements PlayerLifecycle {
     public static void learn(Player player, RecipeList recipe) {
         final RecipeBook book = RecipeBook.KEY.get(player);
         if (recipe.isDwarvenRecipe()) {
-            final List<Integer> known = book.dwarvenIdsOf(player.getClassIndex());
+            final List<Integer> known =
+                    book.dwarvenIdsOf(PlayerClasses.of(player).getIndex());
             change(player, book.common(), with(known, recipe.getId()));
         } else {
-            change(player, with(book.common(), recipe.getId()), book.dwarvenIdsOf(player.getClassIndex()));
+            change(
+                    player,
+                    with(book.common(), recipe.getId()),
+                    book.dwarvenIdsOf(PlayerClasses.of(player).getIndex()));
         }
     }
 
     /** Takes the recipe out of the book, and its shortcuts away. */
     public static void forget(Player player, int recipeId) {
         final RecipeBook book = RecipeBook.KEY.get(player);
-        change(player, without(book.common(), recipeId), without(book.dwarvenIdsOf(player.getClassIndex()), recipeId));
+        change(
+                player,
+                without(book.common(), recipeId),
+                without(book.dwarvenIdsOf(PlayerClasses.of(player).getIndex()), recipeId));
         if (book.common().contains(recipeId)) {
             Shortcuts.forget(player, ShortcutType.RECIPE, recipeId);
         } else {
@@ -122,7 +131,7 @@ public class RecipeBooks implements PlayerLifecycle {
     private static void change(Player player, List<Integer> common, List<Integer> dwarvenOfClass) {
         final Map<Integer, List<Integer>> dwarven =
                 new HashMap<>(RecipeBook.KEY.get(player).dwarven());
-        dwarven.put(player.getClassIndex(), dwarvenOfClass);
+        dwarven.put(PlayerClasses.of(player).getIndex(), dwarvenOfClass);
         RecipeBook.KEY.attach(player, new RecipeBook(common, dwarven));
     }
 

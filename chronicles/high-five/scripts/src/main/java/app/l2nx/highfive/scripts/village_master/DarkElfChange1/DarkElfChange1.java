@@ -28,6 +28,8 @@ import app.l2nx.highfive.entity.actor.enums.creature.Race;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.mechanics.script.Script;
+import app.l2nx.highfive.playerclass.PlayerClasses;
+import app.l2nx.highfive.subclass.ClassTransfers;
 import org.apache.commons.lang3.StringUtils;
 
 /**
@@ -81,7 +83,7 @@ public class DarkElfChange1 extends Script {
                         suffix = CLASSES[i][5];
                         giveItems(player, SHADOW_WEAPON_COUPON_DGRADE, 15);
                         takeItems(player, CLASSES[i][6], -1);
-                        player.setPlayerClass(CLASSES[i][0]);
+                        ClassTransfers.transfer(player, CLASSES[i][0]);
                         playSound(player, QuestSound.ITEMSOUND_QUEST_FANFARE_2);
                         player.broadcastUserInfo();
                     }
@@ -97,7 +99,7 @@ public class DarkElfChange1 extends Script {
     @Override
     public String onTalk(Npc npc, Player player) {
         String htmltext = getNoQuestMsg(player);
-        if (player.isSubClassActive()) {
+        if (PlayerClasses.of(player).isSubclassInPlay()) {
             return htmltext;
         }
 

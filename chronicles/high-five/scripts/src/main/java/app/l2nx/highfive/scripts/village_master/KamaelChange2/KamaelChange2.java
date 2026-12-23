@@ -30,6 +30,7 @@ import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.scripts.quests.Q00064_CertifiedBerserker.Q00064_CertifiedBerserker;
 import app.l2nx.highfive.scripts.quests.Q00065_CertifiedSoulBreaker.Q00065_CertifiedSoulBreaker;
 import app.l2nx.highfive.scripts.quests.Q00066_CertifiedArbalester.Q00066_CertifiedArbalester;
+import app.l2nx.highfive.subclass.ClassTransfers;
 import app.l2nx.highfive.util.ArrayUtil;
 
 /**
@@ -139,7 +140,7 @@ public class KamaelChange2 extends Script {
                             htmltext = "32145-22.htm"; // master_all_kamael010ta
                         } else {
                             takeItems(player, ORKURUS_RECOMMENDATION, -1);
-                            player.setPlayerClass(PlayerClass.BERSERKER.getId());
+                            ClassTransfers.transfer(player, PlayerClass.BERSERKER.getId());
 
                             // SystemMessage and cast skill is done by setClassId
                             player.broadcastUserInfo();
@@ -158,7 +159,7 @@ public class KamaelChange2 extends Script {
                             htmltext = "32145-26.htm"; // master_all_kamael010msa
                         } else {
                             takeItems(player, SOUL_BREAKER_CERTIFICATE, -1);
-                            player.setPlayerClass(PlayerClass.MALE_SOULBREAKER.getId());
+                            ClassTransfers.transfer(player, PlayerClass.MALE_SOULBREAKER.getId());
 
                             // SystemMessage and cast skill is done by setClassId
                             player.broadcastUserInfo();
@@ -185,7 +186,7 @@ public class KamaelChange2 extends Script {
                             htmltext = "32145-30.htm"; // master_all_kamael010fsa
                         } else {
                             takeItems(player, SOUL_BREAKER_CERTIFICATE, -1);
-                            player.setPlayerClass(PlayerClass.FEMALE_SOULBREAKER.getId());
+                            ClassTransfers.transfer(player, PlayerClass.FEMALE_SOULBREAKER.getId());
 
                             // SystemMessage and cast skill is done by setClassId
                             player.broadcastUserInfo();
@@ -204,7 +205,7 @@ public class KamaelChange2 extends Script {
                             htmltext = "32145-34.htm"; // master_all_kamael010wa
                         } else {
                             takeItems(player, KAMAEL_INQUISITOR_MARK, -1);
-                            player.setPlayerClass(PlayerClass.ARBALESTER.getId());
+                            ClassTransfers.transfer(player, PlayerClass.ARBALESTER.getId());
 
                             // SystemMessage and cast skill is done by setClassId
                             player.broadcastUserInfo();

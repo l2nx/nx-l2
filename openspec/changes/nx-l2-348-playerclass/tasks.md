@@ -5,4 +5,4 @@
 
 ## 2. The callers
 
-- [ ] 2.1 Everybody asks `PlayerClasses`; the questions `Player` hands on are gone.
+- [x] 2.1 Everybody asks `PlayerClasses`; the questions `Player` hands on are gone.

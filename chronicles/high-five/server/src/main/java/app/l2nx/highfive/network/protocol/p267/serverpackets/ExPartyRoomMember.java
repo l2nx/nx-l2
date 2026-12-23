@@ -22,6 +22,7 @@ package app.l2nx.highfive.network.protocol.p267.serverpackets;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.groups.matching.PartyMatchRoom;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.network.codec.PacketWriter;
 
 /**
@@ -44,7 +45,7 @@ public class ExPartyRoomMember extends ServerPacket {
         for (Player member : room.getPartyMembers()) {
             buffer.writeInt(member.getObjectId());
             buffer.writeString(member.getName());
-            buffer.writeInt(member.getActiveClass());
+            buffer.writeInt(PlayerClasses.of(member).getActive());
             buffer.writeInt(member.getLevel());
             buffer.writeInt(room.getLocation());
             if (room.getOwner().equals(member)) {
