@@ -421,6 +421,8 @@ every load bot is done. `seed` writes no report.
 than most changes. So a change is measured in pairs: both commits by turns on one runner, the first pair thrown away, and what is compared is the difference within a pair.
 
 - Six jobs beside one another with six pairs each, 30 pairs in all, take about 25 minutes; one job with all of them takes three hours and says the same.
+- Before anything is measured, targets of every kind are struck by turns: a monster, a player, a servitor, a door. Otherwise the compiler has met one class of target in each place, and a call that costs
+  something on a server costs nothing here.
 - With 30 pairs the sum of all blows is known to about 2 %, a single scene to 2 to 4 %. "No difference" therefore means none above that.
 - A change that is slower by more than its margin is not delivered as it is. So `isAlikeDead` of a player reads a field: looking a component up made the blow of a monster on a player 4.2 % ± 1.9 slower (2026-12-23).
 
