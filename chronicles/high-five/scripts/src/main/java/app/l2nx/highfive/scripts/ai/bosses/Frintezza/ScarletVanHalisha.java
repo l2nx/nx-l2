@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: MIT
+ */
+/*
  * SPDX-License-Identifier: MIT
  *
  * Copyright (c) 2013 L2jMobius
@@ -31,6 +35,7 @@ import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.script.ScriptState;
 import app.l2nx.highfive.util.LocationUtil;
 import java.util.ArrayList;
 import java.util.List;
@@ -52,9 +57,14 @@ public class ScarletVanHalisha extends Script {
 
     // Misc
     private static final int RANGED_SKILL_MIN_COOLTIME = 60000; // 1 minute
-    private Creature target;
-    private Skill skill;
-    private long lastRangedSkillTime;
+    /** Each instance has its own Halisha. */
+    private final ScriptState<Aim> aims = ScriptState.of(Aim.class, Aim::new);
+
+    private static final class Aim {
+        private Creature target;
+        private Skill skill;
+        private long lastRangedSkillTime;
+    }
 
     public ScarletVanHalisha() {
         addAttackId(HALISHA2, HALISHA3);
@@ -75,7 +85,7 @@ public class ScarletVanHalisha extends Script {
                 break;
             }
             case "RANDOM_TARGET": {
-                target = getRandomTarget(npc, null);
+                aims.of(npc).target = getRandomTarget(npc, null);
                 break;
             }
         }
@@ -96,8 +106,8 @@ public class ScarletVanHalisha extends Script {
 
     @Override
     public void onKill(Npc npc, Player killer, boolean isSummon) {
-        cancelQuestTimers("ATTACK");
-        cancelQuestTimers("RANDOM_TARGET");
+        cancelQuestTimer("ATTACK", npc, null);
+        cancelQuestTimer("RANDOM_TARGET", npc, null);
     }
 
     private Skill getRndSkills(Npc npc) {
@@ -120,10 +130,10 @@ public class ScarletVanHalisha extends Script {
                     return SkillData.getInstance().getSkill(FRINTEZZA_DAEMON_CHARGE, 6);
                 } else if (getRandom(100) < 10) {
                     return SkillData.getInstance().getSkill(FRINTEZZA_DAEMON_CHARGE, 2);
-                } else if (((lastRangedSkillTime + RANGED_SKILL_MIN_COOLTIME) < ClockBridge.gameMillis())
+                } else if (((aims.of(npc).lastRangedSkillTime + RANGED_SKILL_MIN_COOLTIME) < ClockBridge.gameMillis())
                         && (getRandom(100) < 10)) {
                     return SkillData.getInstance().getSkill(FRINTEZZA_DAEMON_FIELD, 1);
-                } else if (((lastRangedSkillTime + RANGED_SKILL_MIN_COOLTIME) < ClockBridge.gameMillis())
+                } else if (((aims.of(npc).lastRangedSkillTime + RANGED_SKILL_MIN_COOLTIME) < ClockBridge.gameMillis())
                         && (getRandom(100) < 10)) {
                     return SkillData.getInstance().getSkill(FRINTEZZA_DAEMON_MORPH, 1);
                 } else if (getRandom(100) < 2) {
@@ -142,12 +152,13 @@ public class ScarletVanHalisha extends Script {
             return;
         }
 
-        if ((getRandom(100) < 30) || (this.target == null) || this.target.isDead()) {
-            this.skill = getRndSkills(npc);
-            this.target = getRandomTarget(npc, this.skill);
+        final Aim aim = aims.of(npc);
+        if ((getRandom(100) < 30) || (aim.target == null) || aim.target.isDead()) {
+            aim.skill = getRndSkills(npc);
+            aim.target = getRandomTarget(npc, aim.skill);
         }
 
-        Skill skill = this.skill;
+        Skill skill = aim.skill;
         if (skill == null) {
             skill = getRndSkills(npc);
         }
@@ -156,7 +167,7 @@ public class ScarletVanHalisha extends Script {
             return;
         }
 
-        final Creature target = this.target;
+        final Creature target = aim.target;
         if ((target == null) || target.isDead()) {
             return;
         }
@@ -164,7 +175,7 @@ public class ScarletVanHalisha extends Script {
         if (LocationUtil.checkIfInRange(skill.getCastRange(), npc, target, true)) {
             npc.getAI().setIntentionIdle();
             npc.setTarget(target);
-            this.target = null;
+            aim.target = null;
             npc.doCast(skill);
         } else {
             npc.getAI().setIntentionFollow(target);
@@ -200,7 +211,7 @@ public class ScarletVanHalisha extends Script {
                     }
                     case FRINTEZZA_DAEMON_MORPH:
                     case FRINTEZZA_DAEMON_FIELD: {
-                        lastRangedSkillTime = ClockBridge.gameMillis();
+                        aims.of(npc).lastRangedSkillTime = ClockBridge.gameMillis();
                         skillRange = 550;
                         break;
                     }

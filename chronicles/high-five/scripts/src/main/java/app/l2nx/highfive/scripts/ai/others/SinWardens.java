@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -25,8 +29,7 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Monster;
 import app.l2nx.highfive.mechanics.script.Script;
-import java.util.HashMap;
-import java.util.Map;
+import app.l2nx.highfive.script.ScriptState;
 
 /**
  * Manages Sin Wardens disappearing and chat.
@@ -37,7 +40,12 @@ public class SinWardens extends Script {
         22424, 22425, 22426, 22427, 22428, 22429, 22430, 22432, 22433, 22434, 22435, 22436, 22437, 22438
     };
 
-    private final Map<Integer, Integer> killedMinionsCount = new HashMap<>();
+    /** Of one life of the master. */
+    private final ScriptState<KilledMinions> killedMinions = ScriptState.of(KilledMinions.class, KilledMinions::new);
+
+    private static final class KilledMinions {
+        private int count;
+    }
 
     private SinWardens() {
         addKillId(SIN_WARDEN_MINIONS);
@@ -48,17 +56,12 @@ public class SinWardens extends Script {
         if (npc.isMinion()) {
             final Monster master = npc.asMonster().getLeader();
             if ((master != null) && !master.isDead()) {
-                int killedCount = killedMinionsCount.containsKey(master.getObjectId())
-                        ? killedMinionsCount.get(master.getObjectId())
-                        : 0;
-                killedCount++;
+                final KilledMinions killed = killedMinions.of(master);
+                killed.count++;
 
-                if (killedCount == 5) {
+                if (killed.count == 5) {
                     master.say(ChatType.NPC_GENERAL, NpcStringId.WE_MIGHT_NEED_NEW_SLAVES_I_LL_BE_BACK_SOON_SO_WAIT);
                     master.doDie(killer);
-                    killedMinionsCount.remove(master.getObjectId());
-                } else {
-                    killedMinionsCount.put(master.getObjectId(), killedCount);
                 }
             }
         }

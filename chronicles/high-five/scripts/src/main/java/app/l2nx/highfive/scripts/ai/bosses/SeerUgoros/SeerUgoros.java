@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: MIT
+ */
+/*
  * SPDX-License-Identifier: MIT
  *
  * Copyright (c) 2013 L2jMobius
@@ -108,8 +112,9 @@ public class SeerUgoros extends Script {
             }
             case "ugoros_shout": {
                 if (state == FIGHTING) {
-                    if (attacker == null) {
+                    if (isAttackerGone()) {
                         state = ALIVE;
+                        attacker = null;
                     } else if ((ugoros == null) || (attacker.calculateDistance2D(ugoros) > 2000)) {
                         state = ALIVE;
                         attacker = null;
@@ -267,6 +272,11 @@ public class SeerUgoros extends Script {
         }
     }
 
+    /** Who has left the game stays where the game last saw them. */
+    private static boolean isAttackerGone() {
+        return (attacker == null) || !attacker.isOnline();
+    }
+
     private void broadcastInRegion(Npc npc, NpcStringId npcString) {
         if (npc == null) {
             return;
@@ -280,7 +290,7 @@ public class SeerUgoros extends Script {
 
         @Override
         public void run() {
-            if ((state == FIGHTING) && (attacker != null) && !attacker.isDead()) {
+            if ((state == FIGHTING) && !isAttackerGone() && !attacker.isDead()) {
                 if (weedAttack && (weed != null)) {
                     // Dummy, just wait.
                 } else if (getRandom(10) < 6) {
