@@ -21,6 +21,7 @@ import app.l2nx.highfive.entity.Crowd;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.ControllableAirShip;
+import app.l2nx.highfive.entity.actor.instance.StaticObject;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.world.combat.Hostility;
 import java.util.ArrayList;
@@ -111,6 +112,18 @@ class TargetsTest {
                 .isInstanceOfSatisfying(
                         OwnTargetSelected.class,
                         event -> assertThat(event.handle()).isEqualTo(9));
+    }
+
+    @Test
+    void show_shouldSelectAThingWithoutHp() {
+        final StaticObject sign = mock(StaticObject.class);
+        when(sign.getObjectId()).thenReturn(TARGET);
+
+        WorldLoopExtension.runInPass(() -> Targets.show(player, sign));
+
+        assertThat(own)
+                .containsExactly(OwnTargetSelected.builder().handle(TARGET).build());
+        assertThat(seen).singleElement().isInstanceOf(TargetSelected.class);
     }
 
     private void show(Creature target, boolean attacks) {
