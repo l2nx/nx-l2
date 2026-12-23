@@ -218,9 +218,16 @@ class UseItemHandler implements ContextCommandHandler<Player, UseItem> {
         final long untilTheHitLands = player.getAttackEndTime() - ClockBridge.gameMillis();
         if (untilTheHitLands > 0) {
             WorldPartition.loop()
-                    .schedule(() -> player.useEquippableItem(item, false), untilTheHitLands, TimeUnit.MILLISECONDS);
+                    .schedule(() -> equipAfterTheHit(player, item), untilTheHitLands, TimeUnit.MILLISECONDS);
         } else {
             player.useEquippableItem(item, true);
+        }
+    }
+
+    // The player may have taken up a flag meanwhile, which nothing pushes out of the hand.
+    private static void equipAfterTheHit(Player player, Item item) {
+        if (player.getInventory().canManipulateWithItemId(item.getId()) && !EquipChecks.isBarred(player, item)) {
+            player.useEquippableItem(item, false);
         }
     }
 
