@@ -1260,8 +1260,8 @@ public class Clan {
         WorldPartition.writeBehind().join(persistentId);
         setRank(ClanTable.getInstance().getClanRank(this));
 
-        if (this.leader.isOnline()) {
-            final Player leader = this.leader.getPlayer();
+        final Player leader = getLeaderPlayer();
+        if (leader != null) {
             if (level > 4) {
                 SiegeManager.getInstance().addSiegeSkills(leader);
                 leader.tell(

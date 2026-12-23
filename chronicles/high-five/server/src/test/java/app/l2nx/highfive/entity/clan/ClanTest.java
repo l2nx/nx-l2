@@ -664,6 +664,19 @@ class ClanTest {
         }
     }
 
+    // A game master may do it for a clan whose leader is stored nowhere any more.
+    @Test
+    void changeLevel_shouldWork_forAClanWithoutItsLeader() {
+        final Clan restored = restoredClan(10, 20);
+
+        final int actual = WorldLoopExtension.callInPass(() -> {
+            restored.changeLevel(6);
+            return restored.getLevel();
+        });
+
+        assertThat(actual).isEqualTo(6);
+    }
+
     @Nested
     class GetNotice {
         @Test
