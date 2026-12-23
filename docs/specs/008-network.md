@@ -690,7 +690,14 @@ Mail and hennas, for `p557`. Every view event has a mapper, and `P557AdapterComp
 - **Both boxes work both ways:** the eleven packets of mail the client sends are the commands High Five has. The numbers of the mails, the messages about them and the cut of long subjects
   are shared by the protocols (`network/protocol/mail`), only layouts are each protocol's own.
 - **No layout here is checked against a recorded session or a real client.** Five of the server's packets have a record in l2-protocol, the others follow a server this client plays on.
-- **The windows of the henna merchant** are still High Five packets, so a 557 player sees the hennas but cannot draw one.
+- **A symbol maker** has the same six commands for both clients. The 557 list of offers names how many dyes the player has, that of High Five how many the henna takes. The windows only 557 has
+  (joining hennas, strengthening them, a fourth slot) are not answered.
+
+Enchanting and attributes, for `p557`: the commands and events of the slice `enchant`, the same as High Five.
+
+- **High Five shows a bar** for two seconds after the item is in, and `EnchantItem` that comes sooner is refused. No such rule for 557 until a client has shown what it does.
+- **A 557 player names how many attribute stones to use.** They are used one after another until one fails, the item has the most the stone can give, or the stones are out; the client gets one answer, with the power before and after.
+- **No layout here is checked against a recorded session or a real client,** nor whether 557 opens the window of a scroll by `S_CHOOSE_INVENTORY_ITEM` or puts the scroll in by itself.
 
 Exchange and warehouse, for `p557`: the same commands as High Five. The lists come in two packets, the head and the items.
 
