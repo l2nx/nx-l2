@@ -47,6 +47,7 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
 
@@ -154,12 +155,14 @@ class FishFightsTest {
             assertThat(shown()).contains(MessageShown.of(MessageKey.FISH_RESISTS));
         }
 
-        @Test
-        void act_shouldCatchTheFish_whenItHasNoHealthLeft() {
+        /** Of the lowest levels no monster is known, of the others one that never comes. */
+        @ParameterizedTest(name = "a monster for the level: {0}")
+        @ValueSource(booleans = {false, true})
+        void act_shouldCatchTheFish_whenItHasNoHealthLeft(boolean known) {
             final FishingMonster monster = mock(FishingMonster.class);
             when(monster.getProbability()).thenReturn(-1);
             final FishingMonstersData monsters = mock(FishingMonstersData.class);
-            when(monsters.getFishingMonster(anyInt())).thenReturn(monster);
+            when(monsters.getFishingMonster(anyInt())).thenReturn(known ? monster : null);
             final FishingChampionshipManager championship = mock(FishingChampionshipManager.class);
             try (MockedStatic<FishingMonstersData> data = mockStatic(FishingMonstersData.class);
                     MockedStatic<FishingChampionshipManager> manager = mockStatic(FishingChampionshipManager.class)) {
