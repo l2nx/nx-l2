@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: MIT
+ */
+/*
  * SPDX-License-Identifier: MIT
  *
  * Copyright (c) 2013 L2jMobius
@@ -89,7 +93,6 @@ public class Venom extends Script {
     private Location loc;
 
     private boolean aggroMode = false;
-    private boolean prisonIsOpen = false;
 
     // @formatter:off
     private static final int[] TARGET_TELEPORTS_OFFSET = {650, 100, 100, 100, 100, 650, 200, 200, 200, 200, 200, 650};
@@ -108,13 +111,14 @@ public class Venom extends Script {
         addAggroRangeEnterId(VENOM);
         setCastleSiegeStartId(this::onSiegeStart, CASTLE);
         setCastleSiegeFinishId(this::onSiegeFinish, CASTLE);
+    }
 
-        final long currentTime = ClockBridge.wallMillis();
-        final long startSiegeDate =
+    /** On the last day before a siege, whenever the server was started. */
+    private static boolean isPrisonOpen() {
+        final long now = ClockBridge.wallMillis();
+        final long siege =
                 CastleManager.getInstance().getCastleById(CASTLE).getSiegeDate().getTimeInMillis();
-        if ((currentTime > (startSiegeDate - (HOURS_BEFORE * 3600000L))) && (currentTime < startSiegeDate)) {
-            prisonIsOpen = true;
-        }
+        return (now > (siege - (HOURS_BEFORE * 3600000L))) && (now < siege);
     }
 
     @Override
@@ -130,7 +134,7 @@ public class Venom extends Script {
                 break;
             }
             case DUNGEON_KEEPER: {
-                if (prisonIsOpen) {
+                if (isPrisonOpen()) {
                     talker.teleToLocation(TELEPORT);
                 } else {
                     return "35506-02.html";
@@ -187,7 +191,6 @@ public class Venom extends Script {
 
     public void onSiegeStart(OnCastleSiegeStart event) {
         aggroMode = true;
-        prisonIsOpen = false;
         if ((venom != null) && !venom.isDead()) {
             Health.fillHpMp(venom);
             Cooldowns.end(venom, VENOM_TELEPORT.getSkill());
@@ -198,15 +201,14 @@ public class Venom extends Script {
 
     public void onSiegeFinish(OnCastleSiegeFinish event) {
         aggroMode = false;
-        if ((venom != null) && !venom.isDead()) {
-            changeLocation(MoveTo.PRISON);
-            Cooldowns.holdBack(venom, VENOM_TELEPORT.getSkill());
-            Cooldowns.holdBack(venom, RANGE_TELEPORT.getSkill());
-        }
-
-        updateStatus(ALIVE);
         cancelQuestTimer("tower_check", venom, null);
         cancelQuestTimer("raid_check", venom, null);
+
+        // Before he comes: a dead one is sent away as soon as he appears.
+        updateStatus(ALIVE);
+        changeLocation(MoveTo.PRISON);
+        Cooldowns.holdBack(venom, VENOM_TELEPORT.getSkill());
+        Cooldowns.holdBack(venom, RANGE_TELEPORT.getSkill());
     }
 
     @Override
@@ -331,7 +333,7 @@ public class Venom extends Script {
             }
         }
 
-        this.loc.setLocation(venom.getLocation());
+        this.loc = venom.getLocation();
     }
 
     private void teleportTarget(Player player) {

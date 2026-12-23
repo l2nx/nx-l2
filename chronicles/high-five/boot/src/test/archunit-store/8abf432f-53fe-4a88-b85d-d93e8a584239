@@ -96,7 +96,6 @@ Field <app.l2nx.highfive.scripts.ai.areas.PaganTemple.AndreasVanHalter.status> i
 Field <app.l2nx.highfive.scripts.ai.areas.Rune.RuneCastle.Venom.Venom.aggroMode> is set after the start
 Field <app.l2nx.highfive.scripts.ai.areas.Rune.RuneCastle.Venom.Venom.loc> is set after the start
 Field <app.l2nx.highfive.scripts.ai.areas.Rune.RuneCastle.Venom.Venom.massymore> is set after the start
-Field <app.l2nx.highfive.scripts.ai.areas.Rune.RuneCastle.Venom.Venom.prisonIsOpen> is set after the start
 Field <app.l2nx.highfive.scripts.ai.areas.Rune.RuneCastle.Venom.Venom.targets> is a collection that is changed after the start
 Field <app.l2nx.highfive.scripts.ai.areas.Rune.RuneCastle.Venom.Venom.venom> is set after the start
 Field <app.l2nx.highfive.scripts.ai.bosses.Anais.Anais.current> is set after the start
@@ -128,10 +127,6 @@ Field <app.l2nx.highfive.scripts.ai.bosses.Core.Core.pendingRespawns> is a colle
 Field <app.l2nx.highfive.scripts.ai.bosses.Core.Core.respawnIdGenerator> is set after the start
 Field <app.l2nx.highfive.scripts.ai.bosses.DrChaos.DrChaos.lastGolemAttackTime> is set after the start
 Field <app.l2nx.highfive.scripts.ai.bosses.DrChaos.DrChaos.paranoiaCountdown> is set after the start
-Field <app.l2nx.highfive.scripts.ai.bosses.Frintezza.LastImperialTomb.KILL_COUNT> is set after the start
-Field <app.l2nx.highfive.scripts.ai.bosses.Frintezza.ScarletVanHalisha.lastRangedSkillTime> is set after the start
-Field <app.l2nx.highfive.scripts.ai.bosses.Frintezza.ScarletVanHalisha.skill> is set after the start
-Field <app.l2nx.highfive.scripts.ai.bosses.Frintezza.ScarletVanHalisha.target> is set after the start
 Field <app.l2nx.highfive.scripts.ai.bosses.Orfen.Orfen.MINIONS> is a collection that is changed after the start
 Field <app.l2nx.highfive.scripts.ai.bosses.Orfen.Orfen.hasTeleported> is set after the start
 Field <app.l2nx.highfive.scripts.ai.bosses.QueenAnt.QueenAnt.activeNurses> is a collection that is changed after the start
@@ -154,7 +149,6 @@ Field <app.l2nx.highfive.scripts.ai.bosses.Valakas.Valakas.valakas> is set after
 Field <app.l2nx.highfive.scripts.ai.others.Epidos.lastHp> is a collection that is changed after the start
 Field <app.l2nx.highfive.scripts.ai.others.Minigame.Minigame.rooms> is a collection that is changed after the start
 Field <app.l2nx.highfive.scripts.ai.others.NevitsHerald.NevitsHerald.SPAWNS> is a collection that is changed after the start
-Field <app.l2nx.highfive.scripts.ai.others.SinWardens.killedMinionsCount> is a collection that is changed after the start
 Field <app.l2nx.highfive.scripts.conquerablehalls.DevastatedCastle.DevastatedCastle.damageToGustav> is a collection that is changed after the start
 Field <app.l2nx.highfive.scripts.conquerablehalls.FlagWar.firstPhase> is set after the start
 Field <app.l2nx.highfive.scripts.conquerablehalls.FlagWar.participants> is a collection that is changed after the start
@@ -218,7 +212,6 @@ Field <app.l2nx.highfive.scripts.custom.events.TeamVsTeam.TvT.RED_SCORE> is set 
 Field <app.l2nx.highfive.scripts.custom.events.TeamVsTeam.TvT.RED_TEAM> is a collection that is changed after the start
 Field <app.l2nx.highfive.scripts.custom.events.TeamVsTeam.TvT.TEAM_FORFEIT> is set after the start
 Field <app.l2nx.highfive.scripts.custom.events.TeamVsTeam.TvT.state> is set after the start
-Field <app.l2nx.highfive.scripts.events.CharacterBirthday.CharacterBirthday.SPAWNS> is set after the start
 Field <app.l2nx.highfive.scripts.events.MasterOfEnchanting.MasterOfEnchanting.event> is set after the start
 Field <app.l2nx.highfive.scripts.events.SavingSanta.SavingSanta.blessedPlayers> is a collection that is changed after the start
 Field <app.l2nx.highfive.scripts.events.SavingSanta.SavingSanta.jackPot> is set after the start

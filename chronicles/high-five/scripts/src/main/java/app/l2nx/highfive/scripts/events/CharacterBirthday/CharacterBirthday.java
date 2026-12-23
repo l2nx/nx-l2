@@ -36,7 +36,9 @@ import app.l2nx.highfive.mechanics.events.annotations.RegisterEvent;
 import app.l2nx.highfive.mechanics.events.annotations.RegisterType;
 import app.l2nx.highfive.mechanics.events.holders.OnDailyReset;
 import app.l2nx.highfive.mechanics.script.Script;
+import app.l2nx.highfive.script.CalledNpc;
 import app.l2nx.highfive.util.LocationUtil;
+import java.util.List;
 
 /**
  * @author Nyaran, Mobius
@@ -48,7 +50,8 @@ public class CharacterBirthday extends Script {
         31320, 31964, 32163
     };
 
-    private static int SPAWNS = 0;
+    /** At most three in the whole world. */
+    private final List<CalledNpc> alegrias = List.of(new CalledNpc(), new CalledNpc(), new CalledNpc());
 
     private CharacterBirthday() {
         addStartNpc(ALEGRIA);
@@ -61,8 +64,7 @@ public class CharacterBirthday extends Script {
     public String onEvent(String event, Npc npc, Player player) {
         String htmltext = event;
         if (event.equalsIgnoreCase("despawn_npc")) {
-            npc.doDie(player);
-            SPAWNS--;
+            npc.doDie(null);
 
             htmltext = null;
         } else if (event.equalsIgnoreCase("change")) {
@@ -72,7 +74,6 @@ public class CharacterBirthday extends Script {
                 htmltext = null;
 
                 npc.doDie(player);
-                SPAWNS--;
             } else {
                 htmltext = "32600-nohat.htm";
             }
@@ -83,15 +84,19 @@ public class CharacterBirthday extends Script {
 
     @Override
     public String onTalk(Npc npc, Player player) {
-        if (SPAWNS >= 3) {
+        final CalledNpc free = alegrias.stream()
+                .filter(alegria -> !alegria.isThere())
+                .findFirst()
+                .orElse(null);
+        if (free == null) {
             return "busy.htm";
         }
 
         if (!LocationUtil.checkIfInRange(10, npc, player, true)) {
             final Npc spawned =
                     addSpawn(32600, player.getX() + 10, player.getY() + 10, player.getZ() + 20, 0, false, 0, true);
-            startQuestTimer("despawn_npc", 180000, spawned, player);
-            SPAWNS++;
+            free.set(spawned, player);
+            startQuestTimer("despawn_npc", 180000, spawned, null);
         } else {
             return "tooclose.htm";
         }

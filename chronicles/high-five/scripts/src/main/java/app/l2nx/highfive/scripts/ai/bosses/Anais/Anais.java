@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: MIT
+ */
+/*
  * SPDX-License-Identifier: MIT
  *
  * Copyright (c) 2013 L2jMobius
@@ -52,7 +56,7 @@ public class Anais extends Script {
 
     private Anais() {
         addAttackId(ANAIS);
-        addSpawnId(DIVINE_BURNER);
+        addSpawnId(ANAIS, DIVINE_BURNER);
         addKillId(GRAIL_WARD);
     }
 
@@ -139,7 +143,14 @@ public class Anais extends Script {
 
     @Override
     public void onSpawn(Npc npc) {
-        divineBurners.add(npc);
+        if (npc.getId() == ANAIS) {
+            // A new fight begins with the first burner.
+            pot = 0;
+            current = null;
+            nextTarget = null;
+        } else {
+            divineBurners.add(npc);
+        }
     }
 
     @Override

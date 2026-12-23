@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: MIT
+ */
+/*
  * SPDX-License-Identifier: MIT
  *
  * Copyright (c) 2013 L2jMobius
@@ -164,6 +168,10 @@ public class Minigame extends Script {
             }
             case "expire": {
                 npc.say(ChatType.NPC_GENERAL, NpcStringId.TIME_IS_UP_AND_YOU_HAVE_FAILED_ANY_MORE_WILL_BE_DIFFICULT);
+                // The room is free for the next one, also when the player has left it long ago.
+                cancelQuestTimer("hurry_up", npc, null);
+                cancelQuestTimer("hurry_up2", npc, null);
+                room.clean();
                 break;
             }
             case "end": {

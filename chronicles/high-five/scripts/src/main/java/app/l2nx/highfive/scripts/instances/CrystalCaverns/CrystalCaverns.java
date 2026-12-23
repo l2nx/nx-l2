@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: MIT
+ */
+/*
  * SPDX-License-Identifier: MIT
  *
  * Copyright (c) 2013 L2jMobius
@@ -101,6 +105,9 @@ public class CrystalCaverns extends InstanceScript {
 
     @SingleWriter
     private class CCWorld extends InstanceWorld {
+        /** The one the running timers of the steam corridor were started with. */
+        private Npc steamTimersOf;
+
         private Map<Npc, Boolean> npcList1 = new HashMap<>();
         private Npc tears;
         private boolean usedInvulSkill = false;
@@ -1398,6 +1405,16 @@ public class CrystalCaverns extends InstanceScript {
         }
     }
 
+    /** Of this group only: another one may be in its own corridor. */
+    private void cancelSteamTimers(CCWorld world) {
+        for (int room = 2; room <= 5; room++) {
+            for (Player player : world.getAllowed()) {
+                cancelQuestTimer("Timer" + room, world.steamTimersOf, player);
+            }
+            cancelQuestTimer("Timer" + room + "1", world.steamTimersOf, null);
+        }
+    }
+
     @Override
     public String onEvent(String event, Npc npc, Player player) {
         final InstanceWorld tmpworld = InstanceManager.getInstance().getWorld(npc);
@@ -1424,11 +1441,12 @@ public class CrystalCaverns extends InstanceScript {
                 InstanceManager.getInstance().getInstance(world.getInstanceId()).removeNpcs();
                 world.clearRoomMobs();
                 runSteamRooms(world, STEAM1_SPAWNS, 22);
+                world.steamTimersOf = npc;
                 startQuestTimer("Timer21", 300000, npc, null);
             } else if (event.equalsIgnoreCase("checkKechiAttack")) {
                 if (npc.isInCombat()) {
                     startQuestTimer("spawnGuards", SPAWN[0], npc, null);
-                    cancelQuestTimers("checkKechiAttack");
+                    cancelQuestTimer("checkKechiAttack", npc, null);
                     world.closeDoor(DOOR4);
                     world.closeDoor(DOOR3);
                 } else {
@@ -1457,7 +1475,7 @@ public class CrystalCaverns extends InstanceScript {
                 if (world.getKechisHenchmanSpawn() <= 5) {
                     startQuestTimer("spawnGuards", SPAWN[world.getKechisHenchmanSpawn()], npc, null);
                 } else {
-                    cancelQuestTimers("spawnGuards");
+                    cancelQuestTimer("spawnGuards", npc, null);
                 }
             } else if (event.equalsIgnoreCase("EmeraldSteam")
                     && (world.getStatus() == 0)
@@ -1485,7 +1503,7 @@ public class CrystalCaverns extends InstanceScript {
                         world.getInstanceId()); // Baylor's Chest
                 addSpawn(ORACLE_GUIDE_4, 153572, 142075, -12738, 10800, false, 0, false, world.getInstanceId());
                 cancelQuestTimer("baylor_despawn", npc, null);
-                cancelQuestTimers("baylor_skill");
+                cancelQuestTimer("baylor_skill", npc, null);
             } else if (event.equalsIgnoreCase("baylorEffect0")) {
                 npc.getAI().setIntentionIdle();
                 npc.broadcastSocialAction(1);
@@ -1538,7 +1556,7 @@ public class CrystalCaverns extends InstanceScript {
                 startQuestTimer("checkBaylorAttack", 1000, npc, null);
             } else if (event.equalsIgnoreCase("checkBaylorAttack")) {
                 if (npc.isInCombat()) {
-                    cancelQuestTimers("checkBaylorAttack");
+                    cancelQuestTimer("checkBaylorAttack", npc, null);
                     startQuestTimer("baylor_alarm", 40000, npc, null);
                     startQuestTimer("baylor_skill", 5000, npc, null, true);
                     world.incrementRaidStatus();
@@ -1574,7 +1592,7 @@ public class CrystalCaverns extends InstanceScript {
                 }
             } else if (event.equalsIgnoreCase("baylor_skill")) {
                 if (world.getBaylor() == null) {
-                    cancelQuestTimers("baylor_skill");
+                    cancelQuestTimer("baylor_skill", npc, null);
                 } else {
                     final int maxHp = npc.getMaxHp();
                     final double nowHp = npc.getStatus().getCurrentHp();
@@ -1645,7 +1663,7 @@ public class CrystalCaverns extends InstanceScript {
                 return null;
             } else if (event.equalsIgnoreCase("backFood")) {
                 if (npc.getAI().getIntention() == Intention.ACTIVE) {
-                    cancelQuestTimers("backFood");
+                    cancelQuestTimer("backFood", npc, null);
                     npc.getAI().setIntentionIdle();
                     world.getCrystalGolems(npc).foodItem = null;
                     startQuestTimer("autoFood", 2000, npc, null);
@@ -1656,7 +1674,7 @@ public class CrystalCaverns extends InstanceScript {
                 int dy;
                 if ((cryGolem.foodItem == null) || !cryGolem.foodItem.isSpawned()) {
                     npc.getAI().setIntentionMoveTo(cryGolem.oldLoc);
-                    cancelQuestTimers("reachFood");
+                    cancelQuestTimer("reachFood", npc, null);
                     startQuestTimer("backFood", 2000, npc, null, true);
                     return null;
                 } else if (npc.getAI().getIntention() == Intention.ACTIVE) {
@@ -1681,7 +1699,7 @@ public class CrystalCaverns extends InstanceScript {
                         startQuestTimer("autoFood", 2000, npc, null);
                     }
 
-                    cancelQuestTimers("reachFood");
+                    cancelQuestTimer("reachFood", npc, null);
                 }
 
                 return null;
@@ -1692,7 +1710,7 @@ public class CrystalCaverns extends InstanceScript {
                 cryGolem.oldLoc = new Location(npc.getX(), npc.getY(), npc.getZ(), npc.getHeading());
                 npc.getAI().setIntentionMoveTo(newLoc);
                 startQuestTimer("reachFood", 2000, npc, null, true);
-                cancelQuestTimers("getFood");
+                cancelQuestTimer("getFood", npc, null);
             }
         }
 
@@ -1805,6 +1823,7 @@ public class CrystalCaverns extends InstanceScript {
                         startQuestTimer("Timer2", 300000, npc, player);
                     }
 
+                    world.steamTimersOf = npc;
                     startQuestTimer("Timer21", 300000, npc, null);
                 }
 
@@ -1908,8 +1927,7 @@ public class CrystalCaverns extends InstanceScript {
                                 }
                             }
 
-                            cancelQuestTimers("Timer5");
-                            cancelQuestTimers("Timer51");
+                            cancelSteamTimers(world);
                             world.openDoor(DOOR3);
                             world.openDoor(DOOR4);
                             final Npc kechi = addSpawn(
@@ -1934,7 +1952,7 @@ public class CrystalCaverns extends InstanceScript {
                 int bossCry;
                 if (npc.getId() == KECHI) {
                     bossCry = RED_CRYSTAL;
-                    cancelQuestTimers("spawnGuards");
+                    cancelQuestTimer("spawnGuards", npc, null);
                     addSpawn(32280, 154077, 149527, -12159, 0, false, 0, false, world.getInstanceId());
                 } else if (npc.getId() == DARNEL) {
                     bossCry = BLUE_CRYSTAL;
@@ -2027,8 +2045,7 @@ public class CrystalCaverns extends InstanceScript {
                         }
 
                         loc = new Location(147529, 152587, -12169);
-                        cancelQuestTimers("Timer2");
-                        cancelQuestTimers("Timer21");
+                        cancelSteamTimers(world);
                         if (party != null) {
                             try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
                                 party.collectMembers(members);
@@ -2048,6 +2065,7 @@ public class CrystalCaverns extends InstanceScript {
                             startQuestTimer("Timer3", 600000, npc, player);
                         }
 
+                        world.steamTimersOf = npc;
                         startQuestTimer("Timer31", 600000, npc, null);
                         break;
                     }
@@ -2057,8 +2075,7 @@ public class CrystalCaverns extends InstanceScript {
                         }
 
                         loc = new Location(150194, 152610, -12169);
-                        cancelQuestTimers("Timer3");
-                        cancelQuestTimers("Timer31");
+                        cancelSteamTimers(world);
                         if (party != null) {
                             try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
                                 party.collectMembers(members);
@@ -2078,6 +2095,7 @@ public class CrystalCaverns extends InstanceScript {
                             startQuestTimer("Timer4", 1200000, npc, player);
                         }
 
+                        world.steamTimersOf = npc;
                         startQuestTimer("Timer41", 1200000, npc, null);
                         break;
                     }
@@ -2087,8 +2105,7 @@ public class CrystalCaverns extends InstanceScript {
                         }
 
                         loc = new Location(149743, 149986, -12141);
-                        cancelQuestTimers("Timer4");
-                        cancelQuestTimers("Timer41");
+                        cancelSteamTimers(world);
                         if (party != null) {
                             try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
                                 party.collectMembers(members);
@@ -2108,6 +2125,7 @@ public class CrystalCaverns extends InstanceScript {
                             startQuestTimer("Timer5", 900000, npc, player);
                         }
 
+                        world.steamTimersOf = npc;
                         startQuestTimer("Timer51", 900000, npc, null);
                         break;
                     }
