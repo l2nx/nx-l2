@@ -5,11 +5,14 @@
 package app.l2nx.highfive.clan;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyIterable;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -18,13 +21,18 @@ import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
+import app.l2nx.highfive.combat.LostExp;
+import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.holders.ClanHallTemplate;
 import app.l2nx.highfive.data.sql.CharSummonTable;
 import app.l2nx.highfive.data.sql.ClanHallTable;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.data.xml.ClanHallData;
+import app.l2nx.highfive.entity.WorldTestObjects;
+import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.residences.AuctionableHall;
+import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.managers.AirShipManager;
 import app.l2nx.highfive.managers.CHSiegeManager;
 import app.l2nx.highfive.managers.CastleManager;
@@ -40,6 +48,7 @@ import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.mechanics.siege.FortSiege;
 import app.l2nx.highfive.mechanics.siege.Siege;
 import app.l2nx.highfive.mechanics.siege.clanhalls.SiegableHall;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.character.CharacterRepository;
@@ -54,19 +63,27 @@ import app.l2nx.highfive.repository.residence.CastleStateRepository;
 import app.l2nx.highfive.repository.residence.ClanHallFunctionRepository;
 import app.l2nx.highfive.repository.residence.ClanHallStateRepository;
 import app.l2nx.highfive.repository.residence.model.ClanHallState;
+import app.l2nx.highfive.vitality.Nevit;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Consumer;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InOrder;
 import org.mockito.MockedStatic;
 import org.springframework.data.jdbc.core.JdbcAggregateOperations;
@@ -346,5 +363,213 @@ class ClanDissolutionTest {
         final InOrder order = inOrder(hall);
         order.verify(hall).free();
         order.verify(hall).removeAttacker(clan);
+    }
+
+    /** What the leader asks for at a village master. */
+    @Nested
+    @ResourceLock("PlayerConfig")
+    class AtTheWishOfTheLeader {
+        private static final int DAYS = 7;
+
+        private final int days = PlayerConfig.ALT_CLAN_DISSOLVE_DAYS;
+        private final Player leader = WorldTestObjects.player(1);
+        private MockedStatic<LostExp> lostExp;
+
+        @BeforeEach
+        void setUp() {
+            PlayerConfig.ALT_CLAN_DISSOLVE_DAYS = DAYS;
+            when(leader.isClanLeader()).thenReturn(true);
+            when(leader.getClan()).thenReturn(clan);
+            when(template.updateAll(anyIterable())).thenAnswer(call -> call.getArgument(0));
+            lostExp = mockStatic(LostExp.class);
+            bridges.add(lostExp);
+        }
+
+        @AfterEach
+        void restore() {
+            PlayerConfig.ALT_CLAN_DISSOLVE_DAYS = days;
+        }
+
+        private void request() {
+            WorldLoopExtension.runInPass(() -> dissolution.request(leader));
+        }
+
+        private void takeBack() {
+            WorldLoopExtension.runInPass(() -> dissolution.takeBack(leader));
+        }
+
+        private void pass(Duration time) {
+            WorldLoopExtension.passAfter(time);
+            for (int pass = 0; pass < 10; pass++) {
+                WorldLoopExtension.drain(executor);
+                WorldLoopExtension.passAfter(Duration.ZERO);
+            }
+        }
+
+        private long dueTime() {
+            return WorldLoopExtension.callInPass(clan::getDissolvingExpiryTime);
+        }
+
+        @Test
+        void request_shouldDissolveTheClan_onlyWhenItsTimeIsOver() {
+            request();
+            pass(Duration.ofDays(DAYS).minusMinutes(1));
+            verify(clanRepository, never()).deleteById(any());
+
+            pass(Duration.ofMinutes(2));
+
+            verify(clanRepository).deleteById(clanId);
+        }
+
+        @ParameterizedTest(name = "under the blessing of Nevit: {0}")
+        @ValueSource(booleans = {true, false})
+        void request_shouldCostTheLeaderADeath_unlessBlessed(boolean blessed) {
+            final MockedStatic<Nevit> nevit = mockStatic(Nevit.class);
+            bridges.add(nevit);
+            nevit.when(() -> Nevit.isBlessed(leader)).thenReturn(blessed);
+
+            request();
+
+            lostExp.verify(() -> LostExp.take(leader, null, false), times(blessed ? 0 : 1));
+        }
+
+        static Stream<Arguments> refusals() {
+            return Stream.of(
+                    refusal(
+                            "no leader",
+                            MessageKey.YOU_ARE_NOT_AUTHORIZED_TO_DO_THAT,
+                            test -> when(test.leader.isClanLeader()).thenReturn(false)),
+                    refusal(
+                            "in an alliance",
+                            MessageKey.YOU_CANNOT_DISPERSE_THE_CLANS_IN_YOUR_ALLIANCE,
+                            test -> test.clan().setAllyId(OTHER_CLAN_ID)),
+                    refusal(
+                            "at war",
+                            MessageKey.YOU_CANNOT_DISSOLVE_A_CLAN_WHILE_ENGAGED_IN_A_WAR,
+                            test -> test.clan().setEnemyClan(OTHER_CLAN_ID)),
+                    refusal(
+                            "with a castle",
+                            MessageKey.YOU_CANNOT_DISSOLVE_A_CLAN_WHILE_OWNING_A_CLAN_HALL_OR_CASTLE,
+                            test -> test.clan().setCastleId(CASTLE)),
+                    refusal(
+                            "with a fort",
+                            MessageKey.YOU_CANNOT_DISSOLVE_A_CLAN_WHILE_OWNING_A_CLAN_HALL_OR_CASTLE,
+                            test -> test.clan().setFortId(FORT)),
+                    refusal(
+                            "with a hall",
+                            MessageKey.YOU_CANNOT_DISSOLVE_A_CLAN_WHILE_OWNING_A_CLAN_HALL_OR_CASTLE,
+                            test -> test.clan().setHideoutId(HALL)),
+                    refusal(
+                            "in the zone of a siege",
+                            MessageKey.YOU_CANNOT_DISSOLVE_A_CLAN_DURING_A_SIEGE_OR_WHILE_PROTECTING_A_CASTLE,
+                            test -> when(test.leader.isInsideZone(ZoneId.SIEGE)).thenReturn(true)),
+                    refusal(
+                            "registered for the siege of a castle",
+                            MessageKey.YOU_CANNOT_DISSOLVE_A_CLAN_DURING_A_SIEGE_OR_WHILE_PROTECTING_A_CASTLE,
+                            AtTheWishOfTheLeader::registerForACastle),
+                    refusal(
+                            "registered for the siege of a fort",
+                            MessageKey.YOU_CANNOT_DISSOLVE_A_CLAN_DURING_A_SIEGE_OR_WHILE_PROTECTING_A_CASTLE,
+                            AtTheWishOfTheLeader::registerForAFort));
+        }
+
+        private static Arguments refusal(String name, MessageKey answer, Consumer<AtTheWishOfTheLeader> state) {
+            return Arguments.of(name, answer, state);
+        }
+
+        private Clan clan() {
+            return clan;
+        }
+
+        private void registerForACastle() {
+            final Castle castle = mock(Castle.class);
+            when(castle.getResidenceId()).thenReturn(CASTLE);
+            when(castles.getCastles()).thenReturn(List.of(castle));
+            when(castleSieges.checkIsRegistered(clan, CASTLE)).thenReturn(true);
+        }
+
+        private void registerForAFort() {
+            final Fort fort = mock(Fort.class);
+            when(fort.getResidenceId()).thenReturn(FORT);
+            when(forts.getForts()).thenReturn(List.of(fort));
+            when(fortSieges.checkIsRegistered(clan, FORT)).thenReturn(true);
+        }
+
+        @ParameterizedTest(name = "{0}: {1}")
+        @MethodSource("refusals")
+        void request_shouldBeRefused(String name, MessageKey answer, Consumer<AtTheWishOfTheLeader> state) {
+            WorldLoopExtension.runInPass(() -> state.accept(this));
+
+            request();
+
+            verify(leader).tell(answer);
+            assertThat(dueTime()).isZero();
+            lostExp.verifyNoInteractions();
+        }
+
+        @Test
+        void request_shouldCostNothingMore_whenItWasMadeAlready() {
+            request();
+            final long due = dueTime();
+            pass(Duration.ofDays(1));
+
+            request();
+
+            verify(leader).tell(MessageKey.YOU_HAVE_ALREADY_REQUESTED_THE_DISSOLUTION_OF_YOUR_CLAN);
+            assertThat(dueTime()).isEqualTo(due);
+            lostExp.verify(() -> LostExp.take(leader, null, false));
+        }
+
+        @Test
+        void takeBack_shouldKeepTheClan() {
+            request();
+            takeBack();
+
+            pass(Duration.ofDays(DAYS + 1));
+
+            verify(clanRepository, never()).deleteById(any());
+        }
+
+        /** The timer of the first wish is still there. */
+        @Test
+        void takeBack_shouldStartTheTimeAnew_whenTheLeaderAsksAgain() {
+            request();
+            pass(Duration.ofDays(3));
+            takeBack();
+            request();
+
+            pass(Duration.ofDays(DAYS - 1));
+            verify(clanRepository, never()).deleteById(any());
+
+            pass(Duration.ofDays(2));
+            verify(clanRepository).deleteById(clanId);
+        }
+
+        @Test
+        void takeBack_shouldBeRefused_toWhoDoesNotLeadTheClan() {
+            request();
+            final long due = dueTime();
+            when(leader.isClanLeader()).thenReturn(false);
+
+            takeBack();
+
+            verify(leader).tell(MessageKey.YOU_ARE_NOT_AUTHORIZED_TO_DO_THAT);
+            assertThat(dueTime()).isEqualTo(due);
+        }
+
+        /** The server was down when the time ran out. */
+        @Test
+        void schedule_shouldDissolveAtOnce_whenTheTimeIsLongOver() {
+            WorldLoopExtension.runInPass(() -> {
+                clan.setDissolvingExpiryTime(ClockBridgeExtension.WALL_START
+                        .minus(Duration.ofDays(1))
+                        .toEpochMilli());
+                dissolution.schedule(clan);
+            });
+
+            pass(Duration.ZERO);
+
+            verify(clanRepository).deleteById(clanId);
+        }
     }
 }
