@@ -38,6 +38,7 @@ public final class CrowdLeaves {
         Client(GameConnection connection) {
             super(connection);
             port = new GameClientAdapter(connection);
+            connection.bind(session, this);
         }
 
         @Override
@@ -108,6 +109,8 @@ public final class CrowdLeaves {
                     player.spawnMe(place.getX(), place.getY(), place.getZ());
                     if (summons) {
                         final Servitor servitor = new Servitor(NpcData.getInstance().getTemplate(14_111), player);
+                        servitor.setLifeTime(3_600_000);
+                        servitor.setLifeTimeRemaining(3_600_000);
                         player.setPet(servitor);
                         servitor.spawnMe(place.getX() + 20, place.getY(), place.getZ());
                     }
@@ -118,8 +121,13 @@ public final class CrowdLeaves {
         }
         settle(120);
         final long[] seen = new long[1];
-        fight.act(() -> all.forEach(player -> seen[0] += player.clientView().objects().size()));
-        System.out.println("CROWD in view of each on average " + seen[0] / all.size());
+        final long[] standing = new long[1];
+        fight.act(() -> all.forEach(player -> {
+            seen[0] += player.clientView().objects().size();
+            standing[0] += player.hasSummon() && player.getSummon().isSpawned() ? 1 : 0;
+        }));
+        System.out.println("CROWD in view of each on average " + seen[0] / all.size() + ", summons in the world "
+                + standing[0]);
     }
 
     private void settle(int steps) {

@@ -1940,7 +1940,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
             final CompletableFuture<Void> done = new CompletableFuture<>();
             WorldPartition.offer(() -> {
                 try {
-                    RecordedFight.stage(context, StatScenario::player, 1, fight -> CrowdLeaves.measure(fight, context, StatScenario::player, 2_500, summons, System.getenv("CODE")));
+                    RecordedFight.stage(context, StatScenario::player, 1, fight -> CrowdLeaves.measure(fight, context, StatScenario::player, Integer.parseInt(System.getenv("CROWD")), summons, System.getenv("CODE")));
                     done.complete(null);
                 } catch (RuntimeException | Error e) {
                     done.completeExceptionally(e);
