@@ -353,7 +353,6 @@ public class NpcData implements IXmlReader {
                                     set.set("randomAnimation", parseBoolean(attrs, "randomAnimation"));
                                     set.set("flying", parseBoolean(attrs, "flying"));
                                     set.set("canMove", parseBoolean(attrs, "canMove"));
-                                    set.set("noSleepMode", parseBoolean(attrs, "noSleepMode"));
                                     set.set("passableDoor", parseBoolean(attrs, "passableDoor"));
                                     set.set("canBeSown", parseBoolean(attrs, "canBeSown"));
                                     break;

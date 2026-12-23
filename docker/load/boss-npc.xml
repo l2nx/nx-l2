@@ -16,7 +16,7 @@
 				<run ground="186" />
 			</speed>
 		</stats>
-		<status undying="false" noSleepMode="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4109" level="1" /> <!-- Curse of Antharas: a debuff on everybody within 850 -->
 			<skill id="4110" level="2" /> <!-- Breath Attack: damage to everybody in front within 1,200 -->

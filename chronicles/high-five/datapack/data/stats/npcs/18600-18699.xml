@@ -5079,7 +5079,7 @@
 				<run ground="1" />
 			</speed>
 		</stats>
-		<status undying="false" noSleepMode="true" canBeSown="true" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
 			<skill id="4409" level="1" /> <!-- MP Increase (1x) -->

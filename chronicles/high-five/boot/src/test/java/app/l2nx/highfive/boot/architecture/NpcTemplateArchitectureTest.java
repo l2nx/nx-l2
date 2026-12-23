@@ -24,7 +24,7 @@ import java.util.List;
 class NpcTemplateArchitectureTest {
     /** The list may only become shorter. */
     private static final List<String> READ_BY_NOBODY =
-            List.of("collisionHeightGrown", "noSleepMode", "passableDoor", "raidPoints", "unique");
+            List.of("collisionHeightGrown", "passableDoor", "raidPoints", "unique");
 
     @ArchTest
     static void everyField_shouldBeReadBySomebody(JavaClasses classes) {

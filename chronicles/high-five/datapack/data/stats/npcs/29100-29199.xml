@@ -2449,7 +2449,6 @@
 				<run ground="200" />
 			</speed>
 		</stats>
-		<status noSleepMode="true" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -2859,7 +2858,7 @@
 			</speed>
 			<hitTime>530</hitTime>
 		</stats>
-		<status undying="false" noSleepMode="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
 			<skill id="4409" level="1" /> <!-- MP Increase (1x) -->
@@ -2904,7 +2903,7 @@
 				<run ground="200" />
 			</speed>
 		</stats>
-		<status undying="false" noSleepMode="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4071" level="3" /> <!-- Resist Bow/Crossbow Weapons -->
@@ -3000,7 +2999,7 @@
 				<run ground="1" />
 			</speed>
 		</stats>
-		<status noSleepMode="true" canBeSown="true" />
+		<status canBeSown="true" />
 		<skillList>
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
 			<skill id="4409" level="1" /> <!-- MP Increase (1x) -->
@@ -3035,7 +3034,7 @@
 				<run ground="1" />
 			</speed>
 		</stats>
-		<status noSleepMode="true" canBeSown="true" />
+		<status canBeSown="true" />
 		<skillList>
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
 			<skill id="4409" level="1" /> <!-- MP Increase (1x) -->
@@ -3070,7 +3069,7 @@
 				<run ground="1" />
 			</speed>
 		</stats>
-		<status noSleepMode="true" canBeSown="true" />
+		<status canBeSown="true" />
 		<skillList>
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
 			<skill id="4409" level="1" /> <!-- MP Increase (1x) -->
@@ -3105,7 +3104,7 @@
 				<run ground="1" />
 			</speed>
 		</stats>
-		<status noSleepMode="true" canBeSown="true" />
+		<status canBeSown="true" />
 		<skillList>
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
 			<skill id="4409" level="1" /> <!-- MP Increase (1x) -->
@@ -3141,7 +3140,7 @@
 				<run ground="200" />
 			</speed>
 		</stats>
-		<status noSleepMode="true" canBeSown="true" />
+		<status canBeSown="true" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -3178,7 +3177,7 @@
 				<run ground="1" />
 			</speed>
 		</stats>
-		<status noSleepMode="true" canBeSown="true" />
+		<status canBeSown="true" />
 		<skillList>
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
 			<skill id="4409" level="1" /> <!-- MP Increase (1x) -->
@@ -3213,7 +3212,7 @@
 				<run ground="1" />
 			</speed>
 		</stats>
-		<status noSleepMode="true" canBeSown="true" />
+		<status canBeSown="true" />
 		<skillList>
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
 			<skill id="4409" level="1" /> <!-- MP Increase (1x) -->
@@ -3248,7 +3247,7 @@
 				<run ground="1" />
 			</speed>
 		</stats>
-		<status noSleepMode="true" canBeSown="true" />
+		<status canBeSown="true" />
 		<skillList>
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
 			<skill id="4409" level="1" /> <!-- MP Increase (1x) -->
@@ -3283,7 +3282,7 @@
 				<run ground="1" />
 			</speed>
 		</stats>
-		<status noSleepMode="true" canBeSown="true" />
+		<status canBeSown="true" />
 		<skillList>
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
 			<skill id="4409" level="1" /> <!-- MP Increase (1x) -->
@@ -3318,7 +3317,7 @@
 				<run ground="50" />
 			</speed>
 		</stats>
-		<status noSleepMode="true" canBeSown="true" />
+		<status canBeSown="true" />
 		<skillList>
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
 			<skill id="4409" level="1" /> <!-- MP Increase (1x) -->
@@ -3353,7 +3352,7 @@
 				<run ground="50" />
 			</speed>
 		</stats>
-		<status noSleepMode="true" canBeSown="true" />
+		<status canBeSown="true" />
 		<skillList>
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
 			<skill id="4409" level="1" /> <!-- MP Increase (1x) -->
@@ -3390,7 +3389,7 @@
 				<run ground="200" />
 			</speed>
 		</stats>
-		<status undying="false" noSleepMode="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4071" level="3" /> <!-- Resist Bow/Crossbow Weapons -->
@@ -3462,7 +3461,7 @@
 			</speed>
 			<hitTime>590</hitTime>
 		</stats>
-		<status undying="false" noSleepMode="true" />
+		<status undying="false" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
