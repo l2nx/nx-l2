@@ -23,7 +23,8 @@ import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.party.PartyWindows;
-import app.l2nx.highfive.playerclass.model.ClassSet;
+import app.l2nx.highfive.playerclass.PlayedClasses;
+import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
 import java.util.concurrent.TimeUnit;
@@ -40,7 +41,7 @@ public final class ClassTransfers {
 
     /** Without the news about it, for a character that is still being loaded. */
     static boolean apply(Player player, int classId) {
-        final ClassSet classes = Subclasses.classes(player);
+        final PlayedClasses classes = PlayerClasses.of(player);
         if (classes.isChanging()) {
             return false;
         }
@@ -48,7 +49,7 @@ public final class ClassTransfers {
             throw new IllegalArgumentException("No template of class " + classId);
         }
 
-        classes.setChanging(true);
+        PlayerClasses.setChanging(player, true);
 
         try {
             if ((player.getLvlJoinedAcademy() != 0)
@@ -81,7 +82,7 @@ public final class ClassTransfers {
             if (player.isSubClassActive()) {
                 classes.get(classes.getIndex()).setPlayerClass(classId);
             } else {
-                classes.setBase(classId);
+                PlayerClasses.setBase(player, classId);
             }
 
             player.setTarget(player);
@@ -106,7 +107,7 @@ public final class ClassTransfers {
             PlayerLifecycles.current().classChanged(player);
             return true;
         } finally {
-            classes.setChanging(false);
+            PlayerClasses.setChanging(player, false);
 
             WorldPartition.loop()
                     .schedule(
@@ -125,7 +126,7 @@ public final class ClassTransfers {
 
     /** The character is of the class from now on, with its stats; the skills are up to the caller. */
     static void become(Player player, int classId) {
-        ClassSet.KEY.get(player).setActive(classId);
+        PlayerClasses.setActive(player, classId);
         player.changeTemplate(PlayerTemplateData.getInstance().getTemplate(classId));
     }
 

@@ -67,6 +67,7 @@ public final class SliceLayoutRules {
             "vitality",
             "chat",
             "clan",
+            "playerclass",
             "subclass",
             "siege",
             "door",
