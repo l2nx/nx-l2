@@ -78,6 +78,12 @@ import app.l2nx.highfive.friend.command.InviteFriend;
 import app.l2nx.highfive.friend.command.ListFriends;
 import app.l2nx.highfive.friend.command.SayToFriend;
 import app.l2nx.highfive.friend.command.ShowFriends;
+import app.l2nx.highfive.henna.command.DrawHenna;
+import app.l2nx.highfive.henna.command.EraseHenna;
+import app.l2nx.highfive.henna.command.PreviewHenna;
+import app.l2nx.highfive.henna.command.PreviewHennaErasure;
+import app.l2nx.highfive.henna.command.ShowDrawnHennas;
+import app.l2nx.highfive.henna.command.ShowHennaOffers;
 import app.l2nx.highfive.html.command.FollowLink;
 import app.l2nx.highfive.html.command.FollowTutorialLink;
 import app.l2nx.highfive.inventory.command.DestroyItem;
@@ -105,6 +111,7 @@ import app.l2nx.highfive.network.protocol.p557.decoder.CursedWeaponDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.EnchantDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.ExchangeDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.FriendDecoders;
+import app.l2nx.highfive.network.protocol.p557.decoder.HennaDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.HtmlDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.InventoryDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.LoginDecoders;
@@ -285,6 +292,12 @@ final class P557Inbound {
     private static final int FORTRESSES = 0x3A;
     private static final int CLAN_HALLS = 0x3B;
     private static final int SEEDS = 0x60;
+    private static final int DRAW_HENNA = 0x6F;
+    private static final int DRAWN_HENNAS = 0x70;
+    private static final int PREVIEW_HENNA_ERASURE = 0x71;
+    private static final int ERASE_HENNA = 0x72;
+    private static final int HENNA_OFFERS = 0xC3;
+    private static final int PREVIEW_HENNA = 0xC4;
     private static final int CANCEL_ENCHANT = 0x4B;
     private static final int CLOSE_SELL_STORE = 0x96;
     private static final int CLOSE_BUY_STORE = 0x9C;
@@ -512,6 +525,12 @@ final class P557Inbound {
                 EnchantDecoders::attribute);
         table.exCommand(
                 CExRequestBaseAttributeCancel.EX_OPCODE, RemoveAttribute.class, EnchantDecoders::removeAttribute);
+        table.command(HENNA_OFFERS, ShowHennaOffers.class, HennaDecoders::offers);
+        table.command(PREVIEW_HENNA, PreviewHenna.class, HennaDecoders::preview);
+        table.command(DRAW_HENNA, DrawHenna.class, HennaDecoders::draw);
+        table.command(DRAWN_HENNAS, ShowDrawnHennas.class, HennaDecoders::drawn);
+        table.command(PREVIEW_HENNA_ERASURE, PreviewHennaErasure.class, HennaDecoders::previewErasure);
+        table.command(ERASE_HENNA, EraseHenna.class, HennaDecoders::erase);
         table.command(CDestroyItem.OPCODE, DestroyItem.class, InventoryDecoders::destroy);
         table.exCommand(CExAutoSoulshot.EX_OPCODE, SwitchAutoShots.class, InventoryDecoders::autoSoulshot);
     }
