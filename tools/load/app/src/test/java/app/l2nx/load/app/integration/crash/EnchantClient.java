@@ -55,7 +55,10 @@ final class EnchantClient extends TownClient {
     private static final int DESTROYED = 1;
     private static final int RESET = 3;
 
-    /** The database of the test refuses the next one for a while. */
+    /**
+     * Not to be raised: for a while the database of the test refuses the next level. The server then saves the scroll
+     * without the level, which is right, but {@link EnchantLaws} take it for a scroll that did nothing.
+     */
     private static final int HIGHEST_LEVEL = SeededItems.REFUSED_ENCHANT_LEVEL - 1;
 
     private static final int PAUSE_MS = 200;
