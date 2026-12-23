@@ -124,24 +124,4 @@ public class Subclass {
         WorldPartition.assertOwner();
         this.classIndex = classIndex;
     }
-
-    public void incLevel() {
-        WorldPartition.assertOwner();
-        if (level == maxLevel()) {
-            return;
-        }
-
-        level++;
-        setExp(ExperienceData.getInstance().getExpForLevel(level));
-    }
-
-    public void decLevel() {
-        WorldPartition.assertOwner();
-        if (level == PlayerConfig.BASE_SUBCLASS_LEVEL) {
-            return;
-        }
-
-        level--;
-        setExp(ExperienceData.getInstance().getExpForLevel(level));
-    }
 }

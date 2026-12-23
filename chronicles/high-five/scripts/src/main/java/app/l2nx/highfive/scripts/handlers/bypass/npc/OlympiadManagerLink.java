@@ -87,7 +87,7 @@ public class OlympiadManagerLink implements IBypassHandler {
                     return false;
                 }
 
-                if (PlayerClasses.of(player).getIndex() != 0) {
+                if (PlayerClasses.of(player).isSubclassInPlay()) {
                     html.setFile(player, Olympiad.OLYMPIAD_HTML_PATH + "noble_sub.htm");
                     html.replace("%objectId%", String.valueOf(target.getObjectId()));
                     player.showHtml(html);
