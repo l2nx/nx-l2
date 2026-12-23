@@ -44,7 +44,6 @@ import app.l2nx.highfive.mechanics.events.EventDispatcher;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.inventory.OnPlayerItemAdd;
 import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
@@ -651,6 +650,7 @@ public class PlayerInventory extends Inventory {
         } finally {
             justPutOn = List.of();
         }
+        items.stream().filter(item -> !item.isEquipped()).forEach(PlayerInventory::wearOutWithoutEnergy);
         if (entered) {
             owner.refreshExpertisePenalty();
             // Only a complete set allows it.
@@ -705,17 +705,29 @@ public class PlayerInventory extends Inventory {
      */
     public boolean spendTalisman(Skill skill) {
         WorldPartition.assertOwner();
+        return payWithTalisman(skill, true);
+    }
+
+    /** What {@link #spendTalisman} will answer; for what is to be paid besides. */
+    public boolean hasEnergyFor(Skill skill) {
+        WorldPartition.assertOwner();
+        return payWithTalisman(skill, false);
+    }
+
+    private boolean payWithTalisman(Skill skill, boolean spends) {
         boolean granted = false;
         for (int slot = PAPERDOLL_DECO1; slot <= PAPERDOLL_DECO6; slot++) {
             final Item talisman = getPaperdollItem(slot);
-            if ((talisman == null) || !grants(talisman, skill)) {
+            if ((talisman == null) || !talisman.gives(skill)) {
                 continue;
             }
 
             granted = true;
             final int energy = talisman.useSkillDisTime();
             if (!talisman.isShadowItem() || (talisman.getMana() >= energy)) {
-                talisman.decreaseMana(false, energy);
+                if (spends) {
+                    talisman.decreaseMana(false, energy);
+                }
                 return true;
             }
         }
@@ -723,18 +735,17 @@ public class PlayerInventory extends Inventory {
         return !granted;
     }
 
-    private static boolean grants(Item item, Skill skill) {
-        final SkillHolder[] skills = item.getTemplate().getSkills();
-        if (skills == null) {
-            return false;
+    /** Call when a cast is over: what has given its last energy for it goes now. */
+    public void wearOutSpentItems() {
+        WorldPartition.assertOwner();
+        for (int slot = 0; slot < PAPERDOLL_TOTALSLOTS; slot++) {
+            wearOutWithoutEnergy(getPaperdollItem(slot));
         }
+    }
 
-        for (SkillHolder granted : skills) {
-            if ((granted.getSkillId() == skill.getId()) && (granted.getSkillLevel() == skill.getLevel())) {
-                return true;
-            }
+    private static void wearOutWithoutEnergy(Item item) {
+        if ((item != null) && item.isShadowItem() && (item.getMana() == 0)) {
+            item.decreaseMana(false, 0);
         }
-
-        return false;
     }
 }

@@ -47,6 +47,6 @@ class PlayerInventoryHooksTest {
     }
 
     private static PlayerInventoryHooks hooks(PlayerInventoryHook... slices) {
-        return new PlayerInventoryHooks(List.of(slices), (_, _) -> {});
+        return new PlayerInventoryHooks(List.of(slices), mock(ItemSkills.class));
     }
 }
