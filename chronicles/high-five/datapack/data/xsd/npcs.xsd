@@ -164,7 +164,6 @@
 	</xs:complexType>
 	
 	<xs:complexType name="equipmentType">
-		<xs:attribute name="chest" type="xs:nonNegativeInteger" />
 		<xs:attribute name="rhand" type="xs:nonNegativeInteger" />
 		<xs:attribute name="lhand" type="xs:nonNegativeInteger" />
 		<xs:attribute name="weaponEnchant" type="xs:nonNegativeInteger" />
@@ -345,7 +344,6 @@
 		<xs:attribute name="canMove" type="xs:boolean" />
 		<xs:attribute name="noSleepMode" type="xs:boolean" />
 		<xs:attribute name="passableDoor" type="xs:boolean" />
-		<xs:attribute name="hasSummoner" type="xs:boolean" />
 		<xs:attribute name="canBeSown" type="xs:boolean" />
 	</xs:complexType>
 	

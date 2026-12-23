@@ -23,8 +23,8 @@ import java.util.List;
 @AnalyzeClasses(packages = "app.l2nx.highfive", importOptions = ImportOption.DoNotIncludeTests.class)
 class NpcTemplateArchitectureTest {
     /** The list may only become shorter. */
-    private static final List<String> READ_BY_NOBODY = List.of(
-            "chestId", "collisionHeightGrown", "hasSummoner", "noSleepMode", "passableDoor", "raidPoints", "unique");
+    private static final List<String> READ_BY_NOBODY =
+            List.of("collisionHeightGrown", "noSleepMode", "passableDoor", "raidPoints", "unique");
 
     @ArchTest
     static void everyField_shouldBeReadBySomebody(JavaClasses classes) {
