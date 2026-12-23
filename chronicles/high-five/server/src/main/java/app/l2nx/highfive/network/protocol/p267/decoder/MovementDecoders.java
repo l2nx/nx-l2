@@ -6,10 +6,13 @@ package app.l2nx.highfive.network.protocol.p267.decoder;
 
 import app.l2nx.highfive.movement.MoveInput;
 import app.l2nx.highfive.movement.command.CompleteTeleport;
+import app.l2nx.highfive.movement.command.EndTurn;
 import app.l2nx.highfive.movement.command.MoveBlocked;
 import app.l2nx.highfive.movement.command.MoveTo;
 import app.l2nx.highfive.movement.command.ReportPosition;
+import app.l2nx.highfive.movement.command.StartTurn;
 import app.l2nx.highfive.network.GameConnection;
+import app.l2nx.protocol.codec.Bodies;
 import app.l2nx.protocol.game.p267.clientpackets.CAppearing;
 import app.l2nx.protocol.game.p267.clientpackets.CCanNotMoveAnymore;
 import app.l2nx.protocol.game.p267.clientpackets.CMoveToLocation;
@@ -57,5 +60,14 @@ public final class MovementDecoders {
                 .z(packet.z())
                 .heading(packet.heading())
                 .build();
+    }
+
+    public static Object startTurn(ByteBuf frame, GameConnection connection) {
+        return Bodies.parse("StartRotating", frame, in -> new StartTurn(in.readIntLE(), in.readIntLE()));
+    }
+
+    /** What stands behind the heading is no part of the turn. */
+    public static Object endTurn(ByteBuf frame, GameConnection connection) {
+        return Bodies.parse("FinishRotating", frame, in -> new EndTurn(in.readIntLE()));
     }
 }

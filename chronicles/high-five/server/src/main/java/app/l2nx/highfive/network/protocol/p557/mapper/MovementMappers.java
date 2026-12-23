@@ -15,6 +15,8 @@ import app.l2nx.highfive.movement.view.PostureChanged;
 import app.l2nx.highfive.movement.view.RunningChanged;
 import app.l2nx.highfive.movement.view.SeatTaken;
 import app.l2nx.highfive.movement.view.Teleported;
+import app.l2nx.highfive.movement.view.TurnEnded;
+import app.l2nx.highfive.movement.view.TurnStarted;
 import app.l2nx.highfive.movement.view.Turned;
 import app.l2nx.highfive.network.protocol.ViewMapping;
 import app.l2nx.highfive.world.view.PlaceView;
@@ -28,6 +30,8 @@ import app.l2nx.protocol.game.p557.wire.SChangeWaitType;
 import app.l2nx.protocol.game.p557.wire.SExRotation;
 import app.l2nx.protocol.game.p557.wire.SFlyToLocation;
 import app.l2nx.protocol.game.p557.wire.SMoveToPawn;
+import app.l2nx.protocol.game.p557.wire.SStartRotation;
+import app.l2nx.protocol.game.p557.wire.SStopRotation;
 import java.util.List;
 import org.springframework.stereotype.Component;
 
@@ -87,6 +91,15 @@ final class MovementMappers implements P557Table {
                                 .z(event.place().z())
                                 .build()),
                 shared(SeatTaken.class, event -> new SChairSit(event.handle(), event.seat())),
+                shared(
+                        TurnStarted.class,
+                        event -> SStartRotation.builder()
+                                .objectId(event.handle())
+                                .heading(event.heading())
+                                .side(event.side())
+                                .speed(event.speed())
+                                .build()),
+                shared(TurnEnded.class, event -> new SStopRotation(event.handle(), event.heading(), event.speed())),
                 shared(Turned.class, event -> new SExRotation(event.handle(), event.heading())));
     }
 

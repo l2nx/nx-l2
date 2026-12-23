@@ -32,6 +32,14 @@ class ActionPacketsTest {
         return Stream.of(
                 argumentSet("heading", new SExRotation(7, 8), "fec500" + "07000000" + "08000000"),
                 argumentSet(
+                        "turn begins",
+                        new SStartRotation(7, 8, -1, 0),
+                        "7a" + "07000000" + "08000000" + "ffffffff" + "00000000"),
+                argumentSet(
+                        "turn ends",
+                        new SStopRotation(7, 8, 0),
+                        "61" + "07000000" + "08000000" + "00000000" + "00000000"),
+                argumentSet(
                         "actions",
                         new SExBasicActionList(List.of(0, 26)),
                         "fe6000" + "02000000" + "00000000" + "1a000000"));

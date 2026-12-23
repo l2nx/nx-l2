@@ -25,10 +25,13 @@ import app.l2nx.highfive.session.GameContexts;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.parallel.ResourceAccessMode;
+import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.MockedStatic;
 
+@ResourceLock(value = "PlayerConfig", mode = ResourceAccessMode.READ)
 class MoveToHandlerTest {
     private static final MoveTo MOUSE_MOVE = MoveTo.builder()
             .targetX(10)

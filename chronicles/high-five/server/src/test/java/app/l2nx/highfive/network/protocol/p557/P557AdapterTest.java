@@ -64,9 +64,11 @@ import app.l2nx.highfive.login.command.Authenticate;
 import app.l2nx.highfive.manor.command.ListManorCastles;
 import app.l2nx.highfive.movement.MoveInput;
 import app.l2nx.highfive.movement.command.CompleteTeleport;
+import app.l2nx.highfive.movement.command.EndTurn;
 import app.l2nx.highfive.movement.command.MoveBlocked;
 import app.l2nx.highfive.movement.command.MoveTo;
 import app.l2nx.highfive.movement.command.ReportPosition;
+import app.l2nx.highfive.movement.command.StartTurn;
 import app.l2nx.highfive.network.GameConnection;
 import app.l2nx.highfive.network.protocol.OpcodeTable;
 import app.l2nx.highfive.network.protocol.mail.MailNumbers;
@@ -312,6 +314,12 @@ class P557AdapterTest {
                         new UseSkill(370, new CastPoint(1, -2, 3), false, true),
                         new CExMagicSkillUseGround(1, -2, 3, 370, false, true)::write),
                 command(new RunUserCommand(52), out -> out.writeByte(0xB3).writeIntLE(52)),
+                command(
+                        new StartTurn(100, -1),
+                        out -> out.writeByte(0x5B).writeIntLE(100).writeIntLE(-1)),
+                command(
+                        new EndTurn(100),
+                        out -> out.writeByte(0x5C).writeIntLE(100).writeIntLE(9)),
                 command(new SelectTarget(7), new CExTargetActionMenu(7, 1)::write),
                 command(new DispelAbnormal(9, 1_204), new CExDispel(9, 1_204, 2, 1_001)::write),
                 command(OpenMap.INSTANCE, out -> out.writeByte(0x6C)),

@@ -16,6 +16,8 @@ import app.l2nx.highfive.movement.view.PostureChanged;
 import app.l2nx.highfive.movement.view.RunningChanged;
 import app.l2nx.highfive.movement.view.SeatTaken;
 import app.l2nx.highfive.movement.view.Teleported;
+import app.l2nx.highfive.movement.view.TurnEnded;
+import app.l2nx.highfive.movement.view.TurnStarted;
 import app.l2nx.highfive.movement.view.Turned;
 import app.l2nx.highfive.network.protocol.Rows;
 import app.l2nx.highfive.world.view.PlaceView;
@@ -28,6 +30,8 @@ import app.l2nx.protocol.game.p557.wire.SChangeMoveType;
 import app.l2nx.protocol.game.p557.wire.SChangeWaitType;
 import app.l2nx.protocol.game.p557.wire.SExRotation;
 import app.l2nx.protocol.game.p557.wire.SMoveToPawn;
+import app.l2nx.protocol.game.p557.wire.SStartRotation;
+import app.l2nx.protocol.game.p557.wire.SStopRotation;
 import org.junit.jupiter.api.Test;
 
 class MovementMappersTest {
@@ -125,6 +129,8 @@ class MovementMappersTest {
                         .build());
         assertThat(packet(new SeatTaken(HANDLE, 24_190_101))).isEqualTo(new SChairSit(HANDLE, 24_190_101));
         assertThat(packet(new Turned(HANDLE, 4))).isEqualTo(new SExRotation(HANDLE, 4));
+        assertThat(packet(new TurnStarted(HANDLE, 4, -1, 0))).isEqualTo(new SStartRotation(HANDLE, 4, -1, 0));
+        assertThat(packet(new TurnEnded(HANDLE, 4, 0))).isEqualTo(new SStopRotation(HANDLE, 4, 0));
     }
 
     @Test
