@@ -44,8 +44,6 @@ public class ZoneCuboid extends ZoneForm {
 
     private final Rectangle r;
 
-    private final Location centerPoint;
-
     public ZoneCuboid(int x1, int x2, int y1, int y2, int z1, int z2) {
         final int minX = Math.min(x1, x2);
         final int maxX = Math.max(x1, x2);
@@ -56,8 +54,6 @@ public class ZoneCuboid extends ZoneForm {
 
         lowZ = Math.min(z1, z2);
         highZ = Math.max(z1, z2);
-
-        centerPoint = new Location((minX + maxX) / 2, (minY + maxY) / 2, (lowZ + highZ) / 2);
     }
 
     @Override
@@ -120,12 +116,6 @@ public class ZoneCuboid extends ZoneForm {
             dropDebugItem(Inventory.ADENA_ID, 1, x1, y, z);
             dropDebugItem(Inventory.ADENA_ID, 1, x2, y, z);
         }
-    }
-
-    // A copy, so a caller that moves the point leaves the center of the zone as it is.
-    @Override
-    public Location getCenterPoint() {
-        return centerPoint.clone();
     }
 
     @Override
