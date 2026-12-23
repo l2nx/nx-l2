@@ -34,17 +34,17 @@ import app.l2nx.highfive.network.CrowdConnections;
 import app.l2nx.highfive.network.protocol.p267.mapper.P267Benchmarks;
 import app.l2nx.highfive.partition.BenchmarkLoop;
 import app.l2nx.highfive.replication.view.PlayerShown;
+import app.l2nx.highfive.siege.SiegeSides;
 import app.l2nx.highfive.world.combat.Hostility;
 import app.l2nx.highfive.world.combat.Relations;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
+import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.IntLinkedOpenHashSet;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
-import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Set;
 import java.util.SplittableRandom;
 import java.util.concurrent.TimeUnit;
 import org.openjdk.jmh.annotations.Benchmark;
@@ -78,6 +78,7 @@ import org.openjdk.jmh.annotations.Warmup;
 public class RelationBenchmark {
     private static final int CROWD = 2_500;
     private static final int CLANS = 20;
+    private static final int CASTLE = 1;
 
     @Param({"8", "64"})
     private int eventLoops;
@@ -86,7 +87,8 @@ public class RelationBenchmark {
     private CrowdConnections connections;
     private Loop previous;
     private int next;
-    private byte side = 1;
+    private final Clan[] clans = new Clan[CLANS];
+    private boolean attacks = true;
     private Player arrived;
 
     /** The zone of a castle without the zones of the datapack. */
@@ -115,7 +117,6 @@ public class RelationBenchmark {
         previous = BenchmarkLoop.swap(loop);
         new InstanceManager();
 
-        final Clan[] clans = new Clan[CLANS];
         for (int i = 0; i < CLANS; i++) {
             clans[i] = clan(i + 1);
         }
@@ -142,7 +143,7 @@ public class RelationBenchmark {
             Bare.set(Player.class, player, "accessLevel", user);
             Bare.set(Player.class, player, "clientView", new ClientView(player));
             Bare.set(Player.class, player, "clan", clans[clan]);
-            Bare.set(Player.class, player, "siegeState", (byte) (clan < CLANS / 2 ? 1 : 2));
+            SiegeSides.entered(player, CASTLE);
             players.add(player);
         }
         Bare.meet(players);
@@ -159,21 +160,21 @@ public class RelationBenchmark {
     // Half of the clans attack, the others defend.
     private static void bindSiege() {
         final Siege siege = Bare.of(Siege.class);
-        final Set<SiegeClan> attackers = new LinkedHashSet<>();
-        final Set<SiegeClan> defenders = new LinkedHashSet<>();
+        final Int2ObjectMap<SiegeClan> attackers = new Int2ObjectLinkedOpenHashMap<>();
+        final Int2ObjectMap<SiegeClan> defenders = new Int2ObjectLinkedOpenHashMap<>();
         for (int i = 0; i < CLANS; i++) {
             final boolean attacks = i < CLANS / 2;
             (attacks ? attackers : defenders)
-                    .add(new SiegeClan(i + 1, attacks ? SiegeClanType.ATTACKER : SiegeClanType.DEFENDER));
+                    .put(i + 1, new SiegeClan(i + 1, attacks ? SiegeClanType.ATTACKER : SiegeClanType.DEFENDER));
         }
         final CastleOfAField castle = Bare.of(CastleOfAField.class);
         castle.field = field();
         Bare.set(Castle.class, castle, "siege", siege);
         Bare.set(Siege.class, siege, "castle", castle);
-        Bare.set(Siege.class, siege, "attackerClans", attackers);
-        Bare.set(Siege.class, siege, "defenderClans", defenders);
-        Bare.set(Siege.class, siege, "normalSide", true);
+        Bare.set(Siege.class, siege, "attackers", attackers);
+        Bare.set(Siege.class, siege, "defenders", defenders);
         Bare.set(Siege.class, siege, "inProgress", true);
+        SiegeSides.begun(CASTLE, siege);
         final CastleManager castles = Bare.of(CastleManager.class);
         Bare.set(CastleManager.class, castles, "castles", new ArrayList<>(List.of(castle)));
         Bare.set(CastleManager.class, null, "instance", castles);
@@ -287,8 +288,8 @@ public class RelationBenchmark {
     private Player nextOnAnotherSide() {
         next = (next + 1_009) % CROWD;
         final Player shown = players.get(next);
-        side = (byte) (3 - side);
-        Bare.set(Player.class, shown, "siegeState", side);
+        attacks = !attacks;
+        Bare.set(Player.class, shown, "clan", clans[attacks ? 0 : CLANS / 2]);
         return shown;
     }
 }

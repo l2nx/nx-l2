@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -34,6 +38,7 @@ import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.handler.ITargetTypeHandler;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.targets.TargetType;
+import app.l2nx.highfive.siege.SiegeSides;
 import app.l2nx.highfive.skill.Reach;
 import java.util.ArrayList;
 import java.util.List;
@@ -99,7 +104,7 @@ public class CorpseClan implements ITargetTypeHandler {
                         }
 
                         // check target is not in a active siege zone
-                        if (obj.isInsideZone(ZoneId.SIEGE) && !obj.isInSiege()) {
+                        if (obj.isInsideZone(ZoneId.SIEGE) && !SiegeSides.takesPartHere(obj)) {
                             continue;
                         }
 

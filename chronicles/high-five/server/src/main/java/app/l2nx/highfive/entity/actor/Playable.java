@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: MIT
+ */
+/*
  * SPDX-License-Identifier: MIT
  *
  * Copyright (c) 2013 L2jMobius
@@ -45,6 +49,7 @@ import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.quest.QuestLog;
+import app.l2nx.highfive.siege.SiegeSides;
 
 /**
  * This class represents all Playable characters in the world.<br>
@@ -134,7 +139,7 @@ public abstract class Playable extends Creature {
 
         final Player player = controller();
         if (isPlayer() && player.hasCharmOfCourage()) {
-            if (player.isInSiege()) {
+            if (SiegeSides.takesPartHere(player)) {
                 Resurrections.offer(player, player, false, 0);
             }
 

@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: MIT
+ */
+/*
  * SPDX-License-Identifier: MIT
  *
  * Copyright (c) 2013 L2jMobius
@@ -116,7 +120,7 @@ public class SiegeZone extends ZoneType {
             return;
         }
         SiegeSides.entered(player, siegeableId);
-        if (player.isRegisteredOnThisSiegeField(siegeableId)) {
+        if (SiegeSides.takesPartHere(player)) {
             player.setInSiege(true);
             if (siege.giveFame() && (siege.getFameFrequency() > 0)) {
                 player.startFameTask(siege.getFameFrequency() * 1000, siege.getFameAmount());
@@ -206,7 +210,7 @@ public class SiegeZone extends ZoneType {
     @Override
     public void onDieInside(Creature creature) {
         WorldPartition.assertOwner();
-        if (!activeSiege || !(creature instanceof Player player) || !player.isRegisteredOnThisSiegeField(siegeableId)) {
+        if (!activeSiege || !(creature instanceof Player player) || (SiegeSides.of(player, siegeableId) == null)) {
             return;
         }
 
