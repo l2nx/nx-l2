@@ -80,6 +80,17 @@ public final class Skills {
         return !now.equals(before);
     }
 
+    /** To a new NPC. All of a template share its read-only map: there are tens of thousands of them. */
+    public static void grantTemplate(Creature npc, Int2ObjectMap<Skill> skills) {
+        WorldPartition.assertOwner();
+        if (skills.isEmpty()) {
+            return;
+        }
+        final KnownSkills known = attached(npc);
+        known.given.put(SkillSource.TEMPLATE, skills);
+        skills.values().forEach(skill -> settle(npc, known, skill.getId(), true));
+    }
+
     public static boolean revoke(Creature creature, SkillSource source) {
         return grant(creature, source, List.of());
     }
