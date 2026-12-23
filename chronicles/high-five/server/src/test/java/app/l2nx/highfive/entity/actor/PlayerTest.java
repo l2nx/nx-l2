@@ -21,6 +21,7 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
+import app.l2nx.highfive.config.custom.PremiumSystemConfig;
 import app.l2nx.highfive.data.holders.AccessLevel;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.data.xml.AdminData;
@@ -316,6 +317,24 @@ class PlayerTest {
             });
 
             assertThat(actual).containsExactly(true, true);
+        }
+    }
+
+    @Nested
+    class SetPcCafePoints {
+        @ParameterizedTest(name = "{0} -> {1}")
+        @CsvSource({"-1, 0", "0, 0", "200, 200", "201, 200"})
+        void setPcCafePoints_shouldStayBetweenNoneAndTheMaximum(int count, int expected) {
+            final int maximum = PremiumSystemConfig.PC_CAFE_MAX_POINTS;
+            PremiumSystemConfig.PC_CAFE_MAX_POINTS = 200;
+            try {
+                WorldLoopExtension.runInPass(() -> player.setPcCafePoints(count));
+
+                assertThat(WorldLoopExtension.<Integer>callInPass(player::getPcCafePoints))
+                        .isEqualTo(expected);
+            } finally {
+                PremiumSystemConfig.PC_CAFE_MAX_POINTS = maximum;
+            }
         }
     }
 

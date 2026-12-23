@@ -6135,7 +6135,7 @@ public class Player extends Playable {
 
     public void setPcCafePoints(int count) {
         WorldPartition.assertOwner();
-        pcCafePoints = count < PremiumSystemConfig.PC_CAFE_MAX_POINTS ? count : PremiumSystemConfig.PC_CAFE_MAX_POINTS;
+        pcCafePoints = Math.clamp(count, 0, PremiumSystemConfig.PC_CAFE_MAX_POINTS);
     }
 
     public void removeFromBossZone() {
