@@ -40,6 +40,7 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
+import app.l2nx.highfive.skill.Hits;
 import app.l2nx.highfive.world.combat.Hostility;
 import java.util.Collection;
 import java.util.Collections;
@@ -398,7 +399,8 @@ public class TamedBeast extends FeedableBeast {
                     final WorldObject oldTarget = owner.getTarget();
                     owner.setTarget(tamedBeast);
 
-                    owner.callSkill(
+                    Hits.hit(
+                            owner,
                             SkillData.getInstance().getSkill(foodTypeSkillId, 1),
                             Collections.singletonList(tamedBeast));
                     owner.setTarget(oldTarget);
