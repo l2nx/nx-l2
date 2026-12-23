@@ -19,3 +19,7 @@
 ## 4. The waiting list of the Olympiad
 
 - [x] 4.1 Only an action takes the player off it.
+
+## 5. The 557 client
+
+- [x] 5.1 `ClassesShown` lists the classes at the entry and after each change; the High Five client has no such packet.
