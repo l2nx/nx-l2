@@ -10,6 +10,7 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Damageable;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.effects.DamageEffect;
 import app.l2nx.highfive.mechanics.effects.EffectType;
@@ -67,7 +68,7 @@ class SkillTest {
             final List<String> actual = new ArrayList<>();
             skill.addEffect(EffectScope.GENERAL, new DamageEffect(null, null, named("damage"), null) {
                 @Override
-                public void onStart(Creature effector, Creature effected, Skill skill) {
+                protected void hurt(Creature effector, Damageable effected, Skill skill) {
                     actual.add(getName());
                 }
             });

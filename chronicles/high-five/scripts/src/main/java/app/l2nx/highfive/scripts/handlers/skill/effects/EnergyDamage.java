@@ -23,6 +23,7 @@ import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.combat.Damage;
 import app.l2nx.highfive.config.custom.ClassBalanceConfig;
 import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Damageable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.Weapon;
 import app.l2nx.highfive.entity.item.enums.ShotType;
@@ -54,7 +55,7 @@ public class EnergyDamage extends DamageEffect {
     }
 
     @Override
-    public boolean calcSuccess(Creature effector, Creature effected, Skill skill) {
+    protected boolean lands(Creature effector, Damageable effected, Skill skill) {
         // TODO: Verify this on retail
         return !Formulas.calcPhysicalSkillEvasion(effector, effected, skill);
     }
@@ -65,7 +66,7 @@ public class EnergyDamage extends DamageEffect {
     }
 
     @Override
-    public void onStart(Creature effector, Creature effected, Skill skill) {
+    protected void hurt(Creature effector, Damageable effected, Skill skill) {
         final Player attacker = effector.isPlayer() ? effector.asPlayer() : null;
         if (attacker == null) {
             return;
@@ -114,7 +115,7 @@ public class EnergyDamage extends DamageEffect {
             attack *= energyChargesBoost;
             attack *= weaponTypeBoost;
             if (effected.isPlayer()) {
-                defence *= effected.calcStat(Stat.PVP_PHYS_SKILL_DEF, 1.0);
+                defence *= effected.calcStat(Stat.PVP_PHYS_SKILL_DEF, 1, null, null);
             }
 
             if (effected.isPlayable()) {
@@ -152,7 +153,7 @@ public class EnergyDamage extends DamageEffect {
 
         if (damage > 0) {
             attacker.sendDamageMessage(effected, (int) damage, false, critical, false);
-            effected.reduceCurrentHp(damage, attacker, skill);
+            Damage.strike(effected, damage, attacker, skill);
             Damage.announce(effected, damage, attacker, skill, critical, false);
 
             Formulas.calcDamageReflected(attacker, effected, skill, critical);

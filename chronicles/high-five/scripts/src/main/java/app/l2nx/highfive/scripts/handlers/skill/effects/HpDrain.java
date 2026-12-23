@@ -22,6 +22,7 @@ package app.l2nx.highfive.scripts.handlers.skill.effects;
 import app.l2nx.highfive.combat.Damage;
 import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Damageable;
 import app.l2nx.highfive.entity.item.enums.ShotType;
 import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.DamageEffect;
@@ -51,7 +52,7 @@ public class HpDrain extends DamageEffect {
     }
 
     @Override
-    public void onStart(Creature effector, Creature effected, Skill skill) {
+    protected void hurt(Creature effector, Damageable effected, Skill skill) {
         if (effector.isAffectedByAbnormalType(AbnormalType.INVINCIBILITY)
                 || effector.isAffectedByAbnormalType(AbnormalType.ABNORMAL_INVINCIBILITY)
                 || !Hostility.takesDamage(effected)) {
@@ -64,8 +65,8 @@ public class HpDrain extends DamageEffect {
         final byte shld = Formulas.calcShldUse(effector, effected, skill);
         final int damage = (int) Formulas.calcMagicDam(effector, effected, skill, shld, sps, bss, mcrit);
         int drain = 0;
-        final int cp = (int) effected.getCurrentCp();
-        final int hp = (int) effected.getCurrentHp();
+        final int cp = (int) effected.vitals().cp();
+        final int hp = (int) effected.vitals().hp();
         if (cp > 0) {
             drain = (damage < cp) ? 0 : (damage - cp);
         } else if (damage > hp) {
@@ -83,14 +84,10 @@ public class HpDrain extends DamageEffect {
         }
 
         if (damage > 0) {
-            // Manage attack or cast break of the target (calculating rate, sending message...)
-            if (!effected.isRaid() && Formulas.calcAtkBreak(effected, damage)) {
-                effected.breakAttack();
-                effected.breakCast();
-            }
+            Damage.disturb(effected, damage);
 
             effector.sendDamageMessage(effected, damage, mcrit, false, false);
-            effected.reduceCurrentHp(damage, effector, skill);
+            Damage.strike(effected, damage, effector, skill);
             Damage.announce(effected, damage, effector, skill, mcrit, false);
         }
     }

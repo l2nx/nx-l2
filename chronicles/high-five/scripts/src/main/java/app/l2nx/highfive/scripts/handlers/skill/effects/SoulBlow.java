@@ -21,6 +21,7 @@ package app.l2nx.highfive.scripts.handlers.skill.effects;
 
 import app.l2nx.highfive.combat.Damage;
 import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Damageable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.enums.ShotType;
 import app.l2nx.highfive.mechanics.conditions.Condition;
@@ -43,7 +44,7 @@ public class SoulBlow extends DamageEffect {
      * If is not evaded and blow lands.
      */
     @Override
-    public boolean calcSuccess(Creature effector, Creature effected, Skill skill) {
+    protected boolean lands(Creature effector, Damageable effected, Skill skill) {
         return !Formulas.calcPhysicalSkillEvasion(effector, effected, skill)
                 && Formulas.calcBlowSuccess(effector, effected, skill);
     }
@@ -54,7 +55,7 @@ public class SoulBlow extends DamageEffect {
     }
 
     @Override
-    public void onStart(Creature effector, Creature effected, Skill skill) {
+    protected void hurt(Creature effector, Damageable effected, Skill skill) {
         final boolean ss = skill.useSoulShot() && effector.isChargedShot(ShotType.SOULSHOTS);
         final byte shld = Formulas.calcShldUse(effector, effected, skill);
         double damage = Formulas.calcBlowDamage(effector, effected, skill, shld, ss);
@@ -66,14 +67,10 @@ public class SoulBlow extends DamageEffect {
             damage *= 1 + (chargedSouls * 0.048);
         }
 
-        effected.reduceCurrentHp(damage, effector, skill);
+        Damage.strike(effected, damage, effector, skill);
         Damage.announce(effected, damage, effector, skill, false, false);
 
-        // Manage attack or cast break of the target (calculating rate, sending message...)
-        if (!effected.isRaid() && Formulas.calcAtkBreak(effected, damage)) {
-            effected.breakAttack();
-            effected.breakCast();
-        }
+        Damage.disturb(effected, damage);
 
         if (effector.isPlayer()) {
             final Player activePlayer = effector.asPlayer();

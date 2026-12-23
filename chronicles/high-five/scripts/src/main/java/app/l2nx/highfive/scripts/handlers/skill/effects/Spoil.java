@@ -20,6 +20,7 @@
 package app.l2nx.highfive.scripts.handlers.skill.effects;
 
 import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.instance.Door;
 import app.l2nx.highfive.entity.actor.instance.Monster;
 import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
@@ -63,5 +64,10 @@ public class Spoil extends AbstractEffect {
         target.setSpoilerObjectId(effector.getObjectId());
         effector.tell(MessageKey.THE_SPOIL_CONDITION_HAS_BEEN_ACTIVATED);
         target.getAI().notifyActionAttacked(effector);
+    }
+
+    @Override
+    public void onDoor(Creature effector, Door door, Skill skill) {
+        effector.tell(MessageKey.INVALID_TARGET);
     }
 }

@@ -24,6 +24,8 @@ package app.l2nx.highfive.scripts.handlers.skill.effects;
 
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Damageable;
+import app.l2nx.highfive.entity.actor.instance.Door;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
@@ -50,6 +52,15 @@ public class EnemyCharge extends AbstractEffect {
 
     @Override
     public void onStart(Creature effector, Creature effected, Skill skill) {
+        charge(effector, effected, skill);
+    }
+
+    @Override
+    public void onDoor(Creature effector, Door door, Skill skill) {
+        charge(effector, door, skill);
+    }
+
+    private static void charge(Creature effector, Damageable effected, Skill skill) {
         if (effector.isMovementDisabled()) {
             return;
         }
