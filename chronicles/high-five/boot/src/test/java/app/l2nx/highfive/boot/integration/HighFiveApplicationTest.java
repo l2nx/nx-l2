@@ -9,6 +9,7 @@ import static org.assertj.core.api.Assertions.within;
 import static org.awaitility.Awaitility.await;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.timeout;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -28,8 +29,10 @@ import app.l2nx.highfive.WorldShutdown;
 import app.l2nx.highfive.boot.architecture.time.FileReadRules;
 import app.l2nx.highfive.boot.integration.recording.FightScenes;
 import app.l2nx.highfive.boot.integration.recording.FightSpeeds;
+import app.l2nx.highfive.boot.integration.recording.KarmaDeath;
 import app.l2nx.highfive.boot.integration.recording.RecordedFight;
 import app.l2nx.highfive.combat.LostExp;
+import app.l2nx.highfive.config.FeatureConfig;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.data.xml.NpcData;
@@ -45,6 +48,7 @@ import app.l2nx.highfive.entity.actor.instance.EffectPoint;
 import app.l2nx.highfive.entity.actor.instance.Monster;
 import app.l2nx.highfive.entity.actor.instance.Trap;
 import app.l2nx.highfive.entity.actor.stat.StatChanges;
+import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.enums.ShotType;
@@ -749,6 +753,9 @@ class HighFiveApplicationTest extends BootSmokeTest {
     @Nested
     @Order(3)
     class Deaths {
+        private static final int LONG_SWORD = 2;
+        private static final int DEATH_PENALTY = 5_076;
+
         @Test
         void doDie_shouldReelTheLinesIn_whenTwoFishingPlayersKillEachOther() {
             killEachOther(
@@ -879,6 +886,115 @@ class HighFiveApplicationTest extends BootSmokeTest {
                     })));
 
             assertThat(deadWhenPaid).containsExactly(false);
+        }
+
+        /** What falls and the penalty are reckoned from the karma the player had, so the karma goes last. */
+        @Test
+        void doDie_shouldTakeItsStepsInTheirOrder() {
+            final List<String> steps = new ArrayList<>();
+            final Player[] dying = new Player[1];
+            final ApplicationListener<PayloadApplicationEvent<CreatureDied>> marked = new ApplicationListener<>() {
+                @Override
+                public void onApplicationEvent(PayloadApplicationEvent<CreatureDied> event) {
+                    if (event.getPayload().creature() == dying[0]) {
+                        steps.add("marked dead: " + costsOf(dying[0]));
+                    }
+                }
+            };
+            context.addApplicationListener(marked);
+            try {
+                StatCalculation.onLoop(() -> RecordedFight.stage(
+                        context,
+                        StatScenario::player,
+                        1,
+                        fight -> KarmaDeath.sure(() -> fight.act(() -> {
+                            final Player dead = fight.player("dead", PlayerClass.WARRIOR, 1);
+                            final Player killer = fight.player("killer", PlayerClass.WARRIOR, 20);
+                            dying[0] = dead;
+                            KarmaDeath.prepare(dead);
+                            fight.give(dead, LONG_SWORD, 1);
+                            SkillData.getInstance().getSkill(WIND_WALK, 1).applyEffects(dead, dead);
+                            dead.addListener(new ConsumerEventListener(
+                                    dead,
+                                    EventType.ON_CREATURE_DEATH,
+                                    (OnCreatureDeath _) -> steps.add("scripts: " + costsOf(dead)),
+                                    this));
+                            final AtomicLong nanos = new AtomicLong();
+                            final MassWork previous = MassWork.swap(new MassWork(() -> nanos.addAndGet(1_000_000_000)));
+                            try {
+                                MassWork.run(MassWork.Kind.LOOT, () -> {});
+                                MassWork.run(
+                                        MassWork.Kind.LOOT,
+                                        dead,
+                                        () -> steps.add("what was due to it: " + costsOf(dead)));
+
+                                dead.doDie(killer);
+                            } finally {
+                                MassWork.swap(previous);
+                            }
+                            steps.add("over: " + costsOf(dead));
+                        }))));
+            } finally {
+                context.removeApplicationListener(marked);
+            }
+
+            assertThat(steps)
+                    .containsExactly(
+                            "what was due to it: alive, buff on, sword held, experience whole, karma 150, penalty 0",
+                            "scripts: alive, buff on, sword held, experience whole, karma 150, penalty 0",
+                            "marked dead: dead, buff on, sword held, experience whole, karma 150, penalty 0",
+                            "over: dead, buff off, sword lost, experience less, karma 0, penalty 1");
+        }
+
+        /** A clan without reputation has none to give to the other, but the loser still pays. */
+        @ParameterizedTest(name = "at war {0}, reputation of the loser {1}: given {2}, taken {3}")
+        @CsvSource({"true, 100, true, true", "true, 0, false, true", "false, 100, false, false"})
+        void doDie_shouldCostTheClanReputation_whenItIsAtWarWithThatOfTheKiller(
+                boolean atWar, int reputation, boolean given, boolean taken) {
+            StatCalculation.onLoop(() -> RecordedFight.stage(
+                    context,
+                    StatScenario::player,
+                    1,
+                    fight -> fight.act(() -> {
+                        final Player dead = fight.player("dead", PlayerClass.WARRIOR, 1);
+                        final Player killer = fight.player("killer", PlayerClass.WARRIOR, 20);
+                        final Clan loser = clanOf(dead, 1_001, reputation);
+                        final Clan winner = clanOf(killer, 1_002, 100);
+                        when(loser.isAtWarWith(1_002)).thenReturn(atWar);
+                        when(winner.isAtWarWith(1_001)).thenReturn(atWar);
+                        try {
+                            dead.doDie(killer);
+                        } finally {
+                            dead.setClan(null);
+                            killer.setClan(null);
+                        }
+
+                        verify(winner, times(given ? 1 : 0))
+                                .addReputationScore(FeatureConfig.REPUTATION_SCORE_PER_KILL);
+                        verify(loser, times(taken ? 1 : 0))
+                                .takeReputationScore(FeatureConfig.REPUTATION_SCORE_PER_KILL);
+                    })));
+        }
+
+        private static Clan clanOf(Player member, int handle, int reputation) {
+            final Clan clan = mock(Clan.class);
+            when(clan.getId()).thenReturn(handle);
+            when(clan.getName()).thenReturn("Clan" + handle);
+            when(clan.isMember(member.getObjectId())).thenReturn(true);
+            when(clan.getReputationScore()).thenReturn(reputation);
+            member.setClan(clan);
+            return clan;
+        }
+
+        private static String costsOf(Player player) {
+            return "%s, buff %s, sword %s, experience %s, karma %d, penalty %d"
+                    .formatted(
+                            player.isDead() ? "dead" : "alive",
+                            player.isAffectedBySkill(WIND_WALK) ? "on" : "off",
+                            player.getInventory().getItemByItemId(LONG_SWORD) == null ? "lost" : "held",
+                            player.getExp() == KarmaDeath.expBefore(player) ? "whole" : "less",
+                            player.getKarma(),
+                            player.getSkillLevel(DEATH_PENALTY));
         }
 
         /** Returns what the client gets from the arrival on. */
