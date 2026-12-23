@@ -44,7 +44,12 @@ final class ServerProcess implements AutoCloseable {
             throws IOException {
         final String java = ProcessHandle.current().info().command().orElseThrow();
         final List<String> command = new ArrayList<>(List.of(
-                java, "-Dfile.encoding=UTF-8", "-Djava.awt.headless=true", "-XX:+ExitOnOutOfMemoryError", "-Xmx2g"));
+                java,
+                "-Dfile.encoding=UTF-8",
+                "-Djava.awt.headless=true",
+                "-XX:+ExitOnOutOfMemoryError",
+                "-XX:+UseZGC",
+                "-Xmx2g"));
         command.addAll(jvmOptions);
         final String libraries = distribution.resolve("lib").toAbsolutePath() + "/*";
         command.addAll(List.of(
