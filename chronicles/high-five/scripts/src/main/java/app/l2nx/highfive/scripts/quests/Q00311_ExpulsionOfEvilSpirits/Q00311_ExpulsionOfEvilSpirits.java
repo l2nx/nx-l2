@@ -259,8 +259,11 @@ public class Q00311_ExpulsionOfEvilSpirits extends Quest {
     }
 
     private void endTheFightAtTheAltar(Player killer) {
-        altar.doDie(killer);
-        altar = null;
+        // A game master may have spawned Varangka without it.
+        if (altar != null) {
+            altar.doDie(killer);
+            altar = null;
+        }
         varangka = null;
         if (varangkaMinion1 != null) {
             varangkaMinion1.doDie(killer);
