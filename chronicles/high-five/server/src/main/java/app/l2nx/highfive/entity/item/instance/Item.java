@@ -1241,12 +1241,6 @@ public class Item {
         }
     }
 
-    @Override
-    public void sendInfo(Player player) {
-        WorldPartition.assertOwner();
-        throw new IllegalStateException(this + " is in no place to be seen in: only a GroundItem is");
-    }
-
     public void publish() {
         WorldPartition.assertOwner();
         published = true;
@@ -1394,13 +1388,11 @@ public class Item {
         }
     }
 
-    @Override
     public boolean isChargedShot(ShotType type) {
         WorldPartition.assertOwner();
         return (shotsMask & type.getMask()) == type.getMask();
     }
 
-    @Override
     public void setChargedShot(ShotType type, boolean charged) {
         WorldPartition.assertOwner();
         if (charged) {
