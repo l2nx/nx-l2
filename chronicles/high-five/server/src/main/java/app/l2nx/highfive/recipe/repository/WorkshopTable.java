@@ -10,6 +10,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.recipe.WorkshopOffer;
 import app.l2nx.highfive.recipe.model.Workshop;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -27,8 +28,13 @@ public class WorkshopTable implements PlayerTable<CharacterRecipeShopItem.Key, C
     }
 
     @Override
-    public List<CharacterRecipeShopItem> read(UUID characterId) {
-        return PlayerConfig.STORE_RECIPE_SHOPLIST ? offers.findAllByCharacterId(characterId) : List.of();
+    public List<CharacterRecipeShopItem> read(Collection<UUID> characterIds) {
+        return PlayerConfig.STORE_RECIPE_SHOPLIST ? offers.findAllByCharacterIds(characterIds) : List.of();
+    }
+
+    @Override
+    public UUID characterOf(CharacterRecipeShopItem row) {
+        return row.id().characterId();
     }
 
     @Override

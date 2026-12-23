@@ -13,6 +13,7 @@ import app.l2nx.highfive.shortcut.Macro;
 import app.l2nx.highfive.shortcut.MacroType;
 import app.l2nx.highfive.shortcut.Macros;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -49,8 +50,13 @@ public class MacroTable implements PlayerTable<CharacterMacro.Key, CharacterMacr
     }
 
     @Override
-    public List<CharacterMacro> read(UUID characterId) {
-        return macros.findAllByCharacterId(characterId);
+    public List<CharacterMacro> read(Collection<UUID> characterIds) {
+        return macros.findAllByCharacterIds(characterIds);
+    }
+
+    @Override
+    public UUID characterOf(CharacterMacro row) {
+        return row.id().characterId();
     }
 
     @Override

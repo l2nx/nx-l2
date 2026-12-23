@@ -8,6 +8,7 @@ import app.l2nx.highfive.entity.PlayerTable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.henna.model.DrawnHennas;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -24,8 +25,13 @@ public class HennaTable implements PlayerTable<CharacterHenna.Key, CharacterHenn
     }
 
     @Override
-    public List<CharacterHenna> read(UUID characterId) {
-        return hennas.findAllByCharacterId(characterId);
+    public List<CharacterHenna> read(Collection<UUID> characterIds) {
+        return hennas.findAllByCharacterIds(characterIds);
+    }
+
+    @Override
+    public UUID characterOf(CharacterHenna row) {
+        return row.id().characterId();
     }
 
     @Override

@@ -6,6 +6,7 @@ package app.l2nx.highfive.entity;
 
 import app.l2nx.engine.core.persistence.aggregate.Snapshot;
 import app.l2nx.highfive.entity.actor.Player;
+import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 
@@ -19,7 +20,14 @@ public interface PlayerTable<K, R> {
     String name();
 
     /** Runs off the loop, in the transaction that reads the whole character. */
-    List<R> read(UUID characterId);
+    default List<R> read(UUID characterId) {
+        return read(List.of(characterId));
+    }
+
+    /** The rows of many: a save after a failure compares all its characters with what is stored of them. */
+    List<R> read(Collection<UUID> characterIds);
+
+    UUID characterOf(R row);
 
     K key(R row);
 
