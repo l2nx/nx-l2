@@ -22,6 +22,7 @@
  */
 package app.l2nx.highfive.scripts.ai.others.ClassMaster;
 
+import app.l2nx.highfive.clan.ClanGrowth;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.enums.CategoryType;
 import app.l2nx.highfive.data.xml.CategoryData;
@@ -419,7 +420,7 @@ public class ClassMaster extends Script implements IXmlReader {
                 if (clan.getLevel() >= 10) {
                     htmltext = "test_server_helper022a.html";
                 } else {
-                    clan.changeLevel(clan.getLevel() + 1);
+                    ClanGrowth.changeLevel(clan, clan.getLevel() + 1);
                     clan.broadcastClanStatus();
                     htmltext = "test_server_helper022c.html";
                 }
