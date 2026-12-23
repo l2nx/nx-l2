@@ -30,6 +30,7 @@ import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.mechanics.events.holders.IBaseEvent;
 import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureDeath;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcFirstTalk;
+import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcSpawn;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttackableAttack;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttackableKill;
 import app.l2nx.highfive.mechanics.script.QuestState;
@@ -147,6 +148,11 @@ public final class ScriptPlay implements AutoCloseable {
 
     public void click(Player player, Npc npc, String event) {
         play(() -> scripts.click(script.name(), event, player, npc));
+    }
+
+    /** The NPC appears; who it is comes from {@link #npc}. */
+    public void spawn(Npc npc) {
+        fire(npc, new OnNpcSpawn(npc));
     }
 
     public void attack(Player attacker, Attackable npc, boolean bySummon) {

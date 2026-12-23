@@ -6,7 +6,9 @@ package app.l2nx.highfive.world.casting;
 
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
+import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
+import app.l2nx.highfive.partition.MassWork;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -25,5 +27,16 @@ public class Casting {
     public void cast(Npc npc, Creature target, SkillHolder skill) {
         npc.setTarget(target);
         npc.doCast(skill.getSkill());
+    }
+
+    /** What the skill does to each of them, with nobody who casts it. In portions: a whole crowd may stand there. */
+    public void strikeEach(Iterable<? extends Creature> targets, SkillHolder skill) {
+        for (Creature target : targets) {
+            MassWork.run(MassWork.Kind.HIT, target instanceof Player player ? player : null, () -> {
+                if (!target.isDead()) {
+                    skill.getSkill().applyEffects(target, target);
+                }
+            });
+        }
     }
 }
