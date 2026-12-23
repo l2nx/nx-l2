@@ -226,12 +226,11 @@ public class Q00224_TestOfSagittarius extends Quest {
                 case NOBLE_ANT:
                 case NOBLE_ANT_LEADER: {
                     if (qs.isMemoState(3) && (getQuestItemsCount(killer, HUNTERS_1ST_RUNE) < 10)) {
-                        if (getQuestItemsCount(killer, HUNTERS_1ST_RUNE) == 9) {
-                            giveItems(killer, HUNTERS_1ST_RUNE, 1);
+                        giveItems(killer, HUNTERS_1ST_RUNE, 1);
+                        if (getQuestItemsCount(killer, HUNTERS_1ST_RUNE) >= 10) {
                             qs.setMemoState(4);
                             qs.setCond(4, true);
                         } else {
-                            giveItems(killer, HUNTERS_1ST_RUNE, 1);
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
                         }
                     }
@@ -268,13 +267,12 @@ public class Q00224_TestOfSagittarius extends Quest {
                 case BREKA_ORC_SHAMAN:
                 case BREKA_ORC_OVERLORD: {
                     if (qs.isMemoState(6) && (getQuestItemsCount(killer, HUNTERS_2ND_RUNE) < 10)) {
-                        if (getQuestItemsCount(killer, HUNTERS_2ND_RUNE) == 9) {
-                            giveItems(killer, HUNTERS_2ND_RUNE, 1);
+                        giveItems(killer, HUNTERS_2ND_RUNE, 1);
+                        if (getQuestItemsCount(killer, HUNTERS_2ND_RUNE) >= 10) {
                             giveItems(killer, TALISMAN_OF_SNAKE, 1);
                             qs.setMemoState(7);
                             qs.setCond(7, true);
                         } else {
-                            giveItems(killer, HUNTERS_2ND_RUNE, 1);
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
                         }
                     }
@@ -410,7 +408,7 @@ public class Q00224_TestOfSagittarius extends Quest {
                             break;
                         }
                         case 4: {
-                            if (getQuestItemsCount(player, HUNTERS_1ST_RUNE) == 10) {
+                            if (getQuestItemsCount(player, HUNTERS_1ST_RUNE) >= 10) {
                                 htmltext = "30626-05.html";
                             }
                             break;

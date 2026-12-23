@@ -77,7 +77,7 @@ public class Q00042_HelpTheUncle extends Quest {
                 break;
             }
             case "30828-06.html": {
-                if (getQuestItemsCount(player, MAP_PIECE) == 30) {
+                if (getQuestItemsCount(player, MAP_PIECE) >= 30) {
                     takeItems(player, MAP_PIECE, -1);
                     giveItems(player, MAP, 1);
                     qs.setCond(4, true);
@@ -114,7 +114,7 @@ public class Q00042_HelpTheUncle extends Quest {
         final QuestState qs = getQuestState(player, false);
         if ((qs != null) && qs.isCond(2)) {
             giveItems(player, MAP_PIECE, 1);
-            if (getQuestItemsCount(player, MAP_PIECE) == 30) {
+            if (getQuestItemsCount(player, MAP_PIECE) >= 30) {
                 qs.setCond(3, true);
             } else {
                 playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);

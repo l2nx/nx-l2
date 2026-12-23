@@ -104,7 +104,7 @@ public class Q00649_ALooterAndARailroadMan extends Quest {
                 break;
             }
             case State.STARTED: {
-                htmltext = (getQuestItemsCount(player, THIEF_GUILD_MARK) == 200) ? "32052-04.html" : "32052-05.html";
+                htmltext = (getQuestItemsCount(player, THIEF_GUILD_MARK) >= 200) ? "32052-04.html" : "32052-05.html";
                 break;
             }
         }
@@ -120,7 +120,7 @@ public class Q00649_ALooterAndARailroadMan extends Quest {
                 && LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, npc, killer, false)
                 && (getRandom(1000) < MONSTERS.get(npc.getId()))) {
             giveItems(killer, THIEF_GUILD_MARK, 1);
-            if (getQuestItemsCount(killer, THIEF_GUILD_MARK) == 200) {
+            if (getQuestItemsCount(killer, THIEF_GUILD_MARK) >= 200) {
                 qs.setCond(2, true);
             } else {
                 playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);

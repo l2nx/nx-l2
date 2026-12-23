@@ -247,7 +247,7 @@ public class Q00330_AdeptOfTaste extends Quest {
                             && hasQuestItems(killer, INGREDIENT_LIST, PANOS_CONTRACT)
                             && (getQuestItemsCount(killer, HOBGOBLIN_AMULET) < 30)) {
                         giveItems(killer, HOBGOBLIN_AMULET, 1);
-                        if (getQuestItemsCount(killer, HOBGOBLIN_AMULET) == 30) {
+                        if (getQuestItemsCount(killer, HOBGOBLIN_AMULET) >= 30) {
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
                         } else {
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
@@ -272,7 +272,7 @@ public class Q00330_AdeptOfTaste extends Quest {
                         if (i0 < 70) {
                             if (getQuestItemsCount(killer, RED_MANDRAGORA_ROOT) < 40) {
                                 giveItems(killer, RED_MANDRAGORA_ROOT, 1);
-                                if (getQuestItemsCount(killer, RED_MANDRAGORA_ROOT) == 40) {
+                                if (getQuestItemsCount(killer, RED_MANDRAGORA_ROOT) >= 40) {
                                     playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
                                 } else {
                                     playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
@@ -281,7 +281,7 @@ public class Q00330_AdeptOfTaste extends Quest {
                         } else if (i0 < 77) {
                             if (getQuestItemsCount(killer, WHITE_MANDRAGORA_ROOT) < 40) {
                                 giveItems(killer, WHITE_MANDRAGORA_ROOT, 1);
-                                if (getQuestItemsCount(killer, WHITE_MANDRAGORA_ROOT) == 40) {
+                                if (getQuestItemsCount(killer, WHITE_MANDRAGORA_ROOT) >= 40) {
                                     playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
                                 } else {
                                     playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
@@ -307,7 +307,7 @@ public class Q00330_AdeptOfTaste extends Quest {
                         if (i0 < 77) {
                             if (getQuestItemsCount(killer, RED_MANDRAGORA_ROOT) < 40) {
                                 giveItems(killer, RED_MANDRAGORA_ROOT, 1);
-                                if (getQuestItemsCount(killer, RED_MANDRAGORA_ROOT) == 40) {
+                                if (getQuestItemsCount(killer, RED_MANDRAGORA_ROOT) >= 40) {
                                     playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
                                 } else {
                                     playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
@@ -316,7 +316,7 @@ public class Q00330_AdeptOfTaste extends Quest {
                         } else if (i0 < 85) {
                             if (getQuestItemsCount(killer, WHITE_MANDRAGORA_ROOT) < 40) {
                                 giveItems(killer, WHITE_MANDRAGORA_ROOT, 1);
-                                if (getQuestItemsCount(killer, WHITE_MANDRAGORA_ROOT) == 40) {
+                                if (getQuestItemsCount(killer, WHITE_MANDRAGORA_ROOT) >= 40) {
                                     playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
                                 } else {
                                     playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
@@ -342,7 +342,7 @@ public class Q00330_AdeptOfTaste extends Quest {
                         if (i0 < 87) {
                             if (getQuestItemsCount(killer, RED_MANDRAGORA_ROOT) < 40) {
                                 giveItems(killer, RED_MANDRAGORA_ROOT, 1);
-                                if (getQuestItemsCount(killer, RED_MANDRAGORA_ROOT) == 40) {
+                                if (getQuestItemsCount(killer, RED_MANDRAGORA_ROOT) >= 40) {
                                     playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
                                 } else {
                                     playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
@@ -351,7 +351,7 @@ public class Q00330_AdeptOfTaste extends Quest {
                         } else if (i0 < 96) {
                             if (getQuestItemsCount(killer, WHITE_MANDRAGORA_ROOT) < 40) {
                                 giveItems(killer, WHITE_MANDRAGORA_ROOT, 1);
-                                if (getQuestItemsCount(killer, WHITE_MANDRAGORA_ROOT) == 40) {
+                                if (getQuestItemsCount(killer, WHITE_MANDRAGORA_ROOT) >= 40) {
                                     playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
                                 } else {
                                     playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
@@ -376,7 +376,7 @@ public class Q00330_AdeptOfTaste extends Quest {
                         if (i0 < 80) {
                             if (getQuestItemsCount(killer, NECTAR) < 20) {
                                 giveItems(killer, NECTAR, 1);
-                                if (getQuestItemsCount(killer, NECTAR) == 20) {
+                                if (getQuestItemsCount(killer, NECTAR) >= 20) {
                                     playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
                                 } else {
                                     playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
@@ -385,7 +385,7 @@ public class Q00330_AdeptOfTaste extends Quest {
                         } else if (i0 < 95) {
                             if (getQuestItemsCount(killer, ROYAL_JELLY) < 10) {
                                 giveItems(killer, ROYAL_JELLY, 1);
-                                if (getQuestItemsCount(killer, ROYAL_JELLY) == 10) {
+                                if (getQuestItemsCount(killer, ROYAL_JELLY) >= 10) {
                                     playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
                                 } else {
                                     playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
@@ -410,7 +410,7 @@ public class Q00330_AdeptOfTaste extends Quest {
                         if (i0 < 87) {
                             if (getQuestItemsCount(killer, GREEN_MARSH_MOSS) < 20) {
                                 giveItems(killer, GREEN_MARSH_MOSS, 1);
-                                if (getQuestItemsCount(killer, GREEN_MARSH_MOSS) == 20) {
+                                if (getQuestItemsCount(killer, GREEN_MARSH_MOSS) >= 20) {
                                     playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
                                 } else {
                                     playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
@@ -419,7 +419,7 @@ public class Q00330_AdeptOfTaste extends Quest {
                         } else if (i0 < 96) {
                             if (getQuestItemsCount(killer, BROWN_MARSH_MOSS) < 20) {
                                 giveItems(killer, BROWN_MARSH_MOSS, 1);
-                                if (getQuestItemsCount(killer, BROWN_MARSH_MOSS) == 20) {
+                                if (getQuestItemsCount(killer, BROWN_MARSH_MOSS) >= 20) {
                                     playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
                                 } else {
                                     playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
@@ -444,7 +444,7 @@ public class Q00330_AdeptOfTaste extends Quest {
                         if (i0 < 90) {
                             if (getQuestItemsCount(killer, GREEN_MARSH_MOSS) < 20) {
                                 giveItems(killer, GREEN_MARSH_MOSS, 1);
-                                if (getQuestItemsCount(killer, GREEN_MARSH_MOSS) == 20) {
+                                if (getQuestItemsCount(killer, GREEN_MARSH_MOSS) >= 20) {
                                     playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
                                 } else {
                                     playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
@@ -453,7 +453,7 @@ public class Q00330_AdeptOfTaste extends Quest {
                         } else {
                             if (getQuestItemsCount(killer, BROWN_MARSH_MOSS) < 20) {
                                 giveItems(killer, BROWN_MARSH_MOSS, 1);
-                                if (getQuestItemsCount(killer, BROWN_MARSH_MOSS) == 20) {
+                                if (getQuestItemsCount(killer, BROWN_MARSH_MOSS) >= 20) {
                                     playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
                                 } else {
                                     playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
@@ -478,7 +478,7 @@ public class Q00330_AdeptOfTaste extends Quest {
                         if (i0 < 92) {
                             if (getQuestItemsCount(killer, NECTAR) < 20) {
                                 giveItems(killer, NECTAR, 1);
-                                if (getQuestItemsCount(killer, NECTAR) == 20) {
+                                if (getQuestItemsCount(killer, NECTAR) >= 20) {
                                     playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
                                 } else {
                                     playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
@@ -487,7 +487,7 @@ public class Q00330_AdeptOfTaste extends Quest {
                         } else {
                             if (getQuestItemsCount(killer, ROYAL_JELLY) < 10) {
                                 giveItems(killer, ROYAL_JELLY, 1);
-                                if (getQuestItemsCount(killer, ROYAL_JELLY) == 10) {
+                                if (getQuestItemsCount(killer, ROYAL_JELLY) >= 10) {
                                     playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
                                 } else {
                                     playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
@@ -548,7 +548,7 @@ public class Q00330_AdeptOfTaste extends Quest {
                         final int i0 = getRandom(10);
                         if (i0 < 7) {
                             giveItems(killer, BODY_OF_MONSTER_EYE, 1);
-                            if (getQuestItemsCount(killer, BODY_OF_MONSTER_EYE) == 30) {
+                            if (getQuestItemsCount(killer, BODY_OF_MONSTER_EYE) >= 30) {
                                 playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
                             } else {
                                 playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);

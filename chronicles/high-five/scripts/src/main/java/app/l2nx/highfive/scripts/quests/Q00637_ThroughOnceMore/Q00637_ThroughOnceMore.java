@@ -79,14 +79,12 @@ public class Q00637_ThroughOnceMore extends Quest {
                 }
 
                 if (numItems > 0) {
-                    if ((count + numItems) >= 10) {
-                        numItems = 10 - (int) count;
+                    giveItems(player, NECRO_HEART, Math.min(numItems, 10 - count));
+                    if (getQuestItemsCount(player, NECRO_HEART) >= 10) {
                         qs.setCond(2, true);
                     } else {
                         playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
                     }
-
-                    giveItems(player, NECRO_HEART, numItems);
                 }
             }
         }
@@ -116,7 +114,7 @@ public class Q00637_ThroughOnceMore extends Quest {
             qs.exitQuest(true);
             return "32010-01.htm";
         } else if (id == State.STARTED) {
-            if ((qs.isCond(2)) && (getQuestItemsCount(player, NECRO_HEART) == 10)) {
+            if ((qs.isCond(2)) && (getQuestItemsCount(player, NECRO_HEART) >= 10)) {
                 takeItems(player, NECRO_HEART, 10);
                 takeItems(player, FADED_MARK, 1);
                 giveItems(player, MARK, 1);

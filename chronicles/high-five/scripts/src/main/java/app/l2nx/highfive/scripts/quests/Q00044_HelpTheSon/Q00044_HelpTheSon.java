@@ -78,7 +78,7 @@ public class Q00044_HelpTheSon extends Quest {
                 break;
             }
             case "30827-06.html": {
-                if (getQuestItemsCount(player, GEMSTONE_FRAGMENT) == 30) {
+                if (getQuestItemsCount(player, GEMSTONE_FRAGMENT) >= 30) {
                     takeItems(player, GEMSTONE_FRAGMENT, -1);
                     giveItems(player, GEMSTONE, 1);
                     qs.setCond(4, true);
@@ -115,7 +115,7 @@ public class Q00044_HelpTheSon extends Quest {
         final QuestState qs = getQuestState(player, false);
         if ((qs != null) && qs.isCond(2)) {
             giveItems(player, GEMSTONE_FRAGMENT, 1);
-            if (getQuestItemsCount(player, GEMSTONE_FRAGMENT) == 30) {
+            if (getQuestItemsCount(player, GEMSTONE_FRAGMENT) >= 30) {
                 qs.setCond(3, true);
             } else {
                 playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
