@@ -30,6 +30,7 @@ import app.l2nx.highfive.data.holders.PetLevelData;
 import app.l2nx.highfive.data.sql.CharSummonTable;
 import app.l2nx.highfive.data.xml.EnchantItemOptionsData;
 import app.l2nx.highfive.data.xml.PetDataTable;
+import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
@@ -50,6 +51,7 @@ import app.l2nx.highfive.managers.ItemManager;
 import app.l2nx.highfive.managers.PlayerPersistenceManager;
 import app.l2nx.highfive.mechanics.skill.AbnormalType;
 import app.l2nx.highfive.mechanics.skill.BuffInfo;
+import app.l2nx.highfive.mechanics.skill.EffectScope;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -294,6 +296,45 @@ class PetTest {
             absent.getValue().accept(masterId);
             final UUID controlId = WorldLoopExtension.callInPass(control::getPersistentId);
             verify(items).deleteOfOwner(controlId, masterId);
+        }
+    }
+
+    @Nested
+    class RestoreEffects {
+        /** Its control item carries them: the pet of the first call is not the pet of the second. */
+        @Test
+        @ResourceLock("PlayerConfig")
+        void restoreEffects_shouldGiveTheNextPetWhatTheLastOneLeft_onlyOnce() {
+            final Item control = control();
+            final Skill buff = KeepOnControlItem.buff();
+            when(buff.hasEffects(EffectScope.GENERAL)).thenReturn(true);
+            final SkillData skills = mock(SkillData.class);
+            when(skills.getSkill(1068, 2)).thenReturn(buff);
+            final boolean summonStoreSkillCooltime = PlayerConfig.SUMMON_STORE_SKILL_COOLTIME;
+            PlayerConfig.SUMMON_STORE_SKILL_COOLTIME = true;
+            try {
+                final List<Pet> called = inPetWorld(() -> {
+                    try (MockedStatic<SkillData> data = mockStatic(SkillData.class)) {
+                        data.when(SkillData::getInstance).thenReturn(skills);
+                        final Pet first = new Pet(template, master, control, (byte) 55);
+                        final BuffInfo info = new BuffInfo(first, first, buff);
+                        info.setAbnormalTime(60);
+                        first.getEffectList().add(info);
+                        first.storeEffect(true);
+
+                        final Pet second = new Pet(template, master, control, (byte) 55);
+                        second.restoreEffects();
+                        final Pet third = new Pet(template, master, control, (byte) 55);
+                        third.restoreEffects();
+                        return List.of(second, third);
+                    }
+                });
+
+                verify(buff).applyStoredEffects(same(called.getFirst()), any());
+                verify(buff, never()).applyStoredEffects(same(called.getLast()), any());
+            } finally {
+                PlayerConfig.SUMMON_STORE_SKILL_COOLTIME = summonStoreSkillCooltime;
+            }
         }
     }
 
