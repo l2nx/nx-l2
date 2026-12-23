@@ -79,6 +79,12 @@ public class BuffInfo {
         timing = new EffectTiming(Formulas.calcEffectAbnormalTime(effector, effected, skill), gameNow());
     }
 
+    /** One that has died does no damage any more. */
+    public boolean mayDamage() {
+        WorldPartition.assertOwner();
+        return !effector.isAlikeDead();
+    }
+
     public Creature getEffector() {
         WorldPartition.assertOwner();
         return effector;

@@ -21,7 +21,7 @@ package app.l2nx.highfive.scripts.handlers.skill.effects;
 
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.mechanics.conditions.Condition;
-import app.l2nx.highfive.mechanics.effects.AbstractEffect;
+import app.l2nx.highfive.mechanics.effects.DamageEffect;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.util.StatSet;
 
@@ -29,7 +29,7 @@ import app.l2nx.highfive.util.StatSet;
  * Static Damage effect implementation.
  * @author Adry_85
  */
-public class StaticDamage extends AbstractEffect {
+public class StaticDamage extends DamageEffect {
     private final int power;
 
     public StaticDamage(Condition attachCond, Condition applyCond, StatSet set, StatSet params) {
@@ -39,16 +39,7 @@ public class StaticDamage extends AbstractEffect {
     }
 
     @Override
-    public boolean isInstant() {
-        return true;
-    }
-
-    @Override
     public void onStart(Creature effector, Creature effected, Skill skill) {
-        if (effector.isAlikeDead()) {
-            return;
-        }
-
         effected.reduceCurrentHp(power, effector, skill);
         effected.notifyDamageReceived(power, effector, skill, false, false);
         if (effector.isPlayer()) {
