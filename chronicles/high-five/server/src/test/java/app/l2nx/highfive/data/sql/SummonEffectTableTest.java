@@ -6,12 +6,12 @@ package app.l2nx.highfive.data.sql;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.StoredEffect;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.repository.pet.model.CharacterSummonSkillSave;
 import java.util.List;
 import java.util.UUID;
@@ -33,7 +33,7 @@ class SummonEffectTableTest {
 
         final List<CharacterSummonSkillSave> actual = WorldLoopExtension.callInPass(() -> {
             for (int classIndex : new int[] {0, 1}) {
-                when(owner.getClassIndex()).thenReturn(classIndex);
+                PlayerClasses.setIndex(owner, classIndex);
                 table.addServitorEffect(owner, 1129, buff, new StoredEffect(30_000L, 0));
             }
             table.forgetClass(owner, 1);

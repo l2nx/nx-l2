@@ -25,6 +25,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.mechanics.script.Script;
+import app.l2nx.highfive.subclass.ClassTransfers;
 
 /**
  * Orc class transfer AI.
@@ -119,7 +120,7 @@ public class OrcChange1 extends Script {
                 }
             } else if (hasQuestItems(player, MARK_OF_RAIDER)) {
                 takeItems(player, MARK_OF_RAIDER, -1);
-                player.setPlayerClass(45);
+                ClassTransfers.transfer(player, 45);
 
                 // SystemMessage and cast skill is done by setClassId.
                 player.broadcastUserInfo();
@@ -137,7 +138,7 @@ public class OrcChange1 extends Script {
                 }
             } else if (hasQuestItems(player, KHAVATARI_TOTEM)) {
                 takeItems(player, KHAVATARI_TOTEM, -1);
-                player.setPlayerClass(47);
+                ClassTransfers.transfer(player, 47);
 
                 // SystemMessage and cast skill is done by setClassId.
                 player.broadcastUserInfo();
@@ -155,7 +156,7 @@ public class OrcChange1 extends Script {
                 }
             } else if (hasQuestItems(player, MASK_OF_MEDIUM)) {
                 takeItems(player, MASK_OF_MEDIUM, -1);
-                player.setPlayerClass(50);
+                ClassTransfers.transfer(player, 50);
 
                 // SystemMessage and cast skill is done by setClassId.
                 player.broadcastUserInfo();

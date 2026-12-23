@@ -99,8 +99,6 @@ class PlayerTest {
                     Named.of("sendPacket", p -> p.tell(MessageKey.INCORRECT_ITEM_COUNT)),
                     Named.of("getPort", Player::getPort),
                     Named.of("addExpAndSp (former synchronized)", p -> p.addExpAndSp(1, 1)),
-                    Named.of("getSubClasses", Player::getSubClasses),
-                    Named.of("getSubClass", p -> p.getSubClass(1)),
                     Named.of("hasAutoSoulShot", p -> p.hasAutoSoulShot(1835)),
                     Named.of("getCubicIds", Player::getCubicIds),
                     Named.of("getCharges", Player::getCharges));

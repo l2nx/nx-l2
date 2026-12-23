@@ -34,6 +34,7 @@ import app.l2nx.highfive.mechanics.skill.BuffInfo;
 import app.l2nx.highfive.mechanics.skill.EffectScope;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.stats.Stat;
+import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.repository.character.model.CharacterEntity;
 import app.l2nx.highfive.repository.item.model.ItemEntity;
 import app.l2nx.highfive.skill.SkillSource;
@@ -239,7 +240,7 @@ final class StatScenario implements AutoCloseable {
                         .sorted(Comparator.comparing(
                                 ItemEntity::locationSlot, Comparator.nullsFirst(Comparator.naturalOrder())))
                         .toList())
-                .skillSaves(Map.of(player.getClassIndex(), player.skillSaveRows()))
+                .skillSaves(Map.of(PlayerClasses.of(player).getIndex(), player.skillSaveRows()))
                 .build();
         return () -> Player.load(now);
     }

@@ -32,6 +32,7 @@ import app.l2nx.highfive.mechanics.skill.EffectScope;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.StoredEffect;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.repository.pet.model.CharacterSummonSkillSave;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMaps;
@@ -58,7 +59,7 @@ public class SummonEffectTable {
     private Int2ObjectMap<List<SummonEffect>> getServitorEffects(Player owner) {
         return servitorEffects
                 .getOrDefault(owner.getObjectId(), Int2ObjectMaps.emptyMap())
-                .get(owner.getClassIndex());
+                .get(PlayerClasses.of(owner).getIndex());
     }
 
     private List<SummonEffect> getServitorEffects(Player owner, int referenceSkill) {
@@ -101,7 +102,7 @@ public class SummonEffectTable {
 
     public void addServitorEffect(Player owner, int referenceSkill, Skill skill, StoredEffect stored) {
         WorldPartition.assertOwner();
-        addServitorEffect(owner, owner.getClassIndex(), referenceSkill, skill, stored);
+        addServitorEffect(owner, PlayerClasses.of(owner).getIndex(), referenceSkill, skill, stored);
     }
 
     private void addServitorEffect(Player owner, int classIndex, int referenceSkill, Skill skill, StoredEffect stored) {

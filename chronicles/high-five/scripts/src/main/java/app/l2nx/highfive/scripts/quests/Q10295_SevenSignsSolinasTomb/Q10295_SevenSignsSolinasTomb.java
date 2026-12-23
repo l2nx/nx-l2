@@ -23,6 +23,7 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
+import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.scripts.quests.Q10294_SevenSignsToTheMonasteryOfSilence.Q10294_SevenSignsToTheMonasteryOfSilence;
 
 /**
@@ -273,7 +274,7 @@ public class Q10295_SevenSignsSolinasTomb extends Quest {
                     } else if ((memoState > 2) && (memoState < 6)) {
                         htmltext = "32792-09.html";
                     } else if (memoState == 6) {
-                        if (player.isSubClassActive()) {
+                        if (PlayerClasses.of(player).isSubclassInPlay()) {
                             htmltext = "32792-10.html";
                         } else {
                             addExpAndSp(player, 125000000, 12500000);

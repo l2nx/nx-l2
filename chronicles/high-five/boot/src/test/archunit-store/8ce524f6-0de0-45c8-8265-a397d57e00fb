@@ -4,7 +4,6 @@ app.l2nx.highfive.ai.AirShipAI references app.l2nx.highfive.network.protocol.p26
 app.l2nx.highfive.ai.BoatAI references app.l2nx.highfive.network.protocol.p267.serverpackets.VehicleDeparture
 app.l2nx.highfive.ai.BoatAI references app.l2nx.highfive.network.protocol.p267.serverpackets.VehicleInfo
 app.l2nx.highfive.ai.BoatAI references app.l2nx.highfive.network.protocol.p267.serverpackets.VehicleStarted
-app.l2nx.highfive.data.sql.CharSummonTable references app.l2nx.highfive.network.protocol.p267.serverpackets.PetItemList
 app.l2nx.highfive.data.sql.OfflinePlayTable references app.l2nx.highfive.network.protocol.p267.serverpackets.LeaveWorld
 app.l2nx.highfive.data.sql.OfflineTraderTable references app.l2nx.highfive.network.protocol.p267.serverpackets.LeaveWorld
 app.l2nx.highfive.data.sql.OfflineTraderTable references app.l2nx.highfive.network.protocol.p267.serverpackets.ServerClose
@@ -33,7 +32,6 @@ app.l2nx.highfive.entity.actor.PlayerWorldEntry references app.l2nx.highfive.net
 app.l2nx.highfive.entity.actor.PlayerWorldEntry references app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowContactList
 app.l2nx.highfive.entity.actor.PlayerWorldEntry references app.l2nx.highfive.network.protocol.p267.serverpackets.LeaveWorld
 app.l2nx.highfive.entity.actor.PlayerWorldEntry references app.l2nx.highfive.network.protocol.p267.serverpackets.ValidateLocation
-app.l2nx.highfive.entity.actor.Summon references app.l2nx.highfive.network.protocol.p267.serverpackets.PetItemList
 app.l2nx.highfive.entity.actor.Summon references app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket
 app.l2nx.highfive.entity.actor.holders.player.ArenaParticipantsHolder references app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket
 app.l2nx.highfive.entity.actor.holders.player.CursedWeapon references app.l2nx.highfive.network.protocol.p267.serverpackets.Earthquake
@@ -58,7 +56,6 @@ app.l2nx.highfive.entity.actor.instance.Decoy references app.l2nx.highfive.netwo
 app.l2nx.highfive.entity.actor.instance.FortManager references app.l2nx.highfive.network.protocol.p267.serverpackets.SortedWareHouseWithdrawalList
 app.l2nx.highfive.entity.actor.instance.KrateisMatchManager references app.l2nx.highfive.network.protocol.p267.serverpackets.ExPVPMatchCCRetire
 app.l2nx.highfive.entity.actor.instance.Pet references app.l2nx.highfive.network.protocol.p267.serverpackets.ExChangeNpcState
-app.l2nx.highfive.entity.actor.instance.Pet references app.l2nx.highfive.network.protocol.p267.serverpackets.PetInventoryUpdate
 app.l2nx.highfive.entity.actor.instance.Servitor references app.l2nx.highfive.network.protocol.p267.serverpackets.SetSummonRemainTime
 app.l2nx.highfive.entity.actor.stat.PetStat references app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate
 app.l2nx.highfive.entity.actor.stat.PlayerStat references app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate
@@ -187,9 +184,7 @@ app.l2nx.highfive.scripts.handlers.punishments.BanHandler references app.l2nx.hi
 app.l2nx.highfive.scripts.handlers.skill.effects.Blink references app.l2nx.highfive.network.protocol.p267.serverpackets.ValidateLocation
 app.l2nx.highfive.scripts.handlers.skill.effects.EnemyCharge references app.l2nx.highfive.network.protocol.p267.serverpackets.ValidateLocation
 app.l2nx.highfive.scripts.handlers.skill.effects.HealOverTime references app.l2nx.highfive.network.protocol.p267.serverpackets.ExRegenMax
-app.l2nx.highfive.scripts.handlers.skill.effects.Restoration references app.l2nx.highfive.network.protocol.p267.serverpackets.PetItemList
 app.l2nx.highfive.scripts.handlers.skill.effects.SoulEating references app.l2nx.highfive.network.protocol.p267.serverpackets.ExSpawnEmitter
-app.l2nx.highfive.scripts.handlers.skill.effects.SummonPet references app.l2nx.highfive.network.protocol.p267.serverpackets.PetItemList
 app.l2nx.highfive.scripts.handlers.skill.effects.TeleportToTarget references app.l2nx.highfive.network.protocol.p267.serverpackets.ValidateLocation
 app.l2nx.highfive.scripts.handlers.skill.effects.ThrowUp references app.l2nx.highfive.network.protocol.p267.serverpackets.ValidateLocation
 app.l2nx.highfive.scripts.instances.ChambersOfDelusion.Chamber references app.l2nx.highfive.network.protocol.p267.serverpackets.Earthquake

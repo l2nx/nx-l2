@@ -52,8 +52,10 @@ import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
+import app.l2nx.highfive.subclass.ClassTransfers;
 import it.unimi.dsi.fastutil.ints.Int2IntLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2IntMap;
 import it.unimi.dsi.fastutil.ints.Int2IntMaps;
@@ -117,7 +119,7 @@ public final class RebirthManager {
             return false;
         }
 
-        final int rootClassId = getRootClassId(player.getBaseClass());
+        final int rootClassId = getRootClassId(PlayerClasses.of(player).getBase());
         final PlayerClass rootClass = PlayerClass.getPlayerClass(rootClassId);
         if (rootClass == null) {
             return false;
@@ -131,7 +133,8 @@ public final class RebirthManager {
             return false;
         }
 
-        final PlayerClass playerClass = PlayerClass.getPlayerClass(player.getBaseClass());
+        final PlayerClass playerClass =
+                PlayerClass.getPlayerClass(PlayerClasses.of(player).getBase());
         if (playerClass == null) {
             return false;
         }
@@ -769,7 +772,7 @@ public final class RebirthManager {
                 player.broadcastUserInfo();
             }
 
-            player.setPlayerClass(player.getBaseClass());
+            ClassTransfers.transfer(player, PlayerClasses.of(player).getBase());
             if (RebirthConfig.REBIRTH_DELETE_ALL_SKILLS) {
                 for (Skill skill : player.getAllSkills()) {
                     if (skill == null) {
@@ -1021,7 +1024,8 @@ public final class RebirthManager {
 
     private void grantRebirthSkills(
             Player player, Map<Integer, String> skillDefinitionMap, List<Integer> selectedSkills) {
-        if (!RebirthConfig.REBIRTH_INHERIT_SKILLS_TO_SUBCLASSES && (player.getClassIndex() > 0)) {
+        if (!RebirthConfig.REBIRTH_INHERIT_SKILLS_TO_SUBCLASSES
+                && (PlayerClasses.of(player).getIndex() > 0)) {
             return;
         }
 

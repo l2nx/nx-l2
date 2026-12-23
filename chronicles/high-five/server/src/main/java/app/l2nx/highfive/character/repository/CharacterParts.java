@@ -15,6 +15,7 @@ import app.l2nx.highfive.entity.PlayerTable;
 import app.l2nx.highfive.entity.SavedRows;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.skill.LearnedSkills;
+import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.repository.character.CharacterItemReuseRepository;
 import app.l2nx.highfive.repository.character.CharacterPremiumItemRepository;
 import app.l2nx.highfive.repository.character.CharacterPremiumRepository;
@@ -110,7 +111,7 @@ public class CharacterParts {
                 part(
                         "character_subclasses",
                         stored.subclasses(),
-                        player::subclassRows,
+                        () -> PlayerClasses.rows(player),
                         CharacterSubclass::id,
                         () -> subclasses.findAllByCharacterId(characterId)),
                 AggregatePart.taken(

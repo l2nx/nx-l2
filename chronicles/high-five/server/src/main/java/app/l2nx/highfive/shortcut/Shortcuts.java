@@ -9,6 +9,7 @@ import app.l2nx.highfive.entity.ComponentKey;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.managers.IdManager;
+import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.repository.character.model.CharacterShortcut;
 import app.l2nx.highfive.shortcut.view.ShortcutShown;
 import app.l2nx.highfive.shortcut.view.ShortcutsShown;
@@ -100,7 +101,7 @@ public final class Shortcuts {
     /** Of the active class, in the order placed. */
     public static Collection<Shortcut> of(Player player) {
         return Collections.unmodifiableCollection(
-                bars(player).of(player.getClassIndex()).values());
+                bars(player).of(PlayerClasses.of(player).getIndex()).values());
     }
 
     private static Bars bars(Player player) {
@@ -110,14 +111,15 @@ public final class Shortcuts {
 
     public static void put(Player player, Shortcut shortcut) {
         if (isInTheBag(player, shortcut)) {
-            change(player, player.getClassIndex(), placed -> placed.put(shortcut.position(), shortcut));
+            change(player, PlayerClasses.of(player).getIndex(), placed -> placed.put(shortcut.position(), shortcut));
         }
     }
 
     public static void remove(Player player, int position) {
-        final Shortcut removed = bars(player).of(player.getClassIndex()).get(position);
+        final Shortcut removed =
+                bars(player).of(PlayerClasses.of(player).getIndex()).get(position);
         if (removed != null) {
-            change(player, player.getClassIndex(), placed -> placed.remove(position));
+            change(player, PlayerClasses.of(player).getIndex(), placed -> placed.remove(position));
             showAfter(player, removed);
         }
     }
@@ -129,7 +131,7 @@ public final class Shortcuts {
 
     /** What it leads to is gone for the active class; another one may still have it. */
     public static void forgetInActiveClass(Player player, ShortcutType type, int id) {
-        forget(player, Set.of(player.getClassIndex()), type, id);
+        forget(player, Set.of(PlayerClasses.of(player).getIndex()), type, id);
     }
 
     private static void forget(Player player, Set<Integer> classIndexes, ShortcutType type, int id) {

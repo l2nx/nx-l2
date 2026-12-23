@@ -24,6 +24,7 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.mechanics.script.Script;
+import app.l2nx.highfive.subclass.ClassTransfers;
 
 /**
  * Orc class transfer AI.
@@ -110,7 +111,7 @@ public class OrcChange2 extends Script {
                 }
             } else if (hasQuestItems(player, MARK_OF_CHALLENGER, MARK_OF_GLORY, MARK_OF_CHAMPION)) {
                 takeItems(player, -1, MARK_OF_CHALLENGER, MARK_OF_GLORY, MARK_OF_CHAMPION);
-                player.setPlayerClass(DESTROYER);
+                ClassTransfers.transfer(player, DESTROYER);
 
                 // SystemMessage and cast skill is done by setClassId.
                 player.broadcastUserInfo();
@@ -128,7 +129,7 @@ public class OrcChange2 extends Script {
                 }
             } else if (hasQuestItems(player, MARK_OF_CHALLENGER, MARK_OF_GLORY, MARK_OF_DUELIST)) {
                 takeItems(player, -1, MARK_OF_CHALLENGER, MARK_OF_GLORY, MARK_OF_DUELIST);
-                player.setPlayerClass(TYRANT);
+                ClassTransfers.transfer(player, TYRANT);
 
                 // SystemMessage and cast skill is done by setClassId.
                 player.broadcastUserInfo();
@@ -146,7 +147,7 @@ public class OrcChange2 extends Script {
                 }
             } else if (hasQuestItems(player, MARK_OF_PILGRIM, MARK_OF_GLORY, MARK_OF_LORD)) {
                 takeItems(player, -1, MARK_OF_PILGRIM, MARK_OF_GLORY, MARK_OF_LORD);
-                player.setPlayerClass(OVERLORD);
+                ClassTransfers.transfer(player, OVERLORD);
 
                 // SystemMessage and cast skill is done by setClassId.
                 player.broadcastUserInfo();
@@ -164,7 +165,7 @@ public class OrcChange2 extends Script {
                 }
             } else if (hasQuestItems(player, MARK_OF_PILGRIM, MARK_OF_GLORY, MARK_OF_WARSPIRIT)) {
                 takeItems(player, -1, MARK_OF_PILGRIM, MARK_OF_GLORY, MARK_OF_WARSPIRIT);
-                player.setPlayerClass(WARCRYER);
+                ClassTransfers.transfer(player, WARCRYER);
 
                 // SystemMessage and cast skill is done by setClassId.
                 player.broadcastUserInfo();

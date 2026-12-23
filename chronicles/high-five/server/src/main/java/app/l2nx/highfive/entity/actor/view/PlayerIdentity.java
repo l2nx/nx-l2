@@ -8,6 +8,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.actor.enums.player.Sex;
+import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.world.view.IdentityView;
 
 public record PlayerIdentity(Player player) implements IdentityView {
@@ -28,7 +29,7 @@ public record PlayerIdentity(Player player) implements IdentityView {
 
     @Override
     public PlayerClass baseClass() {
-        return PlayerClass.getPlayerClass(player.getBaseClass());
+        return PlayerClass.getPlayerClass(PlayerClasses.of(player).getBase());
     }
 
     @Override

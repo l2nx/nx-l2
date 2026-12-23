@@ -29,6 +29,7 @@ import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.scripts.quests.Q00062_PathOfTheTrooper.Q00062_PathOfTheTrooper;
 import app.l2nx.highfive.scripts.quests.Q00063_PathOfTheWarder.Q00063_PathOfTheWarder;
+import app.l2nx.highfive.subclass.ClassTransfers;
 
 /**
  * Kamael class transfer AI.
@@ -102,7 +103,7 @@ public class KamaelChange1 extends Script {
                     htmltext = "32191-15.htm"; // master_all_kamael010ma
                 } else {
                     takeItems(player, GWAINS_RECOMMENDATION, -1);
-                    player.setPlayerClass(PlayerClass.TROOPER.getId());
+                    ClassTransfers.transfer(player, PlayerClass.TROOPER.getId());
 
                     // SystemMessage and cast skill is done by setClassId
                     player.broadcastUserInfo();
@@ -122,7 +123,7 @@ public class KamaelChange1 extends Script {
                     htmltext = "32191-19.htm"; // master_all_kamael010fa
                 } else {
                     takeItems(player, STEELRAZOR_EVALUATION, -1);
-                    player.setPlayerClass(PlayerClass.WARDER.getId());
+                    ClassTransfers.transfer(player, PlayerClass.WARDER.getId());
 
                     // SystemMessage and cast skill is done by setClassId
                     player.broadcastUserInfo();

@@ -24,6 +24,7 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.mechanics.script.Script;
+import app.l2nx.highfive.subclass.ClassTransfers;
 
 /**
  * Elf Human class transfer AI.
@@ -101,7 +102,7 @@ public class ElfHumanClericChange2 extends Script {
                 }
             } else if (hasQuestItems(player, MARK_OF_PILGRIM, MARK_OF_TRUST, MARK_OF_HEALER)) {
                 takeItems(player, -1, MARK_OF_PILGRIM, MARK_OF_TRUST, MARK_OF_HEALER);
-                player.setPlayerClass(BISHOP);
+                ClassTransfers.transfer(player, BISHOP);
 
                 // SystemMessage and cast skill is done by setClassId.
                 player.broadcastUserInfo();
@@ -119,7 +120,7 @@ public class ElfHumanClericChange2 extends Script {
                 }
             } else if (hasQuestItems(player, MARK_OF_PILGRIM, MARK_OF_TRUST, MARK_OF_REFORMER)) {
                 takeItems(player, -1, MARK_OF_PILGRIM, MARK_OF_TRUST, MARK_OF_REFORMER);
-                player.setPlayerClass(PROPHET);
+                ClassTransfers.transfer(player, PROPHET);
 
                 // SystemMessage and cast skill is done by setClassId.
                 player.broadcastUserInfo();
@@ -137,7 +138,7 @@ public class ElfHumanClericChange2 extends Script {
                 }
             } else if (hasQuestItems(player, MARK_OF_PILGRIM, MARK_OF_LIFE, MARK_OF_HEALER)) {
                 takeItems(player, -1, MARK_OF_PILGRIM, MARK_OF_LIFE, MARK_OF_HEALER);
-                player.setPlayerClass(ELDER);
+                ClassTransfers.transfer(player, ELDER);
 
                 // SystemMessage and cast skill is done by setClassId.
                 player.broadcastUserInfo();

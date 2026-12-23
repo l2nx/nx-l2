@@ -29,6 +29,7 @@ import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
 import app.l2nx.highfive.item.HeldItems;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.repository.character.model.CharacterShortcut;
 import app.l2nx.highfive.shortcut.view.ShortcutShown;
 import app.l2nx.highfive.shortcut.view.ShortcutsShown;
@@ -65,7 +66,6 @@ class ShortcutsTest {
     private final Player player = mock(Player.class);
     private final Map<Integer, Item> bag = new HashMap<>();
     private final List<ViewEvent> shown = new ArrayList<>();
-    private int activeClass;
 
     @BeforeEach
     void setUp() {
@@ -77,7 +77,6 @@ class ShortcutsTest {
         when(player.getInventory()).thenReturn(inventory);
         when(player.getPort()).thenReturn(port);
         when(player.getCharacterId()).thenReturn(CHARACTER_ID);
-        when(player.getClassIndex()).thenAnswer(_ -> activeClass);
     }
 
     /** Loads the rows and does the rest in the same pass. */
@@ -203,10 +202,10 @@ class ShortcutsTest {
             with(Map.of(1, List.of(row(1, 0, 0, ShortcutType.ACTION, 9))), () -> {
                 Shortcuts.put(player, shortcut(5, ShortcutType.ACTION, 1));
 
-                activeClass = 1;
+                PlayerClasses.setIndex(player, 1);
                 assertThat(Shortcuts.of(player)).containsExactly(shortcut(0, ShortcutType.ACTION, 9));
 
-                activeClass = 0;
+                PlayerClasses.setIndex(player, 0);
                 assertThat(Shortcuts.of(player)).containsExactly(shortcut(5, ShortcutType.ACTION, 1));
             });
         }
@@ -435,7 +434,7 @@ class ShortcutsTest {
                 final Object saved = Shortcuts.state(player);
 
                 Shortcuts.put(player, shortcut(0, ShortcutType.ACTION, 1));
-                activeClass = 1;
+                PlayerClasses.setIndex(player, 1);
 
                 assertThat(Shortcuts.state(player)).isSameAs(saved);
             });
@@ -459,7 +458,7 @@ class ShortcutsTest {
                 }
                 case 4 -> Shortcuts.put(player, shortcut(position, ShortcutType.SKILL, random.nextInt(3)));
                 case 5 -> Shortcuts.remove(player, position);
-                case 6 -> activeClass = random.nextInt(3);
+                case 6 -> PlayerClasses.setIndex(player, random.nextInt(3));
                 default -> {
                     if (random.nextInt(4) == 0) {
                         Shortcuts.forgetClass(player, random.nextInt(3));

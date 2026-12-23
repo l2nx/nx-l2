@@ -15,6 +15,7 @@ import static org.mockito.Mockito.when;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.managers.AntiFeedManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.util.StatSet;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -70,7 +71,7 @@ class OlympiadManagerTest {
     private Player noble(int baseClass) {
         final Player noble = mock(Player.class);
         when(noble.getObjectId()).thenReturn(nextObjectId++);
-        when(noble.getBaseClass()).thenReturn(baseClass);
+        PlayerClasses.setBase(noble, baseClass);
         when(noble.isNoble()).thenReturn(true);
         when(noble.isInventoryUnder90(true)).thenReturn(true);
         return noble;
@@ -94,7 +95,7 @@ class OlympiadManagerTest {
     /** One address may have so many nobles waiting or in a match, and no more. */
     @Nested
     class GiveBackThePlace {
-        private final Player noble = noble(GLADIATOR);
+        private final Player noble = WorldLoopExtension.callInPass(() -> noble(GLADIATOR));
 
         private void verifyGivenBack(int times) {
             verify(addresses, times(times)).removeCharacter(AntiFeedManager.OLYMPIAD_ID, noble.getObjectId());

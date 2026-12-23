@@ -24,6 +24,7 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.mechanics.script.Script;
+import app.l2nx.highfive.subclass.ClassTransfers;
 
 /**
  * Elf Human class transfer AI.
@@ -113,7 +114,7 @@ public class ElfHumanWizardChange2 extends Script {
                 }
             } else if (hasQuestItems(player, MARK_OF_SCHOLAR, MARK_OF_TRUST, MARK_OF_MAGUS)) {
                 takeItems(player, -1, MARK_OF_SCHOLAR, MARK_OF_TRUST, MARK_OF_MAGUS);
-                player.setPlayerClass(SORCERER);
+                ClassTransfers.transfer(player, SORCERER);
 
                 // SystemMessage and cast skill is done by setClassId.
                 player.broadcastUserInfo();
@@ -131,7 +132,7 @@ public class ElfHumanWizardChange2 extends Script {
                 }
             } else if (hasQuestItems(player, MARK_OF_SCHOLAR, MARK_OF_TRUST, MARK_OF_WITCHCRAFT)) {
                 takeItems(player, -1, MARK_OF_SCHOLAR, MARK_OF_TRUST, MARK_OF_WITCHCRAFT);
-                player.setPlayerClass(NECROMANCER);
+                ClassTransfers.transfer(player, NECROMANCER);
 
                 // SystemMessage and cast skill is done by setClassId.
                 player.broadcastUserInfo();
@@ -149,7 +150,7 @@ public class ElfHumanWizardChange2 extends Script {
                 }
             } else if (hasQuestItems(player, MARK_OF_SCHOLAR, MARK_OF_TRUST, MARK_OF_SUMMONER)) {
                 takeItems(player, -1, MARK_OF_SCHOLAR, MARK_OF_TRUST, MARK_OF_SUMMONER);
-                player.setPlayerClass(WARLOCK);
+                ClassTransfers.transfer(player, WARLOCK);
 
                 // SystemMessage and cast skill is done by setClassId.
                 player.broadcastUserInfo();
@@ -167,7 +168,7 @@ public class ElfHumanWizardChange2 extends Script {
                 }
             } else if (hasQuestItems(player, MARK_OF_SCHOLAR, MARK_OF_LIFE, MARK_OF_MAGUS)) {
                 takeItems(player, -1, MARK_OF_SCHOLAR, MARK_OF_LIFE, MARK_OF_MAGUS);
-                player.setPlayerClass(SPELLSINGER);
+                ClassTransfers.transfer(player, SPELLSINGER);
 
                 // SystemMessage and cast skill is done by setClassId.
                 player.broadcastUserInfo();
@@ -185,7 +186,7 @@ public class ElfHumanWizardChange2 extends Script {
                 }
             } else if (hasQuestItems(player, MARK_OF_SCHOLAR, MARK_OF_LIFE, MARK_OF_SUMMONER)) {
                 takeItems(player, -1, MARK_OF_SCHOLAR, MARK_OF_LIFE, MARK_OF_SUMMONER);
-                player.setPlayerClass(ELEMENTAL_SUMMONER);
+                ClassTransfers.transfer(player, ELEMENTAL_SUMMONER);
 
                 // SystemMessage and cast skill is done by setClassId.
                 player.broadcastUserInfo();

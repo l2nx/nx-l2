@@ -35,6 +35,7 @@ import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.ServerTextShown;
+import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.util.StatSet;
 import java.util.ArrayList;
 import java.util.Calendar;
@@ -213,7 +214,8 @@ public class TeleportHolder {
      */
     private boolean shouldPayFee(Player player, TeleportLocation loc) {
         return !isNormalTeleport()
-                || (((player.getLevel() > PlayerConfig.MAX_FREE_TELEPORT_LEVEL) || player.isSubClassActive())
+                || (((player.getLevel() > PlayerConfig.MAX_FREE_TELEPORT_LEVEL)
+                                || PlayerClasses.of(player).isSubclassInPlay())
                         && ((loc.getFeeId() != 0) && (loc.getFeeCount() > 0)));
     }
 
@@ -227,7 +229,8 @@ public class TeleportHolder {
      */
     private long calculateFee(Player player, TeleportLocation loc) {
         if (isNormalTeleport()) {
-            if (!player.isSubClassActive() && (player.getLevel() <= PlayerConfig.MAX_FREE_TELEPORT_LEVEL)) {
+            if (!PlayerClasses.of(player).isSubclassInPlay()
+                    && (player.getLevel() <= PlayerConfig.MAX_FREE_TELEPORT_LEVEL)) {
                 return 0;
             }
 
