@@ -132,15 +132,15 @@ public class Q00328_SenseForBusiness extends Quest {
             final int chance = getRandom(100);
             if (MONSTER_EYES.containsKey(npc.getId())) {
                 if (chance < MONSTER_EYES.get(npc.getId())[0]) {
-                    giveItems(player, MONSTER_EYE_CARCASS, 1);
+                    collectItems(player, MONSTER_EYE_CARCASS, 1);
                     playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
                 } else if (chance < MONSTER_EYES.get(npc.getId())[1]) {
-                    giveItems(player, MONSTER_EYE_LENS, 1);
+                    collectItems(player, MONSTER_EYE_LENS, 1);
                     playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
                 }
             } else if (MONSTER_BASILISKS.containsKey(npc.getId())) {
                 if (chance < MONSTER_BASILISKS.get(npc.getId())) {
-                    giveItems(player, BASILISK_GIZZARD, 1);
+                    collectItems(player, BASILISK_GIZZARD, 1);
                     playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
                 }
             }

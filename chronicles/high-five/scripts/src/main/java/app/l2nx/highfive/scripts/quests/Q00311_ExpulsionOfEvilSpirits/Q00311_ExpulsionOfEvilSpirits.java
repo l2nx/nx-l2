@@ -246,14 +246,14 @@ public class Q00311_ExpulsionOfEvilSpirits extends Quest {
             final int count = qs.getMemoStateEx(1) + 1;
             if ((count >= RAGNA_ORCS_KILLS_COUNT) && (getRandom(20) < ((count % 100) + 1))) {
                 qs.setMemoStateEx(1, 0);
-                giveItems(member, SOUL_CORE_CONTAINING_EVIL_SPIRIT, 1);
+                collectItems(member, SOUL_CORE_CONTAINING_EVIL_SPIRIT, 1);
                 playSound(member, QuestSound.ITEMSOUND_QUEST_ITEMGET);
             } else {
                 qs.setMemoStateEx(1, count);
             }
 
             if (MONSTERS.get(npc.getId()) < ClockBridge.random().nextDouble()) {
-                giveItems(member, RAGNA_ORCS_AMULET, 1);
+                collectItems(member, RAGNA_ORCS_AMULET, 1);
             }
         }
     }

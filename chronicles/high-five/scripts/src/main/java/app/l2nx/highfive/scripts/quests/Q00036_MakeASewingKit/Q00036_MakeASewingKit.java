@@ -104,7 +104,7 @@ public class Q00036_MakeASewingKit extends Quest {
         final QuestState qs = getRandomPartyMemberState(player, 1, npc);
         if ((qs != null) && getRandomBoolean()) {
             final Player member = qs.getPlayer();
-            giveItems(member, ENCHANTED_IRON, 1);
+            collectItems(member, ENCHANTED_IRON, 1);
             if (getQuestItemsCount(member, ENCHANTED_IRON) >= IRON_COUNT) {
                 qs.setCond(2, true);
             } else {

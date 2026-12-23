@@ -420,7 +420,7 @@ public class Q00419_GetAPet extends Quest {
                     if (hasQuestItems(killer, ANIMAL_SLAYERS_3RD_LIST)
                             && (getQuestItemsCount(killer, BLOODY_NAIL) < 50)
                             && (getRandom(100) < 60)) {
-                        giveItems(killer, BLOODY_NAIL, 1);
+                        collectItems(killer, BLOODY_NAIL, 1);
                         if (getQuestItemsCount(killer, BLOODY_NAIL) >= 50) {
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
                         } else {
@@ -433,7 +433,7 @@ public class Q00419_GetAPet extends Quest {
                     if (hasQuestItems(killer, ANIMAL_SLAYERS_3RD_LIST)
                             && (getQuestItemsCount(killer, BLOODY_NAIL) < 50)
                             && (getRandom(100) < 100)) {
-                        giveItems(killer, BLOODY_NAIL, 1);
+                        collectItems(killer, BLOODY_NAIL, 1);
                         if (getQuestItemsCount(killer, BLOODY_NAIL) >= 50) {
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
                         } else {
@@ -446,7 +446,7 @@ public class Q00419_GetAPet extends Quest {
                     if (hasQuestItems(killer, ANIMAL_SLAYERS_1ST_LIST)
                             && (getQuestItemsCount(killer, BLOODY_FANG) < 50)
                             && (getRandom(100) < 60)) {
-                        giveItems(killer, BLOODY_FANG, 1);
+                        collectItems(killer, BLOODY_FANG, 1);
                         if (getQuestItemsCount(killer, BLOODY_FANG) >= 50) {
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
                         } else {
@@ -459,7 +459,7 @@ public class Q00419_GetAPet extends Quest {
                     if (hasQuestItems(killer, ANIMAL_SLAYERS_3RD_LIST)
                             && (getQuestItemsCount(killer, BLOODY_NAIL) < 50)
                             && (getRandom(100) < 75)) {
-                        giveItems(killer, BLOODY_NAIL, 1);
+                        collectItems(killer, BLOODY_NAIL, 1);
                         if (getQuestItemsCount(killer, BLOODY_NAIL) >= 50) {
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
                         } else {
@@ -472,7 +472,7 @@ public class Q00419_GetAPet extends Quest {
                     if (hasQuestItems(killer, ANIMAL_SLAYERS_1ST_LIST)
                             && (getQuestItemsCount(killer, BLOODY_FANG) < 50)
                             && (getRandom(100) < 75)) {
-                        giveItems(killer, BLOODY_FANG, 1);
+                        collectItems(killer, BLOODY_FANG, 1);
                         if (getQuestItemsCount(killer, BLOODY_FANG) >= 50) {
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
                         } else {
@@ -485,7 +485,7 @@ public class Q00419_GetAPet extends Quest {
                     if (hasQuestItems(killer, ANIMAL_SLAYERS_1ST_LIST)
                             && (getQuestItemsCount(killer, BLOODY_FANG) < 50)
                             && (getRandom(100) < 100)) {
-                        giveItems(killer, BLOODY_FANG, 1);
+                        collectItems(killer, BLOODY_FANG, 1);
                         if (getQuestItemsCount(killer, BLOODY_FANG) >= 50) {
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
                         } else {
@@ -498,7 +498,7 @@ public class Q00419_GetAPet extends Quest {
                     if (hasQuestItems(killer, ANIMAL_SLAYERS_2ND_LIST)
                             && (getQuestItemsCount(killer, BLOODY_CLAW) < 50)
                             && (getRandom(100) < 75)) {
-                        giveItems(killer, BLOODY_CLAW, 1);
+                        collectItems(killer, BLOODY_CLAW, 1);
                         if (getQuestItemsCount(killer, BLOODY_CLAW) >= 50) {
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
                         } else {
@@ -511,7 +511,7 @@ public class Q00419_GetAPet extends Quest {
                     if (hasQuestItems(killer, ANIMAL_SLAYERS_5TH_LIST)
                             && (getQuestItemsCount(killer, BLOODY_TARANTULA_NAIL) < 50)
                             && (getRandom(100) < 75)) {
-                        giveItems(killer, BLOODY_TARANTULA_NAIL, 1);
+                        collectItems(killer, BLOODY_TARANTULA_NAIL, 1);
                         if (getQuestItemsCount(killer, BLOODY_TARANTULA_NAIL) >= 50) {
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
                         } else {
@@ -524,7 +524,7 @@ public class Q00419_GetAPet extends Quest {
                     if (hasQuestItems(killer, ANIMAL_SLAYERS_2ND_LIST)
                             && (getQuestItemsCount(killer, BLOODY_CLAW) < 50)
                             && (getRandom(100) < 60)) {
-                        giveItems(killer, BLOODY_CLAW, 1);
+                        collectItems(killer, BLOODY_CLAW, 1);
                         if (getQuestItemsCount(killer, BLOODY_CLAW) >= 50) {
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
                         } else {
@@ -537,7 +537,7 @@ public class Q00419_GetAPet extends Quest {
                     if (hasQuestItems(killer, ANIMAL_SLAYERS_2ND_LIST)
                             && (getQuestItemsCount(killer, BLOODY_CLAW) < 50)
                             && (getRandom(100) < 100)) {
-                        giveItems(killer, BLOODY_CLAW, 1);
+                        collectItems(killer, BLOODY_CLAW, 1);
                         if (getQuestItemsCount(killer, BLOODY_CLAW) >= 50) {
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
                         } else {
@@ -550,7 +550,7 @@ public class Q00419_GetAPet extends Quest {
                     if (hasQuestItems(killer, ANIMAL_SLAYERS_4TH_LIST)
                             && (getQuestItemsCount(killer, BLOODY_KASHA_FANG) < 50)
                             && (getRandom(100) < 60)) {
-                        giveItems(killer, BLOODY_KASHA_FANG, 1);
+                        collectItems(killer, BLOODY_KASHA_FANG, 1);
                         if (getQuestItemsCount(killer, BLOODY_KASHA_FANG) >= 50) {
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
                         } else {
@@ -563,7 +563,7 @@ public class Q00419_GetAPet extends Quest {
                     if (hasQuestItems(killer, ANIMAL_SLAYERS_4TH_LIST)
                             && (getQuestItemsCount(killer, BLOODY_KASHA_FANG) < 50)
                             && (getRandom(100) < 75)) {
-                        giveItems(killer, BLOODY_KASHA_FANG, 1);
+                        collectItems(killer, BLOODY_KASHA_FANG, 1);
                         if (getQuestItemsCount(killer, BLOODY_KASHA_FANG) >= 50) {
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
                         } else {
@@ -576,7 +576,7 @@ public class Q00419_GetAPet extends Quest {
                     if (hasQuestItems(killer, ANIMAL_SLAYERS_4TH_LIST)
                             && (getQuestItemsCount(killer, BLOODY_KASHA_FANG) < 50)
                             && (getRandom(100) < 100)) {
-                        giveItems(killer, BLOODY_KASHA_FANG, 1);
+                        collectItems(killer, BLOODY_KASHA_FANG, 1);
                         if (getQuestItemsCount(killer, BLOODY_KASHA_FANG) >= 50) {
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
                         } else {
@@ -589,7 +589,7 @@ public class Q00419_GetAPet extends Quest {
                     if (hasQuestItems(killer, ANIMAL_SLAYERS_5TH_LIST)
                             && (getQuestItemsCount(killer, BLOODY_TARANTULA_NAIL) < 50)
                             && (getRandom(100) < 100)) {
-                        giveItems(killer, BLOODY_TARANTULA_NAIL, 1);
+                        collectItems(killer, BLOODY_TARANTULA_NAIL, 1);
                         if (getQuestItemsCount(killer, BLOODY_TARANTULA_NAIL) >= 50) {
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
                         } else {
@@ -602,7 +602,7 @@ public class Q00419_GetAPet extends Quest {
                     if (hasQuestItems(killer, ANIMAL_SLAYERS_LIST)
                             && (getQuestItemsCount(killer, BLOODY_RED_CLAW) < 50)
                             && (getRandom(100) < 75)) {
-                        giveItems(killer, BLOODY_RED_CLAW, 1);
+                        collectItems(killer, BLOODY_RED_CLAW, 1);
                         if (getQuestItemsCount(killer, BLOODY_RED_CLAW) >= 50) {
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
                         } else {

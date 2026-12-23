@@ -11,11 +11,14 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.config.RatesConfig;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.item.HeldItems;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
@@ -25,9 +28,15 @@ import app.l2nx.highfive.scripts.quests.Q00042_HelpTheUncle.Q00042_HelpTheUncle;
 import app.l2nx.highfive.scripts.quests.Q00223_TestOfTheChampion.Q00223_TestOfTheChampion;
 import app.l2nx.highfive.scripts.quests.Q00224_TestOfSagittarius.Q00224_TestOfSagittarius;
 import app.l2nx.highfive.scripts.quests.Q00225_TestOfTheSearcher.Q00225_TestOfTheSearcher;
+import app.l2nx.highfive.scripts.quests.Q00330_AdeptOfTaste.Q00330_AdeptOfTaste;
+import app.l2nx.highfive.scripts.quests.Q00413_PathOfTheShillienOracle.Q00413_PathOfTheShillienOracle;
 import app.l2nx.highfive.scripts.quests.Q00415_PathOfTheOrcMonk.Q00415_PathOfTheOrcMonk;
 import app.l2nx.highfive.scripts.quests.Q00637_ThroughOnceMore.Q00637_ThroughOnceMore;
 import app.l2nx.highfive.scripts.quests.Q10273_GoodDayToFly.Q10273_GoodDayToFly;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -36,6 +45,7 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.MockedStatic;
 
 /** With a rate the trophies come several at a time, and their count may pass the number the quest asks for. */
 @ExtendWith(WorldLoopExtension.class)
@@ -57,12 +67,19 @@ class QuestItemRateTest {
     private static final int TORN_MAP_PIECE = 2801;
     private static final int SOLTS_MAP = 2803;
     private static final int ROAD_SCAVENGER = 20551;
+    private static final int SIDRAS_LETTER = 1262;
+    private static final int BLANK_SHEET = 1263;
+    private static final int BLOODY_RUNE = 1264;
+    private static final int DARK_SUCCUBUS = 20776;
+    private static final int JONAS = 30469;
+    private static final List<Integer> COOKS_LIST_AND_FIVE_INGREDIENTS = List.of(1420, 1424, 1429, 1433, 1437, 1441);
     private static final int[] POUCH_MONSTERS = {20014, 20017, 20024, 20359};
 
     private final float rate = RatesConfig.QUEST_ITEM_DROP_AMOUNT_MULTIPLIER;
     private final HeldItems items = new HeldItems();
     private final Player player = items.player(80, 80, 1_000);
     private final QuestState progress = mock(QuestState.class);
+    private final Map<Integer, EtcItem> templates = new HashMap<>();
     private int step;
     private int memoState;
 
@@ -97,6 +114,7 @@ class QuestItemRateTest {
         assertThat(kills).isEqualTo(Math.ceilDiv(30, multiplier));
         assertThat(page).isEqualTo("30828-06.html");
         assertThat(step).isEqualTo(4);
+        assertThat(count(MAP)).as("maps the trader gives").isEqualTo(1);
     }
 
     @ParameterizedTest
@@ -131,7 +149,7 @@ class QuestItemRateTest {
     void pathOfTheOrcMonk_shouldFillThePouch_withTheTrophiesOfFourKinds(int multiplier) {
         RatesConfig.QUEST_ITEM_DROP_AMOUNT_MULTIPLIER = multiplier;
         questItems(LEATHER_POUCH_4TH, LEATHER_POUCH_4TH_FULL, 1609, 1610, 1611, 1612);
-        WorldLoopExtension.runInPass(() -> items.hold(player.getInventory(), items.template(LEATHER_POUCH_4TH), 1));
+        hold(LEATHER_POUCH_4TH);
         final Quest quest = mock(Q00415_PathOfTheOrcMonk.class, CALLS_REAL_METHODS);
         step = 11;
 
@@ -141,6 +159,55 @@ class QuestItemRateTest {
         }
 
         assertThat(step).isEqualTo(12);
+        assertThat(count(LEATHER_POUCH_4TH_FULL)).as("full pouches").isEqualTo(1);
+    }
+
+    /** Each sheet a talk gives makes one kill count. */
+    @ParameterizedTest
+    @ValueSource(ints = {1, 3, 5})
+    void pathOfTheShillienOracle_shouldGetFiveSheets_andGoOnWithTheLast(int multiplier) {
+        RatesConfig.QUEST_ITEM_DROP_AMOUNT_MULTIPLIER = multiplier;
+        questItems(SIDRAS_LETTER, BLANK_SHEET, BLOODY_RUNE);
+        hold(SIDRAS_LETTER);
+        final Quest quest = mock(Q00413_PathOfTheShillienOracle.class, CALLS_REAL_METHODS);
+
+        WorldLoopExtension.callInPass(() -> quest.onEvent("30377-02.html", mock(Npc.class), player));
+        assertThat(count(BLANK_SHEET)).isEqualTo(5);
+
+        assertThat(killUntil(quest, DARK_SUCCUBUS, 3, 5)).isEqualTo(5);
+        assertThat(count(BLOODY_RUNE)).isEqualTo(5L * multiplier);
+    }
+
+    /** The cook counts the dishes, and he has given one. */
+    @ParameterizedTest
+    @ValueSource(ints = {1, 3, 5})
+    void adeptOfTaste_shouldGoOnWithOneDish(int multiplier) {
+        RatesConfig.QUEST_ITEM_DROP_AMOUNT_MULTIPLIER = multiplier;
+        questItems(IntStream.rangeClosed(1420, 1457).toArray());
+        COOKS_LIST_AND_FIVE_INGREDIENTS.forEach(this::hold);
+        final Npc cook = mock(Npc.class);
+        when(cook.getId()).thenReturn(JONAS);
+        final Quest quest = mock(Q00330_AdeptOfTaste.class, CALLS_REAL_METHODS);
+
+        final List<String> pages;
+        try (MockedStatic<HtmCache> cache = mockStatic(HtmCache.class)) {
+            cache.when(HtmCache::getInstance).thenReturn(mock(HtmCache.class));
+            pages = WorldLoopExtension.callInPass(
+                    () -> List.of(quest.onTalk(cook, player), quest.onTalk(cook, player)));
+        }
+
+        assertThat(IntStream.rangeClosed(1442, 1446).mapToLong(this::count).sum())
+                .as("dishes")
+                .isEqualTo(1);
+        assertThat(pages.getLast()).isEqualTo("30469-06.html");
+    }
+
+    private void hold(int id) {
+        WorldLoopExtension.runInPass(() -> items.hold(player.getInventory(), templates.get(id), 1));
+    }
+
+    private long count(int id) {
+        return WorldLoopExtension.<Long>callInPass(() -> player.getInventory().getInventoryItemCount(id, -1));
     }
 
     @ParameterizedTest
@@ -159,7 +226,7 @@ class QuestItemRateTest {
     void testOfTheChampion_shouldGoOn_onceTheHeadsAreEnough(int multiplier) {
         RatesConfig.QUEST_ITEM_DROP_AMOUNT_MULTIPLIER = multiplier;
         questItems(IRON_ROSE_RING, BLOODY_AXE_HEAD);
-        WorldLoopExtension.runInPass(() -> items.hold(player.getInventory(), items.template(IRON_ROSE_RING), 1));
+        hold(IRON_ROSE_RING);
 
         assertThat(killUntil(mock(Q00223_TestOfTheChampion.class, CALLS_REAL_METHODS), BLOODY_AXE_ELITE, 3, 10))
                 .isEqualTo(Math.ceilDiv(10, multiplier));
@@ -171,20 +238,19 @@ class QuestItemRateTest {
     void testOfTheSearcher_shouldPieceTheMapTogether(int multiplier) {
         RatesConfig.QUEST_ITEM_DROP_AMOUNT_MULTIPLIER = multiplier;
         questItems(JAXS_DIARY, TORN_MAP_PIECE, SOLTS_MAP);
-        WorldLoopExtension.runInPass(() -> items.hold(player.getInventory(), items.template(JAXS_DIARY), 1));
+        hold(JAXS_DIARY);
         final Quest quest = mock(Q00225_TestOfTheSearcher.class, CALLS_REAL_METHODS);
 
         for (int i = 0; i < 4; i++) {
             kill(quest, ROAD_SCAVENGER);
         }
 
-        final boolean hasTheMap = WorldLoopExtension.callInPass(() -> Quest.hasQuestItems(player, SOLTS_MAP));
-        assertThat(hasTheMap).isTrue();
+        assertThat(count(SOLTS_MAP)).isEqualTo(1);
     }
 
     private void questItems(int... ids) {
         for (int id : ids) {
-            items.template(id, "is_stackable", true, "is_questitem", true);
+            templates.put(id, items.template(id, "is_stackable", true, "is_questitem", true));
         }
     }
 

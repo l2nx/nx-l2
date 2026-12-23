@@ -165,7 +165,7 @@ public class Q00404_PathOfTheHumanWizard extends Quest {
                     if (hasQuestItems(killer, RAMAS_DIARY)
                             && (getQuestItemsCount(killer, SPARKLE_PEBBLE) < 2)
                             && (getRandom(100) < 80)) {
-                        giveItems(killer, SPARKLE_PEBBLE, 1);
+                        collectItems(killer, SPARKLE_PEBBLE, 1);
                         if (getQuestItemsCount(killer, SPARKLE_PEBBLE) >= 2) {
                             qs.setCond(9, true);
                         } else {

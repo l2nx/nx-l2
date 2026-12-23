@@ -85,7 +85,7 @@ public class Q00267_WrathOfVerdure extends Quest {
     public void onKill(Npc npc, Player killer, boolean isSummon) {
         final QuestState qs = getQuestState(killer, false);
         if ((qs != null) && (getRandom(10) < 5)) {
-            giveItems(killer, GOBLIN_CLUB, 1);
+            collectItems(killer, GOBLIN_CLUB, 1);
             playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
         }
     }

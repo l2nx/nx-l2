@@ -69,7 +69,7 @@ public class Q00251_NoSecrets extends Quest {
         if ((qs != null) && qs.isStarted() && qs.isCond(1)) {
             final int npcId = npc.getId();
             if (ArrayUtil.contains(MOBS, npcId) && (getRandom(100) < 10) && (getQuestItemsCount(player, DIARY) < 10)) {
-                giveItems(player, DIARY, 1);
+                collectItems(player, DIARY, 1);
                 if ((getQuestItemsCount(player, DIARY) >= 10) && (getQuestItemsCount(player, TABLE) >= 5)) {
                     qs.setCond(2, true);
                 } else {
@@ -78,7 +78,7 @@ public class Q00251_NoSecrets extends Quest {
             } else if (ArrayUtil.contains(MOBS2, npcId)
                     && (getRandom(100) < 5)
                     && (getQuestItemsCount(player, TABLE) < 5)) {
-                giveItems(player, TABLE, 1);
+                collectItems(player, TABLE, 1);
                 if ((getQuestItemsCount(player, DIARY) >= 10) && (getQuestItemsCount(player, TABLE) >= 5)) {
                     qs.setCond(2, true);
                 } else {

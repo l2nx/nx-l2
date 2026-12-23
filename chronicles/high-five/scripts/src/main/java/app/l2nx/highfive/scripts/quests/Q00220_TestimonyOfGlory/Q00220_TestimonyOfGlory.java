@@ -450,7 +450,7 @@ public class Q00220_TestimonyOfGlory extends Quest {
                 case TYRANT:
                 case TYRANT_KINGPIN: {
                     if (hasQuestItems(killer, VOKIANS_ORDER) && (getQuestItemsCount(killer, TYRANT_TALON) < 10)) {
-                        giveItems(killer, TYRANT_TALON, 1);
+                        collectItems(killer, TYRANT_TALON, 1);
                         if (getQuestItemsCount(killer, TYRANT_TALON) >= 10) {
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
                             if ((getQuestItemsCount(killer, MANASHEN_SHARD) >= 10)
@@ -467,7 +467,7 @@ public class Q00220_TestimonyOfGlory extends Quest {
                     if (!hasQuestItems(killer, SCEPTER_OF_VUKU)
                             && hasQuestItems(killer, NECKLACE_OF_AUTHORITY, CHIANTA_1ST_ORDER, DRIKOS_CONTRACT)
                             && (getQuestItemsCount(killer, STAKATO_DRONE_HUSK) < 30)) {
-                        giveItems(killer, STAKATO_DRONE_HUSK, 1);
+                        collectItems(killer, STAKATO_DRONE_HUSK, 1);
                         if (getQuestItemsCount(killer, STAKATO_DRONE_HUSK) >= 30) {
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
                         } else {
@@ -479,7 +479,7 @@ public class Q00220_TestimonyOfGlory extends Quest {
                 case GUARDIAN_BASILISK: {
                     if (hasQuestItems(killer, VOKIANS_ORDER)
                             && (getQuestItemsCount(killer, GUARDIAN_BASILISK_FANG) < 10)) {
-                        giveItems(killer, GUARDIAN_BASILISK_FANG, 1);
+                        collectItems(killer, GUARDIAN_BASILISK_FANG, 1);
                         if (getQuestItemsCount(killer, GUARDIAN_BASILISK_FANG) >= 10) {
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
                             if ((getQuestItemsCount(killer, MANASHEN_SHARD) >= 10)
@@ -494,7 +494,7 @@ public class Q00220_TestimonyOfGlory extends Quest {
                 }
                 case MANASHEN_GARGOYLE: {
                     if (hasQuestItems(killer, VOKIANS_ORDER) && (getQuestItemsCount(killer, MANASHEN_SHARD) < 10)) {
-                        giveItems(killer, MANASHEN_SHARD, 1);
+                        collectItems(killer, MANASHEN_SHARD, 1);
                         if (getQuestItemsCount(killer, MANASHEN_SHARD) >= 10) {
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
                             if ((getQuestItemsCount(killer, TYRANT_TALON) >= 10)
@@ -515,7 +515,7 @@ public class Q00220_TestimonyOfGlory extends Quest {
                 case TIMAK_ORC_OVERLORD: {
                     if (hasQuestItems(killer, NECKLACE_OF_AUTHORITY, CHIANTA_3RD_ORDER)
                             && (getQuestItemsCount(killer, TIMAK_ORC_HEAD) < 20)) {
-                        giveItems(killer, TIMAK_ORC_HEAD, 1);
+                        collectItems(killer, TIMAK_ORC_HEAD, 1);
                         if (getQuestItemsCount(killer, TIMAK_ORC_HEAD) >= 20) {
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
                             if (getQuestItemsCount(killer, TAMLIN_ORC_SKULL) >= 20) {
@@ -531,7 +531,7 @@ public class Q00220_TestimonyOfGlory extends Quest {
                 case TAMLIN_ORC_ARCHER: {
                     if (hasQuestItems(killer, NECKLACE_OF_AUTHORITY, CHIANTA_3RD_ORDER)
                             && (getQuestItemsCount(killer, TAMLIN_ORC_SKULL) < 20)) {
-                        giveItems(killer, TAMLIN_ORC_SKULL, 1);
+                        collectItems(killer, TAMLIN_ORC_SKULL, 1);
                         if (getQuestItemsCount(killer, TAMLIN_ORC_SKULL) >= 20) {
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
                             if (getQuestItemsCount(killer, TIMAK_ORC_HEAD) >= 20) {
@@ -582,7 +582,7 @@ public class Q00220_TestimonyOfGlory extends Quest {
                 case ENKU_ORC_OVERLORD: {
                     if (hasQuestItems(killer, NECKLACE_OF_AUTHORITY, CHIANTA_1ST_ORDER, GLOVE_OF_KEPRA)
                             && (getQuestItemsCount(killer, ENKU_OVERLORD_HEAD) < 4)) {
-                        giveItems(killer, ENKU_OVERLORD_HEAD, 1);
+                        collectItems(killer, ENKU_OVERLORD_HEAD, 1);
                         if (getQuestItemsCount(killer, ENKU_OVERLORD_HEAD) >= 4) {
                             takeItems(killer, GLOVE_OF_KEPRA, 1);
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
@@ -595,7 +595,7 @@ public class Q00220_TestimonyOfGlory extends Quest {
                 case MAKUM_BUGBEAR_THUG: {
                     if (hasQuestItems(killer, NECKLACE_OF_AUTHORITY, CHIANTA_1ST_ORDER, GLOVE_OF_BURAI)
                             && (getQuestItemsCount(killer, MAKUM_BUGBEAR_HEAD) < 2)) {
-                        giveItems(killer, MAKUM_BUGBEAR_HEAD, 1);
+                        collectItems(killer, MAKUM_BUGBEAR_HEAD, 1);
                         if (getQuestItemsCount(killer, MAKUM_BUGBEAR_HEAD) >= 2) {
                             takeItems(killer, GLOVE_OF_BURAI, 1);
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);

@@ -198,10 +198,10 @@ public class Q00309_ForAGoodCause extends Quest {
             final Player partyMember = qs.getPlayer();
             if (getRandom(1000) < MUCROKIANS.get(npc.getId())) {
                 if (npc.getId() == CORRUPTED_MUCROKIAN) {
-                    giveItems(partyMember, FALLEN_MUCROKIAN_HIDE, 1);
+                    collectItems(partyMember, FALLEN_MUCROKIAN_HIDE, 1);
                     rewardItems(partyMember, FALLEN_MUCROKIAN_HIDE, 1);
                 } else {
-                    giveItems(partyMember, MUCROKIAN_HIDE, 1);
+                    collectItems(partyMember, MUCROKIAN_HIDE, 1);
                 }
 
                 playSound(partyMember, QuestSound.ITEMSOUND_QUEST_ITEMGET);

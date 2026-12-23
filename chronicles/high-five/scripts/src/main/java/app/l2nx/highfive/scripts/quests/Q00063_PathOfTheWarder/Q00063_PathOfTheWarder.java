@@ -233,7 +233,7 @@ public class Q00063_PathOfTheWarder extends Quest {
             switch (npc.getId()) {
                 case OL_MAHUM_PATROL: {
                     if (qs.isMemoState(2) && (getQuestItemsCount(killer, ORGANIZATION_CHART) < 5)) {
-                        giveItems(killer, ORGANIZATION_CHART, 1);
+                        collectItems(killer, ORGANIZATION_CHART, 1);
                         if ((getQuestItemsCount(killer, ORDERS) >= 10)
                                 && (getQuestItemsCount(killer, ORGANIZATION_CHART) >= 5)) {
                             qs.setCond(3, true);
@@ -245,7 +245,7 @@ public class Q00063_PathOfTheWarder extends Quest {
                 }
                 case OL_MAHUM_NOVICE: {
                     if (qs.isMemoState(2) && (getQuestItemsCount(killer, ORDERS) < 10)) {
-                        giveItems(killer, ORDERS, 1);
+                        collectItems(killer, ORDERS, 1);
                         if ((getQuestItemsCount(killer, ORDERS) >= 10)
                                 && (getQuestItemsCount(killer, ORGANIZATION_CHART) >= 5)) {
                             qs.setCond(3, true);

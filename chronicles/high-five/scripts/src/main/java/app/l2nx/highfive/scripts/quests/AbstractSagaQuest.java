@@ -929,7 +929,7 @@ public abstract class AbstractSagaQuest extends Quest {
                 archon.asAttackable().addDamageHate(st.getPlayer(), 0, 99999);
                 archon.getAI().setIntentionAttack(st.getPlayer());
             } else {
-                giveItems(player, items[3], getRandom(1, 4));
+                collectItems(player, items[3], getRandom(1, 4));
             }
         }
     }

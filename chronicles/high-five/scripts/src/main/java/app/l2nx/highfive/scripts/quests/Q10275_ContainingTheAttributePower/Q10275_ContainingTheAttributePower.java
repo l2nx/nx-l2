@@ -180,7 +180,7 @@ public class Q10275_ContainingTheAttributePower extends Quest {
                         && (getItemEquipped(player, Inventory.PAPERDOLL_RHAND) == YANGSWORD)
                         && (getQuestItemsCount(player, SOULPIECEAIR) < 6)
                         && (getRandom(100) < 30)) {
-                    giveItems(player, SOULPIECEAIR, 1);
+                    collectItems(player, SOULPIECEAIR, 1);
                     if (getQuestItemsCount(player, SOULPIECEAIR) >= 6) {
                         qs.setCond(qs.getCond() + 1, true);
                     } else {
@@ -194,7 +194,7 @@ public class Q10275_ContainingTheAttributePower extends Quest {
                         && (getItemEquipped(player, Inventory.PAPERDOLL_RHAND) == YINSWORD)
                         && (getQuestItemsCount(player, SOULPIECEWATER) < 6)
                         && (getRandom(100) < 30)) {
-                    giveItems(player, SOULPIECEWATER, 1);
+                    collectItems(player, SOULPIECEWATER, 1);
                     if (getQuestItemsCount(player, SOULPIECEWATER) >= 6) {
                         qs.setCond(qs.getCond() + 1, true);
                     } else {

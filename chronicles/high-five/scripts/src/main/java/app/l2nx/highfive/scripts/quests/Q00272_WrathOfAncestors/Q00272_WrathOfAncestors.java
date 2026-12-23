@@ -70,7 +70,7 @@ public class Q00272_WrathOfAncestors extends Quest {
     public void onKill(Npc npc, Player killer, boolean isSummon) {
         final QuestState qs = getQuestState(killer, false);
         if ((qs != null) && qs.isCond(1)) {
-            giveItems(killer, GRAVE_ROBBERS_HEAD, 1);
+            collectItems(killer, GRAVE_ROBBERS_HEAD, 1);
             if (getQuestItemsCount(killer, GRAVE_ROBBERS_HEAD) >= 50) {
                 qs.setCond(2, true);
             } else {

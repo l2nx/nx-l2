@@ -302,7 +302,7 @@ public class Q00218_TestimonyOfLife extends Quest {
                 case ANT_WARRIOR_CAPTAIN: {
                     if (hasQuestItems(killer, MOONFLOWER_CHARM, PUSHKINS_LIST)
                             && (getQuestItemsCount(killer, ANT_SOLDIER_ACID) < 20)) {
-                        giveItems(killer, ANT_SOLDIER_ACID, 2);
+                        collectItems(killer, ANT_SOLDIER_ACID, 2);
                         if (getQuestItemsCount(killer, ANT_SOLDIER_ACID) >= 20) {
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
                             if ((getQuestItemsCount(killer, PURE_MITHRIL_ORE) >= 10)
@@ -318,7 +318,7 @@ public class Q00218_TestimonyOfLife extends Quest {
                 case HARPY: {
                     if (hasQuestItems(killer, MOONFLOWER_CHARM, ADONIUS_LIST)
                             && (getQuestItemsCount(killer, HARPYS_DOWN) < 20)) {
-                        giveItems(killer, HARPYS_DOWN, 4);
+                        collectItems(killer, HARPYS_DOWN, 4);
                         if (getQuestItemsCount(killer, HARPYS_DOWN) >= 20) {
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
                             if (getQuestItemsCount(killer, SPIDER_ICHOR) >= 20) {
@@ -333,7 +333,7 @@ public class Q00218_TestimonyOfLife extends Quest {
                 case WYRM: {
                     if (hasQuestItems(killer, MOONFLOWER_CHARM, PUSHKINS_LIST)
                             && (getQuestItemsCount(killer, WYRMS_TALON) < 20)) {
-                        giveItems(killer, WYRMS_TALON, 4);
+                        collectItems(killer, WYRMS_TALON, 4);
                         if (getQuestItemsCount(killer, WYRMS_TALON) >= 20) {
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
                             if ((getQuestItemsCount(killer, PURE_MITHRIL_ORE) >= 10)
@@ -349,7 +349,7 @@ public class Q00218_TestimonyOfLife extends Quest {
                 case MARSH_SPIDER: {
                     if (hasQuestItems(killer, MOONFLOWER_CHARM, ADONIUS_LIST)
                             && (getQuestItemsCount(killer, SPIDER_ICHOR) < 20)) {
-                        giveItems(killer, SPIDER_ICHOR, 4);
+                        collectItems(killer, SPIDER_ICHOR, 4);
                         if (getQuestItemsCount(killer, SPIDER_ICHOR) >= 20) {
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
                             if (getQuestItemsCount(killer, HARPYS_DOWN) >= 20) {
@@ -364,7 +364,7 @@ public class Q00218_TestimonyOfLife extends Quest {
                 case GUARDIAN_BASILISK: {
                     if (hasQuestItems(killer, MOONFLOWER_CHARM, PUSHKINS_LIST)
                             && (getQuestItemsCount(killer, PURE_MITHRIL_ORE) < 10)) {
-                        giveItems(killer, PURE_MITHRIL_ORE, 2);
+                        collectItems(killer, PURE_MITHRIL_ORE, 2);
                         if (getQuestItemsCount(killer, PURE_MITHRIL_ORE) >= 10) {
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
                             if ((getQuestItemsCount(killer, WYRMS_TALON) >= 20)

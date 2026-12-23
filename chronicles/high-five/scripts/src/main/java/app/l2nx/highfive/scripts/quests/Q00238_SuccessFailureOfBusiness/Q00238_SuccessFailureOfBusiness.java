@@ -98,7 +98,7 @@ public class Q00238_SuccessFailureOfBusiness extends Quest {
             if (qs != null) {
                 final Player partyMember = qs.getPlayer();
                 if (getQuestItemsCount(partyMember, BROKEN_PIECE_OF_MAGIC_FORCE) < BROKEN_PIECE_OF_MAGIC_FORCE_NEEDED) {
-                    giveItems(partyMember, BROKEN_PIECE_OF_MAGIC_FORCE, 1);
+                    collectItems(partyMember, BROKEN_PIECE_OF_MAGIC_FORCE, 1);
                 }
 
                 if (getQuestItemsCount(partyMember, BROKEN_PIECE_OF_MAGIC_FORCE)
@@ -113,7 +113,7 @@ public class Q00238_SuccessFailureOfBusiness extends Quest {
             if ((qs != null) && (getRandom(100) < CHANCE_FOR_FRAGMENT)) {
                 final Player partyMember = qs.getPlayer();
                 if (getQuestItemsCount(partyMember, GUARDIAN_SPIRIT_FRAGMENT) < GUARDIAN_SPIRIT_FRAGMENT_NEEDED) {
-                    giveItems(partyMember, GUARDIAN_SPIRIT_FRAGMENT, 1);
+                    collectItems(partyMember, GUARDIAN_SPIRIT_FRAGMENT, 1);
                 }
 
                 if (getQuestItemsCount(partyMember, GUARDIAN_SPIRIT_FRAGMENT) >= GUARDIAN_SPIRIT_FRAGMENT_NEEDED) {

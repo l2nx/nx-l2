@@ -72,7 +72,7 @@ public class Q00297_GatekeepersFavor extends Quest {
     public void onKill(Npc npc, Player killer, boolean isSummon) {
         final QuestState qs = getQuestState(killer, false);
         if ((qs != null) && qs.isStarted() && (getQuestItemsCount(killer, STARSTONE) < STARSTONE_COUT)) {
-            giveItems(killer, STARSTONE, 1);
+            collectItems(killer, STARSTONE, 1);
             if (getQuestItemsCount(killer, STARSTONE) >= STARSTONE_COUT) {
                 qs.setCond(2, true);
             } else {

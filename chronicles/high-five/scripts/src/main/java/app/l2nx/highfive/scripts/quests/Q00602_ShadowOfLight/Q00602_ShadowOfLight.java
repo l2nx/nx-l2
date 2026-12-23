@@ -103,7 +103,7 @@ public class Q00602_ShadowOfLight extends Quest {
 
         final int chance = (npc.getId() == MOBS[0]) ? 560 : 800;
         if (qs.isCond(1) && (getRandom(1000) < chance)) {
-            giveItems(player, EYE_OF_DARKNESS, 1);
+            collectItems(player, EYE_OF_DARKNESS, 1);
             if (getQuestItemsCount(player, EYE_OF_DARKNESS) >= 100) {
                 qs.setCond(2, true);
             } else {

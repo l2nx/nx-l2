@@ -128,7 +128,7 @@ public class Q00289_NoMoreSoupForYou extends Quest {
 
         final int npcId = npc.getId();
         if (ArrayUtil.contains(MOBS, npcId)) {
-            giveItems(player, SOUP, 1 * RATE);
+            collectItems(player, SOUP, 1 * RATE);
             playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
         }
     }

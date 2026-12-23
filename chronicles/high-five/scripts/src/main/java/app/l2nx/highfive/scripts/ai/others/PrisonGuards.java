@@ -78,7 +78,7 @@ public class PrisonGuards extends Script {
                         && (npc.calculateDistance3D(player) < 100)
                         && (getQuestItemsCount(player, STAMP) <= 3)
                         && npc.isScriptValue(0)) {
-                    giveItems(player, STAMP, 1);
+                    collectItems(player, STAMP, 1);
                     npc.setScriptValue(1);
                     startQuestTimer("CLEAR_STATUS", 600000, npc, null);
                 }

@@ -109,10 +109,10 @@ public class Q00293_TheHiddenVeins extends Quest {
         if (qs != null) {
             final int chance = getRandom(100);
             if (chance > 50) {
-                giveItems(killer, CHRYSOLITE_ORE, 1);
+                collectItems(killer, CHRYSOLITE_ORE, 1);
                 playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
             } else if (chance < 5) {
-                giveItems(killer, TORN_MAP_FRAGMENT, 1);
+                collectItems(killer, TORN_MAP_FRAGMENT, 1);
                 playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
             }
         }

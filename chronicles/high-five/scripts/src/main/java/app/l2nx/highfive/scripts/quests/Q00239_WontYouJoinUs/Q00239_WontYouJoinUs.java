@@ -98,7 +98,7 @@ public class Q00239_WontYouJoinUs extends Quest {
             if (qs != null) {
                 final Player partyMember = qs.getPlayer();
                 if (getQuestItemsCount(partyMember, DESTROYED_MACHINE_PIECE) < DESTROYED_MACHINE_PIECE_NEEDED) {
-                    giveItems(partyMember, DESTROYED_MACHINE_PIECE, 1);
+                    collectItems(partyMember, DESTROYED_MACHINE_PIECE, 1);
                 }
 
                 if (getQuestItemsCount(partyMember, DESTROYED_MACHINE_PIECE) >= DESTROYED_MACHINE_PIECE_NEEDED) {
@@ -112,7 +112,7 @@ public class Q00239_WontYouJoinUs extends Quest {
             if ((qs != null) && (getRandom(100) < CHANCE_FOR_FRAGMENT)) {
                 final Player partyMember = qs.getPlayer();
                 if (getQuestItemsCount(partyMember, ENCHANTED_GOLEM_FRAGMENT) < ENCHANTED_GOLEM_FRAGMENT_NEEDED) {
-                    giveItems(partyMember, ENCHANTED_GOLEM_FRAGMENT, 1);
+                    collectItems(partyMember, ENCHANTED_GOLEM_FRAGMENT, 1);
                 }
 
                 if (getQuestItemsCount(partyMember, ENCHANTED_GOLEM_FRAGMENT) >= ENCHANTED_GOLEM_FRAGMENT_NEEDED) {

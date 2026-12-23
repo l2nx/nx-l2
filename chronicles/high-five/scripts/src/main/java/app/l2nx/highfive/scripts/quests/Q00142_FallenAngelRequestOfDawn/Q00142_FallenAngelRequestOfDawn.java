@@ -157,7 +157,7 @@ public class Q00142_FallenAngelRequestOfDawn extends Quest {
             if (qs != null) {
                 final Player member = qs.getPlayer();
                 if (getRandom(1000) < MOBS.get(npc.getId())) {
-                    giveItems(member, PROPHECY_FRAGMENT, 1);
+                    collectItems(member, PROPHECY_FRAGMENT, 1);
                     if (getQuestItemsCount(member, PROPHECY_FRAGMENT) >= FRAGMENT_COUNT) {
                         takeItems(member, PROPHECY_FRAGMENT, -1);
                         qs.setCond(5, true);

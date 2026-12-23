@@ -427,7 +427,7 @@ public class Q00372_LegacyOfInsolence extends Quest {
             if (getRandom(1000) < item.getChance()) {
                 final QuestState qs = getRandomPartyMemberState(killer, -1, 3, npc);
                 if (qs != null) {
-                    giveItems(qs.getPlayer(), item.getId(), item.getCount());
+                    collectItems(qs.getPlayer(), item.getId(), item.getCount());
                     playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_ITEMGET);
                 }
             }
@@ -461,7 +461,7 @@ public class Q00372_LegacyOfInsolence extends Quest {
 
             if ((rewardedPlayer != null)
                     && LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, npc, rewardedPlayer, true)) {
-                giveItems(rewardedPlayer, item.getId(), item.getCount());
+                collectItems(rewardedPlayer, item.getId(), item.getCount());
                 playSound(rewardedPlayer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
             }
         }

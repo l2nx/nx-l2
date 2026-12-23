@@ -100,7 +100,7 @@ public class Q00265_BondsOfSlavery extends Quest {
     public void onKill(Npc npc, Player killer, boolean isSummon) {
         final QuestState qs = getQuestState(killer, false);
         if ((qs != null) && (getRandom(10) < MONSTERS.get(npc.getId()))) {
-            giveItems(killer, IMP_SHACKLES, 1);
+            collectItems(killer, IMP_SHACKLES, 1);
             playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
         }
     }

@@ -84,7 +84,7 @@ public class Q00258_BringWolfPelts extends Quest {
     public void onKill(Npc npc, Player killer, boolean isSummon) {
         final QuestState qs = getQuestState(killer, false);
         if ((qs != null) && qs.isCond(1)) {
-            giveItems(killer, WOLF_PELT, 1);
+            collectItems(killer, WOLF_PELT, 1);
             if (getQuestItemsCount(killer, WOLF_PELT) >= WOLF_PELT_COUNT) {
                 qs.setCond(2, true);
             } else {

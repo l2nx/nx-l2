@@ -296,7 +296,7 @@ public class Q00216_TrialOfTheGuildsman extends Quest {
                     }
 
                     if (getRandomBoolean() && (qs.getPlayer().getPlayerClass() == PlayerClass.ARTISAN)) {
-                        giveItems(qs.getPlayer(), AMBER_LUMP, 1);
+                        collectItems(qs.getPlayer(), AMBER_LUMP, 1);
                         playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_MIDDLE);
                     }
 
@@ -313,7 +313,7 @@ public class Q00216_TrialOfTheGuildsman extends Quest {
             case GRANITE_GOLEM: {
                 final QuestState qs = getRandomPartyMemberState(killer, -1, 2, npc);
                 if (qs != null) {
-                    giveItems(qs.getPlayer(), GRANITE_WHETSTONE, 7);
+                    collectItems(qs.getPlayer(), GRANITE_WHETSTONE, 7);
                     if (getQuestItemsCount(qs.getPlayer(), GRANITE_WHETSTONE) >= 70) {
                         playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_MIDDLE);
                     } else {
@@ -340,7 +340,7 @@ public class Q00216_TrialOfTheGuildsman extends Quest {
             case SILENOS: {
                 final QuestState qs = getRandomPartyMemberState(killer, -1, 2, npc);
                 if (qs != null) {
-                    giveItems(qs.getPlayer(), BRAIDED_YARN, 10);
+                    collectItems(qs.getPlayer(), BRAIDED_YARN, 10);
                     if (getQuestItemsCount(qs.getPlayer(), BRAIDED_YARN) >= 70) {
                         playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_MIDDLE);
                     } else {
@@ -353,7 +353,7 @@ public class Q00216_TrialOfTheGuildsman extends Quest {
             case GHOUL: {
                 final QuestState qs = getRandomPartyMemberState(killer, -1, 2, npc);
                 if (qs != null) {
-                    giveItems(qs.getPlayer(), GRAY_BONE_POWDER, 5);
+                    collectItems(qs.getPlayer(), GRAY_BONE_POWDER, 5);
                     if (getQuestItemsCount(qs.getPlayer(), GRAY_BONE_POWDER) >= 70) {
                         playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_MIDDLE);
                     } else {
@@ -365,7 +365,7 @@ public class Q00216_TrialOfTheGuildsman extends Quest {
             case DEAD_SEEKER: {
                 final QuestState qs = getRandomPartyMemberState(killer, -1, 2, npc);
                 if (qs != null) {
-                    giveItems(qs.getPlayer(), RED_PIGMENT, 7);
+                    collectItems(qs.getPlayer(), RED_PIGMENT, 7);
                     if (getQuestItemsCount(qs.getPlayer(), RED_PIGMENT) >= 70) {
                         playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_MIDDLE);
                     } else {
@@ -382,11 +382,11 @@ public class Q00216_TrialOfTheGuildsman extends Quest {
                 final QuestState qs = getRandomPartyMemberState(killer, -1, 2, npc);
                 if (qs != null) {
                     if (getQuestItemsCount(qs.getPlayer(), DUNINGS_KEY) >= 29) {
-                        giveItems(qs.getPlayer(), DUNINGS_KEY, 1);
+                        collectItems(qs.getPlayer(), DUNINGS_KEY, 1);
                         takeItems(qs.getPlayer(), DUNINGS_INSTRUCTIONS, 1);
                         playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_MIDDLE);
                     } else {
-                        giveItems(qs.getPlayer(), DUNINGS_KEY, 1);
+                        collectItems(qs.getPlayer(), DUNINGS_KEY, 1);
                         playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_ITEMGET);
                     }
                 }

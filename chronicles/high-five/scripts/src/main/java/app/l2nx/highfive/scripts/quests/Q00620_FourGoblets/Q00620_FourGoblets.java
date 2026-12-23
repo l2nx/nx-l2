@@ -250,7 +250,7 @@ public class Q00620_FourGoblets extends Quest {
             switch (npc.getId()) {
                 case HALISHA_ALECTIA: {
                     if (!hasQuestItems(player, GOBLET_OF_ALECTIA) && !hasQuestItems(player, ANTIQUE_BROOCH)) {
-                        giveItems(player, GOBLET_OF_ALECTIA, 1);
+                        collectItems(player, GOBLET_OF_ALECTIA, 1);
                     }
 
                     qs.setMemoStateEx(1, 2);
@@ -258,7 +258,7 @@ public class Q00620_FourGoblets extends Quest {
                 }
                 case HALISHA_TISHAS: {
                     if (!hasQuestItems(player, GOBLET_OF_TISHAS) && !hasQuestItems(player, ANTIQUE_BROOCH)) {
-                        giveItems(player, GOBLET_OF_TISHAS, 1);
+                        collectItems(player, GOBLET_OF_TISHAS, 1);
                     }
 
                     qs.setMemoStateEx(1, 2);
@@ -266,7 +266,7 @@ public class Q00620_FourGoblets extends Quest {
                 }
                 case HALISHA_MEKARA: {
                     if (!hasQuestItems(player, GOBLET_OF_MEKARA) && !hasQuestItems(player, ANTIQUE_BROOCH)) {
-                        giveItems(player, GOBLET_OF_MEKARA, 1);
+                        collectItems(player, GOBLET_OF_MEKARA, 1);
                     }
 
                     qs.setMemoStateEx(1, 2);
@@ -274,7 +274,7 @@ public class Q00620_FourGoblets extends Quest {
                 }
                 case HALISHA_MORIGUL: {
                     if (!hasQuestItems(player, GOBLET_OF_MORIGUL) && !hasQuestItems(player, ANTIQUE_BROOCH)) {
-                        giveItems(player, GOBLET_OF_MORIGUL, 1);
+                        collectItems(player, GOBLET_OF_MORIGUL, 1);
                     }
 
                     qs.setMemoStateEx(1, 2);

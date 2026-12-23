@@ -294,13 +294,13 @@ public class Q00327_RecoverTheFarmland extends Quest {
         final QuestState qs = getQuestState(killer, false);
         if (qs != null) {
             if ((npc.getId() == TUREK_ORK_SHAMAN) || (npc.getId() == TUREK_ORK_WARLORD)) {
-                giveItems(killer, TUREK_MEDALLION, 1);
+                collectItems(killer, TUREK_MEDALLION, 1);
             } else {
-                giveItems(killer, TUREK_DOG_TAG, 1);
+                collectItems(killer, TUREK_DOG_TAG, 1);
             }
 
             if (getRandom(100) < FRAGMENTS_DROP_PROB.get(npc.getId())) {
-                giveItems(killer, getRandom(CLAY_URN_FRAGMENT, JADE_NECKLACE_BEAD), 1);
+                collectItems(killer, getRandom(CLAY_URN_FRAGMENT, JADE_NECKLACE_BEAD), 1);
             }
         }
     }

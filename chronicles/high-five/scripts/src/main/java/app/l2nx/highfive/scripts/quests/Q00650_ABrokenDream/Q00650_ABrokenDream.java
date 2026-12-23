@@ -121,7 +121,7 @@ public class Q00650_ABrokenDream extends Quest {
     public void onKill(Npc npc, Player killer, boolean isSummon) {
         final QuestState qs = getRandomPartyMemberState(killer, -1, npc);
         if ((qs != null) && (getRandom(1000) < MONSTER_DROP_CHANCES.get(npc.getId()))) {
-            giveItems(qs.getPlayer(), REMNANTS_OF_OLD_DWARVES_DREAMS, 1);
+            collectItems(qs.getPlayer(), REMNANTS_OF_OLD_DWARVES_DREAMS, 1);
             playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_ITEMGET);
         }
     }

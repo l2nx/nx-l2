@@ -86,7 +86,7 @@ public class Q00641_AttackSailren extends Quest {
         final QuestState qs = getRandomPartyMemberState(player, 1, npc);
         if (qs != null) {
             final Player partyMember = qs.getPlayer();
-            giveItems(partyMember, GAZKH_FRAGMENT, 1);
+            collectItems(partyMember, GAZKH_FRAGMENT, 1);
             if (getQuestItemsCount(partyMember, GAZKH_FRAGMENT) < 30) {
                 playSound(partyMember, QuestSound.ITEMSOUND_QUEST_ITEMGET);
             } else {

@@ -358,7 +358,7 @@ public class Q00227_TestOfTheReformer extends Quest {
                             takeItems(killer, RIPPED_DIARY, -1);
                             qs.setCond(2);
                         } else {
-                            giveItems(killer, RIPPED_DIARY, 1);
+                            collectItems(killer, RIPPED_DIARY, 1);
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
                         }
                     }

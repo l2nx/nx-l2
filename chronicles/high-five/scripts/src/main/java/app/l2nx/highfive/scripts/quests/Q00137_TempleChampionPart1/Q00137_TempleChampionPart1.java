@@ -104,7 +104,7 @@ public class Q00137_TempleChampionPart1 extends Quest {
     public void onKill(Npc npc, Player player, boolean isSummon) {
         final QuestState qs = getQuestState(player, false);
         if ((qs != null) && qs.isStarted() && qs.isCond(2) && (getQuestItemsCount(player, FRAGMENT) < 30)) {
-            giveItems(player, FRAGMENT, 1);
+            collectItems(player, FRAGMENT, 1);
             if (getQuestItemsCount(player, FRAGMENT) >= 30) {
                 qs.setCond(3, true);
             } else {

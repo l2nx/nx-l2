@@ -142,7 +142,7 @@ public class Q00134_TempleMissionary extends Quest {
 
         final Player member = qs.getPlayer();
         if (npc.getId() == CRUMA_MARSHLANDS_TRAITOR) {
-            giveItems(member, GIANTS_TECHNOLOGY_REPORT, 1);
+            collectItems(member, GIANTS_TECHNOLOGY_REPORT, 1);
             if (getQuestItemsCount(member, GIANTS_TECHNOLOGY_REPORT) >= REPORT_COUNT) {
                 qs.setCond(4, true);
             } else {
@@ -161,7 +161,7 @@ public class Q00134_TempleMissionary extends Quest {
                         60000);
             }
         } else if (getRandom(100) < MOBS.get(npc.getId())) {
-            giveItems(member, GIANTS_EXPERIMENTAL_TOOL_FRAGMENT, 1);
+            collectItems(member, GIANTS_EXPERIMENTAL_TOOL_FRAGMENT, 1);
             playSound(member, QuestSound.ITEMSOUND_QUEST_ITEMGET);
         }
     }

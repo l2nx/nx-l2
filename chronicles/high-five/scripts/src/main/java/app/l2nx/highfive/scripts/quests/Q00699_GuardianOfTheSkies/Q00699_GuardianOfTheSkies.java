@@ -109,11 +109,11 @@ public class Q00699_GuardianOfTheSkies extends Quest {
                     amount = getRandom(10) + 60;
                 }
 
-                giveItems(killer, VULTURES_GOLDEN_FEATHER, amount);
+                collectItems(killer, VULTURES_GOLDEN_FEATHER, amount);
                 playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
             } else {
                 if (getRandom(1000) < MONSTERS.get(npc.getId())) {
-                    giveItems(killer, VULTURES_GOLDEN_FEATHER, 1);
+                    collectItems(killer, VULTURES_GOLDEN_FEATHER, 1);
                     playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
                 }
             }

@@ -138,7 +138,7 @@ public class Q00141_ShadowFoxPart3 extends Quest {
 
         final Player member = qs.getPlayer();
         if (getRandom(100) < MOBS.get(npc.getId())) {
-            giveItems(member, PREDECESSORS_REPORT, 1);
+            collectItems(member, PREDECESSORS_REPORT, 1);
             if (getQuestItemsCount(member, PREDECESSORS_REPORT) >= REPORT_COUNT) {
                 qs.setCond(3, true);
             } else {

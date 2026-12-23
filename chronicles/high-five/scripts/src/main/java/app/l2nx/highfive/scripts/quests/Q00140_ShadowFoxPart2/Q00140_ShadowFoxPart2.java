@@ -156,7 +156,7 @@ public class Q00140_ShadowFoxPart2 extends Quest {
 
         final Player member = qs.getPlayer();
         if (getRandom(100) < MOBS.get(npc.getId())) {
-            giveItems(member, DARK_CRYSTAL, 1);
+            collectItems(member, DARK_CRYSTAL, 1);
             playSound(member, QuestSound.ITEMSOUND_QUEST_ITEMGET);
         }
     }

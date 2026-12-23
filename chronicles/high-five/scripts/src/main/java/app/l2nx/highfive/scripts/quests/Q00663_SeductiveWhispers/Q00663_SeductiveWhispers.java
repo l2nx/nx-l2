@@ -547,12 +547,12 @@ public class Q00663_SeductiveWhispers extends Quest {
             final int rnd = getRandom(1000);
             if (npc.getId() == SPITEFUL_SOUL_LEADER) {
                 if (rnd <= SPITEFUL_SOUL_LEADER_CHANCE) {
-                    giveItems(rewardedPlayer, SPIRIT_BEAD, 2);
+                    collectItems(rewardedPlayer, SPIRIT_BEAD, 2);
                 } else {
-                    giveItems(rewardedPlayer, SPIRIT_BEAD, 1);
+                    collectItems(rewardedPlayer, SPIRIT_BEAD, 1);
                 }
             } else if (rnd < MONSTERS.get(npc.getId())) {
-                giveItems(rewardedPlayer, SPIRIT_BEAD, 1);
+                collectItems(rewardedPlayer, SPIRIT_BEAD, 1);
                 playSound(rewardedPlayer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
             }
         }

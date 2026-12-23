@@ -58,6 +58,7 @@ import org.mockito.MockedStatic;
 class ItemsTest {
     private static final int RING_ID = 20_000_055;
     private static final int HERB_ID = 20_000_056;
+    private static final int TROPHY_ID = 20_000_057;
 
     private final IdentityRegistry registry =
             new IdentityRegistry(new WireHandleAllocator(Clock.systemUTC(), Duration.ofMinutes(5)));
@@ -82,6 +83,9 @@ class ItemsTest {
         when(templates.getTemplate(RING_ID)).thenReturn(ring);
         when(templates.getTemplate(HERB_ID))
                 .thenReturn(new EtcItem(new StatSet(Map.of("item_id", HERB_ID, "name", "Herb", "is_stackable", true))));
+        when(templates.getTemplate(TROPHY_ID))
+                .thenReturn(new EtcItem(new StatSet(
+                        Map.of("item_id", TROPHY_ID, "name", "Trophy", "is_stackable", true, "is_questitem", true))));
         itemData.when(ItemData::getInstance).thenReturn(templates);
         when(player.getPort()).thenReturn(port);
     }
@@ -176,6 +180,17 @@ class ItemsTest {
 
                 assertThat(items.collect(player, null, HERB_ID, 1, 5)).isTrue();
                 assertThat(items.count(player, HERB_ID)).isEqualTo(5);
+            });
+        }
+
+        @Test
+        void collect_shouldApplyTheRate_whereAGiftComesAsWritten() {
+            WorldLoopExtension.runInPass(() -> {
+                items.collect(player, TROPHY_ID, 2);
+                assertThat(items.count(player, TROPHY_ID)).isEqualTo(6);
+
+                items.give(player, TROPHY_ID, 2);
+                assertThat(items.count(player, TROPHY_ID)).isEqualTo(8);
             });
         }
 

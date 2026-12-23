@@ -137,17 +137,17 @@ public class Q00307_ControlDeviceOfTheGiants extends Quest {
         final Player partyMember = qs.getPlayer();
         switch (npc.getId()) {
             case GORGOLOS: {
-                giveItems(partyMember, CET_1_SHEET, 1);
+                collectItems(partyMember, CET_1_SHEET, 1);
                 playSound(partyMember, QuestSound.ITEMSOUND_QUEST_ITEMGET);
                 break;
             }
             case LAST_TITAN_UTENUS: {
-                giveItems(partyMember, CET_2_SHEET, 1);
+                collectItems(partyMember, CET_2_SHEET, 1);
                 playSound(partyMember, QuestSound.ITEMSOUND_QUEST_ITEMGET);
                 break;
             }
             case GIANT_MARPANAK: {
-                giveItems(partyMember, CET_3_SHEET, 1);
+                collectItems(partyMember, CET_3_SHEET, 1);
                 playSound(partyMember, QuestSound.ITEMSOUND_QUEST_ITEMGET);
                 break;
             }

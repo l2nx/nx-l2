@@ -41,6 +41,8 @@ three to four minutes for a long one (23,000). One run per quest would pay the t
 | other `memoState`, `getInt("ex")` | `QuestCounter`, read with `progress().get(...)` |
 | `getRandomPartyMember`, `getRandomPartyMemberState` | `.byRandomMember()`; for the killer `.byKiller()`, for all `.byEveryMember()` |
 | `giveItemRandomly(player, npc, item, n, limit, 1, true)` | `items.collect(player, npc, item, n, limit)` |
+| `collectItems` in a kill: loot, which follows the rate of quest items | `items.collect(player, item, n)` |
+| `giveItems`: a gift of an NPC, a key, a mark, as many as written | `items.give(player, item, n)` |
 | `takeItems(player, id, -1)` | `items.takeAll(player, id)` |
 | count, then take, then give | `items.exchange(player, cost, goods)`, which says whether it was paid |
 | `giveAdena(.., true)`, `addExpAndSp` | `items.rewardAdena`, `quests.rewardExperience` |

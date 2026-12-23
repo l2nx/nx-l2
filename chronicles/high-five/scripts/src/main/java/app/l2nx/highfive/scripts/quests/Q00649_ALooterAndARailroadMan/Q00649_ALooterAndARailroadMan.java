@@ -119,7 +119,7 @@ public class Q00649_ALooterAndARailroadMan extends Quest {
                 && qs.isCond(1)
                 && LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, npc, killer, false)
                 && (getRandom(1000) < MONSTERS.get(npc.getId()))) {
-            giveItems(killer, THIEF_GUILD_MARK, 1);
+            collectItems(killer, THIEF_GUILD_MARK, 1);
             if (getQuestItemsCount(killer, THIEF_GUILD_MARK) >= 200) {
                 qs.setCond(2, true);
             } else {

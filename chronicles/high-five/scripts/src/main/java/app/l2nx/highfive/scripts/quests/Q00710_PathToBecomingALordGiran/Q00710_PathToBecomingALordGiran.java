@@ -109,7 +109,7 @@ public class Q00710_PathToBecomingALordGiran extends Quest {
         final QuestState qs = killer.getQuestState(getName());
         if ((qs != null) && qs.isCond(7)) {
             if (getQuestItemsCount(killer, GESTOS_BOX) < 300) {
-                giveItems(killer, GESTOS_BOX, 1);
+                collectItems(killer, GESTOS_BOX, 1);
             }
 
             if (getQuestItemsCount(killer, GESTOS_BOX) >= 300) {

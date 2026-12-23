@@ -108,7 +108,7 @@ public class Q00312_TakeAdvantageOfTheCrisis extends Quest {
         final QuestState qs = getRandomPartyMemberState(player, 1, npc);
         if ((qs != null) && (getRandom(1000) < MOBS.get(npc.getId()))) {
             final Player member = qs.getPlayer();
-            giveItems(member, MINERAL_FRAGMENT, 1);
+            collectItems(member, MINERAL_FRAGMENT, 1);
             playSound(member, QuestSound.ITEMSOUND_QUEST_ITEMGET);
         }
     }

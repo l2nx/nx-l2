@@ -305,14 +305,14 @@ public class Q00223_TestOfTheChampion extends Quest {
                 case HARPY_MATRIARCH: {
                     if (hasQuestItems(killer, WHITE_ROSE_INSIGNIA) && (getQuestItemsCount(killer, HARPYS_EGG) < 30)) {
                         if (getQuestItemsCount(killer, HARPYS_EGG) >= 28) {
-                            giveItems(killer, HARPYS_EGG, 2);
+                            collectItems(killer, HARPYS_EGG, 2);
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
                             if ((getQuestItemsCount(killer, MEDUSA_VENOM) >= 30)
                                     && (getQuestItemsCount(killer, WINDSUS_BILE) >= 30)) {
                                 qs.setCond(7);
                             }
                         } else {
-                            giveItems(killer, HARPYS_EGG, 2);
+                            collectItems(killer, HARPYS_EGG, 2);
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
                         }
                     }
@@ -321,14 +321,14 @@ public class Q00223_TestOfTheChampion extends Quest {
                 case MEDUSA: {
                     if (hasQuestItems(killer, WHITE_ROSE_INSIGNIA) && (getQuestItemsCount(killer, MEDUSA_VENOM) < 30)) {
                         if (getQuestItemsCount(killer, MEDUSA_VENOM) >= 27) {
-                            giveItems(killer, MEDUSA_VENOM, 3);
+                            collectItems(killer, MEDUSA_VENOM, 3);
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
                             if ((getQuestItemsCount(killer, HARPYS_EGG) >= 30)
                                     && (getQuestItemsCount(killer, WINDSUS_BILE) >= 30)) {
                                 qs.setCond(7);
                             }
                         } else {
-                            giveItems(killer, MEDUSA_VENOM, 3);
+                            collectItems(killer, MEDUSA_VENOM, 3);
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
                         }
                     }
@@ -337,14 +337,14 @@ public class Q00223_TestOfTheChampion extends Quest {
                 case WINDSUS: {
                     if (hasQuestItems(killer, WHITE_ROSE_INSIGNIA) && (getQuestItemsCount(killer, WINDSUS_BILE) < 30)) {
                         if (getQuestItemsCount(killer, WINDSUS_BILE) >= 27) {
-                            giveItems(killer, WINDSUS_BILE, 3);
+                            collectItems(killer, WINDSUS_BILE, 3);
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
                             if ((getQuestItemsCount(killer, HARPYS_EGG) >= 30)
                                     && (getQuestItemsCount(killer, MEDUSA_VENOM) >= 30)) {
                                 qs.setCond(7);
                             }
                         } else {
-                            giveItems(killer, WINDSUS_BILE, 3);
+                            collectItems(killer, WINDSUS_BILE, 3);
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
                         }
                     }
@@ -354,7 +354,7 @@ public class Q00223_TestOfTheChampion extends Quest {
                 case ROAD_COLLECTOR: {
                     if (hasQuestItems(killer, MOUENS_1ST_ORDER)
                             && (getQuestItemsCount(killer, ROAD_RATMAN_HEAD) < 10)) {
-                        giveItems(killer, ROAD_RATMAN_HEAD, 1);
+                        collectItems(killer, ROAD_RATMAN_HEAD, 1);
                         if (getQuestItemsCount(killer, ROAD_RATMAN_HEAD) >= 10) {
                             qs.setCond(11, true);
                         } else {
@@ -371,7 +371,7 @@ public class Q00223_TestOfTheChampion extends Quest {
                 case LETO_LIZARDMAN_OCERLORD: {
                     if (hasQuestItems(killer, MOUENS_2ND_ORDER)
                             && (getQuestItemsCount(killer, LETO_LIZARDMAN_FANG) < 10)) {
-                        giveItems(killer, LETO_LIZARDMAN_FANG, 1);
+                        collectItems(killer, LETO_LIZARDMAN_FANG, 1);
                         if (getQuestItemsCount(killer, LETO_LIZARDMAN_FANG) >= 10) {
                             qs.setCond(13, true);
                         } else {
@@ -382,7 +382,7 @@ public class Q00223_TestOfTheChampion extends Quest {
                 }
                 case BLOODY_AXE_ELITE: {
                     if (hasQuestItems(killer, IRON_ROSE_RING) && (getQuestItemsCount(killer, BLOODY_AXE_HEAD) < 10)) {
-                        giveItems(killer, BLOODY_AXE_HEAD, 1);
+                        collectItems(killer, BLOODY_AXE_HEAD, 1);
                         if (getQuestItemsCount(killer, BLOODY_AXE_HEAD) >= 10) {
                             qs.setCond(3, true);
                         } else {

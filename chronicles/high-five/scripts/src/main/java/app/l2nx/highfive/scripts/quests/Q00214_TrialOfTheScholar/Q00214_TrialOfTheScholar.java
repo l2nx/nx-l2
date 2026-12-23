@@ -477,7 +477,7 @@ public class Q00214_TrialOfTheScholar extends Quest {
                 case MONSTER_EYE_DESTREOYER: {
                     if (hasQuestItems(killer, MIRIENS_2ND_SIGIL, GRAND_MAGISTER_SIGIL, JUREKS_LIST)
                             && (getQuestItemsCount(killer, MONSTER_EYE_DESTROYER_SKIN) < 5)) {
-                        giveItems(killer, MONSTER_EYE_DESTROYER_SKIN, 1);
+                        collectItems(killer, MONSTER_EYE_DESTROYER_SKIN, 1);
                         if ((getQuestItemsCount(killer, MONSTER_EYE_DESTROYER_SKIN) >= 5)
                                 && (getQuestItemsCount(killer, SHAMANS_NECKLACE) >= 5)
                                 && (getQuestItemsCount(killer, SHACKLES_SCALP) >= 2)) {
@@ -491,7 +491,7 @@ public class Q00214_TrialOfTheScholar extends Quest {
                 case MEDUSA: {
                     if (hasQuestItems(killer, TRIFFS_RING, POITANS_NOTES, CASIANS_LIST)
                             && (getQuestItemsCount(killer, MEDUSAS_BLOOD) < 12)) {
-                        giveItems(killer, MEDUSAS_BLOOD, 1);
+                        collectItems(killer, MEDUSAS_BLOOD, 1);
                         if (getQuestItemsCount(killer, MEDUSAS_BLOOD) >= 12) {
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
                         } else {
@@ -503,7 +503,7 @@ public class Q00214_TrialOfTheScholar extends Quest {
                 case GHOUL: {
                     if (hasQuestItems(killer, TRIFFS_RING, POITANS_NOTES, CASIANS_LIST)
                             && (getQuestItemsCount(killer, GHOULS_SKIN) < 10)) {
-                        giveItems(killer, GHOULS_SKIN, 1);
+                        collectItems(killer, GHOULS_SKIN, 1);
                         if (getQuestItemsCount(killer, GHOULS_SKIN) >= 10) {
                             qs.setCond(29, true);
                         } else {
@@ -516,7 +516,7 @@ public class Q00214_TrialOfTheScholar extends Quest {
                 case SHACKLE2: {
                     if (hasQuestItems(killer, MIRIENS_2ND_SIGIL, GRAND_MAGISTER_SIGIL, JUREKS_LIST)
                             && (getQuestItemsCount(killer, SHACKLES_SCALP) < 2)) {
-                        giveItems(killer, SHACKLES_SCALP, 1);
+                        collectItems(killer, SHACKLES_SCALP, 1);
                         if ((getQuestItemsCount(killer, MONSTER_EYE_DESTROYER_SKIN) >= 5)
                                 && (getQuestItemsCount(killer, SHAMANS_NECKLACE) >= 5)
                                 && (getQuestItemsCount(killer, SHACKLES_SCALP) >= 2)) {
@@ -530,7 +530,7 @@ public class Q00214_TrialOfTheScholar extends Quest {
                 case BREKA_ORC_SHAMAN: {
                     if (hasQuestItems(killer, MIRIENS_2ND_SIGIL, GRAND_MAGISTER_SIGIL, JUREKS_LIST)
                             && (getQuestItemsCount(killer, SHAMANS_NECKLACE) < 5)) {
-                        giveItems(killer, SHAMANS_NECKLACE, 1);
+                        collectItems(killer, SHAMANS_NECKLACE, 1);
                         if ((getQuestItemsCount(killer, MONSTER_EYE_DESTROYER_SKIN) >= 5)
                                 && (getQuestItemsCount(killer, SHAMANS_NECKLACE) >= 5)
                                 && (getQuestItemsCount(killer, SHACKLES_SCALP) >= 2)) {
@@ -544,7 +544,7 @@ public class Q00214_TrialOfTheScholar extends Quest {
                 case FETTERED_SOUL: {
                     if (hasQuestItems(killer, TRIFFS_RING, POITANS_NOTES, CASIANS_LIST)
                             && (getQuestItemsCount(killer, FETTERED_SOULS_ICHOR) < 5)) {
-                        giveItems(killer, FETTERED_SOULS_ICHOR, 1);
+                        collectItems(killer, FETTERED_SOULS_ICHOR, 1);
                         if (getQuestItemsCount(killer, FETTERED_SOULS_ICHOR) >= 5) {
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
                         } else {
@@ -564,7 +564,7 @@ public class Q00214_TrialOfTheScholar extends Quest {
                 case ENCHANTED_GARGOYLE: {
                     if (hasQuestItems(killer, TRIFFS_RING, POITANS_NOTES, CASIANS_LIST)
                             && (getQuestItemsCount(killer, ENCHANTED_GARGOYLES_NAIL) < 5)) {
-                        giveItems(killer, ENCHANTED_GARGOYLES_NAIL, 1);
+                        collectItems(killer, ENCHANTED_GARGOYLES_NAIL, 1);
                         if (getQuestItemsCount(killer, ENCHANTED_GARGOYLES_NAIL) >= 5) {
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
                         } else {
@@ -576,7 +576,7 @@ public class Q00214_TrialOfTheScholar extends Quest {
                 case LETO_LIZARDMAN_WARRIOR: {
                     if (hasQuestItems(killer, MIRIENS_1ST_SIGIL, HIGH_PRIESTS_SIGIL, CRERAS_PAINTING3)
                             && (getQuestItemsCount(killer, BROWN_SCROLL_SCRAP) < 5)) {
-                        giveItems(killer, BROWN_SCROLL_SCRAP, 1);
+                        collectItems(killer, BROWN_SCROLL_SCRAP, 1);
                         if (getQuestItemsCount(killer, BROWN_SCROLL_SCRAP) >= 5) {
                             qs.setCond(12, true);
                         } else {

@@ -114,7 +114,7 @@ public class Q00714_PathToBecomingALordSchuttgart extends Quest {
         final QuestState qs = killer.getQuestState(getName());
         if ((qs != null) && qs.isCond(5)) {
             if (getQuestItemsCount(killer, GOLEM_SHARD_PIECE) < 300) {
-                giveItems(killer, GOLEM_SHARD_PIECE, 1);
+                collectItems(killer, GOLEM_SHARD_PIECE, 1);
             }
 
             if (getQuestItemsCount(killer, GOLEM_SHARD_PIECE) >= 300) {

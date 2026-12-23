@@ -184,7 +184,7 @@ public class Q00345_MethodToRaiseTheDead extends Quest {
             if (!hasQuestItems(qs.getPlayer(), VICTIMS_ARM_BONE)) {
                 giveItems(qs.getPlayer(), VICTIMS_ARM_BONE, 1);
             } else {
-                giveItems(qs.getPlayer(), USELESS_BONE_PIECES, 1);
+                collectItems(qs.getPlayer(), USELESS_BONE_PIECES, 1);
             }
 
             playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_ITEMGET);
@@ -192,7 +192,7 @@ public class Q00345_MethodToRaiseTheDead extends Quest {
             if (!hasQuestItems(qs.getPlayer(), VICTIMS_THIGH_BONE)) {
                 giveItems(qs.getPlayer(), VICTIMS_THIGH_BONE, 1);
             } else {
-                giveItems(qs.getPlayer(), USELESS_BONE_PIECES, 1);
+                collectItems(qs.getPlayer(), USELESS_BONE_PIECES, 1);
             }
 
             playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_ITEMGET);
@@ -200,7 +200,7 @@ public class Q00345_MethodToRaiseTheDead extends Quest {
             if (!hasQuestItems(qs.getPlayer(), VICTIMS_SKULL)) {
                 giveItems(qs.getPlayer(), VICTIMS_SKULL, 1);
             } else {
-                giveItems(qs.getPlayer(), USELESS_BONE_PIECES, 1);
+                collectItems(qs.getPlayer(), USELESS_BONE_PIECES, 1);
             }
 
             playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_ITEMGET);
@@ -208,7 +208,7 @@ public class Q00345_MethodToRaiseTheDead extends Quest {
             if (!hasQuestItems(qs.getPlayer(), VICTIMS_RIB_BONE)) {
                 giveItems(qs.getPlayer(), VICTIMS_RIB_BONE, 1);
             } else {
-                giveItems(qs.getPlayer(), USELESS_BONE_PIECES, 1);
+                collectItems(qs.getPlayer(), USELESS_BONE_PIECES, 1);
             }
 
             playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_ITEMGET);
@@ -216,12 +216,12 @@ public class Q00345_MethodToRaiseTheDead extends Quest {
             if (!hasQuestItems(qs.getPlayer(), VICTIMS_SPINE)) {
                 giveItems(qs.getPlayer(), VICTIMS_SPINE, 1);
             } else {
-                giveItems(qs.getPlayer(), USELESS_BONE_PIECES, 1);
+                collectItems(qs.getPlayer(), USELESS_BONE_PIECES, 1);
             }
 
             playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_ITEMGET);
         } else if (random <= 60) {
-            giveItems(qs.getPlayer(), USELESS_BONE_PIECES, 1);
+            collectItems(qs.getPlayer(), USELESS_BONE_PIECES, 1);
         }
     }
 

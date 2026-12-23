@@ -397,7 +397,7 @@ public class Q00418_PathOfTheArtisan extends Quest {
                     if (hasQuestItems(killer, SILVERYS_RING)
                             && (getQuestItemsCount(killer, BOOGLE_RATMAN_TOOTH) < 10)
                             && (getRandom(10) < 7)) {
-                        giveItems(killer, BOOGLE_RATMAN_TOOTH, 1);
+                        collectItems(killer, BOOGLE_RATMAN_TOOTH, 1);
                         if (getQuestItemsCount(killer, BOOGLE_RATMAN_TOOTH) >= 10) {
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
                             if (getQuestItemsCount(killer, BOOGLE_RATMAN_LEADERS_TOOTH) >= 2) {
@@ -414,7 +414,7 @@ public class Q00418_PathOfTheArtisan extends Quest {
                             && (getQuestItemsCount(killer, BOOGLE_RATMAN_LEADERS_TOOTH) < 2)) {
                         // The second one comes with every kill.
                         if ((getRandom(10) >= 5) || hasQuestItems(killer, BOOGLE_RATMAN_LEADERS_TOOTH)) {
-                            giveItems(killer, BOOGLE_RATMAN_LEADERS_TOOTH, 1);
+                            collectItems(killer, BOOGLE_RATMAN_LEADERS_TOOTH, 1);
                             if (getQuestItemsCount(killer, BOOGLE_RATMAN_LEADERS_TOOTH) >= 2) {
                                 playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
                                 if (getQuestItemsCount(killer, BOOGLE_RATMAN_TOOTH) >= 10) {

@@ -538,7 +538,7 @@ public class EnergySeeds extends Script {
         }
 
         if (numItems > 0) {
-            giveItems(player, itemId, numItems);
+            collectItems(player, itemId, numItems);
             playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
         }
     }

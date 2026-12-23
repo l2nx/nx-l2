@@ -444,7 +444,7 @@ public class Q00066_CertifiedArbalester extends Quest {
                         if (qs.isMemoState(21) && !hasQuestItems(killer, FRAGMENT_OF_ATTACK_ORDERS)) {
                             qs.setMemoState(22);
                             qs.setCond(12, true);
-                            giveItems(killer, FRAGMENT_OF_ATTACK_ORDERS, 1);
+                            collectItems(killer, FRAGMENT_OF_ATTACK_ORDERS, 1);
                         } else if (qs.isMemoState(22) && (getQuestItemsCount(killer, FRAGMENT_OF_ATTACK_ORDERS) >= 9)) {
                             qs.setMemoState(23);
                             qs.setCond(13, true);
@@ -452,7 +452,7 @@ public class Q00066_CertifiedArbalester extends Quest {
                             giveItems(killer, GRANDIS_ATTACK_ORDERS, 1);
                         } else {
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                            giveItems(killer, FRAGMENT_OF_ATTACK_ORDERS, 1);
+                            collectItems(killer, FRAGMENT_OF_ATTACK_ORDERS, 1);
                         }
                     }
                     break;
@@ -469,7 +469,7 @@ public class Q00066_CertifiedArbalester extends Quest {
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
                         }
 
-                        giveItems(killer, MANASHENS_TALISMAN, 1);
+                        collectItems(killer, MANASHENS_TALISMAN, 1);
                     }
                     break;
                 }
@@ -524,12 +524,12 @@ public class Q00066_CertifiedArbalester extends Quest {
                 case DELU_LIZARDMAN_COMMANDER: {
                     if (qs.isMemoState(3) && (getQuestItemsCount(killer, ENMITY_CRYSTAL) < 30)) {
                         if (getQuestItemsCount(killer, ENMITY_CRYSTAL) < 29) {
-                            giveItems(killer, ENMITY_CRYSTAL, 2);
+                            collectItems(killer, ENMITY_CRYSTAL, 2);
                             if ((getRandom(1000) < 220) && (getQuestItemsCount(killer, ENMITY_CRYSTAL) < 28)) {
-                                giveItems(killer, ENMITY_CRYSTAL, 1);
+                                collectItems(killer, ENMITY_CRYSTAL, 1);
                             }
                         } else {
-                            giveItems(killer, ENMITY_CRYSTAL, 1);
+                            collectItems(killer, ENMITY_CRYSTAL, 1);
                         }
                         goOnWithEnough(killer, qs, ENMITY_CRYSTAL, 4);
                     }
@@ -765,9 +765,9 @@ public class Q00066_CertifiedArbalester extends Quest {
 
     /** @param chanceOfAnother of 1000 */
     private void gather(Player killer, QuestState qs, int item, int chanceOfAnother, int nextStep) {
-        giveItems(killer, item, 1);
+        collectItems(killer, item, 1);
         if ((chanceOfAnother > 0) && (getRandom(1000) < chanceOfAnother) && (getQuestItemsCount(killer, item) < 29)) {
-            giveItems(killer, item, 1);
+            collectItems(killer, item, 1);
         }
         goOnWithEnough(killer, qs, item, nextStep);
     }

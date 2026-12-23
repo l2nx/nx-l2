@@ -86,7 +86,7 @@ public class Q00319_ScentOfDeath extends Quest {
                 && LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, npc, killer, false)
                 && (getQuestItemsCount(killer, ZOMBIES_SKIN) < REQUIRED_ITEM_COUNT)
                 && (getRandom(10) > MIN_CHANCE)) {
-            giveItems(killer, ZOMBIES_SKIN, 1);
+            collectItems(killer, ZOMBIES_SKIN, 1);
             if (getQuestItemsCount(killer, ZOMBIES_SKIN) < REQUIRED_ITEM_COUNT) {
                 playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
             } else {

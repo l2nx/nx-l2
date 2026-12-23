@@ -67,7 +67,7 @@ public class Q00136_MoreThanMeetsTheEye extends Quest {
 
     private void giveItem(QuestState qs, int itemId, int count, int maxCount, int cond) {
         final Player player = qs.getPlayer();
-        giveItems(player, itemId, count);
+        collectItems(player, itemId, count);
         if (getQuestItemsCount(player, itemId) >= maxCount) {
             qs.setCond(cond, true);
         } else {
@@ -159,7 +159,7 @@ public class Q00136_MoreThanMeetsTheEye extends Quest {
             final int index = npcId - GHOST1;
             if ((getRandom(1000) < CHANCES[index])
                     && ((getQuestItemsCount(killer, ECTOPLASM) + count) < ECTOPLASM_COUNT)) {
-                giveItems(killer, ECTOPLASM, 1);
+                collectItems(killer, ECTOPLASM, 1);
             }
 
             giveItem(qs, ECTOPLASM, count, ECTOPLASM_COUNT, 4);
