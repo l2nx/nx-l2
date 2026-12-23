@@ -10,6 +10,8 @@ import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.ServerTextShown;
+import app.l2nx.highfive.partition.MassWork;
+import app.l2nx.highfive.partition.MassWork.Kind;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.recipe.model.CraftOrder;
 import app.l2nx.highfive.world.movement.TeleportStarted;
@@ -31,7 +33,7 @@ public class CraftOrders implements PlayerLifecycle {
         final CraftOrder running = CraftOrder.KEY.get(player);
         if (running == null) {
             CraftOrder.KEY.attach(player, wanted);
-            next(player, wanted);
+            MassWork.run(Kind.CRAFT, () -> next(player, wanted));
         } else if (!running.isSameAs(wanted)) {
             player.tell(ServerText.CRAFT_BUSY);
         } else if (running.getLeft() < (MOST - 1)) {
@@ -54,7 +56,12 @@ public class CraftOrders implements PlayerLifecycle {
             return;
         }
         order.setLeft(order.getLeft() - 1);
-        WorldPartition.loop().schedule(() -> next(player, order), INTERVAL_MILLIS, TimeUnit.MILLISECONDS);
+        // Each walks through the whole bag for every material, and hundreds may craft at once.
+        WorldPartition.loop()
+                .schedule(
+                        () -> MassWork.run(Kind.CRAFT, () -> next(player, order)),
+                        INTERVAL_MILLIS,
+                        TimeUnit.MILLISECONDS);
     }
 
     private static boolean craft(Player player, CraftOrder order) {
