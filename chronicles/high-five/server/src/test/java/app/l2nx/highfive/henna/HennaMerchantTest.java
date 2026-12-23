@@ -99,7 +99,6 @@ class HennaMerchantTest {
         when(data.getHennaList(PlayerClass.GLADIATOR)).thenReturn(List.of(strong));
         hennaData = mockStatic(HennaData.class);
         hennaData.when(HennaData::getInstance).thenReturn(data);
-        when(player.isGM()).thenReturn(true);
         when(player.getAdena()).thenCallRealMethod();
         when(player.getPlayerClass()).thenReturn(PlayerClass.GLADIATOR);
         when(player.getStats()).thenReturn(mock(Stats.class));
@@ -255,6 +254,26 @@ class HennaMerchantTest {
             assertThat(held(STRONG_DYE)).isZero();
             assertThat(held(Inventory.ADENA_ID)).isEqualTo(49);
             verify(player).tell(MessageKey.YOU_DO_NOT_HAVE_ENOUGH_ADENA);
+        }
+
+        @Test
+        void erase_shouldLeaveTheSymbol_whenAMailInFlightReservedTheAdena() {
+            has(0, 50);
+            drawn(strong);
+            WorldLoopExtension.runInPass(() -> {
+                final IntList handle = IntList.of(player.getInventory()
+                        .getItemByItemId(Inventory.ADENA_ID)
+                        .getObjectId());
+                WorldPartition.pendingItems().reserve(handle);
+                try {
+                    HennaMerchant.erase(player, STRONG);
+                } finally {
+                    WorldPartition.pendingItems().release(handle);
+                }
+            });
+
+            assertThat(symbols()).containsExactly(strong);
+            assertThat(held(STRONG_DYE)).isZero();
         }
 
         @Test
