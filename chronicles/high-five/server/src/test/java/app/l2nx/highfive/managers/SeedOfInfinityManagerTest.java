@@ -12,6 +12,7 @@ import static org.mockito.Mockito.when;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.data.xml.DoorData;
 import app.l2nx.highfive.entity.actor.instance.Door;
+import app.l2nx.highfive.entity.actor.templates.DoorTemplate;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.repository.world.GlobalVariableRepository;
 import app.l2nx.logging.RecordedLogs;
@@ -46,7 +47,9 @@ class SeedOfInfinityManagerTest {
         clock = mockStatic(ClockBridge.class);
         clock.when(ClockBridge::wallMillis).thenReturn(NOW);
         final DoorData doorData = mock(DoorData.class);
-        when(doorData.getDoor(14240102)).thenReturn(mock(Door.class));
+        final Door door = mock(Door.class);
+        when(door.getTemplate()).thenReturn(mock(DoorTemplate.class));
+        when(doorData.getDoor(14240102)).thenReturn(door);
         doors = mockStatic(DoorData.class);
         doors.when(DoorData::getInstance).thenReturn(doorData);
     }
