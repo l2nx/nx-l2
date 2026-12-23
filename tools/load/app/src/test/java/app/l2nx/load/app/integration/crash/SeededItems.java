@@ -81,7 +81,8 @@ final class SeededItems {
     /** A light ring, for a bag that has to be full. Never counted. */
     static final int FILLER = 117;
 
-    private static final int NECKLACES = 70;
+    /** An NPC does not talk to somebody with more than 72 slots used. */
+    private static final int NECKLACES = 60;
 
     private static final int ENCHANT_LEVELS = 4;
     /** None of the seeded ones; for a while the test database refuses it. */
@@ -149,11 +150,22 @@ final class SeededItems {
         }
     }
 
-    /** Necklaces that may break at once, and enough of them for all rounds. */
+    /** Necklaces that may break at once, and enough of everything for all rounds. */
     static void storeEnchantables(Connection connection, String character) throws SQLException {
-        store(connection, character, Map.of(EnchantLaws.SCROLL, 2_000L, EnchantLaws.BLESSED_SCROLL, 2_000L));
+        store(
+                connection,
+                character,
+                Map.of(
+                        EnchantLaws.SCROLL,
+                        2_000L,
+                        EnchantLaws.BLESSED_SCROLL,
+                        2_000L,
+                        HennaLaws.DYE,
+                        5_000L,
+                        ADENA,
+                        100_000_000L));
         for (int necklace = 0; necklace < NECKLACES; necklace++) {
-            insert(connection, character, EnchantLaws.NECKLACE, 1, EnchantLaws.SAFE_LEVEL, 2 + necklace);
+            insert(connection, character, EnchantLaws.NECKLACE, 1, EnchantLaws.SAFE_LEVEL, 4 + necklace);
         }
     }
 
