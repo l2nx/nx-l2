@@ -5,8 +5,11 @@
 package app.l2nx.highfive.scripts.custom.events.CaptureTheFlag;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.templates.PlayerTemplate;
 import app.l2nx.highfive.entity.item.Armor;
 import app.l2nx.highfive.entity.item.Weapon;
 import app.l2nx.highfive.entity.item.instance.Item;
@@ -74,6 +77,7 @@ class FlagInHandTest {
     void take_shouldLeaveNoFlag_whenThePlayerWearsWhatGoesWithNoWeapon() {
         final Armor dress = held.known(
                 new Armor(new StatSet(Map.of("item_id", DRESS, "name", "Formal Wear", "bodypart", "alldress"))));
+        when(carrier.getTemplate()).thenReturn(mock(PlayerTemplate.class));
         WorldLoopExtension.runInPass(() -> {
             carrier.getInventory().equipItem(held.hold(carrier.getInventory(), dress, 1));
 

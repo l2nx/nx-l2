@@ -8,6 +8,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -29,6 +30,7 @@ import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
 import app.l2nx.highfive.handler.IItemHandler;
 import app.l2nx.highfive.handler.ItemHandler;
 import app.l2nx.highfive.mail.WorldMail;
+import app.l2nx.highfive.managers.FortSiegeManager;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.ItemManager;
 import app.l2nx.highfive.network.GameClient;
@@ -53,6 +55,7 @@ import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.MockedStatic;
 
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
@@ -133,12 +136,17 @@ class UseItemHandlerTest {
         @ValueSource(booleans = {false, true})
         void use_shouldLeaveTheHandAlone_whenThePlayerHasTakenAFlagMeanwhile(boolean flag) {
             when(player.getAttackEndTime()).thenAnswer(_ -> ClockBridge.gameMillis() + 100);
-            final Item weapon = WorldLoopExtension.callInPass(() -> {
-                final Item item = new Item(registry.allocateTransient(), sword);
-                inventory.addItem(ItemProcessType.NONE, item, null, null);
-                use(item);
-                return item;
-            });
+            final FortSiegeManager forts = mock(FortSiegeManager.class);
+            final Item weapon;
+            try (MockedStatic<FortSiegeManager> bridge = mockStatic(FortSiegeManager.class)) {
+                bridge.when(FortSiegeManager::getInstance).thenReturn(forts);
+                weapon = WorldLoopExtension.callInPass(() -> {
+                    final Item item = new Item(registry.allocateTransient(), sword);
+                    inventory.addItem(ItemProcessType.NONE, item, null, null);
+                    use(item);
+                    return item;
+                });
+            }
             verify(player, never()).useEquippableItem(any(), anyBoolean());
             when(player.isCombatFlagEquipped()).thenReturn(flag);
 
