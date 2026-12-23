@@ -21,6 +21,7 @@ package app.l2nx.highfive.handler;
 
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Damageable;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.targets.TargetType;
 import java.util.List;
@@ -29,7 +30,7 @@ import java.util.List;
  * @author UnAfraid
  */
 public interface ITargetTypeHandler {
-    List<WorldObject> getTargetList(Skill skill, Creature creature, boolean onlyFirst, Creature target);
+    List<WorldObject> getTargetList(Skill skill, Creature creature, boolean onlyFirst, Damageable target);
 
     Enum<TargetType> getTargetType();
 }

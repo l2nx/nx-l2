@@ -26,6 +26,7 @@ import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Damageable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.SiegeFlag;
 import app.l2nx.highfive.entity.zone.ZoneId;
@@ -42,7 +43,7 @@ import java.util.List;
  */
 public class AuraFriendly implements ITargetTypeHandler {
     @Override
-    public List<WorldObject> getTargetList(Skill skill, Creature creature, boolean onlyFirst, Creature target) {
+    public List<WorldObject> getTargetList(Skill skill, Creature creature, boolean onlyFirst, Damageable target) {
         final List<WorldObject> targetList = new ArrayList<>();
         final Player player = creature.asPlayer();
         final int maxTargets = skill.getAffectLimit();
