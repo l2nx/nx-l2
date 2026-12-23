@@ -80,7 +80,6 @@ public enum ClientPackets {
     REQUEST_CONFIRM_SIEGE_WAITING_LIST(0xAE, RequestConfirmSiegeWaitingList::new),
     REQUEST_SET_CASTLE_SIEGE_TIME(0xAF, RequestSetCastleSiegeTime::new),
     REQUEST_REMAIN_TIME(0xB2, null),
-    BYPASS_USER_CMD(0xB3, BypassUserCmd::new),
     REQUEST_RECIPE_BOOK_OPEN(0xB5, RequestRecipeBookOpen::new),
     REQUEST_RECIPE_BOOK_DESTROY(0xB6, RequestRecipeBookDestroy::new),
     REQUEST_RECIPE_ITEM_MAKE_INFO(0xB7, RequestRecipeItemMakeInfo::new),
