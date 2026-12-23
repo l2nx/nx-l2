@@ -23,9 +23,9 @@ import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.party.PartyWindows;
+import app.l2nx.highfive.playerclass.model.ClassSet;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
-import app.l2nx.highfive.subclass.model.ClassSet;
 import java.util.concurrent.TimeUnit;
 
 /** The class in play becomes the next one of its line: a class transfer. */

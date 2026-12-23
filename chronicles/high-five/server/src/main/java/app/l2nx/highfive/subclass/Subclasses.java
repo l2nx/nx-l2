@@ -14,7 +14,6 @@ import app.l2nx.highfive.data.xml.SkillTreeData;
 import app.l2nx.highfive.entity.PlayerLifecycles;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
-import app.l2nx.highfive.entity.actor.holders.player.SubClassHolder;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.inventory.view.StorageLimitsShown;
 import app.l2nx.highfive.mechanics.events.EventDispatcher;
@@ -26,13 +25,15 @@ import app.l2nx.highfive.mechanics.skill.SkillSaves;
 import app.l2nx.highfive.mechanics.skill.holders.SkillLearn;
 import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.partition.MassWork;
+import app.l2nx.highfive.playerclass.PlayedClasses;
+import app.l2nx.highfive.playerclass.Subclass;
+import app.l2nx.highfive.playerclass.model.ClassSet;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.repository.character.model.CharacterSubclass;
 import app.l2nx.highfive.shortcut.Shortcuts;
 import app.l2nx.highfive.shortcut.view.ShortcutsShown;
 import app.l2nx.highfive.skill.Cooldowns;
 import app.l2nx.highfive.skill.view.CooldownsShown;
-import app.l2nx.highfive.subclass.model.ClassSet;
 import app.l2nx.highfive.subclass.view.ClassesShown;
 import app.l2nx.highfive.subclass.view.ClassesShown.ShownClass;
 import java.util.ArrayList;
@@ -88,7 +89,7 @@ public final class Subclasses {
         final ClassSet classes = classes(player);
         classes.setBase(baseClassId);
         for (CharacterSubclass row : stored) {
-            final SubClassHolder subClass = new SubClassHolder();
+            final Subclass subClass = new Subclass();
             subClass.setPlayerClass(row.classId());
             subClass.setLevel((byte) row.level());
             subClass.setExp(row.exp());
@@ -109,9 +110,9 @@ public final class Subclasses {
     }
 
     public static List<CharacterSubclass> rows(Player player) {
-        final Collection<SubClassHolder> subclasses = classes(player).getAll().values();
+        final Collection<Subclass> subclasses = classes(player).getAll().values();
         final List<CharacterSubclass> rows = new ArrayList<>(subclasses.size());
-        for (SubClassHolder subClass : subclasses) {
+        for (Subclass subClass : subclasses) {
             rows.add(CharacterSubclass.builder()
                     .id(new CharacterSubclass.Key(player.getCharacterId(), subClass.getClassIndex()))
                     .classId(subClass.getId())
@@ -147,7 +148,7 @@ public final class Subclasses {
      */
     public static boolean replace(Player player, int classIndex, int classId) {
         MassWork.finish(player);
-        final SubClassHolder replaced = classes(player).get(classIndex);
+        final Subclass replaced = classes(player).get(classIndex);
         if ((replaced == null) || !mayPlay(player, classId)) {
             return false;
         }
@@ -166,7 +167,7 @@ public final class Subclasses {
     public static boolean change(Player player, int classIndex) {
         MassWork.finish(player);
         final ClassSet classes = classes(player);
-        final SubClassHolder subclass = classes.get(classIndex);
+        final Subclass subclass = classes.get(classIndex);
         if ((subclass == null) && (classIndex != PlayedClasses.BASE_INDEX)) {
             return false;
         }
@@ -206,7 +207,7 @@ public final class Subclasses {
     }
 
     private static void put(Player player, int classIndex, int classId, Collection<Skill> skills) {
-        final SubClassHolder subclass = new SubClassHolder();
+        final Subclass subclass = new Subclass();
         subclass.setPlayerClass(classId);
         subclass.setClassIndex(classIndex);
         classes(player).put(subclass);

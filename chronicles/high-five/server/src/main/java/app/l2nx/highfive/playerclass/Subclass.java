@@ -17,7 +17,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
  */
-package app.l2nx.highfive.entity.actor.holders.player;
+package app.l2nx.highfive.playerclass;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.config.PlayerConfig;
@@ -31,14 +31,14 @@ import app.l2nx.highfive.partition.WorldPartition;
  * @author Tempy
  */
 @SingleWriter
-public class SubClassHolder {
+public class Subclass {
     private PlayerClass playerClass;
     private long exp;
     private long sp;
     private byte level = PlayerConfig.BASE_SUBCLASS_LEVEL;
     private int classIndex = 1;
 
-    public SubClassHolder(int classId, long exp, int sp, byte level, int classIndex) {
+    public Subclass(int classId, long exp, int sp, byte level, int classIndex) {
         playerClass = PlayerClass.getPlayerClass(classId);
         this.exp = exp;
         this.sp = sp;
@@ -46,13 +46,13 @@ public class SubClassHolder {
         this.classIndex = classIndex;
     }
 
-    public SubClassHolder(int classId, int classIndex) {
+    public Subclass(int classId, int classIndex) {
         playerClass = PlayerClass.getPlayerClass(classId);
         exp = ExperienceData.getInstance().getExpForLevel(PlayerConfig.BASE_SUBCLASS_LEVEL);
         this.classIndex = classIndex;
     }
 
-    public SubClassHolder() {
+    public Subclass() {
         exp = ExperienceData.getInstance().getExpForLevel(PlayerConfig.BASE_SUBCLASS_LEVEL);
     }
 

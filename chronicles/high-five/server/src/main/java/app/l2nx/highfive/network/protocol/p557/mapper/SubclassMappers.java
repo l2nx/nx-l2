@@ -7,7 +7,7 @@ package app.l2nx.highfive.network.protocol.p557.mapper;
 import static app.l2nx.highfive.network.protocol.ViewMapping.shared;
 
 import app.l2nx.highfive.network.protocol.ViewMapping;
-import app.l2nx.highfive.subclass.PlayedClasses;
+import app.l2nx.highfive.playerclass.PlayedClasses;
 import app.l2nx.highfive.subclass.view.ClassesShown;
 import app.l2nx.protocol.game.p557.wire.SExSubjobInfo;
 import app.l2nx.protocol.game.p557.wire.SExSubjobInfo.Kind;
