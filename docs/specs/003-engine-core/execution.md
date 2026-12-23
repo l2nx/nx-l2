@@ -503,8 +503,7 @@ macros, contacts, block list, radar, duel, Nevit, auto-use and auto-play setting
 the `CreatureStat` and `CreatureStatus` hierarchies and the variables family (`AbstractVariables`, `PlayerVariables`,
 `AccountVariables`, `ItemVariables`, `NpcVariables`, `GlobalVariablesManager`), which extended `StatSet` and now holds
 one, since the public methods of a shared base cannot carry the check; the player groups (`AbstractPlayerGroup`,
-`Party`, `CommandChannel`) with the party matching lists (`PartyMatchRoom`, `PartyMatchRoomList`,
-`PartyMatchWaitingList`), and the clan (`Clan` with its sub-units, `ClanMember`);
+`Party`, `CommandChannel`) with the party matching (`MatchingRooms`, `MatchingRoom`, `PartySeekers`), and the clan (`Clan` with its sub-units, `ClanMember`);
 then the rest of `entity/`: zones with their settings and spawn territories, spawns and the
 auto-spawn handler, the NPC holders (minions, walks, aggro, absorbers, damage done), the cubic tasks, instances with
 their parameters and the instance worlds of the scripts, residences with their functions (clan halls, castles, forts,
