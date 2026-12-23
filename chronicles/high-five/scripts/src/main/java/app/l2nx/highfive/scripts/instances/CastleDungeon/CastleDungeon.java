@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -31,7 +35,10 @@ import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.mechanics.script.InstanceScript;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.Fort;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.util.ArrayUtil;
+import app.l2nx.highfive.util.LocationUtil;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
@@ -145,9 +152,21 @@ public class CastleDungeon extends InstanceScript {
 
     @Override
     public String onTalk(Npc npc, Player player) {
+        final int templateId = CASTLE_DUNGEON.get(npc.getId());
+        final InstanceWorld run = InstanceManager.getInstance().getPlayerWorld(player);
+        if ((run != null) && (run.getTemplateId() == templateId)) {
+            // Who was brought out, dead for too long, may go back.
+            enterInstance(player, templateId);
+            return super.onTalk(npc, player);
+        }
+
         final Party party = player.getParty();
         if (party == null) {
             return "36403-01.html";
+        }
+        if (!party.isLeader(player)) {
+            player.tell(MessageKey.ONLY_A_PARTY_LEADER_CAN_MAKE_THE_REQUEST_TO_ENTER);
+            return null;
         }
 
         final Castle castle = npc.getCastle();
@@ -181,10 +200,19 @@ public class CastleDungeon extends InstanceScript {
                         < InstanceManager.getInstance().getInstanceTime(partyMember, CASTLE_DUNGEON.get(npc.getId()))) {
                     return "36403-03.html";
                 }
+
+                if (!LocationUtil.checkIfInRange(1000, player, partyMember, true)) {
+                    party.tell(MessageShown.builder(
+                                    MessageKey
+                                            .C1_IS_IN_A_LOCATION_WHICH_CANNOT_BE_ENTERED_THEREFORE_IT_CANNOT_BE_PROCESSED)
+                            .player(partyMember.getAppearance().getVisibleName())
+                            .build());
+                    return null;
+                }
             }
         }
 
-        enterInstance(player, CASTLE_DUNGEON.get(npc.getId()));
+        enterInstance(player, templateId);
         return super.onTalk(npc, player);
     }
 
