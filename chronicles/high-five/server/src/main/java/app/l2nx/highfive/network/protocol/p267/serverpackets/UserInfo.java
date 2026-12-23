@@ -72,7 +72,6 @@ public class UserInfo extends ServerPacket {
         if (this.player.getSiegeState() == 2) {
             relation |= 0x80;
         }
-        // _isDisguised = TerritoryWarManager.getInstance().isDisguised(character.getObjectId());
         if (this.player.isInAirShip() && this.player.getAirShip().isCaptain(this.player)) {
             airShipHelm = this.player.getAirShip().getHelmItemId();
         } else {
@@ -250,7 +249,6 @@ public class UserInfo extends ServerPacket {
         buffer.writeInt(player.isMinimapAllowed()); // Minimap on Hellbound
         buffer.writeInt(Vitality.pointsOf(player));
         buffer.writeInt(player.getAbnormalVisualEffectSpecial());
-        // buffer.writeInt((_isDisguised ? 1: 0)); // CT2.3
         // buffer.writeInt(territoryId); // CT2.3
     }
 }

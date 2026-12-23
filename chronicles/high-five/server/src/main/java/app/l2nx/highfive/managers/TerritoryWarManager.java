@@ -70,8 +70,6 @@ import app.l2nx.highfive.repository.territory.model.TerritoryState;
 import app.l2nx.highfive.util.LocationUtil;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
-import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
-import it.unimi.dsi.fastutil.ints.IntSet;
 import it.unimi.dsi.fastutil.objects.ObjectLinkedOpenHashSet;
 import java.util.ArrayList;
 import java.util.Calendar;
@@ -116,7 +114,6 @@ public class TerritoryWarManager implements Siegable {
     private final Int2ObjectMap<List<Clan>> registeredClans = new Int2ObjectLinkedOpenHashMap<>();
     private final Int2ObjectMap<List<Integer>> registeredMercenaries = new Int2ObjectLinkedOpenHashMap<>();
     private final Int2ObjectMap<Territory> territoryList = new Int2ObjectLinkedOpenHashMap<>();
-    protected IntSet disguisedPlayers = new IntOpenHashSet();
 
     private final Set<TerritoryWard> allTerritoryWards = new ObjectLinkedOpenHashSet<>();
 
@@ -251,16 +248,6 @@ public class TerritoryWarManager implements Siegable {
         WorldPartition.assertOwner();
         final List<Clan> clans = registeredClans.get(castleId);
         return clans == null ? null : List.copyOf(clans);
-    }
-
-    public void addDisguisedPlayer(int playerObjId) {
-        WorldPartition.assertOwner();
-        disguisedPlayers.add(playerObjId);
-    }
-
-    public boolean isDisguised(int playerObjId) {
-        WorldPartition.assertOwner();
-        return disguisedPlayers.contains(playerObjId);
     }
 
     /**
@@ -1263,7 +1250,6 @@ public class TerritoryWarManager implements Siegable {
         @Override
         public void run() {
             twChannelOpen = false;
-            disguisedPlayers.clear();
             updatePlayerTWStateFlags(true);
         }
     }
