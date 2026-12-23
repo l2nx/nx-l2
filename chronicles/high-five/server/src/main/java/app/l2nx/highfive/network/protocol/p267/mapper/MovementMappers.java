@@ -16,12 +16,14 @@ import app.l2nx.highfive.movement.view.RunningChanged;
 import app.l2nx.highfive.movement.view.SeatTaken;
 import app.l2nx.highfive.movement.view.Teleported;
 import app.l2nx.highfive.movement.view.Turned;
+import app.l2nx.highfive.movement.view.WentAshore;
 import app.l2nx.highfive.network.protocol.ViewMapping;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ChairSit;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ChangeMoveType;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ChangeWaitType;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExRotation;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.FlyToLocation;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.GetOffVehicle;
 import app.l2nx.highfive.world.view.PlaceView;
 import app.l2nx.protocol.game.p267.serverpackets.SMoveToLocation;
 import app.l2nx.protocol.game.p267.serverpackets.SMoveToPawn;
@@ -67,6 +69,10 @@ final class MovementMappers implements P267Table {
                                 .build()),
                 shared(RunningChanged.class, event -> new ChangeMoveType(event.handle(), event.running())),
                 shared(PostureChanged.class, ChangeWaitType::new),
+                shared(
+                        WentAshore.class,
+                        event -> new GetOffVehicle(
+                                event.handle(), event.vehicleHandle(), event.x(), event.y(), event.z())),
                 shared(SeatTaken.class, event -> new ChairSit(event.handle(), event.seat())),
                 shared(Turned.class, event -> new ExRotation(event.handle(), event.heading())));
     }

@@ -92,6 +92,7 @@ class BoatPeaceTest {
         when(boat.isBoat()).thenReturn(true);
         doCallRealMethod().when(boat).isWith(any());
         doCallRealMethod().when(boat).admits(any());
+        doCallRealMethod().when(boat).takeOnBoard(any(), any());
         near(boat, true);
         final MockedStatic<InstanceManager> instances = mockStatic(InstanceManager.class);
         statics.add(instances);
@@ -148,7 +149,7 @@ class BoatPeaceTest {
     /** On foot, by a skill or a teleport: how does not matter, the player still counts as a passenger. */
     @Test
     void boat_shouldGiveNoPeace_farAwayFromIt() {
-        run(new RequestMoveToLocationInVehicle(), 6);
+        run(new RequestGetOnVehicle(), 3);
         final String onBoard = zone();
 
         near(boat, false);
@@ -222,7 +223,7 @@ class BoatPeaceTest {
         run(new RequestGetOnVehicle(), 3);
         run(new RequestGetOffVehicle(), 3);
 
-        assertThat(told).containsExactly(PEACE, PEACE, PVP);
+        assertThat(told).containsExactly(PEACE, PVP);
         verify(player, never()).setInsideZone(eq(ZoneId.PEACE), anyBoolean());
     }
 

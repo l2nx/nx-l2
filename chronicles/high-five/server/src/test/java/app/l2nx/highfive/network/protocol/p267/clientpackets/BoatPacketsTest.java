@@ -4,9 +4,12 @@
  */
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyDouble;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.inOrder;
@@ -18,20 +21,26 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.engine.geo.GeoEngine;
 import app.l2nx.highfive.ai.Intention;
 import app.l2nx.highfive.ai.PlayerAI;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Boat;
+import app.l2nx.highfive.entity.actor.stat.PlayerStat;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.managers.BoatManager;
+import app.l2nx.highfive.movement.view.WentAshore;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.util.FloodProtectors;
 import app.l2nx.highfive.util.PacketLimit;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
+import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.function.BiConsumer;
@@ -65,14 +74,25 @@ class BoatPacketsTest {
     @BeforeEach
     void playerStandsNextToAWaitingBoat() {
         when(client.getPlayer()).thenReturn(player);
+        when(player.isOnline()).thenReturn(true);
+        final PlayerStat stat = mock(PlayerStat.class);
+        when(stat.getMoveSpeed()).thenReturn(100.0);
+        when(player.getStat()).thenReturn(stat);
         final FloodProtectors limits = mock(FloodProtectors.class);
         when(limits.admits(PacketLimit.DECK)).thenReturn(true);
         when(client.getFloodProtectors()).thenReturn(limits);
-        doAnswer(_ -> when(player.getBoat()).thenReturn(boat)).when(player).setVehicle(boat);
+        doAnswer(_ -> {
+                    when(player.isInBoat()).thenReturn(true);
+                    return when(player.getBoat()).thenReturn(boat);
+                })
+                .when(player)
+                .setVehicle(boat);
         when(boat.getObjectId()).thenReturn(BOAT);
         when(boat.getPassengers()).thenReturn(List.of());
         doCallRealMethod().when(boat).admits(any());
         doCallRealMethod().when(boat).isWith(any());
+        doCallRealMethod().when(boat).expect(any(), anyDouble());
+        doCallRealMethod().when(boat).takeOnBoard(any(), any());
         when(boat.isNear(anyInt(), anyInt(), anyInt())).thenReturn(true);
     }
 
@@ -126,16 +146,45 @@ class BoatPacketsTest {
         verify(player, never()).setXYZ(anyInt(), anyInt(), anyInt());
     }
 
+    /** A click at the side of the boat counted as boarding, and the client said nothing any more. */
+    @Test
+    void step_shouldLeaveThePlayerAshore_andTellItSo_whenItDoesNotGetOn() {
+        run(new RequestMoveToLocationInVehicle(), 6);
+        verify(player, never()).setVehicle(any());
+
+        assertThat(toldAshoreAfter(Duration.ofMillis(1_900))).isZero();
+        assertThat(toldAshoreAfter(Duration.ofMillis(300))).isEqualTo(1);
+    }
+
+    @Test
+    void getOn_shouldKeepThePlayerOnDeck_afterItsStep() {
+        run(new RequestMoveToLocationInVehicle(), 6);
+        run(new RequestGetOnVehicle(), 3);
+
+        assertThat(toldAshoreAfter(Duration.ofSeconds(3))).isZero();
+        verify(player).setVehicle(boat);
+    }
+
+    private long toldAshoreAfter(Duration time) {
+        final List<ViewEvent> told = new ArrayList<>();
+        try (MockedStatic<Replication> replication = mockStatic(Replication.class)) {
+            replication
+                    .when(() -> Replication.emit(eq(player), any()))
+                    .thenAnswer(call -> told.add(call.getArgument(1)));
+            WorldLoopExtension.passAfter(time);
+        }
+        return told.stream().filter(WentAshore.class::isInstance).count();
+    }
+
     static Stream<Named<ClientPacket>> boarding() {
         return Stream.of(
                 Named.of("a step on the deck", new RequestMoveToLocationInVehicle()),
                 Named.of("boarding", new RequestGetOnVehicle()));
     }
 
-    @ParameterizedTest(name = "{0} first")
-    @MethodSource("boarding")
-    void run_shouldPutThePlayerOnDeck_whenItStandsNextToTheWaitingBoat(ClientPacket packet) {
-        run(packet, packet instanceof RequestGetOnVehicle ? 3 : 6);
+    @Test
+    void getOn_shouldPutThePlayerOnDeck_whenItStandsNextToTheWaitingBoat() {
+        run(new RequestGetOnVehicle(), 3);
 
         verify(player).setVehicle(boat);
     }
