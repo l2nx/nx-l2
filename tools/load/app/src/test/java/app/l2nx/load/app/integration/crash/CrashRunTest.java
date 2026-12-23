@@ -899,7 +899,11 @@ class CrashRunTest {
         assertItemLaws(connection);
         assertLessonsStored(connection, lessons(loop, learners), killedAtNanos);
         if (changing != null) {
-            assertClassesStored(connection, loop.submit(changing::told).get(), killedAtNanos);
+            assertClassesStored(
+                    connection,
+                    loop.submit(changing::told).get(),
+                    loop.submit(changing::asked).get(),
+                    killedAtNanos);
         }
         assertThat(contradictions).as("moves that are not explained").isEmpty();
         if (round.lateCommits()) {
@@ -951,7 +955,8 @@ class CrashRunTest {
     }
 
     /** The laws see a change that is lost as a whole no more than one that never was. */
-    private static void assertClassesStored(Connection connection, List<Told> told, long killedAtNanos)
+    private static void assertClassesStored(
+            Connection connection, List<Told> told, Optional<PlayedClasses> asked, long killedAtNanos)
             throws SQLException {
         log.info(
                 "{} did {}",
@@ -965,12 +970,13 @@ class CrashRunTest {
                 newestThatIsSafe = i;
             }
         }
-        // The answer to the last change may be lost with the server.
-        final PlayedClasses stored = storedClasses(connection);
-        assertThat(told.subList(newestThatIsSafe, told.size()))
-                .as("states told since %s before the kill, one of which is stored", LOSS_ALLOWANCE)
-                .extracting(Told::classes)
-                .contains(stored);
+        final List<PlayedClasses> possible = new ArrayList<>(told.subList(newestThatIsSafe, told.size()).stream()
+                .map(Told::classes)
+                .toList());
+        asked.ifPresent(possible::add);
+        assertThat(storedClasses(connection))
+                .as("one of the states told since %s before the kill, or the one asked for last", LOSS_ALLOWANCE)
+                .isIn(possible);
     }
 
     /** What is stored is what the client is told it has: nothing that was paid for is gone after the restart. */
