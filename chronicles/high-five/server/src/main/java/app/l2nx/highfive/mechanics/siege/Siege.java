@@ -798,7 +798,7 @@ public class Siege implements Siegable {
         for (SiegeClan siegeclan : attackers.values()) {
             clan = ClanTable.getInstance().getClan(siegeclan.getClanId());
             for (Player player : clan.getOnlineMembers(0)) {
-                if (player.isInSiege()) {
+                if (getCastle().getZone().isCharacterInZone(player)) {
                     players.add(player);
                 }
             }
@@ -829,7 +829,7 @@ public class Siege implements Siegable {
             }
 
             for (Player player : clan.getOnlineMembers(0)) {
-                if (player.isInSiege()) {
+                if (getCastle().getZone().isCharacterInZone(player)) {
                     players.add(player);
                 }
             }
@@ -849,7 +849,7 @@ public class Siege implements Siegable {
                 continue;
             }
 
-            if (!player.isInSiege()) {
+            if (!checkIsAttacker(player.getClan()) && !checkIsDefender(player.getClan())) {
                 players.add(player);
             }
         }

@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: MIT
+ */
+/*
  * SPDX-License-Identifier: MIT
  *
  * Copyright (c) 2013 L2jMobius
@@ -38,8 +42,10 @@ import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.mechanics.siege.Siegable;
 import app.l2nx.highfive.mechanics.siege.clanhalls.SiegableHall;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.siege.SiegeSides;
 import app.l2nx.highfive.world.combat.Disposition;
 import app.l2nx.highfive.world.combat.Hostility;
+import app.l2nx.highfive.world.view.StandingView.SiegeSide;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.Set;
@@ -214,7 +220,7 @@ public class Defender extends Attackable {
                             ? fort.getResidenceId()
                             : (castle != null ? castle.getResidenceId() : (hall != null ? hall.getId() : 0)));
 
-                    if ((player.getSiegeState() == 2) && player.isRegisteredOnThisSiegeField(activeSiegeId)) {
+                    if (SiegeSides.of(player, activeSiegeId) == SiegeSide.DEFENDER) {
                         return;
                     }
                 }

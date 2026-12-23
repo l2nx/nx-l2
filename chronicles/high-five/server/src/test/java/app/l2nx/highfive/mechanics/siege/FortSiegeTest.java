@@ -440,7 +440,6 @@ class FortSiegeTest {
             when(fortSieges.findSiegeClanIds(FORT_ID)).thenReturn(List.of(CLAN_ID));
             when(attacker.isOnline()).thenReturn(true);
             WorldTestObjects.place(attacker);
-            when(attacker.isInSiege()).thenReturn(true);
             when(attacker.changedState(any())).thenReturn(new ChangedState());
             when(clan.getOnlineMembers(anyInt())).thenReturn(List.of(attacker));
             when(attacker.getClan()).thenReturn(clan);

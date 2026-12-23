@@ -6,7 +6,6 @@ package app.l2nx.highfive.siege;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.entity.actor.Player;
@@ -26,7 +25,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
-import org.mockito.MockedStatic;
 
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
@@ -45,7 +43,6 @@ class SiegeSidesTest {
     private final Clan otherClan = mock(Clan.class);
     private final Player player = member(clan);
     private final Player other = member(otherClan);
-    private MockedStatic<TerritoryWarManager> manager;
 
     private static Player member(Clan clan) {
         final Player member = mock(Player.class);
@@ -55,8 +52,6 @@ class SiegeSidesTest {
 
     @BeforeEach
     void setUp() {
-        manager = mockStatic(TerritoryWarManager.class);
-        manager.when(TerritoryWarManager::getInstance).thenReturn(territories);
         when(castleSiege.getCastle()).thenReturn(castle);
         when(castle.getOwner()).thenReturn(mock(Clan.class));
     }
@@ -67,8 +62,8 @@ class SiegeSidesTest {
             SiegeSides.ended(CASTLE);
             SiegeSides.ended(FORT);
             SiegeSides.ended(HALL);
+            SiegeSides.territoryWarEnded();
         });
-        manager.close();
     }
 
     @Test
@@ -139,15 +134,17 @@ class SiegeSidesTest {
 
     @Test
     void of_shouldGoByTheTerritory_atEveryCastleAndFort_duringATerritoryWar() {
-        when(territories.isTWInProgress()).thenReturn(true);
         when(territories.getRegisteredTerritoryId(player)).thenReturn(81);
         when(castleSiege.checkIsDefender(otherClan)).thenReturn(true);
 
         WorldLoopExtension.runInPass(() -> {
             SiegeSides.begun(CASTLE, castleSiege);
+            SiegeSides.territoryWarBegun(territories);
             assertThat(SiegeSides.of(player, FORT)).isEqualTo(SiegeSide.TERRITORY_ATTACKER);
             assertThat(SiegeSides.shown(player)).isEqualTo(SiegeSide.TERRITORY_ATTACKER);
             assertThat(SiegeSides.of(other, CASTLE)).isNull();
+            SiegeSides.territoryWarEnded();
+            assertThat(SiegeSides.of(other, CASTLE)).isEqualTo(SiegeSide.DEFENDER);
         });
     }
 

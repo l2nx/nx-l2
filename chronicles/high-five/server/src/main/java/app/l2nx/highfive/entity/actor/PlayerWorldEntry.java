@@ -126,6 +126,7 @@ import app.l2nx.highfive.quest.QuestLog;
 import app.l2nx.highfive.script.OldScriptEvents;
 import app.l2nx.highfive.shortcut.Macros;
 import app.l2nx.highfive.shortcut.view.ShortcutsShown;
+import app.l2nx.highfive.siege.SiegeSides;
 import app.l2nx.highfive.skill.SkillSource;
 import app.l2nx.highfive.skill.Skills;
 import app.l2nx.highfive.skill.view.CooldownsShown;
@@ -134,6 +135,7 @@ import app.l2nx.highfive.taskmanagers.GameTimeTaskManager;
 import app.l2nx.highfive.teleport.Bookmarks;
 import app.l2nx.highfive.vitality.Recommendations;
 import app.l2nx.highfive.vitality.Vitality;
+import app.l2nx.highfive.world.view.StandingView.SiegeSide;
 import java.net.Inet4Address;
 import java.time.Duration;
 import java.time.ZonedDateTime;
@@ -565,9 +567,7 @@ public final class PlayerWorldEntry {
             }
         }
 
-        if (!player.isGM()
-                && player.isInsideZone(ZoneId.SIEGE)
-                && (!player.isInSiege() || (player.getSiegeState() < 2))) {
+        if (!player.isGM() && player.isInsideZone(ZoneId.SIEGE) && (SiegeSides.here(player) != SiegeSide.DEFENDER)) {
             player.teleToLocation(TeleportWhereType.TOWN);
         }
 

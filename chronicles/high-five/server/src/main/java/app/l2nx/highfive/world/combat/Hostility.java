@@ -35,13 +35,13 @@ import app.l2nx.highfive.entity.actor.instance.Trap;
 import app.l2nx.highfive.entity.actor.instance.UCTower;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.zone.ZoneId;
-import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.managers.SiegeManager;
 import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.mechanics.siege.Siege;
 import app.l2nx.highfive.mechanics.siege.clanhalls.SiegableHall;
 import app.l2nx.highfive.minigame.BlockChecker;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.siege.SiegeSides;
 
 /**
  * Who may attack whom. The rules of a method stand in their order of precedence: the first one that applies answers.
@@ -98,17 +98,8 @@ public final class Hostility {
             final int territory = wars.getRegisteredTerritoryId(player);
             return (territory > 0) && (territory == wars.getRegisteredTerritoryId(other));
         }
-        final Siege siege = castleSiegeAt(player, other);
-        if (siege == null) {
-            return false;
-        }
-        if (siege.checkIsDefender(player.getClan()) && siege.checkIsDefender(other.getClan())) {
-            return true;
-        }
-        // Attackers are allies until the castle changes hands for the first time.
-        return siege.checkIsAttacker(player.getClan())
-                && siege.checkIsAttacker(other.getClan())
-                && (!siege.getCastle().isFirstMidVictory() || (siege.getCastle().getOwner() == null));
+        return (SiegeSides.around(player, other) instanceof Siege castle)
+                && SiegeSides.areAllies(castle, player, other);
     }
 
     /**
@@ -123,14 +114,10 @@ public final class Hostility {
         if (!isInSiegeZone(player, other)) {
             return false;
         }
-        if (TerritoryWarManager.getInstance().isTWInProgress() || (castleSiegeAt(player, other) != null)) {
+        if (TerritoryWarManager.getInstance().isTWInProgress()) {
             return areSiegeAllies(player, other);
         }
-        // A castle siege elsewhere overwrites the side that both have in this fort.
-        return (player.getSiegeState() > 0)
-                && (player.getSiegeState() == other.getSiegeState())
-                && (player.getSiegeSide() == other.getSiegeSide())
-                && (CastleManager.getInstance().getCastleById(player.getSiegeSide()) == null);
+        return SiegeSides.areAllies(SiegeSides.around(player, other), player, other);
     }
 
     /** Damage takes HP from the target; it holds for hits, reflected damage, areas and damage over time alike. */
@@ -334,11 +321,11 @@ public final class Hostility {
         }
         final Player controller = attacker.controller();
         final int residenceId = defender.getDefendedResidenceId();
-        return switch (controller.getSiegeState()) {
-            case 0 -> true;
-            case 1 -> !TerritoryWarManager.getInstance().isAllyField(controller, residenceId);
-            case 2 -> !controller.isRegisteredOnThisSiegeField(residenceId);
-            default -> false;
+        return switch (SiegeSides.of(controller, residenceId)) {
+            case DEFENDER -> false;
+            case TERRITORY_ATTACKER -> !TerritoryWarManager.getInstance().isAllyField(controller, residenceId);
+            case ATTACKER -> true;
+            case null -> true;
         };
     }
 
@@ -365,12 +352,6 @@ public final class Hostility {
 
     private static boolean isInSiegeZone(Player player, Player other) {
         return player.isInsideZone(ZoneId.SIEGE) || other.isInsideZone(ZoneId.SIEGE);
-    }
-
-    // By place and not by the zone flag, which follows a moving player with a delay.
-    private static Siege castleSiegeAt(Player player, Player other) {
-        final Siege siege = SiegeManager.getInstance().getSiege(player);
-        return siege != null ? siege : SiegeManager.getInstance().getSiege(other);
     }
 
     private static boolean isInPeace(Creature creature) {

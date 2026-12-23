@@ -102,6 +102,9 @@ class SiegeCourseTest {
         when(castle.getSiegeDate()).thenReturn(Calendar.getInstance());
         when(sieges.getSiegeClans(CASTLE_ID)).thenReturn(Map.of(ATTACKER, SiegeClanType.ATTACKER));
         when(owner.getClanId()).thenReturn(OWNER);
+        final Clan ownerClan = mock(Clan.class);
+        when(ownerClan.getId()).thenReturn(OWNER);
+        when(owner.getClan()).thenReturn(ownerClan);
         for (Player player : List.of(owner, observer, stranger)) {
             when(player.isOnline()).thenReturn(true);
             WorldTestObjects.place(player);
@@ -289,11 +292,10 @@ class SiegeCourseTest {
         final Player attacker = mock(Player.class);
         WorldTestObjects.place(attacker);
         when(attacker.isOnline()).thenReturn(true);
-        when(attacker.isInSiege()).thenReturn(true);
-        when(owner.isInSiege()).thenReturn(true);
         final Clan clan = mock(Clan.class);
         when(clan.getId()).thenReturn(otherAttacker);
         when(clan.getOnlineMembers(anyInt())).thenReturn(List.of(attacker));
+        when(attacker.getClan()).thenReturn(clan);
         when(sieges.getSiegeClans(CASTLE_ID))
                 .thenReturn(Map.of(ATTACKER, SiegeClanType.ATTACKER, otherAttacker, SiegeClanType.ATTACKER));
         WorldLoopExtension.runInPass(() -> {
@@ -315,10 +317,10 @@ class SiegeCourseTest {
 
     @Test
     void teleportPlayer_shouldLeaveAnObserverWhereItIs_whenTheSpectatorsAreSentAway() {
-        when(owner.isInSiege()).thenReturn(true);
-
-        WorldLoopExtension.runInPass(
-                () -> siege.teleportPlayer(SiegeTeleportWhoType.Spectator, TeleportWhereType.TOWN));
+        WorldLoopExtension.runInPass(() -> {
+            ReflectionTestUtils.invokeMethod(siege, "loadSiegeClan");
+            siege.teleportPlayer(SiegeTeleportWhoType.Spectator, TeleportWhereType.TOWN);
+        });
 
         verifyOnlyTheStrangerWasSentAway(1);
     }

@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -27,6 +31,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.entity.zone.ZoneType;
 import app.l2nx.highfive.managers.TerritoryWarManager;
+import app.l2nx.highfive.siege.SiegeSides;
 import app.l2nx.highfive.vitality.Nevit;
 import app.l2nx.highfive.vitality.Recommendations;
 
@@ -49,7 +54,7 @@ public class PeaceZone extends ZoneType {
             }
 
             // Siege participants skip the peace-zone effects in mode 1.
-            if ((player.getSiegeState() != 0) && (GeneralConfig.PEACE_ZONE_MODE == 1)) {
+            if ((GeneralConfig.PEACE_ZONE_MODE == 1) && (SiegeSides.shown(player) != null)) {
                 return;
             }
 

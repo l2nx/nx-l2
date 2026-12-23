@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: MIT
+ */
+/*
  * SPDX-License-Identifier: MIT
  *
  * Copyright (c) 2013 L2jMobius
@@ -33,13 +37,13 @@ import app.l2nx.highfive.entity.item.holders.Elementals;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.fishing.Angling;
 import app.l2nx.highfive.managers.CursedWeaponsManager;
-import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.matching.MatchingRooms;
 import app.l2nx.highfive.mechanics.skill.AbnormalVisualEffect;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.protocol.p267.P267Looks;
 import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.recipe.RecipeBooks;
+import app.l2nx.highfive.siege.SiegeSides;
 import app.l2nx.highfive.trade.PrivateStores;
 import app.l2nx.highfive.vitality.Recommendations;
 import app.l2nx.highfive.vitality.Vitality;
@@ -59,19 +63,13 @@ public class UserInfo extends ServerPacket {
 
     public UserInfo(Player player) {
         this.player = player;
-        final int territoryId = TerritoryWarManager.getInstance().getRegisteredTerritoryId(player);
         relation = this.player.isClanLeader() ? 0x40 : 0;
-        if (this.player.getSiegeState() == 1) {
-            if (territoryId == 0) {
-                relation |= 0x180;
-            } else {
-                relation |= 0x1000;
-            }
-        }
-
-        if (this.player.getSiegeState() == 2) {
-            relation |= 0x80;
-        }
+        relation |= switch (SiegeSides.shown(player)) {
+            case ATTACKER -> 0x180;
+            case DEFENDER -> 0x80;
+            case TERRITORY_ATTACKER -> 0x1000;
+            case null -> 0;
+        };
         if (this.player.isInAirShip() && this.player.getAirShip().isCaptain(this.player)) {
             airShipHelm = this.player.getAirShip().getHelmItemId();
         } else {
