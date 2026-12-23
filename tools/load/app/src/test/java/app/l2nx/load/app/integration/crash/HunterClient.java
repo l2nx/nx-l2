@@ -7,6 +7,7 @@ package app.l2nx.load.app.integration.crash;
 import app.l2nx.protocol.codec.Wire;
 import io.netty.buffer.ByteBuf;
 import io.netty.channel.EventLoop;
+import java.nio.charset.StandardCharsets;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -25,12 +26,14 @@ final class HunterClient extends TownClient {
     private static final int MEMBER_LEFT = 0x51;
     private static final int SYSTEM_MESSAGE = 0x62;
     private static final int SPOILED = 612;
+    private static final String NO_DROP_IN_A_CAST = "cannot drop an item while casting";
 
     /** The object ids of all NPCs it has ever seen: the server gives none a second time within minutes. */
     private final Set<Integer> seen = ConcurrentHashMap.newKeySet();
 
     private volatile boolean inParty;
     private volatile boolean hasSpoiled;
+    private volatile boolean isDropRefused;
 
     HunterClient(EventLoop loop, String name) {
         super(loop, name, null, 0);
@@ -64,6 +67,17 @@ final class HunterClient extends TownClient {
         return hasSpoiled;
     }
 
+    @Override
+    public void drop(int itemObjectId, long count) {
+        isDropRefused = false;
+        super.drop(itemObjectId, count);
+    }
+
+    /** Whether its last drop came in the middle of a cast. */
+    boolean isDropRefused() {
+        return isDropRefused;
+    }
+
     Set<Integer> seen() {
         return Set.copyOf(seen);
     }
@@ -81,6 +95,8 @@ final class HunterClient extends TownClient {
             case SYSTEM_MESSAGE -> {
                 if (own.readIntLE() == SPOILED) {
                     hasSpoiled = true;
+                } else if (own.toString(StandardCharsets.UTF_16LE).contains(NO_DROP_IN_A_CAST)) {
+                    isDropRefused = true;
                 }
             }
             default -> {}
