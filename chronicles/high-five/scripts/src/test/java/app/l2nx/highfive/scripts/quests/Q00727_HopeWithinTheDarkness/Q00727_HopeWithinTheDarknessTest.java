@@ -1,0 +1,152 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: MIT
+ */
+package app.l2nx.highfive.scripts.quests.Q00727_HopeWithinTheDarkness;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.CALLS_REAL_METHODS;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.when;
+
+import app.l2nx.highfive.cache.HtmCache;
+import app.l2nx.highfive.config.RatesConfig;
+import app.l2nx.highfive.entity.actor.Npc;
+import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.clan.Clan;
+import app.l2nx.highfive.entity.groups.Party;
+import app.l2nx.highfive.entity.instancezone.Instance;
+import app.l2nx.highfive.item.HeldItems;
+import app.l2nx.highfive.managers.InstanceManager;
+import app.l2nx.highfive.mechanics.siege.Castle;
+import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.scripts.quests.QuestProgress;
+import java.time.Duration;
+import java.util.Collection;
+import java.util.List;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.parallel.Execution;
+import org.junit.jupiter.api.parallel.ExecutionMode;
+import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.mockito.MockedStatic;
+
+/** The recorder opens no dungeon of a castle. */
+@ExtendWith(WorldLoopExtension.class)
+@Execution(ExecutionMode.SAME_THREAD)
+@ResourceLock(WorldLoopExtension.LOCK)
+@ResourceLock("RatesConfig")
+class Q00727_HopeWithinTheDarknessTest {
+    private static final int WARDEN = 36403;
+    private static final int CASTLE = 1;
+    private static final int BOSS = 25655;
+    private static final int MONSTER = 25658;
+    private static final int DUNGEON = 7;
+    private static final int KNIGHTS_EPAULETTE = 9912;
+
+    private final float rate = RatesConfig.RATE_QUEST_REWARD;
+    private final HeldItems items = new HeldItems();
+    private final MockedStatic<HtmCache> pages = mockStatic(HtmCache.class);
+    private final MockedStatic<InstanceManager> managers = mockStatic(InstanceManager.class);
+    private final InstanceManager manager = mock(InstanceManager.class);
+    private final Instance dungeon = mock(Instance.class);
+    private final Q00727_HopeWithinTheDarkness quest = mock(Q00727_HopeWithinTheDarkness.class, CALLS_REAL_METHODS);
+    private final Player killer = items.player(80, 80, 1_000);
+    private final Player member = items.player(80, 80, 1_000);
+    private final QuestProgress ofTheKiller = QuestProgress.of(killer);
+    private final QuestProgress ofTheMember = QuestProgress.of(member);
+    private final Npc boss = mock(Npc.class);
+    private final Npc monster = mock(Npc.class);
+    private Q00727_HopeWithinTheDarkness.CAUWorld world;
+
+    @BeforeEach
+    void comeToTheLastWave() {
+        pages.when(HtmCache::getInstance).thenReturn(mock(HtmCache.class));
+        managers.when(InstanceManager::getInstance).thenReturn(manager);
+        RatesConfig.RATE_QUEST_REWARD = 1;
+        items.template(KNIGHTS_EPAULETTE, "is_stackable", true);
+        when(boss.getId()).thenReturn(BOSS);
+        when(monster.getId()).thenReturn(MONSTER);
+        when(dungeon.getId()).thenReturn(DUNGEON);
+        when(dungeon.getNpcs()).thenReturn(List.of(boss, monster));
+        when(manager.getInstance(anyInt())).thenReturn(dungeon);
+        WorldLoopExtension.runInPass(() -> {
+            world = quest.new CAUWorld();
+            world.setInstance(dungeon);
+            world.setStatus(3);
+        });
+        when(manager.getWorld(any(Npc.class))).thenReturn(world);
+        final Party party = mock(Party.class);
+        doAnswer(call -> call.<Collection<Player>>getArgument(0).addAll(List.of(killer, member)))
+                .when(party)
+                .collectMembers(any());
+        final Clan clan = mock(Clan.class);
+        when(clan.getCastleId()).thenReturn(CASTLE);
+        for (Player player : List.of(killer, member)) {
+            when(player.getParty()).thenReturn(party);
+            when(player.getClan()).thenReturn(clan);
+            when(player.getInstanceId()).thenReturn(DUNGEON);
+        }
+        ofTheKiller.set("cond", 2);
+        ofTheMember.set("cond", 2);
+    }
+
+    @AfterEach
+    void close() {
+        RatesConfig.RATE_QUEST_REWARD = rate;
+        items.close();
+        managers.close();
+        pages.close();
+    }
+
+    private void kill(Npc npc) {
+        when(npc.isDead()).thenReturn(true);
+        WorldLoopExtension.runInPass(() -> quest.onKill(npc, killer, false));
+        WorldLoopExtension.passAfter(Duration.ofSeconds(2));
+    }
+
+    @ParameterizedTest(name = "the member is inside: {0}")
+    @CsvSource({"true", "false"})
+    void lastWave_shouldLeadOnThoseInside_whenAllOfItIsDead(boolean inside) {
+        when(member.getInstanceId()).thenReturn(inside ? DUNGEON : 0);
+
+        kill(boss);
+        assertThat(List.of(ofTheKiller.step(), ofTheMember.step())).containsExactly(2, 2);
+        kill(monster);
+
+        assertThat(List.of(ofTheKiller.step(), ofTheMember.step())).containsExactly(3, inside ? 3 : 2);
+    }
+
+    @ParameterizedTest(name = "step {0}, of the castle {1}: {2} epaulettes, {3}")
+    @CsvSource({
+        "3, true, 159, CastleWarden-16.html",
+        "2, true, 0, null",
+        "1, true, 0, CastleWarden-15.htm",
+        "3, false, 0, CastleWarden-03.html"
+    })
+    void warden_shouldGiveTheEpaulettes_onlyForAWonRun(int step, boolean ofTheCastle, int epaulettes, String page) {
+        ofTheKiller.set("cond", step);
+        final Castle castle = mock(Castle.class);
+        when(castle.getResidenceId()).thenReturn(ofTheCastle ? CASTLE : CASTLE + 1);
+        final Npc warden = mock(Npc.class);
+        when(warden.getId()).thenReturn(WARDEN);
+        when(warden.getCastle()).thenReturn(castle);
+
+        final String shown = WorldLoopExtension.callInPass(() -> quest.onTalk(warden, killer));
+
+        if (!page.equals("null")) {
+            assertThat(shown).isEqualTo(page);
+        }
+        assertThat(WorldLoopExtension.<Long>callInPass(
+                        () -> killer.getInventory().getInventoryItemCount(KNIGHTS_EPAULETTE, -1)))
+                .isEqualTo(epaulettes);
+        assertThat(ofTheKiller.hasEnded()).isEqualTo(epaulettes > 0);
+    }
+}
