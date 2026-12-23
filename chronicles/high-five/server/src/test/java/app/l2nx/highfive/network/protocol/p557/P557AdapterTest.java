@@ -86,6 +86,7 @@ import app.l2nx.highfive.recipe.command.SetWorkshopTitle;
 import app.l2nx.highfive.recipe.command.ShowCraft;
 import app.l2nx.highfive.recipe.command.ShowWorkshop;
 import app.l2nx.highfive.recipe.command.ShowWorkshopCraft;
+import app.l2nx.highfive.reflection.command.ShowReentryLocks;
 import app.l2nx.highfive.residence.command.ShowCastles;
 import app.l2nx.highfive.residence.command.ShowClanHalls;
 import app.l2nx.highfive.residence.command.ShowFortressMap;
@@ -108,6 +109,7 @@ import app.l2nx.highfive.shortcut.command.SaveMacro;
 import app.l2nx.highfive.skill.CastPoint;
 import app.l2nx.highfive.skill.command.DispelAbnormal;
 import app.l2nx.highfive.skill.command.ShowCooldowns;
+import app.l2nx.highfive.skill.command.ShowSkills;
 import app.l2nx.highfive.skill.command.UseSkill;
 import app.l2nx.highfive.trade.command.BuyFromStore;
 import app.l2nx.highfive.trade.command.CloseStore;
@@ -320,6 +322,13 @@ class P557AdapterTest {
                 command(new RemoveShortcut(13), new CDelShortcut(13)::write),
                 command(ShowQuestLog.INSTANCE, out -> out.writeByte(0x62)),
                 command(ShowCooldowns.INSTANCE, CRequestSkillCoolTime.INSTANCE::encode),
+                command(ShowSkills.INSTANCE, out -> out.writeByte(0x50)),
+                command(
+                        new ShowReentryLocks(true),
+                        out -> out.writeByte(0xD0).writeShortLE(0xBD).writeByte(1)),
+                command(
+                        new ShowReentryLocks(false),
+                        out -> out.writeByte(0xD0).writeShortLE(0xBD).writeByte(0)),
                 command(new UseSkill(370, null, true, false), new CMagicSkillUse(370, true, false)::write),
                 command(
                         new UseSkill(370, new CastPoint(1, -2, 3), false, true),

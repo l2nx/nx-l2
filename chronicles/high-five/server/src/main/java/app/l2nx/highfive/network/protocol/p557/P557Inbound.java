@@ -133,6 +133,7 @@ import app.l2nx.highfive.network.protocol.p557.decoder.PetDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.QuestDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.QuestionDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.RecipeDecoders;
+import app.l2nx.highfive.network.protocol.p557.decoder.ReflectionDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.ResidenceDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.SevenSignsDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.ShopDecoders;
@@ -164,6 +165,7 @@ import app.l2nx.highfive.recipe.command.SetWorkshopTitle;
 import app.l2nx.highfive.recipe.command.ShowCraft;
 import app.l2nx.highfive.recipe.command.ShowWorkshop;
 import app.l2nx.highfive.recipe.command.ShowWorkshopCraft;
+import app.l2nx.highfive.reflection.command.ShowReentryLocks;
 import app.l2nx.highfive.residence.command.ShowCastles;
 import app.l2nx.highfive.residence.command.ShowClanHalls;
 import app.l2nx.highfive.residence.command.ShowFortressMap;
@@ -184,6 +186,7 @@ import app.l2nx.highfive.skill.command.AskSkillToLearn;
 import app.l2nx.highfive.skill.command.DispelAbnormal;
 import app.l2nx.highfive.skill.command.LearnSkill;
 import app.l2nx.highfive.skill.command.ShowCooldowns;
+import app.l2nx.highfive.skill.command.ShowSkills;
 import app.l2nx.highfive.skill.command.UseSkill;
 import app.l2nx.highfive.trade.command.BuyFromStore;
 import app.l2nx.highfive.trade.command.CloseStore;
@@ -338,6 +341,8 @@ final class P557Inbound {
     private static final int SHOW_WORKSHOP_CRAFT = 0xBE;
     private static final int ORDER_CRAFT = 0xBF;
     private static final int RECOMMEND = 0x7E;
+    private static final int SKILL_LIST = 0x50;
+    private static final int REENTRY_LOCKS = 0xBD;
     private static final int START_ROTATING = 0x5B;
     private static final int FINISH_ROTATING = 0x5C;
     private static final int CANCEL_ENCHANT = 0x4B;
@@ -519,6 +524,7 @@ final class P557Inbound {
         table.exCommand(CLAN_HALLS, ShowClanHalls.class, ResidenceDecoders::clanHalls);
         table.exCommand(CExShowFortressMapInfo.EX_OPCODE, ShowFortressMap.class, ResidenceDecoders::fortressMap);
         table.exCommand(SEEDS, ShowSeeds.class, ResidenceDecoders::seeds);
+        table.exCommand(REENTRY_LOCKS, ShowReentryLocks.class, ReflectionDecoders::reentryLocks);
     }
 
     private static void party(OpcodeTable.Builder table) {
@@ -536,6 +542,7 @@ final class P557Inbound {
     }
 
     private static void skills(OpcodeTable.Builder table) {
+        table.command(SKILL_LIST, ShowSkills.class, (frame, connection) -> ShowSkills.INSTANCE);
         table.command(CMagicSkillUse.OPCODE, UseSkill.class, SkillDecoders::use);
         table.exCommand(CExMagicSkillUseGround.EX_OPCODE, UseSkill.class, SkillDecoders::useOnTheGround);
         table.exCommand(CExDispel.EX_OPCODE, DispelAbnormal.class, SkillDecoders::dispel);
