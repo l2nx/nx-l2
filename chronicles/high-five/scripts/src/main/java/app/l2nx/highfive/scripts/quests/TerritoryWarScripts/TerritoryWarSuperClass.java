@@ -35,6 +35,8 @@ import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.mechanics.siege.TerritoryWard;
 import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.partition.MassWork;
+import app.l2nx.highfive.partition.MassWork.Kind;
 import app.l2nx.highfive.quest.QuestLog;
 import app.l2nx.highfive.scripts.quests.Q00147_PathtoBecominganEliteMercenary.Q00147_PathtoBecominganEliteMercenary;
 import app.l2nx.highfive.scripts.quests.Q00148_PathtoBecominganExaltedMercenary.Q00148_PathtoBecominganExaltedMercenary;
@@ -208,36 +210,49 @@ public class TerritoryWarSuperClass extends Quest {
     public void onEnterWorld(Player player) {
         final int territoryId = TerritoryWarManager.getInstance().getRegisteredTerritoryId(player);
         if (territoryId > 0) {
-            // register Territory Quest
-            final TerritoryWarSuperClass territoryQuest =
-                    TerritoryWarSuperClassLoader.getForTheSakeScripts().get(territoryId);
-            QuestState qs = player.getQuestState(territoryQuest.getName());
-            if (qs == null) {
-                qs = territoryQuest.newQuestState(player);
+            begin(player, TerritoryWarSuperClassLoader.getForTheSakeScripts().get(territoryId));
+        }
+    }
+
+    private static void begin(Player player, TerritoryWarSuperClass territoryQuest) {
+        final QuestState territory = stateOf(player, territoryQuest);
+        territory.setState(State.STARTED, false);
+        territory.setCond(1);
+
+        if (player.getLevel() >= 61) {
+            final int classId = player.getPlayerClass().getId();
+            final TerritoryWarSuperClass killthe =
+                    TerritoryWarSuperClassLoader.getKillTheScripts().get(classId);
+            if (killthe == null) {
+                log.warn("TerritoryWar: Missing Kill the quest for {} whose class id: {}", player, classId);
+                return;
             }
+            QuestLog.askOfDeath(player, stateOf(player, killthe).getQuestName());
+        }
+    }
 
-            qs.setState(State.STARTED, false);
-            qs.setCond(1);
-
-            // register player on Death
-            if (player.getLevel() >= 61) {
-                final TerritoryWarSuperClass killthe = TerritoryWarSuperClassLoader.getKillTheScripts()
-                        .get(player.getPlayerClass().getId());
-                if (killthe != null) {
-                    qs = player.getQuestState(killthe.getName());
-                    if (qs == null) {
-                        qs = killthe.newQuestState(player);
-                    }
-
-                    QuestLog.askOfDeath(player, qs.getQuestName());
-                } else {
-                    log.warn(
-                            "TerritoryWar: Missing Kill the quest for {} whose class id: {}",
-                            player,
-                            player.getPlayerClass().getId());
-                }
+    private static void end(Player player, TerritoryWarSuperClass territoryQuest) {
+        stateOf(player, territoryQuest).exitQuest(false);
+        for (Quest protect : TerritoryWarSuperClassLoader.getProtectTheScripts().values()) {
+            final QuestState state = player.getQuestState(protect.getName());
+            if (state != null) {
+                state.exitQuest(false);
             }
         }
+
+        final TerritoryWarSuperClass killthe =
+                TerritoryWarSuperClassLoader.getKillTheScripts().get(player.getClassIndex());
+        if (killthe != null) {
+            final QuestState state = player.getQuestState(killthe.getName());
+            if (state != null) {
+                QuestLog.forgetDeathOf(player, state.getQuestName());
+            }
+        }
+    }
+
+    private static QuestState stateOf(Player player, Quest quest) {
+        final QuestState state = player.getQuestState(quest.getName());
+        return state == null ? quest.newQuestState(player) : state;
     }
 
     @Override
@@ -318,59 +333,18 @@ public class TerritoryWarSuperClass extends Quest {
     public void setOnEnterWorld(boolean value) {
         super.setOnEnterWorld(value);
 
+        // One after another: the world does not wait for the quests of thousands.
         for (Player player : World.getPlayers()) {
-            if (player.getSiegeSide() > 0) {
-                final TerritoryWarSuperClass territoryQuest =
-                        TerritoryWarSuperClassLoader.getForTheSakeScripts().get(player.getSiegeSide());
-                if (territoryQuest == null) {
-                    continue;
-                }
-
-                QuestState qs = QuestLog.has(player, territoryQuest.getName())
-                        ? player.getQuestState(territoryQuest.getName())
-                        : territoryQuest.newQuestState(player);
-                if (value) {
-                    qs.setState(State.STARTED, false);
-                    qs.setCond(1);
-
-                    // register player on Death
-                    if (player.getLevel() >= 61) {
-                        final TerritoryWarSuperClass killthe = TerritoryWarSuperClassLoader.getKillTheScripts()
-                                .get(player.getPlayerClass().getId());
-                        if (killthe != null) {
-                            qs = player.getQuestState(killthe.getName());
-                            if (qs == null) {
-                                qs = killthe.newQuestState(player);
-                            }
-
-                            QuestLog.askOfDeath(player, qs.getQuestName());
-                        } else {
-                            log.warn(
-                                    "TerritoryWar: Missing Kill the quest for {} whose class id: {}",
-                                    player,
-                                    player.getPlayerClass().getId());
-                        }
+            final TerritoryWarSuperClass territoryQuest =
+                    TerritoryWarSuperClassLoader.getForTheSakeScripts().get(player.getSiegeSide());
+            if (territoryQuest != null) {
+                MassWork.run(Kind.CROWD, player, () -> {
+                    if (value) {
+                        begin(player, territoryQuest);
+                    } else {
+                        end(player, territoryQuest);
                     }
-                } else {
-                    qs.exitQuest(false);
-                    for (Quest q :
-                            TerritoryWarSuperClassLoader.getProtectTheScripts().values()) {
-                        qs = player.getQuestState(q.getName());
-                        if (qs != null) {
-                            qs.exitQuest(false);
-                        }
-                    }
-
-                    // unregister player on Death
-                    final TerritoryWarSuperClass killthe =
-                            TerritoryWarSuperClassLoader.getKillTheScripts().get(player.getClassIndex());
-                    if (killthe != null) {
-                        qs = player.getQuestState(killthe.getName());
-                        if (qs != null) {
-                            QuestLog.forgetDeathOf(player, qs.getQuestName());
-                        }
-                    }
-                }
+                });
             }
         }
     }
