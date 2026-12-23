@@ -1,0 +1,60 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.entity;
+
+import app.l2nx.engine.core.session.Session;
+import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.network.GameClientAdapter;
+import app.l2nx.highfive.network.GameConnection;
+import java.lang.reflect.Field;
+import sun.reflect.ReflectionFactory;
+
+/** Real objects without their constructor, which would ask for half a server: a benchmark sets only the fields its code reads. */
+public final class Bare {
+    private Bare() {}
+
+    public static <T> T of(Class<T> type) {
+        try {
+            return type.cast(ReflectionFactory.getReflectionFactory()
+                    .newConstructorForSerialization(type, Object.class.getDeclaredConstructor())
+                    .newInstance());
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    public static void set(Class<?> owner, Object target, String name, Object value) {
+        try {
+            field(owner, name).set(target, value);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    public static <T> T get(Class<?> owner, Object target, String name) {
+        try {
+            @SuppressWarnings("unchecked")
+            final T value = (T) field(owner, name).get(target);
+            return value;
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static Field field(Class<?> owner, String name) throws NoSuchFieldException {
+        final Field field = owner.getDeclaredField(name);
+        field.setAccessible(true);
+        return field;
+    }
+
+    /** Behind a real connection, as after the login. */
+    public static GameClient client(GameConnection connection) {
+        final Session session = of(Session.class);
+        session.bindPort(new GameClientAdapter(connection));
+        final GameClient client = new GameClient(connection);
+        connection.bind(session, client);
+        return client;
+    }
+}

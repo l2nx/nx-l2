@@ -18,6 +18,13 @@ public final class BenchmarkLoop {
         return WorldPartition.swap(next);
     }
 
+    /** As the server does: what is told in it is handed to the event loops together. */
+    public static void runInPass(Runnable work) {
+        final Loop loop = WorldPartition.loop();
+        loop.execute(work);
+        loop.runPass(loop.getPassTime());
+    }
+
     /** For code that marks an aggregate as changed: nothing is registered, so nothing is written. */
     public static void installWriteBehind(Loop loop) {
         WorldPartition.install(new WriteBehind(

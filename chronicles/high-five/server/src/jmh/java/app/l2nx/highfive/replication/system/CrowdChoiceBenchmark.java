@@ -10,6 +10,7 @@ import app.l2nx.engine.core.loop.Loop;
 import app.l2nx.engine.core.loop.LoopBinding;
 import app.l2nx.engine.core.partition.PartitionRuntime;
 import app.l2nx.highfive.data.holders.AccessLevel;
+import app.l2nx.highfive.entity.Bare;
 import app.l2nx.highfive.entity.ClientView;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.WorldObject;
@@ -39,7 +40,6 @@ import org.openjdk.jmh.annotations.Setup;
 import org.openjdk.jmh.annotations.State;
 import org.openjdk.jmh.annotations.TearDown;
 import org.openjdk.jmh.annotations.Warmup;
-import sun.reflect.ReflectionFactory;
 
 /**
  * One choice of the viewers that see a player whole, with 2,500 players who all have each other in view, and 7,500 more spread over the world.
@@ -79,21 +79,21 @@ public class CrowdChoiceBenchmark {
         previous = BenchmarkLoop.swap(loop);
 
         final SplittableRandom random = new SplittableRandom(42);
-        final GameClient client = bare(GameClient.class);
-        final AccessLevel user = bare(AccessLevel.class);
+        final GameClient client = Bare.of(GameClient.class);
+        final AccessLevel user = Bare.of(AccessLevel.class);
         for (int id = 0; id < ONLINE; id++) {
             final int spread = id < CROWD ? RING : 100_000;
-            final Player player = bare(Player.class);
-            set(WorldObject.class, player, "objectId", id);
-            set(
+            final Player player = Bare.of(Player.class);
+            Bare.set(WorldObject.class, player, "objectId", id);
+            Bare.set(
                     WorldObject.class,
                     player,
                     "location",
                     new Location(random.nextInt(-spread, spread), random.nextInt(-spread, spread), 0));
-            set(Player.class, player, "client", client);
-            set(Player.class, player, "accessLevel", user);
-            set(Player.class, player, "clientView", new ClientView(player));
-            set(Creature.class, player, "status", new PlayerStatus(player));
+            Bare.set(Player.class, player, "client", client);
+            Bare.set(Player.class, player, "accessLevel", user);
+            Bare.set(Player.class, player, "clientView", new ClientView(player));
+            Bare.set(Creature.class, player, "status", new PlayerStatus(player));
             players.add(player);
         }
         for (int shown = 0; shown < CROWD; shown++) {
@@ -152,26 +152,6 @@ public class CrowdChoiceBenchmark {
             final Field field = ClientView.class.getDeclaredField("objects");
             field.setAccessible(true);
             return (Collection<WorldObject>) field.get(viewer.clientView());
-        } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException(e);
-        }
-    }
-
-    private static <T> T bare(Class<T> type) {
-        try {
-            return type.cast(ReflectionFactory.getReflectionFactory()
-                    .newConstructorForSerialization(type, Object.class.getDeclaredConstructor())
-                    .newInstance());
-        } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException(e);
-        }
-    }
-
-    private static void set(Class<?> owner, Object target, String name, Object value) {
-        try {
-            final Field field = owner.getDeclaredField(name);
-            field.setAccessible(true);
-            field.set(target, value);
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException(e);
         }

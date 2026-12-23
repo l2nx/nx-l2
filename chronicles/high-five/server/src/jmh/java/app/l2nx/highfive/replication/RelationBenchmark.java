@@ -9,8 +9,8 @@ import app.l2nx.engine.core.loop.EngineProperties;
 import app.l2nx.engine.core.loop.Loop;
 import app.l2nx.engine.core.loop.LoopBinding;
 import app.l2nx.engine.core.partition.PartitionRuntime;
-import app.l2nx.engine.core.session.Session;
 import app.l2nx.highfive.data.holders.AccessLevel;
+import app.l2nx.highfive.entity.Bare;
 import app.l2nx.highfive.entity.ClientView;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.WorldObject;
@@ -27,25 +27,14 @@ import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.Siege;
 import app.l2nx.highfive.mechanics.siege.SiegeClan;
 import app.l2nx.highfive.mechanics.siege.SiegeClanType;
-import app.l2nx.highfive.network.GameClient;
-import app.l2nx.highfive.network.GameClientAdapter;
-import app.l2nx.highfive.network.GameConnection;
-import app.l2nx.highfive.network.protocol.p267.P267Adapter;
+import app.l2nx.highfive.network.CrowdConnections;
 import app.l2nx.highfive.network.protocol.p267.mapper.P267Benchmarks;
 import app.l2nx.highfive.partition.BenchmarkLoop;
 import app.l2nx.highfive.world.combat.Hostility;
 import app.l2nx.highfive.world.combat.Relations;
-import app.l2nx.network.channel.outbound.OutboundQueue;
-import app.l2nx.network.config.NetworkProperties;
-import app.l2nx.network.metrics.NetworkMetrics;
-import app.l2nx.network.test.TestChannels;
-import app.l2nx.protocol.codec.crypt.GameFrameCipher;
-import app.l2nx.protocol.game.p267.GameXorKeys;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
-import io.netty.channel.embedded.EmbeddedChannel;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.ints.IntLinkedOpenHashSet;
-import java.lang.reflect.Field;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
@@ -62,12 +51,12 @@ import org.openjdk.jmh.annotations.Measurement;
 import org.openjdk.jmh.annotations.Mode;
 import org.openjdk.jmh.annotations.OperationsPerInvocation;
 import org.openjdk.jmh.annotations.OutputTimeUnit;
+import org.openjdk.jmh.annotations.Param;
 import org.openjdk.jmh.annotations.Scope;
 import org.openjdk.jmh.annotations.Setup;
 import org.openjdk.jmh.annotations.State;
 import org.openjdk.jmh.annotations.TearDown;
 import org.openjdk.jmh.annotations.Warmup;
-import sun.reflect.ReflectionFactory;
 
 /**
  * The start of a siege with 2,500 players in one place, for one of them: times 2,500 it is the whole.
@@ -84,8 +73,11 @@ public class RelationBenchmark {
     private static final int CROWD = 2_500;
     private static final int CLANS = 20;
 
+    @Param({"8", "64"})
+    private int eventLoops;
+
     private final List<Player> players = new ArrayList<>(CROWD);
-    private final List<EmbeddedChannel> channels = new ArrayList<>(CROWD);
+    private CrowdConnections connections;
     private Loop previous;
     private int next;
     private byte side = 1;
@@ -121,49 +113,49 @@ public class RelationBenchmark {
             clans[i] = clan(i + 1);
         }
         bindSiege();
-        set(TerritoryWarManager.class, null, "instance", bare(TerritoryWarManager.class));
+        Bare.set(TerritoryWarManager.class, null, "instance", Bare.of(TerritoryWarManager.class));
 
         final SplittableRandom random = new SplittableRandom(42);
-        final P267Adapter adapter = P267Benchmarks.replication();
-        final AccessLevel user = bare(AccessLevel.class);
+        connections = new CrowdConnections(P267Benchmarks.replication(), 267, eventLoops);
+        final AccessLevel user = Bare.of(AccessLevel.class);
         final byte[] zones = new byte[ZoneId.getZoneCount()];
         zones[ZoneId.SIEGE.ordinal()] = 1;
         zones[ZoneId.PVP.ordinal()] = 1;
         for (int i = 0; i < CROWD; i++) {
-            final Player player = bare(Player.class);
+            final Player player = Bare.of(Player.class);
             final int clan = random.nextInt(CLANS);
-            set(WorldObject.class, player, "objectId", 0x10000000 + i);
-            set(
+            Bare.set(WorldObject.class, player, "objectId", 0x10000000 + i);
+            Bare.set(
                     WorldObject.class,
                     player,
                     "location",
                     new Location(random.nextInt(-900, 900), random.nextInt(-900, 900), 0));
-            set(Creature.class, player, "zones", zones);
-            set(Player.class, player, "client", client(adapter));
-            set(Player.class, player, "accessLevel", user);
-            set(Player.class, player, "clientView", new ClientView(player));
-            set(Player.class, player, "clan", clans[clan]);
-            set(Player.class, player, "siegeState", (byte) (clan < CLANS / 2 ? 1 : 2));
+            Bare.set(Creature.class, player, "zones", zones);
+            Bare.set(Player.class, player, "client", Bare.client(connections.connect()));
+            Bare.set(Player.class, player, "accessLevel", user);
+            Bare.set(Player.class, player, "clientView", new ClientView(player));
+            Bare.set(Player.class, player, "clan", clans[clan]);
+            Bare.set(Player.class, player, "siegeState", (byte) (clan < CLANS / 2 ? 1 : 2));
             players.add(player);
         }
         for (Player viewer : players) {
-            final Set<WorldObject> seen = get(ClientView.class, viewer.clientView(), "objects");
+            final Set<WorldObject> seen = Bare.get(ClientView.class, viewer.clientView(), "objects");
             seen.addAll(players);
             seen.remove(viewer);
         }
     }
 
     private static Clan clan(int id) {
-        final Clan clan = bare(Clan.class);
-        set(Clan.class, clan, "id", id);
-        set(Clan.class, clan, "warList", new IntLinkedOpenHashSet());
-        set(Clan.class, clan, "members", new Int2ObjectLinkedOpenHashMap<>());
+        final Clan clan = Bare.of(Clan.class);
+        Bare.set(Clan.class, clan, "id", id);
+        Bare.set(Clan.class, clan, "warList", new IntLinkedOpenHashSet());
+        Bare.set(Clan.class, clan, "members", new Int2ObjectLinkedOpenHashMap<>());
         return clan;
     }
 
     // Half of the clans attack, the others defend.
     private static void bindSiege() {
-        final Siege siege = bare(Siege.class);
+        final Siege siege = Bare.of(Siege.class);
         final Set<SiegeClan> attackers = new LinkedHashSet<>();
         final Set<SiegeClan> defenders = new LinkedHashSet<>();
         for (int i = 0; i < CLANS; i++) {
@@ -171,18 +163,18 @@ public class RelationBenchmark {
             (attacks ? attackers : defenders)
                     .add(new SiegeClan(i + 1, attacks ? SiegeClanType.ATTACKER : SiegeClanType.DEFENDER));
         }
-        final CastleOfAField castle = bare(CastleOfAField.class);
+        final CastleOfAField castle = Bare.of(CastleOfAField.class);
         castle.field = field();
-        set(Castle.class, castle, "siege", siege);
-        set(Siege.class, siege, "castle", castle);
-        set(Siege.class, siege, "attackerClans", attackers);
-        set(Siege.class, siege, "defenderClans", defenders);
-        set(Siege.class, siege, "normalSide", true);
-        set(Siege.class, siege, "inProgress", true);
-        final CastleManager castles = bare(CastleManager.class);
-        set(CastleManager.class, castles, "castles", new ArrayList<>(List.of(castle)));
-        set(CastleManager.class, null, "instance", castles);
-        set(SiegeManager.class, null, "instance", bare(SiegeManager.class));
+        Bare.set(Castle.class, castle, "siege", siege);
+        Bare.set(Siege.class, siege, "castle", castle);
+        Bare.set(Siege.class, siege, "attackerClans", attackers);
+        Bare.set(Siege.class, siege, "defenderClans", defenders);
+        Bare.set(Siege.class, siege, "normalSide", true);
+        Bare.set(Siege.class, siege, "inProgress", true);
+        final CastleManager castles = Bare.of(CastleManager.class);
+        Bare.set(CastleManager.class, castles, "castles", new ArrayList<>(List.of(castle)));
+        Bare.set(CastleManager.class, null, "instance", castles);
+        Bare.set(SiegeManager.class, null, "instance", Bare.of(SiegeManager.class));
     }
 
     private static ZoneNPoly field() {
@@ -196,37 +188,14 @@ public class RelationBenchmark {
         return new ZoneNPoly(x, y, -1_000, 1_000);
     }
 
-    private GameClient client(P267Adapter adapter) {
-        final GameFrameCipher cipher = GameFrameCipher.server();
-        final byte[] key = GameXorKeys.random();
-        cipher.setKey(key);
-        final OutboundQueue outbound = new OutboundQueue(cipher, NetworkProperties.defaults(), NetworkMetrics.noop());
-        final EmbeddedChannel channel = TestChannels.embedded(outbound);
-        final GameConnection connection =
-                new GameConnection(channel, cipher, outbound, NetworkMetrics.noop(), NetworkProperties.defaults());
-        channel.attr(GameConnection.KEY).set(connection);
-        final GameClient client = new GameClient(connection);
-        final Session session = bare(Session.class);
-        session.bindPort(new GameClientAdapter(connection));
-        connection.bind(session, client);
-        connection.accept(adapter, 267);
-        connection.outbound().send(adapter.keyFrame(channel.alloc(), key));
-        channels.add(channel);
-        return client;
-    }
-
     @TearDown(Level.Invocation)
     public void write() {
-        for (EmbeddedChannel channel : channels) {
-            channel.flush();
-            channel.runPendingTasks();
-            channel.releaseOutbound();
-        }
+        connections.drain();
     }
 
     @TearDown
     public void tearDown() {
-        channels.forEach(EmbeddedChannel::finishAndReleaseAll);
+        connections.close();
         BenchmarkLoop.swap(previous);
     }
 
@@ -235,18 +204,21 @@ public class RelationBenchmark {
     @OperationsPerInvocation(CROWD - 1)
     public void oneTellsAll() {
         final Player shown = nextOnAnotherSide();
-        for (Player viewer : players) {
-            if (viewer != shown) {
-                RelationUpdates.tell(shown, viewer);
+        BenchmarkLoop.runInPass(() -> {
+            for (Player viewer : players) {
+                if (viewer != shown) {
+                    RelationUpdates.tell(shown, viewer);
+                }
             }
-        }
+        });
     }
 
     /** One client is told what all 2,499 others are to it now; the time is for one of them. */
     @Benchmark
     @OperationsPerInvocation(CROWD - 1)
     public void oneIsToldOfAll() {
-        RelationUpdates.tellChanged(nextOnAnotherSide());
+        final Player viewer = nextOnAnotherSide();
+        BenchmarkLoop.runInPass(() -> RelationUpdates.tellChanged(viewer));
     }
 
     /** What of it is only the question. */
@@ -268,38 +240,7 @@ public class RelationBenchmark {
         next = (next + 1_009) % CROWD;
         final Player shown = players.get(next);
         side = (byte) (3 - side);
-        set(Player.class, shown, "siegeState", side);
+        Bare.set(Player.class, shown, "siegeState", side);
         return shown;
-    }
-
-    private static <T> T bare(Class<T> type) {
-        try {
-            return type.cast(ReflectionFactory.getReflectionFactory()
-                    .newConstructorForSerialization(type, Object.class.getDeclaredConstructor())
-                    .newInstance());
-        } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException(e);
-        }
-    }
-
-    @SuppressWarnings("unchecked")
-    private static <T> T get(Class<?> owner, Object target, String name) {
-        try {
-            final Field field = owner.getDeclaredField(name);
-            field.setAccessible(true);
-            return (T) field.get(target);
-        } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException(e);
-        }
-    }
-
-    private static void set(Class<?> owner, Object target, String name, Object value) {
-        try {
-            final Field field = owner.getDeclaredField(name);
-            field.setAccessible(true);
-            field.set(target, value);
-        } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException(e);
-        }
     }
 }

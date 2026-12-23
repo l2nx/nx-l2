@@ -15,7 +15,6 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.BenchmarkLoop;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
-import java.lang.reflect.Field;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
@@ -33,7 +32,6 @@ import org.openjdk.jmh.annotations.Setup;
 import org.openjdk.jmh.annotations.State;
 import org.openjdk.jmh.annotations.TearDown;
 import org.openjdk.jmh.annotations.Warmup;
-import sun.reflect.ReflectionFactory;
 
 /** One search for the nearest players a client has not been shown, in a crowd of 2,500. */
 @BenchmarkMode(Mode.AverageTime)
@@ -68,15 +66,15 @@ public class ViewSearchBenchmark {
     }
 
     private static Player player(int id, SplittableRandom random) {
-        final Player player = bare(Player.class);
-        set(WorldObject.class, player, "objectId", id);
-        set(WorldObject.class, player, "location", new Location(random.nextInt(SIDE), random.nextInt(SIDE), 0));
-        set(WorldObject.class, player, "spawned", true);
-        set(Player.class, player, "clientView", new ClientView(player));
-        set(Player.class, player, "client", bare(GameClient.class));
-        set(Player.class, player, "accessLevel", bare(AccessLevel.class));
+        final Player player = Bare.of(Player.class);
+        Bare.set(WorldObject.class, player, "objectId", id);
+        Bare.set(WorldObject.class, player, "location", new Location(random.nextInt(SIDE), random.nextInt(SIDE), 0));
+        Bare.set(WorldObject.class, player, "spawned", true);
+        Bare.set(Player.class, player, "clientView", new ClientView(player));
+        Bare.set(Player.class, player, "client", Bare.of(GameClient.class));
+        Bare.set(Player.class, player, "accessLevel", Bare.of(AccessLevel.class));
         final WorldRegion region = World.regionAt(player);
-        set(WorldObject.class, player, "worldRegion", region);
+        Bare.set(WorldObject.class, player, "worldRegion", region);
         region.addVisibleObject(player);
         return player;
     }
@@ -91,25 +89,5 @@ public class ViewSearchBenchmark {
         found.clear();
         World.findUnseen(viewer, 400, found);
         return found;
-    }
-
-    private static <T> T bare(Class<T> type) {
-        try {
-            return type.cast(ReflectionFactory.getReflectionFactory()
-                    .newConstructorForSerialization(type, Object.class.getDeclaredConstructor())
-                    .newInstance());
-        } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException(e);
-        }
-    }
-
-    private static void set(Class<?> owner, Object target, String name, Object value) {
-        try {
-            final Field field = owner.getDeclaredField(name);
-            field.setAccessible(true);
-            field.set(target, value);
-        } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException(e);
-        }
     }
 }
