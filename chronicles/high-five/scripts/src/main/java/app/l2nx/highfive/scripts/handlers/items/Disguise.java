@@ -24,16 +24,13 @@ package app.l2nx.highfive.scripts.handlers.items;
 
 import app.l2nx.highfive.entity.actor.Playable;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.handler.IItemHandler;
-import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.ServerText;
 
-/**
- * This class provides handling for items that should display a map when double clicked.
- */
+/** The scrolls that hide the name of a player in a territory war. */
 public class Disguise implements IItemHandler {
     @Override
     public boolean onItemUse(Playable playable, Item item, boolean forceUse) {
@@ -50,10 +47,9 @@ public class Disguise implements IItemHandler {
                 return false;
             }
 
-            TerritoryWarManager.getInstance().addDisguisedPlayer(player.getObjectId());
-            player.broadcastUserInfo();
-            ItemTransfers.take(ItemProcessType.NONE, player, item, 1, null);
-            return true;
+            // TODO: the name the others see, https://github.com/l2nx/nx-l2/issues/610
+            player.tell(ServerText.DISGUISE_NOT_WORKING);
+            return false;
         } else if (regId > 0) {
             player.tell(
                     MessageKey.THE_DISGUISE_SCROLL_CANNOT_BE_USED_BECAUSE_IT_IS_MEANT_FOR_USE_IN_A_DIFFERENT_TERRITORY);
