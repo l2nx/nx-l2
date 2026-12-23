@@ -80,6 +80,8 @@ public final class ClassTransfers {
 
             if (player.isSubClassActive()) {
                 classes.get(classes.getIndex()).setPlayerClass(classId);
+            } else {
+                classes.setBase(classId);
             }
 
             player.setTarget(player);
