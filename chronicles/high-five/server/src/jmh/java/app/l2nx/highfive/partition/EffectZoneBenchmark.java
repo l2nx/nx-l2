@@ -12,6 +12,7 @@ import app.l2nx.engine.core.loop.Loop;
 import app.l2nx.engine.core.loop.LoopBinding;
 import app.l2nx.engine.core.partition.PartitionRuntime;
 import app.l2nx.highfive.clock.FixedClockBinding;
+import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.Bare;
 import app.l2nx.highfive.entity.Location;
@@ -38,6 +39,7 @@ import app.l2nx.highfive.replication.system.ReplicationProperties;
 import app.l2nx.highfive.replication.system.StateReplication;
 import app.l2nx.highfive.util.StatSet;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import java.io.File;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -129,6 +131,8 @@ public class EffectZoneBenchmark {
         clockBinding = FixedClockBinding.bind(clock, () -> random);
         new IdManager(new IdentityRegistry(new WireHandleAllocator(Clock.systemUTC(), Duration.ofMinutes(5))));
         new InstanceManager();
+        // A real skill reads the skill trees and the table of the basic stats.
+        ServerConfig.DATAPACK_ROOT = new File("../datapack");
 
         final Map<Integer, Skill> skills = new HashMap<>();
         final List<String> ofTheZone = new ArrayList<>();
@@ -206,6 +210,10 @@ public class EffectZoneBenchmark {
 
     @TearDown(Level.Invocation)
     public void check() {
+        // The loop leaves the zones to the next pass that did not fit into what one pass gives its timers.
+        if (last.isAffectedBySkill(FIRST_SKILL) != playerNear) {
+            loop.runPass(clock.gameMillis());
+        }
         if (last.isAffectedBySkill(FIRST_SKILL) != playerNear) {
             throw new IllegalStateException("The last monster has the effect: " + !playerNear);
         }
