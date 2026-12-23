@@ -47,7 +47,7 @@ final class QuestCharacter {
 
     private static final int CLAN_HANDLE = 1;
     private static final UUID CLAN_ID = UUID.nameUUIDFromBytes("Recorders".getBytes(StandardCharsets.UTF_8));
-    private static final int CLAN_LEVEL = 5;
+    private static final int CLAN_LEVEL = 6;
 
     private static final int X = 83_400;
     private static final int Y = 147_943;
@@ -132,7 +132,7 @@ final class QuestCharacter {
         client.takePages();
     }
 
-    /** Of the level the quests of a clan ask for, without a point of reputation, and in no table of clans. */
+    /** High enough for the raids a clan is sent to, without a point of reputation, and in no table of clans. */
     private Clan newClan() {
         final Clan clan = new Clan(CLAN_HANDLE, CLAN_ID, "Recorders");
         clan.setLevel(CLAN_LEVEL);
