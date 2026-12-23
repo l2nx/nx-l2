@@ -317,6 +317,12 @@ public abstract class Vehicle extends Creature {
                 && isNear(passenger.getX(), passenger.getY(), passenger.getZ());
     }
 
+    /** @return whether a place relative to the vehicle, as clients report it, can be one on its deck */
+    public static boolean isOnDeck(int x, int y, int z) {
+        WorldPartition.assertOwner();
+        return (Math.abs((long) x) <= REACH) && (Math.abs((long) y) <= REACH) && (Math.abs((long) z) <= REACH);
+    }
+
     /** Whether a place in the world is one where players board the vehicle and leave it. */
     public boolean isNear(int x, int y, int z) {
         WorldPartition.assertOwner();

@@ -69,8 +69,7 @@ public class RequestGetOnVehicle extends ClientPacket {
             }
         }
 
-        player.setInVehiclePosition(pos);
-        player.setVehicle(boat);
+        boat.takeOnBoard(player, pos);
         player.broadcastPacket(new GetOnVehicle(player.getObjectId(), boat.getObjectId(), pos));
         player.setXYZ(boat.getX(), boat.getY(), boat.getZ());
         player.revalidateZone(true);

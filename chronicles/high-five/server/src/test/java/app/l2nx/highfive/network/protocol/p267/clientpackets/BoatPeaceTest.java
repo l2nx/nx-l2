@@ -28,6 +28,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.entity.actor.instance.AirShip;
 import app.l2nx.highfive.entity.actor.instance.Boat;
+import app.l2nx.highfive.entity.actor.stat.PlayerStat;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.managers.BoatManager;
 import app.l2nx.highfive.managers.InstanceManager;
@@ -74,6 +75,9 @@ class BoatPeaceTest {
         doReturn(false).when(player).isAttackingNow();
         doReturn(false).when(player).isMovementDisabled();
         doReturn(false).when(player).isTransformed();
+        final PlayerStat stat = mock(PlayerStat.class);
+        when(stat.getMoveSpeed()).thenReturn(100.0);
+        doReturn(stat).when(player).getStat();
         doReturn(true).when(player).isInsideRadius3D(any(), anyInt());
         doReturn(true).when(player).isInsideRadius3D(anyInt(), anyInt(), anyInt(), anyInt());
         doNothing().when(player).setXYZ(anyInt(), anyInt(), anyInt());
@@ -83,6 +87,7 @@ class BoatPeaceTest {
         when(boat.getObjectId()).thenReturn(BOAT);
         when(boat.isBoat()).thenReturn(true);
         doCallRealMethod().when(boat).isWith(any());
+        doCallRealMethod().when(boat).takeOnBoard(any(), any());
         near(boat, true);
         final MockedStatic<InstanceManager> instances = mockStatic(InstanceManager.class);
         statics.add(instances);
@@ -134,7 +139,7 @@ class BoatPeaceTest {
     /** On foot, by a skill or a teleport: how does not matter, the player still counts as a passenger. */
     @Test
     void boat_shouldGiveNoPeace_farAwayFromIt() {
-        run(new RequestMoveToLocationInVehicle(), 6);
+        run(new RequestGetOnVehicle(), 3);
         final String onBoard = zone();
 
         near(boat, false);
@@ -208,7 +213,7 @@ class BoatPeaceTest {
         run(new RequestGetOnVehicle(), 3);
         run(new RequestGetOffVehicle(), 3);
 
-        assertThat(told).containsExactly(PEACE, PEACE, PVP);
+        assertThat(told).containsExactly(PEACE, PVP);
         verify(player, never()).setInsideZone(eq(ZoneId.PEACE), anyBoolean());
     }
 
