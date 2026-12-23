@@ -28,6 +28,7 @@ import app.l2nx.highfive.entity.zone.ZoneForm;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.partition.WorldPartition;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+import java.awt.Polygon;
 
 /**
  * Just dummy zone, needs only for geometry calculations
@@ -155,8 +156,8 @@ public class NpcSpawnTerritory {
         return territory.getHighZ();
     }
 
-    public void visualizeZone(int z) {
+    public Polygon outline() {
         WorldPartition.assertOwner();
-        territory.visualizeZone(z);
+        return territory.outline();
     }
 }
