@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 L2NX contributors
  * SPDX-License-Identifier: Apache-2.0
  */
-package app.l2nx.highfive.entity.itemcontainer;
+package app.l2nx.highfive.pet;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
@@ -21,6 +21,8 @@ import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.instance.ItemHolding;
 import app.l2nx.highfive.entity.item.instance.LiveItems;
+import app.l2nx.highfive.entity.itemcontainer.Inventory;
+import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
 import app.l2nx.highfive.item.HeldItems;
 import app.l2nx.highfive.item.KeptPetItems;
 import app.l2nx.highfive.mail.WorldMail;
