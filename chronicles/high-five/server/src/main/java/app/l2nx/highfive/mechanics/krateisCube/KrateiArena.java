@@ -24,6 +24,7 @@ package app.l2nx.highfive.mechanics.krateisCube;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.config.custom.PremiumSystemConfig;
 import app.l2nx.highfive.data.SpawnTable;
 import app.l2nx.highfive.door.Doors;
@@ -505,14 +506,9 @@ public class KrateiArena {
 
     public void addEffects(Player player) {
         WorldPartition.assertOwner();
-        player.setCurrentHp(player.getMaxHp());
-        player.setCurrentCp(player.getMaxCp());
-        player.setCurrentMp(player.getMaxMp());
-
+        Health.fill(player);
         if (player.getSummon() != null) {
-            player.getSummon().setCurrentHp(player.getSummon().getMaxHp());
-            player.getSummon().setCurrentCp(player.getSummon().getMaxCp());
-            player.getSummon().setCurrentMp(player.getSummon().getMaxMp());
+            Health.fill(player.getSummon());
         }
 
         if (!getBuffList().isEmpty()) {

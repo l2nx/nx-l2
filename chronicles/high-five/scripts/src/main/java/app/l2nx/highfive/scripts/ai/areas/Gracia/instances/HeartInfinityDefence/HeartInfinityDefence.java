@@ -28,6 +28,7 @@ import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.chat.view.ScreenLineShown;
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.config.GraciaSeedsConfig;
 import app.l2nx.highfive.door.Doors;
 import app.l2nx.highfive.entity.Location;
@@ -539,7 +540,7 @@ public class HeartInfinityDefence extends Script {
                                                                     0,
                                                                     false,
                                                                     world.getInstanceId());
-                                                            npc4.setCurrentHp(npc4.getMaxHp() * .5);
+                                                            Health.setHp(npc4, npc4.getMaxHp() * .5);
                                                             world.addDeadTumors(npc4);
                                                         }
                                                     }
@@ -716,7 +717,7 @@ public class HeartInfinityDefence extends Script {
                                 () -> {
                                     world.getDeadTumor().deleteMe();
                                     final Npc alivetumor = addSpawn(ALIVETUMOR, loc, world.getInstanceId());
-                                    alivetumor.setCurrentHp(alivetumor.getMaxHp() * .25);
+                                    Health.setHp(alivetumor, alivetumor.getMaxHp() * .25);
                                     world.addNpcList(alivetumor);
                                     wagonRespawnTime -= 10000;
                                     tell(

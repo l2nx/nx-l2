@@ -31,6 +31,7 @@ import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.chat.view.ScreenLineShown;
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.config.ConquerableHallSiegeConfig;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.data.xml.MapRegionData;
@@ -838,7 +839,7 @@ public class RainbowSpringsChateau extends ClanHallSiegeEngine {
         if (gourd != null) {
             final Npc gourdNpc = gourd.getSpawn().getLastSpawn();
             if (gourdNpc != null) {
-                gourdNpc.setCurrentHp(gourdNpc.getCurrentHp() + 1000);
+                Health.giveHp(gourdNpc, 1000);
             }
         }
     }

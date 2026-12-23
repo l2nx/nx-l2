@@ -28,6 +28,7 @@ package app.l2nx.highfive.mechanics.undergroundColiseum;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.combat.LostExp;
 import app.l2nx.highfive.config.UndergroundColiseumConfig;
 import app.l2nx.highfive.config.custom.PremiumSystemConfig;
@@ -137,7 +138,7 @@ public class UCTeam {
         if (template != null) {
             tower = new UCTower(this, template);
             tower.setInvul(false);
-            tower.setCurrentHpMp(tower.getMaxHp(), tower.getMaxMp());
+            Health.fillHpMp(tower);
             tower.spawnMe(x, y, z);
         }
     }
@@ -206,8 +207,7 @@ public class UCTeam {
                                     summon.abortAttack();
                                     summon.abortCast();
                                     if (!summon.isDead()) {
-                                        summon.setCurrentHp(summon.getMaxHp());
-                                        summon.setCurrentMp(summon.getMaxMp());
+                                        Health.fillHpMp(summon);
                                         summon.teleToLocation(
                                                 x + random.nextInt(2, 51), y + random.nextInt(10, 101), z, true);
                                     }
@@ -231,8 +231,7 @@ public class UCTeam {
 
         LostExp.giveBack(player, 100.0);
         player.doRevive();
-        player.setCurrentHpMp(player.getMaxHp(), player.getMaxMp());
-        player.setCurrentCp(player.getMaxCp());
+        Health.fill(player);
     }
 
     public void cleanUp() {

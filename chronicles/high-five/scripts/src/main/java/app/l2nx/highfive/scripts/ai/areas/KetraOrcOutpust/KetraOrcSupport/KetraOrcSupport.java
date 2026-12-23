@@ -19,6 +19,7 @@
  */
 package app.l2nx.highfive.scripts.ai.areas.KetraOrcOutpust.KetraOrcSupport;
 
+import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.data.xml.TeleporterData;
 import app.l2nx.highfive.entity.actor.Npc;
@@ -111,7 +112,7 @@ public class KetraOrcSupport extends Script {
                 takeItems(player, HORN, buff.getCost());
                 npc.setTarget(player);
                 npc.doCast(buff.getSkill());
-                npc.setCurrentHpMp(npc.getMaxHp(), npc.getMaxMp());
+                Health.fillHpMp(npc);
             } else {
                 htmltext = "31372-02.html";
             }

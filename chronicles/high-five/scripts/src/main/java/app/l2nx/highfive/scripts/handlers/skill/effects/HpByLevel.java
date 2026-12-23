@@ -19,6 +19,7 @@
  */
 package app.l2nx.highfive.scripts.handlers.skill.effects;
 
+import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
@@ -64,7 +65,7 @@ public class HpByLevel extends AbstractEffect {
                 ? effector.getMaxHp()
                 : (effector.getCurrentHp() + abs));
         final int restored = (int) (absorb - effector.getCurrentHp());
-        effector.setCurrentHp(absorb);
+        Health.setHp(effector, absorb);
 
         // System message
         final MessageShownBuilder sm = MessageShown.builder(MessageKey.S1_HP_HAS_BEEN_RESTORED);

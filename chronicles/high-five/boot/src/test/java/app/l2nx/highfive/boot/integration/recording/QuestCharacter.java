@@ -5,6 +5,7 @@
 package app.l2nx.highfive.boot.integration.recording;
 
 import app.l2nx.highfive.character.StoredCharacter;
+import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.data.xml.ExperienceData;
 import app.l2nx.highfive.entity.SavedRows;
 import app.l2nx.highfive.entity.actor.Player;
@@ -101,7 +102,7 @@ final class QuestCharacter {
         }
         player.getStat().setExp(ExperienceData.getInstance().getExpForLevel(point.level()));
         player.getStat().setSp(0);
-        player.setCurrentHpMp(player.getMaxHp(), player.getMaxMp());
+        Health.fillHpMp(player);
         player.addScript(new PlayerVariables(player.getCharacterId(), Map.of()));
         questNames.forEach(name -> QuestLog.remove(player, name));
         completed = point.completed();

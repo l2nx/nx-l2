@@ -24,6 +24,7 @@ package app.l2nx.highfive.scripts.ai.bosses.QueenAnt;
 
 import app.l2nx.highfive.ai.Intention;
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.config.GrandBossConfig;
 import app.l2nx.highfive.config.NpcConfig;
 import app.l2nx.highfive.entity.Location;
@@ -168,7 +169,8 @@ public class QueenAnt extends Script {
             }
 
             final GrandBoss queen = (GrandBoss) addSpawn(QUEEN_ANT_ID, locX, locY, locZ, heading, false, 0);
-            queen.setCurrentHpMp(storedHp, storedMp);
+            Health.setHp(queen, storedHp);
+            Health.setMp(queen, storedMp);
             spawnBoss(queen);
         }
     }

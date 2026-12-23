@@ -24,6 +24,7 @@ package app.l2nx.highfive.entity.actor.stat;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.clan.ClanWindows;
+import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.holders.PetLevelData;
@@ -237,7 +238,7 @@ public class PlayerStat extends PlayableStat {
                 }
             }
 
-            player.setCurrentCp(getMaxCp());
+            Health.setCp(player, getMaxCp());
             Replication.emit(player, GestureShown.of(player, GestureShown.LEVEL_UP));
             player.tell(MessageKey.YOUR_LEVEL_HAS_INCREASED);
         }
@@ -260,8 +261,7 @@ public class PlayerStat extends PlayableStat {
                 final byte availableLevel = (byte) Math.min(pet.getPetData().getMaxLevel(), getLevel());
                 pet.getStat().setLevel(availableLevel);
                 pet.getStat().getExpForLevel(availableLevel);
-                pet.setCurrentHp(pet.getMaxHp());
-                pet.setCurrentMp(pet.getMaxMp());
+                Health.fillHpMp(pet);
                 Replication.emit(pet, GestureShown.of(player, GestureShown.LEVEL_UP));
                 pet.updateAndBroadcastStatus();
             }

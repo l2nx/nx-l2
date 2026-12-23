@@ -24,6 +24,7 @@ package app.l2nx.highfive.entity.actor.holders.npc;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.config.NpcConfig;
 import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.entity.Location;
@@ -256,7 +257,7 @@ public class MinionList {
         minion.vitals().setDead(false);
         minion.setDecayed(false);
 
-        minion.setCurrentHpMp(minion.getMaxHp(), minion.getMaxMp());
+        Health.fillHpMp(minion);
         minion.setHeading(master.getHeading());
 
         minion.setLeader(master);

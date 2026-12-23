@@ -31,7 +31,8 @@ class SiegeFlagStatusTest {
     void reduceHp_shouldTakeHalf_offAnAdvancedHeadquarters(boolean advanced, double expected) {
         final SiegeFlag flag = mock(SiegeFlag.class);
         when(flag.getMaxHp()).thenReturn(1_000);
-        when(flag.vitals()).thenReturn(new Vitals());
+        final Vitals vitals = new Vitals();
+        when(flag.vitals()).thenReturn(vitals);
         when(flag.isAdvancedHeadquarter()).thenReturn(advanced);
 
         final double left = WorldLoopExtension.callInPass(() -> {
@@ -39,7 +40,8 @@ class SiegeFlagStatusTest {
                     MockedStatic<StatChanges> _ = mockStatic(StatChanges.class)) {
                 hostility.when(() -> Hostility.takesDamage(flag)).thenReturn(true);
                 final SiegeFlagStatus status = new SiegeFlagStatus(flag);
-                status.setCurrentHp(1_000);
+                when(flag.getStatus()).thenReturn(status);
+                flag.vitals().setHp(1_000, 1_000);
 
                 status.reduceHp(100, null);
 

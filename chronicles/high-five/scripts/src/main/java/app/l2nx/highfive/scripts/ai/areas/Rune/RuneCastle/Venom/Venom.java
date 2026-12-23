@@ -25,6 +25,7 @@ package app.l2nx.highfive.scripts.ai.areas.Rune.RuneCastle.Venom;
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
@@ -188,8 +189,7 @@ public class Venom extends Script {
         aggroMode = true;
         prisonIsOpen = false;
         if ((venom != null) && !venom.isDead()) {
-            venom.setCurrentHp(venom.getMaxHp());
-            venom.setCurrentMp(venom.getMaxMp());
+            Health.fillHpMp(venom);
             Cooldowns.end(venom, VENOM_TELEPORT.getSkill());
             Cooldowns.end(venom, RANGE_TELEPORT.getSkill());
             startQuestTimer("tower_check", 30000, venom, null, true);

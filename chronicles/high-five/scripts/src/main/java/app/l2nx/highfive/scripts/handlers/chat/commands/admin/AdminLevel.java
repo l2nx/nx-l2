@@ -22,6 +22,7 @@
  */
 package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 
+import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.xml.ExperienceData;
 import app.l2nx.highfive.entity.WorldObject;
@@ -77,8 +78,7 @@ public class AdminLevel implements IAdminCommandHandler {
                         activeChar.sendSysMessage("Added " + (tXp - pXp) + " exp.");
                     }
 
-                    targetPlayer.setCurrentHpMp(targetPlayer.getMaxHp(), targetPlayer.getMaxMp());
-                    targetPlayer.setCurrentCp(targetPlayer.getMaxCp());
+                    Health.fill(targetPlayer);
                     targetPlayer.broadcastUserInfo();
                 } else {
                     activeChar.sendSysMessage("You must specify level between 1 and " + maxLevel + ".");

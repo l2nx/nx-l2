@@ -22,6 +22,7 @@ package app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.Zones.TullyWorkshop;
 import app.l2nx.highfive.ai.Intention;
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
+import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.data.xml.DoorData;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.door.Doors;
@@ -827,16 +828,16 @@ public class TullyWorkshop extends Script {
                         && (victim1 != null)
                         && !victim1.isDead()
                         && ((actor.getCurrentHp() - transferringHp) > 1)) {
-                    actor.setCurrentHp(actor.getCurrentHp() - transferringHp);
-                    victim1.setCurrentHp(victim1.getCurrentHp() + transferringHp);
+                    Health.setHp(actor, actor.getCurrentHp() - transferringHp);
+                    Health.giveHp(victim1, transferringHp);
                 }
 
                 if ((getRandom(10000) > 3000)
                         && (victim2 != null)
                         && !victim2.isDead()
                         && ((actor.getCurrentHp() - transferringHp) > 1)) {
-                    actor.setCurrentHp(actor.getCurrentHp() - transferringHp);
-                    victim2.setCurrentHp(victim2.getCurrentHp() + transferringHp);
+                    Health.setHp(actor, actor.getCurrentHp() - transferringHp);
+                    Health.giveHp(victim2, transferringHp);
                 }
             }
         }
@@ -849,9 +850,10 @@ public class TullyWorkshop extends Script {
                 actor.getAI().setIntentionActive();
                 actor.setTarget(victim);
                 actor.doCast(SkillData.getInstance().getSkill(4065, 11));
-                victim.setCurrentHp(victim.getCurrentHp()
-                        + (victim.getMaxHp()
-                                * 0.03)); // FIXME: not retail, it should be done after spell is finished, but it cannot
+                Health.giveHp(
+                        victim,
+                        victim.getMaxHp()
+                                * 0.03); // FIXME: not retail, it should be done after spell is finished, but it cannot
                 // be tracked now
             }
         }
@@ -1090,13 +1092,13 @@ public class TullyWorkshop extends Script {
             player.teleToLocation(21935, 243923, 11088, true); // to the roof
         } else if ((npcId == TEMENIR) && (skillId == 5331)) {
             if (!npc.isDead()) {
-                npc.setCurrentHp(npc.getCurrentHp() + (npc.getMaxHp() * 0.005));
+                Health.giveHp(npc, npc.getMaxHp() * 0.005);
             }
         } else if ((npcId >= SERVANT_FIRST) && (npcId <= SERVANT_LAST) && (skillId == 5392)) {
             npc.say(ChatType.NPC_GENERAL, NpcStringId.S1_THANK_YOU_FOR_GIVING_ME_YOUR_LIFE, player.getName());
             final int dmg = (int) (player.getCurrentHp() / (npc.getId() - 22404));
             player.reduceCurrentHp(dmg, null, null);
-            npc.setCurrentHp((npc.getCurrentHp() + 10) - (npc.getId() - 22404));
+            Health.setHp(npc, (npc.getCurrentHp() + 10) - (npc.getId() - 22404));
         }
     }
 

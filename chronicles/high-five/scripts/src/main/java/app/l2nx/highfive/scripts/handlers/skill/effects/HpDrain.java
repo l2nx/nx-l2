@@ -19,6 +19,7 @@
  */
 package app.l2nx.highfive.scripts.handlers.skill.effects;
 
+import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.item.enums.ShotType;
 import app.l2nx.highfive.mechanics.conditions.Condition;
@@ -77,7 +78,7 @@ public class HpDrain extends DamageEffect {
                 ? effector.getMaxHp()
                 : (effector.getCurrentHp() + hpAdd));
         if (!effector.isDead()) {
-            effector.setCurrentHp(hpFinal);
+            Health.setHp(effector, hpFinal);
         }
 
         if (damage > 0) {

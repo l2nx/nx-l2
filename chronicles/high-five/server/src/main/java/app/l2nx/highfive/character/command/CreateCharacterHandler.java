@@ -35,6 +35,7 @@ import app.l2nx.highfive.character.CreateFailure;
 import app.l2nx.highfive.character.PlayTimes;
 import app.l2nx.highfive.character.view.CharacterCreateFailed;
 import app.l2nx.highfive.character.view.CharacterCreated;
+import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.config.custom.AllowedPlayerRacesConfig;
@@ -290,10 +291,7 @@ class CreateCharacterHandler implements ContextCommandHandler<GameClient, Create
         }
 
         // After everything that raises the maximums.
-        newChar.setCurrentHp(newChar.getMaxHp());
-        newChar.setCurrentMp(newChar.getMaxMp());
-        newChar.setCurrentCp(newChar.getMaxCp());
-
+        Health.fill(newChar);
         InitialShortcutData.getInstance().registerAllShortcuts(newChar);
 
         newChar.setOnline(true);

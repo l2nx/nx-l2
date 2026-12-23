@@ -93,22 +93,24 @@ class AttacksTest {
 
     @ParameterizedTest(name = "cursed weapon {0}, invulnerable {1}, hero {2} against a cursed one {3}: {4}")
     @CsvSource({
-        "true, false, false, false, 1",
-        "true, true, false, false, 0",
-        "false, false, true, true, 1",
-        "false, false, true, false, 0",
-        "false, false, false, true, 0"
+        "true, false, false, false, true",
+        "true, true, false, false, false",
+        "false, false, true, true, true",
+        "false, false, true, false, false",
+        "false, false, false, true, false"
     })
     void start_shouldTakeTheCp_betweenACursedWeaponAndItsHunters(
-            boolean cursed, boolean invulnerable, boolean hero, boolean enemyIsCursed, int times) {
+            boolean cursed, boolean invulnerable, boolean hero, boolean enemyIsCursed, boolean taken) {
         when(attacker.isCursedWeaponEquipped()).thenReturn(cursed);
         when(attacker.isHero()).thenReturn(hero);
         when(enemy.isInvul()).thenReturn(invulnerable);
         when(enemy.isCursedWeaponEquipped()).thenReturn(enemyIsCursed);
+        WorldLoopExtension.runInPass(() -> enemy.vitals().setCp(100, 100));
 
         attack(enemy);
 
-        verify(enemy, times(times)).setCurrentCp(0);
+        assertThat(WorldLoopExtension.<Double>callInPass(() -> enemy.vitals().cp()))
+                .isEqualTo(taken ? 0 : 100);
     }
 
     @Test

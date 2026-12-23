@@ -32,6 +32,7 @@ import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
 import app.l2nx.engine.core.persistence.aggregate.TemplatePartWriter;
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.config.NpcConfig;
 import app.l2nx.highfive.data.SpawnTable;
 import app.l2nx.highfive.data.holders.RaidBossSpawn;
@@ -205,8 +206,8 @@ public class RaidBossSpawnManager {
         if ((respawnTime == 0) || (currentTime > respawnTime)) {
             final RaidBoss raidboss = (RaidBoss) spawnDat.doSpawn();
             if (raidboss != null) {
-                raidboss.setCurrentHp(currentHP);
-                raidboss.setCurrentMp(currentMP);
+                Health.setHp(raidboss, currentHP);
+                Health.setMp(raidboss, currentMP);
                 raidboss.setRaidStatus(RaidBossStatus.ALIVE);
 
                 bosses.put(bossId, raidboss);

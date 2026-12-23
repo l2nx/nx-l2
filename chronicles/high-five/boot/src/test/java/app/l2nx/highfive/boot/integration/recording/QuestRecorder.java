@@ -8,6 +8,7 @@ import app.l2nx.engine.core.clock.GameClock;
 import app.l2nx.highfive.boot.integration.recording.QuestMove.Kind;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.clock.FixedClockBinding;
+import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.data.xml.SkillData;
@@ -614,7 +615,7 @@ final class QuestRecorder {
             case WIELD -> player.getInventory().equipItem(player.getInventory().getItemByItemId(move.weaponId()));
             case HIT -> {
                 final Skill skill = move.skillId() == null ? null : skillOf(move);
-                npc.setCurrentHp(npc.getMaxHp() * move.health() / 100.0);
+                Health.setHp(npc, npc.getMaxHp() * move.health() / 100.0);
                 // A skill without damage brings no hit of its own: a script learns of it with the next hit.
                 if (skill != null) {
                     LastSkill.set(player, skill);
@@ -634,7 +635,7 @@ final class QuestRecorder {
                 }
             }
             case CAST -> {
-                npc.setCurrentHp(npc.getMaxHp() * move.health() / 100.0);
+                Health.setHp(npc, npc.getMaxHp() * move.health() / 100.0);
                 LastSkill.set(player, skillOf(move));
                 fire(quest, npc, new OnNpcSkillSee(npc, player, skillOf(move), List.of(npc), false));
             }
@@ -696,7 +697,7 @@ final class QuestRecorder {
                     .asSubclass(Npc.class)
                     .getConstructor(NpcTemplate.class)
                     .newInstance(template);
-            npc.setCurrentHpMp(npc.getMaxHp(), npc.getMaxMp());
+            Health.fillHpMp(npc);
             return npc;
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException("NPC " + npcId, e);

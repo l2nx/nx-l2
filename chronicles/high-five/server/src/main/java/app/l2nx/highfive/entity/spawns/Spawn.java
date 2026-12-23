@@ -24,6 +24,7 @@ package app.l2nx.highfive.entity.spawns;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.config.custom.ChampionMonstersConfig;
 import app.l2nx.highfive.config.custom.RandomSpawnsConfig;
 import app.l2nx.highfive.data.xml.NpcData;
@@ -264,7 +265,7 @@ public class Spawn extends Location {
 
         npc.stopAllEffects();
 
-        npc.setCurrentHpMp(npc.getMaxHp(), npc.getMaxMp());
+        Health.fillHpMp(npc);
 
         if (npc.hasVariables()) {
             npc.getVariables().clear();

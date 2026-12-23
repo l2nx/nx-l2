@@ -29,6 +29,7 @@ package app.l2nx.highfive.managers;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.chat.view.ScreenLineShown;
 import app.l2nx.highfive.chat.view.ScreenLineShown.Position;
+import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.config.custom.RebirthConfig;
 import app.l2nx.highfive.data.xml.ExperienceData;
 import app.l2nx.highfive.data.xml.ItemData;
@@ -764,8 +765,7 @@ public final class RebirthManager {
             if (currentExp > targetExp) {
                 player.getStat().setLevel((byte) 1);
                 player.removeExpAndSp(currentExp - targetExp, 0);
-                player.setCurrentHpMp(player.getMaxHp(), player.getMaxMp());
-                player.setCurrentCp(player.getMaxCp());
+                Health.fill(player);
                 player.broadcastUserInfo();
             }
 

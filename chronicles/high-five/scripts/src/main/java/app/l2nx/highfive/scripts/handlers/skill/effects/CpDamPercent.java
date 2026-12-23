@@ -20,6 +20,7 @@
 package app.l2nx.highfive.scripts.handlers.skill.effects;
 
 import app.l2nx.highfive.combat.FakeDeaths;
+import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
@@ -62,7 +63,7 @@ public class CpDamPercent extends AbstractEffect {
         }
 
         if (damage > 0) {
-            effected.setCurrentCp(effected.getCurrentCp() - damage);
+            Health.setCp(effected, effected.getCurrentCp() - damage);
         }
     }
 }

@@ -5,6 +5,7 @@
 package app.l2nx.highfive.raidboss;
 
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.instance.GrandBoss;
@@ -53,7 +54,8 @@ public class GrandBosses {
     public Npc restore(int bossId, Location place) {
         final Npc boss = spawn(bossId, place);
         final StatSet state = stored.getStatSet(bossId);
-        boss.setCurrentHpMp(state.getDouble("currentHP"), state.getDouble("currentMP"));
+        Health.setHp(boss, state.getDouble("currentHP"));
+        Health.setMp(boss, state.getDouble("currentMP"));
         return boss;
     }
 

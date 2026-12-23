@@ -19,6 +19,7 @@
  */
 package app.l2nx.highfive.data.xml;
 
+import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldRegion;
@@ -126,7 +127,7 @@ public class DoorData implements IXmlReader {
         insertCollisionData(set);
         final DoorTemplate template = new DoorTemplate(set);
         final Door door = new Door(template);
-        door.setCurrentHp(door.getMaxHp());
+        Health.setHp(door, door.getMaxHp());
         door.spawnMe(template.getX(), template.getY(), template.getZ());
         loadingDoors.put(door.getId(), door);
         if (template.getGroupName() != null) {

@@ -25,6 +25,7 @@ package app.l2nx.highfive.entity.actor.instance;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.Location;
@@ -84,7 +85,7 @@ public class TamedBeast extends FeedableBeast {
         super(NpcData.getInstance().getTemplate(npcTemplateId));
         freyaBeast = false;
         setInstanceType(InstanceType.TamedBeast);
-        fullRestore();
+        Health.fill(this);
         setOwner(owner);
         setFoodType(foodSkillId);
         setHome(x, y, z);
@@ -95,7 +96,7 @@ public class TamedBeast extends FeedableBeast {
         super(NpcData.getInstance().getTemplate(npcTemplateId));
         freyaBeast = isFreyaBeast;
         setInstanceType(InstanceType.TamedBeast);
-        fullRestore();
+        Health.fill(this);
         setFoodType(food);
         setHome(x, y, z);
         spawnMe(x, y, z);

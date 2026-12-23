@@ -19,6 +19,7 @@
  */
 package app.l2nx.highfive.scripts.handlers.skill.effects;
 
+import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.data.holders.PetData;
 import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.data.xml.PetDataTable;
@@ -98,7 +99,7 @@ public class SummonPet extends AbstractEffect {
 
         pet.setShowSummonAnimation(true);
         if (!pet.isRespawned()) {
-            pet.fullRestore();
+            Health.fill(pet);
             pet.getStat().setExp(pet.getExpForThisLevel());
             pet.setCurrentFed(pet.getMaxFed());
         }

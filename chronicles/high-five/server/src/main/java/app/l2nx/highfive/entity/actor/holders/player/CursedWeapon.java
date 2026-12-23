@@ -28,6 +28,7 @@ package app.l2nx.highfive.entity.actor.holders.player;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.data.xml.TransformData;
 import app.l2nx.highfive.entity.Location;
@@ -482,8 +483,7 @@ public class CursedWeapon {
         sm.item(item.getId());
         this.player.tell(sm.build());
 
-        this.player.setCurrentHpMp(this.player.getMaxHp(), this.player.getMaxMp());
-        this.player.setCurrentCp(this.player.getMaxCp());
+        Health.fill(this.player);
 
         this.player.getInventory().show(false);
 

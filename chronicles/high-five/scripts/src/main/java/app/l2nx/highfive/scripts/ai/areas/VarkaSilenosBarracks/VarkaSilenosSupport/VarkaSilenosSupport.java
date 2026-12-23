@@ -19,6 +19,7 @@
  */
 package app.l2nx.highfive.scripts.ai.areas.VarkaSilenosBarracks.VarkaSilenosSupport;
 
+import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.data.xml.TeleporterData;
 import app.l2nx.highfive.entity.actor.Npc;
@@ -111,7 +112,7 @@ public class VarkaSilenosSupport extends Script {
                 takeItems(player, SEED, buff.getCost());
                 npc.setTarget(player);
                 npc.doCast(buff.getSkill());
-                npc.setCurrentHpMp(npc.getMaxHp(), npc.getMaxMp());
+                Health.fillHpMp(npc);
             } else {
                 htmltext = "31379-02.html";
             }

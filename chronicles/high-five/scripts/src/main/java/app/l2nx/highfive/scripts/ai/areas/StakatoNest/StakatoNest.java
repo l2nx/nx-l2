@@ -22,6 +22,7 @@
  */
 package app.l2nx.highfive.scripts.ai.areas.StakatoNest;
 
+import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
@@ -143,7 +144,7 @@ public class StakatoNest extends Script {
                     npc.abortCast();
                     npc.setHeading(LocationUtil.calculateHeadingFrom(npc, follower));
                     npc.doCast(DEVOUR_SUBORDINATE.getSkill());
-                    npc.setCurrentHp(npc.getCurrentHp() + hp);
+                    Health.giveHp(npc, hp);
                     follower.doDie(follower);
                     follower.deleteMe();
                 }

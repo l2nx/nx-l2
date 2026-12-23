@@ -25,6 +25,7 @@ package app.l2nx.highfive.entity.actor.instance;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.combat.FakeDeaths;
+import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.data.xml.CubicData;
 import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.entity.ScratchBuffers;
@@ -561,7 +562,7 @@ public class Cubic {
             final double hp = ((owner.getCurrentHp() + hpAdd) > owner.getMaxHp()
                     ? owner.getMaxHp()
                     : (owner.getCurrentHp() + hpAdd));
-            owner.setCurrentHp(hp);
+            Health.setHp(owner, hp);
 
             if ((damage > 0) && !target.isDead()) {
                 target.reduceCurrentHp(damage, this.owner, skill);

@@ -24,6 +24,7 @@ import app.l2nx.engine.core.session.outbound.Audience;
 import app.l2nx.highfive.chat.ChatService;
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.data.holders.InstanceReenterTimeHolder;
 import app.l2nx.highfive.data.xml.DoorData;
@@ -374,7 +375,7 @@ public class Instance {
             final StatSet doorTemplate = DoorData.getInstance().getDoorTemplate(doorId);
             final Door newdoor = new Door(new DoorTemplate(doorTemplate));
             newdoor.setInstanceId(id);
-            newdoor.setCurrentHp(newdoor.getMaxHp());
+            Health.setHp(newdoor, newdoor.getMaxHp());
             newdoor.spawnMe(
                     newdoor.getTemplate().getX(),
                     newdoor.getTemplate().getY(),

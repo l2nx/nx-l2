@@ -4,6 +4,7 @@
  */
 package app.l2nx.highfive.combat;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyDouble;
@@ -140,10 +141,13 @@ class BlowTest {
         when(attacker.calcStat(Stat.ABSORB_DAMAGE_PERCENT, 0, null, null)).thenReturn(20.0);
         when(attacker.getStat().getMaxRecoverableHp()).thenReturn(200);
         when(attacker.getCurrentHp()).thenReturn(hp);
+        when(attacker.getMaxHp()).thenReturn(1_000);
+        final Vitals vitals = StandIns.withVitals(attacker).vitals();
+        WorldLoopExtension.runInPass(() -> vitals.setHp(hp, 1_000));
 
         land();
 
-        verify(attacker).setCurrentHp(after);
+        assertThat(WorldLoopExtension.<Double>callInPass(vitals::hp)).isEqualTo(after);
     }
 
     @Test

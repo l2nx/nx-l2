@@ -4,6 +4,7 @@
  */
 package app.l2nx.highfive.boot.integration.recording;
 
+import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.combat.Resurrections;
 import app.l2nx.highfive.config.RatesConfig;
 import app.l2nx.highfive.data.xml.DoorData;
@@ -212,7 +213,7 @@ public final class FightScenes {
         fight.act(() -> {
             fight.equip(warrior(fight), SWORD);
             stranger(fight);
-            monster(fight).setCurrentHp(1);
+            Health.setHp(monster(fight), 1);
         });
         attack(fight, "monster");
         fight.playUntil(() -> fight.<Monster>creature("monster").isDead());
@@ -247,8 +248,8 @@ public final class FightScenes {
     }
 
     private static void nearDeath(Player player) {
-        player.setCurrentCp(0);
-        player.setCurrentHp(1);
+        Health.setCp(player, 0);
+        Health.setHp(player, 1);
     }
 
     private static void death(RecordedFight fight) {
@@ -344,7 +345,7 @@ public final class FightScenes {
             final Pet pet = new Pet(NpcData.getInstance().getTemplate(WOLF), hero, collar);
             hero.setPet(pet);
             World.addPet(hero.getObjectId(), pet);
-            pet.setCurrentHpMp(pet.getMaxHp(), pet.getMaxMp());
+            Health.fillHpMp(pet);
             fight.place("pet", pet, -REACH);
         });
         dieByTheMonster(fight);
@@ -505,7 +506,7 @@ public final class FightScenes {
     private static void useItem(RecordedFight fight, int template) {
         fight.act(() -> {
             fight.give(warrior(fight), template, 1);
-            hero(fight).setCurrentHp(100);
+            Health.setHp(hero(fight), 100);
             stranger(fight);
         });
         fight.play(Duration.ofSeconds(1));
@@ -529,13 +530,13 @@ public final class FightScenes {
             final Servitor servitor = new Servitor(NpcData.getInstance().getTemplate(KAT_THE_CAT), hero);
             servitor.setLifeTime((int) Duration.ofHours(1).toMillis());
             hero.setPet(servitor);
-            servitor.setCurrentHpMp(servitor.getMaxHp(), servitor.getMaxMp());
+            Health.fillHpMp(servitor);
             fight.place("servitor", servitor, -REACH);
             skill(TRANSFER_PAIN, 5).applyEffects(hero, hero);
             stranger(fight);
             monster(fight);
         });
-        fight.act(() -> fight.<Servitor>creature("servitor").setCurrentHp(60));
+        fight.act(() -> Health.setHp(fight.creature("servitor"), 60));
         // It takes its part until one point of its health is left.
         hurt(fight, "monster", 40, 100, 200);
         fight.require("the servitor lives", () -> !fight.creature("servitor").isDead());
@@ -565,7 +566,7 @@ public final class FightScenes {
             stranger(fight);
             monster(fight);
             skill(ARCANE_SHIELD, 1).applyEffects(hero, hero);
-            hero.setCurrentMp(60);
+            Health.setMp(hero, 60);
         });
         // The last one finds less mana than it takes, and the shield is gone.
         hurt(fight, "monster", 40, 40, 400);
@@ -590,7 +591,7 @@ public final class FightScenes {
             final Servitor golem = new Servitor(NpcData.getInstance().getTemplate(SIEGE_GOLEM), hero);
             golem.setLifeTime((int) Duration.ofHours(1).toMillis());
             hero.setPet(golem);
-            golem.setCurrentHpMp(golem.getMaxHp(), golem.getMaxMp());
+            Health.fillHpMp(golem);
             fight.place("golem", golem, -REACH);
             door(fight, "wall", WALL_OF_GLUDIO);
         });
@@ -602,7 +603,7 @@ public final class FightScenes {
 
     private static void door(RecordedFight fight, String name, int template) {
         final Door door = new Door(new DoorTemplate(DoorData.getInstance().getDoorTemplate(template)));
-        door.setCurrentHp(door.getMaxHp());
+        Health.setHp(door, door.getMaxHp());
         fight.place(name, door, REACH);
     }
 

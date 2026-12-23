@@ -19,6 +19,7 @@
  */
 package app.l2nx.highfive.scripts.handlers.skill.effects;
 
+import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.item.enums.ShotType;
 import app.l2nx.highfive.mechanics.conditions.Condition;
@@ -79,7 +80,7 @@ public class MagicalDamageMp extends DamageEffect {
         final double mp = (damage > effected.getCurrentMp() ? effected.getCurrentMp() : damage);
         if (damage > 0) {
             effected.stopEffectsOnDamage(true);
-            effected.setCurrentMp(effected.getCurrentMp() - mp);
+            Health.setMp(effected, effected.getCurrentMp() - mp);
         }
 
         if (effected.isPlayer()) {

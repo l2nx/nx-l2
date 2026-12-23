@@ -28,6 +28,7 @@ import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.ai.PlayerAI;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
+import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.combat.view.DeathShown;
 import app.l2nx.highfive.combat.view.Revived;
 import app.l2nx.highfive.entity.Location;
@@ -439,7 +440,7 @@ class CreatureTest {
                 final TimerQueue queue = WorldPartition.loop().timers(TimeBase.GAME);
                 final TestAttackable npc = new TestAttackable();
                 final int before = queue.size();
-                npc.setCurrentHp(1);
+                Health.setHp(npc, 1);
                 timers.add(queue.size() - before);
 
                 npc.setSpawned(true);
@@ -448,7 +449,7 @@ class CreatureTest {
 
                 npc.decayMe();
                 timers.add(queue.size() - before);
-                npc.setCurrentHp(2);
+                Health.setHp(npc, 2);
                 timers.add(queue.size() - before);
             });
 
@@ -563,7 +564,7 @@ class CreatureTest {
 
             WorldLoopExtension.runInPass(() -> {
                 final TestAttackable caster = new TestAttackable();
-                caster.setCurrentHp(100);
+                Health.setHp(caster, 100);
                 caster.addListener(new FunctionEventListener(
                         caster,
                         EventType.ON_CREATURE_SKILL_USE,
