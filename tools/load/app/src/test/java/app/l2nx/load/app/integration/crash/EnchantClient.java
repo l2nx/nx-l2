@@ -69,6 +69,7 @@ final class EnchantClient extends TownClient {
     private final List<Told> told = new ArrayList<>();
 
     private Workbench has;
+    private boolean plays = true;
     private Step step;
     private HeldItem necklace;
     private boolean blessed;
@@ -90,6 +91,16 @@ final class EnchantClient extends TownClient {
     void play(Workbench stored) {
         tell(stored);
         turnLater(this::turn, PAUSE_MS);
+    }
+
+    /** Called on the event loop: it ends what it has begun, since the server lets nobody go who enchants. */
+    void stopPlaying() {
+        plays = false;
+    }
+
+    /** Called on the event loop. */
+    boolean isAtRest() {
+        return !plays && step == Step.LOOK;
     }
 
     /** Called on the event loop. */
@@ -115,7 +126,7 @@ final class EnchantClient extends TownClient {
     }
 
     private void turn() {
-        if (stopped().isDone()) {
+        if (stopped().isDone() || isAtRest()) {
             return;
         }
         int pauseMs = PAUSE_MS;
