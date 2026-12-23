@@ -122,7 +122,7 @@ class HennasTest {
     }
 
     private void load(CharacterHenna... saved) {
-        when(rows.findAllByCharacterId(CHARACTER_ID)).thenReturn(List.of(saved));
+        when(rows.findAllByCharacterIds(List.of(CHARACTER_ID))).thenReturn(List.of(saved));
         hennas.loaded(player, SavedRows.read(List.of(table), CHARACTER_ID));
     }
 

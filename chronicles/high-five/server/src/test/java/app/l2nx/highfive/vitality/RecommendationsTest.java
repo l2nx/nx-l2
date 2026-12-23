@@ -30,7 +30,6 @@ import app.l2nx.highfive.vitality.view.RecommendationsShown.BonusTime;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -90,7 +89,7 @@ class RecommendationsTest {
 
     /** Loads the row and does the rest in the same pass. */
     private void withRow(CharacterRecommendation row, Runnable rest) {
-        when(stored.findById(any())).thenReturn(Optional.of(row));
+        when(stored.findAllById(any())).thenReturn(List.of(row));
         WorldLoopExtension.runInPass(() -> {
             recommendations.loaded(player, SavedRows.read(List.of(table), CHARACTER_ID));
             rest.run();
