@@ -8,6 +8,7 @@ import app.l2nx.highfive.data.xml.ClassListData;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.actor.holders.player.SubClassHolder;
+import app.l2nx.highfive.entity.actor.instance.VillageMaster;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadManager;
 import app.l2nx.highfive.message.MessageKey;
@@ -27,7 +28,7 @@ public final class SubclassDialog {
     private SubclassDialog() {}
 
     /** @param command {@code Subclass}, the number of the choice and up to two more, from the client */
-    public static void answer(SubclassTrainer trainer, Player player, String command) {
+    public static void answer(VillageMaster trainer, Player player, String command) {
         WorldPartition.assertOwner();
         if (player.isCastingNow() || player.isAllSkillsDisabled()) {
             player.tell(MessageKey.SUBCLASSES_MAY_NOT_BE_CREATED_OR_CHANGED_WHILE_A_SKILL_IS_IN_USE);
@@ -61,7 +62,7 @@ public final class SubclassDialog {
             case 5 -> change(trainer, player, numbers[1]);
             case 6 -> replacements(trainer, player, numbers[1]);
             case 7 -> replace(trainer, player, numbers[1], numbers[2]);
-            default -> new HtmlDialog(trainer.getObjectId());
+            default -> null;
         };
         if (answer != null) {
             show(trainer, player, answer);
@@ -82,17 +83,17 @@ public final class SubclassDialog {
         return numbers;
     }
 
-    private static HtmlDialog page(SubclassTrainer trainer, Player player, String name) {
+    private static HtmlDialog page(VillageMaster trainer, Player player, String name) {
         return file(trainer, player, PAGES + name);
     }
 
-    private static HtmlDialog file(SubclassTrainer trainer, Player player, String path) {
+    private static HtmlDialog file(VillageMaster trainer, Player player, String path) {
         final HtmlDialog page = new HtmlDialog(trainer.getObjectId());
         page.setFile(player, path);
         return page;
     }
 
-    private static void show(SubclassTrainer trainer, Player player, HtmlDialog page) {
+    private static void show(VillageMaster trainer, Player player, HtmlDialog page) {
         page.replace("%objectId%", String.valueOf(trainer.getObjectId()));
         player.showHtml(page);
     }
@@ -113,7 +114,7 @@ public final class SubclassDialog {
                 + "</a><br>";
     }
 
-    private static HtmlDialog toAdd(SubclassTrainer trainer, Player player) {
+    private static HtmlDialog toAdd(VillageMaster trainer, Player player) {
         if (!SubclassRules.hasRoom(player)) {
             return file(trainer, player, trainer.getSubClassFail());
         }
@@ -139,7 +140,7 @@ public final class SubclassDialog {
         };
     }
 
-    private static HtmlDialog toChange(SubclassTrainer trainer, Player player) {
+    private static HtmlDialog toChange(VillageMaster trainer, Player player) {
         if (!player.hasSubClasses()) {
             return page(trainer, player, "SubClass_ChangeNo.htm");
         }
@@ -160,7 +161,7 @@ public final class SubclassDialog {
         return page;
     }
 
-    private static HtmlDialog toReplace(SubclassTrainer trainer, Player player) {
+    private static HtmlDialog toReplace(VillageMaster trainer, Player player) {
         if (!player.hasSubClasses()) {
             return page(trainer, player, "SubClass_ModifyEmpty.htm");
         }
@@ -190,7 +191,7 @@ public final class SubclassDialog {
         return page;
     }
 
-    private static HtmlDialog add(SubclassTrainer trainer, Player player, int classId) {
+    private static HtmlDialog add(VillageMaster trainer, Player player, int classId) {
         if (!player.getClient().getFloodProtectors().canChangeSubclass()) {
             return null;
         }
@@ -205,7 +206,7 @@ public final class SubclassDialog {
         return page(trainer, player, "SubClass_AddOk.htm");
     }
 
-    private static HtmlDialog change(SubclassTrainer trainer, Player player, int classIndex) {
+    private static HtmlDialog change(VillageMaster trainer, Player player, int classIndex) {
         if (!player.getClient().getFloodProtectors().canChangeSubclass()) {
             return null;
         }
@@ -225,7 +226,7 @@ public final class SubclassDialog {
         return null;
     }
 
-    private static HtmlDialog replacements(SubclassTrainer trainer, Player player, int classIndex) {
+    private static HtmlDialog replacements(VillageMaster trainer, Player player, int classIndex) {
         if (!player.hasSubClass(classIndex)) {
             return null;
         }
@@ -245,7 +246,7 @@ public final class SubclassDialog {
         return page;
     }
 
-    private static HtmlDialog replace(SubclassTrainer trainer, Player player, int classIndex, int classId) {
+    private static HtmlDialog replace(VillageMaster trainer, Player player, int classIndex, int classId) {
         if (!player.getClient().getFloodProtectors().canChangeSubclass()
                 || !SubclassRules.isAvailable(player, trainer, classId)) {
             return null;
