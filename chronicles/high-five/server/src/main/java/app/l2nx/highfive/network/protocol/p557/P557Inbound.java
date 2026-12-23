@@ -62,9 +62,11 @@ import app.l2nx.highfive.combat.command.ReturnToRestartPoint;
 import app.l2nx.highfive.cursedweapon.command.ListCursedWeapons;
 import app.l2nx.highfive.cursedweapon.command.LocateCursedWeapons;
 import app.l2nx.highfive.enchant.command.CancelEnchant;
+import app.l2nx.highfive.enchant.command.EnchantAttribute;
 import app.l2nx.highfive.enchant.command.EnchantItem;
 import app.l2nx.highfive.enchant.command.PutEnchantItem;
 import app.l2nx.highfive.enchant.command.PutEnchantSupport;
+import app.l2nx.highfive.enchant.command.RemoveAttribute;
 import app.l2nx.highfive.exchange.command.AnswerExchange;
 import app.l2nx.highfive.exchange.command.AskForExchange;
 import app.l2nx.highfive.exchange.command.ConfirmExchange;
@@ -184,6 +186,7 @@ import app.l2nx.protocol.game.p557.wire.CExPartyLootingModify;
 import app.l2nx.protocol.game.p557.wire.CExPartyLootingModifyAgreement;
 import app.l2nx.protocol.game.p557.wire.CExRefundReq;
 import app.l2nx.protocol.game.p557.wire.CExReorganizePledgeMember;
+import app.l2nx.protocol.game.p557.wire.CExRequestBaseAttributeCancel;
 import app.l2nx.protocol.game.p557.wire.CExRequestPostItemList;
 import app.l2nx.protocol.game.p557.wire.CExRequestReceivedPostList;
 import app.l2nx.protocol.game.p557.wire.CExRequestSentPost;
@@ -486,6 +489,12 @@ final class P557Inbound {
                 PutEnchantSupport.class,
                 EnchantDecoders::putSupport);
         table.exCommand(CANCEL_ENCHANT, CancelEnchant.class, EnchantDecoders::cancel);
+        table.exCommand(
+                GameClientExOpcode.EX_CHOOSE_INVENTORY_ATTRIBUTE_ITEM.opcode(),
+                EnchantAttribute.class,
+                EnchantDecoders::attribute);
+        table.exCommand(
+                CExRequestBaseAttributeCancel.EX_OPCODE, RemoveAttribute.class, EnchantDecoders::removeAttribute);
         table.command(CDestroyItem.OPCODE, DestroyItem.class, InventoryDecoders::destroy);
         table.exCommand(CExAutoSoulshot.EX_OPCODE, SwitchAutoShots.class, InventoryDecoders::autoSoulshot);
     }

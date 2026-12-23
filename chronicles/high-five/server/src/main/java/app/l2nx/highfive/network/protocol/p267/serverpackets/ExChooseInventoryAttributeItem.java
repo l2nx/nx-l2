@@ -19,8 +19,8 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
+import app.l2nx.highfive.enchant.view.AttributeWindowShown;
 import app.l2nx.highfive.entity.item.holders.Elementals;
-import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.network.codec.PacketWriter;
 
@@ -28,33 +28,26 @@ import app.l2nx.network.codec.PacketWriter;
  * @author Kerberos
  */
 public class ExChooseInventoryAttributeItem extends ServerPacket {
-    private final int itemId;
-    private final byte atribute;
-    private final int level;
+    private final AttributeWindowShown window;
 
-    public ExChooseInventoryAttributeItem(Item item) {
-        itemId = item.getDisplayId();
-        atribute = Elementals.getItemElement(itemId);
-        if (atribute == Elementals.NONE) {
-            throw new IllegalArgumentException("Undefined Atribute item: " + item);
-        }
-
-        level = Elementals.getMaxElementLevel(itemId);
+    public ExChooseInventoryAttributeItem(AttributeWindowShown window) {
+        this.window = window;
     }
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.EX_CHOOSE_INVENTORY_ATTRIBUTE_ITEM.writeId(this, buffer);
-        buffer.writeInt(itemId);
+        final byte attribute = window.attribute();
+        buffer.writeInt(window.stoneTemplateId());
 
         // Structure for now
         // Must be 0x01 for stone/crystal attribute type
-        buffer.writeInt(atribute == Elementals.FIRE); // Fire
-        buffer.writeInt(atribute == Elementals.WATER); // Water
-        buffer.writeInt(atribute == Elementals.WIND); // Wind
-        buffer.writeInt(atribute == Elementals.EARTH); // Earth
-        buffer.writeInt(atribute == Elementals.HOLY); // Holy
-        buffer.writeInt(atribute == Elementals.DARK); // Unholy
-        buffer.writeInt(level); // Item max attribute level
+        buffer.writeInt(attribute == Elementals.FIRE); // Fire
+        buffer.writeInt(attribute == Elementals.WATER); // Water
+        buffer.writeInt(attribute == Elementals.WIND); // Wind
+        buffer.writeInt(attribute == Elementals.EARTH); // Earth
+        buffer.writeInt(attribute == Elementals.HOLY); // Holy
+        buffer.writeInt(attribute == Elementals.DARK); // Unholy
+        buffer.writeInt(window.level()); // Item max attribute level
     }
 }

@@ -22,64 +22,25 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.item.Weapon;
-import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.enchant.view.RemovableAttributesShown.Row;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.network.codec.PacketWriter;
-import java.util.Collection;
+import java.util.List;
 
 public class ExShowBaseAttributeCancelWindow extends ServerPacket {
-    private final Collection<Item> items;
-    private long price;
+    private final List<Row> rows;
 
-    public ExShowBaseAttributeCancelWindow(Player player) {
-        items = player.getInventory().getElementItems();
+    public ExShowBaseAttributeCancelWindow(List<Row> rows) {
+        this.rows = rows;
     }
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.EX_SHOW_BASE_ATTRIBUTE_CANCEL_WINDOW.writeId(this, buffer);
-        buffer.writeInt(items.size());
-        for (Item item : items) {
-            buffer.writeInt(item.getObjectId());
-            buffer.writeLong(getPrice(item));
+        buffer.writeInt(rows.size());
+        for (Row row : rows) {
+            buffer.writeInt(row.itemHandle());
+            buffer.writeLong(row.price());
         }
-    }
-
-    /**
-     * TODO: Update prices for Top/Mid/Low S80/S84
-     * @param item
-     * @return
-     */
-    private long getPrice(Item item) {
-        switch (item.getTemplate().getCrystalType()) {
-            case S: {
-                if (item.getTemplate() instanceof Weapon) {
-                    price = 50000;
-                } else {
-                    price = 40000;
-                }
-                break;
-            }
-            case S80: {
-                if (item.getTemplate() instanceof Weapon) {
-                    price = 100000;
-                } else {
-                    price = 80000;
-                }
-                break;
-            }
-            case S84: {
-                if (item.getTemplate() instanceof Weapon) {
-                    price = 200000;
-                } else {
-                    price = 160000;
-                }
-                break;
-            }
-        }
-
-        return price;
     }
 }
