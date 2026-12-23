@@ -1394,6 +1394,9 @@ class HighFiveApplicationTest extends BootSmokeTest {
             final Creature aiming = (Creature) all.get(pair[0]);
             final WorldObject aimedAt = all.get(pair[1]);
             final Creature gone = (Creature) all.get(leaving);
+            assertThat(all).allSatisfy((name, object) -> assertThat(object.isSpawned())
+                    .as("%s is in the world, before %s %s", name, List.of(pair), leaving)
+                    .isTrue());
             final StringBuilder left = new StringBuilder();
             for (String way : WAYS) {
                 if (aimedAt instanceof GroundItem && !way.equals("target")) {
