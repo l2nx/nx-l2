@@ -20,6 +20,7 @@
 package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 
 import app.l2nx.highfive.cache.HtmCache;
+import app.l2nx.highfive.clan.ClanLeadership;
 import app.l2nx.highfive.data.sql.ClanHallTable;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.entity.World;
@@ -111,7 +112,7 @@ public class AdminClan implements IAdminCommandHandler {
                     if (player.isAcademyMember()) {
                         player.tell(MessageKey.THAT_PRIVILEGE_CANNOT_BE_GRANTED_TO_A_CLAN_ACADEMY_MEMBER);
                     } else {
-                        clan.setNewLeader(member);
+                        ClanLeadership.change(clan, member);
                     }
                 }
                 break;
@@ -148,13 +149,9 @@ public class AdminClan implements IAdminCommandHandler {
                         break;
                     }
 
-                    final ClanMember member = clan.getClanMember(clan.getNewLeaderId());
-                    if (member == null) {
-                        break;
+                    if (ClanLeadership.changeNamed(clan)) {
+                        activeChar.sendSysMessage("Task have been forcely executed.");
                     }
-
-                    clan.setNewLeader(member);
-                    activeChar.sendSysMessage("Task have been forcely executed.");
                     break;
                 }
             }
