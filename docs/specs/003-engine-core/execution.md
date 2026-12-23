@@ -836,7 +836,8 @@ slice, E10).
   piece behind it: a siege opens when the last enemy is out and its guards stand, an instance ends when its last player has left. Each piece asks again
   when its turn comes, since the player may have left the place or the game. A piece may belong to a player and is then done before the player leaves. A
   stopping server does all of it at once, before the last saves. Portions of 5 ms and not more: the timers of a pass share 25 ms, and replication comes on top. Rejected: a queue inside
-  every teleport, since callers rely on where the player stands afterwards.
+  every teleport, since callers rely on where the player stands afterwards. `l2nx.mass.work.waiting{kind}` is a gauge of the pieces that wait; one that has waited for over a second is a
+  warning in the log: the crowd brings more than its share can do.
 - **Replication takes what is left of a pass** (`Loop.passNanosLeft`), up to its own budgets, and at least one portion of each queue: after a pass full of input it
   sends little and goes on in the next one.
 - **A running pass:** `l2nx.engine.pass.running{loop}`, a gauge of the seconds since the running pass started, 0
