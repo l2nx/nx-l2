@@ -5,6 +5,7 @@
 package app.l2nx.highfive.repository.character;
 
 import app.l2nx.highfive.repository.character.model.CharacterShortcut;
+import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.data.jdbc.repository.query.Modifying;
@@ -16,8 +17,12 @@ import org.springframework.data.repository.ListCrudRepository;
  * type stores its numeric target.
  */
 public interface CharacterShortcutRepository extends ListCrudRepository<CharacterShortcut, CharacterShortcut.Key> {
-    @Query("SELECT * FROM character_shortcuts WHERE character_id = :characterId")
-    List<CharacterShortcut> findAllByCharacterId(UUID characterId);
+    default List<CharacterShortcut> findAllByCharacterId(UUID characterId) {
+        return findAllByCharacterIds(List.of(characterId));
+    }
+
+    @Query("SELECT * FROM character_shortcuts WHERE character_id IN (:characterIds)")
+    List<CharacterShortcut> findAllByCharacterIds(Collection<UUID> characterIds);
 
     /** The shortcuts of every class of a character that is not loaded. */
     @Modifying
