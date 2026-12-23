@@ -7,6 +7,7 @@
 ## What Changes
 
 - `henna/HennaMerchant` holds what a player sees, pays and gets. Both clients have the same six commands and are told the same events.
+- The list of offers names as many rows as it has. A henna of another class is refused, not punished. The fee of an erasure is taken before anything changes.
 
 ## Impact
 

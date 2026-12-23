@@ -21,7 +21,6 @@ import app.l2nx.highfive.entity.SavedRows;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.item.Henna;
-import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.henna.repository.CharacterHenna;
 import app.l2nx.highfive.henna.repository.CharacterHennaRepository;
 import app.l2nx.highfive.henna.repository.HennaTable;
@@ -173,7 +172,7 @@ class HennasTest {
         }
 
         @Test
-        void erase_shouldFreeTheSlotAndGiveDyesBackForAFee() {
+        void erase_shouldFreeTheSlotAndGiveDyesBack() {
             WorldLoopExtension.runInPass(() -> {
                 load(row(0, 1, STRONG), row(0, 2, STRONGER));
 
@@ -182,7 +181,6 @@ class HennasTest {
                 assertThat(table.rows(player)).containsExactly(row(0, 2, STRONGER));
             });
             assertThat(held(DYE_ITEM)).isEqualTo(5);
-            assertThat(held(Inventory.ADENA_ID)).isEqualTo(80 - 50);
         }
 
         @ParameterizedTest

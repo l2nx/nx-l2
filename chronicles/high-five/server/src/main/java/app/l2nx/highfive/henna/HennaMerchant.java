@@ -5,7 +5,6 @@
 package app.l2nx.highfive.henna;
 
 import app.l2nx.highfive.action.view.ActionCancelled;
-import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.data.xml.HennaData;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.Henna;
@@ -19,8 +18,8 @@ import app.l2nx.highfive.henna.view.HennaPreviewShown.BaseStats;
 import app.l2nx.highfive.henna.view.HennaPrice;
 import app.l2nx.highfive.henna.view.HennaPrice.HennaPriceBuilder;
 import app.l2nx.highfive.html.Talks;
+import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.item.Items;
-import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.message.MessageKey;
 import java.util.List;
 import java.util.Optional;
@@ -88,18 +87,11 @@ public final class HennaMerchant {
             player.tell(ActionCancelled.INSTANCE);
             return;
         }
-        if (!henna.isAllowedClass(player.getPlayerClass())) {
-            refuse(player, MessageKey.THE_SYMBOL_CANNOT_BE_DRAWN);
-            if (!player.isGM()) {
-                PunishmentManager.handleIllegalPlayerAction(
-                        player, player + " tried to draw a henna of another class", GeneralConfig.DEFAULT_PUNISH);
-            }
-            return;
-        }
         final List<ItemHolder> price = List.of(
                 new ItemHolder(henna.getDyeItemId(), henna.getWearCount()),
                 new ItemHolder(Inventory.ADENA_ID, henna.getWearFee()));
-        if (!Items.chargeAll(ItemProcessType.FEE, player, price, Talks.npcOf(player))) {
+        if (!henna.isAllowedClass(player.getPlayerClass())
+                || !Items.chargeAll(ItemProcessType.FEE, player, price, Talks.npcOf(player))) {
             refuse(player, MessageKey.THE_SYMBOL_CANNOT_BE_DRAWN);
             return;
         }
@@ -115,7 +107,8 @@ public final class HennaMerchant {
             player.tell(ActionCancelled.INSTANCE);
             return;
         }
-        if (player.getAdena() < drawn.get().getCancelFee()) {
+        if (!ItemTransfers.take(
+                ItemProcessType.FEE, player, Inventory.ADENA_ID, drawn.get().getCancelFee(), player)) {
             refuse(player, MessageKey.YOU_DO_NOT_HAVE_ENOUGH_ADENA);
             return;
         }
