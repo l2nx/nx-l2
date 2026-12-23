@@ -82,12 +82,33 @@ class ZoneRegionTest {
                     Named.of("collectZones(x, y, z)", r -> r.collectZones(0, 0, 0, new ArrayList<>())),
                     Named.of("getZone", r -> r.getZone(0, 0, 0, ZoneType.class)),
                     Named.of("revalidateZones", r -> r.revalidateZones(creature(1))),
+                    Named.of("leaveZonesBehind", r -> r.leaveZonesBehind(creature(1))),
                     Named.of("removeFromZones", r -> r.removeFromZones(creature(1))),
                     Named.of(
                             "checkEffectRangeInsidePeaceZone",
                             r -> r.checkEffectRangeInsidePeaceZone(mock(Skill.class), 0, 0, 0)),
                     Named.of("onDeath", r -> r.onDeath(creature(1))),
                     Named.of("onRevive", r -> r.onRevive(creature(1))));
+        }
+    }
+
+    @Nested
+    class LeaveZonesBehind {
+        @Test
+        void leaveZonesBehind_shouldEndOnlyTheZonesThatItIsOutsideOf() {
+            final RecordingZone held = recording(70_101);
+            final RecordingZone left = WorldLoopExtension.callInPass(
+                    () -> new RecordingZone(70_102, new ZoneCuboid(-100, 50, -100, 100, -100, 100)));
+            final ZoneRegion region = region(held, left);
+
+            WorldLoopExtension.runInPass(() -> {
+                region.revalidateZones(creature);
+                moveTo(creature, 60, 0, 0);
+                region.leaveZonesBehind(creature);
+            });
+
+            assertThat(held.events).containsExactly("enter 268400001");
+            assertThat(left.events).containsExactly("enter 268400001", "exit 268400001");
         }
     }
 
