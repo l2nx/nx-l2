@@ -331,7 +331,7 @@ public class AttackableAI extends CreatureAI {
             }
 
             // Chose a target from its aggroList.
-            final Creature hated = npc.isConfused() ? getAttackTarget() : npc.getMostHated();
+            final Creature hated = npc.isConfused() ? attackedCreature() : npc.getMostHated();
 
             // Order to the Attackable to attack the target.
             if ((hated != null) && !npc.isCoreAIDisabled()) {
@@ -648,7 +648,7 @@ public class AttackableAI extends CreatureAI {
     }
 
     private void movementDisable() {
-        final Creature target = getAttackTarget();
+        final Creature target = attackedCreature();
         if (target == null) {
             return;
         }

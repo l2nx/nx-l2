@@ -130,7 +130,7 @@ public final class Hits {
         Creature targetsAttackTarget = null;
         Creature targetsCastTarget = null;
         if (target.hasAI()) {
-            targetsAttackTarget = target.getAI().getAttackTarget();
+            targetsAttackTarget = target.getAI().getAttackTarget() instanceof Creature aim ? aim : null;
             targetsCastTarget = target.getAI().getCastTarget() instanceof Creature aim ? aim : null;
         }
 
