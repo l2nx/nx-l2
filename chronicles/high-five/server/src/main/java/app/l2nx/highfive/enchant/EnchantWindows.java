@@ -9,22 +9,23 @@ import app.l2nx.highfive.enchant.view.ScrollEnchantCancelled;
 import app.l2nx.highfive.entity.ComponentKey;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.item.PlayerInventoryHook;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import lombok.Setter;
+import org.springframework.stereotype.Component;
 
 /** The two enchant windows of a player: one opened by an enchant scroll, one by an attribute stone. */
-public final class EnchantWindows {
+@Component
+public class EnchantWindows implements PlayerInventoryHook {
     private static final ComponentKey<StoneWindow> STONE_WINDOW = ComponentKey.of(StoneWindow.class);
     private static final ComponentKey<ScrollWindow> SCROLL_WINDOW = ComponentKey.of(ScrollWindow.class);
 
     private static final int BAR_MILLIS = 2_000;
     // Shorter than any player takes between two enchants, or after a scroll is put in.
     private static final int REST_MILLIS = 500;
-
-    private EnchantWindows() {}
 
     public static void openWithScroll(Player player, Item scroll) {
         SCROLL_WINDOW.attach(player, new ScrollWindow(scroll.getObjectId()));
@@ -134,18 +135,20 @@ public final class EnchantWindows {
         STONE_WINDOW.detach(player);
     }
 
-    /** The item left the inventory: a window closes without its scroll or stone. */
-    public static void takeOut(Player player, int item) {
+    /** A window closes without its scroll or stone. */
+    @Override
+    public void leaves(Player player, Item item) {
+        final int leaving = item.getObjectId();
         final ScrollWindow scrolls = SCROLL_WINDOW.get(player);
         if (scrolls != null) {
-            if (scrolls.getScroll() == item) {
+            if (scrolls.getScroll() == leaving) {
                 closeScroll(player);
-            } else if (scrolls.getSupport() == item) {
+            } else if (scrolls.getSupport() == leaving) {
                 removeSupport(player);
             }
         }
         final StoneWindow stones = STONE_WINDOW.get(player);
-        if ((stones != null) && (stones.getStone() == item)) {
+        if ((stones != null) && (stones.getStone() == leaving)) {
             closeStone(player);
         }
     }

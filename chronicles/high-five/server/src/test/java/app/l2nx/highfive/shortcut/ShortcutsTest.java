@@ -27,6 +27,7 @@ import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
 import app.l2nx.highfive.item.HeldItems;
+import app.l2nx.highfive.item.PlayerInventoryHooksExtension;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.playerclass.PlayerClasses;
@@ -53,7 +54,7 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.mockito.InOrder;
 
-@ExtendWith(WorldLoopExtension.class)
+@ExtendWith({WorldLoopExtension.class, PlayerInventoryHooksExtension.class})
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
 class ShortcutsTest {

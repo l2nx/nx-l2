@@ -113,19 +113,20 @@ class EnchantWindowsTest {
     }
 
     @Nested
-    class TakeOut {
+    class Leaves {
         @Test
-        void takeOut_shouldRemoveTheItemAndCloseAWindowWithoutItsScrollOrStone() {
+        void leaves_shouldRemoveTheItemAndCloseAWindowWithoutItsScrollOrStone() {
             WorldLoopExtension.runInPass(() -> {
                 fillBoth();
+                final EnchantWindows windows = new EnchantWindows();
 
-                EnchantWindows.takeOut(player, 99);
+                windows.leaves(player, item(99));
                 assertThat(held()).containsExactly(true, true, true);
-                EnchantWindows.takeOut(player, SUPPORT);
+                windows.leaves(player, item(SUPPORT));
                 assertThat(held()).containsExactly(true, false, true);
-                EnchantWindows.takeOut(player, SCROLL);
+                windows.leaves(player, item(SCROLL));
                 assertThat(held()).containsExactly(false, false, true);
-                EnchantWindows.takeOut(player, STONE);
+                windows.leaves(player, item(STONE));
                 assertThat(held()).containsExactly(false, false, false);
             });
         }
