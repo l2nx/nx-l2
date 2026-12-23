@@ -76,6 +76,7 @@ tasks.register<Test>("measureFights") {
     useJUnitPlatform { includeTags(fightSpeedTag) }
     // The assertions of tests check the owner of the loop on every call, which costs more than what is measured.
     enableAssertions = false
+    providers.gradleProperty("fight.jvm").orNull?.let { jvmArgs(it.split(" ")) }
     // The same for the search for leaked buffers, which notes a stack trace for every byte written.
     systemProperty("io.netty.leakDetection.level", "disabled")
     testLogging.showStandardStreams = true

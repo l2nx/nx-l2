@@ -56,7 +56,7 @@ public final class CrowdSkill {
         fight.act(() -> System.out.printf(
                 "CROWD the first is seen by %d%n", players.getFirst().viewerCount()));
         System.out.printf("CROWD %d players stand after %d ms%n", crowd, (System.nanoTime() - begin) / 1_000_000);
-        final MassWork before = MassWork.swap(new MassWork(() -> read(System.nanoTime())));
+        final MassWork workBefore = MassWork.swap(new MassWork(() -> read(System.nanoTime())));
         for (int number = 0; number < skills.size() * 8; number++) {
             final int round = number % 8;
             final int skillId = skills.get(number / 8);
@@ -83,22 +83,27 @@ public final class CrowdSkill {
             idle /= 50;
             spent = 0;
             pieces = 0;
+            final long[] beforeTheHit = counters();
             final long start = System.nanoTime();
             fight.act(() -> {
                 final Creature caster = ofPlayer ? players.getFirst() : fight.creature("epic");
                 Hits.hit(caster, skill, new ArrayList<>(targets));
             });
             final long first = System.nanoTime() - start;
+            tell(first, beforeTheHit);
             long longest = 0;
             long whole = first;
             int passes = 0;
             final long[] hit = new long[1];
             while (hit[0] < targets.size() && passes < 1_000) {
                 connections.drain();
+                final long[] before = counters();
                 final long pass = System.nanoTime();
                 fight.skipShort(Duration.ofMillis(10));
-                longest = Math.max(longest, System.nanoTime() - pass);
-                whole += System.nanoTime() - pass;
+                final long took = System.nanoTime() - pass;
+                tell(took, before);
+                longest = Math.max(longest, took);
+                whole += took;
                 passes++;
                 hit[0] = pieces - 1;
             }
@@ -110,7 +115,45 @@ public final class CrowdSkill {
                             + idle / 100_000 / 10.0 + " ms%n",
                     eventLoops, round, hit[0], crowd, first / 1e6, longest / 1e6, passes * 10);
         }
-        MassWork.swap(before);
+        MassWork.swap(workBefore);
+    }
+
+    /** CPU of the thread, its wait for a core, collections, voluntary switches, major faults, steal of the machine. */
+    private static long[] counters() {
+        final long cpu = java.lang.management.ManagementFactory.getThreadMXBean().getCurrentThreadCpuTime();
+        final long gc = java.lang.management.ManagementFactory.getGarbageCollectorMXBeans().stream()
+                .mapToLong(java.lang.management.GarbageCollectorMXBean::getCollectionTime)
+                .sum();
+        final java.nio.file.Path link = java.nio.file.Path.of("/proc/thread-self");
+        if (!java.nio.file.Files.exists(link)) {
+            return new long[] {cpu, 0, gc, 0, 0, 0};
+        }
+        try {
+            final java.nio.file.Path self = java.nio.file.Path.of("/proc").resolve(java.nio.file.Files.readSymbolicLink(link));
+            final long slept = java.nio.file.Files.readAllLines(self.resolve("status")).stream()
+                    .filter(line -> line.startsWith("voluntary_ctxt_switches"))
+                    .mapToLong(line -> Long.parseLong(line.split(":")[1].trim()))
+                    .findFirst()
+                    .orElseThrow();
+            final String stat = java.nio.file.Files.readString(self.resolve("stat"));
+            final long faults = Long.parseLong(stat.substring(stat.lastIndexOf(')') + 2).split(" ")[9]);
+            final long steal = Long.parseLong(java.nio.file.Files.readAllLines(java.nio.file.Path.of("/proc/stat")).getFirst().trim().split("\\s+")[8]);
+            final long waited = Long.parseLong(java.nio.file.Files.readString(self.resolve("schedstat")).trim().split(" ")[1]);
+            return new long[] {cpu, waited, gc, slept, faults, steal};
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+    }
+
+    private static void tell(long took, long[] before) {
+        if (took < 25_000_000) {
+            return;
+        }
+        final long[] after = counters();
+        System.out.printf(
+                "CROWD SLOW %.1f ms: cpu %.1f, waited for a core %.1f, gc %d ms, slept %d times, major faults %d, steal %d; ended %s%n",
+                took / 1e6, (after[0] - before[0]) / 1e6, (after[1] - before[1]) / 1e6, after[2] - before[2],
+                after[3] - before[3], after[4] - before[4], after[5] - before[5], java.time.Instant.now());
     }
 
     private static long spent;
