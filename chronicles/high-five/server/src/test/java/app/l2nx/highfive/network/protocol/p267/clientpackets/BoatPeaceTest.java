@@ -29,6 +29,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.entity.actor.instance.AirShip;
 import app.l2nx.highfive.entity.actor.instance.Boat;
+import app.l2nx.highfive.entity.actor.stat.PlayerStat;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.managers.BoatManager;
@@ -75,6 +76,9 @@ class BoatPeaceTest {
         doReturn(0).when(player).getInstanceId();
         doReturn(false).when(player).isTeleporting();
         doReturn(false).when(player).isGM();
+        final PlayerStat stat = mock(PlayerStat.class);
+        when(stat.getMoveSpeed()).thenReturn(100.0);
+        doReturn(stat).when(player).getStat();
         doReturn(false).when(player).isJailed();
         doReturn(false).when(player).isAlikeDead();
         doReturn(false).when(player).isCastingNow();

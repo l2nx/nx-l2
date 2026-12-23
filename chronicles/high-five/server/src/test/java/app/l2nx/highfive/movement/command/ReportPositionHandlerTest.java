@@ -112,6 +112,7 @@ class ReportPositionHandlerTest {
         @ValueSource(booleans = {true, false})
         void handle_shouldTakeOverThePlaceBesideTheBoat_whenThePlayerHasNotGotOnBoard(boolean open) {
             when(places.followStraight(player, 233, REAL_X + 220, 0, 0)).thenReturn(open);
+            when(player.changedState(ReplicationLane.MOVEMENT)).thenReturn(new ChangedState());
             try (MockedStatic<Boat> boat = mockStatic(Boat.class)) {
                 boat.when(() -> Boat.unitsToMissedDeck(player, REAL_X + 220, 0, 0))
                         .thenReturn(233.0);

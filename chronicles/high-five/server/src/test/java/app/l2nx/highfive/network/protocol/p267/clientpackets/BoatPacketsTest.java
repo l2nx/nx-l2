@@ -69,12 +69,12 @@ class BoatPacketsTest {
     private final Player player = mock(Player.class);
     private final Boat boat = mock(Boat.class);
     private final GameClient client = mock(GameClient.class);
+    private final PlayerStat stat = mock(PlayerStat.class);
 
     @BeforeEach
     void playerStandsNextToAWaitingBoat() {
         when(client.getPlayer()).thenReturn(player);
         when(player.isOnline()).thenReturn(true);
-        final PlayerStat stat = mock(PlayerStat.class);
         when(stat.getMoveSpeed()).thenReturn(100.0);
         when(player.getStat()).thenReturn(stat);
         final FloodProtectors limits = mock(FloodProtectors.class);
@@ -189,6 +189,17 @@ class BoatPacketsTest {
 
     private double unitsToMissedDeck() {
         return WorldLoopExtension.callInPass(() -> Boat.unitsToMissedDeck(player, 1, 2, 3));
+    }
+
+    @Test
+    void step_shouldBeRefused_whenThePlayerHasNoSpeed() {
+        when(stat.getMoveSpeed()).thenReturn(0.0);
+
+        run(new RequestMoveToLocationInVehicle(), 6);
+
+        verify(boat, never()).expect(any(), anyDouble());
+        verify(player, never()).broadcastPacket(any());
+        verify(player).tell(ActionCancelled.INSTANCE);
     }
 
     private long toldAshoreAfter(Duration time) {
