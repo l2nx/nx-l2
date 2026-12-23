@@ -4,7 +4,7 @@
 
 ## 2. A door that is no creature
 
-- [ ] 2.1 `Damageable`; damage, blows, formulas take one. The speed of a blow and of a skill before and after, with targets of all kinds mixed.
+- [x] 2.1 `Damageable`; damage, blows, formulas take one. The speed of a blow and of a skill before and after, with targets of all kinds mixed: blows -0.1 % ± 3.9, casts +0.7 % ± 2.0 over 30 pairs, a blow with a sword 6,184 to 5,814 bytes, a cast 13,417 to 12,706.
 - [x] 2.2 `Condition` takes a `Damageable`.
 - [x] 2.3 The AI and the choice of a target hold a `Damageable`.
 - [x] 2.4 The effects that can do something to a door say so.
