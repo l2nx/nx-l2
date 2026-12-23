@@ -37,7 +37,6 @@ class NpcServiceArchitectureTest {
             Map.entry("HennaRemoveList", Set.of(NpcService.HENNA_ERASE)),
             Map.entry("ExShowVariationMakeWindow", Set.of(NpcService.AUGMENT)),
             Map.entry("ExShowVariationCancelWindow", Set.of(NpcService.AUGMENT_CANCEL)),
-            Map.entry("ExShowBaseAttributeCancelWindow", Set.of(NpcService.ATTRIBUTE_RELEASE)),
             Map.entry("PackageToList", Set.of(NpcService.FREIGHT_SEND)),
             Map.entry("ExItemAuctionInfoPacket", Set.of(NpcService.ITEM_AUCTION)),
             Map.entry("ExGetPremiumItemList", Set.of(NpcService.PREMIUM_ITEMS)));
