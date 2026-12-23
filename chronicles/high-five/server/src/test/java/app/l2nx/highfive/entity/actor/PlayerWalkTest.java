@@ -15,6 +15,7 @@ import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -23,6 +24,7 @@ import app.l2nx.engine.geo.GeoEngine;
 import app.l2nx.engine.geo.GeoPath;
 import app.l2nx.engine.geo.GeoPoint;
 import app.l2nx.engine.geo.PathSearch;
+import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.WorldRegion;
@@ -53,6 +55,7 @@ import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.MockedStatic;
 import org.mockito.stubbing.Answer;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -248,6 +251,76 @@ class PlayerWalkTest {
         });
 
         assertThat(goal).as("the edge, not the ground behind it").isEqualTo(120);
+    }
+
+    /** On its way from the deck to the shore the geodata would hold it back, however far away it is sent. */
+    @ParameterizedTest(name = "the vehicle is near: {0}")
+    @ValueSource(booleans = {true, false})
+    void moveToLocation_shouldLeaveTheGeodataOut_onlyNextToItsVehicle(boolean near) {
+        final Vehicle boat = mock(Vehicle.class);
+        when(boat.isNear(100, 0, 0)).thenReturn(near);
+        ReflectionTestUtils.setField(player, "vehicle", boat);
+        final WorldRegion region = mock(WorldRegion.class);
+        when(region.areNeighborsActive()).thenReturn(true);
+        doReturn(region).when(player).getWorldRegion();
+        final GeoEngine geo = mock(GeoEngine.class);
+
+        WorldLoopExtension.runInPass(() -> {
+            Geo.bind(geo, null);
+            try {
+                player.moveToLocation(1_500, 0, 0, 0);
+            } finally {
+                Geo.bind(null, null);
+            }
+        });
+
+        final Creature.MoveData move = (Creature.MoveData) ReflectionTestUtils.getField(player, "move");
+        assertThat(move.disregardingGeodata).isEqualTo(near);
+        assertThat(move.xDestination).isEqualTo(1_500);
+    }
+
+    @Test
+    void updatePosition_shouldEndTheWalk_whereThePlayerLeavesItsVehicleBehind() {
+        final Vehicle boat = mock(Vehicle.class);
+        when(boat.leaveBehind(player)).thenReturn(true);
+        ReflectionTestUtils.setField(player, "vehicle", boat);
+        ReflectionTestUtils.setField(player, "spawned", true);
+        doNothing().when(player).revalidateZone(anyBoolean());
+        doNothing().when(player).setXYZ(anyInt(), anyInt(), anyInt());
+        doNothing().when(player).stopMove(any());
+        WorldLoopExtension.runInPass(() -> player.moveToLocation(1_500, 0, 0, 0));
+        WorldLoopExtension.passAfter(Duration.ofMillis(100));
+
+        assertThat(WorldLoopExtension.callInPass(player::updatePosition)).isTrue();
+
+        verify(player).stopMove(null);
+    }
+
+    @Test
+    void updatePosition_shouldEndTheWalk_onceTheVehicleCarriesThePlayer() {
+        final Vehicle boat = mock(Vehicle.class);
+        ReflectionTestUtils.setField(player, "vehicle", boat);
+        ReflectionTestUtils.setField(player, "spawned", true);
+        WorldLoopExtension.runInPass(() -> player.moveToLocation(1_500, 0, 0, 0));
+        when(boat.isMoving()).thenReturn(true);
+
+        assertThat(finishes()).isTrue();
+
+        assertThat(WorldLoopExtension.callInPass(player::isMoving)).isFalse();
+        verify(player, never()).setXYZ(anyInt(), anyInt(), anyInt());
+    }
+
+    @Test
+    void moveToLocation_shouldLeadNobodyOffAnAirship() {
+        final Vehicle ship = mock(Vehicle.class);
+        when(ship.isAirShip()).thenReturn(true);
+        ReflectionTestUtils.setField(player, "vehicle", ship);
+        doNothing().when(player).tell(ActionCancelled.INSTANCE);
+
+        WorldLoopExtension.runInPass(() -> player.moveToLocation(500, 0, 0, 0));
+
+        assertThat(WorldLoopExtension.callInPass(player::isMoving)).isFalse();
+        verify(player).tell(ActionCancelled.INSTANCE);
     }
 
     /** The swim ends at the bottom under the goal, which the client had put below it. */

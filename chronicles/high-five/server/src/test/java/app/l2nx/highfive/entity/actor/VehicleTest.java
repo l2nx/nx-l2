@@ -6,7 +6,13 @@ package app.l2nx.highfive.entity.actor;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -15,6 +21,7 @@ import static org.mockito.Mockito.when;
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.highfive.entity.Location;
+import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.instance.Boat;
 import app.l2nx.highfive.entity.actor.templates.CreatureTemplate;
 import app.l2nx.highfive.managers.IdManager;
@@ -23,6 +30,7 @@ import app.l2nx.highfive.util.StatSet;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.Collection;
+import java.util.List;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
@@ -36,6 +44,7 @@ import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.mockito.MockedStatic;
 
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
@@ -126,6 +135,87 @@ class VehicleTest {
                     WorldLoopExtension.callInPass(() -> newBoat().getPassengers());
 
             assertThatThrownBy(() -> actual.add(mock(Player.class))).isInstanceOf(UnsupportedOperationException.class);
+        }
+
+        @Test
+        void payForRide_shouldLeaveBehind_whoBoardedAndWalkedOff() {
+            final Player aboard = mock(Player.class);
+            final Player walkedOff = mock(Player.class);
+
+            WorldLoopExtension.runInPass(() -> {
+                final Vehicle boat = newBoat();
+                boat.addPassenger(aboard);
+                when(aboard.getVehicle()).thenReturn(boat);
+                when(walkedOff.getVehicle()).thenReturn(boat);
+                try (MockedStatic<World> world = mockStatic(World.class)) {
+                    when(aboard.isInBoat()).thenReturn(true);
+                    when(aboard.getBoat()).thenReturn((Boat) boat);
+                    world.when(() -> World.forEachVisibleObjectInRange(eq(boat), eq(Player.class), anyInt(), any()))
+                            .thenAnswer(call -> {
+                                call.<Consumer<Player>>getArgument(3).accept(aboard);
+                                return null;
+                            });
+                    world.when(World::getPlayers).thenReturn(List.of(aboard, walkedOff));
+                    boat.payForRide(0, 0, 0, 0, 0);
+                }
+            });
+
+            verify(walkedOff).setVehicle(null);
+            verify(aboard, never()).setVehicle(any());
+        }
+
+        /** It was taken along again from wherever it was, and did not pay. */
+        @Test
+        void payForRide_shouldLeaveBehind_whoRodeTheLastTime() {
+            final Player rider = mock(Player.class);
+
+            final boolean empty = WorldLoopExtension.callInPass(() -> {
+                final Vehicle boat = newBoat();
+                boat.addPassenger(rider);
+                when(rider.getVehicle()).thenReturn(boat);
+                try (MockedStatic<World> world = mockStatic(World.class)) {
+                    world.when(World::getPlayers).thenReturn(List.of(rider));
+                    boat.payForRide(0, 0, 0, 0, 0);
+                }
+                return boat.isEmpty();
+            });
+
+            assertThat(empty).isTrue();
+            verify(rider).setVehicle(null);
+        }
+
+        @ParameterizedTest(name = "{0} units from the boat, left: {1}")
+        @CsvSource({"900, false", "1100, true"})
+        void leaveBehind_shouldTakeOffWhoHasWalkedAway(int away, boolean left) {
+            final Player player = mock(Player.class);
+            when(player.getX()).thenReturn(away);
+
+            final boolean actual = WorldLoopExtension.callInPass(() -> {
+                final Vehicle boat = newBoat();
+                when(player.getZ()).thenReturn(boat.getZ());
+                return boat.leaveBehind(player);
+            });
+
+            assertThat(actual).isEqualTo(left);
+            verify(player, times(left ? 1 : 0)).setVehicle(null);
+        }
+
+        @Test
+        void setVehicle_shouldGiveUpTheOldBoat() {
+            final Player player = mock(Player.class);
+            doCallRealMethod().when(player).setVehicle(any());
+
+            final List<Boolean> empty = WorldLoopExtension.callInPass(() -> {
+                final Vehicle first = newBoat();
+                player.setVehicle(first);
+                first.addPassenger(player);
+                player.setVehicle(first);
+                final boolean before = first.isEmpty();
+                player.setVehicle(newBoat());
+                return List.of(before, first.isEmpty());
+            });
+
+            assertThat(empty).containsExactly(false, true);
         }
 
         @Test
