@@ -97,7 +97,7 @@ class MovementBroadcastTest {
     }
 
     private void place() {
-        WorldLoopExtension.runInPass(() -> Replication.emitPlace(player, PositionCorrected.of(player)));
+        WorldLoopExtension.runInPass(() -> Replication.emitPlaceToViewers(player, PositionCorrected.of(player)));
     }
 
     private static List<Object> movements(RecordingPort port) {
@@ -163,19 +163,19 @@ class MovementBroadcastTest {
     }
 
     @Test
-    void emitPlace_shouldAddNothing_whileThePlayerWalks() {
+    void emitPlaceToViewers_shouldAddNothing_whileThePlayerWalks() {
         order(500);
         order(600);
         place();
         WorldLoopExtension.passAfter(INTERVAL);
 
-        assertThat(movements(own)).containsExactly(500, 600, "PositionCorrected");
+        assertThat(movements(own)).containsExactly(500, 600);
         assertThat(movements(viewer)).containsExactly(500, 600);
     }
 
     /** Or the viewers would see it go back to where its way ended. */
     @Test
-    void emitPlace_shouldFollowTheWaitingWay_whenThePlayerHasArrived() {
+    void emitPlaceToViewers_shouldFollowTheWaitingWay_whenThePlayerHasArrived() {
         order(500);
         stop();
         place();

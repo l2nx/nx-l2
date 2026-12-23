@@ -96,7 +96,11 @@ class ReportPositionHandler implements ContextCommandHandler<Player, ReportPosit
                     .schedule(() -> player.setBlinkActive(false), BLINK_RESET_MILLIS, TimeUnit.MILLISECONDS);
         } else if (player.isCursorKeyMovement()) {
             if (places.follow(player, x, y, z)) {
-                Replication.emitPlace(player, PositionCorrected.of(player));
+                Replication.emitPlaceToViewers(player, PositionCorrected.of(player));
+                // The ground gives a player its height, the water does not: see ReportedPlaces.refuse.
+                if (!ReportedPlaces.floats(player)) {
+                    player.getPort().emit(PositionCorrected.of(player));
+                }
             }
         } else {
             compare(player, x, y, z);

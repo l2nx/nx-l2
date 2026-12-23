@@ -228,9 +228,8 @@ public final class Replication {
     }
 
     /** For an event that names a place only: who walks is seen on its way, which starts from the place it has by then. */
-    public static void emitPlace(Player player, CrowdViewEvent event) {
+    public static void emitPlaceToViewers(Player player, CrowdViewEvent event) {
         WorldPartition.assertOwner();
-        player.getPort().emit(event);
         final WaitingMovement waiting = WAITING_MOVEMENT.get(player);
         final CrowdViewEvent way = waiting == null ? null : waiting.way();
         if ((way == null) || !player.isMoving()) {

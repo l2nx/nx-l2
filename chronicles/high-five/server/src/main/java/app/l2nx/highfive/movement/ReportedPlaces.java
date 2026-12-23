@@ -7,10 +7,12 @@ package app.l2nx.highfive.movement;
 import app.l2nx.engine.geo.GeoPoint;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.zone.ZoneType;
 import app.l2nx.highfive.entity.zone.type.WaterZone;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.movement.model.WalkAllowance;
+import app.l2nx.highfive.movement.view.MovementStopped;
 import app.l2nx.highfive.movement.view.PositionCorrected;
 import app.l2nx.highfive.partition.WorldPartition;
 import io.micrometer.core.instrument.Counter;
@@ -259,7 +261,8 @@ public class ReportedPlaces {
                 Math.round(allowance.units()),
                 due);
         if (due) {
-            player.getPort().emit(PositionCorrected.of(player));
+            // In the water a client that gets a corrected position stands on the bottom at once.
+            player.getPort().emit(floats(player) ? MovementStopped.of(player) : PositionCorrected.of(player));
         }
         if ((refusals % SUSPICIOUS_REFUSALS) == 0) {
             log.warn("{} reported {} places in a row it cannot be at, the last one: {}", player, refusals, reason);
@@ -297,7 +300,9 @@ public class ReportedPlaces {
     private static GeoPoint reached(Player player, GeoPoint here, GeoPoint reported, boolean onGround) {
         if (onGround) {
             final Location reached = Geo.reachable(player, reported.x(), reported.y(), here.z());
-            final int height = swimsAt(reported, reached.getZ()) ? Math.min(reported.z(), here.z()) : reached.getZ();
+            final int surface = surfaceAt(reported, reached.getZ());
+            final int height =
+                    surface > reached.getZ() ? Math.min(Math.min(reported.z(), here.z()), surface) : reached.getZ();
             return new GeoPoint(reached.getX(), reached.getY(), height);
         }
         if (Routes.swims(player)) {
@@ -329,11 +334,22 @@ public class ReportedPlaces {
         return below <= here.z() ? Math.max(to.z(), below) : to.z();
     }
 
-    /** Off a pier the ground is the bottom of the sea, and the player floats above it. */
-    private static boolean swimsAt(GeoPoint reported, int ground) {
-        return ((reported.z() - ground) > TOLERANCE)
-                && (ZoneManager.getInstance().getZone(reported.x(), reported.y(), reported.z(), WaterZone.class)
-                        != null);
+    /**
+     * Off a pier the ground is the bottom of the sea, and the player floats above it. Its client is still in the air when it
+     * says so first, so the zone of the water does not hold the place yet.
+     *
+     * @return the ground where nobody swims
+     */
+    private static int surfaceAt(GeoPoint reported, int ground) {
+        int surface = ground;
+        if ((reported.z() - ground) > TOLERANCE) {
+            for (ZoneType zone : ZoneManager.getInstance().getZones(reported.x(), reported.y())) {
+                if (zone instanceof WaterZone water) {
+                    surface = Math.max(surface, water.getWaterZ());
+                }
+            }
+        }
+        return surface;
     }
 
     /** A client that is as good as where the server has its player is left alone, and starts from there. */

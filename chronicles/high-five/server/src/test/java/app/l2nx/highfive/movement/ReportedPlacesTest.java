@@ -302,11 +302,38 @@ class ReportedPlacesTest {
         @Test
         void follow_shouldFloat_whenThePlayerWalksOffAPier() {
             reachable(call -> new GeoPoint(call.getArgument(3), call.getArgument(4), -600));
-            when(zones.getZone(START + 40, 0, -50, WaterZone.class)).thenReturn(mock(WaterZone.class));
+            when(sea.getWaterZ()).thenReturn(-40);
+            when(zones.getZones(START + 40, 0)).thenReturn(List.of(sea));
 
             assertThat(reports(START + 40, 0, -50)).isTrue();
 
             assertThat(z).isEqualTo(-50);
+        }
+
+        /** Its client falls for a moment before it is in the water, and must not walk over it in the air. */
+        @Test
+        void follow_shouldPutThePlayerOnTheSurface_whileItsClientIsStillInTheAir() {
+            reachable(call -> new GeoPoint(call.getArgument(3), call.getArgument(4), -600));
+            when(sea.getWaterZ()).thenReturn(-40);
+            when(zones.getZones(START + 40, 0)).thenReturn(List.of(sea));
+
+            assertThat(reports(START + 40, 0, -10)).isTrue();
+
+            assertThat(z).isEqualTo(-40);
+        }
+
+        /** The client of a swimmer goes to the bottom at once when it gets a corrected position. */
+        @ParameterizedTest(name = "in the water {0}")
+        @CsvSource({"true, MovementStopped", "false, PositionCorrected"})
+        void follow_shouldStopASwimmer_insteadOfCorrectingIt(boolean swims, String told) {
+            when(player.isInsideZone(ZoneId.WATER)).thenReturn(swims);
+
+            assertThat(reports(START + 5_000, 0, 0)).isFalse();
+
+            assertThat(port.events())
+                    .singleElement()
+                    .extracting(event -> event.getClass().getSimpleName())
+                    .isEqualTo(told);
         }
 
         @Test
