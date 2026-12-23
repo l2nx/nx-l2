@@ -27,7 +27,6 @@ public enum TargetType {
     AREA_CORPSE_MOB,
     AREA_FRIENDLY,
     AREA_SUMMON,
-    AREA_UNDEAD,
     AURA,
     AURA_CORPSE_MOB,
     AURA_FRIENDLY,
@@ -36,7 +35,6 @@ public enum TargetType {
     CLAN,
     CLAN_MEMBER,
     COMMAND_CHANNEL,
-    CORPSE,
     CORPSE_CLAN,
     CORPSE_MOB,
     ENEMY_SUMMON,
@@ -59,6 +57,5 @@ public enum TargetType {
     SERVITOR,
     SUMMON,
     TARGET_PARTY,
-    UNDEAD,
     UNLOCKABLE
 }

@@ -254,6 +254,7 @@ import app.l2nx.highfive.scripts.handlers.skill.targets.FrontArea;
 import app.l2nx.highfive.scripts.handlers.skill.targets.FrontAura;
 import app.l2nx.highfive.scripts.handlers.skill.targets.Ground;
 import app.l2nx.highfive.scripts.handlers.skill.targets.Holy;
+import app.l2nx.highfive.scripts.handlers.skill.targets.None;
 import app.l2nx.highfive.scripts.handlers.skill.targets.One;
 import app.l2nx.highfive.scripts.handlers.skill.targets.OwnerPet;
 import app.l2nx.highfive.scripts.handlers.skill.targets.Party;
@@ -539,6 +540,7 @@ public class MasterHandler {
             FrontAura.class,
             Ground.class,
             Holy.class,
+            None.class,
             One.class,
             OwnerPet.class,
             Party.class,
