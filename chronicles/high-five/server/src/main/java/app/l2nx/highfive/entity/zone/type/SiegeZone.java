@@ -52,6 +52,7 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.MassWork.Kind;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.siege.SiegeSides;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -114,6 +115,7 @@ public class SiegeZone extends ZoneType {
         if (!(creature instanceof Player player)) {
             return;
         }
+        SiegeSides.entered(player, siegeableId);
         if (player.isRegisteredOnThisSiegeField(siegeableId)) {
             player.setInSiege(true);
             if (siege.giveFame() && (siege.getFameFrequency() > 0)) {
@@ -177,6 +179,7 @@ public class SiegeZone extends ZoneType {
         if (!(creature instanceof Player player)) {
             return;
         }
+        SiegeSides.left(player, siegeableId);
         player.stopFameTask();
         player.setInSiege(false);
 
@@ -259,6 +262,7 @@ public class SiegeZone extends ZoneType {
         creature.setInsideZone(ZoneId.NO_SUMMON_FRIEND, false);
 
         if (creature instanceof Player player) {
+            SiegeSides.left(player, siegeableId);
             creature.tell(MessageKey.YOU_HAVE_LEFT_A_COMBAT_ZONE);
             player.stopFameTask();
             if (player.getMountType() == MountType.WYVERN) {

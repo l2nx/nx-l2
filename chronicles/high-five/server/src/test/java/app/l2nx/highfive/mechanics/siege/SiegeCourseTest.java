@@ -34,6 +34,7 @@ import app.l2nx.highfive.mechanics.events.EventDispatcher;
 import app.l2nx.highfive.partition.BusyMassWork;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.replication.RelationUpdates;
+import app.l2nx.highfive.siege.SiegeSides;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectLists;
 import java.util.ArrayList;
@@ -123,6 +124,7 @@ class SiegeCourseTest {
 
     @AfterEach
     void releaseBridges() {
+        WorldLoopExtension.runInPass(() -> SiegeSides.ended(CASTLE_ID));
         bridges.forEach(MockedStatic::close);
     }
 

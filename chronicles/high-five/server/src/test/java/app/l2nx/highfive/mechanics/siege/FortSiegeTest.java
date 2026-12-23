@@ -46,6 +46,7 @@ import app.l2nx.highfive.partition.BusyMassWork;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.ChangedState;
+import app.l2nx.highfive.siege.SiegeSides;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectLists;
 import java.time.Duration;
@@ -112,6 +113,7 @@ class FortSiegeTest {
 
     @AfterEach
     void releaseBridges() {
+        WorldLoopExtension.runInPass(() -> SiegeSides.ended(FORT_ID));
         PlayerConfig.MAX_ADENA = maxAdena;
         bridges.forEach(MockedStatic::close);
         items.close();
