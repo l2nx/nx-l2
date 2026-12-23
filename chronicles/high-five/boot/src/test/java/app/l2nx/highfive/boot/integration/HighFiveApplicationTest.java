@@ -91,6 +91,7 @@ import app.l2nx.highfive.login.command.AuthenticationResult;
 import app.l2nx.highfive.managers.GrandBossManager;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.ScriptManager;
+import app.l2nx.highfive.managers.SeedOfInfinityManager;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.events.EventDispatcher;
 import app.l2nx.highfive.mechanics.events.EventType;
@@ -468,6 +469,41 @@ class HighFiveApplicationTest extends BootSmokeTest {
                     .untilAsserted(() -> assertThat(get("/actuator/prometheus").body())
                             .containsPattern(
                                     "(?m)^l2nx_engine_pass_seconds_count\\{[^}]*loop=\"world\"[^}]*\\} [1-9]"));
+        }
+    }
+
+    @Nested
+    @Order(3)
+    class OpenSeedOfInfinity {
+        private static List<Integer> inside() {
+            return StatCalculation.onLoop(() -> World.getVisibleObjects().stream()
+                    .filter(Npc.class::isInstance)
+                    .filter(npc -> (npc.getInstanceId() == 0) && (npc.getZ() < -9_000))
+                    .filter(npc -> (npc.getX() > -188_714) && (npc.getX() < -171_874))
+                    .filter(npc -> (npc.getY() > 204_665) && (npc.getY() < 220_348))
+                    .map(npc -> npc.getId())
+                    .toList());
+        }
+
+        private static void stage(int stage) {
+            StatCalculation.onLoop(() -> {
+                SeedOfInfinityManager.setCurrentStage(stage);
+                return stage;
+            });
+        }
+
+        /** 116 energy seeds, 22 stabilized seeds and the tumor in their middle. */
+        @Test
+        void npcs_shouldStandInTheSeed_whileItIsOpen() {
+            final int before = inside().size();
+
+            stage(3);
+            await().atMost(Duration.ofSeconds(30))
+                    .untilAsserted(() -> assertThat(inside()).hasSize(before + 139));
+            stage(1);
+
+            await().atMost(Duration.ofSeconds(30))
+                    .untilAsserted(() -> assertThat(inside()).hasSize(before));
         }
     }
 
