@@ -338,7 +338,7 @@ class P557AdapterTest {
                 command(new ForgetRecipe(9), out -> out.writeByte(0xB6).writeIntLE(9)),
                 command(new ShowCraft(9), out -> out.writeByte(0xB7).writeIntLE(9)),
                 command(
-                        new CraftItem(9),
+                        new CraftItem(9, true),
                         out -> out.writeByte(0xB8).writeIntLE(9).writeZero(16)),
                 command(new SetWorkshopTitle(null), out -> out.writeByte(0xBA).writeShortLE(0)),
                 command(
@@ -350,7 +350,7 @@ class P557AdapterTest {
                         new ShowWorkshopCraft(7, 9),
                         out -> out.writeByte(0xBE).writeIntLE(7).writeIntLE(9)),
                 command(
-                        new OrderCraft(7, 9, 500),
+                        new OrderCraft(7, new WorkshopOffer(9, 500), true),
                         out -> out.writeByte(0xBF)
                                 .writeIntLE(7)
                                 .writeIntLE(9)

@@ -72,8 +72,7 @@ final class Craft {
         } else {
             tellFailed();
         }
-        // The window of the client counts the materials it shows in the inventory.
-        customer.getInventory().show(false);
+        // Before the answer: the window of the client counts the materials it shows in the inventory.
         customer.getInventory().tellNow();
         answer(succeeded);
         return true;

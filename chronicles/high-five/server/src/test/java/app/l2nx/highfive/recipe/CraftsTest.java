@@ -5,10 +5,13 @@
 package app.l2nx.highfive.recipe;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.anyDouble;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -16,6 +19,7 @@ import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.holders.RecipeHolder;
 import app.l2nx.highfive.data.xml.RecipeData;
+import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
 import app.l2nx.highfive.entity.item.EtcItem;
@@ -26,10 +30,13 @@ import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
 import app.l2nx.highfive.item.HeldItems;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.recipe.model.CraftOrder;
 import app.l2nx.highfive.recipe.model.RecipeBook;
 import app.l2nx.highfive.recipe.model.Workshop;
 import app.l2nx.highfive.trade.PrivateStores;
+import java.time.Duration;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
@@ -42,6 +49,7 @@ import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.mockito.MockedStatic;
+import org.mockito.Mockito;
 
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
 @Execution(ExecutionMode.SAME_THREAD)
@@ -53,6 +61,7 @@ class CraftsTest {
     private static final int SWORD_ID = 20_000_070;
     private static final int PRODUCT_ID = 20_000_071;
     private static final long PRICE = 100;
+    private static final int MASTER = 7;
 
     private static final int RARE_ID = 20_000_072;
 
@@ -284,6 +293,121 @@ class CraftsTest {
 
             assertThat(actual).containsExactly(2 * PRICE, 1);
             verify(customer, never()).tell(MessageKey.YOU_DO_NOT_HAVE_ENOUGH_ADENA);
+        }
+    }
+
+    /** Several pieces, each a deal of its own. */
+    @Nested
+    class Orders {
+        private MockedStatic<World> world;
+
+        @BeforeEach
+        void findTheMaster() {
+            needs(1);
+            offer(PRICE);
+            world = mockStatic(World.class, Mockito.CALLS_REAL_METHODS);
+            world.when(() -> World.getPlayer(MASTER)).thenReturn(crafter);
+        }
+
+        @AfterEach
+        void release() {
+            world.close();
+        }
+
+        @Test
+        void order_shouldMakeWhatTheMaterialsAllow_andTellOnceThatTheyAreOut() {
+            carries(customer, 5, 20 * PRICE);
+
+            order(customer, 10);
+            rests(15);
+
+            assertThat(result(customer)).containsExactly(5, 0, 15 * PRICE);
+            assertThat(adenaOf(crafter)).isEqualTo(5 * PRICE);
+            verify(customer, times(1))
+                    .tell(MessageShown.builder(MessageKey.YOU_ARE_MISSING_S2_S1_REQUIRED_TO_CREATE_THAT)
+                            .item(SWORD_ID)
+                            .number(1)
+                            .build());
+        }
+
+        @Test
+        void order_shouldEndAtThePriceTheCustomerSaw_whenTheMasterRaisesIt() {
+            carries(customer, 5, 20 * PRICE);
+
+            order(customer, 5);
+            rests(1);
+            offer(3 * PRICE);
+            rests(5);
+
+            assertThat(result(customer)).containsExactly(2, 3, 18 * PRICE);
+        }
+
+        @Test
+        void order_shouldEnd_whenTheMasterClosesTheWorkshop() {
+            carries(customer, 5, 20 * PRICE);
+
+            order(customer, 5);
+            WorldLoopExtension.runInPass(() -> PrivateStores.close(crafter));
+            rests(5);
+
+            assertThat(result(customer)).containsExactly(1, 4, 19 * PRICE);
+        }
+
+        @Test
+        void order_shouldTakeNothingFromTheSecondCustomer_whenTheMpOfTheMasterIsEnoughForOne() {
+            final Player second = items.player(10, 10, 1000);
+            when(second.getAdena()).thenAnswer(_ -> second.getInventory().getAdena());
+            final double[] mp = {30};
+            when(recipeList.getMpCost()).thenReturn(30);
+            when(crafter.getCurrentMp()).thenAnswer(_ -> mp[0]);
+            doAnswer(call -> mp[0] -= call.<Double>getArgument(0)).when(crafter).reduceCurrentMp(anyDouble());
+            carries(customer, 1, PRICE);
+            carries(second, 1, PRICE);
+
+            order(customer, 1);
+            order(second, 1);
+            rests(3);
+
+            assertThat(result(customer)).containsExactly(1, 0, 0);
+            assertThat(result(second)).containsExactly(0, 1, PRICE);
+            assertThat(adenaOf(crafter)).isEqualTo(PRICE);
+            verify(second).tell(MessageKey.NOT_ENOUGH_MP);
+        }
+
+        private void carries(Player player, int swords, long money) {
+            WorldLoopExtension.runInPass(() -> {
+                for (int i = 0; i < swords; i++) {
+                    held(player.getInventory(), sword, 1);
+                }
+                held(player.getInventory(), adena, money);
+            });
+        }
+
+        private void order(Player player, int pieces) {
+            WorldLoopExtension.runInPass(() -> {
+                for (int i = 0; i < pieces; i++) {
+                    CraftOrders.add(player, new CraftOrder(MASTER, new WorkshopOffer(RECIPE_ID, PRICE)));
+                }
+            });
+        }
+
+        private void rests(int times) {
+            for (int i = 0; i < times; i++) {
+                WorldLoopExtension.passAfter(Duration.ofMillis(100));
+            }
+        }
+
+        /** Products, materials left, adena. */
+        private long[] result(Player player) {
+            return WorldLoopExtension.callInPass(() -> new long[] {
+                player.getInventory().getInventoryItemCount(PRODUCT_ID, -1),
+                player.getInventory().getInventoryItemCount(SWORD_ID, -1),
+                player.getInventory().getAdena()
+            });
+        }
+
+        private long adenaOf(Player player) {
+            return WorldLoopExtension.callInPass(() -> player.getInventory().getAdena());
         }
     }
 
