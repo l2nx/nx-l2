@@ -21,7 +21,9 @@ package app.l2nx.highfive.entity.zone.type;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.zone.ZoneId;
+import app.l2nx.highfive.managers.FortManager;
 import app.l2nx.highfive.partition.WorldPartition;
 
 /**
@@ -42,6 +44,14 @@ public class FortZone extends ResidenceZone {
         } else {
             super.setParameter(name, value);
         }
+    }
+
+    @Override
+    public int ownerClanId() {
+        WorldPartition.assertOwner();
+        final Clan owner =
+                FortManager.getInstance().getFortById(getResidenceId()).getOwnerClan();
+        return owner == null ? 0 : owner.getId();
     }
 
     @Override
