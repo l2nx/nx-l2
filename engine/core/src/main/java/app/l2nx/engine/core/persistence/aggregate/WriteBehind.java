@@ -195,7 +195,6 @@ public final class WriteBehind implements AggregateHolds {
         linking.add(group);
         final LinkedGroup joined = gather(group, aggregateIds, unheld);
         unheld.forEach(row -> replace(joined.unheld, row));
-        joined.taken.keySet().removeAll(aggregateIds);
     }
 
     /**
