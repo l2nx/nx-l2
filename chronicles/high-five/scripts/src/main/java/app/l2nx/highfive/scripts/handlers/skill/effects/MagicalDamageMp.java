@@ -32,6 +32,7 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.util.StatSet;
+import app.l2nx.highfive.world.combat.Hostility;
 
 /**
  * Magical damage MP effect.
@@ -76,6 +77,10 @@ public class MagicalDamageMp extends DamageEffect {
     protected void hurt(Creature effector, Damageable target, Skill skill) {
         // Only one with MP gets here.
         final Creature effected = (Creature) target;
+        if (!Hostility.takesDamage(effected)) {
+            return;
+        }
+
         final boolean sps = skill.useSpiritShot() && effector.isChargedShot(ShotType.SPIRITSHOTS);
         final boolean bss = skill.useSpiritShot() && effector.isChargedShot(ShotType.BLESSED_SPIRITSHOTS);
         final byte shld = Formulas.calcShldUse(effector, effected, skill);
