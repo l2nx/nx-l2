@@ -676,16 +676,16 @@ Scene and vitality, for `p557`: every event of the slices `message`, `vitality` 
 
 - **Confirmed by recorded sessions:** gestures, sounds, recommendations, the line on the screen. **By none,** so named in the test until a real client shows them:
   vitality points, the three packets of Nevit, music, the camera, an earthquake, the radar, the sky of the Seven Signs and the close of the tutorial window.
-- **The bar in the middle of the screen** (`GaugeShown`: a cast, the reload of a bow, breath, the mount) has the layout and the colours of High Five. By no recorded session.
+- **The bar in the middle of the screen** (`GaugeShown`: a cast, the reload of a bow, breath, the mount) has the layout and the colours of High Five; a real 557 client confirms the layout.
 - **Recommendations** whose bonus time is over are told as in the recorded sessions, state 0, where High Five has a state of its own, 10.
-- **A turn of the camera, a sound of an object, a voice and the place and style of a line on the screen** have the layout of High Five. By no recorded session either.
+- **A turn of the camera, a sound of an object and a voice** have the layout of High Five. By no recorded session.
 - **A line on the screen** follows the rule of an NPC's speech: the id of the client's string, or our English text where this client has another text under the id.
 
 Summons, for `p557`: `SummonShown` is `S_EX_PET_INFO` (FE:161), whose layout behind the opcode is that of the recorded `S_NPC_INFO`; `OwnSummonShown` is `S_PET_INFO`, the window of the owner; `OwnSummonLeft` is
 `S_PET_DELETE`. A stranger is told the HP as a share of 100. No recorded session has any of the three.
 
 Items on the ground, for `p557`: `GroundItemShown` is `S_SPAWN_ITEM`, `GroundItemFell` is `S_DROP_ITEM`, `GroundItemTaken` is `S_GET_ITEM`. The event carries the enchant and the
-augmentation of the item too; the High Five client has no field for them. No recorded session has any of the three.
+augmentation of the item too; the High Five client has no field for them. A real 557 client confirms all three.
 
 The window of a quest (`S_EX_NPC_QUEST_HTML_MESSAGE`) and of the tutorial (`S_TUTORIAL_SHOW_HTML`), for `p557`: `HtmlDialogShown` as in High Five, the tutorial with the
 kind of its window before the page. A click in the tutorial is `FollowTutorialLink` for both protocols: `C_TUTORIAL_LINK_HTML` (a number, then the link; also the button that closes
@@ -698,14 +698,15 @@ Actions of a character, for both protocols: the command `UseAction` of the slice
   (capability `summon-order`). The workshops and the airship are still behind the packet of High Five; from the 557 client they are refused.
 - **One rule for all of them stands before the action:** who is dead, out of control, feigns death or is transformed is refused in one place, and every refusal frees the client.
 - **A gesture of two is a request between players** like an invitation to a party: one at a time, 15 seconds to answer, not from somebody on the block list.
-- `PostureChanged` (sits, stands, feigns death, gets up), `SeatTaken`, `Turned`, `ActionsListed` and `CoupleGestureAsked` are mapped in both protocols. Recorded sessions have the list of actions and the turn, by none are
-  confirmed the posture, the seat, the question to the partner and the two client packets.
+- `PostureChanged` (sits, stands, feigns death, gets up), `SeatTaken`, `Turned`, `ActionsListed` and `CoupleGestureAsked` are mapped in both protocols. A real 557 client confirms the list of actions, the turn, the posture and
+  the two client packets, by none are confirmed the seat and the question to the partner.
 
 Mail and hennas, for `p557`. Every view event has a mapper, and `P557AdapterCompletenessTest` keeps it so.
 
 - **Both boxes work both ways:** the eleven packets of mail the client sends are the commands High Five has. The numbers of the mails, the messages about them and the cut of long subjects
   are shared by the protocols (`network/protocol/mail`), only layouts are each protocol's own.
-- **No layout here is checked against a recorded session or a real client.** Five of the server's packets have a record in l2-protocol, the others follow a server this client plays on.
+- **A real 557 client confirms** the notice of a new mail, the change of one, the items that may be sent, the dyes a player has drawn or erased and the offers of a symbol maker it asks for.
+  By none: the two boxes, an opened mail, what a symbol maker answers. Nor the requests about mail.
 - **A symbol maker** has the same six commands for both clients. The 557 list of offers names how many dyes the player has, that of High Five how many the henna takes. The windows only 557 has
   (joining hennas, strengthening them, a fourth slot) are not answered.
 
@@ -718,7 +719,7 @@ Enchanting and attributes, for `p557`: the commands and events of the slice `enc
   soonest, which is quicker than any player. The window closes when the item breaks, as the client closes its own then.
 - **An open window keeps nobody in the game,** since a client may never say it has closed one. An enchant is whole within one pass, so nothing is left half done.
 - **A 557 player names how many attribute stones to use.** They are used one after another until one fails, the item has the most the stone can give, or the stones are out; the client gets one answer, with the power before and after.
-- **No layout here is checked against a recorded session or a real client,** nor whether 557 opens the window of a scroll by `S_CHOOSE_INVENTORY_ITEM` or puts the scroll in by itself.
+- **A real 557 client confirms** the requests, the item and the support put in, both results. By none: that a scroll opens its window by `S_CHOOSE_INVENTORY_ITEM`, and that an attribute is taken off.
 
 Exchange and warehouse, for `p557`: the same commands as High Five. The lists come in two packets, the head and the items.
 
@@ -726,13 +727,13 @@ Exchange and warehouse, for `p557`: the same commands as High Five. The lists co
   The events carry it for every protocol, the High Five mapper leaves it out.
 - **The number of a clan warehouse** is 4 for putting in and 2 for taking out.
 - **Freight** is sent by the same two commands as in High Five. What may be sent comes in two packets too; no description of the head is known, it is a guess after the head of the warehouse.
-- **No layout here is checked against a recorded session or a real client.** An offered item is written in both parts of its packet, since it is not known whether the client reads it in the first.
+- **A real 557 client confirms** all of the exchange but the question, the two confirmations and freight; an offered item is in both parts of its packet there too.
 
 Private stores, for `p557`: the two lists a customer sees, the two windows of the owner and the sign.
 
 - **A row of a buying store** names the enchant, the augmentation and the attributes the owner wants. A store does not keep them, so the adapter drops them, and the owner may be sold a plain item, as in High Five.
 - **The owner opens the two windows** by an action of the character (below).
-- **No layout here is checked against a recorded session or a real client.**
+- **A real 557 client confirms** the four lists and what the client sends. By none: the signs.
 
 The bag, for both protocols: `ShowInventory`, `UseItem`, `TakeOffItem`, `DropItem`, `DestroyItem` and `SwitchAutoShots` of the slice `inventory`; `AutoShotsSwitched` tells which shots are used by themselves, `GroupReuseShown` how long items that share a reuse wait.
 
