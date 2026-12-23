@@ -55,6 +55,10 @@ public class GameClient implements SessionListener, GameFrames {
     private volatile Consumer<Consumer<ByteBuf>> sender;
     private volatile int objectId;
     private volatile Position position;
+    /** What the server was told last, which can be another place than {@link #position}. */
+    private volatile Position reported;
+
+    private final OwnPackets aboutItself = new OwnPackets();
     private ClientSession session;
 
     /**
@@ -130,6 +134,11 @@ public class GameClient implements SessionListener, GameFrames {
         return position;
     }
 
+    /** For a failure: the place the test goes by, the one the server goes by, and what the server has said of it. */
+    public String whereabouts() {
+        return "at %s, reports %s, last told %s".formatted(position, reported, aboutItself);
+    }
+
     /** By object id. */
     public Map<Integer, HeldItem> bag() {
         return Collections.unmodifiableMap(bag);
@@ -195,7 +204,9 @@ public class GameClient implements SessionListener, GameFrames {
     @Override
     public final void received(ByteBuf frame) {
         final ByteBuf body = frame.slice();
-        received(body.readUnsignedByte(), body);
+        final int opcode = body.readUnsignedByte();
+        aboutItself.received(objectId, opcode, body);
+        received(opcode, body);
     }
 
     @Override
@@ -235,6 +246,11 @@ public class GameClient implements SessionListener, GameFrames {
             case ObjectGone gone -> ground.remove(gone.objectId());
             default -> {}
         }
+    }
+
+    @Override
+    public void placeReported(Position place) {
+        reported = place;
     }
 
     @Override

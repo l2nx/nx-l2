@@ -477,6 +477,7 @@ final class GameWorld {
                 .y(position.y())
                 .z(position.z())
                 .build()::encode);
+        listener.placeReported(position);
     }
 
     private void ownMoved() {
