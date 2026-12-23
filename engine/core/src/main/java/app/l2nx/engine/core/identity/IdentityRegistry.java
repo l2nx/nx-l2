@@ -16,11 +16,21 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public final class IdentityRegistry {
     private final WireHandleAllocator allocator;
-    private final Map<UUID, Integer> handles = new ConcurrentHashMap<>();
-    private final Map<Integer, UUID> ids = new ConcurrentHashMap<>();
+    private final Map<UUID, Integer> handles;
+    private final Map<Integer, UUID> ids;
 
     public IdentityRegistry(WireHandleAllocator allocator) {
+        this(allocator, 16);
+    }
+
+    /**
+     * @param expected so many entities fit without a resize, which would hold the thread that adds one: about 100 ms at
+     *     a million, 600 at three
+     */
+    public IdentityRegistry(WireHandleAllocator allocator, int expected) {
         this.allocator = allocator;
+        handles = new ConcurrentHashMap<>(expected);
+        ids = new ConcurrentHashMap<>(expected);
     }
 
     public int handleOf(UUID id) {

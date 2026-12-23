@@ -37,6 +37,8 @@ dependencies {
 tasks.test {
     // The inbox must never fall back to sun.misc.Unsafe (JEP 471/498): any use fails the tests here.
     jvmArgs("--sun-misc-unsafe-memory-access=deny")
+    // IdentityRegistryTest reads the size of a map of the JDK.
+    jvmArgs("--add-opens=java.base/java.util.concurrent=ALL-UNNAMED")
 }
 
 jmh {
