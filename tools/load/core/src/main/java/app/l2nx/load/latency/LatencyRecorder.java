@@ -28,6 +28,7 @@ public final class LatencyRecorder {
     private final Map<IntentKind, LongAdder> acknowledged = counters(IntentKind.class);
     private final Map<IntentKind, LongAdder> timeouts = counters(IntentKind.class);
     private final Map<IntentKind, LongAdder> errors = counters(IntentKind.class);
+    private final Map<IntentKind, LongAdder> givenUp = counters(IntentKind.class);
     private final Map<LoadBotState, Recorder> steps = new EnumMap<>(LoadBotState.class);
     private final Map<LoadBotState, Histogram> stepTotals = new EnumMap<>(LoadBotState.class);
     private final Map<LoadBotState, LongAdder> stepTimeouts = counters(LoadBotState.class);
@@ -78,6 +79,10 @@ public final class LatencyRecorder {
 
     public void recordError(IntentKind kind) {
         errors.get(kind).increment();
+    }
+
+    public void recordGivenUp(IntentKind kind) {
+        givenUp.get(kind).increment();
     }
 
     public void recordStep(LoadBotState state, long nanos) {
@@ -148,6 +153,7 @@ public final class LatencyRecorder {
                             .acknowledged(acknowledged.get(kind).sum())
                             .timeouts(timeouts(kind))
                             .errors(errors(kind))
+                            .givenUp(givenUp.get(kind).sum())
                             .p50Millis(percentileMillis(histogram, 50.0))
                             .p99Millis(percentileMillis(histogram, 99.0))
                             .p999Millis(percentileMillis(histogram, 99.9))

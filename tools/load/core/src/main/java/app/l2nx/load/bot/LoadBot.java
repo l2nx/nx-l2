@@ -11,8 +11,10 @@ import app.l2nx.load.bot.intent.Intent;
 import app.l2nx.load.bot.intent.IntentKind;
 import app.l2nx.load.bot.intent.Login;
 import app.l2nx.load.bot.intent.Logout;
+import app.l2nx.load.bot.intent.MoveTo;
 import app.l2nx.load.bot.intent.SelectCharacter;
 import app.l2nx.load.bot.intent.SelectServer;
+import app.l2nx.load.bot.intent.UseSkill;
 import app.l2nx.load.bot.model.LoadBotIdentity;
 import app.l2nx.load.bot.model.LoadBotState;
 import app.l2nx.load.bot.model.Position;
@@ -68,8 +70,8 @@ public final class LoadBot implements LoadBotView {
     private static final long GOLDEN_GAMMA = 0x9E3779B97F4A7C15L;
 
     // What a dead load bot was doing has no answer to come: the death ends these intents, not the server's silence.
-    private static final Set<IntentKind> ENDED_BY_DEATH = Collections.unmodifiableSet(
-            EnumSet.of(IntentKind.MOVE_TO, IntentKind.SAY, IntentKind.ATTACK, IntentKind.USE_SKILL));
+    private static final Set<IntentKind> ENDED_BY_DEATH = Collections.unmodifiableSet(EnumSet.of(
+            IntentKind.MOVE_TO, IntentKind.SAY, IntentKind.ATTACK, IntentKind.USE_SKILL, IntentKind.USE_ITEM));
 
     private final LoadBotIdentity identity;
     private final EventLoop loop;
@@ -507,6 +509,7 @@ public final class LoadBot implements LoadBotView {
             latencies.recordSent(kind);
         }
         countInLevel(levelSent, intended);
+        giveUp(intent);
         if (intent instanceof Attack attack) {
             attackTarget = attack.targetObjectId();
         }
@@ -515,6 +518,38 @@ public final class LoadBot implements LoadBotView {
                 .addLast(new Pending(intended, counted, arrival, intent.correlation()));
         armExpiry(intended + intentTimeoutNanos);
         session.send(intent);
+    }
+
+    /** A walk ends what the load bot was about to do to its target, a skill or another target the attack: no answer comes. */
+    private void giveUp(Intent next) {
+        switch (next) {
+            case MoveTo _ -> {
+                abandon(IntentKind.ATTACK);
+                abandon(IntentKind.USE_SKILL);
+            }
+            case UseSkill _ -> {
+                abandon(IntentKind.ATTACK);
+                // One without an answer was refused: the next cast of the same skill must not count as its answer.
+                abandon(IntentKind.USE_SKILL);
+                replaceWalk();
+            }
+            case Attack _ -> {
+                abandon(IntentKind.ATTACK);
+                replaceWalk();
+            }
+            default -> {}
+        }
+    }
+
+    /**
+     * In the middle of a hit or a cast the server refuses a walk and keeps it for later, and the next order takes its
+     * place. A walk it did begin is answered all the same, and that answer still counts, however late.
+     */
+    private void replaceWalk() {
+        final ArrayDeque<Pending> walks = pending.get(IntentKind.MOVE_TO);
+        if (walks != null) {
+            walks.forEach(walk -> walk.replaced = true);
+        }
     }
 
     private void acknowledged(IntentKind kind) {
@@ -542,7 +577,10 @@ public final class LoadBot implements LoadBotView {
         if (kind == IntentKind.CREATE_CHARACTER && !finished && state == LoadBotState.CHARACTER_SELECT) {
             sendArrival(new SelectCharacter(identity.characterSlot()));
         }
-        departWhenDrained();
+        // Between two states no logout can be sent; the character list that follows lets the load bot depart.
+        if (kind != IntentKind.LEAVE_WORLD) {
+            departWhenDrained();
+        }
     }
 
     private void rejected(IntentKind kind) {
@@ -559,6 +597,10 @@ public final class LoadBot implements LoadBotView {
 
     private void countTimeout(IntentKind kind, Pending waiting) {
         failedIntents[kind.ordinal()]++;
+        if (waiting.replaced) {
+            countGivenUp(kind, waiting);
+            return;
+        }
         countInLevel(levelTimeouts, waiting.intended);
         if (waiting.counted) {
             latencies.recordTimeout(kind, intentTimeoutNanos);
@@ -705,6 +747,8 @@ public final class LoadBot implements LoadBotView {
     private void observed(Observation observation) {
         switch (observation) {
             case Entered entered -> {
+                // Back from the character selection: what it saw before is shown again.
+                visible.clear();
                 selfObjectId = entered.selfObjectId();
                 position = entered.position();
                 runSpeed = entered.runSpeed();
@@ -771,7 +815,15 @@ public final class LoadBot implements LoadBotView {
     private void abandon(IntentKind kind) {
         final ArrayDeque<Pending> queue = pending.get(kind);
         if (queue != null) {
+            queue.stream().filter(waiting -> !waiting.expired).forEach(waiting -> countGivenUp(kind, waiting));
             queue.clear();
+        }
+    }
+
+    /** No timeout, but no answer in time either: the report shows how many there are, or a slow server would hide behind them. */
+    private void countGivenUp(IntentKind kind, Pending waiting) {
+        if (waiting.counted) {
+            latencies.recordGivenUp(kind);
         }
     }
 
@@ -779,7 +831,13 @@ public final class LoadBot implements LoadBotView {
         final ArrayDeque<Pending> queue = pending.get(IntentKind.ATTACK);
         if (queue != null) {
             final Object correlation = target;
-            queue.removeIf(waiting -> correlation.equals(waiting.correlation));
+            queue.removeIf(waiting -> {
+                final boolean onTarget = correlation.equals(waiting.correlation);
+                if (onTarget && !waiting.expired) {
+                    countGivenUp(IntentKind.ATTACK, waiting);
+                }
+                return onTarget;
+            });
         }
     }
 
@@ -893,6 +951,7 @@ public final class LoadBot implements LoadBotView {
         private final boolean arrival;
         private final Object correlation;
         private boolean expired;
+        private boolean replaced;
 
         private Pending(long intended, boolean counted, boolean arrival, Object correlation) {
             this.intended = intended;

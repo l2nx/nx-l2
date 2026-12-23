@@ -233,6 +233,9 @@ from version 4 on a load bot measures the way to its target with the height, wal
 attacks, and casts only after its first hit has landed. The gate refuses the mix. The runs of 2026-12-21 are version 3. An
 overloaded server also gets less load, since late hits hold the casts back, so the capacity table needs a new run too.
 
+**Reports of version 4 do not compare with version 5** where load bots fight. From version 5 on a hunter gets up where it fell, a skill sent again no longer takes the
+answer of the one before, and the report has a column for what a load bot gave up.
+
 ### A broadcast as one entry per event loop (2026-12-22, report version 4)
 
 `load-crowd-pvp`, 1,000 load bots, game server on 12 logical cores with 24 event loops, base `a7da38dd0`, compose file for profiling

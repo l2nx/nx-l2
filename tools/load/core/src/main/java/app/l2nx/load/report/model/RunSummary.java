@@ -63,7 +63,7 @@ public record RunSummary(
         List<LevelStats> levels,
         Capacity capacity) {
 
-    public static final int REPORT_VERSION = 4;
+    public static final int REPORT_VERSION = 5;
 
     // Version 1 wrote no version.
     static final int FIRST_REPORT_VERSION = 1;
