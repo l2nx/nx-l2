@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -22,11 +26,10 @@ package app.l2nx.highfive.scripts.quests.Q10284_AcquisitionOfDivineSword;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.instancezone.InstanceWorld;
-import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.scripts.quests.JiniaHideout;
 import app.l2nx.highfive.scripts.quests.Q10283_RequestOfIceMerchant.Q10283_RequestOfIceMerchant;
 
 /**
@@ -143,8 +146,7 @@ public class Q10284_AcquisitionOfDivineSword extends Quest {
                     qs.unset("ex3");
                     qs.setCond(3, true);
                     qs.setMemoState(2);
-                    final InstanceWorld world = InstanceManager.getInstance().getPlayerWorld(player);
-                    world.removeAllowed(player);
+                    JiniaHideout.leave(npc, player);
                     htmltext = event;
                 }
                 break;

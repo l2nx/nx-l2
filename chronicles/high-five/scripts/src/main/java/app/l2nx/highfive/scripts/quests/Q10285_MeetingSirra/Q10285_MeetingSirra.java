@@ -23,16 +23,14 @@
  */
 package app.l2nx.highfive.scripts.quests.Q10285_MeetingSirra;
 
-import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.instancezone.InstanceWorld;
-import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.scripts.quests.JiniaHideout;
 import app.l2nx.highfive.scripts.quests.Q10284_AcquisitionOfDivineSword.Q10284_AcquisitionOfDivineSword;
 
 /**
@@ -54,6 +52,9 @@ public class Q10285_MeetingSirra extends Quest {
     // Locations
     private static final Location EXIT_LOC = new Location(113793, -109342, -845, 0);
     private static final Location FREYA_LOC = new Location(103045, -124361, -2768, 0);
+
+    private static final NpcStringId SIRRAS_WORDS =
+            NpcStringId.THERE_S_NOTHING_YOU_CAN_T_SAY_I_CAN_T_LISTEN_TO_YOU_ANYMORE;
 
     public Q10285_MeetingSirra() {
         super(10285);
@@ -96,7 +97,7 @@ public class Q10285_MeetingSirra extends Quest {
             }
             case "32760-06.html": {
                 if (qs.isMemoState(1) && (qs.getInt("ex") == 2)) {
-                    bringSirra(npc);
+                    JiniaHideout.bringSirra(npc, SIRRAS_WORDS);
                     qs.set("ex", 3);
                     qs.setCond(5, true);
                     htmltext = event;
@@ -123,8 +124,7 @@ public class Q10285_MeetingSirra extends Quest {
                 if (qs.isMemoState(1) && (qs.getInt("ex") == 5)) {
                     qs.unset("ex");
                     qs.setMemoState(2);
-                    final InstanceWorld world = InstanceManager.getInstance().getPlayerWorld(player);
-                    world.removeAllowed(player);
+                    JiniaHideout.leave(npc, player);
                     htmltext = event;
                 }
                 break;
@@ -180,11 +180,6 @@ public class Q10285_MeetingSirra extends Quest {
         }
 
         return htmltext;
-    }
-
-    private static void bringSirra(Npc jinia) {
-        final Npc sirra = addSpawn(SIRRA, -23905, -8790, -5384, 56238, false, 0, false, jinia.getInstanceId());
-        sirra.say(ChatType.NPC_GENERAL, NpcStringId.THERE_S_NOTHING_YOU_CAN_T_SAY_I_CAN_T_LISTEN_TO_YOU_ANYMORE);
     }
 
     @Override
@@ -245,13 +240,7 @@ public class Q10285_MeetingSirra extends Quest {
                                     break;
                                 }
                                 case 3: {
-                                    // Null for the Jinia whom Q10283 brings to the open world.
-                                    final InstanceWorld run =
-                                            InstanceManager.getInstance().getWorld(npc);
-                                    if ((run != null) && (run.getNpc(SIRRA) == null)) {
-                                        // A new run: the player has left the one she came to.
-                                        bringSirra(npc);
-                                    }
+                                    JiniaHideout.bringSirra(npc, SIRRAS_WORDS);
                                     htmltext = "32760-07.html";
                                     break;
                                 }

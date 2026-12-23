@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -22,11 +26,10 @@ package app.l2nx.highfive.scripts.quests.Q10287_StoryOfThoseLeft;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.instancezone.InstanceWorld;
-import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.scripts.quests.JiniaHideout;
 import app.l2nx.highfive.scripts.quests.Q10286_ReunionWithSirra.Q10286_ReunionWithSirra;
 
 /**
@@ -169,9 +172,7 @@ public class Q10287_StoryOfThoseLeft extends Quest {
                                 qs.setMemoState(2);
                                 qs.unset("ex1");
                                 qs.unset("ex2");
-                                final InstanceWorld world =
-                                        InstanceManager.getInstance().getPlayerWorld(player);
-                                world.removeAllowed(player);
+                                JiniaHideout.leave(npc, player);
                                 htmltext = "32760-05.html";
                             }
                         }
