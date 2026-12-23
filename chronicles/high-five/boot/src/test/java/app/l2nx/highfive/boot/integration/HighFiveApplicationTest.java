@@ -559,11 +559,15 @@ class HighFiveApplicationTest extends BootSmokeTest {
     @Nested
     @Order(3)
     class DefencesOfTheSeedOfInfinity {
-        /** Nobody fights, and the only player stands far from every monster. */
+        /** Nobody fights. The player stands far from every monster, or unseen among them. */
         @ParameterizedTest
         @CsvSource({
+            // The first of them leave after three minutes, the way and the seed take less than a minute.
+            "HallOfErosionDefence, 32537, -183290, 209100, -11948, 180, 260",
+            "HallOfErosionDefence, 32537, -179600, 209100, -11948, 180, 260",
             // The twentieth leaves after 20 seconds and 19 minutes.
-            "HeartInfinityDefence, 32539, -179303, 213090, -15504, 1160, 1260"
+            "HeartInfinityDefence, 32539, -179303, 213090, -15504, 1160, 1260",
+            "HeartInfinityDefence, 32539, -179500, 207500, -15504, 1160, 1260"
         })
         void defence_shouldBeLost_whenNobodyDefends(
                 String name, int gatekeeper, int x, int y, int z, int earliest, int latest) {
@@ -575,11 +579,17 @@ class HighFiveApplicationTest extends BootSmokeTest {
                     final Player player = fight.player("player", PlayerClass.WARRIOR, 0);
                     player.setAccessLevel(100);
                     player.setInvul(true);
+                    player.setInvisible(true);
                     script.onTalk(new Npc(NpcData.getInstance().getTemplate(gatekeeper)), player);
                     run[0] = player.getInstanceId();
                     player.teleToLocation(x, y, z);
                     player.onTeleported();
                 });
+                fight.requireWaysAroundWalls(() -> InstanceManager.getInstance().getInstance(run[0]).getNpcs().stream()
+                        .filter(Attackable.class::isInstance)
+                        .map(Attackable.class::cast)
+                        .filter(Attackable::isSleepless)
+                        .toList());
                 for (int second = 1; (second <= latest) && (lostAfter[0] < 0); second++) {
                     fight.play(Duration.ofSeconds(1));
                     final int now = second;
@@ -597,6 +607,31 @@ class HighFiveApplicationTest extends BootSmokeTest {
             }));
 
             assertThat(lostAfter[0]).isBetween(earliest, latest);
+        }
+
+        @Test
+        void sleepless_shouldGoAroundAWall_whereNobodyIsNear() {
+            final int monster = 20_148;
+            final int[] aside = new int[1];
+            StatCalculation.onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
+                final Attackable[] walker = new Attackable[1];
+                fight.playOn(new Ground(5_000, 5_000, 0, List.of(new Rectangle(5_200, 4_700, 50, 600))));
+                fight.act(() -> {
+                    walker[0] = Quest.addSpawn(monster, 5_000, 5_000, 0, 0, false, 0)
+                            .asAttackable();
+                    walker[0].setSleepless(true);
+                    walker[0].setCanReturnToSpawnPoint(false);
+                    walker[0].getAI().setIntentionMoveTo(new Location(5_500, 5_000, 0));
+                });
+                fight.requireWaysAroundWalls(() -> List.of(walker[0]));
+                fight.playUntil(() -> {
+                    aside[0] = Math.max(aside[0], Math.abs(walker[0].getY() - 5_000));
+                    return walker[0].isInsideRadius2D(5_500, 5_000, 0, 30);
+                });
+                fight.act(walker[0]::deleteMe);
+            }));
+
+            assertThat(aside[0]).isGreaterThan(250);
         }
     }
 
