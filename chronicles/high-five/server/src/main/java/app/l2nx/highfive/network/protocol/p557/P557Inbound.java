@@ -91,9 +91,11 @@ import app.l2nx.highfive.henna.command.ShowDrawnHennas;
 import app.l2nx.highfive.henna.command.ShowHennaOffers;
 import app.l2nx.highfive.html.command.FollowLink;
 import app.l2nx.highfive.html.command.FollowTutorialLink;
+import app.l2nx.highfive.inventory.command.ArrangeInventory;
 import app.l2nx.highfive.inventory.command.DestroyItem;
 import app.l2nx.highfive.inventory.command.DropItem;
 import app.l2nx.highfive.inventory.command.ShowInventory;
+import app.l2nx.highfive.inventory.command.ShowLinkedItem;
 import app.l2nx.highfive.inventory.command.SwitchAutoShots;
 import app.l2nx.highfive.inventory.command.TakeOffItem;
 import app.l2nx.highfive.inventory.command.UseItem;
@@ -213,6 +215,8 @@ import app.l2nx.protocol.game.p557.wire.CExRequestBaseAttributeCancel;
 import app.l2nx.protocol.game.p557.wire.CExRequestPostItemList;
 import app.l2nx.protocol.game.p557.wire.CExRequestReceivedPostList;
 import app.l2nx.protocol.game.p557.wire.CExRequestSentPost;
+import app.l2nx.protocol.game.p557.wire.CExRqItemLink;
+import app.l2nx.protocol.game.p557.wire.CExSaveInventoryOrder;
 import app.l2nx.protocol.game.p557.wire.CExSaveUiSetting;
 import app.l2nx.protocol.game.p557.wire.CExSetAcademyMaster;
 import app.l2nx.protocol.game.p557.wire.CExSetPledgePowerGrade;
@@ -384,6 +388,8 @@ final class P557Inbound {
         table.extraCost(GameClientOpcode.PASS_CMD_TO_SERVER.opcode(), 3);
         table.extraCost(CMoveToLocation.OPCODE, 1);
         table.exExtraCost(CExTargetActionMenu.EX_OPCODE, 1);
+        // Every item of the bag, each time it changes.
+        table.exExtraCost(CExSaveInventoryOrder.EX_OPCODE, 3);
         for (int exchange : new int[] {CTradeRequest.OPCODE, CTradeAdd.OPCODE, CTradeDone.OPCODE, CTradeStart.OPCODE}) {
             table.extraCost(exchange, 3);
         }
@@ -550,6 +556,8 @@ final class P557Inbound {
         table.command(ERASE_HENNA, EraseHenna.class, HennaDecoders::erase);
         table.command(CDestroyItem.OPCODE, DestroyItem.class, InventoryDecoders::destroy);
         table.exCommand(CExAutoSoulshot.EX_OPCODE, SwitchAutoShots.class, InventoryDecoders::autoSoulshot);
+        table.exCommand(CExSaveInventoryOrder.EX_OPCODE, ArrangeInventory.class, InventoryDecoders::arrange);
+        table.exCommand(CExRqItemLink.EX_OPCODE, ShowLinkedItem.class, InventoryDecoders::linkedItem);
     }
 
     private static void pet(OpcodeTable.Builder table) {
