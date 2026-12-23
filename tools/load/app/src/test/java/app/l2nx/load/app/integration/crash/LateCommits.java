@@ -81,6 +81,15 @@ final class LateCommits {
                     RETURN NULL;
                 END
                 $$;
+                -- Asks for the lock again and again: a save gives up a lock it waits for after five seconds.
+                CREATE FUNCTION crash_test.wait_for_the_test() RETURNS trigger LANGUAGE plpgsql AS $$
+                BEGIN
+                    WHILE NOT pg_try_advisory_xact_lock_shared(TG_ARGV[0]::integer) LOOP
+                        PERFORM pg_sleep(0.05);
+                    END LOOP;
+                    RETURN NULL;
+                END
+                $$;
                 CREATE TABLE crash_test.returning_trader (character_id uuid);
                 CREATE SEQUENCE crash_test.late_sales MINVALUE 0;
                 SELECT setval('crash_test.late_sales', 0);
@@ -275,6 +284,19 @@ final class LateCommits {
     static void holdNoMails(Connection connection) throws SQLException {
         try (Statement statement = connection.createStatement()) {
             statement.execute("DROP FUNCTION crash_test.hold_commit() CASCADE");
+        }
+    }
+
+    /** From now on a save that meets a trigger with {@code crash_test.wait_for_the_test(lock)} waits at its commit. */
+    static void hold(Connection connection, int lock) throws SQLException {
+        try (Statement statement = connection.createStatement()) {
+            statement.execute("SELECT pg_advisory_lock(" + lock + ")");
+        }
+    }
+
+    static void letGo(Connection connection, int lock) throws SQLException {
+        try (Statement statement = connection.createStatement()) {
+            statement.execute("SELECT pg_advisory_unlock(" + lock + ")");
         }
     }
 

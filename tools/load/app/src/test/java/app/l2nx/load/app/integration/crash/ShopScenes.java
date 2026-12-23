@@ -94,16 +94,7 @@ final class ShopScenes {
     /** Triggers that let every new necklace and every sale of a book pass, unless the test holds the lock. */
     void install() throws SQLException {
         try (Statement statement = connection.createStatement()) {
-            // Asks for the lock again and again: a save gives up a lock it waits for after five seconds.
             statement.execute("""
-                CREATE FUNCTION crash_test.wait_for_the_test() RETURNS trigger LANGUAGE plpgsql AS $$
-                BEGIN
-                    WHILE NOT pg_try_advisory_xact_lock_shared(TG_ARGV[0]::integer) LOOP
-                        PERFORM pg_sleep(0.05);
-                    END LOOP;
-                    RETURN NULL;
-                END
-                $$;
                 CREATE CONSTRAINT TRIGGER held_purchase AFTER INSERT ON game.items
                     DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN (NEW.item_template_id = %1$d)
                     EXECUTE FUNCTION crash_test.wait_for_the_test('%2$d');
@@ -254,7 +245,7 @@ final class ShopScenes {
 
     /** The purchase is still at its commit when the next holder has sold the thing: both have to be saved together. */
     private void sellWhatWasPassedOn(Passing passing) throws Exception {
-        hold(HELD_PURCHASE);
+        LateCommits.hold(connection, HELD_PURCHASE);
         try {
             final HeldItem bought = buyANecklace();
             awaitHeldCommits(1);
@@ -263,7 +254,7 @@ final class ShopScenes {
             deal(buyer, () -> buyer.sell(held(buyer, bought), 1));
             TimeUnit.MILLISECONDS.sleep(SAVES.toMillis());
         } finally {
-            letGo(HELD_PURCHASE);
+            LateCommits.letGo(connection, HELD_PURCHASE);
         }
         awaitBagsStored();
     }
@@ -273,9 +264,9 @@ final class ShopScenes {
         deal(buyer, () -> buyer.buy(ShopGoods.BOOK, 2));
         CrashRunTest.await(buyer.account() + " has books", () -> held(buyer, ShopGoods.BOOK) != null);
         awaitBagsStored();
-        hold(HELD_PURCHASE);
+        LateCommits.hold(connection, HELD_PURCHASE);
         try {
-            hold(HELD_SALE);
+            LateCommits.hold(connection, HELD_SALE);
             try {
                 final HeldItem bought = buyANecklace();
                 awaitHeldCommits(1);
@@ -285,26 +276,14 @@ final class ShopScenes {
                 openShop(buyer);
                 deal(buyer, () -> buyer.sell(held(buyer, bought), 1));
             } finally {
-                letGo(HELD_SALE);
+                LateCommits.letGo(connection, HELD_SALE);
             }
             awaitHeldCommits(1);
             TimeUnit.MILLISECONDS.sleep(SAVES.toMillis());
         } finally {
-            letGo(HELD_PURCHASE);
+            LateCommits.letGo(connection, HELD_PURCHASE);
         }
         awaitBagsStored();
-    }
-
-    private void hold(int lock) throws SQLException {
-        try (Statement statement = connection.createStatement()) {
-            statement.execute("SELECT pg_advisory_lock(" + lock + ")");
-        }
-    }
-
-    private void letGo(int lock) throws SQLException {
-        try (Statement statement = connection.createStatement()) {
-            statement.execute("SELECT pg_advisory_unlock(" + lock + ")");
-        }
     }
 
     private void awaitHeldCommits(int count) throws Exception {

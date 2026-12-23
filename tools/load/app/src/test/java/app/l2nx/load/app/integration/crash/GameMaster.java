@@ -12,7 +12,7 @@ import io.netty.channel.EventLoop;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
-/** Does to a pet what the bots cannot. */
+/** Does to a pet or a player what the bots cannot. */
 final class GameMaster extends GameClient {
     static final String NAME = "crashgm";
     static final int ACCESS_LEVEL = 100;
@@ -22,7 +22,11 @@ final class GameMaster extends GameClient {
     private final Set<Integer> gone = ConcurrentHashMap.newKeySet();
 
     GameMaster(EventLoop loop) {
-        super(loop, NAME, NAME, null, 0);
+        this(loop, NAME);
+    }
+
+    GameMaster(EventLoop loop, String name) {
+        super(loop, name, name, null, 0);
     }
 
     void kill(int objectId) {
@@ -31,6 +35,10 @@ final class GameMaster extends GameClient {
 
     void resurrect(int objectId) {
         command("res", objectId);
+    }
+
+    void setKarma(int characterObjectId, int karma) {
+        command("setkarma " + karma, characterObjectId);
     }
 
     /** Of the weapon the character has in its hand. */
