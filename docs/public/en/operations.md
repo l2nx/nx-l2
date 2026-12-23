@@ -531,6 +531,15 @@ the details.
 settings, a restart is needed for `DatapackRoot`, `config/ipconfig.xml`, `config/hexid.txt` and whatever the server uses
 only as it starts, such as its port.
 
+**The start is more lenient than a reload**: most bad files and values it skips with a `WARN` in the log and goes on. A
+yes/no setting takes `True` or `False`, in any case and with spaces around it; anything else, such as `yes` or `1`, gives
+its default.
+
+Some mistakes stop the start, with an error in the log: a word inside some lists of numbers, zero for a period that must
+be positive, and access files that give no rights. When `config/AccessLevels.xml` or `config/AdminCommands.xml` is
+missing, broken or empty, there would be no game master at all, so the server does not come up; the error names both
+files.
+
 Without `config/ipconfig.xml` the game server asks `checkip.amazonaws.com` for its external address as it starts. When no
 answer comes within a few seconds it starts with `127.0.0.1`, so nobody from outside can enter, and the log has a `WARN`.
 Then copy `config/default-ipconfig.xml` to `config/ipconfig.xml` and write the address into `<gameserver address="...">`.
