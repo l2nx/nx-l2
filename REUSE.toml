@@ -50,7 +50,7 @@ SPDX-FileCopyrightText = "2026 L2NX contributors"
 SPDX-License-Identifier = "Apache-2.0"
 
 [[annotations]]
-path = ["**/src/test/resources/fights/*.txt", "**/src/test/resources/worn/*.txt"]
+path = ["**/src/test/resources/fights/*.txt", "**/src/test/resources/voyages/*.txt", "**/src/test/resources/worn/*.txt"]
 precedence = "aggregate"
 SPDX-FileCopyrightText = "2026 L2NX contributors"
 SPDX-License-Identifier = "Apache-2.0"
