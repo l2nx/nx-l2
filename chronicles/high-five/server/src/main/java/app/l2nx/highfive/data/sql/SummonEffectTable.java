@@ -181,6 +181,14 @@ public class SummonEffectTable {
         removeEffects(getServitorEffects(owner, referenceSkill), skillId);
     }
 
+    public void forgetClass(Player owner, int classIndex) {
+        WorldPartition.assertOwner();
+        final Int2ObjectMap<Int2ObjectMap<List<SummonEffect>>> held = servitorEffects.get(owner.getObjectId());
+        if (held != null) {
+            held.remove(classIndex);
+        }
+    }
+
     public void applyServitorEffects(Servitor servitor, Player owner, int referenceSkill) {
         WorldPartition.assertOwner();
         applyEffects(servitor, getServitorEffects(owner, referenceSkill));

@@ -41,6 +41,9 @@ public final class ClassTransfers {
         if (classes.isChanging()) {
             return;
         }
+        if (!isKnown(classId)) {
+            throw new IllegalArgumentException("No template of class " + classId);
+        }
 
         classes.setChanging(true);
 
@@ -110,16 +113,14 @@ public final class ClassTransfers {
         }
     }
 
+    static boolean isKnown(int classId) {
+        return PlayerTemplateData.getInstance().getTemplate(classId) != null;
+    }
+
     /** The character is of the class from now on, with its stats; the skills are up to the caller. */
     static void become(Player player, int classId) {
-        ClassSet.KEY.get(player).setActive(classId);
-
         final PlayerTemplate pcTemplate = PlayerTemplateData.getInstance().getTemplate(classId);
-        if (pcTemplate == null) {
-            log.error("Missing template for classId: {}", classId);
-            throw new Error();
-        }
-
+        ClassSet.KEY.get(player).setActive(classId);
         player.changeTemplate(pcTemplate);
 
         if (EventDispatcher.getInstance().hasListener(EventType.ON_PLAYER_PROFESSION_CHANGE, player)) {
