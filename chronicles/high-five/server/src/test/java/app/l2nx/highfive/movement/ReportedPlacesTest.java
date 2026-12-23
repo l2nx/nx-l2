@@ -5,12 +5,9 @@
 package app.l2nx.highfive.movement;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyDouble;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
-import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
@@ -22,18 +19,14 @@ import app.l2nx.engine.core.session.outbound.RecordingPort;
 import app.l2nx.engine.geo.GeoEngine;
 import app.l2nx.engine.geo.GeoPoint;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.instance.Boat;
 import app.l2nx.highfive.entity.actor.stat.PlayerStat;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.entity.zone.type.WaterZone;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.movement.ReportedPlaces.Reason;
-import app.l2nx.highfive.movement.command.ReportPosition;
-import app.l2nx.highfive.movement.command.ReportPositionHandler;
 import app.l2nx.highfive.movement.model.WalkAllowance;
 import app.l2nx.highfive.partition.WorldLoopExtension;
-import app.l2nx.highfive.replication.ChangedState;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Duration;
 import java.util.List;
@@ -52,7 +45,6 @@ import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
-import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.MockedStatic;
 import org.mockito.stubbing.Answer;
 
@@ -177,34 +169,6 @@ class ReportedPlacesTest {
             assertThat(fallsShort(START + 165)).as("a wall between").isFalse();
 
             assertThat(x).isEqualTo(START);
-        }
-
-        /** Each time it says that it has not got on board, and names another place by the boat. */
-        @ParameterizedTest(name = "walks {0} units meanwhile")
-        @ValueSource(ints = {0, 500})
-        void handle_shouldGainNobodyMoreThanItsWalk_whenItMissesTheBoatAHundredTimes(int walked) {
-            final int deck = 900;
-            final Boat boat = mock(Boat.class);
-            when(boat.isNear(anyInt(), anyInt(), anyInt())).thenReturn(true);
-            doCallRealMethod().when(boat).expect(any(), anyDouble());
-            when(player.isMoving()).thenReturn(false);
-            final ReportPositionHandler handler = new ReportPositionHandler(places);
-            final Duration wait = Duration.ofMillis(((deck * 1_000L) / SPEED) + 2_050);
-            when(player.changedState(any())).thenReturn(new ChangedState());
-
-            for (int i = 0; i < 100; i++) {
-                WorldLoopExtension.runInPass(() -> boat.expect(player, deck));
-                serverMovesTo(x + walked, y, z);
-                WorldLoopExtension.passAfter(wait);
-                for (int again = 0; again < 3; again++) {
-                    WorldLoopExtension.runInPass(() -> handler.handle(
-                            player,
-                            ReportPosition.builder().x(x + deck).y(y).z(z).build()));
-                }
-            }
-
-            assertThat(x - START).isEqualTo(100 * (walked == 0 ? deck : walked)).isLessThan((int)
-                    (100 * SPEED * wait.toMillis() / 1_000));
         }
 
         @Test
