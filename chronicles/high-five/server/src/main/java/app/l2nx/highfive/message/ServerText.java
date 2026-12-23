@@ -138,6 +138,7 @@ public enum ServerText implements TextKey {
     NOT_IN_PARTY,
     NOT_WELCOME_HERE,
     NO_ACCESS_TO_COMMAND,
+    NO_BLACKSMITH_NEAR,
     NO_FISH_HERE,
     NO_PARTY_FOR_COMMAND_CHANNEL,
     NO_PET,

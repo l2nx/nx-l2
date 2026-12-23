@@ -8,6 +8,7 @@ import static app.l2nx.protocol.codec.test.GoldenBytes.written;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
@@ -24,6 +25,8 @@ import app.l2nx.highfive.augmentation.view.RemovalPriceShown;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.AugmentationData;
 import app.l2nx.highfive.data.xml.OptionData;
+import app.l2nx.highfive.entity.World;
+import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.Armor;
 import app.l2nx.highfive.entity.item.ItemTemplate;
@@ -34,6 +37,7 @@ import app.l2nx.highfive.fishing.Angling;
 import app.l2nx.highfive.item.HeldItems;
 import app.l2nx.highfive.mechanics.options.Augmentation;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPutCommissionResultForVariationMake;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPutIntensiveResultForVariationMake;
@@ -41,7 +45,6 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPutItemResultForV
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPutItemResultForVariationMake;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExVariationCancelResult;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExVariationResult;
-import app.l2nx.highfive.npcservice.NpcServices;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.trade.PrivateStores;
 import app.l2nx.highfive.util.StatSet;
@@ -81,9 +84,9 @@ class AugmentationsTest {
     private static final int OPTION_2 = 25_002;
 
     private final List<String> told = new ArrayList<>();
+    private final List<Npc> near = new ArrayList<>(List.of(npc(30_298, true)));
     private final int[] blacklist = PlayerConfig.AUGMENTATION_BLACKLIST;
     private HeldItems items;
-    private MockedStatic<NpcServices> services;
     private MockedStatic<OptionData> options;
     private MockedStatic<AugmentationData> rolls;
     private Player player;
@@ -92,8 +95,6 @@ class AugmentationsTest {
     void setUp() {
         PlayerConfig.AUGMENTATION_BLACKLIST = new int[0];
         items = new HeldItems();
-        services = mockStatic(NpcServices.class);
-        services.when(() -> NpcServices.admits(any(), any())).thenReturn(true);
         options = mockStatic(OptionData.class);
         options.when(OptionData::getInstance).thenReturn(mock(OptionData.class));
         final AugmentationData data = mock(AugmentationData.class);
@@ -112,6 +113,7 @@ class AugmentationsTest {
                         }))
                 .when(player)
                 .tell(any(ViewEvent.class));
+        doAnswer(call -> told.add(call.getArgument(0).toString())).when(player).tell(any(ServerText.class));
         hold(items.adena(), 1_000_000);
     }
 
@@ -119,7 +121,6 @@ class AugmentationsTest {
     void release() {
         rolls.close();
         options.close();
-        services.close();
         items.close();
         PlayerConfig.AUGMENTATION_BLACKLIST = blacklist;
     }
@@ -181,7 +182,24 @@ class AugmentationsTest {
     }
 
     private void ask(Runnable deed) {
-        WorldLoopExtension.runInPass(deed::run);
+        WorldLoopExtension.runInPass(() -> {
+            try (MockedStatic<World> world = mockStatic(World.class, CALLS_REAL_METHODS)) {
+                world.when(() -> World.getVisibleObjectsInRange(player, Npc.class, Npc.INTERACTION_DISTANCE))
+                        .thenReturn(near);
+                deed.run();
+            }
+        });
+    }
+
+    private static Npc npc(int templateId, boolean talks) {
+        final Npc npc = mock(Npc.class);
+        when(npc.getId()).thenReturn(templateId);
+        // As the NPC does: with none of these it talks.
+        when(npc.canInteract(any())).thenAnswer(call -> {
+            final Player player = call.getArgument(0);
+            return talks && !player.isDead() && !player.isSitting() && !PrivateStores.isOpen(player);
+        });
+        return npc;
     }
 
     private static int handle(Item item) {
@@ -455,16 +473,20 @@ class AugmentationsTest {
                                     .toString());
         }
 
-        @Test
-        void augment_shouldNeedTheSmith() {
-            services.when(() -> NpcServices.admits(any(), any())).thenReturn(false);
+        @ParameterizedTest(name = "{0}, talks: {1}")
+        @CsvSource({"30298, false", "30299, true", "0, true"})
+        void augment_shouldNeedABlacksmithNear_whateverDialogWasOpen(int templateId, boolean talks) {
+            near.clear();
+            if (templateId != 0) {
+                near.add(npc(templateId, talks));
+            }
             final Item sword = weapon("S");
 
             augment(sword, stack(STONE, 3), stack(GEMSTONE_C, 30), 25);
 
             assertThat(isAugmented(sword)).isFalse();
             assertThat(held(STONE)).isEqualTo(3);
-            assertThat(told).containsExactly(result(0, 0, 0));
+            assertThat(told).containsExactly(ServerText.NO_BLACKSMITH_NEAR.toString(), result(0, 0, 0));
         }
 
         @Test

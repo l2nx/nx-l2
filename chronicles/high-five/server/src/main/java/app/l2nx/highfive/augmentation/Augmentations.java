@@ -15,6 +15,8 @@ import app.l2nx.highfive.augmentation.view.RemovalPriceShown;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.AugmentationData;
 import app.l2nx.highfive.enchant.EnchantWindows;
+import app.l2nx.highfive.entity.World;
+import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.Armor;
 import app.l2nx.highfive.entity.item.Weapon;
@@ -32,16 +34,21 @@ import app.l2nx.highfive.item.ItemTransfers.Transfer;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.mechanics.options.Augmentation;
 import app.l2nx.highfive.message.MessageKey;
-import app.l2nx.highfive.npcservice.NpcService;
-import app.l2nx.highfive.npcservice.NpcServices;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.trade.PrivateStores;
 import app.l2nx.highfive.warehouse.ItemAmount;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Set;
 import org.jspecify.annotations.Nullable;
 
 /** Item options from a life stone: what can have them, what a roll costs, and taking them off again. */
 public final class Augmentations {
+    /** Those whose page offers it. */
+    static final Set<Integer> BLACKSMITHS = Set.of(
+            30_298, 30_300, 30_317, 30_458, 30_471, 30_678, 30_688, 30_846, 30_898, 31_271, 31_316, 31_583, 31_960,
+            31_990);
+
     private static final int GEMSTONE_D = 2_130;
     private static final int GEMSTONE_C = 2_131;
     private static final int GEMSTONE_B = 2_132;
@@ -71,7 +78,7 @@ public final class Augmentations {
             player.tell(refusal);
             return;
         }
-        final ItemHolder gemstones = gemstonesFor(item, stone);
+        final ItemHolder gemstones = gemstonesFor(item);
         player.tell(LifeStonePlaced.builder()
                 .stoneHandle(stoneHandle)
                 .stoneTemplateId(stone.getId())
@@ -88,7 +95,7 @@ public final class Augmentations {
             player.tell(refusal);
             return;
         }
-        final ItemHolder needed = gemstonesFor(item, stone);
+        final ItemHolder needed = gemstonesFor(item);
         final Item gemstones = player.getInventory().getItemByObjectId(named.itemHandle());
         if ((gemstones == null)
                 || (gemstones.getId() != needed.getId())
@@ -113,10 +120,6 @@ public final class Augmentations {
      * @param named the gemstones the client wants to pay with; {@code null} leaves them to the server
      */
     public static void roll(Player player, int itemHandle, int stoneHandle, @Nullable ItemAmount named) {
-        if (!NpcServices.admits(player, NpcService.AUGMENT)) {
-            player.tell(AugmentationRolled.REFUSED);
-            return;
-        }
         final Item item = player.getInventory().getItemByObjectId(itemHandle);
         final Item stone = player.getInventory().getItemByObjectId(stoneHandle);
         final MessageKey refusal = refusalOf(player, item, stone);
@@ -128,7 +131,11 @@ public final class Augmentations {
                             : refusal);
             return;
         }
-        final ItemHolder needed = gemstonesFor(item, stone);
+        if (!isServed(player)) {
+            player.tell(AugmentationRolled.REFUSED);
+            return;
+        }
+        final ItemHolder needed = gemstonesFor(item);
         final Item gemstones = named == null
                 ? player.getInventory().getItemByItemId(needed.getId())
                 : player.getInventory().getItemByObjectId(named.itemHandle());
@@ -191,14 +198,14 @@ public final class Augmentations {
     }
 
     public static void remove(Player player, int itemHandle) {
-        if (!NpcServices.admits(player, NpcService.AUGMENT_CANCEL)) {
-            player.tell(new AugmentationRemoved(false));
-            return;
-        }
         final Item item = player.getInventory().getItemByObjectId(itemHandle);
         final MessageKey refusal = refusalToRemove(player, item);
         if (refusal != null) {
             player.tell(refusal);
+            player.tell(new AugmentationRemoved(false));
+            return;
+        }
+        if (!isServed(player)) {
             player.tell(new AugmentationRemoved(false));
             return;
         }
@@ -211,6 +218,17 @@ public final class Augmentations {
         }
         item.removeAugmentation();
         player.tell(new AugmentationRemoved(true));
+    }
+
+    /** Asks who stands near, not which dialog was open: a client may have the window without any. */
+    private static boolean isServed(Player player) {
+        final boolean served = player.isGM()
+                || World.getVisibleObjectsInRange(player, Npc.class, Npc.INTERACTION_DISTANCE).stream()
+                        .anyMatch(npc -> BLACKSMITHS.contains(npc.getId()) && npc.canInteract(player));
+        if (!served) {
+            player.tell(ServerText.NO_BLACKSMITH_NEAR);
+        }
+        return served;
     }
 
     /** @return {@code null} when the player may put options on the item */
@@ -284,9 +302,8 @@ public final class Augmentations {
         };
     }
 
-    /** Both fit each other. */
-    private static ItemHolder gemstonesFor(Item item, Item stone) {
-        final boolean jewelry = LifeStone.of(stone.getId()).grade() == LifeStone.Grade.JEWELRY;
+    private static ItemHolder gemstonesFor(Item item) {
+        final boolean jewelry = item.isArmor();
         return switch (item.getTemplate().getCrystalType()) {
             case C -> new ItemHolder(GEMSTONE_D, jewelry ? 200 : 20);
             case B -> new ItemHolder(GEMSTONE_D, jewelry ? 300 : 30);
