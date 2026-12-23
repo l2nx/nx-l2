@@ -5,6 +5,7 @@
 package app.l2nx.highfive.movement.command;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
@@ -14,6 +15,7 @@ import static org.mockito.Mockito.when;
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.engine.geo.GeoEngine;
 import app.l2nx.engine.geo.GeoPoint;
+import app.l2nx.highfive.ai.PlayerAI;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
@@ -23,6 +25,7 @@ import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.movement.MoveInput;
 import app.l2nx.highfive.movement.ReportedPlaces;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.replication.ChangedState;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Duration;
@@ -138,8 +141,7 @@ class StepsTest {
             PlayerConfig.ENABLE_KEYBOARD_MOVEMENT = true;
             zones.when(ZoneManager::getInstance).thenReturn(mock(ZoneManager.class));
             when(geo.covers(anyInt(), anyInt())).thenReturn(true);
-            // Every step runs; the order it gives at the end is not this test's matter.
-            when(geo.standable(anyInt(), anyInt(), anyInt())).thenReturn(false);
+            when(geo.standable(anyInt(), anyInt(), anyInt())).thenReturn(true);
             when(geo.reachable(anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt()))
                     .thenAnswer(call -> untilTheHouse(
                             new GeoPoint(call.getArgument(0), call.getArgument(1), 0),
@@ -152,6 +154,8 @@ class StepsTest {
             when(player.isMoving()).thenReturn(true);
             when(player.isCursorKeyMovement()).thenReturn(true);
             when(player.getPort()).thenReturn(mock(ClientPort.class));
+            when(player.getAI()).thenReturn(mock(PlayerAI.class));
+            when(player.changedState(any())).thenReturn(mock(ChangedState.class));
             when(player.getX()).thenAnswer(_ -> place.x());
             when(player.getY()).thenAnswer(_ -> place.y());
             when(player.getLastServerPosition()).thenAnswer(_ -> last);
