@@ -45,19 +45,12 @@ public class ExShowDominionRegistry extends ServerPacket {
     public ExShowDominionRegistry(int castleId, Player player) {
         this.castleId = castleId;
         final List<Clan> clans = TerritoryWarManager.getInstance().getRegisteredClans(castleId);
-        if (clans != null) {
-            clanReq = clans.size();
-            final Clan clan = player.getClan();
-            if (clan != null) {
-                clanRegistered = clans.contains(clan);
-            }
-        }
+        clanReq = clans.size();
+        clanRegistered = (player.getClan() != null) && clans.contains(player.getClan());
 
         final List<Integer> mercenaries = TerritoryWarManager.getInstance().getRegisteredMercenaries(castleId);
-        if (mercenaries != null) {
-            mercReq = mercenaries.size();
-            mercRegistered = mercenaries.contains(player.getObjectId());
-        }
+        mercReq = mercenaries.size();
+        mercRegistered = mercenaries.contains(player.getObjectId());
 
         warTime = (int) (TerritoryWarManager.getInstance().getTWStartTimeInMillis() / 1000);
     }

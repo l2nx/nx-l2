@@ -152,7 +152,7 @@ public class TerritoryWarSuperClass extends Quest {
             final int territoryId = getTerritoryIdForThisNPCId(npc.getId());
             if ((territoryId >= 81) && (territoryId <= 89)) {
                 for (Player pl : World.getPlayers()) {
-                    if (pl.getSiegeSide() == territoryId && !isStartedFor(pl)) {
+                    if (territoryOf(pl) == territoryId && !isStartedFor(pl)) {
                         MassWork.run(Kind.CROWD, pl, () -> {
                             final QuestState qs = stateOf(pl, this);
                             if (!qs.isStarted()) {
@@ -178,8 +178,8 @@ public class TerritoryWarSuperClass extends Quest {
                 try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
                     actingPlayer.getParty().collectMembers(members);
                     for (Player pl : members) {
-                        if ((pl.getSiegeSide() == qs.getPlayer().getSiegeSide())
-                                || (pl.getSiegeSide() == 0)
+                        if ((territoryOf(pl) == territoryOf(qs.getPlayer()))
+                                || (territoryOf(pl) == 0)
                                 || !LocationUtil.checkIfInRange(2000, killer, pl, false)) {
                             continue;
                         }
@@ -192,15 +192,13 @@ public class TerritoryWarSuperClass extends Quest {
                         handleKillTheQuest(pl);
                     }
                 }
-            } else if ((actingPlayer.getSiegeSide() != qs.getPlayer().getSiegeSide())
-                    && (actingPlayer.getSiegeSide() > 0)) {
+            } else if ((territoryOf(actingPlayer) != territoryOf(qs.getPlayer())) && (territoryOf(actingPlayer) > 0)) {
                 handleKillTheQuest(actingPlayer);
                 handleStepsForHonor(actingPlayer);
                 handleBecomeMercenaryQuest(actingPlayer, false);
             }
 
-            TerritoryWarManager.getInstance()
-                    .giveTWPoint(actingPlayer, qs.getPlayer().getSiegeSide(), 1);
+            TerritoryWarManager.getInstance().giveTWPoint(actingPlayer, territoryOf(qs.getPlayer()), 1);
         }
     }
 
@@ -244,6 +242,10 @@ public class TerritoryWarSuperClass extends Quest {
         }
     }
 
+    private static int territoryOf(Player player) {
+        return TerritoryWarManager.getInstance().getRegisteredTerritoryId(player);
+    }
+
     private boolean isStartedFor(Player player) {
         final QuestState state = player.getQuestState(getName());
         return state != null && state.isStarted();
@@ -266,9 +268,9 @@ public class TerritoryWarSuperClass extends Quest {
             manager.giveTWPoint(killer, TERRITORY_ID, 3);
         }
 
-        if ((killer.getSiegeSide() != TERRITORY_ID)
-                && (TerritoryWarManager.getInstance().getTerritory(killer.getSiegeSide() - 80) != null)) {
-            manager.getTerritory(killer.getSiegeSide() - 80).getQuestDone()[0]++;
+        if ((territoryOf(killer) != TERRITORY_ID)
+                && (TerritoryWarManager.getInstance().getTerritory(territoryOf(killer) - 80) != null)) {
+            manager.getTerritory(territoryOf(killer) - 80).getQuestDone()[0]++;
         }
     }
 
@@ -283,7 +285,7 @@ public class TerritoryWarSuperClass extends Quest {
                 npc.deleteMe();
                 TerritoryWarManager.getInstance().setHQForClan(caster.getClan(), null);
             } else if (skill.getId() == 847) {
-                if (TerritoryWarManager.getInstance().getHQForTerritory(caster.getSiegeSide()) != npc) {
+                if (TerritoryWarManager.getInstance().getHQForTerritory(territoryOf(caster)) != npc) {
                     return;
                 }
 
@@ -292,7 +294,7 @@ public class TerritoryWarSuperClass extends Quest {
                     return;
                 }
 
-                if ((caster.getSiegeSide() - 80) == ward.getOwnerCastleId()) {
+                if ((territoryOf(caster) - 80) == ward.getOwnerCastleId()) {
                     for (TerritoryNPCSpawn wardSpawn : TerritoryWarManager.getInstance()
                             .getTerritory(ward.getOwnerCastleId())
                             .getOwnedWard()) {
@@ -306,10 +308,10 @@ public class TerritoryWarSuperClass extends Quest {
                     ward.unSpawnMe();
                     ward.setNpc(TerritoryWarManager.getInstance()
                             .addTerritoryWard(
-                                    ward.getTerritoryId(), caster.getSiegeSide() - 80, ward.getOwnerCastleId(), true));
-                    ward.setOwnerCastleId(caster.getSiegeSide() - 80);
+                                    ward.getTerritoryId(), territoryOf(caster) - 80, ward.getOwnerCastleId(), true));
+                    ward.setOwnerCastleId(territoryOf(caster) - 80);
                     TerritoryWarManager.getInstance()
-                            .getTerritory(caster.getSiegeSide() - 80)
+                            .getTerritory(territoryOf(caster) - 80)
                             .getQuestDone()[1]++;
                 }
             }
@@ -335,7 +337,7 @@ public class TerritoryWarSuperClass extends Quest {
         // One after another: the world does not wait for the quests of thousands.
         for (Player player : World.getPlayers()) {
             final TerritoryWarSuperClass territoryQuest =
-                    TerritoryWarSuperClassLoader.getForTheSakeScripts().get(player.getSiegeSide());
+                    TerritoryWarSuperClassLoader.getForTheSakeScripts().get(territoryOf(player));
             if (territoryQuest != null) {
                 MassWork.run(Kind.CROWD, player, () -> {
                     if (value) {

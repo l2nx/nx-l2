@@ -358,7 +358,7 @@ public final class Hostility {
         }
         final Player controller = attacker.controller();
         return (controller != null)
-                && (controller.getSiegeSide() != 0)
+                && (TerritoryWarManager.getInstance().getRegisteredTerritoryId(controller) != 0)
                 && !TerritoryWarManager.getInstance()
                         .isAllyField(controller, ward.getCastle().getResidenceId());
     }
