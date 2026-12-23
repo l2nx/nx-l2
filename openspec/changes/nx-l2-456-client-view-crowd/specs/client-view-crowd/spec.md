@@ -151,25 +151,37 @@ What the server decides is not touched: whom an area reaches, whom a monster see
 - **WHEN** a player leaves the place before a client was shown it
 - **THEN** that client never hears of it
 
-### Requirement: Those who are sent away together stop seeing each other first
+### Requirement: A crowd that is sent away vanishes first
 
-When many are sent away at once, by the beginning or the end of a siege or out of a zone, the server SHALL first take them out of each other's view and then move each in its turn. Who
-is not sent away SHALL see each of them until it goes.
-
-A target, an attack and a walk after another of them SHALL end with that, and no blow SHALL land from one that is not seen any more. A cast that has begun lands.
-
-Whoever stays after all SHALL be shown the others who stay, as somebody new to its client.
+When many are sent away at once, by the beginning or the end of a siege or out of a zone, the server SHALL first take them out of the view of everybody, those who stay included, and everybody out of theirs, and
+then move each in its turn. The last of 1,250 SHALL wait no longer than three seconds. Whoever stays after all SHALL be shown the others who stay, and they to it, as somebody new to the client.
 
 #### Scenario: A siege begins
 
 - **WHEN** a siege begins with 1,000 players on the field who may not stay
-- **THEN** they disappear for each other at once and arrive in town one after another
-- **AND** the defenders see each of them until it goes
+- **THEN** they disappear for each other and for the defenders at once and arrive in town one after another
 
 #### Scenario: Somebody may stay after all
 
 - **WHEN** two of them have left the zone of the siege before their turn
-- **THEN** both stay where they are and are shown each other again
+- **THEN** both stay where they are, and they and the others who stay are shown each other again
+
+### Requirement: Who waits to be sent away is out of reach
+
+Until its turn each SHALL wait where nothing reaches it and it reaches nobody: no blow, no skill, no healing, no trade. It SHALL cast nothing meanwhile, and a cast that has begun SHALL break off. A target, an
+attack and a walk after one of them SHALL end. Whoever leaves the game or dies before its turn SHALL be moved first. The place where they wait SHALL be no instance to any rule and SHALL never be saved.
+
+Whatever its player asks for meanwhile SHALL be done after it has gone. What falls from it SHALL lie where it came from, for the others to see.
+
+#### Scenario: A blow on its way
+
+- **WHEN** a defender has begun a blow at one of them, and the siege begins before it lands
+- **THEN** the blow is lost
+
+#### Scenario: It leaves the game before its turn
+
+- **WHEN** a player who has to leave a castle closes the game while it waits
+- **THEN** it is saved where it was sent, not in the castle
 
 ### Requirement: A far viewer knows where a player is and whether it fights
 

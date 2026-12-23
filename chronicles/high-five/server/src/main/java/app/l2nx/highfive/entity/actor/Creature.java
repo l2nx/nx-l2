@@ -44,6 +44,7 @@ import app.l2nx.highfive.data.xml.CategoryData;
 import app.l2nx.highfive.data.xml.MapRegionData;
 import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.entity.Location;
+import app.l2nx.highfive.entity.Parting;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
@@ -1321,7 +1322,7 @@ public abstract non-sealed class Creature extends Damageable {
 
     public boolean isAllSkillsDisabled() {
         WorldPartition.assertOwner();
-        return Cooldowns.areSkillsOff(this) || isStunned() || isSleeping() || isParalyzed();
+        return Cooldowns.areSkillsOff(this) || isStunned() || isSleeping() || isParalyzed() || Parting.isInRoom(this);
     }
 
     public boolean isAttackDisabled() {
@@ -1374,7 +1375,8 @@ public abstract non-sealed class Creature extends Damageable {
                 || isParalyzed()
                 || immobilized
                 || isAlikeDead()
-                || teleporting;
+                || teleporting
+                || Parting.isInRoom(this);
     }
 
     public boolean isOutOfControl() {
@@ -2484,7 +2486,7 @@ public abstract non-sealed class Creature extends Damageable {
             return false;
         }
 
-        if (InstanceManager.getInstance().getInstance(getInstanceId()).isPvP()) {
+        if (InstanceManager.isPvP(getInstanceId())) {
             return false;
         }
 

@@ -76,17 +76,14 @@ final class Viewers {
         }
     }
 
-    /**
-     * @param owner of the object, who keeps its own summon in view
-     * @return those who part from the object, {@code null} for nobody
-     */
-    Viewers takeOut(Parting parting, Player owner) {
+    /** @return those who are leaving, {@code null} for nobody */
+    Viewers takeOut(Parting parting) {
         final List<Group> left = new ArrayList<>(groups.length);
         final Viewers gone = new Viewers();
         for (Group group : groups) {
             int going = 0;
             for (int i = 0; i < group.size; i++) {
-                if (parts(group.players[i], parting, owner)) {
+                if (parting.includes(group.players[i])) {
                     going++;
                 }
             }
@@ -105,7 +102,7 @@ final class Viewers {
             int restSize = 0;
             for (int i = 0; i < group.size; i++) {
                 final Player viewer = group.players[i];
-                if (parts(viewer, parting, owner)) {
+                if (parting.includes(viewer)) {
                     parted[partedSize++] = viewer;
                 } else {
                     rest[restSize++] = viewer;
@@ -119,13 +116,9 @@ final class Viewers {
         }
         groups = left.toArray(NONE);
         if (crowd != null) {
-            crowd.takeOut(parting, owner);
+            crowd.takeOut(parting);
         }
         return gone;
-    }
-
-    private static boolean parts(Player viewer, Parting parting, Player owner) {
-        return viewer != owner && parting.includes(viewer);
     }
 
     int size() {
