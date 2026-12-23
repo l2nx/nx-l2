@@ -354,11 +354,10 @@ public class Q00223_TestOfTheChampion extends Quest {
                 case ROAD_COLLECTOR: {
                     if (hasQuestItems(killer, MOUENS_1ST_ORDER)
                             && (getQuestItemsCount(killer, ROAD_RATMAN_HEAD) < 10)) {
-                        if (getQuestItemsCount(killer, ROAD_RATMAN_HEAD) >= 9) {
-                            giveItems(killer, ROAD_RATMAN_HEAD, 1);
+                        giveItems(killer, ROAD_RATMAN_HEAD, 1);
+                        if (getQuestItemsCount(killer, ROAD_RATMAN_HEAD) >= 10) {
                             qs.setCond(11, true);
                         } else {
-                            giveItems(killer, ROAD_RATMAN_HEAD, 1);
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
                         }
                     }
@@ -372,11 +371,10 @@ public class Q00223_TestOfTheChampion extends Quest {
                 case LETO_LIZARDMAN_OCERLORD: {
                     if (hasQuestItems(killer, MOUENS_2ND_ORDER)
                             && (getQuestItemsCount(killer, LETO_LIZARDMAN_FANG) < 10)) {
-                        if (getQuestItemsCount(killer, LETO_LIZARDMAN_FANG) >= 9) {
-                            giveItems(killer, LETO_LIZARDMAN_FANG, 1);
+                        giveItems(killer, LETO_LIZARDMAN_FANG, 1);
+                        if (getQuestItemsCount(killer, LETO_LIZARDMAN_FANG) >= 10) {
                             qs.setCond(13, true);
                         } else {
-                            giveItems(killer, LETO_LIZARDMAN_FANG, 1);
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
                         }
                     }
@@ -384,11 +382,10 @@ public class Q00223_TestOfTheChampion extends Quest {
                 }
                 case BLOODY_AXE_ELITE: {
                     if (hasQuestItems(killer, IRON_ROSE_RING) && (getQuestItemsCount(killer, BLOODY_AXE_HEAD) < 10)) {
-                        if (getQuestItemsCount(killer, BLOODY_AXE_HEAD) >= 9) {
-                            giveItems(killer, BLOODY_AXE_HEAD, 1);
+                        giveItems(killer, BLOODY_AXE_HEAD, 1);
+                        if (getQuestItemsCount(killer, BLOODY_AXE_HEAD) >= 10) {
                             qs.setCond(3, true);
                         } else {
-                            giveItems(killer, BLOODY_AXE_HEAD, 1);
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
                         }
                     }

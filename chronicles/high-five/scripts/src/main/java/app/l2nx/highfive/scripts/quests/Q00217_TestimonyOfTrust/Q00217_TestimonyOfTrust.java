@@ -306,7 +306,6 @@ public class Q00217_TestimonyOfTrust extends Quest {
                 case ANT_RECRUIT:
                 case ANT_GUARD: {
                     if (qs.isMemoState(6)
-                            && (getQuestItemsCount(killer, GIANT_APHID) < 5)
                             && hasQuestItems(killer, ORDER_OF_CLAYTON)
                             && !hasQuestItems(killer, HONEY_DEW)) {
                         if (getQuestItemsCount(killer, GIANT_APHID) >= 4) {
@@ -327,7 +326,6 @@ public class Q00217_TestimonyOfTrust extends Quest {
                 case ANT_SOLDIER:
                 case ANT_WARRIOR_CAPTAIN: {
                     if (qs.isMemoState(6)
-                            && (getQuestItemsCount(killer, GIANT_APHID) < 10)
                             && hasQuestItems(killer, ORDER_OF_CLAYTON)
                             && !hasQuestItems(killer, HONEY_DEW)) {
                         if (getQuestItemsCount(killer, GIANT_APHID) >= 4) {
@@ -347,7 +345,6 @@ public class Q00217_TestimonyOfTrust extends Quest {
                 case MARSH_STAKATO:
                 case MARSH_STAKATO_WORKER: {
                     if (qs.isMemoState(6)
-                            && (getQuestItemsCount(killer, STAKATOS_FLUIDS) < 10)
                             && hasQuestItems(killer, ORDER_OF_CLAYTON)
                             && !hasQuestItems(killer, STAKATO_ICHOR)) {
                         if (getQuestItemsCount(killer, STAKATOS_FLUIDS) >= 4) {
@@ -367,7 +364,6 @@ public class Q00217_TestimonyOfTrust extends Quest {
                 case MARSH_STAKATO_SOLDIER:
                 case MARSH_STAKATO_DRONE: {
                     if (qs.isMemoState(6)
-                            && (getQuestItemsCount(killer, STAKATOS_FLUIDS) < 5)
                             && hasQuestItems(killer, ORDER_OF_CLAYTON)
                             && !hasQuestItems(killer, STAKATO_ICHOR)) {
                         if (getQuestItemsCount(killer, STAKATOS_FLUIDS) >= 4) {

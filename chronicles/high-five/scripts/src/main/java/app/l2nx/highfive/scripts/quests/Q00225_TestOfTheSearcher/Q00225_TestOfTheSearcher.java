@@ -247,9 +247,7 @@ public class Q00225_TestOfTheSearcher extends Quest {
                 && LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, npc, killer, true)) {
             switch (npc.getId()) {
                 case HANGMAN_TREE: {
-                    if (hasQuestItems(killer, JAXS_DIARY)
-                            && !hasQuestItems(killer, MAKELS_MAP)
-                            && (getQuestItemsCount(killer, TORN_MAP_PIECE_2ND) < 4)) {
+                    if (hasQuestItems(killer, JAXS_DIARY) && !hasQuestItems(killer, MAKELS_MAP)) {
                         if (getQuestItemsCount(killer, TORN_MAP_PIECE_2ND) < 3) {
                             if (getRandom(100) < 50) {
                                 giveItems(killer, TORN_MAP_PIECE_2ND, 1);
@@ -267,9 +265,7 @@ public class Q00225_TestOfTheSearcher extends Quest {
                     break;
                 }
                 case ROAD_SCAVENGER: {
-                    if (hasQuestItems(killer, JAXS_DIARY)
-                            && !hasQuestItems(killer, SOLTS_MAP)
-                            && (getQuestItemsCount(killer, TORN_MAP_PIECE_1ST) < 4)) {
+                    if (hasQuestItems(killer, JAXS_DIARY) && !hasQuestItems(killer, SOLTS_MAP)) {
                         if (getQuestItemsCount(killer, TORN_MAP_PIECE_1ST) < 3) {
                             giveItems(killer, TORN_MAP_PIECE_1ST, 1);
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
