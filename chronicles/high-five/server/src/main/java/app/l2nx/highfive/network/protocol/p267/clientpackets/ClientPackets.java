@@ -55,8 +55,6 @@ public enum ClientPackets {
     REQUEST_GET_ON_VEHICLE(0x53, RequestGetOnVehicle::new),
     REQUEST_GET_OFF_VEHICLE(0x54, RequestGetOffVehicle::new),
     REQUEST_ACTION_USE(0x56, RequestActionUse::new),
-    START_ROTATING(0x5B, StartRotating::new),
-    FINISH_ROTATING(0x5C, FinishRotating::new),
     REQUEST_SHOW_BOARD(0x5E, RequestShowBoard::new),
     REQUEST_PLEDGE_EXTENDED_INFO(0x66, null),
     REQUEST_RECORD_INFO(0x6E, RequestRecordInfo::new),

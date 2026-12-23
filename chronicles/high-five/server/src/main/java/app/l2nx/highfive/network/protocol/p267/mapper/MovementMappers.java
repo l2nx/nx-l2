@@ -15,6 +15,8 @@ import app.l2nx.highfive.movement.view.PostureChanged;
 import app.l2nx.highfive.movement.view.RunningChanged;
 import app.l2nx.highfive.movement.view.SeatTaken;
 import app.l2nx.highfive.movement.view.Teleported;
+import app.l2nx.highfive.movement.view.TurnEnded;
+import app.l2nx.highfive.movement.view.TurnStarted;
 import app.l2nx.highfive.movement.view.Turned;
 import app.l2nx.highfive.network.protocol.ViewMapping;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ChairSit;
@@ -22,6 +24,8 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ChangeMoveType;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ChangeWaitType;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExRotation;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.FlyToLocation;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.StartRotation;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.StopRotation;
 import app.l2nx.highfive.world.view.PlaceView;
 import app.l2nx.protocol.game.p267.serverpackets.SMoveToLocation;
 import app.l2nx.protocol.game.p267.serverpackets.SMoveToPawn;
@@ -68,6 +72,10 @@ final class MovementMappers implements P267Table {
                 shared(RunningChanged.class, event -> new ChangeMoveType(event.handle(), event.running())),
                 shared(PostureChanged.class, ChangeWaitType::new),
                 shared(SeatTaken.class, event -> new ChairSit(event.handle(), event.seat())),
+                shared(
+                        TurnStarted.class,
+                        event -> new StartRotation(event.handle(), event.heading(), event.side(), event.speed())),
+                shared(TurnEnded.class, event -> new StopRotation(event.handle(), event.heading(), event.speed())),
                 shared(Turned.class, event -> new ExRotation(event.handle(), event.heading())));
     }
 

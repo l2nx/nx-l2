@@ -698,6 +698,8 @@ Actions of a character, for both protocols: the command `UseAction` of the slice
   (capability `summon-order`). The workshops and the airship are still behind the packet of High Five; from the 557 client they are refused.
 - **One rule for all of them stands before the action:** who is dead, out of control, feigns death or is transformed is refused in one place, and every refusal frees the client.
 - **A gesture of two is a request between players** like an invitation to a party: one at a time, 15 seconds to answer, not from somebody on the block list.
+- **Turning with the keys** is `StartTurn` and `EndTurn` of the slice `movement`, for both protocols; the others see `TurnStarted` and `TurnEnded`. The captain of an airship turns the ship. A skill that turns its victim
+  round uses the same events. No 557 client has confirmed what the others are sent.
 - `PostureChanged` (sits, stands, feigns death, gets up), `SeatTaken`, `Turned`, `ActionsListed` and `CoupleGestureAsked` are mapped in both protocols. A real 557 client confirms the list of actions, the turn, the posture and
   the two client packets, by none are confirmed the seat and the question to the partner.
 
