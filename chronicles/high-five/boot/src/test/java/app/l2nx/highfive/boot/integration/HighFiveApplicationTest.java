@@ -56,6 +56,7 @@ import app.l2nx.highfive.login.ListingAttribute;
 import app.l2nx.highfive.login.LoginCommand;
 import app.l2nx.highfive.login.LoginPort;
 import app.l2nx.highfive.login.command.AuthenticationResult;
+import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureDamageReceived;
 import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureDeath;
@@ -63,8 +64,10 @@ import app.l2nx.highfive.mechanics.events.listeners.ConsumerEventListener;
 import app.l2nx.highfive.mechanics.krateisCube.KrateiArena;
 import app.l2nx.highfive.mechanics.options.Augmentation;
 import app.l2nx.highfive.mechanics.script.Quest;
+import app.l2nx.highfive.mechanics.skill.EffectScope;
 import app.l2nx.highfive.mechanics.skill.GroundPoint;
 import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.mechanics.skill.SkillOperateType;
 import app.l2nx.highfive.mechanics.stats.BaseStat;
 import app.l2nx.highfive.mechanics.stats.DerivedStats;
 import app.l2nx.highfive.mechanics.stats.Formulas;
@@ -87,6 +90,7 @@ import app.l2nx.highfive.script.ScriptState;
 import app.l2nx.highfive.script.Scripts;
 import app.l2nx.highfive.session.SessionKey;
 import app.l2nx.highfive.skill.Hits;
+import app.l2nx.highfive.util.StatSet;
 import app.l2nx.highfive.world.combat.CreatureDied;
 import app.l2nx.network.config.NetworkProperties;
 import app.l2nx.protocol.codec.crypt.GameXorCipher;
@@ -1125,6 +1129,38 @@ class HighFiveApplicationTest extends BootSmokeTest {
                 fight.play(Duration.ofSeconds(3));
 
                 fight.act(() -> assertThat(unhurt(crowd)).containsExactly(crowd.get(1)));
+            });
+        }
+
+        @ParameterizedTest
+        @ValueSource(booleans = {false, true})
+        void hit_shouldDoNothingToTheCasterItself_whenItDiedBeforeTheEnd(boolean dies) {
+            atACrowdOfPlayers((fight, boss, crowd) -> {
+                final List<Creature> given = new ArrayList<>();
+                final Skill skill = new Skill(
+                        new StatSet(Map.of("skill_id", 1_000_000, "level", 1, "operateType", SkillOperateType.A1)));
+                skill.addEffect(
+                        EffectScope.SELF, new AbstractEffect(null, null, new StatSet(Map.of("name", "self")), null) {
+                            @Override
+                            public boolean isInstant() {
+                                return true;
+                            }
+
+                            @Override
+                            public void onStart(Creature effector, Creature effected, Skill skill) {
+                                given.add(effected);
+                            }
+                        });
+                fight.act(() -> {
+                    Hits.hit(boss, skill, new ArrayList<>(crowd));
+                    assertThat(given).isEmpty();
+                    if (dies) {
+                        boss.doDie(null);
+                    }
+                });
+                fight.play(Duration.ofSeconds(3));
+
+                assertThat(given).isEqualTo(dies ? List.of() : List.of(boss));
             });
         }
 
