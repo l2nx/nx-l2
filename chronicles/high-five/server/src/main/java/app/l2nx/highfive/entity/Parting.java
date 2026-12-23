@@ -98,6 +98,12 @@ public final class Parting {
         private int room() {
             return FIRST_ROOM - player.getObjectId();
         }
+
+        private void comeBack(WorldObject own) {
+            if (own.getInstanceId() == room()) {
+                own.moveToInstance(player.clientView().cameFrom());
+            }
+        }
     }
 
     /** @param viewers those who still have it in their views, until everybody has forgotten */
@@ -234,11 +240,8 @@ public final class Parting {
                 vanished.remove(left.shown);
             });
         }
-        for (WorldObject own : ownOf(player)) {
-            if (own.getInstanceId() == leaver.room()) {
-                own.moveToInstance(player.clientView().cameFrom());
-            }
-        }
+        // Its summon waits on, where nothing reaches it: it follows when the player has arrived.
+        leaver.comeBack(player);
         player.clientView().endParting(this);
         if (leaver.client != null) {
             leaver.client.session().release();
@@ -251,6 +254,7 @@ public final class Parting {
             // Whose teleport has failed too. Who is on its way sees everybody when it arrives.
             if (player.isOnline() && player.isSpawned()) {
                 for (Playable own : ownOf(player)) {
+                    leaver.comeBack(own);
                     World.updateVisibility(own);
                     if (own.hasAI()) {
                         // A summon could not follow its owner.

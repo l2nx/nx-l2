@@ -70,6 +70,7 @@ import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.actor.instance.EffectPoint;
 import app.l2nx.highfive.entity.actor.instance.GrandBoss;
@@ -1147,6 +1148,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
         private static final int NOBODY = -1;
 
         private static final int LONG_SWORD = 2;
+        private static final int SERVITOR = 14_111;
 
         // Every piece takes the share of many intervals: whatever comes after the first one waits.
         private final AtomicLong nanos = new AtomicLong();
@@ -1232,6 +1234,25 @@ class HighFiveApplicationTest extends BootSmokeTest {
             }));
         }
 
+        /** It would stand among those who stay, seen by none of them. */
+        @Test
+        void summonOfWhoHasGone_shouldBeOutOfReach_untilItsOwnerArrives() {
+            whileItWaitsInAnInstance((player, instance) -> {
+                final Summon servitor = player.getSummon();
+                assertThat(Parting.isInRoom(servitor)).as("waits with its owner").isTrue();
+
+                MassWork.finish(player);
+
+                assertThat(player.getInstanceId()).as("the owner").isEqualTo(instance);
+                assertThat(servitor.isInWorldWith(player)).as("is reached").isFalse();
+
+                player.onTeleported();
+
+                assertThat(servitor.isInWorldWith(player)).as("is with its owner").isTrue();
+                assertThat(servitor.isSpawned()).isTrue();
+            });
+        }
+
         /** Its instance has no gates, so it would walk through a closed one. */
         @Test
         void whoWaits_shouldNeitherWalkNorCast() {
@@ -1266,6 +1287,9 @@ class HighFiveApplicationTest extends BootSmokeTest {
                 final Player player = StatScenario.player(PlayerClass.DUELIST, 80);
                 player.setOnline(true);
                 player.spawnMe(1, 1, 0);
+                final Servitor servitor = new Servitor(NpcData.getInstance().getTemplate(SERVITOR), player);
+                player.setPet(servitor);
+                servitor.spawnMe(20, 1, 0);
                 player.setInstanceId(instance);
                 try {
                     Parting.sendAway(List.of(player), _ -> true, going -> going.teleToLocation(5_000, 1, 0));
