@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -508,7 +512,11 @@ public class Beleth extends Script {
                     }
 
                     minions.clear();
+                    beleth = null;
                     killedCount = 0;
+                    cancelQuestTimers("SPAWN25");
+                    cancelQuestTimers("SPAWN_REAL");
+                    Doors.open(DoorData.getInstance().getDoor(DOOR1));
 
                     cancelQuestTimer("CHECK_ATTACK", null, null);
                 } else {
@@ -632,6 +640,7 @@ public class Beleth extends Script {
 
     @Override
     public void onAttack(Npc npc, Player attacker, int damage, boolean isSummon) {
+        lastAttack = ClockBridge.gameMillis();
         if (getRandom(100) < 40) {
             return;
         }
