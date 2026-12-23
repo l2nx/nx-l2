@@ -51,6 +51,7 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.scheduling.TaskScheduler;
 
@@ -66,8 +67,12 @@ class LotteryAggregateWriteTest extends RepositoryTest {
     private static final Duration UNTIL_THE_DRAW = Duration.ofDays(1);
 
     private final LotteryRepository lotteryRows = DATA.repository(LotteryRepository.class);
-    private final ItemRepository itemRows =
-            spy(new ItemRepository(JDBC, registry, DATA.template(), new PetRepository(JDBC, registry)));
+    private final ItemRepository itemRows = spy(new ItemRepository(
+            JDBC,
+            new NamedParameterJdbcTemplate(JDBC_TEMPLATE),
+            registry,
+            DATA.template(),
+            new PetRepository(JDBC, registry)));
     private final TaskScheduler scheduler = mock(TaskScheduler.class);
     // Retries of a failed read, as the scheduler would run them after their pause.
     private final List<Runnable> retries = new ArrayList<>();

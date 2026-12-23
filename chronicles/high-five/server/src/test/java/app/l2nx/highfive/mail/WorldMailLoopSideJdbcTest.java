@@ -66,6 +66,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.MockedStatic;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
 /** Mail flows on real item containers reach PostgreSQL with no JDBC call of a loop thread. */
@@ -106,7 +107,11 @@ class WorldMailLoopSideJdbcTest extends RepositoryTest {
         final JdbcTemplate jdbcTemplate = new JdbcTemplate(dataSource);
         new ItemManager(
                 new ItemRepository(
-                        jdbc, registry, SpringDataJdbc.over(dataSource).template(), new PetRepository(jdbc, registry)),
+                        jdbc,
+                        new NamedParameterJdbcTemplate(dataSource),
+                        registry,
+                        SpringDataJdbc.over(dataSource).template(),
+                        new PetRepository(jdbc, registry)),
                 registry,
                 mock(WorldMail.class),
                 mock(BackgroundQueries.class));

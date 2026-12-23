@@ -41,6 +41,7 @@ import org.junit.jupiter.api.parallel.ResourceLock;
 import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
 import org.springframework.data.jdbc.core.JdbcAggregateOperations;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -58,8 +59,12 @@ class RepeatedAbsentWritesTest extends RepositoryTest {
     private final TransactionTemplate transactions =
             new TransactionTemplate(new DataSourceTransactionManager(DATA_SOURCE));
     private final CharacterRepository characterRows = new CharacterRepository(JDBC, registry, DATA.template());
-    private final ItemRepository itemRows =
-            new ItemRepository(JDBC, registry, DATA.template(), new PetRepository(JDBC, registry));
+    private final ItemRepository itemRows = new ItemRepository(
+            JDBC,
+            new NamedParameterJdbcTemplate(JDBC_TEMPLATE),
+            registry,
+            DATA.template(),
+            new PetRepository(JDBC, registry));
     private final PlayerPersistenceManager persistence = mock(PlayerPersistenceManager.class);
     private final UUID characterId = insertCharacter();
     private final int handle = registry.handleOf(characterId);
