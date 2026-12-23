@@ -21,6 +21,8 @@ import java.util.Queue;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
+import java.util.function.BooleanSupplier;
+import org.openjdk.jmh.annotations.AuxCounters;
 import org.openjdk.jmh.annotations.Benchmark;
 import org.openjdk.jmh.annotations.BenchmarkMode;
 import org.openjdk.jmh.annotations.Fork;
@@ -41,8 +43,9 @@ import org.springframework.transaction.TransactionStatus;
 import org.springframework.transaction.support.SimpleTransactionStatus;
 
 /**
- * The passes of the world loop that start the linked save of a group and take its answer: each does it for all members at
- * once. After a failure the save compares every row with the database. The write itself runs elsewhere and is not measured.
+ * The passes of the world loop that start the linked save of a group or take its answer: the time is that of all of them,
+ * {@code longestPass} that of the longest. After a failure the save compares every row with the database. The write itself
+ * runs elsewhere and is not measured.
  * All members share one live player, so the caches are warmer than in a crowd. Run from the datapack directory.
  */
 @BenchmarkMode(Mode.SingleShotTime)
@@ -60,6 +63,8 @@ public class LinkedGroupBenchmark {
     /** The timers of the invocations before are still in the loop, and each member's window ends at a random moment of it. */
     private static final Duration NO_WINDOW_ENDS = Duration.ofDays(3_650);
 
+    private static final Duration BETWEEN_PORTIONS = Duration.ofMillis(20);
+
     @Param({"50", "500", "2500"})
     public int members;
 
@@ -69,15 +74,20 @@ public class LinkedGroupBenchmark {
     @Param({"false", "true"})
     public boolean afterFailure;
 
+    /** As {@code l2nx.persistence.linked-share}; with a day all is done in one pass. */
+    @Param({"PT0.005S", "P1D"})
+    public String linkedShare;
+
     @Param
-    public Pass measured;
+    public Work measured;
 
     private final Queue<Runnable> writes = new ArrayDeque<>();
     private final List<Aggregate> group = new ArrayList<>();
     private final Database database = new Database();
     private CharacterFixture fixture;
+    private InFlightAggregates inFlight;
 
-    public enum Pass {
+    public enum Work {
         STARTS_THE_SAVE,
         TAKES_THE_ANSWER
     }
@@ -112,16 +122,18 @@ public class LinkedGroupBenchmark {
         fixture.change();
         database.down = afterFailure;
         database.commits = 0;
+        inFlight = new InFlightAggregates();
         final WriteBehind writeBehind = new WriteBehind(
                 new AggregateWriter(mock(JdbcTemplate.class), database, writes::add, new SimpleMeterRegistry()),
-                new InFlightAggregates(),
+                inFlight,
                 fixture.loop(),
                 NO_WINDOW_ENDS,
+                Duration.parse(linkedShare),
                 new SimpleMeterRegistry());
         group.forEach(writeBehind::register);
         writeBehind.link(group.stream().map(Aggregate::id).toList(), List.of());
         if (afterFailure) {
-            pass();
+            passUntil(() -> !writes.isEmpty());
             writes.remove().run();
             pass();
             fixture.clock().advance(AFTER_THE_PAUSE);
@@ -130,23 +142,25 @@ public class LinkedGroupBenchmark {
         if (!writes.isEmpty()) {
             throw new IllegalStateException("The save has started before it is measured");
         }
-        if (measured == Pass.TAKES_THE_ANSWER) {
-            pass();
+        if (measured == Work.TAKES_THE_ANSWER) {
+            passUntil(() -> !writes.isEmpty());
             writes.remove().run();
         }
     }
 
     @TearDown(Level.Invocation)
     public void check() {
-        final int saves = measured == Pass.STARTS_THE_SAVE ? writes.size() : database.commits;
+        final int saves = measured == Work.STARTS_THE_SAVE ? writes.size() : database.commits;
         if (saves != 1) {
             throw new IllegalStateException(saves + " saves, not one");
         }
-        if (measured == Pass.TAKES_THE_ANSWER) {
+        if (measured == Work.TAKES_THE_ANSWER) {
             final List<String> left = group.stream()
                     .flatMap(member -> member.parts().stream())
                     .filter(part -> !part.changes().isEmpty())
                     .map(AggregatePart::table)
+                    // The time in the game goes on from one portion to the next.
+                    .filter(table -> !table.equals("characters"))
                     .toList();
             if (!left.isEmpty()) {
                 throw new IllegalStateException(left.size() + " parts are still to be saved: " + Set.copyOf(left));
@@ -160,8 +174,32 @@ public class LinkedGroupBenchmark {
     }
 
     @Benchmark
-    public void pass() {
+    public void save(LongestPass passes) {
+        passes.longestPass = measured == Work.STARTS_THE_SAVE
+                ? passUntil(() -> !writes.isEmpty())
+                : passUntil(() -> !inFlight.isInFlight(group.getLast().id()));
+    }
+
+    /** @return the longest pass in ms */
+    private double passUntil(BooleanSupplier done) {
+        long longest = 0;
+        while (!done.getAsBoolean()) {
+            final long startedAt = System.nanoTime();
+            pass();
+            longest = Math.max(longest, System.nanoTime() - startedAt);
+            fixture.clock().advance(BETWEEN_PORTIONS);
+        }
+        return longest / 1e6;
+    }
+
+    private void pass() {
         fixture.loop().runPass(fixture.clock().gameMillis());
+    }
+
+    @AuxCounters(AuxCounters.Type.EVENTS)
+    @org.openjdk.jmh.annotations.State(Scope.Thread)
+    public static class LongestPass {
+        public double longestPass;
     }
 
     private record Member(UUID id, List<AggregatePart<?, ?>> parts) implements Aggregate {

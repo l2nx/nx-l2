@@ -75,8 +75,8 @@ class WorldLifecycleTest {
     private static final long WAIT_SECONDS = 5;
     private static final int PLAYER_ID = 0x7ffe_0001;
 
-    private static final PersistenceProperties LIMITS =
-            new PersistenceProperties(Duration.ofSeconds(30), Duration.ofSeconds(3), Duration.ofSeconds(10));
+    private static final PersistenceProperties LIMITS = new PersistenceProperties(
+            Duration.ofSeconds(30), Duration.ofMillis(5), Duration.ofSeconds(3), Duration.ofSeconds(10));
 
     private final SimpleMeterRegistry registry = new SimpleMeterRegistry();
     private final ServerExit serverExit = mock(ServerExit.class);
@@ -93,6 +93,7 @@ class WorldLifecycleTest {
             WorldPartition.inFlightAggregates(),
             loop,
             WorldLoopExtension.NO_WINDOW,
+            WorldLoopExtension.IN_ONE_PASS,
             registry));
     private final WorldLifecycle lifecycle = new WorldLifecycle(
             runtime, loader, shutdown, gauges, groundItems, List.of(system, writeBehind), LIMITS, serverExit);

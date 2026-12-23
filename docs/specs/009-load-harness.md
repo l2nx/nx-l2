@@ -557,6 +557,8 @@ and checks that no crash loses or doubles one ([spec 003, persistence §4.3](003
   the rows of a save while the game goes on, and on an idle machine it is done before anything changes. A writer that
   reads the live character instead of the snapshot shows only this way. It is a `TaskDecorator` that the test puts on the
   class path of the server; the server has no code for it.
+- **In three rounds a linked save takes one member at a time** (`l2nx.persistence.linked-share=0ms`), 20 ms apart: `ground-not-saved`, `late-commits` and `ground-saved`. That is how a group of
+  thousands is taken, and the groups of twelve bots are far too small for it. A member that is not taken again after it has moved something shows only this way.
 - **The kills** (`destroyForcibly`) show what the stream cannot: the server starts on the state left behind, everybody logs
   in, and the bag of every character and the ground on the wire equal the rows. A client is told of a move before its save, so the
   `Journal` of what the clients saw allows a lost move only if it is younger than the save window plus 5 s. A freight and a mail are told after their
