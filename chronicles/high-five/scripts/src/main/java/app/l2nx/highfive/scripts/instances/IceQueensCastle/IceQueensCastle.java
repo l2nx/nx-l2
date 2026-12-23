@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -100,23 +104,27 @@ public class IceQueensCastle extends InstanceScript {
                 break;
             }
             case "TIMER_SCENE_21": {
-                if (npc != null) {
-                    playMovie(player, Movie.SC_BOSS_FREYA_FORCED_DEFEAT);
-                    startQuestTimer("TIMER_PC_LEAVE", 24000, null, player);
-                    npc.deleteMe();
+                final InstanceWorld world = InstanceManager.getInstance().getWorld(npc);
+                for (Player witness : world.getAllowed()) {
+                    // Before the movie: whoever leaves during it has seen her defeat too.
+                    final QuestState qs = witness.getQuestState(Q10285_MeetingSirra.class.getSimpleName());
+                    if (qs != null) {
+                        qs.setMemoState(3);
+                        qs.setCond(10, true);
+                    }
+
+                    world.removeAllowed(witness);
+                    if (witness.getInstanceId() == world.getInstanceId()) {
+                        playMovie(witness, Movie.SC_BOSS_FREYA_FORCED_DEFEAT);
+                        startQuestTimer("TIMER_PC_LEAVE", 24000, null, witness);
+                    }
                 }
+                npc.deleteMe();
                 break;
             }
             case "TIMER_PC_LEAVE": {
-                final QuestState qs = player.getQuestState(Q10285_MeetingSirra.class.getSimpleName());
-                if (qs != null) {
-                    qs.setMemoState(3);
-                    qs.setCond(10, true);
-                    final InstanceWorld world = InstanceManager.getInstance().getPlayerWorld(player);
-                    world.removeAllowed(player);
-                    player.setInstanceId(0);
-                    player.teleToLocation(EXIT_LOC, 0);
-                }
+                player.setInstanceId(0);
+                player.teleToLocation(EXIT_LOC, 0);
                 break;
             }
         }
@@ -153,12 +161,9 @@ public class IceQueensCastle extends InstanceScript {
 
     @Override
     public void onSpellFinished(Npc npc, Player player, Skill skill) {
-        final InstanceWorld world = InstanceManager.getInstance().getWorld(npc);
-        if (world != null) {
-            final Player leader = world.getParameters().getObject("player", Player.class);
-            if ((skill == ETHERNAL_BLIZZARD.getSkill()) && (leader != null)) {
-                startQuestTimer("TIMER_SCENE_21", 1000, npc, leader);
-            }
+        if ((skill == ETHERNAL_BLIZZARD.getSkill())
+                && (InstanceManager.getInstance().getWorld(npc) != null)) {
+            startQuestTimer("TIMER_SCENE_21", 1000, npc, null);
         }
     }
 
@@ -172,7 +177,6 @@ public class IceQueensCastle extends InstanceScript {
     public void onEnterInstance(Player player, InstanceWorld world, boolean firstEntrance) {
         if (firstEntrance) {
             world.addAllowed(player);
-            world.setParameter("player", player);
             world.openDoor(ICE_QUEEN_DOOR);
         }
 

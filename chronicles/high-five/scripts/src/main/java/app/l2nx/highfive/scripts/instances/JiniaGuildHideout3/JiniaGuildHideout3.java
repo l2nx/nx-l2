@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -51,7 +55,9 @@ public class JiniaGuildHideout3 extends InstanceScript {
         final QuestState qs = talker.getQuestState(Q10286_ReunionWithSirra.class.getSimpleName());
         if ((qs != null) && qs.isMemoState(1)) {
             enterInstance(talker, TEMPLATE_ID);
-            qs.setCond(2, true);
+            if (qs.isCond(1)) {
+                qs.setCond(2, true);
+            }
         }
 
         return super.onTalk(npc, talker);
