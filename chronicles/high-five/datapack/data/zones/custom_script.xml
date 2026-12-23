@@ -331,7 +331,7 @@
 		<node X="109830" Y="-39550" />
 		<node X="110457" Y="-39540" />
 	</zone>
-	<zone name="Heart of Infinity Attack" type="ScriptZone" shape="NPoly" minZ="-15590" maxZ="-15090">
+	<zone name="Heart of Infinity Attack" id="200032" type="ScriptZone" shape="NPoly" minZ="-15590" maxZ="-15090">
 		<node X="-177965" Y="208655" />
 		<node X="-177964" Y="210478" />
 		<node X="-178652" Y="211086" />
