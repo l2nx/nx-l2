@@ -156,7 +156,7 @@ public class Reentries implements PlayerLifecycle {
     }
 
     /** The first moment after now at this hour and minute, on this day of the week if one is named. */
-    static long nextReset(InstanceReenterTimeHolder reset) {
+    public static long nextReset(InstanceReenterTimeHolder reset) {
         final Clock clock = ClockBridge.wallClock();
         final ZonedDateTime now = clock.instant().atZone(clock.getZone());
         final ZonedDateTime today = now.with(LocalTime.of(reset.getHour(), reset.getMinute()));
