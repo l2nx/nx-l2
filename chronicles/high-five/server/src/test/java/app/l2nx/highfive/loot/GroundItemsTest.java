@@ -14,10 +14,13 @@ import static org.mockito.Mockito.when;
 import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.highfive.ai.CreatureAI;
 import app.l2nx.highfive.ai.PlayerAI;
+import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Playable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.holders.player.CursedWeapon;
+import app.l2nx.highfive.entity.actor.instance.GrandBoss;
 import app.l2nx.highfive.entity.actor.instance.Pet;
+import app.l2nx.highfive.entity.actor.instance.RaidBoss;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.groups.PartyDistributionType;
 import app.l2nx.highfive.entity.item.EtcItem;
@@ -228,6 +231,26 @@ class GroundItemsTest {
                         return onTheGround(scene.adena, 100);
                     }))
                     .isEmpty();
+        }
+
+        @ParameterizedTest
+        @ValueSource(booleans = {false, true})
+        void take_shouldSaveTheReceiverAtOnce_whenAnEpicLeftIt(boolean byPet) {
+            assertThat(linkedAfter(byPet, () -> leftBy(mock(GrandBoss.class)))).containsExactly(player);
+            assertThat(linkedAfter(byPet, () -> leftBy(mock(RaidBoss.class)))).isEmpty();
+        }
+
+        @Test
+        void take_shouldSaveEveryMemberAtOnce_whenAPartySharesTheAdenaOfAnEpic() {
+            assertThat(linkedAfter(false, () -> {
+                        scene.inAParty(PartyDistributionType.RANDOM);
+                        return GroundItems.dropAt(mock(GrandBoss.class), player, scene.adena.getId(), 100, 10, 20, 30);
+                    }))
+                    .containsExactly(player, scene.member);
+        }
+
+        private GroundItem leftBy(Npc boss) {
+            return GroundItems.dropAt(boss, player, scene.ring.getId(), 1, 10, 20, 30);
         }
 
         @Test
