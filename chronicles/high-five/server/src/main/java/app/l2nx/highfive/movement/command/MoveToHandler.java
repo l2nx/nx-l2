@@ -78,7 +78,7 @@ class MoveToHandler implements ContextCommandHandler<Player, MoveTo> {
             return;
         }
 
-        if ((command.turns() != null) && !walkTurns(player, command.turns())) {
+        if ((command.steps() != null) && !walkSteps(player, command.steps())) {
             player.getPort().emit(ActionCancelled.INSTANCE);
             return;
         }
@@ -151,15 +151,15 @@ class MoveToHandler implements ContextCommandHandler<Player, MoveTo> {
     }
 
     /** The steps this one stands for, as if each had come alone; {@code false} when a door has stopped the player. */
-    private boolean walkTurns(Player player, Turns turns) {
+    private boolean walkSteps(Player player, Steps steps) {
         if (!PlayerConfig.ENABLE_KEYBOARD_MOVEMENT || !isLedByItsClient(player)) {
             return true;
         }
         if (stoppedAtADoor(player)) {
             return false;
         }
-        for (GeoPoint turn : turns.inOrder()) {
-            places.follow(player, turn.x(), turn.y(), turn.z());
+        for (GeoPoint step : steps.inOrder()) {
+            places.follow(player, step.x(), step.y(), step.z());
             player.setLastServerPosition(player.getX(), player.getY(), player.getZ());
         }
         return true;

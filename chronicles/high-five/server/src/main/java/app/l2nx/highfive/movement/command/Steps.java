@@ -13,22 +13,22 @@ import org.jspecify.annotations.Nullable;
  * The places a player led by the arrow keys has walked by, of reports that waited together and run as one: the straight
  * line to the last of them would go through the corner it has walked round.
  *
- * @param before the turns before this one, {@code null} for the first
+ * @param before the steps before this one, {@code null} for the first
  */
-record Turns(GeoPoint last, @Nullable Turns before, int count) {
-    /** Two seconds of steps, as long as the allowance of a walk; a client may send any number of them. */
+record Steps(GeoPoint last, @Nullable Steps before, int count) {
+    /** Two seconds of walking, as long as the allowance of a walk; a client may send any number of them. */
     private static final int MOST = 20;
 
     /** @return {@code null} when there is no room for one more */
-    static @Nullable Turns with(@Nullable Turns before, int x, int y, int z) {
+    static @Nullable Steps with(@Nullable Steps before, int x, int y, int z) {
         final int count = before == null ? 0 : before.count;
-        return count == MOST ? null : new Turns(new GeoPoint(x, y, z), before, count + 1);
+        return count == MOST ? null : new Steps(new GeoPoint(x, y, z), before, count + 1);
     }
 
     List<GeoPoint> inOrder() {
         final List<GeoPoint> places = new ArrayList<>(count);
-        for (Turns turn = this; turn != null; turn = turn.before) {
-            places.add(turn.last);
+        for (Steps step = this; step != null; step = step.before) {
+            places.add(step.last);
         }
         return places.reversed();
     }

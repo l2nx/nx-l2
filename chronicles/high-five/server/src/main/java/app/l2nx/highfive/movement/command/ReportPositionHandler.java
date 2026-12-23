@@ -89,9 +89,9 @@ class ReportPositionHandler implements ContextCommandHandler<Player, ReportPosit
             player.untransform();
         }
 
-        if ((command.turns() != null) && player.isCursorKeyMovement() && !player.isBlinkActive()) {
-            for (GeoPoint turn : command.turns().inOrder()) {
-                follow(player, turn);
+        if ((command.steps() != null) && player.isCursorKeyMovement() && !player.isBlinkActive()) {
+            for (GeoPoint step : command.steps().inOrder()) {
+                follow(player, step);
             }
         }
 
@@ -101,6 +101,7 @@ class ReportPositionHandler implements ContextCommandHandler<Player, ReportPosit
             // The client is still on its way to where a skill has put the player.
             WorldPartition.loop()
                     .schedule(() -> player.setBlinkActive(false), BLINK_RESET_MILLIS, TimeUnit.MILLISECONDS);
+            keepLastPlace(player, before, reported);
         } else if (player.isCursorKeyMovement()) {
             if (follow(player, reported)) {
                 Replication.emitPlaceToViewers(player, PositionCorrected.of(player));
@@ -111,9 +112,6 @@ class ReportPositionHandler implements ContextCommandHandler<Player, ReportPosit
             }
         } else {
             compare(player, x, y, z);
-        }
-
-        if (!player.isCursorKeyMovement()) {
             keepLastPlace(player, before, reported);
         }
     }

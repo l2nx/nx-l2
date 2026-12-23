@@ -9,7 +9,7 @@ import app.l2nx.highfive.movement.MoveInput;
 import lombok.Builder;
 import org.jspecify.annotations.Nullable;
 
-/** @param turns the places of the steps it stands for as well, {@code null} for none */
+/** @param steps the places of the steps it stands for as well, {@code null} for none */
 @Builder(toBuilder = true)
 public record MoveTo(
         int targetX,
@@ -19,7 +19,7 @@ public record MoveTo(
         int originY,
         int originZ,
         MoveInput input,
-        @Nullable Turns turns)
+        @Nullable Steps steps)
         implements CoalescableCommand {
     /** The latest click counts alone. A step has been walked, so the later one keeps where it began. */
     @Override
@@ -31,7 +31,7 @@ public record MoveTo(
         if (input == MoveInput.MOUSE) {
             return this;
         }
-        final Turns walked = Turns.with(before.turns, before.originX, before.originY, before.originZ);
-        return walked == null ? null : toBuilder().turns(walked).build();
+        final Steps walked = Steps.with(before.steps, before.originX, before.originY, before.originZ);
+        return walked == null ? null : toBuilder().steps(walked).build();
     }
 }
