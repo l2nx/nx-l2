@@ -105,6 +105,7 @@ import app.l2nx.highfive.trade.command.OpenBuyStore;
 import app.l2nx.highfive.trade.command.OpenSellStore;
 import app.l2nx.highfive.trade.command.SellToStore;
 import app.l2nx.highfive.trade.command.WriteSign;
+import app.l2nx.highfive.vitality.command.Recommend;
 import app.l2nx.highfive.warehouse.ItemAmount;
 import app.l2nx.highfive.warehouse.command.DepositItems;
 import app.l2nx.highfive.warehouse.command.WithdrawItems;
@@ -320,6 +321,9 @@ class P557AdapterTest {
                 command(
                         new EndTurn(100),
                         out -> out.writeByte(0x5C).writeIntLE(100).writeIntLE(9)),
+                command(
+                        new Recommend(7),
+                        out -> out.writeByte(0xD0).writeShortLE(0x7E).writeIntLE(7)),
                 command(new SelectTarget(7), new CExTargetActionMenu(7, 1)::write),
                 command(new DispelAbnormal(9, 1_204), new CExDispel(9, 1_204, 2, 1_001)::write),
                 command(OpenMap.INSTANCE, out -> out.writeByte(0x6C)),

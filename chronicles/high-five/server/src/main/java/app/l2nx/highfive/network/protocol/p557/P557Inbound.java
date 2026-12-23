@@ -181,6 +181,7 @@ import app.l2nx.highfive.trade.command.OpenBuyStore;
 import app.l2nx.highfive.trade.command.OpenSellStore;
 import app.l2nx.highfive.trade.command.SellToStore;
 import app.l2nx.highfive.trade.command.WriteSign;
+import app.l2nx.highfive.vitality.command.Recommend;
 import app.l2nx.highfive.warehouse.command.DepositItems;
 import app.l2nx.highfive.warehouse.command.WithdrawItems;
 import app.l2nx.protocol.game.p557.clientpackets.GameClientExOpcode;
@@ -316,6 +317,7 @@ final class P557Inbound {
     private static final int HENNA_OFFERS = 0xC3;
     private static final int PREVIEW_HENNA = 0xC4;
     private static final int BYPASS_USER_CMD = 0xB3;
+    private static final int RECOMMEND = 0x7E;
     private static final int START_ROTATING = 0x5B;
     private static final int FINISH_ROTATING = 0x5C;
     private static final int CANCEL_ENCHANT = 0x4B;
@@ -359,6 +361,7 @@ final class P557Inbound {
         table.command(FINISH_ROTATING, EndTurn.class, MovementDecoders::endTurn);
         table.command(GameClientOpcode.LOGOUT.opcode(), Logout.class, CharacterDecoders::logout);
         table.command(GameClientOpcode.ACTION.opcode(), ClickObject.class, ActionDecoders::action);
+        table.exCommand(RECOMMEND, Recommend.class, ActionDecoders::recommend);
         table.exCommand(CExTargetActionMenu.EX_OPCODE, SelectTarget.class, ActionDecoders::select);
         // An order to a summon has a command of its own.
         table.command(ICON_ACTION, Command.class, ActionDecoders::use);
