@@ -325,6 +325,11 @@ final class CrashBot extends StoreClient {
         askForAnAnswer();
     }
 
+    /** Called on the event loop of a bot at rest that waits for the answer to its mail. */
+    void leaveWithoutAnAnswer() {
+        goOut();
+    }
+
     private void goOut() {
         left = true;
         leave();
