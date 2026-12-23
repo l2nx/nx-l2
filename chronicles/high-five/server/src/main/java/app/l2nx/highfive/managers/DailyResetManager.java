@@ -33,13 +33,11 @@ import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.engine.core.persistence.aggregate.InFlightAggregates;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.character.CharacterAggregate;
+import app.l2nx.highfive.clan.ClanLeadership;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.clan.Clan;
-import app.l2nx.highfive.entity.clan.ClanMember;
 import app.l2nx.highfive.mechanics.events.EventDispatcher;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.OnDailyReset;
@@ -157,7 +155,7 @@ public class DailyResetManager {
 
         final Calendar calendar = ClockBridge.calendar();
         if (calendar.get(Calendar.DAY_OF_WEEK) == Calendar.WEDNESDAY) {
-            clanLeaderApply();
+            ClanLeadership.changeNamed();
         }
 
         final Set<UUID> busy = WorldPartition.loadedCharacters().busy();
@@ -201,21 +199,6 @@ public class DailyResetManager {
     @Builder(toBuilder = true)
     private record DailyReset(
             long resetAt, LocalDate day, Set<UUID> busy, List<CharacterAggregate> held, Set<UUID> spared) {}
-
-    private void clanLeaderApply() {
-        for (Clan clan : ClanTable.getInstance().getClans()) {
-            if (clan.getNewLeaderId() != 0) {
-                final ClanMember member = clan.getClanMember(clan.getNewLeaderId());
-                if (member == null) {
-                    continue;
-                }
-
-                clan.setNewLeader(member);
-            }
-        }
-
-        log.info("Clan leaders have been updated.");
-    }
 
     /**
      * Settled characters held in memory (in the world, offline, or saving their logout): their own save writes the
