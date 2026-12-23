@@ -10,11 +10,13 @@ import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.enchant.view.EnchantEnded;
 import app.l2nx.highfive.enchant.view.EnchantEnded.End;
 import app.l2nx.highfive.enchant.view.EnchantItemPlaced;
+import app.l2nx.highfive.enchant.view.EnchantScrollPlaced;
 import app.l2nx.highfive.enchant.view.ScrollWindowShown;
 import app.l2nx.highfive.network.protocol.Rows;
 import app.l2nx.protocol.game.p557.serverpackets.SChooseInventoryItem;
 import app.l2nx.protocol.game.p557.serverpackets.SEnchantResult;
 import app.l2nx.protocol.game.p557.serverpackets.SExPutEnchantTargetItemResult;
+import app.l2nx.protocol.game.p557.wire.SExPutEnchantScrollItemResult;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -38,6 +40,7 @@ class EnchantMappersTest {
     @Test
     void window_shouldOpenWithTheScroll_andTakeTheItem() {
         assertThat(packet(new ScrollWindowShown(955))).isEqualTo(new SChooseInventoryItem(955));
+        assertThat(packet(new EnchantScrollPlaced(9))).isEqualTo(new SExPutEnchantScrollItemResult(9));
         assertThat(packet(new EnchantItemPlaced(7))).isEqualTo(new SExPutEnchantTargetItemResult(7));
         assertThat(packet(new EnchantItemPlaced(0)))
                 .isEqualTo(new SExPutEnchantTargetItemResult(SExPutEnchantTargetItemResult.REFUSED));

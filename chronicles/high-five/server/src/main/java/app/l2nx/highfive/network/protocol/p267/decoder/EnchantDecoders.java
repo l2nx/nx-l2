@@ -29,7 +29,13 @@ public final class EnchantDecoders {
     }
 
     public static Object enchant(ByteBuf frame, GameConnection connection) {
-        return Bodies.parse("RequestEnchantItem", frame, in -> new EnchantItem(in.readIntLE(), true));
+        return Bodies.parse(
+                "RequestEnchantItem",
+                frame,
+                in -> EnchantItem.builder()
+                        .itemHandle(in.readIntLE())
+                        .afterABar(true)
+                        .build());
     }
 
     public static Object cancel(ByteBuf frame, GameConnection connection) {

@@ -700,6 +700,10 @@ Mail and hennas, for `p557`. Every view event has a mapper, and `P557AdapterComp
 Enchanting and attributes, for `p557`: the commands and events of the slice `enchant`, the same as High Five.
 
 - **High Five shows a bar** for two seconds after the item is in, and `EnchantItem` that comes sooner is refused. No such rule for 557 until a client has shown what it does.
+- **The window of a 557 client stays open after an enchant.** It puts the next item in without a word about the scroll, so the scrolls stay in the window until they are used up or the client closes it. When it puts
+  in a scroll itself (`PutEnchantScroll`) it waits for an answer. The window of High Five is over with the enchant.
+  No scroll is used before the next enchant, so it asks for what the use of a scroll asks: a player who is alive, free and not riding. It comes half a second after the last one at the soonest, recorded
+  clients take 0.69 s and more. The window closes when the item breaks.
 - **A 557 player names how many attribute stones to use.** They are used one after another until one fails, the item has the most the stone can give, or the stones are out; the client gets one answer, with the power before and after.
 - **No layout here is checked against a recorded session or a real client,** nor whether 557 opens the window of a scroll by `S_CHOOSE_INVENTORY_ITEM` or puts the scroll in by itself.
 

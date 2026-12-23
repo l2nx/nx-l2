@@ -10,7 +10,9 @@ import app.l2nx.highfive.data.xml.EnchantItemData;
 import app.l2nx.highfive.enchant.view.EnchantEnded;
 import app.l2nx.highfive.enchant.view.EnchantEnded.End;
 import app.l2nx.highfive.enchant.view.EnchantItemPlaced;
+import app.l2nx.highfive.enchant.view.EnchantScrollPlaced;
 import app.l2nx.highfive.enchant.view.EnchantSupportPlaced;
+import app.l2nx.highfive.enchant.view.EnchantSupportTakenOut;
 import app.l2nx.highfive.enchant.view.ScrollEnchantCancelled;
 import app.l2nx.highfive.enchant.view.ScrollWindowShown;
 import app.l2nx.highfive.entity.actor.Player;
@@ -19,7 +21,9 @@ import app.l2nx.highfive.entity.item.enchant.EnchantScroll;
 import app.l2nx.highfive.entity.item.enchant.EnchantSupportItem;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.exchange.Exchanges;
+import app.l2nx.highfive.fishing.Angling;
 import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.item.ItemTransfers.Transfer;
 import app.l2nx.highfive.item.Items;
@@ -52,14 +56,42 @@ public final class Enchants {
         player.tell(MessageKey.SELECT_ITEM_TO_ENCHANT);
     }
 
+    /** Without a use of the scroll: the window has stayed open after an enchant. */
+    public static void putScroll(Player player, int scrollHandle) {
+        final Item scroll = player.getInventory().getItemByObjectId(scrollHandle);
+        if ((scroll == null)
+                || (EnchantItemData.getInstance().getEnchantScroll(scroll) == null)
+                || !mayUse(player, scroll)
+                || Exchanges.isOpen(player)
+                || PrivateStores.isOpen(player)) {
+            player.tell(MessageKey.INAPPROPRIATE_ENCHANT_CONDITIONS);
+            EnchantWindows.closeScroll(player);
+            player.tell(new EnchantScrollPlaced(0));
+            return;
+        }
+        EnchantWindows.openWithScroll(player, scroll);
+        player.tell(new EnchantScrollPlaced(scrollHandle));
+    }
+
+    public static void takeSupportOut(Player player) {
+        if (EnchantWindows.isScrollOpen(player)) {
+            EnchantWindows.removeSupport(player);
+        }
+        player.tell(new EnchantSupportTakenOut());
+    }
+
     public static void cancel(Player player) {
         player.tell(new ScrollEnchantCancelled());
         EnchantWindows.closeScroll(player);
     }
 
     public static void putItem(Player player, int itemHandle) {
+        if ((itemHandle == 0) || EnchantWindows.isEnchanting(player)) {
+            return;
+        }
         final Item scroll = EnchantWindows.scrollOf(player);
-        if ((itemHandle == 0) || (scroll == null) || EnchantWindows.isEnchanting(player)) {
+        if (scroll == null) {
+            player.tell(new EnchantItemPlaced(0));
             return;
         }
         final Item item = player.getInventory().getItemByObjectId(itemHandle);
@@ -112,8 +144,9 @@ public final class Enchants {
      * Decides how it ends before it takes the scroll, so a refusal costs nothing.
      *
      * @param afterABar the client shows a bar that has to fill first
+     * @param windowStays the client keeps its window open for the next item
      */
-    public static void enchant(Player player, int itemHandle, boolean afterABar) {
+    public static void enchant(Player player, int itemHandle, boolean afterABar, boolean windowStays) {
         if (itemHandle == 0) {
             return;
         }
@@ -135,6 +168,11 @@ public final class Enchants {
         final Item support = EnchantWindows.supportOf(player);
         final EnchantSupportItem supportData = EnchantItemData.getInstance().getSupportItem(support);
         if (!data.isValid(item, supportData)) {
+            refuse(player, MessageKey.INAPPROPRIATE_ENCHANT_CONDITIONS);
+            return;
+        }
+        if (EnchantWindows.isUsedAgain(player)
+                && (!EnchantWindows.isRested(player, ClockBridge.gameMillis()) || !mayUse(player, scroll))) {
             refuse(player, MessageKey.INAPPROPRIATE_ENCHANT_CONDITIONS);
             return;
         }
@@ -165,7 +203,25 @@ public final class Enchants {
         write(result, player, item, level, scroll, support);
         player.getInventory().tellNow();
         player.broadcastUserInfo();
-        EnchantWindows.closeScroll(player);
+        if (windowStays && (player.getInventory().getItemByObjectId(item.getObjectId()) != null)) {
+            EnchantWindows.useAgain(player, ClockBridge.gameMillis());
+        } else {
+            EnchantWindows.closeScroll(player);
+        }
+    }
+
+    /** What the use of a scroll asks of a player: an enchant without one asks for it here. */
+    private static boolean mayUse(Player player, Item scroll) {
+        return !player.isAlikeDead()
+                && !player.isStunned()
+                && !player.isParalyzed()
+                && !player.isSleeping()
+                && !player.isControlBlocked()
+                && !player.isMounted()
+                && !player.isCastingNow()
+                && !player.isInsideZone(ZoneId.JAIL)
+                && !Angling.isFishing(player)
+                && player.getInventory().canManipulateWithItemId(scroll.getId());
     }
 
     private static void refuse(Player player, MessageKey reason) {

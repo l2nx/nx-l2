@@ -67,8 +67,10 @@ import app.l2nx.highfive.enchant.command.CancelEnchant;
 import app.l2nx.highfive.enchant.command.EnchantAttribute;
 import app.l2nx.highfive.enchant.command.EnchantItem;
 import app.l2nx.highfive.enchant.command.PutEnchantItem;
+import app.l2nx.highfive.enchant.command.PutEnchantScroll;
 import app.l2nx.highfive.enchant.command.PutEnchantSupport;
 import app.l2nx.highfive.enchant.command.RemoveAttribute;
+import app.l2nx.highfive.enchant.command.TakeEnchantSupportOut;
 import app.l2nx.highfive.exchange.command.AnswerExchange;
 import app.l2nx.highfive.exchange.command.AskForExchange;
 import app.l2nx.highfive.exchange.command.ConfirmExchange;
@@ -196,6 +198,7 @@ import app.l2nx.protocol.game.p557.wire.CDestroyItem;
 import app.l2nx.protocol.game.p557.wire.CDestroyQuest;
 import app.l2nx.protocol.game.p557.wire.CDlgAnswer;
 import app.l2nx.protocol.game.p557.wire.CDropItem;
+import app.l2nx.protocol.game.p557.wire.CExAddEnchantScrollItem;
 import app.l2nx.protocol.game.p557.wire.CExAutoSoulshot;
 import app.l2nx.protocol.game.p557.wire.CExCharacterBack;
 import app.l2nx.protocol.game.p557.wire.CExCheckCharName;
@@ -306,6 +309,7 @@ final class P557Inbound {
     private static final int HENNA_OFFERS = 0xC3;
     private static final int PREVIEW_HENNA = 0xC4;
     private static final int CANCEL_ENCHANT = 0x4B;
+    private static final int REMOVE_ENCHANT_SUPPORT = 0x0E7;
     private static final int CLOSE_SELL_STORE = 0x96;
     private static final int CLOSE_BUY_STORE = 0x9C;
 
@@ -529,6 +533,8 @@ final class P557Inbound {
                 GameClientExOpcode.EX_TRY_TO_PUT_ENCHANT_SUPPORT_ITEM.opcode(),
                 PutEnchantSupport.class,
                 EnchantDecoders::putSupport);
+        table.exCommand(CExAddEnchantScrollItem.EX_OPCODE, PutEnchantScroll.class, EnchantDecoders::putScroll);
+        table.exCommand(REMOVE_ENCHANT_SUPPORT, TakeEnchantSupportOut.class, EnchantDecoders::takeSupportOut);
         table.exCommand(CANCEL_ENCHANT, CancelEnchant.class, EnchantDecoders::cancel);
         table.exCommand(
                 GameClientExOpcode.EX_CHOOSE_INVENTORY_ATTRIBUTE_ITEM.opcode(),

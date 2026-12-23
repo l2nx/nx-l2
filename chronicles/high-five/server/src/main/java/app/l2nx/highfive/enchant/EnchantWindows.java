@@ -21,6 +21,8 @@ public final class EnchantWindows {
     private static final ComponentKey<ScrollWindow> SCROLL_WINDOW = ComponentKey.of(ScrollWindow.class);
 
     private static final int BAR_MILLIS = 2_000;
+    // No recorded client enchants twice within 0.69 s.
+    private static final int REST_MILLIS = 500;
 
     private EnchantWindows() {}
 
@@ -95,6 +97,27 @@ public final class EnchantWindows {
         SCROLL_WINDOW.get(player).setSupport(0);
     }
 
+    /** Leaves nothing but the scrolls in the window, which has closed by itself when the last one is used up. */
+    public static void useAgain(Player player, long gameMillis) {
+        final ScrollWindow window = SCROLL_WINDOW.get(player);
+        if (window != null) {
+            window.setTargetPlacedAt(0);
+            window.setSupport(0);
+            window.setEnchantedAt(gameMillis);
+        }
+    }
+
+    /** An enchant has ended in this window, and no scroll was used since. */
+    public static boolean isUsedAgain(Player player) {
+        final ScrollWindow window = SCROLL_WINDOW.get(player);
+        return (window != null) && (window.getEnchantedAt() != 0);
+    }
+
+    /** The scroll window is open. */
+    public static boolean isRested(Player player, long gameMillis) {
+        return (gameMillis - SCROLL_WINDOW.get(player).getEnchantedAt()) >= REST_MILLIS;
+    }
+
     public static void closeScroll(Player player) {
         SCROLL_WINDOW.detach(player);
     }
@@ -143,5 +166,7 @@ public final class EnchantWindows {
         private int support;
         /** Game time the item to enchant was put in, 0 before. */
         private long targetPlacedAt;
+        /** Game time of the last enchant in this window, 0 before the first. */
+        private long enchantedAt;
     }
 }

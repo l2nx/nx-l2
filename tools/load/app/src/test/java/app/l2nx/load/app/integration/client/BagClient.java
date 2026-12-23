@@ -22,8 +22,10 @@ import app.l2nx.protocol.game.p557.serverpackets.SUserInfo;
 import app.l2nx.protocol.game.p557.wire.CBuilderCommand;
 import app.l2nx.protocol.game.p557.wire.CDestroyItem;
 import app.l2nx.protocol.game.p557.wire.CDropItem;
+import app.l2nx.protocol.game.p557.wire.CExAddEnchantScrollItem;
 import app.l2nx.protocol.game.p557.wire.SDeleteObject;
 import app.l2nx.protocol.game.p557.wire.SDropItem;
+import app.l2nx.protocol.game.p557.wire.SExPutEnchantScrollItemResult;
 import app.l2nx.protocol.game.p557.wire.SMyTargetSelected;
 import app.l2nx.protocol.game.p557.wire.SSpawnItem;
 import io.netty.buffer.ByteBuf;
@@ -54,6 +56,7 @@ public final class BagClient extends P557Client {
 
     private volatile boolean scrollWindow;
     private volatile int itemToEnchant;
+    private volatile int scrollInTheWindow;
     private volatile Set<Integer> itemsForTheStone = Set.of();
     /** Object ids of the NPCs seen, by template. */
     private final Map<Integer, Integer> npcs = new ConcurrentHashMap<>();
@@ -147,6 +150,16 @@ public final class BagClient extends P557Client {
         return hennas;
     }
 
+    /** Without a use of the scroll: the window has stayed open. */
+    public void putScroll(int scrollObjectId) {
+        write(new CExAddEnchantScrollItem(scrollObjectId, 0)::write);
+    }
+
+    /** @return object id of the scroll the server has let into that window */
+    public int scrollInTheWindow() {
+        return scrollInTheWindow;
+    }
+
     public void putIntoTheScrollWindow(int itemObjectId) {
         write(new CExTryToPutEnchantTargetItem(itemObjectId)::encode);
     }
@@ -229,6 +242,8 @@ public final class BagClient extends P557Client {
     private void receivedExtended(int opcode, ByteBuf body) {
         if (opcode == GameServerExOpcode.EX_PUT_ENCHANT_TARGET_ITEM_RESULT.opcode()) {
             itemToEnchant = SExPutEnchantTargetItemResult.read(body).objectId();
+        } else if (opcode == SExPutEnchantScrollItemResult.EX_OPCODE) {
+            scrollInTheWindow = body.readIntLE();
         } else if (opcode == GameServerExOpcode.EX_CHOOSE_INVENTORY_ATTRIBUTE_ITEM.opcode()) {
             itemsForTheStone =
                     Set.copyOf(SExChooseInventoryAttributeItem.read(body).itemObjectIds());
