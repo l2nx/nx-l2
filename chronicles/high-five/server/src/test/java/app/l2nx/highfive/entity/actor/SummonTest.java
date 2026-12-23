@@ -10,9 +10,12 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
+import app.l2nx.engine.geo.GeoEngine;
+import app.l2nx.engine.geo.GeoPoint;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.item.type.ActionType;
@@ -21,6 +24,8 @@ import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.time.Clock;
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
@@ -35,6 +40,7 @@ import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.MockedStatic;
 
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
@@ -100,6 +106,43 @@ class SummonTest {
             WorldLoopExtension.runInPass(() -> summon.rechargeShots(physical, magic));
 
             verify(owner).chargeAutoShots(soulshot, spiritshot);
+        }
+    }
+
+    /** The owner stands on a pier: behind {@code x = 0} the way leads into the sea. */
+    @Nested
+    class PlaceBesideTheOwner {
+        private static final int PIER = 500;
+
+        @ParameterizedTest(name = "the edge at x = {0}")
+        @ValueSource(ints = {0, -200})
+        void newSummon_shouldStandOnThePier_whenAWayLeadsOverItsEdge(int edge) {
+            final List<Location> actual = new ArrayList<>();
+
+            WorldLoopExtension.runInPass(() -> {
+                final GeoEngine engine = mock(GeoEngine.class);
+                when(engine.reachable(anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt()))
+                        .thenAnswer(call -> {
+                            final int x = call.getArgument(3);
+                            return new GeoPoint(x, call.getArgument(4), x > edge ? -PIER : PIER);
+                        });
+                Geo.bind(engine, null);
+                try {
+                    final Player owner = mock(Player.class);
+                    when(owner.getY()).thenReturn(200);
+                    when(owner.getZ()).thenReturn(PIER);
+                    for (int i = 0; i < 50; i++) {
+                        actual.add(new TestSummon(owner).getLocation());
+                    }
+                } finally {
+                    Geo.bind(null, null);
+                }
+            });
+
+            assertThat(actual).allSatisfy(place -> {
+                assertThat(place.getZ()).isEqualTo(PIER);
+                assertThat(place.getX()).isLessThanOrEqualTo(0);
+            });
         }
     }
 
