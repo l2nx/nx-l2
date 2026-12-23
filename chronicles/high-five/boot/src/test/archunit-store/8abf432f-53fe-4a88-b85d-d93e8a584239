@@ -19,11 +19,6 @@ Field <app.l2nx.highfive.scripts.ai.areas.FantasyIsle.TalentShow.HAS_STARTED> is
 Field <app.l2nx.highfive.scripts.ai.areas.ForestOfTheDead.EilhalderVonHellmann.npcInstance> is set after the start
 Field <app.l2nx.highfive.scripts.ai.areas.ForgeOfTheGods.ForgeOfTheGods.npcCount> is set after the start
 Field <app.l2nx.highfive.scripts.ai.areas.Gracia.AI.EnergySeeds.SPAWNS> is a collection that is changed after the start
-Field <app.l2nx.highfive.scripts.ai.areas.Gracia.AI.EnergySeeds.soiList> is a collection that is changed after the start
-Field <app.l2nx.highfive.scripts.ai.areas.Gracia.AI.EnergySeeds.soiabyssgaze1List> is a collection that is changed after the start
-Field <app.l2nx.highfive.scripts.ai.areas.Gracia.AI.EnergySeeds.soiabyssgaze2List> is a collection that is changed after the start
-Field <app.l2nx.highfive.scripts.ai.areas.Gracia.AI.EnergySeeds.soiclosemouthList> is a collection that is changed after the start
-Field <app.l2nx.highfive.scripts.ai.areas.Gracia.AI.EnergySeeds.soimouthList> is a collection that is changed after the start
 Field <app.l2nx.highfive.scripts.ai.areas.Gracia.AI.EnergySeeds.spawnedNpcs> is a collection that is changed after the start
 Field <app.l2nx.highfive.scripts.ai.areas.Gracia.AI.NPC.GeneralDilios.GeneralDilios.general> is set after the start
 Field <app.l2nx.highfive.scripts.ai.areas.Gracia.AI.NPC.GeneralDilios.GeneralDilios.guards> is a collection that is changed after the start
