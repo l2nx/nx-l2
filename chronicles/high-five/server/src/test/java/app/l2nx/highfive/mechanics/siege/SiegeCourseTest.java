@@ -11,12 +11,14 @@ import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockConstruction;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.data.xml.SiegeScheduleData;
@@ -34,6 +36,7 @@ import app.l2nx.highfive.mechanics.events.EventDispatcher;
 import app.l2nx.highfive.partition.BusyMassWork;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.replication.RelationUpdates;
+import app.l2nx.highfive.repository.residence.model.CastleMercenary;
 import app.l2nx.highfive.siege.SiegeSides;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectLists;
@@ -52,6 +55,7 @@ import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.mockito.InOrder;
+import org.mockito.MockedConstruction;
 import org.mockito.MockedStatic;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -69,7 +73,8 @@ class SiegeCourseTest {
     private final SiegeZone zone = mock(SiegeZone.class);
     private final SiegeManager sieges = mock(SiegeManager.class);
     private final MercTicketManager mercenaries = mock(MercTicketManager.class);
-    private final Spawn guardSpawn = mock(Spawn.class);
+    private Spawn guardSpawn;
+    private MockedConstruction<Spawn> spawns;
     private final Npc guard = mock(Npc.class);
     private final Player owner = mock(Player.class);
     private final Player observer = mock(Player.class);
@@ -116,12 +121,20 @@ class SiegeCourseTest {
         when(observer.inObserverMode()).thenReturn(true);
         when(zone.getPlayersInside())
                 .thenReturn(ObjectLists.unmodifiable(ObjectArrayList.of(owner, observer, stranger)));
-        when(guardSpawn.getLastSpawn()).thenReturn(guard);
         when(mercenaries.getMaxAllowedMerc(CASTLE_ID)).thenReturn(1);
+        when(mercenaries.findMercenaries(CASTLE_ID))
+                .thenReturn(List.of(CastleMercenary.builder()
+                        .id(EntityIds.next())
+                        .castleId(CASTLE_ID)
+                        .npcId(35_010)
+                        .build()));
+        spawns = mockConstruction(Spawn.class, (spawn, _) -> {
+            when(spawn.getLastSpawn()).thenReturn(guard);
+            guardSpawn = spawn;
+        });
         siege = WorldLoopExtension.callInPass(() -> {
             final Siege loaded = new Siege(castle);
             loaded.startAutoTask();
-            ReflectionTestUtils.setField(loaded.getSiegeGuardManager(), "siegeGuardSpawn", List.of(guardSpawn));
             return loaded;
         });
     }
@@ -130,6 +143,7 @@ class SiegeCourseTest {
     void releaseBridges() {
         WorldLoopExtension.runInPass(() -> SiegeSides.ended(CASTLE_ID));
         bridges.forEach(MockedStatic::close);
+        spawns.close();
     }
 
     private <T> void bind(Class<T> type, MockedStatic.Verification getInstance, T instance) {
