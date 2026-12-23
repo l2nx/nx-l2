@@ -565,6 +565,7 @@ class CrashRunTest {
                 "UPDATE game.characters SET character_level = 5, exp = 2884 WHERE name = '%s'"
                         .formatted(QuestClient.NAME));
         storeClans(connection);
+        DeathScenes.storeClans(connection);
         CommitStream.mark(connection, StreamMark.SEEDED);
         connection.commit();
         // Apart from the rest: the item laws do not look at templates that come later.
@@ -2788,10 +2789,12 @@ class CrashRunTest {
         final SubclassLaws classes = new SubclassLaws(SubclassClient.NAME, classTrees);
         final LootLaws loot = new LootLaws(LootScenes.TEMPLATES);
         final DeathLaws dying = new DeathLaws(DeathScenes.VICTIM, DeathScenes.THING);
+        final ReputationLaws war = new ReputationLaws(DeathScenes.CLANS);
         final EnchantLaws enchants = new EnchantLaws(EnchantClient.NAME);
         final HennaLaws hennas = new HennaLaws(EnchantClient.NAME);
         commits.forEach(commit -> {
             dying.accept(commit);
+            war.accept(commit);
             loot.accept(commit);
             laws.accept(hennas.accept(shopping.accept(commit)));
             learning.accept(commit);
@@ -2824,6 +2827,11 @@ class CrashRunTest {
                 .as("the laws of hennas know the beginning")
                 .isTrue();
         assertThat(hennas.violation()).as("the laws of hennas").isEmpty();
+        assertThat(war.violation()).as("the points of two clans at war").isEmpty();
+        assertThat(wholeDeaths == 0 || war.moves() > 0)
+                .as("points have moved between the clans at war")
+                .isTrue();
+        log.info("{} commits have moved points between the clans at war", war.moves());
         return laws;
     }
 

@@ -41,6 +41,11 @@ final class DeathScenes {
     static final String PICKER = "crashpicker";
     static final String REAPER = "crashreaper";
     static final List<String> NAMES = List.of(VICTIM, PICKER, REAPER);
+    /** At war with each other: of the victim and of the one who kills it. */
+    static final List<String> CLANS = List.of("crashvictims", "crashreapers");
+
+    private static final int POINTS = 10_000;
+
     /** A shirt: nobody else has one. */
     static final int THING = 21;
 
@@ -78,6 +83,8 @@ final class DeathScenes {
     private GameMaster reaper;
     /** Of the victim before its next death. */
     private int karma;
+    /** Of the one who kills it, before that death. */
+    private int kills;
 
     /** What the scenes wait for at the moment, {@code null} for nothing; one that was given up stays. */
     private volatile Wait wait;
@@ -122,6 +129,28 @@ final class DeathScenes {
         }
     }
 
+    /** No server is running; once, before the first round. */
+    static void storeClans(Connection connection) throws SQLException {
+        try (Statement statement = connection.createStatement()) {
+            for (int clan = 0; clan < CLANS.size(); clan++) {
+                statement.execute("""
+                    WITH clan AS (
+                        INSERT INTO game.clans (id, name, clan_level, reputation_score, leader_character_id)
+                        SELECT uuidv7(), '%1$s', 5, %2$d, id FROM game.characters WHERE name = '%3$s'
+                        RETURNING id),
+                    ranks AS (
+                        INSERT INTO game.clan_rank_privileges (clan_id, power_grade, privilege_mask)
+                        SELECT id, grade, 0 FROM clan, generate_series(1, 9) AS grade)
+                    UPDATE game.characters SET clan_id = clan.id, power_grade = 1
+                    FROM clan WHERE name = '%3$s'""".formatted(CLANS.get(clan), POINTS, clan == 0 ? VICTIM : REAPER));
+            }
+            statement.execute("""
+                INSERT INTO game.clan_wars (clan_id, enemy_clan_id)
+                SELECT one.id, other.id FROM game.clans one, game.clans other
+                WHERE one.name IN ('%1$s', '%2$s') AND other.name IN ('%1$s', '%2$s') AND one.id <> other.id""".formatted(CLANS.getFirst(), CLANS.getLast()));
+        }
+    }
+
     void enter() throws Exception {
         picker = join(new GameClient(loop, PICKER, PICKER, null, 0));
         reaper = join(new GameMaster(loop, REAPER));
@@ -145,7 +174,7 @@ final class DeathScenes {
         try {
             reaper.setKarma(victim.objectId(), karma);
             await("a save of " + VICTIM + " waits at its commit", () -> LateCommits.heldCommits(connection) == 1);
-            reaper.kill(victim.objectId());
+            kill();
             await("a thing falls", () -> fallen() != null);
             pickUp(picker);
             TimeUnit.MILLISECONDS.sleep(SAVES.toMillis());
@@ -216,7 +245,7 @@ final class DeathScenes {
             await("the karma is stored", () -> isStored("karma = " + karma));
         }
 
-        reaper.kill(victim.objectId());
+        kill();
         await("a thing falls", () -> fallen() != null);
         switch (random.nextInt(4)) {
             case 0 -> {
@@ -244,12 +273,22 @@ final class DeathScenes {
         giveBack();
     }
 
+    private void kill() throws SQLException {
+        kills = (int) count("SELECT pvp_kills FROM game.characters WHERE name = '" + REAPER + "'");
+        reaper.kill(victim.objectId());
+    }
+
     private void giveBack() throws Exception {
         if (!things(picker).isEmpty()) {
             picker.drop(things(picker).iterator().next().objectId(), 1);
             await("the thing is put down", () -> fallen() != null);
             pickUp(victim);
         }
+        await(
+                "a kill in a war of two clans is a PvP kill for the one who did it, and no more",
+                () -> count("SELECT count(*) FROM game.characters WHERE name = '" + REAPER
+                                + "' AND pk_kills = 0 AND karma = 0 AND pvp_kills = " + (kills + 1))
+                        == 1);
         await("all things are stored with " + VICTIM, () -> count("""
                 SELECT count(*) FROM game.items JOIN game.characters owner ON owner.id = owner_id
                 WHERE name = '%s' AND item_template_id = %d AND location = 'INVENTORY'""".formatted(VICTIM, THING)) == THINGS);
@@ -263,8 +302,8 @@ final class DeathScenes {
         victim = join(new VictimClient(loop, VICTIM));
         await(
                 "the stored level of the death penalty is shown",
-                () -> victim.penalty()
-                        == count("SELECT death_penalty_level FROM game.characters WHERE name = '" + VICTIM + "'"));
+                () -> victim.isShownPenalty(
+                        (int) count("SELECT death_penalty_level FROM game.characters WHERE name = '" + VICTIM + "'")));
     }
 
     private GroundItem fallen() {
