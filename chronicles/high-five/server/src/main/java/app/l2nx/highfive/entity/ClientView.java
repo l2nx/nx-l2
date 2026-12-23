@@ -53,8 +53,10 @@ public final class ClientView {
     private int countedCharacters;
     private boolean waiting;
     private boolean trimDue;
-    // Null unless the viewer is sent away with others, whom it does not see from then on.
+    // Null unless the viewer is being sent away with others.
     private Parting parting;
+    // The instance the viewer waits outside of meanwhile.
+    private int cameFrom;
     // Of the last search, the nearest last.
     private final List<Playable> next = new ArrayList<>();
 
@@ -85,7 +87,6 @@ public final class ClientView {
                 || !viewer.isSpawned()
                 || !object.isSpawned()
                 || !object.isVisibleFor(viewer)
-                || partsFrom(object)
                 || !objects.add(object)) {
             return false;
         }
@@ -204,7 +205,7 @@ public final class ClientView {
         try (ScratchBuffers.Snapshot<WorldObject> shown = ScratchBuffers.snapshot(objects)) {
             for (int i = 0; i < shown.size(); i++) {
                 final WorldObject object = shown.get(i);
-                if (objects.contains(object) && !partsFrom(object)) {
+                if (objects.contains(object) && mayShow(object)) {
                     send(object, List.of(viewer));
                 }
             }
@@ -309,10 +310,15 @@ public final class ClientView {
             return false;
         }
         parting = joined;
+        cameFrom = viewer.getInstanceId();
         if (number != NO_NUMBER) {
             joined.counts(number);
         }
         return true;
+    }
+
+    int cameFrom() {
+        return cameFrom;
     }
 
     boolean isParting(Parting from) {
@@ -325,23 +331,12 @@ public final class ClientView {
         }
     }
 
-    boolean partsFrom(WorldObject object) {
-        // A trap or a decoy stays with whoever sees it, and goes as everything else does.
-        if (parting == null || !(object instanceof Playable)) {
-            return false;
-        }
-        final Player other = object.controller();
-        return other != null && other != viewer && parting.includes(other);
-    }
-
-    /** Without those it parts from: they have told its client already, and it is none of their viewers any more. */
+    /** Without the characters it is parted from: they have told its client already, and it is none of their viewers any more. */
     void part() {
-        if (parting == null) {
-            return;
-        }
         final List<WorldObject> kept = new ArrayList<>();
         for (WorldObject object : objects) {
-            if (!partsFrom(object)) {
+            // Anything else stays with whoever sees it, and goes as at any other time.
+            if (!(object instanceof Playable) || object.getInstanceId() == viewer.getInstanceId()) {
                 kept.add(object);
             }
         }

@@ -68,14 +68,14 @@ public final class Crowd {
         }
     }
 
-    void takeOut(Parting parting, Player owner) {
-        final BitSet gone = parting.numbersWithout(owner);
+    void takeOut(Parting parting) {
+        final BitSet gone = parting.numbers();
         viewers.andNot(gone);
         upToDate.andNot(gone);
         seesWhole.andNot(gone);
-        victims.keySet().removeIf(victim -> victim != owner && parting.includes(victim));
+        victims.keySet().removeIf(parting::includes);
         if (whole != null) {
-            whole.takeOut(parting, owner);
+            whole.takeOut(parting);
         }
     }
 

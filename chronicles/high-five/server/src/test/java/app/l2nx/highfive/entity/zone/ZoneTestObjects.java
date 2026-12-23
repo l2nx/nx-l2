@@ -7,7 +7,7 @@ package app.l2nx.highfive.entity.zone;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import app.l2nx.highfive.entity.ClientView;
+import app.l2nx.highfive.entity.WorldTestObjects;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.zone.form.ZoneCuboid;
@@ -37,8 +37,7 @@ public final class ZoneTestObjects {
         when(player.isPlayable()).thenReturn(true);
         when(player.controller()).thenReturn(player);
         when(player.isOnline()).thenReturn(true);
-        final ClientView view = new ClientView(player);
-        when(player.clientView()).thenReturn(view);
+        WorldTestObjects.place(player);
         return player;
     }
 
