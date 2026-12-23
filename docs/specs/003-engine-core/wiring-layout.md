@@ -201,6 +201,8 @@ dependencies (`allowedDependencies`).
 | 6 operations | `admin`, `ban`, `autohunt`, `communityboard`                |
 
 - **Dependencies point down only.** Inside a layer only the edges of the table below are allowed.
+- **`combat` and `skill` are slices of their own for now,** although the target takes them into `world`: they were cut out of `Creature` and `Player` before `world` exists as a module. `combat` has the blows, restart points, resurrection and what a death costs, `skill` the casts, the hits of a
+  skill, cooldowns, learning and who sees the icons of effects. The effects themselves are still in `mechanics.skill` and `entity`. `skill` depends on neither `inventory` nor `party`, which show what it tells.
 - **Upwards there are two ways:** a lower module publishes a fact, or asks a rule through an interface it owns and a higher module implements.
 - **Two modules that must call each other** first look for the direction with these two ways. They are one module only when the game itself makes them one thing.
 - **No module without a rule or a state of its own.** What only shows something on the screen belongs to `message`.
