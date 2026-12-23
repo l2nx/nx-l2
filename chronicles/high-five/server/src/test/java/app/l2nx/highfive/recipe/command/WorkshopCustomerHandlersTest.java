@@ -95,7 +95,7 @@ class WorkshopCustomerHandlersTest {
 
     @Test
     void order_shouldCraftForThePriceTheCustomerSaw() {
-        new OrderCraftHandler().handle(customer, new OrderCraft(MASTER, RECIPE, 500));
+        new OrderCraftHandler().handle(customer, new OrderCraft(MASTER, new WorkshopOffer(RECIPE, 500), false));
 
         crafts.verify(() -> Crafts.craftFor(customer, master, new WorkshopOffer(RECIPE, 500)));
     }
@@ -104,8 +104,8 @@ class WorkshopCustomerHandlersTest {
     void order_shouldBeDropped_whenItComesTooSoon() {
         when(limits.canManufacture()).thenReturn(false);
 
-        new OrderCraftHandler().handle(customer, new OrderCraft(MASTER, RECIPE, 500));
-        new CraftItemHandler().handle(customer, new CraftItem(RECIPE));
+        new OrderCraftHandler().handle(customer, new OrderCraft(MASTER, new WorkshopOffer(RECIPE, 500), false));
+        new CraftItemHandler().handle(customer, new CraftItem(RECIPE, false));
 
         crafts.verify(() -> Crafts.craftFor(any(), any(), any()), never());
         crafts.verify(() -> Crafts.craft(any(), anyInt()), never());
