@@ -9,6 +9,7 @@ import static org.mockito.Mockito.mock;
 
 import app.l2nx.highfive.admin.command.UseAdminCommand;
 import app.l2nx.highfive.chat.ChatType;
+import app.l2nx.highfive.chat.command.RunUserCommand;
 import app.l2nx.highfive.chat.command.SendChat;
 import app.l2nx.highfive.chat.command.StopSnooping;
 import app.l2nx.highfive.network.GameConnection;
@@ -142,5 +143,11 @@ class ChatDecodersTest {
         } finally {
             frame.release();
         }
+    }
+
+    @Test
+    void userCommand_shouldCarryItsNumber() {
+        assertThat(ChatDecoders.userCommand(Unpooled.buffer().writeIntLE(77), null))
+                .isEqualTo(new RunUserCommand(77));
     }
 }

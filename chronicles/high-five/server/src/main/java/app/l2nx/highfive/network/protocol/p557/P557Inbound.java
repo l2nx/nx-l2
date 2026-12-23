@@ -32,6 +32,7 @@ import app.l2nx.highfive.character.command.Logout;
 import app.l2nx.highfive.character.command.Restart;
 import app.l2nx.highfive.character.command.RestoreCharacter;
 import app.l2nx.highfive.character.command.SelectCharacter;
+import app.l2nx.highfive.chat.command.RunUserCommand;
 import app.l2nx.highfive.chat.command.SendChat;
 import app.l2nx.highfive.chat.command.StopSnooping;
 import app.l2nx.highfive.clan.command.AnswerAllianceInvitation;
@@ -312,6 +313,7 @@ final class P557Inbound {
     private static final int ERASE_HENNA = 0x72;
     private static final int HENNA_OFFERS = 0xC3;
     private static final int PREVIEW_HENNA = 0xC4;
+    private static final int BYPASS_USER_CMD = 0xB3;
     private static final int CANCEL_ENCHANT = 0x4B;
     private static final int REMOVE_ENCHANT_SUPPORT = 0x0E7;
     private static final int CLOSE_SELL_STORE = 0x96;
@@ -343,6 +345,7 @@ final class P557Inbound {
         table.exCommand(CExSaveUiSetting.EX_OPCODE, SaveKeyMapping.class, WorldDecoders::saveUiSetting);
         table.command(CSay2.OPCODE, SendChat.class, ChatDecoders::say2);
         table.command(CSnoopQuit.OPCODE, StopSnooping.class, ChatDecoders::snoopQuit);
+        table.command(BYPASS_USER_CMD, RunUserCommand.class, ChatDecoders::userCommand);
         table.command(CMoveToLocation.OPCODE, MoveTo.class, MovementDecoders::moveToLocation);
         table.command(
                 GameClientOpcode.VALIDATE_POSITION.opcode(), ReportPosition.class, MovementDecoders::validatePosition);

@@ -28,6 +28,7 @@ import app.l2nx.highfive.character.command.Logout;
 import app.l2nx.highfive.character.command.Restart;
 import app.l2nx.highfive.character.command.RestoreCharacter;
 import app.l2nx.highfive.character.command.SelectCharacter;
+import app.l2nx.highfive.chat.command.RunUserCommand;
 import app.l2nx.highfive.chat.command.SendChat;
 import app.l2nx.highfive.chat.command.StopSnooping;
 import app.l2nx.highfive.clan.command.AnswerAllianceInvitation;
@@ -244,6 +245,7 @@ public final class P267Inbound {
     private static final int REQUEST_PLEDGE_MEMBER_LIST = 0x4D;
     private static final int REQUEST_BLOCK = 0xA9;
     private static final int SEND_BYPASS_BUILD_CMD = 0x74;
+    private static final int BYPASS_USER_CMD = 0xB3;
     private static final int REQUEST_FRIEND_INVITE = 0x77;
     private static final int REQUEST_ANSWER_FRIEND_INVITE = 0x78;
     private static final int REQUEST_FRIEND_LIST = 0x79;
@@ -433,6 +435,7 @@ public final class P267Inbound {
         table.command(GameClientOpcode.APPEARING.opcode(), CompleteTeleport.class, MovementDecoders::appearing);
         table.command(GameClientOpcode.SAY2.opcode(), SendChat.class, ChatDecoders::say2);
         table.command(CSnoopQuit.OPCODE, StopSnooping.class, ChatDecoders::snoopQuit);
+        table.command(BYPASS_USER_CMD, RunUserCommand.class, ChatDecoders::userCommand);
         table.command(GameClientOpcode.ACTION.opcode(), ClickObject.class, ActionDecoders::action);
         table.command(REQUEST_TARGET_CANCEL, ClearTarget.class, ActionDecoders::targetCancel);
         table.exCommand(ANSWER_COUPLE_ACTION, AnswerCoupleGesture.class, ActionDecoders::answerCouple);

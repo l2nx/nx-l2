@@ -6,12 +6,14 @@ package app.l2nx.highfive.network.protocol.p267.decoder;
 
 import app.l2nx.highfive.admin.command.UseAdminCommand;
 import app.l2nx.highfive.chat.ChatType;
+import app.l2nx.highfive.chat.command.RunUserCommand;
 import app.l2nx.highfive.chat.command.SendChat;
 import app.l2nx.highfive.chat.command.StopSnooping;
 import app.l2nx.highfive.network.GameConnection;
 import app.l2nx.highfive.network.protocol.p267.P267ChatTypes;
 import app.l2nx.highfive.network.protocol.p267.wire.CSnoopQuit;
 import app.l2nx.logging.RateLimitedLog;
+import app.l2nx.protocol.codec.Bodies;
 import app.l2nx.protocol.game.p267.clientpackets.CSay2;
 import app.l2nx.protocol.game.p267.clientpackets.CSysCmd2;
 import io.netty.buffer.ByteBuf;
@@ -22,6 +24,10 @@ public final class ChatDecoders {
     private static final RateLimitedLog RATE = RateLimitedLog.everyTenSeconds();
 
     private ChatDecoders() {}
+
+    public static Object userCommand(ByteBuf frame, GameConnection connection) {
+        return Bodies.parse("BypassUserCmd", frame, in -> new RunUserCommand(in.readIntLE()));
+    }
 
     /**
      * An unknown channel code becomes a command without a type, which the handler answers by closing the connection;
