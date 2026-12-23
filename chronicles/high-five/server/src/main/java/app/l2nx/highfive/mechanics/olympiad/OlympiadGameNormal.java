@@ -177,19 +177,8 @@ public abstract class OlympiadGameNormal extends AbstractOlympiadGame {
 
     @Override
     protected void playersStatusBack() {
-        if ((playerOne.getPlayer() != null)
-                && !playerOne.isDefaulted()
-                && !playerOne.isDisconnected()
-                && (playerOne.getPlayer().getOlympiadGameId() == stadiumId)) {
-            playerStatusBack(playerOne.getPlayer());
-        }
-
-        if ((playerTwo.getPlayer() != null)
-                && !playerTwo.isDefaulted()
-                && !playerTwo.isDisconnected()
-                && (playerTwo.getPlayer().getOlympiadGameId() == stadiumId)) {
-            playerStatusBack(playerTwo.getPlayer());
-        }
+        statusBack(playerOne);
+        statusBack(playerTwo);
     }
 
     @Override
