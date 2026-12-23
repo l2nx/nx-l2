@@ -108,7 +108,7 @@ public class IceQueensCastle extends InstanceScript {
                 for (Player witness : world.getAllowed()) {
                     // Before the movie: whoever leaves during it has seen her defeat too.
                     final QuestState qs = witness.getQuestState(Q10285_MeetingSirra.class.getSimpleName());
-                    if (qs != null) {
+                    if ((qs != null) && qs.isMemoState(2)) {
                         qs.setMemoState(3);
                         qs.setCond(10, true);
                     }
