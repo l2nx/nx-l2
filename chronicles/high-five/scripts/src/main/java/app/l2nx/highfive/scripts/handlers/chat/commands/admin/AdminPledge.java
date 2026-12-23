@@ -22,6 +22,7 @@
  */
 package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 
+import app.l2nx.highfive.clan.ClanGrowth;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
@@ -150,7 +151,7 @@ public class AdminPledge implements IAdminCommandHandler {
                         }
 
                         if ((level >= 0) && (level <= MAX_CLAN_LEVEL)) {
-                            clan.changeLevel(level);
+                            ClanGrowth.changeLevel(clan, level);
                             activeChar.sendSysMessage("You set level " + level + " for clan " + clan.getName());
                             return true;
                         }
