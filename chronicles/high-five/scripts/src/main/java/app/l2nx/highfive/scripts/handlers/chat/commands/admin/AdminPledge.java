@@ -22,6 +22,8 @@
  */
 package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 
+import app.l2nx.highfive.clan.ClanDissolution;
+import app.l2nx.highfive.clan.ClanFounding;
 import app.l2nx.highfive.clan.ClanGrowth;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.entity.WorldObject;
@@ -104,7 +106,7 @@ public class AdminPledge implements IAdminCommandHandler {
                         player.setClanCreateExpiryTime(0);
                         final String clanName = parameter;
                         final Player leader = player;
-                        ClanTable.getInstance().createClan(leader, clanName, created -> {
+                        ClanFounding.getInstance().found(leader, clanName, created -> {
                             if (created) {
                                 activeChar.sendSysMessage("Clan " + clanName + " created. Leader: " + leader.getName());
                                 return;
@@ -117,7 +119,7 @@ public class AdminPledge implements IAdminCommandHandler {
                         return true;
                     }
                     case "dismiss": {
-                        ClanTable.getInstance().destroyClan(player.getClanId());
+                        ClanDissolution.getInstance().dissolve(player.getClan());
                         activeChar.sendSysMessage("The clan is being disbanded.");
                         return true;
                     }

@@ -21,7 +21,6 @@ import static org.mockito.Mockito.when;
 import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
-import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.clan.ClanGrowth;
@@ -123,7 +122,6 @@ class ClanTest {
                 characters,
                 mock(JdbcAggregateOperations.class),
                 registry,
-                mock(BackgroundQueries.class),
                 persistence);
         // Restoring a clan restores its warehouse, which reads the pets of control items.
         charSummons = mockStatic(CharSummonTable.class);

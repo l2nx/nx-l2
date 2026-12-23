@@ -32,7 +32,7 @@ class ValueTransactionArchitectureTest {
             .that()
             .resideOutsideOfPackage("app.l2nx.engine.core.persistence..")
             .and()
-            .haveNameNotMatching(".*\\.(CoupleManager|AnnouncementsTable|ClanTable|DailyResetManager"
+            .haveNameNotMatching(".*\\.(CoupleManager|AnnouncementsTable|ClanDissolution|DailyResetManager"
                     + "|PlayerPersistenceManager|PrimeShopManager|TransmogManager)")
             .should()
             .accessTargetWhere(isMethod(InFlightAggregates.class, "tryBegin"))

@@ -25,7 +25,7 @@ class ItemMovesArchitectureTest {
             Set.of("addItem", "destroyItem", "destroyItemByItemId", "destroyAllItems", "dropItem", "transferItem");
 
     // A whole container that goes with its owner. Nothing joins the list.
-    private static final Set<String> LEFT = Set.of("ClanTable.dissolved", "Summon.deleteMe");
+    private static final Set<String> LEFT = Set.of("ClanDissolution.dissolved", "Summon.deleteMe");
 
     @ArchTest
     static void items_shouldMoveThroughItemTransfers(JavaClasses classes) {
