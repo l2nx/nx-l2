@@ -38,6 +38,7 @@ import app.l2nx.highfive.friend.FriendLists;
 import app.l2nx.highfive.handler.IVoicedCommandHandler;
 import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.mail.AdenaByMail;
 import app.l2nx.highfive.managers.GrandBossManager;
 import app.l2nx.highfive.managers.SiegeManager;
 import app.l2nx.highfive.mechanics.sevensigns.SevenSigns;
@@ -109,8 +110,16 @@ public class Wedding implements IVoicedCommandHandler {
             } else {
                 partner.tell(ScriptText.FIANCE_BROKE_ENGAGEMENT);
             }
-
+        }
+        if ((partner != null) && partner.getInventory().hasRoomForAdena(adenaAmount)) {
             ItemTransfers.give(ItemProcessType.REFUND, partner, Inventory.ADENA_ID, adenaAmount, null);
+        } else if (adenaAmount > 0) {
+            AdenaByMail.sendOnceSaved(
+                    activeChar.getCharacterId(),
+                    partnerId,
+                    adenaAmount,
+                    "Divorce",
+                    activeChar.getName() + " has divorced you. This is your share.");
         }
 
         CoupleManager.getInstance().deleteCouple(coupleId);
