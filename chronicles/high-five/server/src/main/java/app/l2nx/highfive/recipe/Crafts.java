@@ -9,19 +9,16 @@ import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.xml.RecipeData;
 import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
 import app.l2nx.highfive.entity.item.recipe.RecipeList;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.trade.PrivateStores;
-import app.l2nx.highfive.util.LocationUtil;
 
 /**
  * One piece made from a recipe. Each method says whether the piece was tried, be it that it failed; for a refusal, which
  * takes nothing and which the player is told, it is {@code false}.
  */
 public final class Crafts {
-    private static final int WORKSHOP_REACH = 150;
 
     private Crafts() {}
 
@@ -65,9 +62,7 @@ public final class Crafts {
     }
 
     private static boolean isOffered(Player customer, Player master, WorkshopOffer seen) {
-        return (PrivateStores.kindOf(master) == PrivateStoreType.MANUFACTURE)
-                && ((master.getInstanceId() == customer.getInstanceId()) || (customer.getInstanceId() == -1))
-                && LocationUtil.checkIfInRange(WORKSHOP_REACH, customer, master, true)
+        return Workshops.isOpenFor(customer, master)
                 && seen.equals(Workshops.offerOf(master, seen.recipeId()))
                 && RecipeBooks.holds(master, seen.recipeId());
     }
