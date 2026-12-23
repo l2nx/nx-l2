@@ -23,6 +23,7 @@ import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.holders.PremiumItem;
+import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.exchange.Exchanges;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.PunishmentManager;
@@ -82,6 +83,12 @@ public class RequestWithDrawPremiumItem extends ClientPacket {
         if (item == null) {
             return;
         } else if (item.getCount() < itemCount) {
+            return;
+        }
+
+        // What does not fit would be lost.
+        if ((item.getItemId() == Inventory.ADENA_ID) && !player.getInventory().hasRoomForAdena(itemCount)) {
+            player.tell(MessageKey.YOU_HAVE_EXCEEDED_YOUR_OUT_OF_POCKET_ADENA_LIMIT);
             return;
         }
 
