@@ -21,7 +21,7 @@ package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
-import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.item.Item;
 import app.l2nx.highfive.item.Items;
 
 /**

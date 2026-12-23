@@ -27,7 +27,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.entity.actor.instance.Pet;
 import app.l2nx.highfive.entity.actor.instance.Servitor;
-import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.item.Item;
 import app.l2nx.highfive.mechanics.skill.EffectScope;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.StoredEffect;

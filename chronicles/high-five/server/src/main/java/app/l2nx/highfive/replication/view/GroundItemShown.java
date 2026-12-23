@@ -7,7 +7,7 @@ package app.l2nx.highfive.replication.view;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.entity.ObjectPlace;
 import app.l2nx.highfive.entity.item.instance.GroundItem;
-import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.item.Item;
 import app.l2nx.highfive.world.view.PlaceView;
 import lombok.Builder;
 

@@ -23,7 +23,7 @@
 package app.l2nx.highfive.data.xml;
 
 import app.l2nx.highfive.entity.item.ItemTemplate;
-import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.item.Item;
 import app.l2nx.highfive.mechanics.options.EnchantOptions;
 import java.io.File;
 import java.util.HashMap;

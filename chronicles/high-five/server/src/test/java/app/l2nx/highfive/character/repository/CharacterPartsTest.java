@@ -24,7 +24,7 @@ import app.l2nx.highfive.entity.SavedRows;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
 import app.l2nx.highfive.entity.groups.PartyDistributionType;
-import app.l2nx.highfive.entity.item.instance.ItemHolding;
+import app.l2nx.highfive.item.ItemHolding;
 import app.l2nx.highfive.mechanics.skill.LearnedSkills;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.repository.character.CharacterItemReuseRepository;

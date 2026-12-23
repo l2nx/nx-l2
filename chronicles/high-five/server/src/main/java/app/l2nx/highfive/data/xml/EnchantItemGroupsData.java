@@ -26,7 +26,7 @@ import app.l2nx.highfive.entity.item.enchant.EnchantItemGroup;
 import app.l2nx.highfive.entity.item.enchant.EnchantRateItem;
 import app.l2nx.highfive.entity.item.enchant.EnchantScrollGroup;
 import app.l2nx.highfive.entity.item.enums.BodyPart;
-import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.item.Item;
 import java.io.File;
 import java.util.Collections;
 import java.util.HashMap;

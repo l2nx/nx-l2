@@ -7,10 +7,10 @@ package app.l2nx.highfive.entity.actor;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.doCallRealMethod;
 
-import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
 import app.l2nx.highfive.item.HeldItems;
+import app.l2nx.highfive.item.Item;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;

@@ -17,7 +17,7 @@ import static org.mockito.Mockito.when;
 import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.item.instance.GroundItem;
-import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.item.Item;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.Siege;
 import app.l2nx.highfive.partition.WorldLoopExtension;

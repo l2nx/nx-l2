@@ -20,7 +20,7 @@
 package app.l2nx.highfive.mechanics.events.holders.item;
 
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.item.Item;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.IBaseEvent;
 import lombok.Builder;

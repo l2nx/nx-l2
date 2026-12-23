@@ -23,9 +23,9 @@
 package app.l2nx.highfive.entity.item;
 
 import app.l2nx.highfive.entity.item.enums.BodyPart;
-import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.type.CrystalType;
 import app.l2nx.highfive.entity.item.type.ItemType;
+import app.l2nx.highfive.item.Item;
 import lombok.Getter;
 
 /**

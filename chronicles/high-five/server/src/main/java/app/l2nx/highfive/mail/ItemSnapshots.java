@@ -5,7 +5,7 @@
 package app.l2nx.highfive.mail;
 
 import app.l2nx.engine.mail.view.AttachmentSnapshot;
-import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.item.Item;
 import app.l2nx.highfive.item.ItemViews;
 import app.l2nx.highfive.item.view.ItemView;
 

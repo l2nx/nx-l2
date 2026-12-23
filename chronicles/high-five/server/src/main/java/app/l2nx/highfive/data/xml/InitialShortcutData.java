@@ -24,7 +24,7 @@ package app.l2nx.highfive.data.xml;
 
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
-import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.item.Item;
 import app.l2nx.highfive.shortcut.Macro;
 import app.l2nx.highfive.shortcut.MacroType;
 import app.l2nx.highfive.shortcut.Macros;

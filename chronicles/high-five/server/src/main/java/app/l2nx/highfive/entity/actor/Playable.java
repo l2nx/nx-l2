@@ -31,7 +31,7 @@ import app.l2nx.highfive.entity.actor.status.PlayableStatus;
 import app.l2nx.highfive.entity.actor.templates.CreatureTemplate;
 import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
-import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.item.Item;
 import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.InstanceManager;

@@ -9,9 +9,9 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.Weapon;
-import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.type.ArmorType;
 import app.l2nx.highfive.entity.item.type.WeaponType;
+import app.l2nx.highfive.item.Item;
 import app.l2nx.highfive.managers.FortSiegeManager;
 import app.l2nx.highfive.message.MessageKey;
 

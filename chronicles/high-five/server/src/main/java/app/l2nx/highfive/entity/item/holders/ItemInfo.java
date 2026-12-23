@@ -25,7 +25,7 @@ package app.l2nx.highfive.entity.item.holders;
 import app.l2nx.engine.core.item.Elements;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.item.ItemTemplate;
-import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.item.Item;
 import app.l2nx.highfive.item.ItemViews;
 import app.l2nx.highfive.item.view.ItemView;
 import lombok.Getter;

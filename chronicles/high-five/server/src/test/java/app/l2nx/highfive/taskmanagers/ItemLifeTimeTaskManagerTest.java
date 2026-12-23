@@ -10,7 +10,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
 import app.l2nx.highfive.clock.ClockBridgeExtension;
-import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.item.Item;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;

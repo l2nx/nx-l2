@@ -7,7 +7,7 @@ package app.l2nx.highfive.partition;
 import app.l2nx.engine.core.loop.Loop;
 import app.l2nx.engine.core.loop.PassPhase;
 import app.l2nx.highfive.entity.World;
-import app.l2nx.highfive.entity.item.instance.LiveItems;
+import app.l2nx.highfive.item.LiveItems;
 import io.micrometer.core.instrument.Gauge;
 import io.micrometer.core.instrument.MeterRegistry;
 import org.springframework.stereotype.Component;

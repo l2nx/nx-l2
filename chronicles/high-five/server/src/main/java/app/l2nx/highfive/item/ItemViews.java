@@ -8,7 +8,6 @@ import app.l2nx.engine.core.item.Augmentation;
 import app.l2nx.engine.core.item.Elements;
 import app.l2nx.highfive.data.xml.EnchantItemOptionsData;
 import app.l2nx.highfive.entity.item.holders.Elementals;
-import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.item.view.ItemView;
 import app.l2nx.highfive.mechanics.options.EnchantOptions;
 import java.time.Instant;

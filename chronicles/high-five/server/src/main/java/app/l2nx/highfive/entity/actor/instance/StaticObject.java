@@ -29,7 +29,7 @@ import app.l2nx.highfive.entity.actor.stat.StaticObjectStat;
 import app.l2nx.highfive.entity.actor.status.StaticObjectStatus;
 import app.l2nx.highfive.entity.actor.templates.CreatureTemplate;
 import app.l2nx.highfive.entity.item.Weapon;
-import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.item.Item;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.view.TownMapShown;
 import app.l2nx.highfive.partition.WorldPartition;

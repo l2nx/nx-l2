@@ -7,8 +7,6 @@ package app.l2nx.highfive.item;
 import app.l2nx.highfive.entity.ComponentKey;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
-import app.l2nx.highfive.entity.item.instance.Item;
-import app.l2nx.highfive.entity.item.instance.LiveItems;
 import app.l2nx.highfive.managers.ItemManager;
 import java.util.ArrayList;
 import java.util.Collection;

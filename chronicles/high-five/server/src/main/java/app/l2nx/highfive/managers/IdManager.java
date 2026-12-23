@@ -7,7 +7,7 @@ package app.l2nx.highfive.managers;
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.entity.World;
-import app.l2nx.highfive.entity.item.instance.LiveItems;
+import app.l2nx.highfive.item.LiveItems;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.Optional;
 import java.util.OptionalInt;

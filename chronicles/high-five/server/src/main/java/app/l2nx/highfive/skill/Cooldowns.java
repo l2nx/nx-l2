@@ -7,7 +7,7 @@ package app.l2nx.highfive.skill;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.ComponentKey;
 import app.l2nx.highfive.entity.actor.Creature;
-import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.item.Item;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import java.time.Instant;
 import java.util.List;

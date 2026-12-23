@@ -5,7 +5,6 @@
 package app.l2nx.highfive.item;
 
 import app.l2nx.engine.core.loop.SingleWriter;
-import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.item.view.InventoryChanged.Change;
 import app.l2nx.highfive.item.view.InventoryChanged.Kind;
 import app.l2nx.highfive.item.view.ItemView;

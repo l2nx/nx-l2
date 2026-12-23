@@ -16,7 +16,7 @@ import app.l2nx.engine.core.persistence.aggregate.WriteBehind;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.clock.FixedClockBinding;
-import app.l2nx.highfive.entity.item.instance.LiveItems;
+import app.l2nx.highfive.item.LiveItems;
 import app.l2nx.highfive.network.protocol.p267.P267StatePackets;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.replication.system.ReplicationMetrics;

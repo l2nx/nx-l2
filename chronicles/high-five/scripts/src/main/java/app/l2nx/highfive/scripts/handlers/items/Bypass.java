@@ -22,9 +22,9 @@ package app.l2nx.highfive.scripts.handlers.items;
 import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.entity.actor.Playable;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.handler.IItemHandler;
 import app.l2nx.highfive.html.HtmlDialog;
+import app.l2nx.highfive.item.Item;
 
 /**
  * @author JIV

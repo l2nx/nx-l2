@@ -21,8 +21,8 @@ package app.l2nx.highfive.data.xml;
 
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.enums.BodyPart;
-import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.type.CrystalType;
+import app.l2nx.highfive.item.Item;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.Collection;

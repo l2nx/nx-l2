@@ -26,9 +26,9 @@ import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.xml.EnchantItemGroupsData;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.ItemTemplate;
-import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
+import app.l2nx.highfive.item.Item;
 import app.l2nx.highfive.message.MessageKey;
 
 /**

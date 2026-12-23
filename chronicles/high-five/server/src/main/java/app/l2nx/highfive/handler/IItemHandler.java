@@ -23,7 +23,7 @@
 package app.l2nx.highfive.handler;
 
 import app.l2nx.highfive.entity.actor.Playable;
-import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.item.Item;
 
 /**
  * Mother class of all Item Handlers.

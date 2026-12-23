@@ -25,9 +25,9 @@ package app.l2nx.highfive.mechanics.conditions;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.enums.BodyPart;
-import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.type.ArmorType;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
+import app.l2nx.highfive.item.Item;
 import app.l2nx.highfive.mechanics.skill.Skill;
 
 /**

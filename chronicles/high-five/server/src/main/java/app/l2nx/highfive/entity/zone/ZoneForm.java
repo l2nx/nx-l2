@@ -21,7 +21,7 @@ package app.l2nx.highfive.entity.zone;
 
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.item.instance.GroundItem;
-import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.item.Item;
 import app.l2nx.highfive.managers.ZoneManager;
 
 /**

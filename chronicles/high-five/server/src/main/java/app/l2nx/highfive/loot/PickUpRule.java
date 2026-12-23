@@ -6,7 +6,7 @@ package app.l2nx.highfive.loot;
 
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.item.Item;
 
 /** An item that is more than an item: its own slice says who may pick it up, and what comes of it. */
 public interface PickUpRule {

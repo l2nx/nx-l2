@@ -5,8 +5,8 @@
 package app.l2nx.highfive.shop;
 
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
+import app.l2nx.highfive.item.Item;
 import app.l2nx.highfive.item.ItemViews;
 import app.l2nx.highfive.item.view.ItemView;
 import app.l2nx.highfive.mechanics.multisell.Entry;

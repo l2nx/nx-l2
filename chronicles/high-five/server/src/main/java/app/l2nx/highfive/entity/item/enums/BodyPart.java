@@ -22,8 +22,8 @@
  */
 package app.l2nx.highfive.entity.item.enums;
 
-import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
+import app.l2nx.highfive.item.Item;
 import java.util.HashMap;
 import java.util.Map;
 import lombok.Getter;

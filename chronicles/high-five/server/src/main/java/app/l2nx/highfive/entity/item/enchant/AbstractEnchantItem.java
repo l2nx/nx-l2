@@ -21,9 +21,9 @@ package app.l2nx.highfive.entity.item.enchant;
 
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.item.ItemTemplate;
-import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.type.CrystalType;
 import app.l2nx.highfive.entity.item.type.EtcItemType;
+import app.l2nx.highfive.item.Item;
 import app.l2nx.highfive.util.StatSet;
 import java.util.EnumSet;
 import java.util.Set;

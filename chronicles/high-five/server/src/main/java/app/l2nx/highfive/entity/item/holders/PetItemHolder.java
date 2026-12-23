@@ -19,7 +19,7 @@
  */
 package app.l2nx.highfive.entity.item.holders;
 
-import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.item.Item;
 
 /**
  * @author UnAfraid

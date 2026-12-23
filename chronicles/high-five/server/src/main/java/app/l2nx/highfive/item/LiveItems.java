@@ -2,9 +2,10 @@
  * SPDX-FileCopyrightText: 2026 L2NX contributors
  * SPDX-License-Identifier: Apache-2.0
  */
-package app.l2nx.highfive.entity.item.instance;
+package app.l2nx.highfive.item;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.highfive.entity.item.instance.GroundItem;
 import app.l2nx.highfive.partition.WorldPartition;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import java.util.List;

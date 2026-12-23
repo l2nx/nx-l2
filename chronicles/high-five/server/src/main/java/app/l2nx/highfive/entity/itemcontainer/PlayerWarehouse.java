@@ -25,7 +25,7 @@ package app.l2nx.highfive.entity.itemcontainer;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
-import app.l2nx.highfive.entity.item.instance.ItemHolding;
+import app.l2nx.highfive.item.ItemHolding;
 import app.l2nx.highfive.partition.WorldPartition;
 
 @SingleWriter

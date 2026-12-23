@@ -20,8 +20,8 @@
 package app.l2nx.highfive.data.holders;
 
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
+import app.l2nx.highfive.item.Item;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import java.util.ArrayList;
 import java.util.List;

@@ -12,7 +12,6 @@ import app.l2nx.engine.core.persistence.value.item.ReservedItem;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
-import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.itemcontainer.ItemContainer;
 import app.l2nx.highfive.item.repository.CommittedItem;
 import app.l2nx.highfive.item.repository.UnstoredItem;
