@@ -14,6 +14,15 @@ public interface PartWriter<R> {
 
     List<R> update(List<R> rows);
 
+    /**
+     * For a writer that leaves out what has not changed.
+     *
+     * @param replaced what the database has in the place of each row, in the same order
+     */
+    default List<R> update(List<R> rows, List<R> replaced) {
+        return update(rows);
+    }
+
     /** @param rows the saved rows whose keys left memory */
     void delete(Collection<R> rows);
 }

@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Nested;
@@ -27,7 +28,7 @@ class AggregatePartTest {
     private final AggregatePart<String, Integer> part = new AggregatePart<>(
             "test_rows", Map.of("a", 1, "b", 2), () -> Map.copyOf(memory), new NoWrites<>(), held -> Map.of());
 
-    private static final class NoWrites<R> implements PartWriter<R> {
+    private static class NoWrites<R> implements PartWriter<R> {
         @Override
         public List<R> insert(List<R> rows) {
             return rows;
@@ -60,6 +61,32 @@ class AggregatePartTest {
             assertThat(second).isEqualTo(first);
             assertThat(second.updates()).isEqualTo(Map.of("a", 5));
             assertThat(second.deletes()).isEqualTo(Map.of("b", 2));
+        }
+    }
+
+    @Nested
+    class Upsert {
+        @Test
+        void upsert_shouldHandTheWriterEachUpdatedRow_withTheOneItReplaces() {
+            final Map<Integer, Integer> replacedBy = new HashMap<>();
+            final AggregatePart<String, Integer> updated = new AggregatePart<>(
+                    "rows",
+                    Map.of("a", 1, "b", 2, "c", 3),
+                    () -> Map.of("a", 10, "b", 2, "c", 30, "d", 40),
+                    new NoWrites<>() {
+                        @Override
+                        public List<Integer> update(List<Integer> rows, List<Integer> replaced) {
+                            for (int i = 0; i < rows.size(); i++) {
+                                replacedBy.put(replaced.get(i), rows.get(i));
+                            }
+                            return rows;
+                        }
+                    },
+                    held -> Map.of());
+
+            updated.upsert(updated.changes());
+
+            assertThat(replacedBy).isEqualTo(Map.of(1, 10, 3, 30));
         }
     }
 
@@ -464,7 +491,12 @@ class AggregatePartTest {
 
             final RowChanges<String, Row> actual = movable.changesAgainstDatabase(movable.freeze());
 
-            assertThat(actual).isEqualTo(expected);
+            assertThat(actual.toBuilder().replaced(Map.of()).build()).isEqualTo(expected);
+            assertThat(actual.replaced())
+                    .as("what the database has in the place of each update")
+                    .isEqualTo(inDatabase.entrySet().stream()
+                            .filter(row -> expected.updates().containsKey(row.getKey()))
+                            .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue)));
         }
 
         static Stream<Arguments> reconciliations() {
@@ -511,6 +543,7 @@ class AggregatePartTest {
             return RowChanges.<String, Row>builder()
                     .inserts(inserts)
                     .updates(updates)
+                    .replaced(Map.of())
                     .deletes(deletes)
                     .releases(releases)
                     .unstored(Set.of())

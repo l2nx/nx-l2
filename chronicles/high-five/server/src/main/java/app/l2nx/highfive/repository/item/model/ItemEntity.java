@@ -8,6 +8,7 @@ import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.repository.pet.model.PetEntity;
 import java.time.Instant;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import lombok.Builder;
@@ -18,8 +19,8 @@ import org.springframework.data.relational.core.mapping.MappedCollection;
 import org.springframework.data.relational.core.mapping.Table;
 
 /**
- * An {@code items} row with its augmentation, elementals, variables and place on the ground, which a save rewrites whole under the row
- * version.
+ * An {@code items} row with its augmentation, elementals, variables, pet and place on the ground. A save writes them under the row
+ * version: the row alone, or all of it when one of the others has changed.
  *
  * @param ownerId {@code null} for an item in a mail or on the ground
  * @param locationSlot {@code null} outside the inventory, the paperdoll and the pet's equipment
@@ -50,6 +51,15 @@ public record ItemEntity(
     public ItemEntity {
         elementals = elementals == null ? Set.of() : Set.copyOf(elementals);
         variables = variables == null ? Set.of() : Set.copyOf(variables);
+    }
+
+    /** Whether the rows beside the one of the item are the same. */
+    public boolean hasTheChildrenOf(ItemEntity other) {
+        return Objects.equals(augmentation, other.augmentation)
+                && elementals.equals(other.elementals)
+                && variables.equals(other.variables)
+                && Objects.equals(pet, other.pet)
+                && Objects.equals(ground, other.ground);
     }
 
     /**

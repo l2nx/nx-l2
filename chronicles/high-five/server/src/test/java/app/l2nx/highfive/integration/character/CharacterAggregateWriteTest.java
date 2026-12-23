@@ -181,6 +181,7 @@ import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.MockedStatic;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.scheduling.TaskScheduler;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -226,8 +227,12 @@ class CharacterAggregateWriteTest extends RepositoryTest {
     private final CharacterItemReuseRepository itemReuseRows = DATA.repository(CharacterItemReuseRepository.class);
     private final OfflineTradeRepository tradeRows = DATA.repository(OfflineTradeRepository.class);
     private final OfflineTradeItemRepository tradeItemRows = DATA.repository(OfflineTradeItemRepository.class);
-    private final ItemRepository itemRows =
-            new ItemRepository(JDBC, registry, DATA.template(), new PetRepository(JDBC, registry));
+    private final ItemRepository itemRows = new ItemRepository(
+            JDBC,
+            new NamedParameterJdbcTemplate(JDBC_TEMPLATE),
+            registry,
+            DATA.template(),
+            new PetRepository(JDBC, registry));
     private final CharacterParts parts = parts();
     private final Player player = mock(Player.class);
     private final ItemHolding holding = new ItemHolding(() -> null, _ -> {});
