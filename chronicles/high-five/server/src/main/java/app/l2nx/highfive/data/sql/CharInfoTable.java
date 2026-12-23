@@ -32,12 +32,10 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.character.CharacterRepository;
 import app.l2nx.highfive.repository.character.model.CharacterAccess;
-import it.unimi.dsi.fastutil.ints.Int2IntMap;
 import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap;
-import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
-import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
+import java.util.Collection;
 import java.util.Locale;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -48,11 +46,11 @@ import org.springframework.stereotype.Component;
 public class CharInfoTable {
     private static CharInfoTable instance;
 
-    private final Int2ObjectMap<String> names = new Int2ObjectOpenHashMap<>();
+    private final Int2ObjectOpenHashMap<String> names = new Int2ObjectOpenHashMap<>();
     /** Lower-case names: players look each other up whatever the case, and clients ask often. */
-    private final Object2IntMap<String> idsByName = new Object2IntOpenHashMap<>();
+    private final Object2IntOpenHashMap<String> idsByName = new Object2IntOpenHashMap<>();
 
-    private final Int2IntMap accessLevels = new Int2IntOpenHashMap();
+    private final Int2IntOpenHashMap accessLevels = new Int2IntOpenHashMap();
 
     private final CharacterRepository characterRepository;
 
@@ -66,7 +64,12 @@ public class CharInfoTable {
     @StartupPass
     public void load() {
         WorldPartition.assertOwner();
-        for (CharacterAccess character : characterRepository.findAllAccess()) {
+        final Collection<CharacterAccess> stored = characterRepository.findAllAccess();
+        // As many again may be created before the next start: a table that grows would hold the pass that creates one.
+        names.ensureCapacity(2 * stored.size());
+        idsByName.ensureCapacity(2 * stored.size());
+        accessLevels.ensureCapacity(2 * stored.size());
+        for (CharacterAccess character : stored) {
             add(character);
         }
 
