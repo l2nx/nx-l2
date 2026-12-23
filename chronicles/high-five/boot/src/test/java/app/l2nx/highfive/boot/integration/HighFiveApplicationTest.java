@@ -919,16 +919,64 @@ class HighFiveApplicationTest extends BootSmokeTest {
     /** Only by {@code measureFights}: it takes a minute and checks nothing but that every blow and skill lands. */
     @Nested
     @Order(3)
-    @Tag("fight-speed")
     class FightSpeed {
         @Test
         void measure() {
-            // The first time warms up what all of them run, or whoever comes first pays for it.
-            for (String time : List.of("WARM-UP ", "SPEED ")) {
-                FightSpeeds.all().forEach((name, scene) -> {
-                    final String speed = StatCalculation.onLoop(() -> speedOf(scene));
-                    System.out.println(time + name + "|" + speed);
-                });
+            StatCalculation.onLoop(() -> {
+                RecordedFight.stage(context, StatScenario::player, 1, fight -> cost(fight));
+                return null;
+            });
+        }
+
+        private static void cost(RecordedFight fight) {
+            fight.act(() -> {
+                final Player hero = fight.player("hero", PlayerClass.WARRIOR, 1);
+                for (int v = 0; v < 20; v++) fight.player("viewer" + v, PlayerClass.CLERIC, 10 + v);
+                final app.l2nx.highfive.entity.actor.instance.Pet wolf =
+                        app.l2nx.highfive.entity.actor.instance.Pet.spawnPet(NpcData.getInstance().getTemplate(12077), hero, fight.give(hero, 2375, 1));
+                hero.setPet(wolf);
+                fight.place("wolf", wolf, 30);
+                final java.util.function.IntConsumer none = _ -> {};
+                for (int round = 0; round < 12; round++) {
+                    one(round, "bag, not worn", 100, hero, null, false, 1);
+                    one(round, "bag, soulshots", 1, hero, null, false, 1835);
+                    one(round, "worn sword", 1, hero, null, true, 1);
+                    one(round, "worn S breastplate", 1, hero, null, true, 6373);
+                    one(round, "worn S sword", 1, hero, null, true, 6364);
+                    one(round, "pet bag", 100, hero, wolf, false, 1);
+                }
+            });
+            fight.play(java.time.Duration.ofSeconds(1));
+        }
+
+        private static void one(int round, String name, int held, Player hero, app.l2nx.highfive.entity.actor.instance.Pet pet, boolean worn, int template) {
+            try {
+                final var destroy = app.l2nx.highfive.managers.ItemManager.class.getDeclaredMethod("destroyLoaded", Item.class);
+                destroy.setAccessible(true);
+                final java.util.List<Long> times = new java.util.ArrayList<>();
+                int refused = 0;
+                for (int n = 0; n < 1000 / held; n++) {
+                    final java.util.List<Item> items = new java.util.ArrayList<>();
+                    for (int k = 0; k < held; k++) {
+                        final Item item = app.l2nx.highfive.managers.ItemManager.createItem(ItemProcessType.NONE, template, 1, hero, null);
+                        items.add(pet == null ? hero.getInventory().addItem(ItemProcessType.NONE, item, hero, null) : pet.getInventory().addItem(ItemProcessType.NONE, item, hero, null));
+                        if (worn) hero.getInventory().equipItem(items.getLast());
+                    }
+                    for (Item item : items) {
+                        final var threads = java.lang.management.ManagementFactory.getThreadMXBean();
+                        final long cpu = threads.getCurrentThreadCpuTime();
+                        final long at = System.nanoTime();
+                        final boolean done = (boolean) destroy.invoke(null, item);
+                        final long took = System.nanoTime() - at;
+                        times.add(took);
+                        if (took > 2_000_000) System.out.printf("OUTLIER %d %s: %.1f ms, cpu %.2f ms, at %.3f s%n", round, name, took / 1e6, (threads.getCurrentThreadCpuTime() - cpu) / 1e6, java.lang.management.ManagementFactory.getRuntimeMXBean().getUptime() / 1e3);
+                        if (!done) refused++;
+                    }
+                }
+                java.util.Collections.sort(times);
+                System.out.printf("ITEM COST %d %s: median %.1f us, p99 %.1f us, max %.1f us, refused %d of %d%n", round, name, times.get(times.size() / 2) / 1e3, times.get(times.size() * 99 / 100) / 1e3, times.getLast() / 1e3, refused, times.size());
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException(e);
             }
         }
 

@@ -92,7 +92,9 @@ tasks.withType<Test>().configureEach {
     dependsOn(testDistribution)
     workingDir = testDistribution.get().destinationDir
     jvmArgs(jvmFlags)
-    maxHeapSize = "2g"
+    maxHeapSize = "3g"
+    minHeapSize = "3g"
+    jvmArgs("-XX:+UseZGC", "-XX:+AlwaysPreTouch", "-Xlog:safepoint:file=/tmp/sp.log:uptime", "-Xlog:gc:file=/tmp/gc.log:uptime")
     // Pausing a cached test context stops and restarts its lifecycle beans; the servers hold static state and start once per JVM.
     systemProperty("spring.test.context.cache.pause", "never")
 }
