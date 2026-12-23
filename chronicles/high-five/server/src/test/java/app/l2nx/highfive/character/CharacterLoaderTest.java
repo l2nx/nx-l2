@@ -30,6 +30,7 @@ import app.l2nx.highfive.managers.DailyResetManager;
 import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.LoadedCharacters;
+import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.character.CharacterItemReuseRepository;
@@ -68,6 +69,8 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.MockedStatic;
 import org.springframework.data.jdbc.core.JdbcAggregateOperations;
 import org.springframework.scheduling.TaskScheduler;
@@ -314,6 +317,38 @@ class CharacterLoaderTest {
             runExecutor();
 
             verify(rows).find(characterId);
+        }
+
+        /** After a restart everybody comes back at once. */
+        @ParameterizedTest(name = "still there: {0}")
+        @ValueSource(booleans = {true, false})
+        void load_shouldBuildInTurns_onlyWhoIsStillThere(boolean stillThere) {
+            final long[] nanos = new long[1];
+            final MassWork previous = MassWork.swap(
+                    new MassWork(() -> nanos[0] += Duration.ofSeconds(1).toNanos()));
+            try (MockedStatic<Player> players = mockStatic(Player.class)) {
+                players.when(() -> Player.load(stored)).thenReturn(player);
+                load(built::add);
+                // Another one before it takes the whole share of the pass.
+                WorldLoopExtension.runInPass(
+                        () -> WorldPartition.loop().execute(() -> MassWork.run(MassWork.Kind.LOGIN, () -> {})));
+                runExecutor();
+                WorldLoopExtension.runInPass(() -> {});
+                assertThat(built).isEmpty();
+                assertThat(loading()).isTrue();
+                verify(session, never()).release();
+                if (!stillThere) {
+                    when(client.getConnectionState()).thenReturn(SessionState.CLOSING);
+                }
+
+                WorldLoopExtension.passAfter(Duration.ofMillis(25));
+
+                assertThat(built).hasSize(stillThere ? 1 : 0);
+                assertThat(loading()).isFalse();
+                verify(session).release();
+            } finally {
+                MassWork.swap(previous);
+            }
         }
 
         @Test
