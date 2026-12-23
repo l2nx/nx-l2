@@ -162,17 +162,16 @@ public final class FishFights {
     }
 
     private static void win(Player player, FishFight fight) {
+        // No monster of the sea is meant for the lowest levels.
         final FishingMonster monster = FishingMonstersData.getInstance().getFishingMonster(player.getLevel());
-        if (monster != null) {
-            if (ClockBridge.random().nextInt(100) <= monster.getProbability()) {
-                Angling.tell(player, MessageKey.FISHED_UP_A_MONSTER);
-                final Npc spawned = Quest.addSpawn(monster.getFishingMonsterId(), player);
-                spawned.setTarget(player);
-            } else {
-                Angling.tell(player, MessageKey.FISH_CAUGHT);
-                Items.grant(ItemProcessType.PICKUP, player, fight.getFish().getItemId(), 1, null);
-                FishingChampionshipManager.getInstance().newFish(player, fight.getLureId());
-            }
+        if ((monster != null) && (ClockBridge.random().nextInt(100) <= monster.getProbability())) {
+            Angling.tell(player, MessageKey.FISHED_UP_A_MONSTER);
+            final Npc spawned = Quest.addSpawn(monster.getFishingMonsterId(), player);
+            spawned.setTarget(player);
+        } else {
+            Angling.tell(player, MessageKey.FISH_CAUGHT);
+            Items.grant(ItemProcessType.PICKUP, player, fight.getFish().getItemId(), 1, null);
+            FishingChampionshipManager.getInstance().newFish(player, fight.getLureId());
         }
         Angling.endFishing(player, true);
     }
