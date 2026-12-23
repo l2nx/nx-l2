@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -481,6 +485,7 @@ public class TowerOfNaia extends Script {
         } else if (npcId == MUTATED_ELPY) {
             challengeState = STATE_SPORE_CHALLENGE_IN_PROGRESS;
             markElpyRespawn();
+            spawnElpy();
             Doors.close(DoorData.getInstance().getDoor(18250025));
             ZoneManager.getInstance().getZoneById(200100).setEnabled(true);
 
