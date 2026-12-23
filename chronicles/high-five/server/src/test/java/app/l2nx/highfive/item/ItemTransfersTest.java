@@ -50,6 +50,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
@@ -62,6 +63,7 @@ import org.mockito.MockedStatic;
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock("PlayerConfig")
 @ResourceLock(WorldLoopExtension.LOCK)
+@ExtendWith(PlayerInventoryHooksExtension.class)
 class ItemTransfersTest {
     @RegisterExtension
     static final WorldLoopExtension WORLD = WorldLoopExtension.perTest();
