@@ -73,6 +73,7 @@ class CastsTest {
     void stand() {
         final PlayerInventory bag = mock(PlayerInventory.class);
         when(bag.spendTalisman(any())).thenReturn(true);
+        when(bag.hasEnergyFor(any())).thenReturn(true);
         when(caster.getInventory()).thenReturn(bag);
         when(caster.getAI()).thenReturn(mind);
         when(caster.getStat()).thenReturn(mock(PlayerStat.class));

@@ -303,7 +303,7 @@ public final class RecordedFight {
      *
      * @param saved what is stored of the character, and then loads it
      */
-    Player reenter(String name, Function<Player, Supplier<Player>> saved) {
+    public Player reenter(String name, Function<Player, Supplier<Player>> saved) {
         final Player left = (Player) creatures.get(name);
         final Supplier<Player> load = saved.apply(left);
         remove(left);
