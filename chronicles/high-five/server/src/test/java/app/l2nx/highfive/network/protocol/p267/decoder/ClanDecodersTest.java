@@ -7,18 +7,24 @@ package app.l2nx.highfive.network.protocol.p267.decoder;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import app.l2nx.highfive.clan.command.AnswerAllianceInvitation;
 import app.l2nx.highfive.clan.command.AnswerClanInvitation;
 import app.l2nx.highfive.clan.command.AskClanName;
 import app.l2nx.highfive.clan.command.AskCrest;
 import app.l2nx.highfive.clan.command.ChangeSponsor;
 import app.l2nx.highfive.clan.command.DeclareWar;
+import app.l2nx.highfive.clan.command.DissolveAlliance;
 import app.l2nx.highfive.clan.command.EndWar;
 import app.l2nx.highfive.clan.command.ExchangeMembers;
+import app.l2nx.highfive.clan.command.ExpelFromAlliance;
 import app.l2nx.highfive.clan.command.ExpelFromClan;
+import app.l2nx.highfive.clan.command.InviteToAlliance;
 import app.l2nx.highfive.clan.command.InviteToClan;
+import app.l2nx.highfive.clan.command.LeaveAlliance;
 import app.l2nx.highfive.clan.command.LeaveClan;
 import app.l2nx.highfive.clan.command.ManageRank;
 import app.l2nx.highfive.clan.command.SetMemberRank;
+import app.l2nx.highfive.clan.command.ShowAlliance;
 import app.l2nx.highfive.clan.command.ShowClan;
 import app.l2nx.highfive.clan.command.ShowMember;
 import app.l2nx.highfive.clan.command.ShowMemberRank;
@@ -91,6 +97,18 @@ class ClanDecodersTest {
         assertThat(ClanDecoders.surrender(body("42006f0062000000"), null)).isEqualTo(new EndWar("Bob", true));
         assertThat(ClanDecoders.wars(body("0000000001000000"), null)).isEqualTo(new ShowWars(true));
         assertThat(ClanDecoders.wars(body("0000000000000000"), null)).isEqualTo(new ShowWars(false));
+    }
+
+    @Test
+    void alliances_shouldBecomeCommands() {
+        assertThat(ClanDecoders.inviteToAlliance(body("11000000"), null)).isEqualTo(new InviteToAlliance(17));
+        assertThat(ClanDecoders.answerAlliance(body("01000000"), null)).isEqualTo(new AnswerAllianceInvitation(true));
+        assertThat(ClanDecoders.answerAlliance(body("00000000"), null)).isEqualTo(new AnswerAllianceInvitation(false));
+        assertThat(ClanDecoders.expelFromAlliance(body("42006f0062000000"), null))
+                .isEqualTo(new ExpelFromAlliance("Bob"));
+        assertThat(ClanDecoders.leaveAlliance(body(""), null)).isEqualTo(new LeaveAlliance());
+        assertThat(ClanDecoders.dissolveAlliance(body(""), null)).isEqualTo(new DissolveAlliance());
+        assertThat(ClanDecoders.showAlliance(body(""), null)).isEqualTo(new ShowAlliance());
     }
 
     private static ByteBuf body(String hex) {

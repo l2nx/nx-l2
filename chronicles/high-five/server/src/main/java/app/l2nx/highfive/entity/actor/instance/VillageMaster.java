@@ -24,6 +24,7 @@ package app.l2nx.highfive.entity.actor.instance;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.action.view.ActionCancelled;
+import app.l2nx.highfive.clan.Alliances;
 import app.l2nx.highfive.clan.ClanSubunitManagement;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.PlayerConfig;
@@ -195,13 +196,9 @@ public class VillageMaster extends Folk {
                 return;
             }
 
-            if (player.getClan() == null) {
-                player.tell(MessageKey.ONLY_CLAN_LEADERS_MAY_CREATE_ALLIANCES);
-            } else {
-                player.getClan().createAlly(player, cmdParams);
-            }
+            Alliances.create(player, cmdParams);
         } else if (actualCommand.equalsIgnoreCase("dissolve_ally")) {
-            player.getClan().dissolveAlly(player);
+            Alliances.dissolve(player);
         } else if (actualCommand.equalsIgnoreCase("dissolve_clan")) {
             dissolveClan(player, player.getClanId());
         } else if (actualCommand.equalsIgnoreCase("change_clan_leader")) {

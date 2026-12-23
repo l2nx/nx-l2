@@ -4,18 +4,24 @@
  */
 package app.l2nx.highfive.network.protocol.p267.decoder;
 
+import app.l2nx.highfive.clan.command.AnswerAllianceInvitation;
 import app.l2nx.highfive.clan.command.AnswerClanInvitation;
 import app.l2nx.highfive.clan.command.AskClanName;
 import app.l2nx.highfive.clan.command.AskCrest;
 import app.l2nx.highfive.clan.command.ChangeSponsor;
 import app.l2nx.highfive.clan.command.DeclareWar;
+import app.l2nx.highfive.clan.command.DissolveAlliance;
 import app.l2nx.highfive.clan.command.EndWar;
 import app.l2nx.highfive.clan.command.ExchangeMembers;
+import app.l2nx.highfive.clan.command.ExpelFromAlliance;
 import app.l2nx.highfive.clan.command.ExpelFromClan;
+import app.l2nx.highfive.clan.command.InviteToAlliance;
 import app.l2nx.highfive.clan.command.InviteToClan;
+import app.l2nx.highfive.clan.command.LeaveAlliance;
 import app.l2nx.highfive.clan.command.LeaveClan;
 import app.l2nx.highfive.clan.command.ManageRank;
 import app.l2nx.highfive.clan.command.SetMemberRank;
+import app.l2nx.highfive.clan.command.ShowAlliance;
 import app.l2nx.highfive.clan.command.ShowClan;
 import app.l2nx.highfive.clan.command.ShowMember;
 import app.l2nx.highfive.clan.command.ShowMemberRank;
@@ -131,6 +137,30 @@ public final class ClanDecoders {
                 "RequestPledgeSetAcademyMaster",
                 frame,
                 in -> new ChangeSponsor(in.readIntLE() != 0, Wire.readString(in), Wire.readString(in)));
+    }
+
+    public static Object inviteToAlliance(ByteBuf frame, GameConnection connection) {
+        return Bodies.parse("RequestJoinAlly", frame, in -> new InviteToAlliance(in.readIntLE()));
+    }
+
+    public static Object answerAlliance(ByteBuf frame, GameConnection connection) {
+        return Bodies.parse("RequestAnswerJoinAlly", frame, in -> new AnswerAllianceInvitation(in.readIntLE() != 0));
+    }
+
+    public static Object expelFromAlliance(ByteBuf frame, GameConnection connection) {
+        return new ExpelFromAlliance(Wire.readString(frame));
+    }
+
+    public static Object leaveAlliance(ByteBuf frame, GameConnection connection) {
+        return new LeaveAlliance();
+    }
+
+    public static Object dissolveAlliance(ByteBuf frame, GameConnection connection) {
+        return new DissolveAlliance();
+    }
+
+    public static Object showAlliance(ByteBuf frame, GameConnection connection) {
+        return new ShowAlliance();
     }
 
     public static Object declareWar(ByteBuf frame, GameConnection connection) {

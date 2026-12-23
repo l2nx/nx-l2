@@ -9,6 +9,9 @@ import static org.junit.jupiter.params.provider.Arguments.arguments;
 import static org.mockito.Mockito.mock;
 
 import app.l2nx.engine.core.session.outbound.ViewEvent;
+import app.l2nx.highfive.clan.view.AllianceInvited;
+import app.l2nx.highfive.clan.view.AllianceShown;
+import app.l2nx.highfive.clan.view.AllianceShown.AlliedClan;
 import app.l2nx.highfive.clan.view.ClanChanged;
 import app.l2nx.highfive.clan.view.ClanClosed;
 import app.l2nx.highfive.clan.view.ClanDetails;
@@ -94,6 +97,11 @@ class ClanMappersTest {
                                 "fe400001000000ffffffff470000000000",
                                 "5c42000000140000000a000000000000000100000000000000ffffffff")),
                 arguments(new ClanJoined(1), List.of("2d01000000")),
+                arguments(new AllianceInvited(0x11, "A", "U"), List.of("bb1100000055000000")),
+                arguments(
+                        new AllianceShown("U", "W", "A", List.of(new AlliedClan("W", 5, "A", 10, 3))),
+                        List.of(
+                                "b5550000000a00000003000000570000004100000001000000570000000000000005000000410000000a00000003000000")),
                 arguments(
                         new ClanChanged(CLAN),
                         List.of(
