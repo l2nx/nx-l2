@@ -26,7 +26,6 @@ import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.combat.Health;
-import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.custom.OfflineTradeConfig;
 import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.entity.ScratchBuffers;
@@ -36,7 +35,6 @@ import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
 import app.l2nx.highfive.entity.actor.stat.PlayerStat;
 import app.l2nx.highfive.managers.DuelManager;
-import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
 import app.l2nx.highfive.mechanics.stats.Formulas;
 import app.l2nx.highfive.mechanics.stats.Stat;
@@ -262,24 +260,6 @@ public class PlayerStatus extends PlayableStatus {
             }
 
             player.doDie(attacker);
-            if (!PlayerConfig.DISABLE_TUTORIAL) {
-                final QuestState qs = player.getQuestState("Q00255_Tutorial");
-                if (qs != null) {
-                    qs.getQuest().notifyEvent("CE30", null, player);
-                }
-            }
-        }
-    }
-
-    /** The tutorial shows a beginner who is low on health how to heal. */
-    public void teachToHeal() {
-        WorldPartition.assertOwner();
-        final Player player = getActiveChar();
-        if (!PlayerConfig.DISABLE_TUTORIAL && (vitals.hp() <= (player.getStat().getMaxHp() * .3))) {
-            final QuestState qs = player.getQuestState("Q00255_Tutorial");
-            if (qs != null) {
-                qs.getQuest().notifyEvent("CE45", null, player);
-            }
         }
     }
 
