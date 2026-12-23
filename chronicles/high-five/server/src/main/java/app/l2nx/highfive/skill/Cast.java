@@ -46,7 +46,7 @@ final class Cast {
         press = (!beside && (caster instanceof Player player)) ? player.getCurrentSkill() : null;
     }
 
-    /** Drops the targets that left the world or went to another instance; {@code true} when that leaves none. */
+    /** Drops the targets that left the world or went to another instance; {@code true} when the cast has nothing left to do. */
     boolean hasLostItsTargets() {
         boolean lost = false;
         for (WorldObject target : targets) {
@@ -56,6 +56,6 @@ final class Cast {
             return false;
         }
         targets = targets.stream().filter(caster::isInWorldWith).toList();
-        return targets.isEmpty();
+        return targets.isEmpty() && !CastTargets.worksWithNobody(skill);
     }
 }

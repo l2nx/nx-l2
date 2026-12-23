@@ -404,6 +404,73 @@ class CastsTest {
         }
     }
 
+    /** Whoever jumps away from an enemy does so whether the blow reached anybody or not. */
+    @Nested
+    class AroundTheCaster {
+        private final Creature enemy = mock(Creature.class);
+        private final Skill skill = skill(1, CAST_MILLIS);
+
+        @BeforeEach
+        void surround() {
+            when(caster.getTemplate()).thenReturn(mock(PlayerTemplate.class));
+            when(skill.getTargetType()).thenReturn(TargetType.AURA);
+            when(skill.getEffectRange()).thenReturn(150);
+            when(skill.hasEffects(EffectScope.SELF)).thenReturn(true);
+        }
+
+        @Test
+        void start_shouldWorkAtTheCaster_whenNobodyIsThere() {
+            when(skill.getTargetList(caster)).thenReturn(List.of());
+            start(skill);
+
+            let(CAST_MILLIS);
+
+            assertWorkedAtTheCasterAlone();
+        }
+
+        @Test
+        void start_shouldWorkAtTheCaster_whenTheLastEnemyStepsBack() {
+            when(skill.getTargetList(caster)).thenReturn(List.of(enemy));
+            start(skill);
+
+            let(CAST_MILLIS);
+
+            assertWorkedAtTheCasterAlone();
+            verify(caster, never()).tell(any(MessageKey.class));
+        }
+
+        @Test
+        void start_shouldWorkAtTheCaster_whenTheLastEnemyLeavesTheWorld() {
+            when(skill.getTargetList(caster)).thenReturn(List.of(enemy));
+            start(skill);
+            when(caster.isInWorldWith(enemy)).thenReturn(false);
+
+            let(CAST_MILLIS);
+
+            assertWorkedAtTheCasterAlone();
+        }
+
+        @Test
+        void start_shouldBreakOff_whenTheOnlyTargetOfAnAimedSkillStepsBack() {
+            when(skill.getTargetType()).thenReturn(TargetType.ONE);
+            when(skill.getTargetList(caster)).thenReturn(List.of(enemy));
+            when(caster.getTarget()).thenReturn(enemy);
+            when(enemy.asCreature()).thenReturn(enemy);
+            start(skill);
+
+            let(CAST_MILLIS);
+
+            verify(skill, never()).activateAtSelf(any());
+            verify(caster).tell(MessageKey.THE_DISTANCE_IS_TOO_FAR_AND_SO_THE_CASTING_HAS_BEEN_STOPPED);
+        }
+
+        private void assertWorkedAtTheCasterAlone() {
+            verify(skill).activateAtSelf(caster);
+            verify(skill, never()).activateSkill(any(Creature.class), any());
+            verify(mind).notifyActionFinishCasting();
+        }
+    }
+
     @Nested
     class Price {
         @Test
