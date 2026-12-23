@@ -144,7 +144,7 @@ public class Q00406_PathOfTheElvenKnight extends Quest {
                 && (getQuestItemsCount(killer, reward.getId()) < 20)
                 && (getRandom(100) < reward.getChance())) {
             giveItems(killer, reward);
-            if (getQuestItemsCount(killer, reward.getId()) == 20) {
+            if (getQuestItemsCount(killer, reward.getId()) >= 20) {
                 qs.setCond(cond, true);
             } else {
                 playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);

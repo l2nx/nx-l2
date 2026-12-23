@@ -318,8 +318,7 @@ public class Q00416_PathOfTheOrcShaman extends Quest {
                 }
             } else if (qs.isCond(9)
                     && hasQuestItems(qs.getPlayer(), SPIRIT_NET) //
-                    && !hasQuestItems(qs.getPlayer(), BOUND_DURKA_SPIRIT) //
-                    && (getQuestItemsCount(qs.getPlayer(), DURKA_PARASITE) <= 8)) {
+                    && !hasQuestItems(qs.getPlayer(), BOUND_DURKA_SPIRIT)) {
                 if ((npc.getId() == 20038) || (npc.getId() == 20043)) {
                     final int random = getRandom(10);
                     final long itemCount = getQuestItemsCount(qs.getPlayer(), DURKA_PARASITE);

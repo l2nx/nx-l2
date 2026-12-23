@@ -76,7 +76,7 @@ public class Q00624_TheFinestIngredientsPart1 extends Quest {
                     break;
                 }
                 case "31521-05.html": {
-                    if (qs.isCond(2) && (getQuestItemsCount(player, getRegisteredItemIds()) == 150)) {
+                    if (qs.isCond(2) && (getQuestItemsCount(player, getRegisteredItemIds()) >= 150)) {
                         giveItems(player, ICE_CRYSTAL, 1);
                         giveItems(player, SOY_SAUCE_JAR, 1);
                         qs.exitQuest(true, true);
@@ -105,7 +105,7 @@ public class Q00624_TheFinestIngredientsPart1 extends Quest {
                     playSound(partyMember, QuestSound.ITEMSOUND_QUEST_FANFARE_MIDDLE);
                 }
 
-                if (getQuestItemsCount(partyMember, getRegisteredItemIds()) == 150) {
+                if (getQuestItemsCount(partyMember, getRegisteredItemIds()) >= 150) {
                     qs.setCond(2, true);
                 }
             } else {

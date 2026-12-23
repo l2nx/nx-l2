@@ -314,7 +314,7 @@ public class Q00216_TrialOfTheGuildsman extends Quest {
                 final QuestState qs = getRandomPartyMemberState(killer, -1, 2, npc);
                 if (qs != null) {
                     giveItems(qs.getPlayer(), GRANITE_WHETSTONE, 7);
-                    if (getQuestItemsCount(qs.getPlayer(), GRANITE_WHETSTONE) == 70) {
+                    if (getQuestItemsCount(qs.getPlayer(), GRANITE_WHETSTONE) >= 70) {
                         playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_MIDDLE);
                     } else {
                         playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_ITEMGET);
@@ -341,7 +341,7 @@ public class Q00216_TrialOfTheGuildsman extends Quest {
                 final QuestState qs = getRandomPartyMemberState(killer, -1, 2, npc);
                 if (qs != null) {
                     giveItems(qs.getPlayer(), BRAIDED_YARN, 10);
-                    if (getQuestItemsCount(qs.getPlayer(), BRAIDED_YARN) == 70) {
+                    if (getQuestItemsCount(qs.getPlayer(), BRAIDED_YARN) >= 70) {
                         playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_MIDDLE);
                     } else {
                         playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_ITEMGET);
@@ -354,7 +354,7 @@ public class Q00216_TrialOfTheGuildsman extends Quest {
                 final QuestState qs = getRandomPartyMemberState(killer, -1, 2, npc);
                 if (qs != null) {
                     giveItems(qs.getPlayer(), GRAY_BONE_POWDER, 5);
-                    if (getQuestItemsCount(qs.getPlayer(), GRAY_BONE_POWDER) == 70) {
+                    if (getQuestItemsCount(qs.getPlayer(), GRAY_BONE_POWDER) >= 70) {
                         playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_MIDDLE);
                     } else {
                         playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_ITEMGET);
@@ -366,7 +366,7 @@ public class Q00216_TrialOfTheGuildsman extends Quest {
                 final QuestState qs = getRandomPartyMemberState(killer, -1, 2, npc);
                 if (qs != null) {
                     giveItems(qs.getPlayer(), RED_PIGMENT, 7);
-                    if (getQuestItemsCount(qs.getPlayer(), RED_PIGMENT) == 70) {
+                    if (getQuestItemsCount(qs.getPlayer(), RED_PIGMENT) >= 70) {
                         playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_MIDDLE);
                     } else {
                         playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_ITEMGET);

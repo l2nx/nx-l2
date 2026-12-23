@@ -22,9 +22,12 @@ import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.scripts.quests.Q00042_HelpTheUncle.Q00042_HelpTheUncle;
+import app.l2nx.highfive.scripts.quests.Q00223_TestOfTheChampion.Q00223_TestOfTheChampion;
 import app.l2nx.highfive.scripts.quests.Q00224_TestOfSagittarius.Q00224_TestOfSagittarius;
+import app.l2nx.highfive.scripts.quests.Q00225_TestOfTheSearcher.Q00225_TestOfTheSearcher;
 import app.l2nx.highfive.scripts.quests.Q00415_PathOfTheOrcMonk.Q00415_PathOfTheOrcMonk;
 import app.l2nx.highfive.scripts.quests.Q00637_ThroughOnceMore.Q00637_ThroughOnceMore;
+import app.l2nx.highfive.scripts.quests.Q10273_GoodDayToFly.Q10273_GoodDayToFly;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -46,6 +49,14 @@ class QuestItemRateTest {
     private static final int NECRO_HEART = 8066;
     private static final int LEATHER_POUCH_4TH = 1607;
     private static final int LEATHER_POUCH_4TH_FULL = 1608;
+    private static final int MARK_OF_FLIGHT = 13856;
+    private static final int IRON_ROSE_RING = 3279;
+    private static final int BLOODY_AXE_HEAD = 3290;
+    private static final int BLOODY_AXE_ELITE = 20780;
+    private static final int JAXS_DIARY = 2800;
+    private static final int TORN_MAP_PIECE = 2801;
+    private static final int SOLTS_MAP = 2803;
+    private static final int ROAD_SCAVENGER = 20551;
     private static final int[] POUCH_MONSTERS = {20014, 20017, 20024, 20359};
 
     private final float rate = RatesConfig.QUEST_ITEM_DROP_AMOUNT_MULTIPLIER;
@@ -130,6 +141,45 @@ class QuestItemRateTest {
         }
 
         assertThat(step).isEqualTo(12);
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {1, 2, 3, 4, 5})
+    void goodDayToFly_shouldGoOn_onceTheMarksAreEnough(int multiplier) {
+        RatesConfig.QUEST_ITEM_DROP_AMOUNT_MULTIPLIER = multiplier;
+        questItems(MARK_OF_FLIGHT);
+        step = 1;
+
+        assertThat(killUntil(mock(Q10273_GoodDayToFly.class, CALLS_REAL_METHODS), 0, 2, 5))
+                .isEqualTo(Math.ceilDiv(5, multiplier));
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {1, 2, 3, 4, 5})
+    void testOfTheChampion_shouldGoOn_onceTheHeadsAreEnough(int multiplier) {
+        RatesConfig.QUEST_ITEM_DROP_AMOUNT_MULTIPLIER = multiplier;
+        questItems(IRON_ROSE_RING, BLOODY_AXE_HEAD);
+        WorldLoopExtension.runInPass(() -> items.hold(player.getInventory(), items.template(IRON_ROSE_RING), 1));
+
+        assertThat(killUntil(mock(Q00223_TestOfTheChampion.class, CALLS_REAL_METHODS), BLOODY_AXE_ELITE, 3, 10))
+                .isEqualTo(Math.ceilDiv(10, multiplier));
+    }
+
+    /** Three pieces and one kill more. */
+    @ParameterizedTest
+    @ValueSource(ints = {1, 2, 3, 4, 5})
+    void testOfTheSearcher_shouldPieceTheMapTogether(int multiplier) {
+        RatesConfig.QUEST_ITEM_DROP_AMOUNT_MULTIPLIER = multiplier;
+        questItems(JAXS_DIARY, TORN_MAP_PIECE, SOLTS_MAP);
+        WorldLoopExtension.runInPass(() -> items.hold(player.getInventory(), items.template(JAXS_DIARY), 1));
+        final Quest quest = mock(Q00225_TestOfTheSearcher.class, CALLS_REAL_METHODS);
+
+        for (int i = 0; i < 4; i++) {
+            kill(quest, ROAD_SCAVENGER);
+        }
+
+        final boolean hasTheMap = WorldLoopExtension.callInPass(() -> Quest.hasQuestItems(player, SOLTS_MAP));
+        assertThat(hasTheMap).isTrue();
     }
 
     private void questItems(int... ids) {

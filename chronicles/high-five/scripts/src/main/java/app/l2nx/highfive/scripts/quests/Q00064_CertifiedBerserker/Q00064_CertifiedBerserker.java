@@ -223,11 +223,10 @@ public class Q00064_CertifiedBerserker extends Quest {
                 case BREKA_ORC_OVERLORD:
                 case BREKA_ORC_WARRIOR: {
                     if (qs.isMemoState(2) && (getQuestItemsCount(killer, BREKA_ORC_HEAD) < 20)) {
-                        if (getQuestItemsCount(killer, BREKA_ORC_HEAD) >= 19) {
-                            giveItems(killer, BREKA_ORC_HEAD, 1);
+                        giveItems(killer, BREKA_ORC_HEAD, 1);
+                        if (getQuestItemsCount(killer, BREKA_ORC_HEAD) >= 20) {
                             qs.setCond(3, true);
                         } else {
-                            giveItems(killer, BREKA_ORC_HEAD, 1);
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
                         }
                     }
