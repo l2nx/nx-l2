@@ -12,11 +12,14 @@ import app.l2nx.load.app.integration.client.GroundItem;
 import app.l2nx.load.app.integration.client.HeldItem;
 import app.l2nx.load.app.integration.crash.LearnClient.Lesson;
 import app.l2nx.load.app.integration.crash.LearnClient.PaidSkill;
+import app.l2nx.load.app.integration.crash.SubclassClient.Deed;
+import app.l2nx.load.app.integration.crash.SubclassClient.Told;
 import app.l2nx.load.app.integration.crash.TownClient.Window;
 import app.l2nx.load.app.integration.crash.model.Duty;
 import app.l2nx.load.app.integration.crash.model.Holder;
 import app.l2nx.load.app.integration.crash.model.Holder.Place;
 import app.l2nx.load.app.integration.crash.model.Letter;
+import app.l2nx.load.app.integration.crash.model.PlayedClasses;
 import app.l2nx.load.app.integration.crash.model.Round;
 import app.l2nx.load.app.integration.crash.model.SaleKind;
 import app.l2nx.load.app.integration.crash.model.SkillLevel;
@@ -123,6 +126,9 @@ class CrashRunTest {
     private static final int CRAFTER_LEVEL = 40;
     private static final long CRAFTER_EXP = 15_422_929;
     private static final int FEWEST_REWARDS = 3;
+    /** The one it adds and the one it replaces come first. */
+    private static final int FEWEST_CLASS_CHANGES = 8;
+
     private static final int FEWEST_CLASS_LESSONS = 10;
     private static final Duration BETWEEN_LESSONS = Duration.ofSeconds(5);
     /** A lesson is told before the server gives up a save, and the clan has some left for the late ones. */
@@ -232,6 +238,7 @@ class CrashRunTest {
     private Path evidence;
     private SeededItems items;
     private SkillPrices classPrices;
+    private ClassTrees classTrees;
     private SkillPrices clanPrices;
     private LocalServers servers;
     private CommitStream commits;
@@ -253,6 +260,7 @@ class CrashRunTest {
         final Path gameDistribution = Path.of(System.getProperty("l2nx.load.test.game-distribution"));
         items = SeededItems.read(gameDistribution, BOTS);
         classPrices = SkillPrices.ofTheClass(gameDistribution);
+        classTrees = ClassTrees.read(gameDistribution);
         clanPrices = SkillPrices.ofTheClan(gameDistribution);
         database.start();
         servers = new LocalServers(database, database.getDatabaseName(), evidence);
@@ -359,6 +367,9 @@ class CrashRunTest {
             assertThat(classPrices.items(learned)).as("books paid for skills").isNotEmpty();
         }
         leave(learner);
+        final SubclassClient changing = enterChanging(connection, loop);
+        await("a changed class after the last restart", () -> changes(loop, changing) >= 1);
+        leave(changing);
         awaitInTheGame(connection, names);
         bots.forEach(CrashBot::assertNotBroken);
         for (CrashBot bot : bots) {
@@ -431,6 +442,18 @@ class CrashRunTest {
                 0);
         learner.enter(protocol).get(ENTRY_TIMEOUT.toSeconds(), TimeUnit.SECONDS);
         leave(learner);
+        final GameClient changing = new GameClient(
+                loop,
+                SubclassClient.NAME,
+                SubclassClient.NAME,
+                CreateCharacter.builder()
+                        .name(SubclassClient.NAME)
+                        .race(0)
+                        .classId(0)
+                        .build(),
+                0);
+        changing.enter(protocol).get(ENTRY_TIMEOUT.toSeconds(), TimeUnit.SECONDS);
+        leave(changing);
         killGame(connection);
 
         commits.open(connection);
@@ -454,6 +477,9 @@ class CrashRunTest {
         // Apart from the rest: the item laws do not look at templates that come later.
         storeLearner(connection);
         CommitStream.mark(connection, StreamMark.LEARNER_STORED);
+        connection.commit();
+        storeClasses(connection);
+        CommitStream.mark(connection, StreamMark.CLASSES_STORED);
         connection.commit();
         connection.setAutoCommit(true);
     }
@@ -516,6 +542,29 @@ class CrashRunTest {
         final Map<Integer, Long> pieces = new HashMap<>(classPrices.items());
         clanPrices.items().forEach((template, count) -> pieces.merge(template, count, Long::sum));
         SeededItems.store(connection, LearnClient.NAME, pieces);
+    }
+
+    /**
+     * A noble Duelist with room for one more subclass. A cardinal among them, whom no trainer of fighters teaches: only a
+     * replacement ends it, and has to take what it was given.
+     */
+    private static void storeClasses(Connection connection) throws SQLException {
+        execute(connection, """
+            WITH changing AS (
+                UPDATE game.characters
+                SET class_id = 88, base_class_id = 88, character_level = 76, exp = 931275828, noble = true
+                WHERE name = '%s'
+                RETURNING id),
+            no_shortcuts AS (DELETE FROM game.character_shortcuts USING changing WHERE character_id = id),
+            no_skills AS (DELETE FROM game.character_skills USING changing WHERE character_id = id),
+            noted AS (
+                INSERT INTO game.character_variables (character_id, name, content)
+                SELECT id, '%s', 'true' FROM changing)
+            INSERT INTO game.character_subclasses (character_id, class_index, class_id, exp, class_level)
+            SELECT id, class_index, class_id, 931275828, 76
+            FROM changing, (VALUES (1, %d), (2, 5)) AS subclass (class_index, class_id)
+            """.formatted(SubclassClient.NAME, SubclassLaws.POMANDER_GIVEN, SubclassLaws.CARDINAL));
+        SeededItems.store(connection, SubclassClient.NAME, Map.of(SubclassLaws.POMANDER, 1L));
     }
 
     private void storeClans(Connection connection) throws SQLException {
@@ -609,6 +658,9 @@ class CrashRunTest {
         execute(
                 connection,
                 "UPDATE game.characters SET %s WHERE name = '%s'".formatted(LearnClient.PLACE, LearnClient.NAME));
+        execute(
+                connection,
+                "UPDATE game.characters SET %s WHERE name = '%s'".formatted(SubclassClient.PLACE, SubclassClient.NAME));
         launchGame(round, round.name());
         assertThat(restoredTraders(round.name()))
                 .as("traders the server put back in %s", round.name())
@@ -709,6 +761,8 @@ class CrashRunTest {
         quester.enter(protocol(servers.loginPort(), servers.serverId()))
                 .get(ENTRY_TIMEOUT.toSeconds(), TimeUnit.SECONDS);
         loop.submit(quester::play).sync();
+        // Nor there: it would change on while the last saves are waited for.
+        final SubclassClient changing = round.lateCommits() ? null : enterChanging(connection, loop);
         final List<LearnClient> learners = new ArrayList<>();
         if (!round.lateCommits()) {
             learners.add(enterLearner(connection, loop));
@@ -806,6 +860,9 @@ class CrashRunTest {
                 }
                 return loop.submit(quester::rewards).get() >= FEWEST_REWARDS;
             });
+            await(
+                    "changed classes of " + SubclassClient.NAME,
+                    () -> changing == null || changes(loop, changing) >= FEWEST_CLASS_CHANGES);
             await("lessons of " + LearnClient.NAME, () -> {
                 if (!isRefusedWhatItHas(loop, learners.getLast())) {
                     return false;
@@ -880,6 +937,9 @@ class CrashRunTest {
         writeJournal(loop);
         assertItemLaws(connection);
         assertLessonsStored(connection, lessons(loop, learners), killedAtNanos);
+        if (changing != null) {
+            assertClassesStored(connection, loop.submit(changing::told).get(), killedAtNanos);
+        }
         assertThat(contradictions).as("moves that are not explained").isEmpty();
         if (round.lateCommits()) {
             assertOnlyLostCommits(round.name());
@@ -888,6 +948,76 @@ class CrashRunTest {
         } else {
             assertNoErrors(round.name());
         }
+    }
+
+    /** With room for a subclass it takes one first, and then it gives up the cardinal it has. */
+    private SubclassClient enterChanging(Connection connection, EventLoop loop) throws Exception {
+        final PlayedClasses classes = storedClasses(connection);
+        final SubclassClient changing = new SubclassClient(loop, random.split());
+        changing.enter(protocol(servers.loginPort(), servers.serverId()))
+                .get(ENTRY_TIMEOUT.toSeconds(), TimeUnit.SECONDS);
+        log.info("{} has {}", SubclassClient.NAME, classes);
+        final List<Deed> first = new ArrayList<>();
+        if (SubclassClient.hasRoom(classes)) {
+            first.add(Deed.ADD);
+        }
+        if (classes.subclasses().containsValue(SubclassLaws.CARDINAL)) {
+            first.add(Deed.REPLACE);
+        }
+        loop.submit(() -> changing.play(classes, first)).sync();
+        return changing;
+    }
+
+    private static long changes(EventLoop loop, SubclassClient changing) throws Exception {
+        if (changing.stopped().isDone()) {
+            changing.stopped().get();
+            throw new AssertionError(SubclassClient.NAME + " was thrown out");
+        }
+        // The first one is what it came with.
+        return loop.submit(changing::told).get().size() - 1;
+    }
+
+    private static PlayedClasses storedClasses(Connection connection) throws SQLException {
+        final Map<Integer, Integer> subclasses = new HashMap<>();
+        int baseClassId = 0;
+        int playing = 0;
+        try (Statement statement = connection.createStatement();
+                ResultSet row = statement.executeQuery("""
+                    SELECT base_class_id, class_index, subclass.class_id, subclass.class_id = characters.class_id
+                    FROM game.characters JOIN game.character_subclasses subclass ON character_id = id
+                    WHERE name = '%s'""".formatted(SubclassClient.NAME))) {
+            while (row.next()) {
+                baseClassId = row.getInt(1);
+                subclasses.put(row.getInt(2), row.getInt(3));
+                if (row.getBoolean(4)) {
+                    playing = row.getInt(2);
+                }
+            }
+        }
+        return new PlayedClasses(baseClassId, subclasses, playing);
+    }
+
+    /** The laws see a change that is lost as a whole no more than one that never was. */
+    private static void assertClassesStored(Connection connection, List<Told> told, long killedAtNanos)
+            throws SQLException {
+        log.info(
+                "{} did {}",
+                SubclassClient.NAME,
+                told.stream()
+                        .filter(state -> state.deed() != null)
+                        .collect(Collectors.groupingBy(Told::deed, Collectors.counting())));
+        int newestThatIsSafe = 0;
+        for (int i = 0; i < told.size(); i++) {
+            if (killedAtNanos - told.get(i).at() > LOSS_ALLOWANCE.toNanos()) {
+                newestThatIsSafe = i;
+            }
+        }
+        // The answer to the last change may be lost with the server.
+        final PlayedClasses stored = storedClasses(connection);
+        assertThat(told.subList(newestThatIsSafe, told.size()))
+                .as("states told since %s before the kill, one of which is stored", LOSS_ALLOWANCE)
+                .extracting(Told::classes)
+                .contains(stored);
     }
 
     /** What is stored is what the client is told it has: nothing that was paid for is gone after the restart. */
@@ -2345,9 +2475,11 @@ class CrashRunTest {
         commits.drain(connection);
         final ItemLaws laws = items.laws();
         final LearningLaws learning = new LearningLaws(LearnClient.NAME, classPrices, clanPrices);
+        final SubclassLaws classes = new SubclassLaws(SubclassClient.NAME, classTrees);
         commits.forEach(commit -> {
             laws.accept(commit);
             learning.accept(commit);
+            classes.accept(commit);
         });
         log.info("{} commits checked, {} items removed by starts", laws.checked(), laws.removedByStarts());
         assertThat(laws.violation()).as("the item laws").isEmpty();
@@ -2355,6 +2487,10 @@ class CrashRunTest {
                 .as("the laws of learning know the beginning")
                 .isTrue();
         assertThat(learning.violation()).as("the laws of learning").isEmpty();
+        assertThat(classes.hasBegun())
+                .as("the laws of the classes know the beginning")
+                .isTrue();
+        assertThat(classes.violation()).as("the laws of the classes").isEmpty();
         return laws;
     }
 
