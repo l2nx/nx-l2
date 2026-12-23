@@ -1,0 +1,101 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.boot.integration.recording;
+
+import app.l2nx.highfive.data.xml.SkillData;
+import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
+import app.l2nx.highfive.entity.actor.instance.Monster;
+import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.partition.MassWork;
+import app.l2nx.highfive.skill.Hits;
+import app.l2nx.highfive.network.CrowdConnections;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
+
+/** What one skill of an epic at a whole crowd takes of the loop. */
+public final class CrowdSkill {
+    private CrowdSkill() {}
+
+    public static void measure(
+            RecordedFight fight,
+            int crowd,
+            int skillId,
+            int eventLoops,
+            java.util.function.Consumer<app.l2nx.engine.core.loop.Loop> crowdRules) {
+        fight.act(() -> crowdRules.accept(app.l2nx.highfive.partition.WorldPartition.loop()));
+        final CrowdConnections connections = new CrowdConnections(fight.adapter(), 267, eventLoops);
+        final List<Creature> players = new ArrayList<>();
+        final long begin = System.nanoTime();
+        for (int i = 0; i < crowd; i++) {
+            final int n = i;
+            fight.act(
+                    () -> players.add(fight.player("p" + n, PlayerClass.WARRIOR, 40 + n % 50, connections.connect())));
+            if (n % 50 == 0) {
+                connections.drain();
+            }
+        }
+        fight.act(() -> {
+            final Monster epic = fight.monster("epic", 0);
+            epic.disableCoreAI(true);
+            players.forEach(player -> player.setMortal(false));
+        });
+        final int[] seenBy = new int[1];
+        int seconds = 0;
+        // Until then every showing builds the groups of its viewers anew.
+        while (seenBy[0] < crowd - 1 && seconds < 900) {
+            play(fight, connections, 5);
+            seconds += 5;
+            fight.act(() -> seenBy[0] = players.stream().mapToInt(Creature::viewerCount).min().orElseThrow());
+        }
+        System.out.printf("CROWD everybody is seen by at least %d after %d s of the game%n", seenBy[0], seconds);
+        fight.act(() -> System.out.printf(
+                "CROWD the first is seen by %d%n", players.getFirst().viewerCount()));
+        System.out.printf("CROWD %d players stand after %d ms%n", crowd, (System.nanoTime() - begin) / 1_000_000);
+        final Skill skill = SkillData.getInstance().getSkill(skillId, 1);
+        final MassWork before = MassWork.swap(new MassWork(System::nanoTime));
+        for (int round = 0; round < 8; round++) {
+            fight.act(() -> players.forEach(player -> {
+                if (player.isDead()) {
+                    player.doRevive();
+                }
+                player.stopAllEffects();
+                player.setCurrentHp(player.getMaxHp());
+            }));
+            play(fight, connections, 5);
+            final long start = System.nanoTime();
+            fight.act(() -> {
+                final Creature epic = fight.creature("epic");
+                epic.setHeading(0);
+                epic.setTarget(players.getFirst());
+                Hits.hit(epic, skill, new ArrayList<>(skill.getTargetList(epic)));
+            });
+            final long first = System.nanoTime() - start;
+            long longest = 0;
+            int passes = 0;
+            final long[] hit = new long[1];
+            while (hit[0] < crowd && passes < 5_000) {
+                connections.drain();
+                final long pass = System.nanoTime();
+                fight.skipShort(Duration.ofMillis(10));
+                longest = Math.max(longest, System.nanoTime() - pass);
+                passes++;
+                fight.act(() -> hit[0] = players.stream().filter(Creature::isDead).count());
+            }
+            System.out.printf(
+                    "CROWD %d loops round %d: dead %d of %d, first pass %.1f ms, longest after it %.1f ms, all hit after %d ms of the game%n",
+                    eventLoops, round, hit[0], crowd, first / 1e6, longest / 1e6, passes * 10);
+        }
+        MassWork.swap(before);
+    }
+
+    private static void play(RecordedFight fight, CrowdConnections connections, int seconds) {
+        for (int i = 0; i < seconds * 20; i++) {
+            fight.play(Duration.ofMillis(50));
+            connections.drain();
+        }
+    }
+}
