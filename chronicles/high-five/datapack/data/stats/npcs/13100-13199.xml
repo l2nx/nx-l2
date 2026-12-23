@@ -3178,7 +3178,6 @@
 				<run ground="120" />
 			</speed>
 		</stats>
-		<status noSleepMode="true" />
 		<skillList>
 			<skill id="4390" level="1" /> <!-- NPC Abnormal Immunity -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -3214,7 +3213,7 @@
 				<run ground="120" />
 			</speed>
 		</stats>
-		<status targetable="false" noSleepMode="true" />
+		<status targetable="false" />
 		<skillList>
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
 			<skill id="4409" level="1" /> <!-- MP Increase (1x) -->
@@ -3250,7 +3249,7 @@
 				<run ground="120" />
 			</speed>
 		</stats>
-		<status targetable="false" undying="false" noSleepMode="true" />
+		<status targetable="false" undying="false" />
 		<skillList>
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
 			<skill id="4409" level="1" /> <!-- MP Increase (1x) -->
@@ -3286,7 +3285,7 @@
 				<run ground="55" />
 			</speed>
 		</stats>
-		<status targetable="false" showName="false" noSleepMode="true" />
+		<status targetable="false" showName="false" />
 		<skillList>
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
 			<skill id="4409" level="1" /> <!-- MP Increase (1x) -->

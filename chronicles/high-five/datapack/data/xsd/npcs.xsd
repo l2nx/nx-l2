@@ -342,7 +342,6 @@
 		<xs:attribute name="randomAnimation" type="xs:boolean" />
 		<xs:attribute name="flying" type="xs:boolean" />
 		<xs:attribute name="canMove" type="xs:boolean" />
-		<xs:attribute name="noSleepMode" type="xs:boolean" />
 		<xs:attribute name="passableDoor" type="xs:boolean" />
 		<xs:attribute name="canBeSown" type="xs:boolean" />
 	</xs:complexType>

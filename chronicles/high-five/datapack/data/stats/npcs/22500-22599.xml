@@ -404,7 +404,7 @@
 				<run ground="300" />
 			</speed>
 		</stats>
-		<status undying="false" flying="true" noSleepMode="true" canBeSown="true" />
+		<status undying="false" flying="true" canBeSown="true" />
 		<skillList>
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
 			<skill id="4409" level="1" /> <!-- MP Increase (1x) -->
@@ -450,7 +450,7 @@
 				<run ground="300" />
 			</speed>
 		</stats>
-		<status undying="false" flying="true" noSleepMode="true" canBeSown="true" />
+		<status undying="false" flying="true" canBeSown="true" />
 		<skillList>
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
 			<skill id="4409" level="1" /> <!-- MP Increase (1x) -->
@@ -496,7 +496,7 @@
 				<run ground="300" />
 			</speed>
 		</stats>
-		<status undying="false" flying="true" noSleepMode="true" canBeSown="true" />
+		<status undying="false" flying="true" canBeSown="true" />
 		<skillList>
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
 			<skill id="4409" level="1" /> <!-- MP Increase (1x) -->
@@ -1715,7 +1715,7 @@
 			</speed>
 			<hitTime>440</hitTime>
 		</stats>
-		<status undying="false" noSleepMode="true" canBeSown="true" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4408" level="10" /> <!-- HP Increase (2x) -->
 			<skill id="4409" level="1" /> <!-- MP Increase (1x) -->
@@ -2857,7 +2857,7 @@
 			</speed>
 			<hitTime>480</hitTime>
 		</stats>
-		<status undying="false" noSleepMode="true" canBeSown="true" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4072" level="10" /> <!-- Stun -->
 			<skill id="4408" level="10" /> <!-- HP Increase (2x) -->
@@ -2941,7 +2941,7 @@
 			</speed>
 			<hitTime>420</hitTime>
 		</stats>
-		<status undying="false" noSleepMode="true" canBeSown="true" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4408" level="9" /> <!-- HP Increase (1/2x) -->
 			<skill id="4409" level="1" /> <!-- MP Increase (1x) -->
@@ -3027,7 +3027,7 @@
 			</speed>
 			<hitTime>480</hitTime>
 		</stats>
-		<status undying="false" noSleepMode="true" canBeSown="true" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4408" level="9" /> <!-- HP Increase (1/2x) -->
 			<skill id="4409" level="1" /> <!-- MP Increase (1x) -->
@@ -3112,7 +3112,7 @@
 			</speed>
 			<hitTime>480</hitTime>
 		</stats>
-		<status undying="false" noSleepMode="true" canBeSown="true" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4408" level="9" /> <!-- HP Increase (1/2x) -->
 			<skill id="4409" level="1" /> <!-- MP Increase (1x) -->
@@ -3197,7 +3197,7 @@
 			</speed>
 			<hitTime>450</hitTime>
 		</stats>
-		<status undying="false" noSleepMode="true" canBeSown="true" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4408" level="9" /> <!-- HP Increase (1/2x) -->
 			<skill id="4409" level="1" /> <!-- MP Increase (1x) -->
@@ -3283,7 +3283,7 @@
 			</speed>
 			<hitTime>450</hitTime>
 		</stats>
-		<status undying="false" noSleepMode="true" canBeSown="true" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4408" level="9" /> <!-- HP Increase (1/2x) -->
 			<skill id="4409" level="1" /> <!-- MP Increase (1x) -->
@@ -3364,7 +3364,7 @@
 			</speed>
 			<hitTime>480</hitTime>
 		</stats>
-		<status undying="false" noSleepMode="true" canBeSown="true" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
 			<skill id="4409" level="1" /> <!-- MP Increase (1x) -->
@@ -3444,7 +3444,7 @@
 			</speed>
 			<hitTime>480</hitTime>
 		</stats>
-		<status undying="false" noSleepMode="true" canBeSown="true" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4408" level="9" /> <!-- HP Increase (1/2x) -->
 			<skill id="4409" level="1" /> <!-- MP Increase (1x) -->
@@ -3527,7 +3527,7 @@
 			</speed>
 			<hitTime>480</hitTime>
 		</stats>
-		<status undying="false" noSleepMode="true" canBeSown="true" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4408" level="9" /> <!-- HP Increase (1/2x) -->
 			<skill id="4409" level="1" /> <!-- MP Increase (1x) -->
@@ -3609,7 +3609,7 @@
 			</speed>
 			<hitTime>490</hitTime>
 		</stats>
-		<status undying="false" noSleepMode="true" canBeSown="true" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -3687,7 +3687,7 @@
 			</speed>
 			<hitTime>570</hitTime>
 		</stats>
-		<status undying="false" noSleepMode="true" canBeSown="true" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4211" level="9" /> <!-- BOSS Might -->
 			<skill id="4408" level="9" /> <!-- HP Increase (1/2x) -->
@@ -3767,7 +3767,7 @@
 			</speed>
 			<hitTime>480</hitTime>
 		</stats>
-		<status undying="false" noSleepMode="true" canBeSown="true" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4408" level="9" /> <!-- HP Increase (1/2x) -->
 			<skill id="4409" level="1" /> <!-- MP Increase (1x) -->
@@ -3848,7 +3848,7 @@
 				<run ground="220" />
 			</speed>
 		</stats>
-		<status undying="false" noSleepMode="true" canBeSown="true" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4408" level="9" /> <!-- HP Increase (1/2x) -->
 			<skill id="4409" level="1" /> <!-- MP Increase (1x) -->
@@ -3931,7 +3931,7 @@
 				<run ground="220" />
 			</speed>
 		</stats>
-		<status undying="false" canMove="false" noSleepMode="true" canBeSown="true" />
+		<status undying="false" canMove="false" canBeSown="true" />
 		<skillList>
 			<skill id="4408" level="9" /> <!-- HP Increase (1/2x) -->
 			<skill id="4409" level="1" /> <!-- MP Increase (1x) -->
@@ -4015,7 +4015,7 @@
 			</speed>
 			<hitTime>480</hitTime>
 		</stats>
-		<status undying="false" noSleepMode="true" canBeSown="true" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4408" level="9" /> <!-- HP Increase (1/2x) -->
 			<skill id="4409" level="1" /> <!-- MP Increase (1x) -->
@@ -4095,7 +4095,7 @@
 			</speed>
 			<hitTime>480</hitTime>
 		</stats>
-		<status undying="false" noSleepMode="true" canBeSown="true" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4408" level="9" /> <!-- HP Increase (1/2x) -->
 			<skill id="4409" level="1" /> <!-- MP Increase (1x) -->
@@ -4175,7 +4175,7 @@
 			</speed>
 			<hitTime>480</hitTime>
 		</stats>
-		<status undying="false" noSleepMode="true" canBeSown="true" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4408" level="9" /> <!-- HP Increase (1/2x) -->
 			<skill id="4409" level="1" /> <!-- MP Increase (1x) -->
@@ -4748,7 +4748,7 @@
 			</speed>
 			<hitTime>530</hitTime>
 		</stats>
-		<status undying="false" noSleepMode="true" canBeSown="true" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
 			<skill id="4409" level="1" /> <!-- MP Increase (1x) -->
@@ -4831,7 +4831,7 @@
 			</speed>
 			<hitTime>480</hitTime>
 		</stats>
-		<status undying="false" noSleepMode="true" canBeSown="true" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4072" level="10" /> <!-- Stun -->
 			<skill id="4408" level="10" /> <!-- HP Increase (2x) -->
@@ -4918,7 +4918,7 @@
 			</speed>
 			<hitTime>420</hitTime>
 		</stats>
-		<status undying="false" noSleepMode="true" canBeSown="true" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4408" level="10" /> <!-- HP Increase (2x) -->
 			<skill id="4409" level="1" /> <!-- MP Increase (1x) -->
@@ -5003,7 +5003,7 @@
 			</speed>
 			<hitTime>480</hitTime>
 		</stats>
-		<status undying="false" noSleepMode="true" canBeSown="true" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4408" level="10" /> <!-- HP Increase (2x) -->
 			<skill id="4409" level="1" /> <!-- MP Increase (1x) -->
@@ -5089,7 +5089,7 @@
 			</speed>
 			<hitTime>480</hitTime>
 		</stats>
-		<status undying="false" noSleepMode="true" canBeSown="true" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4408" level="9" /> <!-- HP Increase (1/2x) -->
 			<skill id="4409" level="1" /> <!-- MP Increase (1x) -->
@@ -5176,7 +5176,7 @@
 			</speed>
 			<hitTime>450</hitTime>
 		</stats>
-		<status undying="false" noSleepMode="true" canBeSown="true" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4408" level="9" /> <!-- HP Increase (1/2x) -->
 			<skill id="4409" level="1" /> <!-- MP Increase (1x) -->
@@ -5258,7 +5258,7 @@
 			</speed>
 			<hitTime>450</hitTime>
 		</stats>
-		<status undying="false" noSleepMode="true" canBeSown="true" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4408" level="9" /> <!-- HP Increase (1/2x) -->
 			<skill id="4409" level="1" /> <!-- MP Increase (1x) -->
@@ -5339,7 +5339,7 @@
 			</speed>
 			<hitTime>480</hitTime>
 		</stats>
-		<status undying="false" noSleepMode="true" canBeSown="true" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4408" level="9" /> <!-- HP Increase (1/2x) -->
 			<skill id="4409" level="1" /> <!-- MP Increase (1x) -->
@@ -5422,7 +5422,7 @@
 			</speed>
 			<hitTime>480</hitTime>
 		</stats>
-		<status undying="false" noSleepMode="true" canBeSown="true" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4408" level="9" /> <!-- HP Increase (1/2x) -->
 			<skill id="4409" level="1" /> <!-- MP Increase (1x) -->
@@ -5507,7 +5507,7 @@
 			</speed>
 			<hitTime>480</hitTime>
 		</stats>
-		<status undying="false" noSleepMode="true" canBeSown="true" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4408" level="9" /> <!-- HP Increase (1/2x) -->
 			<skill id="4409" level="1" /> <!-- MP Increase (1x) -->
@@ -5588,7 +5588,7 @@
 			</speed>
 			<hitTime>570</hitTime>
 		</stats>
-		<status undying="false" noSleepMode="true" canBeSown="true" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4211" level="9" /> <!-- BOSS Might -->
 			<skill id="4408" level="9" /> <!-- HP Increase (1/2x) -->
@@ -5668,7 +5668,7 @@
 			</speed>
 			<hitTime>480</hitTime>
 		</stats>
-		<status undying="false" noSleepMode="true" canBeSown="true" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4408" level="9" /> <!-- HP Increase (1/2x) -->
 			<skill id="4409" level="1" /> <!-- MP Increase (1x) -->
@@ -5750,7 +5750,7 @@
 				<run ground="220" />
 			</speed>
 		</stats>
-		<status undying="false" noSleepMode="true" canBeSown="true" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4408" level="9" /> <!-- HP Increase (1/2x) -->
 			<skill id="4409" level="1" /> <!-- MP Increase (1x) -->
@@ -5832,7 +5832,7 @@
 				<run ground="220" />
 			</speed>
 		</stats>
-		<status undying="false" noSleepMode="true" canBeSown="true" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4408" level="9" /> <!-- HP Increase (1/2x) -->
 			<skill id="4409" level="1" /> <!-- MP Increase (1x) -->
@@ -5917,7 +5917,7 @@
 			</speed>
 			<hitTime>480</hitTime>
 		</stats>
-		<status undying="false" noSleepMode="true" canBeSown="true" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4408" level="9" /> <!-- HP Increase (1/2x) -->
 			<skill id="4409" level="1" /> <!-- MP Increase (1x) -->
@@ -6003,7 +6003,7 @@
 			</speed>
 			<hitTime>480</hitTime>
 		</stats>
-		<status undying="false" noSleepMode="true" canBeSown="true" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4408" level="9" /> <!-- HP Increase (1/2x) -->
 			<skill id="4409" level="1" /> <!-- MP Increase (1x) -->
@@ -6093,7 +6093,7 @@
 			</speed>
 			<hitTime>480</hitTime>
 		</stats>
-		<status undying="false" noSleepMode="true" canBeSown="true" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4408" level="9" /> <!-- HP Increase (1/2x) -->
 			<skill id="4409" level="1" /> <!-- MP Increase (1x) -->
@@ -6175,7 +6175,7 @@
 			</speed>
 			<hitTime>480</hitTime>
 		</stats>
-		<status undying="false" canMove="false" noSleepMode="true" canBeSown="true" />
+		<status undying="false" canMove="false" canBeSown="true" />
 		<skillList>
 			<skill id="4071" level="5" /> <!-- Resist Bow/Crossbow Weapons -->
 			<skill id="4408" level="10" /> <!-- HP Increase (2x) -->
@@ -6256,7 +6256,7 @@
 			</speed>
 			<hitTime>480</hitTime>
 		</stats>
-		<status undying="false" canMove="false" noSleepMode="true" canBeSown="true" />
+		<status undying="false" canMove="false" canBeSown="true" />
 		<skillList>
 			<skill id="4071" level="5" /> <!-- Resist Bow/Crossbow Weapons -->
 			<skill id="4408" level="9" /> <!-- HP Increase (1/2x) -->
@@ -6337,7 +6337,7 @@
 			</speed>
 			<hitTime>450</hitTime>
 		</stats>
-		<status undying="false" canMove="false" noSleepMode="true" canBeSown="true" />
+		<status undying="false" canMove="false" canBeSown="true" />
 		<skillList>
 			<skill id="4071" level="5" /> <!-- Resist Bow/Crossbow Weapons -->
 			<skill id="4408" level="9" /> <!-- HP Increase (1/2x) -->
@@ -6420,7 +6420,7 @@
 			</speed>
 			<hitTime>450</hitTime>
 		</stats>
-		<status undying="false" canMove="false" noSleepMode="true" canBeSown="true" />
+		<status undying="false" canMove="false" canBeSown="true" />
 		<skillList>
 			<skill id="4071" level="5" /> <!-- Resist Bow/Crossbow Weapons -->
 			<skill id="4408" level="9" /> <!-- HP Increase (1/2x) -->
@@ -6494,7 +6494,7 @@
 				<run ground="1" />
 			</speed>
 		</stats>
-		<status undying="false" noSleepMode="true" canBeSown="true" />
+		<status undying="false" canBeSown="true" />
 		<skillList>
 			<skill id="4408" level="9" /> <!-- HP Increase (1/2x) -->
 			<skill id="4409" level="1" /> <!-- MP Increase (1x) -->
@@ -6574,7 +6574,7 @@
 			</speed>
 			<hitTime>480</hitTime>
 		</stats>
-		<status undying="false" canMove="false" noSleepMode="true" canBeSown="true" />
+		<status undying="false" canMove="false" canBeSown="true" />
 		<skillList>
 			<skill id="4408" level="9" /> <!-- HP Increase (1/2x) -->
 			<skill id="4409" level="1" /> <!-- MP Increase (1x) -->
@@ -6658,7 +6658,7 @@
 			</speed>
 			<hitTime>480</hitTime>
 		</stats>
-		<status undying="false" canMove="false" noSleepMode="true" canBeSown="true" />
+		<status undying="false" canMove="false" canBeSown="true" />
 		<skillList>
 			<skill id="4408" level="9" /> <!-- HP Increase (1/2x) -->
 			<skill id="4409" level="1" /> <!-- MP Increase (1x) -->
@@ -6746,7 +6746,7 @@
 			</speed>
 			<hitTime>480</hitTime>
 		</stats>
-		<status undying="false" canMove="false" noSleepMode="true" canBeSown="true" />
+		<status undying="false" canMove="false" canBeSown="true" />
 		<skillList>
 			<skill id="4408" level="9" /> <!-- HP Increase (1/2x) -->
 			<skill id="4409" level="1" /> <!-- MP Increase (1x) -->
@@ -6830,7 +6830,7 @@
 			</speed>
 			<hitTime>480</hitTime>
 		</stats>
-		<status undying="false" canMove="false" noSleepMode="true" canBeSown="true" />
+		<status undying="false" canMove="false" canBeSown="true" />
 		<skillList>
 			<skill id="4071" level="5" /> <!-- Resist Bow/Crossbow Weapons -->
 			<skill id="4408" level="10" /> <!-- HP Increase (2x) -->
@@ -6916,7 +6916,7 @@
 			</speed>
 			<hitTime>480</hitTime>
 		</stats>
-		<status undying="false" canMove="false" noSleepMode="true" canBeSown="true" />
+		<status undying="false" canMove="false" canBeSown="true" />
 		<skillList>
 			<skill id="4071" level="5" /> <!-- Resist Bow/Crossbow Weapons -->
 			<skill id="4408" level="10" /> <!-- HP Increase (2x) -->
@@ -7004,7 +7004,7 @@
 			</speed>
 			<hitTime>450</hitTime>
 		</stats>
-		<status undying="false" canMove="false" noSleepMode="true" canBeSown="true" />
+		<status undying="false" canMove="false" canBeSown="true" />
 		<skillList>
 			<skill id="4071" level="5" /> <!-- Resist Bow/Crossbow Weapons -->
 			<skill id="4408" level="9" /> <!-- HP Increase (1/2x) -->
@@ -7085,7 +7085,7 @@
 			</speed>
 			<hitTime>450</hitTime>
 		</stats>
-		<status undying="false" canMove="false" noSleepMode="true" canBeSown="true" />
+		<status undying="false" canMove="false" canBeSown="true" />
 		<skillList>
 			<skill id="4071" level="5" /> <!-- Resist Bow/Crossbow Weapons -->
 			<skill id="4408" level="9" /> <!-- HP Increase (1/2x) -->
