@@ -6,20 +6,6 @@
 				<xs:element name="item" minOccurs="1" maxOccurs="unbounded">
 					<xs:complexType>
 						<xs:sequence minOccurs="1" maxOccurs="1">
-							<xs:element name="altStatChange" minOccurs="0" maxOccurs="1">
-								<xs:complexType>
-									<xs:attribute name="name" use="required">
-										<xs:simpleType>
-											<xs:restriction base="xs:token">
-												<xs:enumeration value="GIM" />
-												<xs:enumeration value="SP" />
-												<xs:enumeration value="XP" />
-											</xs:restriction>
-										</xs:simpleType>
-									</xs:attribute>
-									<xs:attribute name="value" type="xs:positiveInteger" use="required" />
-								</xs:complexType>
-							</xs:element>
 							<xs:element name="ingredient" minOccurs="1" maxOccurs="unbounded">
 								<xs:complexType>
 									<xs:attribute name="count" type="xs:positiveInteger" use="required" />
@@ -44,7 +30,6 @@
 									<xs:attribute name="name" use="required">
 										<xs:simpleType>
 											<xs:restriction base="xs:token">
-												<xs:enumeration value="HP" />
 												<xs:enumeration value="MP" />
 											</xs:restriction>
 										</xs:simpleType>

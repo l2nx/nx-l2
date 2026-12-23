@@ -23,7 +23,6 @@
 package app.l2nx.highfive.entity.item.recipe;
 
 import app.l2nx.highfive.data.holders.RecipeHolder;
-import app.l2nx.highfive.data.holders.RecipeStatHolder;
 import app.l2nx.highfive.util.StatSet;
 import lombok.Getter;
 
@@ -35,13 +34,9 @@ public class RecipeList {
     @Getter
     private RecipeHolder[] recipes;
 
-    /** The table containing all RecipeStatHolder for the statUse parameter of the RecipeList */
+    /** What the crafter pays for one craft. */
     @Getter
-    private RecipeStatHolder[] statUse;
-
-    /** The table containing all RecipeStatHolder for the altStatChange parameter of the RecipeList */
-    @Getter
-    private RecipeStatHolder[] altStatChange;
+    private final int mpCost;
 
     /** The Identifier of the Instance */
     @Getter
@@ -94,8 +89,7 @@ public class RecipeList {
      */
     public RecipeList(StatSet set, boolean haveRare) {
         recipes = new RecipeHolder[0];
-        statUse = new RecipeStatHolder[0];
-        altStatChange = new RecipeStatHolder[0];
+        mpCost = set.getInt("mpCost");
         id = set.getInt("id");
         level = set.getInt("craftLevel");
         recipeId = set.getInt("recipeId");
@@ -126,29 +120,5 @@ public class RecipeList {
         System.arraycopy(recipes, 0, tmp, 0, len);
         tmp[len] = recipe;
         recipes = tmp;
-    }
-
-    /**
-     * Add a RecipeStatHolder of the statUse parameter to the RecipeList.
-     * @param statUse
-     */
-    public void addStatUse(RecipeStatHolder statUse) {
-        final int len = this.statUse.length;
-        final RecipeStatHolder[] tmp = new RecipeStatHolder[len + 1];
-        System.arraycopy(this.statUse, 0, tmp, 0, len);
-        tmp[len] = statUse;
-        this.statUse = tmp;
-    }
-
-    /**
-     * Add a RecipeStatHolder of the altStatChange parameter to the RecipeList.
-     * @param statChange
-     */
-    public void addAltStatChange(RecipeStatHolder statChange) {
-        final int len = altStatChange.length;
-        final RecipeStatHolder[] tmp = new RecipeStatHolder[len + 1];
-        System.arraycopy(altStatChange, 0, tmp, 0, len);
-        tmp[len] = statChange;
-        altStatChange = tmp;
     }
 }

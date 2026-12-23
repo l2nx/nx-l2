@@ -198,7 +198,6 @@ import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.managers.PetitionManager;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.managers.RebirthManager;
-import app.l2nx.highfive.managers.RecipeManager;
 import app.l2nx.highfive.managers.SellBuffsManager;
 import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.managers.ZoneManager;
@@ -5315,8 +5314,6 @@ public class Player extends Playable {
         });
         PlayerLifecycles.guarded("timers", this, this::stopAllTimers);
         PlayerLifecycles.guarded("teleport", this, () -> setTeleporting(false));
-        PlayerLifecycles.guarded(
-                "recipe making", this, () -> RecipeManager.getInstance().requestMakeItemAbort(this));
         PlayerLifecycles.guarded("target", this, () -> setTarget(null));
         PlayerLifecycles.guarded("channelling", this, () -> {
             if (isChannelized()) {
