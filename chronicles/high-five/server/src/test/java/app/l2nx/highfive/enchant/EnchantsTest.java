@@ -347,7 +347,7 @@ class EnchantsTest {
     void enchant_shouldTakeNothing_whenTheScrollItselfMayNotBeUsedNow() {
         endsInAWindowThatStays();
         rest(500);
-        scrolls.getTemplate().attach(mock(Condition.class));
+        WorldLoopExtension.runInPass(() -> scrolls.getTemplate().attach(mock(Condition.class)));
 
         endsInAWindowThatStays();
 
@@ -450,7 +450,8 @@ class EnchantsTest {
 
             assertThat(EnchantWindows.scrollOf(player)).isSameAs(scrolls);
         });
-        verify(player).tell(new EnchantScrollPlaced(scrolls.getObjectId()));
+        final int scroll = WorldLoopExtension.callInPass(scrolls::getObjectId);
+        verify(player).tell(new EnchantScrollPlaced(scroll));
     }
 
     @Test
