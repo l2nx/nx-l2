@@ -93,21 +93,9 @@ public class Elementals {
         return ARMOR_VALUES[level];
     }
 
-    public static byte getItemElement(int itemId) {
-        WorldPartition.assertOwner();
-        final ElementalItemHolder item = ElementalAttributeData.getInstance().getElementalItem(itemId);
-        return item != null ? item.getElementId() : NONE;
-    }
-
     public static ElementalItemHolder getItemElemental(int itemId) {
         WorldPartition.assertOwner();
         return ElementalAttributeData.getInstance().getElementalItem(itemId);
-    }
-
-    public static int getMaxElementLevel(int itemId) {
-        WorldPartition.assertOwner();
-        final ElementalItemHolder item = ElementalAttributeData.getInstance().getElementalItem(itemId);
-        return item != null ? item.getType().getMaxLevel() : -1;
     }
 
     public static String getElementName(byte element) {
