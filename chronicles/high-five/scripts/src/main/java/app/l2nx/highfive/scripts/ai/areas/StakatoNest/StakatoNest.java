@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: MIT
+ */
+/*
  * SPDX-License-Identifier: MIT
  *
  * Copyright (c) 2013 L2jMobius
@@ -23,6 +27,7 @@
 package app.l2nx.highfive.scripts.ai.areas.StakatoNest;
 
 import app.l2nx.highfive.combat.Health;
+import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
@@ -195,7 +200,9 @@ public class StakatoNest extends Script {
                 if (killer.isInParty()) {
                     final List<Player> party = killer.getParty().getMembers();
                     for (Player member : party) {
-                        giveCocoon(member, npc);
+                        if (LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, npc, member, true)) {
+                            giveCocoon(member, npc);
+                        }
                     }
                 } else {
                     giveCocoon(killer, npc);
