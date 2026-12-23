@@ -51,6 +51,7 @@ import app.l2nx.highfive.repository.siege.model.ClanHallSiegeAttacker;
 import app.l2nx.highfive.repository.siege.model.FlagWarAttacker;
 import app.l2nx.highfive.repository.siege.model.FlagWarAttackerMember;
 import app.l2nx.highfive.repository.siege.model.RainbowSpringsAttacker;
+import app.l2nx.highfive.siege.SiegeSides;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Collection;
@@ -319,6 +320,7 @@ public abstract class ClanHallSiegeEngine extends Script implements Siegable {
         loadGuards();
         spawnSiegeGuards();
 
+        SiegeSides.begun(hall.getId(), this);
         final List<Player> begun = new ArrayList<>();
         final byte state = 1;
         try (ScratchBuffers.Snapshot<SiegeClan> registered = ScratchBuffers.snapshot(attackers.values())) {
@@ -385,6 +387,7 @@ public abstract class ClanHallSiegeEngine extends Script implements Siegable {
         hall.spawnDoor(false);
         hall.banishForeigners();
 
+        SiegeSides.ended(hall.getId());
         final List<Player> over = new ArrayList<>();
         final byte state = 0;
         try (ScratchBuffers.Snapshot<SiegeClan> registered = ScratchBuffers.snapshot(attackers.values())) {
