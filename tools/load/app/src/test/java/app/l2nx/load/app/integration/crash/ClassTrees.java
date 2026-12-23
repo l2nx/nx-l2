@@ -12,11 +12,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import javax.xml.parsers.DocumentBuilderFactory;
-import javax.xml.parsers.ParserConfigurationException;
 import org.w3c.dom.Element;
-import org.w3c.dom.NodeList;
-import org.xml.sax.SAXException;
 
 /** Which skills belong to a class by the skill trees of the datapack: its own and those of the classes before it. */
 record ClassTrees(Map<Integer, Set<Integer>> skills) {
@@ -43,25 +39,14 @@ record ClassTrees(Map<Integer, Set<Integer>> skills) {
 
     private static void readTree(Path file, Map<Integer, Set<Integer>> own, Map<Integer, Integer> parents)
             throws IOException {
-        try {
-            final NodeList trees = DocumentBuilderFactory.newInstance()
-                    .newDocumentBuilder()
-                    .parse(file.toFile())
-                    .getElementsByTagName("skillTree");
-            for (int i = 0; i < trees.getLength(); i++) {
-                final Element tree = (Element) trees.item(i);
-                final int classId = Integer.parseInt(tree.getAttribute("classId"));
-                if (tree.hasAttribute("parentClassId")) {
-                    parents.put(classId, Integer.parseInt(tree.getAttribute("parentClassId")));
-                }
-                final Set<Integer> skills = own.computeIfAbsent(classId, _ -> new HashSet<>());
-                final NodeList nodes = tree.getElementsByTagName("skill");
-                for (int k = 0; k < nodes.getLength(); k++) {
-                    skills.add(Integer.parseInt(((Element) nodes.item(k)).getAttribute("skillId")));
-                }
+        for (Element tree : SkillPrices.elements(file, "skillTree")) {
+            final int classId = SkillPrices.number(tree, "classId");
+            if (tree.hasAttribute("parentClassId")) {
+                parents.put(classId, SkillPrices.number(tree, "parentClassId"));
             }
-        } catch (ParserConfigurationException | SAXException e) {
-            throw new IOException("Cannot read " + file, e);
+            final Set<Integer> skills = own.computeIfAbsent(classId, _ -> new HashSet<>());
+            SkillPrices.elements(tree.getElementsByTagName("skill"))
+                    .forEach(skill -> skills.add(SkillPrices.number(skill, "skillId")));
         }
     }
 
