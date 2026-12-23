@@ -2147,7 +2147,12 @@ class CrashRunTest {
                             asked.stream().filter(bot -> !bot.stayAfterAll()).toList())
                     .get();
             for (CrashBot leaving : gone) {
-                await(leaving.account() + " has left", () -> leaving.stopped().isDone());
+                await(
+                        leaving.account() + " has left",
+                        () -> leaving.stopped().isDone()
+                                ? ""
+                                : loop.submit(leaving::unfinished).get(),
+                        String::isEmpty);
                 playAgain(loop, bots, returnWithBag(connection, loop, leaving, () -> {}), journal, duties, round);
             }
         }
