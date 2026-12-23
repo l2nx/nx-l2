@@ -34,6 +34,8 @@ public final class MassWork {
     public enum Kind {
         /** One player on its own: arrives, goes to a village, leaves the game. */
         PLAYER,
+        /** A character read from the database is built: after a restart everybody comes back at once. */
+        LOGIN,
         /**
          * Many at the word of the server: out of a siege, a zone, an instance, and what follows them; the items of an
          * event that ends.

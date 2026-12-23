@@ -17,6 +17,8 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.managers.DailyResetManager;
 import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.partition.MassWork;
+import app.l2nx.highfive.partition.MassWork.Kind;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -78,7 +80,9 @@ public class CharacterLoader {
                                     () -> queries.run(
                                             () -> readStored(characterId),
                                             WorldPartition::offer,
-                                            stored -> built(characterId, accountId, client, stored, onBuilt),
+                                            stored -> MassWork.run(
+                                                    Kind.LOGIN,
+                                                    () -> built(characterId, accountId, client, stored, onBuilt)),
                                             failure -> failed(characterId, accountId, client, failure)))));
         } catch (RuntimeException | StackOverflowError | LinkageError e) {
             loadEnded(characterId, accountId);
