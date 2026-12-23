@@ -468,7 +468,7 @@ public class Q00220_TestimonyOfGlory extends Quest {
                     if (!hasQuestItems(killer, SCEPTER_OF_VUKU)
                             && hasQuestItems(killer, NECKLACE_OF_AUTHORITY, CHIANTA_1ST_ORDER, DRIKOS_CONTRACT)
                             && (getQuestItemsCount(killer, STAKATO_DRONE_HUSK) < 30)) {
-                        if (getQuestItemsCount(killer, TYRANT_TALON) == 29) {
+                        if (getQuestItemsCount(killer, STAKATO_DRONE_HUSK) == 29) {
                             giveItems(killer, STAKATO_DRONE_HUSK, 1);
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
                         } else {
@@ -519,7 +519,7 @@ public class Q00220_TestimonyOfGlory extends Quest {
                 case TIMAK_ORC_OVERLORD: {
                     if (hasQuestItems(killer, NECKLACE_OF_AUTHORITY, CHIANTA_3RD_ORDER)
                             && (getQuestItemsCount(killer, TIMAK_ORC_HEAD) < 20)) {
-                        if (getQuestItemsCount(killer, MANASHEN_SHARD) == 19) {
+                        if (getQuestItemsCount(killer, TIMAK_ORC_HEAD) == 19) {
                             giveItems(killer, TIMAK_ORC_HEAD, 1);
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
                             if (getQuestItemsCount(killer, TAMLIN_ORC_SKULL) >= 20) {
