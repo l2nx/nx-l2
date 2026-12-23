@@ -15,6 +15,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.entity.actor.instance.Decoy;
 import app.l2nx.highfive.entity.actor.instance.Door;
+import app.l2nx.highfive.entity.actor.instance.Pet;
 import app.l2nx.highfive.entity.actor.view.CreatureVitals;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.managers.DuelManager;
@@ -58,7 +59,11 @@ public final class P267StatePackets implements StateSender, AppearanceSender {
             player.getPort().emit(OwnStateShown.of(player));
         }
         if (changes.contains(StateChange.INVENTORY)) {
-            creature.controller().getInventory().tellClient();
+            if (creature instanceof Pet pet) {
+                pet.getInventory().tellClient();
+            } else {
+                creature.controller().getInventory().tellClient();
+            }
         }
         if (changes.contains(StateChange.RELATIONS)) {
             RelationUpdates.tellChanged(creature.controller());

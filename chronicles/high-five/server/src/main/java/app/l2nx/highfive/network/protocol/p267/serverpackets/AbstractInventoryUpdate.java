@@ -20,9 +20,7 @@
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
 import app.l2nx.highfive.entity.item.holders.ItemInfo;
-import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.network.codec.PacketWriter;
-import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -31,29 +29,8 @@ import java.util.List;
 public abstract class AbstractInventoryUpdate extends AbstractItemPacket {
     private final List<ItemInfo> items;
 
-    protected AbstractInventoryUpdate() {
-        this(new ArrayList<>(1));
-    }
-
     protected AbstractInventoryUpdate(List<ItemInfo> items) {
         this.items = items;
-    }
-
-    /** What a take has left of the item. */
-    public void addItem(Item item) {
-        items.add(new ItemInfo(item, item.getCount() > 0 ? 2 : 3));
-    }
-
-    public void addNewItem(Item item) {
-        items.add(new ItemInfo(item, 1));
-    }
-
-    public void addModifiedItem(Item item) {
-        items.add(new ItemInfo(item, 2));
-    }
-
-    public void addRemovedItem(Item item) {
-        items.add(new ItemInfo(item, 3));
     }
 
     protected void writeItems(PacketWriter buffer) {

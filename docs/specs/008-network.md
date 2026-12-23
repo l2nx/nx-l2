@@ -721,6 +721,8 @@ The inventory, for `p557` (the events are those of the slice `item`):
 
 - **`InventoryChanged`** becomes `S_INVENTORY_UPDATE`, **`InventoryShown`** the two parts of `S_ITEMLIST` and the two of `S_EX_QUEST_ITEMLIST`. After either follow
   `S_EX_ADENA_INVEN_COUNT` (adena and used slots) and `S_EX_USER_INFO_INVENWEIGHT`: this client does not count them itself.
+- **`PetBagShown`** becomes `S_PET_ITEMLIST` (0xB3) and **`PetBagChanged`** `S_PET_INVENTORY_UPDATE` (0xB4), items as in the inventory, counted in two bytes. No recorded session has them, nor the four client packets of the bag
+  (capability `pet-bag`).
 - **Not shown,** since the client's item has no place for it: the options an enchant adds, and the second custom type (lottery and race tickets).
 - **A block of quest items is not told:** no recorded frame has one, so its layout is a guess. The game refuses the use of a blocked item anyway.
 

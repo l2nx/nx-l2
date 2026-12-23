@@ -38,7 +38,6 @@ import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.StoredEffect;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.PetItemList;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.pet.CharacterSummonRepository;
 import app.l2nx.highfive.repository.pet.PetRepository;
@@ -161,7 +160,6 @@ public class CharSummonTable {
         pet.spawnMe(player.getX() + 50, player.getY() + 100, player.getZ());
         pet.startFeed();
         pet.setFollowStatus(true);
-        pet.getOwner().sendPacket(new PetItemList(pet.getInventory().getItems()));
         pet.broadcastStatusUpdate();
     }
 

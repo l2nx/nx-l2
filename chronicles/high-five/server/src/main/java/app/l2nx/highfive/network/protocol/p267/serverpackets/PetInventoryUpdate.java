@@ -19,13 +19,19 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
+import app.l2nx.highfive.entity.item.holders.ItemInfo;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.network.codec.PacketWriter;
+import java.util.List;
 
 /**
  * @author Yme, Advi
  */
 public class PetInventoryUpdate extends AbstractInventoryUpdate {
+    public PetInventoryUpdate(List<ItemInfo> items) {
+        super(items);
+    }
+
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.PET_INVENTORY_UPDATE.writeId(this, buffer);

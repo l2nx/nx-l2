@@ -8,7 +8,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.Mockito.doAnswer;
-import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -100,8 +99,6 @@ class GroundItemsTest {
         when(pet.getMaxLoad()).thenReturn(1000);
         when(pet.controller()).thenReturn(player);
         when(pet.getInventory()).thenReturn(petBag);
-        LootScene.set(Pet.class, "inventory", pet, petBag);
-        doCallRealMethod().when(pet).putIntoItsBag(any());
     }
 
     @AfterEach

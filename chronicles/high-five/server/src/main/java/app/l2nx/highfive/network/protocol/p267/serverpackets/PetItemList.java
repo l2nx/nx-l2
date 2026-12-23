@@ -22,23 +22,23 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.entity.item.holders.ItemInfo;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.network.codec.PacketWriter;
-import java.util.Collection;
+import java.util.List;
 
 public class PetItemList extends AbstractItemPacket {
-    private final Collection<Item> items;
+    private final List<ItemInfo> items;
 
-    public PetItemList(Collection<Item> collection) {
-        items = collection;
+    public PetItemList(List<ItemInfo> items) {
+        this.items = items;
     }
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.PET_ITEM_LIST.writeId(this, buffer);
         buffer.writeShort(items.size());
-        for (Item item : items) {
+        for (ItemInfo item : items) {
             writeItem(item, buffer);
         }
     }

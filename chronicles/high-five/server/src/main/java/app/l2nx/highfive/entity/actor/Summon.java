@@ -74,7 +74,6 @@ import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.movement.Routes;
 import app.l2nx.highfive.movement.view.Teleported;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.PetItemList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -871,7 +870,7 @@ public abstract class Summon extends Playable {
             // Its window wipes the list of effect icons.
             updateEffectIcons(true);
             if (isPet()) {
-                owner.sendPacket(new PetItemList(getInventory().getItems()));
+                asPet().getInventory().show();
             }
         }
         Replication.tellByClick(this, others, attackable -> SummonShown.of(this, attackable, true));

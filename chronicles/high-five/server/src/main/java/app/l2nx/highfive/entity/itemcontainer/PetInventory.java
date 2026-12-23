@@ -36,9 +36,15 @@ import app.l2nx.highfive.entity.item.instance.ItemHolding;
 import app.l2nx.highfive.entity.item.instance.LiveItems;
 import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.item.ItemTransfers.Transfer;
+import app.l2nx.highfive.item.ItemViews;
 import app.l2nx.highfive.item.KeptPetItems;
+import app.l2nx.highfive.item.WatchedBag;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.pet.view.PetBagChanged;
+import app.l2nx.highfive.pet.view.PetBagShown;
+import app.l2nx.highfive.replication.Replication;
+import app.l2nx.highfive.replication.StateChange;
 import app.l2nx.highfive.repository.item.model.ItemEntity;
 import java.util.ArrayList;
 import java.util.List;
@@ -47,9 +53,70 @@ import java.util.stream.Stream;
 @SingleWriter
 public class PetInventory extends Inventory {
     private final Pet owner;
+    private final WatchedBag watch;
 
     public PetInventory(Pet owner) {
         this.owner = owner;
+        watch = new WatchedBag(owner, () -> Replication.markChanged(owner, StateChange.INVENTORY));
+    }
+
+    /** The master's client is shown the pet: it gets all items, and from here on every change. */
+    public void show() {
+        WorldPartition.assertOwner();
+        watch.watch();
+    }
+
+    /** The master is back with a client that has not been shown the pet. */
+    public void hide() {
+        WorldPartition.assertOwner();
+        watch.unwatch();
+    }
+
+    /** What is stored of the item changes. */
+    public void willDiffer(Item item) {
+        WorldPartition.assertOwner();
+        if (holds(item)) {
+            watch.willDiffer(item);
+        }
+    }
+
+    /** Tells the master's client what it does not show yet, unless its window is gone with the pet. */
+    public void tellClient() {
+        WorldPartition.assertOwner();
+        if (owner.isSpawned() && watch.isWatched()) {
+            watch.tell(
+                    this::getItemIncludingPending,
+                    changes -> owner.tell(new PetBagChanged(changes)),
+                    () -> owner.tell(everything()));
+        }
+    }
+
+    private PetBagShown everything() {
+        final List<Item> items = new ArrayList<>();
+        collectItemsIncludingPending(items, _ -> true);
+        return new PetBagShown(items.stream().map(ItemViews::of).toList());
+    }
+
+    @Override
+    protected void addItem(Item item) {
+        if (!holds(item)) {
+            watch.comes(item);
+        }
+        super.addItem(item);
+    }
+
+    @Override
+    protected boolean removeItem(Item item) {
+        if (holds(item)) {
+            watch.leaves(item);
+        }
+        return super.removeItem(item);
+    }
+
+    @Override
+    protected void clearItems() {
+        super.clearItems();
+        watch.forgetAll();
     }
 
     @Override

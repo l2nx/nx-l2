@@ -12,7 +12,7 @@ public enum StateChange {
     APPEARANCE(Receivers.VIEWERS),
     /** A player's own full state, for the player alone. */
     OWN_STATE(Receivers.FEW),
-    /** What the player has in the inventory, for the player alone. */
+    /** What the player has in the inventory, or the pet in its bag, for the player alone. */
     INVENTORY(Receivers.FEW),
     /** Effect icons, for the player and its party. */
     EFFECTS(Receivers.FEW),

@@ -121,6 +121,7 @@ import app.l2nx.highfive.entity.actor.instance.Decoy;
 import app.l2nx.highfive.entity.actor.instance.Door;
 import app.l2nx.highfive.entity.actor.instance.EventMonster;
 import app.l2nx.highfive.entity.actor.instance.Guard;
+import app.l2nx.highfive.entity.actor.instance.Pet;
 import app.l2nx.highfive.entity.actor.instance.StaticObject;
 import app.l2nx.highfive.entity.actor.instance.TamedBeast;
 import app.l2nx.highfive.entity.actor.instance.Trap;
@@ -475,8 +476,13 @@ public class Player extends Playable {
 
     private final PlayerWarehouse warehouse = new PlayerWarehouse(this);
 
-    private final ItemHolding itemHolding =
-            new ItemHolding(() -> characterId, item -> getInventory().willDiffer(item));
+    private final ItemHolding itemHolding = new ItemHolding(() -> characterId, item -> {
+        getInventory().willDiffer(item);
+        // What the pet carries is held by its master.
+        if (getSummon() instanceof Pet pet) {
+            pet.getInventory().willDiffer(item);
+        }
+    });
 
     private PlayerRefund refund;
 
