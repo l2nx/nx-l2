@@ -22,25 +22,23 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.entity.clan.Clan;
+import app.l2nx.highfive.clan.view.ClanStatusShown;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.network.codec.PacketWriter;
+import lombok.RequiredArgsConstructor;
 
+@RequiredArgsConstructor
 public class PledgeStatusChanged extends ServerPacket {
-    private final Clan clan;
-
-    public PledgeStatusChanged(Clan clan) {
-        this.clan = clan;
-    }
+    private final ClanStatusShown status;
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.PLEDGE_STATUS_CHANGED.writeId(this, buffer);
-        buffer.writeInt(clan.getLeaderId());
-        buffer.writeInt(clan.getId());
-        buffer.writeInt(clan.getCrestId());
-        buffer.writeInt(clan.getAllyId());
-        buffer.writeInt(clan.getAllyCrestId());
+        buffer.writeInt(status.leaderHandle());
+        buffer.writeInt(status.clan().handle());
+        buffer.writeInt(status.clan().crestId());
+        buffer.writeInt(status.clan().allianceId());
+        buffer.writeInt(status.clan().allianceCrestId());
         buffer.writeInt(0);
         buffer.writeInt(0);
     }

@@ -41,7 +41,9 @@ import app.l2nx.highfive.chat.view.ScreenLineShown;
 import app.l2nx.highfive.chat.view.ScreenTextShown;
 import app.l2nx.highfive.clan.ClanMemberships;
 import app.l2nx.highfive.clan.ClanWindows;
+import app.l2nx.highfive.clan.view.ClanDetails;
 import app.l2nx.highfive.clan.view.ClanSkillsShown;
+import app.l2nx.highfive.clan.view.ClanStatusShown;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.combat.RestartPoints;
 import app.l2nx.highfive.config.GeneralConfig;
@@ -117,7 +119,6 @@ import app.l2nx.highfive.network.holders.ClientHardwareInfoHolder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExNotifyPremiumItem;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowContactList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.LeaveWorld;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeStatusChanged;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ValidateLocation;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.quest.QuestLog;
@@ -323,7 +324,7 @@ public final class PlayerWorldEntry {
             }
 
             ClanWindows.show(player);
-            player.sendPacket(new PledgeStatusChanged(clan));
+            player.tell(new ClanStatusShown(clan.getLeaderId(), ClanDetails.of(clan)));
 
             if (clan.getCastleId() > 0) {
                 final Castle castle = CastleManager.getInstance().getCastleByOwner(clan);

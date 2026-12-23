@@ -18,3 +18,12 @@ The server SHALL let only the leader name another member who follows them, and S
 
 - **WHEN** the server dies while the leader changes
 - **THEN** after the start one of the two leads the clan, and the other has their own rank
+
+### Requirement: Titles are given by right
+
+The server SHALL let a member with the right to it give a title to a member of their clan who is in the game, from clan level 3 on. A noble SHALL be able to change their own without a clan.
+
+#### Scenario: Without the right
+
+- **WHEN** a member without the right names another member and a title
+- **THEN** nothing changes, and they are told so

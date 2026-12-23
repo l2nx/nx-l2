@@ -32,7 +32,6 @@ app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.proto
 app.l2nx.highfive.entity.actor.PlayerWorldEntry references app.l2nx.highfive.network.protocol.p267.serverpackets.ExNotifyPremiumItem
 app.l2nx.highfive.entity.actor.PlayerWorldEntry references app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowContactList
 app.l2nx.highfive.entity.actor.PlayerWorldEntry references app.l2nx.highfive.network.protocol.p267.serverpackets.LeaveWorld
-app.l2nx.highfive.entity.actor.PlayerWorldEntry references app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeStatusChanged
 app.l2nx.highfive.entity.actor.PlayerWorldEntry references app.l2nx.highfive.network.protocol.p267.serverpackets.ValidateLocation
 app.l2nx.highfive.entity.actor.Summon references app.l2nx.highfive.network.protocol.p267.serverpackets.PetItemList
 app.l2nx.highfive.entity.actor.Summon references app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket
@@ -184,7 +183,6 @@ app.l2nx.highfive.scripts.handlers.chat.commands.admin.AdminKick references app.
 app.l2nx.highfive.scripts.handlers.chat.commands.admin.AdminMenu references app.l2nx.highfive.network.protocol.p267.serverpackets.LeaveWorld
 app.l2nx.highfive.scripts.handlers.chat.commands.admin.AdminPForge references app.l2nx.highfive.network.protocol.p267.serverpackets.AdminForgePacket
 app.l2nx.highfive.scripts.handlers.chat.commands.admin.AdminPcCafePoints references app.l2nx.highfive.network.protocol.p267.serverpackets.ExPCCafePointInfo
-app.l2nx.highfive.scripts.handlers.chat.commands.admin.AdminPledge references app.l2nx.highfive.network.protocol.p267.serverpackets.GMViewPledgeInfo
 app.l2nx.highfive.scripts.handlers.chat.commands.admin.AdminRegions references app.l2nx.highfive.network.protocol.p267.serverpackets.ExServerPrimitive
 app.l2nx.highfive.scripts.handlers.chat.commands.user.ChannelInfo references app.l2nx.highfive.network.protocol.p267.serverpackets.ExMultiPartyCommandChannelInfo
 app.l2nx.highfive.scripts.handlers.items.Calculator references app.l2nx.highfive.network.protocol.p267.serverpackets.ShowCalculator
