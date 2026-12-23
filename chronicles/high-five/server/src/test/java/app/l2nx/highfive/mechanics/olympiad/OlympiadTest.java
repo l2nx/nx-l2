@@ -231,6 +231,40 @@ class OlympiadTest {
     }
 
     @Nested
+    class SortHerosToBe {
+        @Test
+        void sortHerosToBe_shouldForgetTheHeroesOfTheCycleBefore_whenTheServerHasNotBeenStartedSince() {
+            final List<Integer> actual = WorldLoopExtension.callInPass(() -> {
+                olympiad.period = 1;
+                addNoble(1, DUELIST, 50, 10, 5);
+                olympiad.sortHerosToBe();
+                olympiad.deleteNobles();
+                addNoble(2, DUELIST, 50, 10, 5);
+                olympiad.sortHerosToBe();
+                return olympiad.heroesToBe.stream()
+                        .map(hero -> hero.getInt(Olympiad.CHAR_ID))
+                        .toList();
+            });
+
+            assertThat(actual).containsExactly(2);
+        }
+    }
+
+    @Nested
+    class ManualSelectHeroes {
+        /** The points of the cycle are passes by then: others would become heroes. */
+        @Test
+        void manualSelectHeroes_shouldDoNothing_whenTheCycleHasEndedAlready() {
+            final boolean actual = WorldLoopExtension.callInPass(() -> {
+                olympiad.period = 1;
+                return olympiad.manualSelectHeroes();
+            });
+
+            assertThat(actual).isFalse();
+        }
+    }
+
+    @Nested
     class GrantPasses {
         private final int bestRank = OlympiadConfig.OLYMPIAD_RANK1_POINTS;
 
