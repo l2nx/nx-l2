@@ -39,6 +39,7 @@ import app.l2nx.highfive.boot.integration.recording.FightScenes;
 import app.l2nx.highfive.boot.integration.recording.FightSpeeds;
 import app.l2nx.highfive.boot.integration.recording.KarmaDeath;
 import app.l2nx.highfive.boot.integration.recording.RecordedFight;
+import app.l2nx.highfive.boot.integration.recording.VoyageScenes;
 import app.l2nx.highfive.boot.integration.recording.WornScenes;
 import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.character.CharacterLoader;
@@ -973,6 +974,25 @@ class HighFiveApplicationTest extends BootSmokeTest {
             final String file = scene.replace(' ', '-') + ".txt";
             write(ofTheRun("fights"), file, actual);
             assertThat(byClient(actual)).isEqualTo(byClient(recorded("/fights/" + file)));
+        }
+
+        static Stream<String> voyages() {
+            return VoyageScenes.all().keySet().stream();
+        }
+
+        /** Every ship on its whole way: where it is, and what the clients get of it. */
+        @ParameterizedTest(name = "{0}")
+        @MethodSource("voyages")
+        void voyage_shouldSendWhatIsRecorded(String scene) throws IOException {
+            final List<String> actual = StatCalculation.onLoop(() -> RecordedFight.stage(
+                    context,
+                    StatScenario::player,
+                    scene.hashCode(),
+                    VoyageScenes.all().get(scene)));
+
+            final String file = scene.replace(' ', '-') + ".txt";
+            write(ofTheRun("voyages"), file, actual);
+            assertThat(byClient(actual)).isEqualTo(byClient(recorded("/voyages/" + file)));
         }
 
         /** Random cases with one seed: what is left of everybody is what it was before the damage had one method. */
