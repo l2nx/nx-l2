@@ -77,6 +77,15 @@ public class Reentries implements PlayerLifecycle {
                 new HashMap<>(ReentryLocks.KEY.require(player).getUntilByTemplate()));
     }
 
+    /** @return the templates the player may not enter yet */
+    public static List<Integer> lockedNow(Player player) {
+        final long now = ClockBridge.wallMillis();
+        return ReentryLocks.KEY.require(player).getUntilByTemplate().entrySet().stream()
+                .filter(lock -> lock.getValue() > now)
+                .map(Map.Entry::getKey)
+                .toList();
+    }
+
     public static void lock(Player player, int templateId, long until) {
         ReentryLocks.KEY.require(player).getUntilByTemplate().put(templateId, until);
     }

@@ -19,48 +19,37 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.groups.matching.PartyMatchRoom;
+import app.l2nx.highfive.matching.view.RoomMembersShown;
+import app.l2nx.highfive.matching.view.SeekingPlayer;
 import app.l2nx.highfive.network.GameClient;
-import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.network.codec.PacketWriter;
+import lombok.RequiredArgsConstructor;
 
 /**
  * @author Gnacik
  */
+@RequiredArgsConstructor
 public class ExPartyRoomMember extends ServerPacket {
-    private final PartyMatchRoom room;
-    private final int mode;
-
-    public ExPartyRoomMember(PartyMatchRoom room, int mode) {
-        this.room = room;
-        this.mode = mode;
-    }
+    private final RoomMembersShown members;
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.EX_PARTY_ROOM_MEMBER.writeId(this, buffer);
-        buffer.writeInt(mode);
-        buffer.writeInt(room.getMembers());
-        for (Player member : room.getPartyMembers()) {
-            buffer.writeInt(member.getObjectId());
-            buffer.writeString(member.getName());
-            buffer.writeInt(PlayerClasses.of(member).getActive());
-            buffer.writeInt(member.getLevel());
-            buffer.writeInt(room.getLocation());
-            if (room.getOwner().equals(member)) {
-                buffer.writeInt(1);
-            } else {
-                if ((room.getOwner().isInParty() && member.isInParty())
-                        && (room.getOwner().getParty().getLeaderObjectId()
-                                == member.getParty().getLeaderObjectId())) {
-                    buffer.writeInt(2);
-                } else {
-                    buffer.writeInt(0);
-                }
-            }
-
-            buffer.writeInt(0); // TODO: Instance datas there is more if that is not 0!
+        buffer.writeInt(members.viewer().ordinal());
+        buffer.writeInt(members.members().size());
+        for (RoomMembersShown.Member member : members.members()) {
+            writeMember(buffer, member);
+            buffer.writeInt(0); // The reflections the member may not enter yet: not checked against this client.
         }
+    }
+
+    static void writeMember(PacketWriter buffer, RoomMembersShown.Member member) {
+        final SeekingPlayer player = member.player();
+        buffer.writeInt(member.handle());
+        buffer.writeString(player.name());
+        buffer.writeInt(player.classId());
+        buffer.writeInt(player.level());
+        buffer.writeInt(player.region());
+        buffer.writeInt(member.standing().ordinal());
     }
 }

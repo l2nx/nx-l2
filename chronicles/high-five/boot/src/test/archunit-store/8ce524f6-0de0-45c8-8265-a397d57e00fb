@@ -65,8 +65,6 @@ app.l2nx.highfive.entity.groups.CommandChannel references app.l2nx.highfive.netw
 app.l2nx.highfive.entity.groups.Party references app.l2nx.highfive.network.protocol.p267.serverpackets.ExCloseMPCC
 app.l2nx.highfive.entity.groups.Party references app.l2nx.highfive.network.protocol.p267.serverpackets.ExOpenMPCC
 app.l2nx.highfive.entity.groups.Party references app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket
-app.l2nx.highfive.entity.groups.matching.PartyMatchRoom references app.l2nx.highfive.network.protocol.p267.serverpackets.ExManagePartyRoomMember
-app.l2nx.highfive.entity.groups.matching.PartyMatchRoomList references app.l2nx.highfive.network.protocol.p267.serverpackets.ExClosePartyRoom
 app.l2nx.highfive.entity.instancezone.InstanceWorld references app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket
 app.l2nx.highfive.entity.zone.ZoneType references app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket
 app.l2nx.highfive.entity.zone.type.ClanHallZone references app.l2nx.highfive.network.protocol.p267.serverpackets.AgitDecoInfo

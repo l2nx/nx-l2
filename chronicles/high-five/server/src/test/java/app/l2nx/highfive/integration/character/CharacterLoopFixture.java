@@ -41,8 +41,6 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.actor.templates.PlayerTemplate;
-import app.l2nx.highfive.entity.groups.matching.PartyMatchRoomList;
-import app.l2nx.highfive.entity.groups.matching.PartyMatchWaitingList;
 import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.friend.Friendships;
@@ -163,8 +161,6 @@ abstract class CharacterLoopFixture extends RepositoryTest {
             ScriptManager.class,
             ZoneManager.class,
             OlympiadManager.class,
-            PartyMatchWaitingList.class,
-            PartyMatchRoomList.class,
             HandysBlockCheckerManager.class,
             GameTimeTaskManager.class,
             FortSiegeManager.class,

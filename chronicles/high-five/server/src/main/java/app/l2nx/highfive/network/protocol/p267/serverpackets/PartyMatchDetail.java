@@ -19,30 +19,28 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.entity.groups.matching.PartyMatchRoom;
+import app.l2nx.highfive.matching.view.RoomShown;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.network.codec.PacketWriter;
+import lombok.RequiredArgsConstructor;
 
 /**
  * @author Gnacik
  */
+@RequiredArgsConstructor
 public class PartyMatchDetail extends ServerPacket {
-    private final PartyMatchRoom room;
-
-    public PartyMatchDetail(PartyMatchRoom room) {
-        this.room = room;
-    }
+    private final RoomShown room;
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.PARTY_ROOM_INFO.writeId(this, buffer);
-        buffer.writeInt(room.getId());
-        buffer.writeInt(room.getMaxMembers());
-        buffer.writeInt(room.getMinLevel());
-        buffer.writeInt(room.getMaxLevel());
-        buffer.writeInt(room.getLootType());
-        buffer.writeInt(room.getLocation());
-        buffer.writeString(room.getTitle());
-        buffer.writeShort(59064);
+        buffer.writeInt(room.id());
+        buffer.writeInt(room.maxMembers());
+        buffer.writeInt(room.minLevel());
+        buffer.writeInt(room.maxLevel());
+        buffer.writeInt(room.lootType());
+        buffer.writeInt(room.region());
+        buffer.writeString(room.title());
+        buffer.writeShort(59064); // Meaning unknown.
     }
 }

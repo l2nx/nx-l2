@@ -30,8 +30,6 @@ import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
-import app.l2nx.highfive.entity.groups.matching.PartyMatchRoom;
-import app.l2nx.highfive.entity.groups.matching.PartyMatchRoomList;
 import app.l2nx.highfive.managers.DuelManager;
 import app.l2nx.highfive.managers.PcCafePointsManager;
 import app.l2nx.highfive.mechanics.sevensigns.DimensionalRift;
@@ -43,9 +41,10 @@ import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExCloseMPCC;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExOpenMPCC;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
+import app.l2nx.highfive.partition.DomainEvents;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.WorldPartition;
-import app.l2nx.highfive.party.PartyMatchingRooms;
+import app.l2nx.highfive.party.PartyLeaderChanged;
 import app.l2nx.highfive.party.PartyWindows;
 import app.l2nx.highfive.party.view.PartyClosed;
 import app.l2nx.highfive.party.view.PartyDistributionAsked;
@@ -423,16 +422,7 @@ public class Party extends AbstractPlayerGroup {
                     tell(msg.build());
                     broadcastToPartyMembersNewLeader();
                     handOverChannelLeadership(temp);
-
-                    if (PartyMatchingRooms.isInRoom(player)) {
-                        // The room number on the player outlives a room deleted without clearing it.
-                        final PartyMatchRoom room =
-                                PartyMatchRoomList.getInstance().getPlayerRoom(player);
-                        // Who leads the party does not become the owner of a room of somebody else.
-                        if ((room != null) && (room.getOwner() == temp)) {
-                            room.changeLeader(player);
-                        }
-                    }
+                    DomainEvents.publish(new PartyLeaderChanged(temp, player));
                 }
             } else {
                 player.tell(MessageKey.YOU_MAY_ONLY_TRANSFER_PARTY_LEADERSHIP_TO_ANOTHER_MEMBER_OF_THE_PARTY);

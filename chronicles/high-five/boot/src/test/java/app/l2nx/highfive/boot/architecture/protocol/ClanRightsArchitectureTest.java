@@ -23,8 +23,7 @@ import app.l2nx.highfive.entity.clan.ClanMember;
 import app.l2nx.highfive.entity.groups.AbstractPlayerGroup;
 import app.l2nx.highfive.entity.groups.CommandChannel;
 import app.l2nx.highfive.entity.groups.Party;
-import app.l2nx.highfive.entity.groups.matching.PartyMatchRoom;
-import app.l2nx.highfive.entity.groups.matching.PartyMatchRoomList;
+import app.l2nx.highfive.matching.MatchingRooms;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.domain.JavaMethodCall;
@@ -37,15 +36,19 @@ import java.util.stream.Stream;
 
 /**
  * A packet that changes a clan, an alliance, a party, a command channel or a matching room asks whether the player may.
- * That it also refuses is checked packet by packet in {@code ClanRightsTest} and {@code PartyRoomRightsTest} of the server
+ * That it also refuses is checked packet by packet in {@code ClanRightsTest} and {@code PartyRoomHandlersTest} of the server
  * module: a new packet gets a line there. A change made through {@code Player} is not seen here.
  */
 @AnalyzeClasses(
-        packages = {"app.l2nx.highfive.network.protocol.p267.clientpackets", "app.l2nx.highfive.clan"},
+        packages = {
+            "app.l2nx.highfive.network.protocol.p267.clientpackets",
+            "app.l2nx.highfive.clan",
+            "app.l2nx.highfive.matching.command"
+        },
         importOptions = ImportOption.DoNotIncludeTests.class)
 class ClanRightsArchitectureTest {
     private static final Set<Class<?>> GROUPS = Set.of(AbstractPlayerGroup.class, Party.class, CommandChannel.class);
-    private static final Set<Class<?>> ROOMS = Set.of(PartyMatchRoom.class, PartyMatchRoomList.class);
+    private static final Set<Class<?>> ROOMS = Set.of(MatchingRooms.class);
     private static final Set<Class<?>> CLANS = Set.of(
             Clan.class,
             ClanMember.class,
@@ -64,16 +67,16 @@ class ClanRightsArchitectureTest {
 
     /** Whatever is not named like a question counts as a change. */
     private static final String QUESTION =
-            "(get|is|has|check|find|collect|contains|for|broadcast|send)[A-Z].*|get|size|equals";
+            "(get|is|has|check|find|collect|contains|for|broadcast|send)[A-Z].*|get|size|equals|find|page|roomOf|refusal|firstFor";
 
     private static final Set<String> RIGHTS = Set.of("hasAccess", "isClanLeader", "mayInvite", "refusalToExpel");
     private static final Set<String> GROUP_RIGHTS = Set.of("isLeader", "getLeader");
 
-    /** The last two ask for the owner themselves. */
-    private static final Set<String> ROOM_RIGHTS = Set.of("getOwner", "changeSettings", "dismissRoom");
+    private static final Set<String> ROOM_RIGHTS = Set.of("ownedBy");
 
     /** The player answers an invitation, enters or leaves: everybody decides that for themselves. */
-    private static final Set<String> OWN_DECISIONS = Set.of("RequestExAcceptJoinMPCC", "RequestPartyMatchDetail");
+    private static final Set<String> OWN_DECISIONS = Set.of(
+            "RequestExAcceptJoinMPCC", "EnterPartyRoomHandler", "EnterAnyPartyRoomHandler", "LeavePartyRoomHandler");
 
     @ArchTest
     static void everyPacketThatChangesAClanOrAGroup_shouldAskForTheRight(JavaClasses classes) {
