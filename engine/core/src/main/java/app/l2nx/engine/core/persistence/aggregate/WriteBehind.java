@@ -28,7 +28,6 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
-import lombok.Builder;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.util.backoff.BackOffExecution;
 
@@ -60,13 +59,13 @@ public final class WriteBehind implements AggregateHolds {
     private final Map<UUID, Registration> registered = new HashMap<>();
     // Value: dirty since. Insertion order keeps the oldest first.
     private final LinkedHashMap<Registration, Long> dirty = new LinkedHashMap<>();
-    private final Map<UUID, Linked> linked = new HashMap<>();
-    private final Map<UnheldRow, Linked> linkedRows = new HashMap<>();
+    private final Map<UUID, LinkedGroup> linked = new HashMap<>();
+    private final Map<UnheldRow, LinkedGroup> linkedRows = new HashMap<>();
     // A row written again waits for the group writing it now, whose commit hands the row its version.
-    private final Map<UnheldRow, Linked> writingRows = new HashMap<>();
-    private final Set<Linked> groups = new LinkedHashSet<>();
+    private final Map<UnheldRow, LinkedGroup> writingRows = new HashMap<>();
+    private final Set<LinkedGroup> groups = new LinkedHashSet<>();
     // The groups this pass linked: they start once the pass has run its work, so each holds its whole move.
-    private final Set<Linked> linking = new LinkedHashSet<>();
+    private final Set<LinkedGroup> linking = new LinkedHashSet<>();
     private Move move;
     private boolean lastSaves;
     private boolean noNewGroups;
@@ -137,7 +136,7 @@ public final class WriteBehind implements AggregateHolds {
         }
         final UUID aggregateId = registration.aggregate.id();
         final long now = loop.gameNow();
-        final Linked group = linked.get(aggregateId);
+        final LinkedGroup group = linked.get(aggregateId);
         if ((group == null) && !inFlight.tryBegin(aggregateId)) {
             arm(registration, now + BUSY_RETRY_MILLIS);
             return;
@@ -164,10 +163,10 @@ public final class WriteBehind implements AggregateHolds {
         if (linking.isEmpty()) {
             loop.defer(this::startLinking);
         }
-        final Linked group = new Linked(loop.gameNow());
+        final LinkedGroup group = new LinkedGroup(loop.gameNow());
         groups.add(group);
         linking.add(group);
-        final Linked joined = gather(group, aggregateIds, unheld);
+        final LinkedGroup joined = gather(group, aggregateIds, unheld);
         unheld.forEach(row -> replace(joined.unheld, row));
     }
 
@@ -177,10 +176,10 @@ public final class WriteBehind implements AggregateHolds {
      *
      * @return the group that holds them all
      */
-    private Linked gather(Linked group, Collection<UUID> aggregateIds, Collection<UnheldRow> unheld) {
-        Linked gathered = group;
+    private LinkedGroup gather(LinkedGroup group, Collection<UUID> aggregateIds, Collection<UnheldRow> unheld) {
+        LinkedGroup gathered = group;
         for (UUID aggregateId : aggregateIds) {
-            final Linked other = linked.get(aggregateId);
+            final LinkedGroup other = linked.get(aggregateId);
             if (other == null) {
                 gathered.members.add(aggregateId);
                 linked.put(aggregateId, gathered);
@@ -189,7 +188,7 @@ public final class WriteBehind implements AggregateHolds {
             }
         }
         for (UnheldRow row : unheld) {
-            final Linked other = linkedRows.get(row);
+            final LinkedGroup other = linkedRows.get(row);
             if (other == null) {
                 gathered.unheld.add(row);
                 linkedRows.put(row, gathered);
@@ -351,7 +350,7 @@ public final class WriteBehind implements AggregateHolds {
             whenAllCommitted.run();
             return;
         }
-        final List<Linked> waiting = List.copyOf(groups);
+        final List<LinkedGroup> waiting = List.copyOf(groups);
         aggregates.forEach(aggregate -> uncommitted.put(aggregate.id(), null));
         aggregates.forEach(aggregate -> saveUntilCommitted(aggregate, ScheduledRetry.pauses(), committed));
         waiting.forEach(group -> untilCommitted(group, committed));
@@ -412,7 +411,7 @@ public final class WriteBehind implements AggregateHolds {
                         .build());
             }
         }
-        for (Linked group : groups) {
+        for (LinkedGroup group : groups) {
             for (UnheldRow row : group.unheld) {
                 unsaved.add(Unsaved.builder()
                         .type("no holder")
@@ -488,15 +487,15 @@ public final class WriteBehind implements AggregateHolds {
     public Duration unsavedAge() {
         final long now = loop.gameNow();
         long oldest = dirty.isEmpty() ? now : dirty.firstEntry().getValue();
-        for (Linked group : groups) {
+        for (LinkedGroup group : groups) {
             oldest = Math.min(oldest, group.linkedAt);
         }
         return Duration.ofMillis(now - oldest);
     }
 
     // A failed group retries on its own pauses and may merge into another meanwhile: the wait follows it.
-    private void untilCommitted(Linked group, Runnable committed) {
-        final Linked target = group.resolve();
+    private void untilCommitted(LinkedGroup group, Runnable committed) {
+        final LinkedGroup target = group.resolve();
         target.waiters.add(outcome -> {
             noteFailure(outcome);
             if (outcome instanceof SaveOutcome.Committed) {
@@ -535,7 +534,7 @@ public final class WriteBehind implements AggregateHolds {
                 onOutcome.accept(new SaveOutcome.Committed());
                 return;
             }
-            final Linked group = linked.get(aggregate.id());
+            final LinkedGroup group = linked.get(aggregate.id());
             if (group != null) {
                 group.waiters.add(onOutcome);
                 request(group);
@@ -547,13 +546,13 @@ public final class WriteBehind implements AggregateHolds {
     }
 
     private void startLinking() {
-        final List<Linked> started = List.copyOf(linking);
+        final List<LinkedGroup> started = List.copyOf(linking);
         linking.clear();
         started.forEach(this::request);
     }
 
     /** Both are groups that {@link #linked} and {@link #linkedRows} name for all they hold. */
-    private Linked merge(Linked into, Linked from) {
+    private LinkedGroup merge(LinkedGroup into, LinkedGroup from) {
         into.members.addAll(from.members);
         from.members.forEach(member -> linked.put(member, into));
         into.unheld.addAll(from.unheld);
@@ -575,8 +574,8 @@ public final class WriteBehind implements AggregateHolds {
         return into;
     }
 
-    private void request(Linked group) {
-        final Linked target = group.resolve();
+    private void request(LinkedGroup group) {
+        final LinkedGroup target = group.resolve();
         if (target.committed) {
             return;
         }
@@ -584,7 +583,7 @@ public final class WriteBehind implements AggregateHolds {
         tryStart(target);
     }
 
-    private void tryStart(Linked group) {
+    private void tryStart(LinkedGroup group) {
         if (noNewGroups || group.writing || group.waiting || !group.requested || linking.contains(group)) {
             return;
         }
@@ -613,7 +612,7 @@ public final class WriteBehind implements AggregateHolds {
             }
         }
         for (UnheldRow row : group.unheld) {
-            final Linked writer = writingRows.get(row);
+            final LinkedGroup writer = writingRows.get(row);
             if (writer != null) {
                 group.waiting = true;
                 writer.afterWrite.add(() -> {
@@ -626,7 +625,7 @@ public final class WriteBehind implements AggregateHolds {
         startLinked(group);
     }
 
-    private void startLinked(Linked group) {
+    private void startLinked(LinkedGroup group) {
         group.writing = true;
         group.requested = false;
         group.members.forEach(member -> linked.remove(member, group));
@@ -717,7 +716,7 @@ public final class WriteBehind implements AggregateHolds {
     }
 
     /** A failed group is retried together, reconciled, on its own pause, a member's window or a member's save. */
-    private void finishLinked(Linked group, List<LinkedMember> members, AggregateWriter.Written written) {
+    private void finishLinked(LinkedGroup group, List<LinkedMember> members, AggregateWriter.Written written) {
         final List<Runnable> afterWrite = List.copyOf(group.afterWrite);
         group.afterWrite.clear();
         // A failed group takes new members from the work that waited for the first one it lets go.
@@ -759,7 +758,7 @@ public final class WriteBehind implements AggregateHolds {
         }
     }
 
-    private void failedLinked(Linked group) {
+    private void failedLinked(LinkedGroup group) {
         group.members.forEach(this::reconcileNext);
         group.reconcile = true;
         group.writing = false;
@@ -906,51 +905,8 @@ public final class WriteBehind implements AggregateHolds {
         }
     }
 
-    private static final class Linked {
-        private final Set<UUID> members = new LinkedHashSet<>();
-        private final Set<UnheldRow> unheld = new LinkedHashSet<>();
-        private final List<Consumer<SaveOutcome>> waiters = new ArrayList<>();
-        private final List<Runnable> afterWrite = new ArrayList<>();
-        private BackOffExecution pauses = ScheduledRetry.pauses();
-        private long linkedAt;
-        private long notBefore;
-        private boolean timer;
-        private boolean requested;
-        private boolean waiting;
-        private boolean writing;
-        private boolean committed;
-        private boolean reconcile;
-        private Linked mergedInto;
-
-        private Linked(long linkedAt) {
-            this.linkedAt = linkedAt;
-        }
-
-        private Linked resolve() {
-            Linked group = this;
-            while (group.mergedInto != null) {
-                group = group.mergedInto;
-            }
-            return group;
-        }
-    }
-
     private static final class Move {
         private final Set<UUID> members = new LinkedHashSet<>();
         private final Set<UnheldRow> unheld = new LinkedHashSet<>();
-    }
-
-    @Builder(toBuilder = true)
-    private record LinkedMember(
-            Aggregate aggregate, List<PartDiff<?, ?>> diffs, List<AggregatePart.Frozen<?, ?>> frozen) {
-        private boolean isEmpty() {
-            return (frozen == null) && diffs.stream().allMatch(PartDiff::isKnownToBeEmpty);
-        }
-
-        private AggregateWriter.Member toWrite() {
-            return frozen == null
-                    ? AggregateWriter.Member.diffed(aggregate, diffs)
-                    : AggregateWriter.Member.reconciled(aggregate, frozen);
-        }
     }
 }
