@@ -59,7 +59,6 @@ public enum ClientPackets {
     START_ROTATING(0x5B, StartRotating::new),
     FINISH_ROTATING(0x5C, FinishRotating::new),
     REQUEST_SHOW_BOARD(0x5E, RequestShowBoard::new),
-    REQUEST_ENCHANT_ITEM(0x5F, RequestEnchantItem::new),
     REQUEST_PLEDGE_EXTENDED_INFO(0x66, null),
     REQUEST_RECORD_INFO(0x6E, RequestRecordInfo::new),
     REQUEST_HENNA_EQUIP(0x6F, RequestHennaEquip::new),

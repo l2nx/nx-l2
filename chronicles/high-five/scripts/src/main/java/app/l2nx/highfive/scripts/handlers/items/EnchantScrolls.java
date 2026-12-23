@@ -23,12 +23,12 @@
 package app.l2nx.highfive.scripts.handlers.items;
 
 import app.l2nx.highfive.enchant.EnchantWindows;
+import app.l2nx.highfive.enchant.Enchants;
 import app.l2nx.highfive.entity.actor.Playable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.handler.IItemHandler;
 import app.l2nx.highfive.message.MessageKey;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ChooseInventoryItem;
 
 public class EnchantScrolls implements IItemHandler {
     @Override
@@ -53,9 +53,7 @@ public class EnchantScrolls implements IItemHandler {
             return false;
         }
 
-        EnchantWindows.openWithScroll(player, item);
-        player.sendPacket(new ChooseInventoryItem(item.getId()));
-        player.tell(MessageKey.SELECT_ITEM_TO_ENCHANT);
+        Enchants.open(player, item);
         return true;
     }
 }

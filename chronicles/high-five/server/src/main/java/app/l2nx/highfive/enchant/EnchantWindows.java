@@ -4,6 +4,7 @@
  */
 package app.l2nx.highfive.enchant;
 
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.enchant.view.ScrollEnchantCancelled;
 import app.l2nx.highfive.entity.ComponentKey;
 import app.l2nx.highfive.entity.actor.Player;
@@ -18,6 +19,8 @@ import lombok.Setter;
 public final class EnchantWindows {
     private static final ComponentKey<StoneWindow> STONE_WINDOW = ComponentKey.of(StoneWindow.class);
     private static final ComponentKey<ScrollWindow> SCROLL_WINDOW = ComponentKey.of(ScrollWindow.class);
+
+    private static final int BAR_MILLIS = 2_000;
 
     private EnchantWindows() {}
 
@@ -43,8 +46,10 @@ public final class EnchantWindows {
         return (window != null) && (window.getTargetPlacedAt() != 0);
     }
 
-    public static boolean isTargetPlacedBefore(Player player, long gameMillis) {
-        return isEnchanting(player) && (SCROLL_WINDOW.get(player).getTargetPlacedAt() <= gameMillis);
+    /** The client of High Five fills a bar once the item is in, and only then lets the player go on. */
+    public static boolean isBarFull(Player player) {
+        return isEnchanting(player)
+                && (SCROLL_WINDOW.get(player).getTargetPlacedAt() <= (ClockBridge.gameMillis() - BAR_MILLIS));
     }
 
     /** The item may not leave the player: it is a scroll, a support item or a stone in an open window. */

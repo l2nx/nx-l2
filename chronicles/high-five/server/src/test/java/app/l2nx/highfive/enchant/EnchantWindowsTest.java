@@ -8,6 +8,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.WorldTestObjects;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.instance.Item;
@@ -69,19 +70,17 @@ class EnchantWindowsTest {
     }
 
     @Nested
-    class IsTargetPlacedBefore {
+    class IsBarFull {
         @Test
-        void isTargetPlacedBefore_shouldCompareWithTheMomentOfPlacing() {
+        void isBarFull_shouldComeTwoSecondsAfterTheItem() {
             WorldLoopExtension.runInPass(() -> {
                 EnchantWindows.openWithScroll(player, item(SCROLL));
-                assertThat(EnchantWindows.isTargetPlacedBefore(player, PLACED_AT))
-                        .isFalse();
+                assertThat(EnchantWindows.isBarFull(player)).isFalse();
 
-                EnchantWindows.placeTarget(player, PLACED_AT);
-                assertThat(EnchantWindows.isTargetPlacedBefore(player, PLACED_AT - 1))
-                        .isFalse();
-                assertThat(EnchantWindows.isTargetPlacedBefore(player, PLACED_AT))
-                        .isTrue();
+                EnchantWindows.placeTarget(player, ClockBridge.gameMillis() - 1_000);
+                assertThat(EnchantWindows.isBarFull(player)).isFalse();
+                EnchantWindows.placeTarget(player, ClockBridge.gameMillis() - 2_000);
+                assertThat(EnchantWindows.isBarFull(player)).isTrue();
             });
         }
     }
