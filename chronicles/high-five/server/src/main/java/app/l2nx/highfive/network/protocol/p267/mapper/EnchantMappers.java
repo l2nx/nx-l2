@@ -15,12 +15,18 @@ import app.l2nx.highfive.enchant.view.EnchantSupportPlaced;
 import app.l2nx.highfive.enchant.view.RemovableAttributesShown;
 import app.l2nx.highfive.enchant.view.ScrollEnchantCancelled;
 import app.l2nx.highfive.enchant.view.ScrollWindowShown;
+import app.l2nx.highfive.enchant.view.SkillEnchantPriceShown;
+import app.l2nx.highfive.enchant.view.SkillEnchantRoutesShown;
+import app.l2nx.highfive.enchant.view.SkillEnchanted;
 import app.l2nx.highfive.network.protocol.ViewMapping;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ChooseInventoryItem;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.EnchantResult;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExAttributeEnchantResult;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExBaseAttributeCancelResult;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExChooseInventoryAttributeItem;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.ExEnchantSkillInfo;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.ExEnchantSkillInfoDetail;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.ExEnchantSkillResult;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPutEnchantSupportItemResult;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPutEnchantTargetItemResult;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowBaseAttributeCancelWindow;
@@ -48,6 +54,9 @@ final class EnchantMappers implements P267Table {
                 shared(
                         AttributeRemoved.class,
                         event -> new ExBaseAttributeCancelResult(event.itemHandle(), event.attribute())),
+                shared(SkillEnchanted.class, event -> new ExEnchantSkillResult(event.succeeded())),
+                shared(SkillEnchantRoutesShown.class, ExEnchantSkillInfo::new),
+                shared(SkillEnchantPriceShown.class, ExEnchantSkillInfoDetail::new),
                 shared(ScrollEnchantCancelled.class, _ -> new EnchantResult(CANCELLED, 0, 0)),
                 shared(
                         EnchantEnded.class,

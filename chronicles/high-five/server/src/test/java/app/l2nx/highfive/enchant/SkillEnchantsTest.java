@@ -19,6 +19,9 @@ import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.xml.EnchantSkillGroupsData;
 import app.l2nx.highfive.data.xml.SkillData;
+import app.l2nx.highfive.enchant.view.SkillEnchantPriceShown;
+import app.l2nx.highfive.enchant.view.SkillEnchantRoutesShown;
+import app.l2nx.highfive.enchant.view.SkillEnchanted;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.actor.stat.PlayerStat;
@@ -31,25 +34,14 @@ import app.l2nx.highfive.mechanics.skill.holders.EnchantSkillGroup.EnchantSkillH
 import app.l2nx.highfive.mechanics.skill.holders.EnchantSkillLearn;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
-import app.l2nx.highfive.network.GameClient;
-import app.l2nx.highfive.network.protocol.p267.clientpackets.ClientPacket;
-import app.l2nx.highfive.network.protocol.p267.clientpackets.RequestExEnchantSkill;
-import app.l2nx.highfive.network.protocol.p267.clientpackets.RequestExEnchantSkillInfo;
-import app.l2nx.highfive.network.protocol.p267.clientpackets.RequestExEnchantSkillInfoDetail;
-import app.l2nx.highfive.network.protocol.p267.clientpackets.RequestExEnchantSkillRouteChange;
-import app.l2nx.highfive.network.protocol.p267.clientpackets.RequestExEnchantSkillSafe;
-import app.l2nx.highfive.network.protocol.p267.clientpackets.RequestExEnchantSkillUntrain;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExEnchantSkillInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExEnchantSkillInfoDetail;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExEnchantSkillResult;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.shortcut.Shortcuts;
-import app.l2nx.highfive.util.FloodProtectors;
 import app.l2nx.highfive.util.StatSet;
 import app.l2nx.network.codec.PacketWriter;
-import io.netty.buffer.ByteBuf;
-import io.netty.buffer.Unpooled;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -82,7 +74,6 @@ class SkillEnchantsTest {
     private static final int ADENA = 1_000;
     private static final int SP = 50;
 
-    private final GameClient client = mock(GameClient.class);
     private final List<String> told = new ArrayList<>();
     private final EnchantSkillGroup steps = new EnchantSkillGroup(1);
     private final boolean needsBook = PlayerConfig.ES_SP_BOOK_NEEDED;
@@ -118,10 +109,6 @@ class SkillEnchantsTest {
         when(player.getPlayerClass()).thenReturn(PlayerClass.DUELIST);
         when(player.getLevel()).thenReturn(80);
         when(player.isAllowedToEnchantSkills()).thenReturn(true);
-        final FloodProtectors flood = mock(FloodProtectors.class);
-        when(flood.canPerformPlayerAction()).thenReturn(true);
-        when(client.getFloodProtectors()).thenReturn(flood);
-        when(client.getPlayer()).thenReturn(player);
         listen();
 
         final SkillData skills = mock(SkillData.class);
@@ -168,7 +155,16 @@ class SkillEnchantsTest {
         doAnswer(call -> told.add(call.<MessageShown>getArgument(0).key().name()))
                 .when(player)
                 .tell(any(MessageShown.class));
-        doAnswer(call -> told.add(hex(call.getArgument(0)))).when(player).sendPacket(any());
+        doAnswer(call -> told.add(hex(new ExEnchantSkillResult(
+                        call.<SkillEnchanted>getArgument(0).succeeded()))))
+                .when(player)
+                .tell(any(SkillEnchanted.class));
+        doAnswer(call -> told.add(hex(new ExEnchantSkillInfo(call.getArgument(0)))))
+                .when(player)
+                .tell(any(SkillEnchantRoutesShown.class));
+        doAnswer(call -> told.add(hex(new ExEnchantSkillInfoDetail(call.getArgument(0)))))
+                .when(player)
+                .tell(any(SkillEnchantPriceShown.class));
         doAnswer(_ -> told.add("skills")).when(player).sendSkillList();
     }
 
@@ -200,29 +196,28 @@ class SkillEnchantsTest {
     }
 
     private void normal(int level) {
-        run(new RequestExEnchantSkill(), SKILL, level);
+        enchant(SkillEnchantKind.NORMAL, level);
     }
 
     private void safe(int level) {
-        run(new RequestExEnchantSkillSafe(), SKILL, level);
+        enchant(SkillEnchantKind.SAFE, level);
     }
 
     private void untrain(int level) {
-        run(new RequestExEnchantSkillUntrain(), SKILL, level);
+        enchant(SkillEnchantKind.UNTRAIN, level);
     }
 
     private void change(int level) {
-        run(new RequestExEnchantSkillRouteChange(), SKILL, level);
+        enchant(SkillEnchantKind.ROUTE_CHANGE, level);
     }
 
-    private void run(ClientPacket packet, int... numbers) {
-        final ByteBuf frame = Unpooled.buffer();
-        for (int number : numbers) {
-            frame.writeIntLE(number);
-        }
-        packet.decode(client, frame);
-        frame.release();
-        WorldLoopExtension.runInPass(packet::run);
+    private void enchant(SkillEnchantKind kind, int level) {
+        WorldLoopExtension.runInPass(() -> SkillEnchants.enchant(player, kind, SKILL, level));
+    }
+
+    private void askThePrice(int kind, int skill, int level) {
+        WorldLoopExtension.runInPass(
+                () -> SkillEnchants.showPrice(player, SkillEnchantKind.values()[kind], skill, level));
     }
 
     private int level() {
@@ -477,7 +472,7 @@ class SkillEnchantsTest {
         }
 
         @ParameterizedTest(name = "skill {0}, kind {1}, level {2}")
-        @CsvSource({"345, 0, 104", "345, 1, 104", "345, 3, 303", "346, 0, 6", "345, 7, 104"})
+        @CsvSource({"345, 0, 104", "345, 1, 104", "345, 3, 303", "346, 0, 6"})
         void price_shouldNotBeAnswered_withAnythingElse(int skill, int kind, int level) {
             knows(103);
             WorldLoopExtension.runInPass(() -> {
@@ -487,7 +482,7 @@ class SkillEnchantsTest {
                 LearnedSkills.learn(player, plain);
             });
 
-            run(new RequestExEnchantSkillInfoDetail(), kind, skill, level);
+            askThePrice(kind, skill, level);
 
             assertThat(told).isEmpty();
         }
@@ -574,8 +569,8 @@ class SkillEnchantsTest {
         void show_shouldListTheRoutes_ofTheLevelThePlayerHas() {
             knows(LAST);
 
-            run(new RequestExEnchantSkillInfo(), SKILL, LAST);
-            run(new RequestExEnchantSkillInfo(), SKILL, LAST - 1);
+            WorldLoopExtension.runInPass(() -> SkillEnchants.show(player, SKILL, LAST));
+            WorldLoopExtension.runInPass(() -> SkillEnchants.show(player, SKILL, LAST - 1));
 
             assertThat(told).containsExactly(window(LAST, 101, 201));
         }
@@ -590,7 +585,7 @@ class SkillEnchantsTest {
         void price_shouldBeThatOfTheStep(int kind, int level, int spCost, int adena, int book, int books) {
             knows(102);
 
-            run(new RequestExEnchantSkillInfoDetail(), kind, SKILL, level);
+            askThePrice(kind, SKILL, level);
 
             assertThat(told).containsExactly(price(kind, level, spCost, 100, adena, book, books));
         }
