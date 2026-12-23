@@ -18,6 +18,7 @@ import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.entity.item.instance.LiveItems;
 import app.l2nx.highfive.item.ItemReservations;
 import app.l2nx.highfive.item.ItemRows;
 import app.l2nx.highfive.itemauction.repository.ItemAuctionFinishTransaction;
@@ -99,7 +100,7 @@ public class WorldItemAuctions {
         final Player winner = World.getPlayer(attempt.winnerHandle());
         final IncomingTargets targets = winner == null ? null : reserveWarehouse(winner, winnerId, item);
         if ((winner != null) && (targets == null)) {
-            World.removeObject(item);
+            LiveItems.remove(item);
             retry(attempt, new IllegalStateException("A warehouse stack of " + winnerId + " is pending"));
             return;
         }
@@ -173,7 +174,7 @@ public class WorldItemAuctions {
             Item item,
             IncomingTargets targets,
             List<CommittedItemRow> committed) {
-        World.removeObject(item);
+        LiveItems.remove(item);
         try {
             if (targets != null) {
                 reservations.applyIncoming(targets, committed);
@@ -193,7 +194,7 @@ public class WorldItemAuctions {
     }
 
     private void release(Item item, IncomingTargets targets) {
-        World.removeObject(item);
+        LiveItems.remove(item);
         if (targets != null) {
             reservations.release(targets);
         }

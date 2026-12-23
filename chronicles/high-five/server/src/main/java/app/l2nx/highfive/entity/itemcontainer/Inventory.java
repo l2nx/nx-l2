@@ -32,7 +32,6 @@ import app.l2nx.highfive.data.holders.ArmorSet;
 import app.l2nx.highfive.data.xml.ArmorSetData;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.ScratchBuffers.Snapshot;
-import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.stat.StatChanges;
@@ -41,6 +40,7 @@ import app.l2nx.highfive.entity.item.enums.BodyPart;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.entity.item.instance.LiveItems;
 import app.l2nx.highfive.entity.item.type.EtcItemType;
 import app.l2nx.highfive.entity.item.type.WeaponType;
 import app.l2nx.highfive.managers.ItemManager;
@@ -1094,7 +1094,7 @@ public abstract class Inventory extends ItemContainer {
             }
         }
 
-        World.addObject(item);
+        LiveItems.add(item);
 
         if (item.isStackable() && (getItemByItemIdIncludingPending(item.getId()) != null)) {
             addItem(ItemProcessType.RESTORE, item, getOwner().controller(), null);

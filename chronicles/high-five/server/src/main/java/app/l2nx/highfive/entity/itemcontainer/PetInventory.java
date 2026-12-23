@@ -33,6 +33,7 @@ import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.instance.ItemHolding;
+import app.l2nx.highfive.entity.item.instance.LiveItems;
 import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.item.ItemTransfers.Transfer;
 import app.l2nx.highfive.message.MessageKey;
@@ -167,7 +168,7 @@ public class PetInventory extends Inventory {
                 left.add(item);
                 continue;
             }
-            World.addObject(item);
+            LiveItems.add(item);
             master.getInventory().addItem(ItemProcessType.TRANSFER, item, master, null);
         }
         master.keepPetItems(left);

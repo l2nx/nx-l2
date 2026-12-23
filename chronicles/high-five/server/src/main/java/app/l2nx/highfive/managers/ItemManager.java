@@ -47,6 +47,7 @@ import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.GroundItem;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.instance.ItemHolding;
+import app.l2nx.highfive.entity.item.instance.LiveItems;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.itemcontainer.ItemContainer;
 import app.l2nx.highfive.entity.itemcontainer.PetInventory;
@@ -58,7 +59,6 @@ import app.l2nx.highfive.repository.References;
 import app.l2nx.highfive.repository.item.ItemRepository;
 import app.l2nx.highfive.repository.item.model.ItemEntity;
 import app.l2nx.highfive.util.GMAudit;
-import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
@@ -117,7 +117,7 @@ public class ItemManager {
     public static Item createItem(ItemProcessType process, int itemId, long count, Creature actor, Object reference) {
         WorldPartition.assertOwner();
         final Item item = new Item(IdManager.getInstance().getNextId(), itemId);
-        World.addObject(item);
+        LiveItems.add(item);
 
         if (item.isStackable() && (count > 1)) {
             item.setCount(count);
@@ -182,7 +182,7 @@ public class ItemManager {
         item.setOwnerId(0);
         item.setItemLocation(ItemLocation.VOID);
 
-        World.removeObject(item);
+        LiveItems.remove(item);
         item.saveUnheld();
         IdManager.getInstance().releaseId(item.getObjectId());
 
@@ -388,15 +388,7 @@ public class ItemManager {
     }
 
     private static List<Item> loadedItems(int itemId, Predicate<Item> filter) {
-        final List<Item> loaded = new ArrayList<>();
-        for (WorldObject object : World.getVisibleObjects()) {
-            final Item item = GroundItem.itemOf(object);
-            if ((item != null) && (item.getId() == itemId) && filter.test(item)) {
-                loaded.add(item);
-            }
-        }
-
-        return loaded;
+        return LiveItems.all(item -> (item.getId() == itemId) && filter.test(item));
     }
 
     private static List<Integer> objectIds(List<Item> items) {
