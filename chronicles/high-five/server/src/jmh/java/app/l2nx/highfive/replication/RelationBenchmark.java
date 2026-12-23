@@ -13,6 +13,7 @@ import app.l2nx.highfive.data.holders.AccessLevel;
 import app.l2nx.highfive.entity.Bare;
 import app.l2nx.highfive.entity.ClientView;
 import app.l2nx.highfive.entity.Location;
+import app.l2nx.highfive.entity.ObjectPlace;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
@@ -27,9 +28,12 @@ import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.Siege;
 import app.l2nx.highfive.mechanics.siege.SiegeClan;
 import app.l2nx.highfive.mechanics.siege.SiegeClanType;
+import app.l2nx.highfive.movement.Destination;
+import app.l2nx.highfive.movement.view.MovementStarted;
 import app.l2nx.highfive.network.CrowdConnections;
 import app.l2nx.highfive.network.protocol.p267.mapper.P267Benchmarks;
 import app.l2nx.highfive.partition.BenchmarkLoop;
+import app.l2nx.highfive.replication.view.PlayerShown;
 import app.l2nx.highfive.world.combat.Hostility;
 import app.l2nx.highfive.world.combat.Relations;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
@@ -83,6 +87,7 @@ public class RelationBenchmark {
     private Loop previous;
     private int next;
     private byte side = 1;
+    private Player arrived;
 
     /** The zone of a castle without the zones of the datapack. */
     private static final class CastleOfAField extends Castle {
@@ -140,11 +145,7 @@ public class RelationBenchmark {
             Bare.set(Player.class, player, "siegeState", (byte) (clan < CLANS / 2 ? 1 : 2));
             players.add(player);
         }
-        for (Player viewer : players) {
-            final Set<WorldObject> seen = Bare.get(ClientView.class, viewer.clientView(), "objects");
-            seen.addAll(players);
-            seen.remove(viewer);
-        }
+        Bare.meet(players);
     }
 
     private static Clan clan(int id) {
@@ -193,6 +194,10 @@ public class RelationBenchmark {
     @TearDown(Level.Invocation)
     public void write() {
         connections.drain();
+        if (arrived != null) {
+            Bare.meetAgain(arrived, players);
+            arrived = null;
+        }
     }
 
     @TearDown
@@ -235,6 +240,47 @@ public class RelationBenchmark {
             }
         }
         return answers;
+    }
+
+    /**
+     * One comes walking into the crowd, as {@code ClientView.send} shows it: its look, what it is to each and where it goes. The look is a constant,
+     * and it has no shop. The time is for one of those who see it.
+     */
+    @Benchmark
+    @OperationsPerInvocation(CROWD - 1)
+    public void oneArrives() {
+        final Player shown = nextOnAnotherSide();
+        arrived = shown;
+        final PlayerShown look = NewcomerBenchmark.look(shown.getObjectId());
+        BenchmarkLoop.runInPass(() -> {
+            final List<Player> seeing = seeing(shown);
+            Replication.tell(shown, seeing, look);
+            RelationUpdates.tellIfChanged(shown, seeing);
+            Replication.tell(shown, seeing, walk(shown));
+        });
+    }
+
+    /** What of it is the relation. */
+    @Benchmark
+    @OperationsPerInvocation(CROWD - 1)
+    public void oneArrivesRelationOnly() {
+        final Player shown = nextOnAnotherSide();
+        arrived = shown;
+        BenchmarkLoop.runInPass(() -> RelationUpdates.tellIfChanged(shown, seeing(shown)));
+    }
+
+    private List<Player> seeing(Player shown) {
+        final List<Player> seeing = new ArrayList<>(players);
+        seeing.removeIf(viewer -> !viewer.clientView().contains(shown));
+        return seeing;
+    }
+
+    private static MovementStarted walk(Player shown) {
+        return MovementStarted.builder()
+                .handle(shown.getObjectId())
+                .place(new ObjectPlace(shown))
+                .destination(Destination.Point.builder().x(1).y(2).z(3).build())
+                .build();
     }
 
     // 1,009 has no factor in common with 2,500, so the caches learn no order.

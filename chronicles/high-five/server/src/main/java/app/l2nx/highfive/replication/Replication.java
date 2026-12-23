@@ -204,6 +204,21 @@ public final class Replication {
         return bound;
     }
 
+    /**
+     * To viewers of the object, usually those who have just begun to see it. When they are all of them it takes the way of a broadcast, one entry
+     * for each event loop: who comes into a crowd is new to everybody.
+     *
+     * @param viewers of the object, each once
+     */
+    public static void tell(WorldObject shown, Collection<Player> viewers, ViewEvent event) {
+        WorldPartition.assertOwner();
+        if (viewers.size() == shown.viewerCount()) {
+            Audience.emit(event, shown::forEachViewerPort);
+        } else {
+            tell(viewers, event);
+        }
+    }
+
     /** Shows the event to these players, whether they see each other or not. */
     public static void tell(Iterable<Player> players, ViewEvent event) {
         WorldPartition.assertOwner();

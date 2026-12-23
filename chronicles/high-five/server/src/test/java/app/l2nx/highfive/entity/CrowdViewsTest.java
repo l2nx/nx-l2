@@ -231,6 +231,29 @@ class CrowdViewsTest {
     }
 
     @Test
+    void showTo_shouldReachOnlyThoseItIsFor_whenOthersSeeThePlayerAlready() {
+        final List<Player> crowd = crowd(5);
+        final Player shown = crowd.getFirst();
+        final List<Player> some = crowd.subList(1, 3);
+        final List<Player> all = crowd.subList(1, 5);
+
+        WorldLoopExtension.runInPass(() -> shown.showTo(some));
+
+        assertThat(looks)
+                .containsOnlyKeys(
+                        some.stream().map(viewer -> new Look(viewer, shown)).toList());
+
+        WorldLoopExtension.runInPass(() -> shown.showTo(all));
+
+        assertThat(looks)
+                .containsOnlyKeys(
+                        all.stream().map(viewer -> new Look(viewer, shown)).toList());
+        assertThat(looks)
+                .containsEntry(new Look(crowd.get(1), shown), 2)
+                .containsEntry(new Look(crowd.get(4), shown), 1);
+    }
+
+    @Test
     void newcomer_shouldSeeItsPartyAtOnce_whereverItStands() {
         final List<Player> crowd = crowd(CROWD);
         final Player newcomer = player();

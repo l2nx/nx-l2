@@ -168,24 +168,9 @@ public class NewcomerBenchmark {
             boolean inCombat, boolean seated, PrivateStoreType privateStore, boolean seeksParty, Location bait)
             implements PlayerActivityView {}
 
-    @Setup
-    public void setUp() {
-        final Loop loop = new Loop(
-                PartitionRuntime.WORLD,
-                new ManualGameClock(Instant.parse("2026-12-22T12:00:00Z"), ZoneOffset.UTC),
-                1L,
-                EngineProperties.defaults(),
-                new SimpleMeterRegistry());
-        LoopBinding.bindToCurrentThread(loop);
-        previous = BenchmarkLoop.swap(loop);
-        connections = new CrowdConnections(P267Benchmarks.replication(), 267, eventLoops);
-        for (int i = 0; i < CROWD; i++) {
-            final Player viewer = Bare.of(Player.class);
-            Bare.set(Player.class, viewer, "client", Bare.client(connections.connect()));
-            viewers.add(viewer);
-        }
-        newcomer = PlayerShown.builder()
-                .handle(0x10000001)
+    static PlayerShown look(int handle) {
+        return PlayerShown.builder()
+                .handle(handle)
                 .place(new Place(1, 2, 3, 4, null))
                 .health(new Health(false, 1, 1))
                 .speed(new Speed(120, 60, 50, 50, 1.2, 1.1, 400, 333, true, false, false))
@@ -214,6 +199,25 @@ public class NewcomerBenchmark {
                 .clan(new Membership(1, 2, 3, 4, 5, false, 1_000, 5, 0))
                 .activity(new Activity(false, false, PrivateStoreType.NONE, false, null))
                 .build();
+    }
+
+    @Setup
+    public void setUp() {
+        final Loop loop = new Loop(
+                PartitionRuntime.WORLD,
+                new ManualGameClock(Instant.parse("2026-12-22T12:00:00Z"), ZoneOffset.UTC),
+                1L,
+                EngineProperties.defaults(),
+                new SimpleMeterRegistry());
+        LoopBinding.bindToCurrentThread(loop);
+        previous = BenchmarkLoop.swap(loop);
+        connections = new CrowdConnections(P267Benchmarks.replication(), 267, eventLoops);
+        for (int i = 0; i < CROWD; i++) {
+            final Player viewer = Bare.of(Player.class);
+            Bare.set(Player.class, viewer, "client", Bare.client(connections.connect()));
+            viewers.add(viewer);
+        }
+        newcomer = look(0x10000001);
     }
 
     @TearDown(Level.Invocation)
