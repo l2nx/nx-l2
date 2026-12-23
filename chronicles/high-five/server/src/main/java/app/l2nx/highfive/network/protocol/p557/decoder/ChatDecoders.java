@@ -5,12 +5,14 @@
 package app.l2nx.highfive.network.protocol.p557.decoder;
 
 import app.l2nx.highfive.admin.command.UseAdminCommand;
+import app.l2nx.highfive.chat.command.RunUserCommand;
 import app.l2nx.highfive.chat.command.SendChat;
 import app.l2nx.highfive.chat.command.StopSnooping;
 import app.l2nx.highfive.network.GameConnection;
 import app.l2nx.highfive.network.protocol.OpcodeTable;
 import app.l2nx.highfive.network.protocol.p557.P557Adapter;
 import app.l2nx.highfive.network.protocol.p557.P557ChatTypes;
+import app.l2nx.protocol.codec.Bodies;
 import app.l2nx.protocol.game.p557.wire.CBuilderCommand;
 import app.l2nx.protocol.game.p557.wire.CSay2;
 import app.l2nx.protocol.game.p557.wire.CSnoopQuit;
@@ -18,6 +20,10 @@ import io.netty.buffer.ByteBuf;
 
 public final class ChatDecoders {
     private ChatDecoders() {}
+
+    public static Object userCommand(ByteBuf frame, GameConnection connection) {
+        return Bodies.parse("BypassUserCmd", frame, in -> new RunUserCommand(in.readIntLE()));
+    }
 
     /** A channel no client of this protocol has stays without a type, and the handler closes the connection. */
     public static Object say2(ByteBuf frame, GameConnection connection) {

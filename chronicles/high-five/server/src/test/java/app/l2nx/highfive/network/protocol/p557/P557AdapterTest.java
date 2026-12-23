@@ -34,6 +34,7 @@ import app.l2nx.highfive.character.command.RestoreCharacter;
 import app.l2nx.highfive.character.command.SelectCharacter;
 import app.l2nx.highfive.character.command.UseAction;
 import app.l2nx.highfive.chat.ChatType;
+import app.l2nx.highfive.chat.command.RunUserCommand;
 import app.l2nx.highfive.chat.command.SendChat;
 import app.l2nx.highfive.chat.command.StopSnooping;
 import app.l2nx.highfive.combat.RestartPoint;
@@ -310,6 +311,7 @@ class P557AdapterTest {
                 command(
                         new UseSkill(370, new CastPoint(1, -2, 3), false, true),
                         new CExMagicSkillUseGround(1, -2, 3, 370, false, true)::write),
+                command(new RunUserCommand(52), out -> out.writeByte(0xB3).writeIntLE(52)),
                 command(new SelectTarget(7), new CExTargetActionMenu(7, 1)::write),
                 command(new DispelAbnormal(9, 1_204), new CExDispel(9, 1_204, 2, 1_001)::write),
                 command(OpenMap.INSTANCE, out -> out.writeByte(0x6C)),
