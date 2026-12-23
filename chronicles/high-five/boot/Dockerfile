@@ -4,8 +4,8 @@
 # Built from the installed distribution, with this directory as the context:
 #   ./gradlew :chronicles:high-five:boot:installDist
 #   docker build -t l2nx/game-server chronicles/high-five/boot
-# The stop saves every online player and runs until the save is done, so the container needs a stop timeout well above the
-# save time instead of the Docker default of 10 s (docker stop --time, Compose stop_grace_period).
+# The stop saves every online player and waits up to 140 s for the database, so the container needs a stop timeout of 240 s
+# instead of the Docker default of 10 s (docker stop --time, Compose stop_grace_period).
 
 FROM eclipse-temurin:25-jre@sha256:daac5882d913911e9e6a8636545b89fa774963a97a2f18f57825d288246ff15a
 
