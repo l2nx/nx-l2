@@ -18,6 +18,7 @@ import app.l2nx.highfive.character.view.OwnStateShown;
 import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.data.xml.ExperienceData;
 import app.l2nx.highfive.data.xml.NpcData;
+import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Damageable;
@@ -298,13 +299,21 @@ public final class RecordedFight {
         return player(name, playerClass, LEVEL, x);
     }
 
+    Player player(String name, PlayerClass playerClass, Location at, int instance) {
+        return player(name, playerClass, LEVEL, at, instance);
+    }
+
     Player player(String name, PlayerClass playerClass, int level, int x) {
+        return player(name, playerClass, level, new Location(x, 1, 0), 0);
+    }
+
+    private Player player(String name, PlayerClass playerClass, int level, Location at, int instance) {
         final Player player = characters.load(name, playerClass, level);
         // Without it the first experience gained would take the level.
         player.getStat().setExp(ExperienceData.getInstance().getExpForLevel(level));
         Health.fillHpMp(player);
         connect(name, player);
-        return place(name, player, x);
+        return place(name, player, at, instance);
     }
 
     private void connect(String name, Player player) {
@@ -357,10 +366,15 @@ public final class RecordedFight {
     }
 
     public <T extends Damageable> T place(String name, T creature, int x) {
+        return place(name, creature, new Location(x, 1, 0), 0);
+    }
+
+    private <T extends Damageable> T place(String name, T creature, Location at, int instance) {
         creatures.put(name, creature);
-        names.put(creature.getObjectId(), name);
+        name(creature.getObjectId(), name);
         creature.setHeading(0);
-        creature.spawnMe(x, 1, 0);
+        creature.setInstanceId(instance);
+        creature.spawnMe(at.getX(), at.getY(), at.getZ());
         return creature;
     }
 
@@ -371,6 +385,18 @@ public final class RecordedFight {
     /** What a script has brought into the world and takes out of it again, to be named in a packet. */
     public void name(String name, Damageable creature) {
         names.put(creature.getObjectId(), name);
+    }
+
+    /** What the transcript says for the handle. */
+    void name(int handle, String name) {
+        names.put(handle, name);
+    }
+
+    /** A line of the scene itself. */
+    void note(String line) {
+        if (recording) {
+            write(line);
+        }
     }
 
     public Item give(Player player, int template, long count) {
@@ -462,8 +488,12 @@ public final class RecordedFight {
 
     /** At most a minute, or the scene fails. */
     public void playUntil(BooleanSupplier happened) {
+        playUntil(Duration.ofMinutes(1), happened);
+    }
+
+    void playUntil(Duration longest, BooleanSupplier happened) {
         final boolean[] over = new boolean[1];
-        for (int step = 0; step < 60 * 1_000 / STEP_MILLIS; step++) {
+        for (int step = 0; step < longest.toMillis() / STEP_MILLIS; step++) {
             act(() -> over[0] = happened.getAsBoolean());
             if (over[0]) {
                 return;
