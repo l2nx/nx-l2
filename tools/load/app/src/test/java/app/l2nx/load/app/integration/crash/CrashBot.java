@@ -100,7 +100,6 @@ final class CrashBot extends StoreClient {
     private static final int SYSTEM_MESSAGE = 0x62;
     private static final int TRADE_DENIED = 119;
     private static final int TRADE_SUCCESSFUL = 123;
-    private static final int MAIL_RECEIVED = 3012;
     static final int MAIL_ACCEPTED = -1;
     private static final int FREIGHT_RECEIVERS = 0xC8;
     private static final int PET_INFO = 0xB2;
@@ -119,9 +118,6 @@ final class CrashBot extends StoreClient {
     private static final long ANSWER_NANOS = TimeUnit.SECONDS.toNanos(10);
     /** Longer than a mail whose answer was lost takes to be looked up. */
     private static final long LATE_ANSWER_NANOS = TimeUnit.SECONDS.toNanos(40);
-
-    /** Until what a bot asked out of a mail has come, a lost answer included; nobody would see it come afterwards. */
-    private static final long LETTER_NANOS = TimeUnit.SECONDS.toNanos(15);
 
     /** Longer than the few steps to an item on the ground take. Not every refusal has an answer. */
     private static final long PICK_UP_NANOS = TimeUnit.SECONDS.toNanos(2);
@@ -245,7 +241,7 @@ final class CrashBot extends StoreClient {
     /** 0 until the last mail is answered. */
     private int mailAnswer;
 
-    private long letterAskedAt = System.nanoTime() - LETTER_NANOS;
+    /** What it asked out of a mail, or back, comes after a commit; the server answers every such request. */
     private boolean letterUnderway;
     /** The item on the ground it went for last. */
     private int pickUpAsked;
@@ -366,11 +362,6 @@ final class CrashBot extends StoreClient {
         return tradeAsked && System.nanoTime() - tradeAskedAt < TRADE_REQUEST_NANOS;
     }
 
-    /** What it asked out of a mail, or back, comes after a commit. Not every refusal is known here. */
-    private boolean isLetterUnderway() {
-        return letterUnderway && System.nanoTime() - letterAskedAt < LETTER_NANOS;
-    }
-
     /** The item is in the bag of somebody at the end of the pass in which it leaves the ground. */
     private boolean isPickUpUnderway() {
         return ground().containsKey(pickUpAsked) && System.nanoTime() - pickUpAskedAt < PICK_UP_NANOS;
@@ -388,7 +379,7 @@ final class CrashBot extends StoreClient {
                 && deposit == null
                 && !mailUnanswered
                 && !isFreightUnderway()
-                && !isLetterUnderway()
+                && !letterUnderway
                 && !isPickUpUnderway()
                 && takeBack == null
                 && storeTurns == 0
@@ -706,7 +697,7 @@ final class CrashBot extends StoreClient {
             }
         } else if (!errand.isEmpty()) {
             errand.poll().run();
-        } else if (leavesAsTrader && System.nanoTime() - letterAskedAt >= LETTER_NANOS) {
+        } else if (leavesAsTrader && !letterUnderway) {
             if (crafter) {
                 openWorkshop(SeededItems.ARROWS);
             } else {
@@ -1218,10 +1209,10 @@ final class CrashBot extends StoreClient {
     }
 
     private void pick(List<Letter> letters, Consumer<Letter> action) {
-        if (letters != null && !letters.isEmpty()) {
+        // One at a time, as the answer does not name the letter.
+        if (letters != null && !letters.isEmpty() && !letterUnderway) {
             final Letter letter = letters.get(random.nextInt(letters.size()));
             requested(letter.templateId(), self);
-            letterAskedAt = System.nanoTime();
             letterUnderway = true;
             action.accept(letter);
         }
@@ -1243,7 +1234,8 @@ final class CrashBot extends StoreClient {
 
     private void sendMail(CrashBot receiver, boolean paid, HeldItem stack) {
         final HeldItem item = whole(bag());
-        if (item == null) {
+        // A failed mail and a failed request for a letter have the same answer.
+        if (item == null || letterUnderway) {
             return;
         }
         final List<CExSendPost.Attachment> attachments = new ArrayList<>();
@@ -1273,6 +1265,11 @@ final class CrashBot extends StoreClient {
     void mailTo(CrashBot receiver, Journal journal) {
         this.journal = journal;
         sendMail(receiver, false, null);
+    }
+
+    @Override
+    protected void letterRefused() {
+        letterUnderway = false;
     }
 
     @Override
@@ -1314,7 +1311,7 @@ final class CrashBot extends StoreClient {
                         tradeRequester,
                         deposit != null,
                         mailUnanswered,
-                        isLetterUnderway(),
+                        letterUnderway,
                         isPickUpUnderway(),
                         storeTurns,
                         isSeated(),
