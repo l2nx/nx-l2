@@ -43,7 +43,9 @@ public class QueenShyeed extends Script {
     private static final int RESPAWN = 86400000; // 24 h
     private static final int RANDOM_RESPAWN = 43200000; // 12 h
 
-    // private static final EffectZone MOB_BUFF_ZONE = ZoneManager.getInstance().getZoneById(200103, EffectZone.class);
+    private static EffectZone mobBuffZone() {
+        return ZoneManager.getInstance().getZoneById(200103, EffectZone.class);
+    }
 
     private static EffectZone pcBuffZone() {
         return ZoneManager.getInstance().getZoneById(200105, EffectZone.class);
@@ -100,7 +102,7 @@ public class QueenShyeed extends Script {
         startQuestTimer("despawn", 10800000, npc, null);
         pcBuffZone().setEnabled(false);
 
-        // MOB_BUFF_ZONE.setEnabled(true);
+        mobBuffZone().setEnabled(true);
         mobBuffDisplayZone().setEnabled(true);
     }
 
@@ -110,7 +112,7 @@ public class QueenShyeed extends Script {
                 .set("QueenShyeedRespawn", Long.toString(ClockBridge.wallMillis() + respawnTime));
         startQuestTimer("respawn", respawnTime, null, null);
 
-        // MOB_BUFF_ZONE.setEnabled(false);
+        mobBuffZone().setEnabled(false);
         mobBuffDisplayZone().setEnabled(false);
     }
 

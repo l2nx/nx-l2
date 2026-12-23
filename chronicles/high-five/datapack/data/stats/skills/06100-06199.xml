@@ -929,7 +929,7 @@
 	</skill>
 	<skill id="6170" levels="1" name="Shyeed's Fury">
 		<icon>icon.skill6169</icon>
-		<operateType>A1</operateType>
+		<operateType>A2</operateType>
 		<targetType>ONE</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>60</abnormalTime>
