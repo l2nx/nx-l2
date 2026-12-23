@@ -45,7 +45,6 @@ import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
 import app.l2nx.highfive.entity.actor.stat.StatChanges;
 import app.l2nx.highfive.entity.item.Armor;
 import app.l2nx.highfive.entity.item.EtcItem;
@@ -99,9 +98,11 @@ import org.slf4j.LoggerFactory;
 
 @Slf4j
 @SingleWriter
-public class Item extends WorldObject {
+public class Item {
 
     private static final Logger ITEM_LOG = LoggerFactory.getLogger("item");
+
+    private final int objectId;
 
     // What a save writes; once built, replaced whole by #store alone, so the save knows by the instance that nothing
     // changed.
@@ -156,15 +157,13 @@ public class Item extends WorldObject {
     }
 
     private Item(int objectId, int itemId, ItemTemplate itemTemplate) {
-        super(objectId);
-        setInstanceType(InstanceType.Item);
+        this.objectId = objectId;
         if ((itemId == 0) || (itemTemplate == null)) {
             throw new IllegalArgumentException();
         }
 
         id = itemId;
         template = itemTemplate;
-        super.setName(template.getName());
         final long expiresAt =
                 template.getTime() == -1 ? -1 : ClockBridge.wallMillis() + (template.getTime() * 60 * 1000);
         row = ItemRow.builder()
@@ -220,7 +219,27 @@ public class Item extends WorldObject {
         this.countDecrease = countDecrease;
     }
 
+    public int getObjectId() {
+        WorldPartition.assertOwner();
+        return objectId;
+    }
+
+    public String getName() {
+        WorldPartition.assertOwner();
+        return template.getName();
+    }
+
+    /** Of two objects of one item, as after a relog, each has a handle of its own. */
     @Override
+    public boolean equals(Object other) {
+        return (other instanceof Item item) && (item.objectId == objectId);
+    }
+
+    @Override
+    public int hashCode() {
+        return Integer.hashCode(objectId);
+    }
+
     public int getId() {
         WorldPartition.assertOwner();
         return id;
@@ -1450,11 +1469,6 @@ public class Item extends WorldObject {
         StatChanges.put(player, enchantOptions, Options.modifiers(enchantOptions, player));
     }
 
-    @Override
-    public void setHeading(int heading) {
-        WorldPartition.assertOwner();
-    }
-
     public void stopAllTasks() {
         WorldPartition.assertOwner();
         ItemLifeTimeTaskManager.getInstance().remove(this);
@@ -1496,7 +1510,7 @@ public class Item extends WorldObject {
         final StringBuilder sb = new StringBuilder();
         sb.append(template);
         sb.append('[');
-        sb.append(uncheckedObjectId());
+        sb.append(objectId);
         sb.append(']');
         return sb.toString();
     }
