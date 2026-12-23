@@ -23,7 +23,7 @@ Sub-features: attachments · COD · send fee · block-list check · inbox/outbox
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/clientpackets/{RequestSendPost,RequestPostItemList}.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/managers/MailManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/holders/MailMessage.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/itemcontainer/Mail.java`, `nx-l2:chronicles/high-five/datapack/config/General.ini` (`AllowMail`, `AllowAttachments`)
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/clientpackets/{RequestSendPost,RequestPostItemList}.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/managers/MailManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/holders/MailMessage.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/item/Mail.java`, `nx-l2:chronicles/high-five/datapack/config/General.ini` (`AllowMail`, `AllowAttachments`)
 - `mobius-ess:java/org/l2jmobius/gameserver/network/clientpackets/{RequestSendPost,RequestPostItemFee,RequestPostItemList}.java`, `mobius-ess:java/org/l2jmobius/gameserver/managers/MailManager.java`, `mobius-ess:java/org/l2jmobius/gameserver/network/holders/MailMessage.java`
 
 Packets

@@ -261,7 +261,7 @@ Sub-features: deposit · withdraw · privilege check · item log.
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/itemcontainer/ClanWarehouse.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/bypass/npc/ClanWarehouse.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/item/ClanWarehouse.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/bypass/npc/ClanWarehouse.java`
 - `mobius-il:java/org/l2jmobius/gameserver/entity/itemcontainer/ClanWarehouse.java`; Mobius Essence: `mobius-ess:dist/game/data/scripts/handlers/bypass/npc/ClanWarehouse.java`
 
 Packets
