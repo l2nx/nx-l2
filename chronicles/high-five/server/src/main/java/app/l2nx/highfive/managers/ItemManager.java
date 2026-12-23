@@ -54,16 +54,19 @@ import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.item.KeptPetItems;
 import app.l2nx.highfive.mail.WorldMail;
+import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.References;
 import app.l2nx.highfive.repository.item.ItemRepository;
 import app.l2nx.highfive.repository.item.model.ItemEntity;
 import app.l2nx.highfive.util.GMAudit;
+import java.util.ArrayDeque;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.Queue;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
@@ -85,6 +88,8 @@ import org.springframework.util.backoff.BackOffExecution;
 @Component
 @SingleWriter
 public class ItemManager {
+    /** Few, as one that is worn costs its owner new stats; more follow while the share of the pass lasts. */
+    private static final int DESTROYED_AT_ONCE = 10;
 
     private static final Logger ITEM_LOG = LoggerFactory.getLogger("item");
 
@@ -251,14 +256,39 @@ public class ItemManager {
     }
 
     /**
-     * Loaded items go in memory, their holders' saves delete their rows; the rows of the other owners go in one
-     * statement per template off the loop. An owner whose rows another read or write may hold meanwhile (a character
-     * loading or in a value transaction) keeps them until it settles, then loses them as its own write. Mail rows go
-     * through the mail ledger, once no transaction is in flight any more, so a claim finds them destroyed.
+     * In portions, as thousands may hold them. Loaded items go in memory, their holders' saves delete their rows; the
+     * rows of the other owners go in one statement per template off the loop. An owner whose rows another read or write
+     * may hold meanwhile (a character loading or in a value transaction) keeps them until it settles, then loses them as
+     * its own write. Mail rows go through the mail ledger, once no transaction is in flight any more, so a claim finds
+     * them destroyed.
      */
     public void destroyItemsOfTemplates(List<Integer> itemIds) {
         WorldPartition.assertOwner();
         final List<Integer> templates = List.copyOf(itemIds);
+        final Queue<Item> due = new ArrayDeque<>();
+        templates.forEach(itemId -> due.addAll(LiveItems.of(itemId)));
+        destroyNext(due, templates);
+    }
+
+    // One portion asks for the next, so that a siege or an instance among the crowd work does not wait for all of them.
+    private void destroyNext(Queue<Item> due, List<Integer> templates) {
+        MassWork.run(MassWork.Kind.CROWD, () -> {
+            for (int i = 0; (i < DESTROYED_AT_ONCE) && !due.isEmpty(); i++) {
+                final Item item = due.poll();
+                if (LiveItems.find(item.getObjectId()) == item) {
+                    destroyQuietly(item);
+                }
+            }
+            if (due.isEmpty()) {
+                // With those that were loaded meanwhile.
+                MassWork.run(MassWork.Kind.CROWD, () -> finishTemplates(templates));
+            } else {
+                destroyNext(due, templates);
+            }
+        });
+    }
+
+    private void finishTemplates(List<Integer> templates) {
         final InFlightAggregates inFlight = WorldPartition.inFlightAggregates();
         final Set<UUID> kept = keptOwners();
         forEachTemplate(templates, itemId -> destroyItemsOfTemplate(itemId, kept));
@@ -366,7 +396,7 @@ public class ItemManager {
     }
 
     private static List<Item> loadedItems(int itemId, Predicate<Item> filter) {
-        return LiveItems.all(item -> (item.getId() == itemId) && filter.test(item));
+        return LiveItems.of(itemId).stream().filter(filter).toList();
     }
 
     private static List<Integer> objectIds(List<Item> items) {
