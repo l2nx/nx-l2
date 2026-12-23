@@ -35,6 +35,16 @@ class MailClient extends TownClient {
     /** System error, exchange in progress, item not to be mailed, not enough adena for the fee. */
     private static final Set<Integer> REFUSALS = Set.of(399, SENDER_BUSY, 2974, 2975);
 
+    /**
+     * What a request to receive, return or cancel may be answered with instead: a failure, the limits of adena and weight,
+     * busy, no right to trade, no adena, a full bag, settled before, outside a peace zone, a sender who cannot be paid,
+     * items that are gone.
+     */
+    private static final Set<Integer> LETTER_REFUSALS =
+            Set.of(399, 403, 422, 483, 794, RECEIVER_BUSY, 2980, 2981, 2983, 2988, 3030, 3066, 3081, 3381, 3382);
+
+    static final int MAIL_RECEIVED = 3012;
+
     private static final Map<Integer, Duty> SETTLED = Map.of(3010, Duty.RETURN_MAIL, 3011, Duty.CANCEL_MAIL);
 
     private volatile List<Letter> received;
@@ -89,6 +99,9 @@ class MailClient extends TownClient {
     /** Called on the event loop when the server refuses the items of a mail to one who trades or is being saved. */
     protected void receiverBusy() {}
 
+    /** Called on the event loop when the server refuses to hand over, return or cancel a mail, for whatever reason. */
+    protected void letterRefused() {}
+
     /** Called on the event loop when the server says that the mail is not sent. */
     protected void mailRefused(int message) {}
 
@@ -104,6 +117,13 @@ class MailClient extends TownClient {
                 receiverBusy();
             } else if (SETTLED.containsKey(message)) {
                 mailSettled(SETTLED.get(message));
+            }
+            if (LETTER_REFUSALS.contains(message)) {
+                letterRefused();
+            }
+            if (message == MAIL_RECEIVED) {
+                // A new list follows a paid mail, and the server knows no number that is not in it.
+                received = null;
             }
         }
         if (opcode != EXTENDED) {
