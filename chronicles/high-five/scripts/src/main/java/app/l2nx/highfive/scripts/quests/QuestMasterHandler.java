@@ -32,7 +32,6 @@ import app.l2nx.highfive.scripts.quests.Dummy.Q00206_DwarfTutorial;
 import app.l2nx.highfive.scripts.quests.Dummy.Q00207_NewbieWeaponCoupon;
 import app.l2nx.highfive.scripts.quests.Dummy.Q00208_NewbieAccessoryCoupon;
 import app.l2nx.highfive.scripts.quests.Dummy.Q00209_KamaelTutorial;
-import app.l2nx.highfive.scripts.quests.Dummy.Q00728_TerritoryWar;
 import app.l2nx.highfive.scripts.quests.Q00001_LettersOfLove.Q00001_LettersOfLove;
 import app.l2nx.highfive.scripts.quests.Q00002_WhatWomenWant.Q00002_WhatWomenWant;
 import app.l2nx.highfive.scripts.quests.Q00004_LongLiveThePaagrioLord.Q00004_LongLiveThePaagrioLord;
@@ -1017,7 +1016,6 @@ public class QuestMasterHandler {
         Q00716_PathToBecomingALordRune.class,
         Q00726_LightWithinTheDarkness.class,
         Q00727_HopeWithinTheDarkness.class,
-        Q00728_TerritoryWar.class,
         Q00901_HowLavasaurusesAreMade.class,
         Q00902_ReclaimOurEra.class,
         Q00903_TheCallOfAntharas.class,
