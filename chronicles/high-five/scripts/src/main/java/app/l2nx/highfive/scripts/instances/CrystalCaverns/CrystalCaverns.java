@@ -1368,7 +1368,7 @@ public class CrystalCaverns extends InstanceScript {
                     stopAttack(attacker);
                 }
 
-                final Creature target = npc.getAI().getAttackTarget();
+                final Creature target = npc.getAI().getAttackTarget() instanceof Creature enemy ? enemy : null;
                 for (int i = 0; i < 10; i++) {
                     final Npc copy = addSpawn(
                             TEARS_COPY,

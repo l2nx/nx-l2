@@ -2223,7 +2223,7 @@ public class Player extends Playable {
     }
 
     @Override
-    public void doAttack(Creature target) {
+    public void doAttack(Damageable target) {
         WorldPartition.assertOwner();
         super.doAttack(target);
         FakeDeaths.endSparing(this);

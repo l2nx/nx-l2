@@ -24,7 +24,7 @@ package app.l2nx.highfive.ai;
 
 import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.entity.WorldObject;
-import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Damageable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.instance.GroundItem;
 import app.l2nx.highfive.interfaces.ILocational;
@@ -313,7 +313,7 @@ public class PlayerAI extends PlayableAI {
     }
 
     private void thinkAttack() {
-        final Creature target = getAttackTarget();
+        final Damageable target = getAttackTarget();
         if (target == null) {
             return;
         }

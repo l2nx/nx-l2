@@ -30,6 +30,7 @@ import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.WorldRegion;
 import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Damageable;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.instance.StaticObject;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
@@ -52,6 +53,7 @@ import app.l2nx.highfive.util.LocationUtil;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Predicate;
+import org.jspecify.annotations.Nullable;
 
 /**
  * This class manages AI of Creature.<br>
@@ -228,7 +230,7 @@ public class CreatureAI extends AbstractAI {
             return;
         }
 
-        final Creature attackTarget = target.asCreature();
+        final Damageable attackTarget = target instanceof Damageable damageable ? damageable : null;
         try {
             if ((attackTarget == null)
                     || (getIntention() == Intention.REST)
@@ -1260,6 +1262,11 @@ public class CreatureAI extends AbstractAI {
         return false;
     }
 
+    /** Whom it attacks, unless that is a door: the hate and the fight of a monster are about creatures. */
+    protected final @Nullable Creature attackedCreature() {
+        return getAttackTarget() instanceof Creature creature ? creature : null;
+    }
+
     /**
      * Modify current Intention and actions if the target is lost or dead.<br>
      * <br>
@@ -1277,7 +1284,7 @@ public class CreatureAI extends AbstractAI {
      * @param target The targeted WorldObject
      * @return True if the target is lost or dead (false if fakedeath)
      */
-    protected boolean checkTargetLostOrDead(Creature target) {
+    protected boolean checkTargetLostOrDead(Damageable target) {
         if ((target == null) || target.isDead()) {
             setIntentionActive();
             return true;

@@ -31,6 +31,7 @@ import app.l2nx.highfive.data.sql.ClanHallTable;
 import app.l2nx.highfive.door.Doors;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Damageable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
 import app.l2nx.highfive.entity.actor.stat.DoorStat;
@@ -353,7 +354,7 @@ public class Door extends Creature implements DamageRule {
     }
 
     @Override
-    public void doAttack(Creature target) {
+    public void doAttack(Damageable target) {
         WorldPartition.assertOwner();
     }
 
