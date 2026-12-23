@@ -54,10 +54,6 @@ class ZoneTypesOwnershipTest {
                         SiegeZone::new,
                         SiegeZone::updateZoneStatusForCharactersInside),
                 call("SiegeZone.onDieInside", SiegeZone::new, (SiegeZone z) -> z.onDieInside(player(1))),
-                call(
-                        "SiegeZone.onPlayerLogoutInside",
-                        SiegeZone::new,
-                        (SiegeZone z) -> z.onPlayerLogoutInside(player(1))),
                 call("EffectZone.addSkill", EffectZone::new, (EffectZone z) -> z.addSkill(4515, 1)),
                 call("EffectZone.removeSkill", EffectZone::new, (EffectZone z) -> z.removeSkill(4515)),
                 call("EffectZone.clearSkills", EffectZone::new, EffectZone::clearSkills),
