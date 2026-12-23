@@ -91,8 +91,8 @@ public final class RestartPoints {
         if (!player.canRevive()) {
             return;
         }
-        if (player.isFakeDeath()) {
-            player.stopFakeDeath(true);
+        if (FakeDeaths.isLying(player)) {
+            FakeDeaths.getUp(player);
             return;
         }
         if (!waits(player)) {
@@ -316,8 +316,8 @@ public final class RestartPoints {
             case CLAN_HALL -> {
                 final ClanHall hall = ClanHallTable.getInstance().getClanHallByOwner(clan);
                 if ((hall != null) && (hall.getFunction(ClanHall.FUNC_RESTORE_EXP) != null)) {
-                    player.restoreExp(
-                            hall.getFunction(ClanHall.FUNC_RESTORE_EXP).getLevel());
+                    LostExp.giveBack(
+                            player, hall.getFunction(ClanHall.FUNC_RESTORE_EXP).getLevel());
                 }
             }
             case CASTLE -> {
@@ -325,14 +325,15 @@ public final class RestartPoints {
                 if ((castle != null)
                         && (castle.getFunction(Castle.FUNC_RESTORE_EXP) != null)
                         && !attacksTheCastleHere(player)) {
-                    player.restoreExp(
-                            castle.getFunction(Castle.FUNC_RESTORE_EXP).getLevel());
+                    LostExp.giveBack(
+                            player, castle.getFunction(Castle.FUNC_RESTORE_EXP).getLevel());
                 }
             }
             case FORTRESS -> {
                 final Fort fort = FortManager.getInstance().getFortByOwner(clan);
                 if ((fort != null) && (fort.getFunction(Fort.FUNC_RESTORE_EXP) != null)) {
-                    player.restoreExp(fort.getFunction(Fort.FUNC_RESTORE_EXP).getLevel());
+                    LostExp.giveBack(
+                            player, fort.getFunction(Fort.FUNC_RESTORE_EXP).getLevel());
                 }
             }
             default -> {}

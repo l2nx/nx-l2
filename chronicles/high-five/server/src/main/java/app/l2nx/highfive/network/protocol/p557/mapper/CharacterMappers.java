@@ -8,7 +8,7 @@ import static app.l2nx.highfive.network.protocol.ViewMapping.shared;
 
 import app.l2nx.highfive.character.view.OwnStateShown;
 import app.l2nx.highfive.character.view.OwnVitalsShown;
-import app.l2nx.highfive.character.view.StatusIconsShown;
+import app.l2nx.highfive.combat.view.StatusIconsShown;
 import app.l2nx.highfive.entity.actor.enums.player.MountType;
 import app.l2nx.highfive.entity.item.holders.Elementals;
 import app.l2nx.highfive.mechanics.skill.AbnormalVisualEffect;

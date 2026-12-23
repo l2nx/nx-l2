@@ -31,6 +31,7 @@ import app.l2nx.highfive.ai.Intention;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.clock.GameTime;
 import app.l2nx.highfive.combat.Attacks;
+import app.l2nx.highfive.combat.FakeDeaths;
 import app.l2nx.highfive.combat.view.Revived;
 import app.l2nx.highfive.config.GrandBossConfig;
 import app.l2nx.highfive.config.NpcConfig;
@@ -126,12 +127,10 @@ import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.minigame.BlockChecker;
 import app.l2nx.highfive.movement.Movement;
-import app.l2nx.highfive.movement.Posture;
 import app.l2nx.highfive.movement.Route;
 import app.l2nx.highfive.movement.Routes;
 import app.l2nx.highfive.movement.view.MovementStarted;
 import app.l2nx.highfive.movement.view.MovementStopped;
-import app.l2nx.highfive.movement.view.PostureChanged;
 import app.l2nx.highfive.movement.view.RunningChanged;
 import app.l2nx.highfive.movement.view.Teleported;
 import app.l2nx.highfive.network.Disconnection;
@@ -1564,28 +1563,6 @@ public abstract class Creature extends WorldObject {
         }
     }
 
-    public void startFakeDeath() {
-        WorldPartition.assertOwner();
-        if (!(this instanceof Player player)) {
-            return;
-        }
-        player.setFakeDeath(true);
-
-        abortAttack();
-        abortCast();
-        stopMove(null);
-        getAI().notifyActionFakeDeath();
-        Replication.emit(this, PostureChanged.of(this, Posture.FEIGNS_DEATH));
-
-        if (PlayerConfig.FAKE_DEATH_UNTARGET) {
-            World.forEachVisibleObject(this, Creature.class, c -> {
-                if (c.getTarget() == this) {
-                    c.setTarget(null);
-                }
-            });
-        }
-    }
-
     public void startStunning() {
         WorldPartition.assertOwner();
         abortAttack();
@@ -1637,25 +1614,6 @@ public abstract class Creature extends WorldObject {
     public void stopEffectsOnDamage(boolean awake) {
         WorldPartition.assertOwner();
         effectList.stopEffectsOnDamage(awake);
-    }
-
-    public void stopFakeDeath(boolean removeEffects) {
-        WorldPartition.assertOwner();
-        if (removeEffects) {
-            stopEffects(EffectType.FAKE_DEATH);
-        }
-
-        // recentFakeDeath grants a grace period against mobs only.
-        if (this instanceof Player player) {
-            player.setFakeDeath(false);
-            player.setRecentFakeDeath(true);
-        }
-
-        Replication.emit(this, PostureChanged.of(this, Posture.GETS_UP));
-
-        // TODO: drop this Revived when remote clients stop showing a moving fake-death player fall again after getting
-        // up.
-        Replication.emit(this, new Revived(getObjectId()));
     }
 
     public void stopStunning(boolean removeEffects) {
@@ -3448,11 +3406,8 @@ public abstract class Creature extends WorldObject {
             return;
         }
 
-        if ((this instanceof Player player)
-                && player.isFakeDeath()
-                && PlayerConfig.FAKE_DEATH_DAMAGE_STAND
-                && (damage > 0)) {
-            stopFakeDeath(true);
+        if (damage > 0) {
+            FakeDeaths.getUpWhenHurt(this);
         }
 
         if ((attacker != null)

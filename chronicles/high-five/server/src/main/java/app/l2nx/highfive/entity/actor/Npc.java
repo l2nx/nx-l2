@@ -538,7 +538,7 @@ public class Npc extends Creature {
         WorldPartition.assertOwner();
         if (player.isCastingNow() || player.isCastingSimultaneouslyNow()) {
             return false;
-        } else if (player.isDead() || player.isFakeDeath()) {
+        } else if (player.isAlikeDead()) {
             return false;
         } else if (player.isSitting()) {
             return false;

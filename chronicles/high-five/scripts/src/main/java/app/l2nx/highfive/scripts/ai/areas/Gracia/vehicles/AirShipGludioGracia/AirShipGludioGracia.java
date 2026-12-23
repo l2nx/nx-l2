@@ -159,7 +159,7 @@ public class AirShipGludioGracia extends Script implements Runnable {
         } else if (player.isParalyzed()) {
             player.tell(MessageKey.YOU_CANNOT_BOARD_AN_AIRSHIP_WHILE_PETRIFIED);
             return null;
-        } else if (player.isDead() || player.isFakeDeath()) {
+        } else if (player.isAlikeDead()) {
             player.tell(MessageKey.YOU_CANNOT_BOARD_AN_AIRSHIP_WHILE_DEAD);
             return null;
         } else if (Angling.isFishing(player)) {

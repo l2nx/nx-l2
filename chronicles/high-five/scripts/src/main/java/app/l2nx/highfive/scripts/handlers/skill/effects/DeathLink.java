@@ -20,7 +20,7 @@
 package app.l2nx.highfive.scripts.handlers.skill.effects;
 
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.combat.FakeDeaths;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.item.enums.ShotType;
 import app.l2nx.highfive.mechanics.conditions.Condition;
@@ -58,9 +58,7 @@ public class DeathLink extends AbstractEffect {
 
         final boolean sps = skill.useSpiritShot() && effector.isChargedShot(ShotType.SPIRITSHOTS);
         final boolean bss = skill.useSpiritShot() && effector.isChargedShot(ShotType.BLESSED_SPIRITSHOTS);
-        if (effected.isPlayer() && effected.asPlayer().isFakeDeath() && PlayerConfig.FAKE_DEATH_DAMAGE_STAND) {
-            effected.stopFakeDeath(true);
-        }
+        FakeDeaths.getUpWhenHurt(effected);
 
         final boolean mcrit = Formulas.calcMCrit(effector.getMCriticalHit(effected, skill));
         final byte shld = Formulas.calcShldUse(effector, effected, skill);

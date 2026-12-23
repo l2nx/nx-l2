@@ -19,7 +19,7 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.character.view.StatusIconsShown;
+import app.l2nx.highfive.combat.view.StatusIconsShown;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.network.codec.PacketWriter;
 

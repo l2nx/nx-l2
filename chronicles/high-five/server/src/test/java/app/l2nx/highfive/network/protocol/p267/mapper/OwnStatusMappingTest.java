@@ -9,7 +9,7 @@ import static org.mockito.Mockito.mock;
 
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.character.view.OwnVitalsShown;
-import app.l2nx.highfive.character.view.StatusIconsShown;
+import app.l2nx.highfive.combat.view.StatusIconsShown;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.world.view.TestVitals;
 import io.netty.buffer.ByteBuf;

@@ -19,7 +19,7 @@
  */
 package app.l2nx.highfive.scripts.handlers.skill.effects;
 
-import app.l2nx.highfive.combat.view.Revived;
+import app.l2nx.highfive.combat.FakeDeaths;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.conditions.Condition;
@@ -27,9 +27,6 @@ import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.effects.EffectType;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.MessageKey;
-import app.l2nx.highfive.movement.Posture;
-import app.l2nx.highfive.movement.view.PostureChanged;
-import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.util.StatSet;
 
 /**
@@ -69,18 +66,15 @@ public class FakeDeath extends AbstractEffect {
 
     @Override
     public void onExit(Creature effector, Creature effected, Skill skill) {
-        if (effected.isPlayer()) {
-            final Player player = effected.asPlayer();
-            player.setFakeDeath(false);
-            player.setRecentFakeDeath(true);
+        if (effected instanceof Player player) {
+            FakeDeaths.rise(player);
         }
-
-        Replication.emit(effected, PostureChanged.of(effected, Posture.GETS_UP));
-        Replication.emit(effected, new Revived(effected.getObjectId()));
     }
 
     @Override
     public void onStart(Creature effector, Creature effected, Skill skill) {
-        effected.startFakeDeath();
+        if (effected instanceof Player player) {
+            FakeDeaths.lieDown(player);
+        }
     }
 }

@@ -23,8 +23,8 @@
 package app.l2nx.highfive.entity.actor;
 
 import app.l2nx.engine.core.loop.SingleWriter;
-import app.l2nx.highfive.character.view.StatusIconsShown;
 import app.l2nx.highfive.combat.Resurrections;
+import app.l2nx.highfive.combat.view.StatusIconsShown;
 import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
 import app.l2nx.highfive.entity.actor.stat.PlayableStat;
 import app.l2nx.highfive.entity.actor.status.PlayableStatus;

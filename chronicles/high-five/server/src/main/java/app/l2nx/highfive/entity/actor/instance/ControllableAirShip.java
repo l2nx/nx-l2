@@ -172,7 +172,7 @@ public class ControllableAirShip extends AirShip {
                 } else if (Angling.isFishing(player)) {
                     player.tell(MessageKey.YOU_CANNOT_CONTROL_THE_HELM_WHILE_FISHING);
                     return false;
-                } else if (player.isDead() || player.isFakeDeath()) {
+                } else if (player.isAlikeDead()) {
                     player.tell(MessageKey.YOU_CANNOT_CONTROL_THE_HELM_WHEN_YOU_ARE_DEAD);
                     return false;
                 } else if (player.isCastingNow()) {

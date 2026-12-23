@@ -29,6 +29,7 @@ import app.l2nx.highfive.boot.architecture.time.FileReadRules;
 import app.l2nx.highfive.boot.integration.recording.FightScenes;
 import app.l2nx.highfive.boot.integration.recording.FightSpeeds;
 import app.l2nx.highfive.boot.integration.recording.RecordedFight;
+import app.l2nx.highfive.combat.LostExp;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.data.xml.NpcData;
@@ -838,11 +839,11 @@ class HighFiveApplicationTest extends BootSmokeTest {
                     1,
                     fight -> fight.act(() -> {
                         final Player player = fight.player("dead", PlayerClass.WARRIOR, 1);
-                        player.setExpBeforeDeath(player.getExp() + 1_000);
+                        LostExp.load(player, player.getExp() + 1_000);
 
                         player.doDie(null);
 
-                        assertThat(player.expLostByDeath()).isZero();
+                        assertThat(LostExp.of(player)).isZero();
                     })));
         }
 

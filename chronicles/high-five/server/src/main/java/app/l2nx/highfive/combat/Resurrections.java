@@ -50,7 +50,7 @@ public final class Resurrections {
                                     .C1_IS_MAKING_AN_ATTEMPT_TO_RESURRECT_YOU_IF_YOU_CHOOSE_THIS_PATH_S2_EXPERIENCE_POINTS_WILL_BE_RETURNED_TO_YOU_DO_YOU_WANT_TO_BE_RESURRECTED)
                     .param(new MessageParam.PlayerName(healer.getAppearance().getVisibleName()))
                     .param(new MessageParam.Text(
-                            Integer.toString((int) Math.round(player.expLostByDeath() * percent / 100))));
+                            Integer.toString((int) Math.round(LostExp.of(player) * percent / 100))));
         }
         OFFER.attach(player, new Offer(forThePet, percent));
         Questions.ask(player, question.build());

@@ -4,7 +4,9 @@
  */
 package app.l2nx.highfive.subclass;
 
-import app.l2nx.highfive.character.view.StatusIconsShown;
+import app.l2nx.highfive.combat.DeathPenalty;
+import app.l2nx.highfive.combat.LostExp;
+import app.l2nx.highfive.combat.view.StatusIconsShown;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.sql.SummonEffectTable;
 import app.l2nx.highfive.data.xml.SkillData;
@@ -277,7 +279,7 @@ public final class Subclasses {
         player.getEffectList().stopAllToggles();
         player.stopCubics();
 
-        player.restoreDeathPenaltyBuffLevel();
+        DeathPenalty.applySkill(player);
 
         LearnedSkills.restore(player);
         player.rewardSkills();
@@ -310,7 +312,7 @@ public final class Subclasses {
         player.refreshExpertisePenalty();
         player.broadcastUserInfo();
 
-        player.setExpBeforeDeath(0);
+        LostExp.forget(player);
 
         player.getPort().emit(ShortcutsShown.of(player));
         Replication.emit(player, GestureShown.of(player, GestureShown.LEVEL_UP));

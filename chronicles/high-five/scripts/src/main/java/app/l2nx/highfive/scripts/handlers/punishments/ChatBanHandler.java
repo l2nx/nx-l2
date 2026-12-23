@@ -23,8 +23,8 @@
  */
 package app.l2nx.highfive.scripts.handlers.punishments;
 
-import app.l2nx.highfive.character.view.StatusIconsShown;
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.combat.view.StatusIconsShown;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IPunishmentHandler;
 import app.l2nx.highfive.mechanics.punishment.PunishmentTask;

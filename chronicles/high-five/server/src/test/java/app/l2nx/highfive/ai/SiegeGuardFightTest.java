@@ -7,11 +7,13 @@ package app.l2nx.highfive.ai;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.clock.ClockBridgeExtension;
+import app.l2nx.highfive.combat.FakeDeaths;
 import app.l2nx.highfive.data.holders.AccessLevel;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.WorldObject;
@@ -31,6 +33,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.mockito.MockedStatic;
 import org.springframework.test.util.ReflectionTestUtils;
 
 /** What a guard of a castle, a fort or a hall does in a turn of a fight. */
@@ -182,15 +185,18 @@ class SiegeGuardFightTest {
         when(scene.enemy().isAlikeDead()).thenReturn(dead);
         final Player player = (Player) scene.enemy();
         when(player.controller()).thenReturn(player);
-        when(player.isRecentFakeDeath()).thenReturn(stoodUp);
         final AccessLevel access = mock(AccessLevel.class);
         when(access.canTakeAggro()).thenReturn(takesAggro);
         when(player.getAccessLevel()).thenReturn(access);
 
-        final List<String> actual =
-                scene.play(s -> s.order(String.valueOf(new GuardAI(guard, s).attacksOnSight(player))));
+        try (MockedStatic<FakeDeaths> deaths = mockStatic(FakeDeaths.class)) {
+            deaths.when(() -> FakeDeaths.isSpared(player)).thenReturn(stoodUp);
 
-        assertThat(actual).containsExactly(String.valueOf(expected));
+            final List<String> actual =
+                    scene.play(s -> s.order(String.valueOf(new GuardAI(guard, s).attacksOnSight(player))));
+
+            assertThat(actual).containsExactly(String.valueOf(expected));
+        }
     }
 
     private String ordersOf(Consumer<FightScene> setting) {
