@@ -22,14 +22,18 @@ import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.config.FeatureConfig;
 import app.l2nx.highfive.data.SpawnTable;
 import app.l2nx.highfive.data.sql.CharInfoTable;
+import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.FestivalMonster;
+import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
 import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.item.HeldItems;
 import app.l2nx.highfive.managers.IdManager;
+import app.l2nx.highfive.partition.BusyMassWork;
+import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.TransactionRecorder;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -40,6 +44,7 @@ import app.l2nx.highfive.repository.sevensigns.model.SevenSignsStatus;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -82,6 +87,7 @@ class SevenSignsFestivalTest {
     private static final long CHEST_SPAWN = 900_000;
     private static final long STEP = 1000;
     private static final int RESTORED_CYCLE = 7;
+    private static final int OFFERING = 5901;
     private static final int PARTICIPANT = 0x10000001;
     private static final UUID PARTICIPANT_ID = UUID.randomUUID();
     private static final UUID SEVEN_SIGNS_ID = AggregateIds.named(SevenSignsAggregate.TYPE);
@@ -137,6 +143,36 @@ class SevenSignsFestivalTest {
         spawnTables.close();
         sevenSigns.close();
         restoreConfig();
+    }
+
+    @Nested
+    class ResetFestivalData {
+        @Test
+        void resetFestivalData_shouldTakeTheOfferings_evenFromWhoLeavesBeforeItsTurn() {
+            final EtcItem offering = items.template(OFFERING, "is_stackable", true);
+            final Player leaving = WorldLoopExtension.callInPass(() -> {
+                final Player player = items.player(80, 80, 1_000_000);
+                when(player.isPlayer()).thenReturn(true);
+                items.hold(player.getInventory(), offering, 40);
+                World.addObject(player);
+                return player;
+            });
+
+            try (BusyMassWork others = new BusyMassWork()) {
+                WorldLoopExtension.runInPass(() -> {
+                    festival.accumulatedBonuses.addAll(Collections.nCopies(SevenSignsFestival.FESTIVAL_COUNT, 0));
+                    festival.resetFestivalData();
+                    MassWork.finish(leaving);
+                });
+
+                assertThat(WorldLoopExtension.callInPass(
+                                () -> leaving.getInventory().getInventoryItemCount(OFFERING, -1)))
+                        .isZero();
+                others.end();
+            } finally {
+                WorldLoopExtension.runInPass(() -> World.removeObject(leaving));
+            }
+        }
     }
 
     @Nested

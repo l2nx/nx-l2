@@ -47,6 +47,8 @@ import app.l2nx.highfive.mechanics.skill.CommonSkill;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.partition.MassWork;
+import app.l2nx.highfive.partition.MassWork.Kind;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.sevensigns.SevenSignsParticipantRepository;
 import app.l2nx.highfive.repository.sevensigns.SevenSignsStatusRepository;
@@ -1288,25 +1290,27 @@ public class SevenSigns implements CharacterRowHolder {
      */
     protected void teleLosingCabalFromDungeons(String compWinner) {
         for (Player player : World.getPlayers()) {
-            final StatSet currPlayer = signsPlayerData.get(player.getObjectId());
-            if (isSealValidationPeriod() || isCompResultsPeriod()) {
-                if (!player.isGM()
-                        && player.isIn7sDungeon()
-                        && ((currPlayer == null) || !compWinner.equals(currPlayer.getString("cabal", null)))) {
-                    player.teleToLocation(TeleportWhereType.TOWN);
-                    player.setIn7sDungeon(false);
-                    player.tell(ServerText.SENT_TO_TOWN_BY_SEAL_VALIDATION);
-                }
-            } else {
-                if (!player.isGM()
-                        && player.isIn7sDungeon()
-                        && ((currPlayer == null) || (currPlayer.getString("cabal", null) == null))) {
-                    player.teleToLocation(TeleportWhereType.TOWN);
-                    player.setIn7sDungeon(false);
-                    player.tell(ServerText.SENT_TO_TOWN_WITHOUT_CABAL);
-                }
+            if (player.isIn7sDungeon()) {
+                MassWork.run(Kind.CROWD, () -> sendOutOfDungeon(player, compWinner));
             }
         }
+    }
+
+    private void sendOutOfDungeon(Player player, String compWinner) {
+        // Left the dungeon or the game before its turn; a login asks the same question.
+        if (!player.isOnline() || !player.isIn7sDungeon() || player.isGM()) {
+            return;
+        }
+        final StatSet entry = signsPlayerData.get(player.getObjectId());
+        final String cabal = entry == null ? null : entry.getString("cabal", null);
+        final boolean sealsAreJudged = isSealValidationPeriod() || isCompResultsPeriod();
+        if (sealsAreJudged ? compWinner.equals(cabal) : cabal != null) {
+            return;
+        }
+        player.teleToLocation(TeleportWhereType.TOWN);
+        player.setIn7sDungeon(false);
+        player.tell(
+                sealsAreJudged ? ServerText.SENT_TO_TOWN_BY_SEAL_VALIDATION : ServerText.SENT_TO_TOWN_WITHOUT_CABAL);
     }
 
     /**
@@ -1498,19 +1502,18 @@ public class SevenSigns implements CharacterRowHolder {
         return false;
     }
 
+    /**
+     * The passive skill "Victor of War" to everybody online of the cabal that owns the Seal of Strife, "The Vanquished of War" to the other
+     * cabal.
+     */
     public void giveCPMult(int strifeOwner) {
         WorldPartition.assertOwner();
         for (Player player : World.getPlayers()) {
-            // Gives "Victor of War" passive skill to all online characters with Cabal, which controls Seal of Strife
             final int cabal = getPlayerCabal(player.getObjectId());
             if (cabal != CABAL_NULL) {
-                if (cabal == strifeOwner) {
-                    player.addSkill(CommonSkill.THE_VICTOR_OF_WAR.getSkill());
-                } else {
-                    // Gives "The Vanquished of War" passive skill to all online characters with Cabal, which does not
-                    // control Seal of Strife
-                    player.addSkill(CommonSkill.THE_VANQUISHED_OF_WAR.getSkill());
-                }
+                final CommonSkill skill =
+                        cabal == strifeOwner ? CommonSkill.THE_VICTOR_OF_WAR : CommonSkill.THE_VANQUISHED_OF_WAR;
+                MassWork.run(Kind.CROWD, player, () -> player.addSkill(skill.getSkill()));
             }
         }
     }
@@ -1519,8 +1522,10 @@ public class SevenSigns implements CharacterRowHolder {
         WorldPartition.assertOwner();
         // Remove SevenSigns' buffs/debuffs.
         for (Player player : World.getPlayers()) {
-            player.removeSkill(CommonSkill.THE_VICTOR_OF_WAR.getSkill());
-            player.removeSkill(CommonSkill.THE_VANQUISHED_OF_WAR.getSkill());
+            MassWork.run(Kind.CROWD, player, () -> {
+                player.removeSkill(CommonSkill.THE_VICTOR_OF_WAR.getSkill());
+                player.removeSkill(CommonSkill.THE_VANQUISHED_OF_WAR.getSkill());
+            });
         }
     }
 
