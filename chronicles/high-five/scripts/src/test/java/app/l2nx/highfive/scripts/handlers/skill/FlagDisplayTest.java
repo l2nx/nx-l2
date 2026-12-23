@@ -94,6 +94,7 @@ class FlagDisplayTest {
 
         final PlayerInventory bag = mock(PlayerInventory.class);
         when(bag.spendTalisman(any())).thenReturn(true);
+        when(bag.hasEnergyFor(any())).thenReturn(true);
         when(leader.getObjectId()).thenReturn(1);
         when(leader.isPlayer()).thenReturn(true);
         when(leader.asPlayer()).thenReturn(leader);

@@ -1872,6 +1872,123 @@ class HighFiveApplicationTest extends BootSmokeTest {
         }
     }
 
+    /** The energy that is left is just enough for one more cast, which takes four seconds. */
+    @Nested
+    @Order(3)
+    class LastChargeOfATalisman {
+        private static final int BRACELET = 9_592;
+        private static final int WILD_MAGIC = 9_915;
+        private static final int WILD_MAGIC_SKILL = 3_277;
+        private static final int ENERGY = 6;
+        private static final int CP_POTION = 9_952;
+        private static final int CP_POTION_SKILL = 3_332;
+        private static final int SOUL_ORE = 1_785;
+        private static final Duration UNTIL_ITS_SKILL_IS_READY = Duration.ofSeconds(31);
+
+        @Test
+        void lastCharge_shouldWork_andTheTalismanGoAfterTheCast() {
+            wearing(WILD_MAGIC, ENERGY, fight -> {
+                fight.act(() -> {
+                    assertThat(cast(fight, WILD_MAGIC_SKILL)).isTrue();
+                    assertThat(talisman(fight).getMana()).isZero();
+                    assertThat(talisman(fight).isEquipped()).isTrue();
+                    assertThat(hero(fight).getInventory().hasEnergyFor(skill(WILD_MAGIC_SKILL)))
+                            .as("a second cast is paid")
+                            .isFalse();
+                });
+                fight.play(Duration.ofSeconds(6));
+
+                fight.act(() -> {
+                    assertThat(hero(fight).isAffectedBySkill(WILD_MAGIC_SKILL)).isTrue();
+                    assertThat(talisman(fight)).isNull();
+                });
+            });
+        }
+
+        @Test
+        void talismanWithoutEnergy_shouldGoAtOnce_whenItIsTakenOffInTheCast() {
+            wearing(WILD_MAGIC, ENERGY, fight -> {
+                fight.act(() -> {
+                    assertThat(cast(fight, WILD_MAGIC_SKILL)).isTrue();
+                    hero(fight).getInventory().unEquipItemInSlot(talisman(fight).getLocationSlot());
+                    assertThat(talisman(fight)).isNull();
+                });
+                fight.play(Duration.ofSeconds(6));
+
+                fight.act(() -> assertThat(hero(fight).isAffectedBySkill(WILD_MAGIC_SKILL))
+                        .isFalse());
+            });
+        }
+
+        @Test
+        void talismanWithoutEnergy_shouldGo_whenTheCastIsBrokenOff() {
+            wearing(
+                    WILD_MAGIC,
+                    ENERGY,
+                    fight -> fight.act(() -> {
+                        assertThat(cast(fight, WILD_MAGIC_SKILL)).isTrue();
+                        hero(fight).abortCast();
+                        assertThat(talisman(fight)).isNull();
+                    }));
+        }
+
+        /** It is stored as it is worn, without energy: so does a server that dies in the cast. */
+        @Test
+        void talismanWithoutEnergy_shouldBeGone_afterALoginThatFollowsTheCast() {
+            wearing(WILD_MAGIC, ENERGY, fight -> {
+                fight.act(() -> assertThat(cast(fight, WILD_MAGIC_SKILL)).isTrue());
+                fight.act(() -> fight.reenter("hero", StatScenario::saved));
+
+                fight.act(() -> assertThat(talisman(fight)).isNull());
+            });
+        }
+
+        @Test
+        void cast_shouldTakeNoItem_whenTheTalismanHasTooLittleEnergy() {
+            wearing(
+                    CP_POTION,
+                    4,
+                    fight -> fight.act(() -> {
+                        fight.give(hero(fight), SOUL_ORE, 100);
+
+                        assertThat(cast(fight, CP_POTION_SKILL)).isFalse();
+
+                        assertThat(hero(fight).getInventory().getInventoryItemCount(SOUL_ORE, -1))
+                                .isEqualTo(100);
+                    }));
+        }
+
+        private void wearing(int template, int energy, Consumer<RecordedFight> scene) {
+            StatCalculation.onLoop(() -> RecordedFight.stage(context, StatScenario::player, 1, fight -> {
+                fight.act(() -> {
+                    final Player hero = fight.player("hero", PlayerClass.MAGE, 1_000);
+                    fight.equip(hero, BRACELET);
+                    fight.equip(hero, template);
+                    final Item talisman = hero.getInventory().getItemByItemId(template);
+                    talisman.decreaseMana(false, talisman.getMana() - energy);
+                });
+                fight.play(UNTIL_ITS_SKILL_IS_READY);
+                scene.accept(fight);
+            }));
+        }
+
+        private static Player hero(RecordedFight fight) {
+            return (Player) fight.creature("hero");
+        }
+
+        private static Item talisman(RecordedFight fight) {
+            return hero(fight).getInventory().getItemByItemId(WILD_MAGIC);
+        }
+
+        private static boolean cast(RecordedFight fight, int skillId) {
+            return app.l2nx.highfive.skill.Casts.start(hero(fight), skill(skillId), false);
+        }
+
+        private static Skill skill(int id) {
+            return SkillData.getInstance().getSkill(id, 1);
+        }
+    }
+
     @Nested
     @Order(3)
     class HitsNobody {

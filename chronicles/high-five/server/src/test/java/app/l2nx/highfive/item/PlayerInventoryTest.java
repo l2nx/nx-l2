@@ -5,6 +5,7 @@
 package app.l2nx.highfive.item;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.doReturn;
@@ -24,7 +25,6 @@ import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.templates.PlayerTemplate;
 import app.l2nx.highfive.entity.item.EtcItem;
-import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
@@ -32,7 +32,6 @@ import app.l2nx.highfive.mail.WorldMail;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.ItemManager;
 import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.mechanics.variables.ItemVariables;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.repository.item.ItemRepository;
@@ -380,14 +379,13 @@ class PlayerInventoryTest {
     @Nested
     class SpendTalisman {
         private static final int ENERGY = 3;
-        private static final SkillHolder SHARED = new SkillHolder(3315, 1);
+        private static final int SHARED_SKILL = 3315;
 
         private final Skill skill = mock(Skill.class);
 
         @BeforeEach
         void nameTheSkill() {
-            when(skill.getId()).thenReturn(3315);
-            when(skill.getLevel()).thenReturn(1);
+            when(skill.getId()).thenReturn(SHARED_SKILL);
         }
 
         @Test
@@ -439,10 +437,9 @@ class PlayerInventoryTest {
         }
 
         private static Item talisman(int energy) {
-            final ItemTemplate template = mock(ItemTemplate.class);
-            when(template.getSkills()).thenReturn(new SkillHolder[] {SHARED});
             final Item talisman = mock(Item.class);
-            when(talisman.getTemplate()).thenReturn(template);
+            when(talisman.gives(any()))
+                    .thenAnswer(call -> call.<Skill>getArgument(0).getId() == SHARED_SKILL);
             when(talisman.isShadowItem()).thenReturn(true);
             when(talisman.getMana()).thenReturn(energy);
             when(talisman.useSkillDisTime()).thenReturn(ENERGY);

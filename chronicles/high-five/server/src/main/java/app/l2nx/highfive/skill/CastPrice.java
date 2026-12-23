@@ -87,6 +87,10 @@ final class CastPrice {
     }
 
     static boolean pay(Creature caster, Skill skill) {
+        // Before anything is taken for it.
+        if ((caster instanceof Player player) && !player.getInventory().hasEnergyFor(skill)) {
+            return false;
+        }
         if (caster.isPlayable()
                 && (skill.getItemConsumeId() > 0)
                 && !caster.asPlayable().useUpFor(skill)) {

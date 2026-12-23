@@ -28,14 +28,17 @@ import app.l2nx.highfive.data.xml.OptionData;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.EtcItem;
+import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.holders.Elementals;
+import app.l2nx.highfive.item.PlayerInventory;
 import app.l2nx.highfive.mail.WorldMail;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.ItemManager;
 import app.l2nx.highfive.mechanics.options.Augmentation;
 import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.item.ItemRepository;
@@ -69,6 +72,7 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
@@ -156,6 +160,7 @@ class ItemTest {
             final Skill skill = mock(Skill.class);
             when(skill.getItemConsumeId()).thenReturn(ITEM_ID);
             final Player player = mock(Player.class);
+            when(player.getInventory()).thenReturn(mock(PlayerInventory.class));
 
             final boolean available = WorldLoopExtension.callInPass(() -> {
                 Casts.waitFor(player, skill, 1_000, () -> {});
@@ -703,6 +708,25 @@ class ItemTest {
             });
 
             verifyNoInteractions(items);
+        }
+    }
+
+    @Nested
+    class Gives {
+        @ParameterizedTest(name = "skill {0} of the level {1}: {2}")
+        @CsvSource({"3315, 2, true", "3315, 1, false", "3316, 2, false"})
+        void gives_shouldNameTheSkillOfItsLevel(int id, int level, boolean expected) {
+            final ItemTemplate talisman = mock(ItemTemplate.class);
+            when(talisman.getId()).thenReturn(ITEM_ID);
+            when(talisman.getSkills()).thenReturn(new SkillHolder[] {new SkillHolder(3315, 2)});
+            final Skill skill = mock(Skill.class);
+            when(skill.getId()).thenReturn(id);
+            when(skill.getLevel()).thenReturn(level);
+
+            final boolean actual =
+                    WorldLoopExtension.callInPass(() -> new Item(registry.allocateTransient(), talisman).gives(skill));
+
+            assertThat(actual).isEqualTo(expected);
         }
     }
 

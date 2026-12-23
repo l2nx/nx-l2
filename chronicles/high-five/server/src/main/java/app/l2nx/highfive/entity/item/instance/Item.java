@@ -55,6 +55,7 @@ import app.l2nx.highfive.entity.item.type.EtcItemType;
 import app.l2nx.highfive.entity.item.type.ItemType;
 import app.l2nx.highfive.item.ItemContainer;
 import app.l2nx.highfive.item.ItemTransfers;
+import app.l2nx.highfive.item.PlayerInventoryHooks;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.ItemManager;
 import app.l2nx.highfive.mechanics.events.EventDispatcher;
@@ -63,6 +64,8 @@ import app.l2nx.highfive.mechanics.events.holders.item.OnItemBypassEvent;
 import app.l2nx.highfive.mechanics.events.holders.item.OnItemTalk;
 import app.l2nx.highfive.mechanics.options.Augmentation;
 import app.l2nx.highfive.mechanics.options.EnchantOptions;
+import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.mechanics.variables.ItemVariables;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
@@ -120,6 +123,8 @@ public class Item {
     private Augmentation augmentation = null;
 
     private boolean consumingMana = false;
+    // Taking it off tells the bag of an item without energy, which would let it wear out once more.
+    private boolean wearingOut = false;
 
     private boolean published = false;
 
@@ -851,6 +856,23 @@ public class Item {
         return row.mana() >= 0;
     }
 
+    /** Whether whoever wears it has the skill of it. */
+    public boolean gives(Skill skill) {
+        WorldPartition.assertOwner();
+        final SkillHolder[] skills = template.getSkills();
+        if (skills == null) {
+            return false;
+        }
+
+        for (SkillHolder granted : skills) {
+            if ((granted.getSkillId() == skill.getId()) && (granted.getSkillLevel() == skill.getLevel())) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     public void decreaseMana(boolean resetConsumingMana) {
         WorldPartition.assertOwner();
         decreaseMana(resetConsumingMana, 1);
@@ -896,6 +918,15 @@ public class Item {
         }
 
         if (row.mana() == 0) {
+            if (isEquipped() && PlayerInventoryHooks.current().skills().isCasting(player, this)) {
+                // The cast it has paid for would go with it: it wears out once the cast is over.
+                return;
+            }
+            if (wearingOut) {
+                return;
+            }
+            wearingOut = true;
+
             sm = MessageShown.builder(MessageKey.S1_S_REMAINING_MANA_IS_NOW_0_AND_THE_ITEM_HAS_DISAPPEARED);
             sm.item(template.getId());
             player.tell(sm.build());

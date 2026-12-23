@@ -15,10 +15,7 @@ import org.springframework.stereotype.Component;
 @Component
 public class PlayerInventoryHooks implements WorldSystem {
     // Static bridge for the inventories, which are no beans, bound in the startup pass of the world loop.
-    private static PlayerInventoryHooks current = new PlayerInventoryHooks(List.of(), (player, given) -> {
-        throw new IllegalStateException("The skills of the items of " + player + " have nobody to give them: no "
-                + PlayerInventoryHooks.class.getSimpleName() + " is installed");
-    });
+    private static PlayerInventoryHooks current = new PlayerInventoryHooks(List.of(), new NobodyGives());
 
     private final List<PlayerInventoryHook> slices;
     private final ItemSkills skills;
@@ -53,5 +50,22 @@ public class PlayerInventoryHooks implements WorldSystem {
 
     public ItemSkills skills() {
         return skills;
+    }
+
+    private static final class NobodyGives implements ItemSkills {
+        @Override
+        public void give(Player player, GivenSkills given) {
+            throw notInstalled(player);
+        }
+
+        @Override
+        public boolean isCasting(Player player, Item item) {
+            throw notInstalled(player);
+        }
+
+        private static IllegalStateException notInstalled(Player player) {
+            return new IllegalStateException("The skills of the items of " + player + " have nobody to give them: no "
+                    + PlayerInventoryHooks.class.getSimpleName() + " is installed");
+        }
     }
 }

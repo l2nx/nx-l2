@@ -33,6 +33,11 @@ public class ItemSkillGrants implements ItemSkills {
         }
     }
 
+    @Override
+    public boolean isCasting(Player player, Item item) {
+        return Casts.skillsOf(player).stream().anyMatch(item::gives);
+    }
+
     /** Unless it waits already. */
     private static void delayNew(Player player, List<Item> putOn, Map<Integer, Skill> before, Map<Integer, Skill> now) {
         now.values().removeIf(skill -> !skill.isActive() || before.containsKey(skill.getId()));

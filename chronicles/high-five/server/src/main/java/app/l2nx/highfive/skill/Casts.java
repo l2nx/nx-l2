@@ -462,6 +462,9 @@ public final class Casts {
         } else if (!cast.beside && (cast.millis > 0) && cast.worked) {
             caster.rechargeShots(cast.skill.useSoulShot(), cast.skill.useSpiritShot());
         }
+        if (caster instanceof Player player) {
+            player.getInventory().wearOutSpentItems();
+        }
         if (cast.beside) {
             return;
         }
