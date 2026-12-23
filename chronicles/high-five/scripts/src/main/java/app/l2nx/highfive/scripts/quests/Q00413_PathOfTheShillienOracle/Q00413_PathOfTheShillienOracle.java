@@ -162,7 +162,7 @@ public class Q00413_PathOfTheShillienOracle extends Quest {
                 case SKELETON_INFANTRYMAN: {
                     if (hasQuestItems(killer, PENITENTS_MARK) && (getQuestItemsCount(killer, ASHEN_BONES) < 10)) {
                         giveItems(killer, ASHEN_BONES, 1);
-                        if (getQuestItemsCount(killer, ASHEN_BONES) == 10) {
+                        if (getQuestItemsCount(killer, ASHEN_BONES) >= 10) {
                             qs.setCond(6, true);
                         } else {
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
@@ -174,7 +174,7 @@ public class Q00413_PathOfTheShillienOracle extends Quest {
                     if (hasQuestItems(killer, BLANK_SHEET)) {
                         giveItems(killer, BLOODY_RUNE, 1);
                         takeItems(killer, BLANK_SHEET, 1);
-                        if (!hasQuestItems(killer, BLANK_SHEET) && (getQuestItemsCount(killer, BLOODY_RUNE) == 5)) {
+                        if (!hasQuestItems(killer, BLANK_SHEET) && (getQuestItemsCount(killer, BLOODY_RUNE) >= 5)) {
                             qs.setCond(3, true);
                         } else {
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
@@ -247,12 +247,14 @@ public class Q00413_PathOfTheShillienOracle extends Quest {
                 case MAGISTER_TALBOT: {
                     if (hasQuestItems(player, SIDRAS_LETTER)) {
                         htmltext = "30377-01.html";
-                    } else if (!hasQuestItems(player, BLOODY_RUNE) && (getQuestItemsCount(player, BLANK_SHEET) == 5)) {
+                    } else if (!hasQuestItems(player, BLOODY_RUNE) && (getQuestItemsCount(player, BLANK_SHEET) >= 5)) {
                         htmltext = "30377-03.html";
                     } else if (hasQuestItems(player, BLOODY_RUNE) && (getQuestItemsCount(player, BLOODY_RUNE) < 5)) {
                         htmltext = "30377-04.html";
                     } else if (getQuestItemsCount(player, BLOODY_RUNE) >= 5) {
                         takeItems(player, BLOODY_RUNE, -1);
+                        // Several runes at a time leave some of them blank.
+                        takeItems(player, BLANK_SHEET, -1);
                         giveItems(player, GARMIELS_BOOK, 1);
                         giveItems(player, PRAYER_OF_ADONIUS, 1);
                         qs.setCond(4, true);

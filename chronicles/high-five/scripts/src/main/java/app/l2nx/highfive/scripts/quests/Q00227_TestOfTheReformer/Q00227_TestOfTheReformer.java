@@ -352,9 +352,8 @@ public class Q00227_TestOfTheReformer extends Quest {
                     if (qs.isMemoState(1)
                             && npc.isScriptValue(1)
                             && !hasQuestItems(killer, HUGE_NAIL)
-                            && hasQuestItems(killer, BOOK_OF_REFORM)
-                            && (getQuestItemsCount(killer, RIPPED_DIARY) < 7)) {
-                        if (getQuestItemsCount(killer, RIPPED_DIARY) == 6) {
+                            && hasQuestItems(killer, BOOK_OF_REFORM)) {
+                        if (getQuestItemsCount(killer, RIPPED_DIARY) >= 6) {
                             addSpawn(ARURAUNE, npc, true, 0, false);
                             takeItems(killer, RIPPED_DIARY, -1);
                             qs.setCond(2);

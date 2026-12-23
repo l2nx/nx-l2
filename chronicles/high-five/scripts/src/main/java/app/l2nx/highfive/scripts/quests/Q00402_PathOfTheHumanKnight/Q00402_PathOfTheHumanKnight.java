@@ -299,7 +299,7 @@ public class Q00402_PathOfTheHumanKnight extends Quest {
                             && (getQuestItemsCount(killer, LIZARDMANS_TOTEM) < 20)
                             && (getRandom(10) < 5)) {
                         giveItems(killer, LIZARDMANS_TOTEM, 1);
-                        if (getQuestItemsCount(killer, LIZARDMANS_TOTEM) == 20) {
+                        if (getQuestItemsCount(killer, LIZARDMANS_TOTEM) >= 20) {
                             playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_MIDDLE);
                         } else {
                             playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_ITEMGET);
@@ -313,7 +313,7 @@ public class Q00402_PathOfTheHumanKnight extends Quest {
                     if (hasQuestItems(killer, GLUDIO_GUARDS_2ND_BADGE)
                             && (getQuestItemsCount(killer, VENOMOUS_SPIDERS_LEG) < 20)) {
                         giveItems(killer, VENOMOUS_SPIDERS_LEG, 1);
-                        if (getQuestItemsCount(killer, VENOMOUS_SPIDERS_LEG) == 20) {
+                        if (getQuestItemsCount(killer, VENOMOUS_SPIDERS_LEG) >= 20) {
                             playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_MIDDLE);
                         } else {
                             playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_ITEMGET);
@@ -328,7 +328,7 @@ public class Q00402_PathOfTheHumanKnight extends Quest {
                             && (getQuestItemsCount(killer, GIANT_SPIDERS_HUSK) < 20)
                             && (getRandom(10) < 4)) {
                         giveItems(killer, GIANT_SPIDERS_HUSK, 1);
-                        if (getQuestItemsCount(killer, GIANT_SPIDERS_HUSK) == 20) {
+                        if (getQuestItemsCount(killer, GIANT_SPIDERS_HUSK) >= 20) {
                             playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_MIDDLE);
                         } else {
                             playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_ITEMGET);
@@ -341,7 +341,7 @@ public class Q00402_PathOfTheHumanKnight extends Quest {
                             && (getQuestItemsCount(killer, SKULL_OF_SILENT_HORROR) < 10)
                             && (getRandom(10) < 4)) {
                         giveItems(killer, SKULL_OF_SILENT_HORROR, 1);
-                        if (getQuestItemsCount(killer, SKULL_OF_SILENT_HORROR) == 10) {
+                        if (getQuestItemsCount(killer, SKULL_OF_SILENT_HORROR) >= 10) {
                             playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_MIDDLE);
                         } else {
                             playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_ITEMGET);
@@ -353,7 +353,7 @@ public class Q00402_PathOfTheHumanKnight extends Quest {
                     if (hasQuestItems(killer, GLUDIO_GUARDS_1ST_BADGE)
                             && (getQuestItemsCount(killer, BUGBEAR_NECKLACE) < 10)) {
                         giveItems(killer, BUGBEAR_NECKLACE, 1);
-                        if (getQuestItemsCount(killer, BUGBEAR_NECKLACE) == 10) {
+                        if (getQuestItemsCount(killer, BUGBEAR_NECKLACE) >= 10) {
                             playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_MIDDLE);
                         } else {
                             playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_ITEMGET);
@@ -366,7 +366,7 @@ public class Q00402_PathOfTheHumanKnight extends Quest {
                             && (getQuestItemsCount(killer, EINHASAD_CRUCIFIX) < 12)
                             && (getRandom(10) < 5)) {
                         giveItems(killer, EINHASAD_CRUCIFIX, 1);
-                        if (getQuestItemsCount(killer, EINHASAD_CRUCIFIX) == 12) {
+                        if (getQuestItemsCount(killer, EINHASAD_CRUCIFIX) >= 12) {
                             playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_MIDDLE);
                         } else {
                             playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_ITEMGET);
