@@ -1,0 +1,73 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.scripts.custom.events.CaptureTheFlag;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.item.Weapon;
+import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.entity.item.instance.LiveItems;
+import app.l2nx.highfive.entity.itemcontainer.Inventory;
+import app.l2nx.highfive.item.HeldItems;
+import app.l2nx.highfive.partition.WorldLoopExtension;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.parallel.Execution;
+import org.junit.jupiter.api.parallel.ExecutionMode;
+import org.junit.jupiter.api.parallel.ResourceLock;
+
+@ExtendWith(WorldLoopExtension.class)
+@Execution(ExecutionMode.SAME_THREAD)
+@ResourceLock(WorldLoopExtension.LOCK)
+class FlagInHandTest {
+    private static final int FLAG = 20_000_201;
+    private static final int SWORD = 20_000_202;
+
+    private final HeldItems held = new HeldItems();
+    private final Weapon sword = held.weapon(SWORD, "bodypart", "rhand");
+    private final Player carrier = held.player(10, 10, 1000);
+
+    FlagInHandTest() {
+        held.weapon(FLAG, "bodypart", "rhand");
+    }
+
+    @AfterEach
+    void close() {
+        held.close();
+    }
+
+    @Test
+    void giveBack_shouldDestroyTheFlag_whichWasNeverInTheBag() {
+        WorldLoopExtension.runInPass(() -> {
+            FlagInHand.take(carrier, FLAG);
+            assertThat(inHand().getId()).isEqualTo(FLAG);
+            assertThat(carrier.getInventory().getItemByItemId(FLAG)).isNull();
+
+            FlagInHand.giveBack(carrier, FLAG);
+
+            assertThat(inHand()).isNull();
+            assertThat(LiveItems.of(FLAG)).isEmpty();
+        });
+    }
+
+    @Test
+    void giveBack_shouldLeaveAWeaponAlone_whenTheCarrierHasNoFlagAnyMore() {
+        WorldLoopExtension.runInPass(() -> {
+            final Item own = held.hold(carrier.getInventory(), sword, 1);
+            carrier.getInventory().equipItem(own);
+
+            FlagInHand.giveBack(carrier, FLAG);
+
+            assertThat(inHand()).isSameAs(own);
+            assertThat(LiveItems.of(SWORD)).containsExactly(own);
+        });
+    }
+
+    private Item inHand() {
+        return carrier.getInventory().getPaperdollItem(Inventory.PAPERDOLL_RHAND);
+    }
+}
