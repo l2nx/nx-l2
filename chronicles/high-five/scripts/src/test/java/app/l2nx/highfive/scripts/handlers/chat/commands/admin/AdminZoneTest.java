@@ -21,6 +21,7 @@ import app.l2nx.highfive.entity.zone.ZoneType;
 import app.l2nx.highfive.entity.zone.form.ZoneCuboid;
 import app.l2nx.highfive.entity.zone.form.ZoneNPoly;
 import app.l2nx.highfive.entity.zone.type.NpcSpawnTerritory;
+import app.l2nx.highfive.entity.zone.type.ScriptZone;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExServerPrimitive;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -133,9 +134,11 @@ class AdminZoneTest {
     }
 
     private static ZoneType zone(ZoneForm form) {
-        final ZoneType zone = mock(ZoneType.class);
-        when(zone.getZone()).thenReturn(form);
-        return zone;
+        return WorldLoopExtension.callInPass(() -> {
+            final ZoneType zone = new ScriptZone(1);
+            zone.setZone(form);
+            return zone;
+        });
     }
 
     private void run(String command) {
