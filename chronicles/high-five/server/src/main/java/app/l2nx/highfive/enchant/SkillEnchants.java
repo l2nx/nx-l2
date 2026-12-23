@@ -4,6 +4,7 @@
  */
 package app.l2nx.highfive.enchant;
 
+import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.PlayerConfig;
@@ -16,6 +17,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
+import app.l2nx.highfive.exchange.Exchanges;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.mechanics.skill.LearnedSkills;
 import app.l2nx.highfive.mechanics.skill.holders.EnchantSkillGroup.EnchantSkillHolder;
@@ -26,6 +28,7 @@ import app.l2nx.highfive.shortcut.Shortcuts;
 import app.l2nx.highfive.skill.SkillSource;
 import app.l2nx.highfive.skill.Skills;
 import app.l2nx.highfive.trade.BuffSales;
+import app.l2nx.highfive.trade.PrivateStores;
 import java.util.ArrayList;
 import java.util.List;
 import org.slf4j.Logger;
@@ -50,6 +53,7 @@ public final class SkillEnchants {
                 || (routes == null)
                 || (level <= 0)
                 || (level != learned(player, skillId))) {
+            player.tell(ActionCancelled.INSTANCE);
             return;
         }
         player.tell(shown(routes, level));
@@ -59,17 +63,16 @@ public final class SkillEnchants {
         final EnchantSkillLearn routes = routesOf(skillId);
         final int learned = learned(player, skillId);
         if ((routes == null) || (learned == 0) || (level <= 0)) {
+            player.tell(ActionCancelled.INSTANCE);
             return;
         }
         final boolean offered = switch (kind) {
             case NORMAL, SAFE -> routes.hasStep(level) && ((level % ROUTE != 1) || (learned == routes.getBaseLevel()));
             case ROUTE_CHANGE -> routes.hasStep(level) && (learned % ROUTE == level % ROUTE);
             // Back to the plain skill is no step of a route.
-            case UNTRAIN -> true;
+            case UNTRAIN -> (level <= ROUTE) || routes.getAllRoutes().contains(level / ROUTE);
         };
-        if (offered) {
-            player.tell(price(player, routes, kind, level));
-        }
+        player.tell(offered ? price(player, routes, kind, level) : ActionCancelled.INSTANCE);
     }
 
     /** Knows how it ends before it takes anything, so a refusal costs nothing. */
@@ -81,12 +84,14 @@ public final class SkillEnchants {
         }
         final EnchantSkillLearn routes = routesOf(skillId);
         if (routes == null) {
+            player.tell(ActionCancelled.INSTANCE);
             return;
         }
         final int before = learned(player, skillId);
         // Nothing is left of the route: the client names its hundred.
         final int wanted = (kind == SkillEnchantKind.UNTRAIN) && (level % ROUTE == 0) ? routes.getBaseLevel() : level;
         if (!isNext(routes, kind, before, wanted)) {
+            player.tell(ActionCancelled.INSTANCE);
             return;
         }
 
@@ -139,7 +144,10 @@ public final class SkillEnchants {
             return MessageKey
                     .YOU_CANNOT_USE_THE_SKILL_ENHANCING_FUNCTION_ON_THIS_LEVEL_YOU_CAN_USE_THE_CORRESPONDING_FUNCTION_ON_LEVELS_HIGHER_THAN_76LV;
         }
-        if (!player.isAllowedToEnchantSkills() || BuffSales.isOpen(player)) {
+        if (!player.isAllowedToEnchantSkills()
+                || BuffSales.isOpen(player)
+                || PrivateStores.isOpen(player)
+                || Exchanges.isOpen(player)) {
             return MessageKey
                     .YOU_CANNOT_USE_THE_SKILL_ENHANCING_FUNCTION_IN_THIS_CLASS_YOU_CAN_USE_THE_SKILL_ENHANCING_FUNCTION_UNDER_OFF_BATTLE_STATUS_AND_CANNOT_USE_THE_FUNCTION_WHILE_TRANSFORMING_BATTLING_AND_ON_BOARD;
         }
@@ -249,7 +257,7 @@ public final class SkillEnchants {
             case UNTRAIN, ROUTE_CHANGE -> 1;
         };
         final boolean book = switch (kind) {
-            case NORMAL -> PlayerConfig.ES_SP_BOOK_NEEDED && (level % ROUTE < 2);
+            case NORMAL -> PlayerConfig.ES_SP_BOOK_NEEDED && ((level < ROUTE) || (level % ROUTE < 2));
             case SAFE -> true;
             case UNTRAIN, ROUTE_CHANGE -> PlayerConfig.ES_SP_BOOK_NEEDED;
         };
