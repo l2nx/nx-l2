@@ -728,6 +728,11 @@ public class Castle extends AbstractResidence {
     /** @param ownerBefore the clan that held the castle when the siege began, 0 for none */
     public void updateClansReputation(int ownerBefore) {
         WorldPartition.assertOwner();
+        // One move: what one clan loses commits with what the other one gets.
+        WorldPartition.writeBehind().move(() -> movePoints(ownerBefore));
+    }
+
+    private void movePoints(int ownerBefore) {
         final Clan owner = ClanTable.getInstance().getClan(getOwnerId());
         // Null also when it has been dissolved: it has nothing to lose and does not cap the winner's reward.
         final Clan former = ClanTable.getInstance().getClan(ownerBefore);
