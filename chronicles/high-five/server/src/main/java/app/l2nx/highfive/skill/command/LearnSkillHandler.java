@@ -7,7 +7,6 @@ package app.l2nx.highfive.skill.command;
 import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.engine.core.session.command.ContextResolver;
 import app.l2nx.highfive.action.view.ActionCancelled;
-import app.l2nx.highfive.clan.view.ClanSkillsShown;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.actor.Npc;
@@ -31,6 +30,7 @@ import app.l2nx.highfive.partition.DomainEvents;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.session.GameContexts;
 import app.l2nx.highfive.shortcut.Shortcuts;
+import app.l2nx.highfive.skill.ClanTeaching;
 import app.l2nx.highfive.skill.LearnPrice;
 import app.l2nx.highfive.skill.SkillLearning;
 import app.l2nx.highfive.skill.SkillTaught;
@@ -54,6 +54,7 @@ class LearnSkillHandler implements ContextCommandHandler<Player, LearnSkill> {
 
     private final SkillLearning learning;
     private final SkillData skills;
+    private final ClanTeaching teaching;
 
     @Override
     public ContextResolver<Player> context() {
@@ -107,7 +108,7 @@ class LearnSkillHandler implements ContextCommandHandler<Player, LearnSkill> {
     }
 
     private void teachSquad(Player leader, Npc trainer, Skill skill, int subunit, LearnPrice price) {
-        if (leader.getClan().isLearnableSubPledgeSkill(skill, subunit)) {
+        if (teaching.isNext(leader.getClan(), subunit, skill)) {
             teachClan(leader, trainer, skill, subunit, price);
         } else {
             refuse(leader, MessageKey.THIS_SQUAD_SKILL_HAS_ALREADY_BEEN_ACQUIRED);
@@ -138,18 +139,13 @@ class LearnSkillHandler implements ContextCommandHandler<Player, LearnSkill> {
         if (price.points() > 0) {
             clan.takeReputationScore(price.points());
         }
-        if (subunit == null) {
-            clan.addNewSkill(skill);
-        } else {
-            clan.addNewSkill(skill, subunit);
-        }
+        teaching.teach(clan, subunit, skill);
 
         if (price.points() > 0) {
             leader.tell(MessageShown.builder(MessageKey.S1_POINTS_HAVE_BEEN_DEDUCTED_FROM_THE_CLAN_S_REPUTATION_SCORE)
                     .number(price.points())
                     .build());
         }
-        clan.broadcastToOnlineMembers(ClanSkillsShown.of(clan));
         leader.tell(SkillLearned.INSTANCE);
         learning.show(leader, kind);
     }

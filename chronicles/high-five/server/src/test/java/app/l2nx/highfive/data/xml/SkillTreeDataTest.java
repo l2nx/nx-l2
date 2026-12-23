@@ -8,6 +8,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.highfive.clan.ClanSkills;
+import app.l2nx.highfive.clan.ClanSubunits;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.clan.Clan;
@@ -66,6 +68,7 @@ class SkillTreeDataTest {
     void findOffered_shouldHoldAClanSkill_onlyForTheLevelOfTheClan(int id, int level, int clanLevel, boolean offered) {
         when(player.getClan()).thenReturn(clan);
         when(clan.getLevel()).thenReturn(clanLevel);
+        when(clan.getSkills()).thenReturn(new ClanSkills(new ClanSubunits()));
 
         assertThat(isOffered(SkillTreeKind.PLEDGE, id, level)).isEqualTo(offered);
     }

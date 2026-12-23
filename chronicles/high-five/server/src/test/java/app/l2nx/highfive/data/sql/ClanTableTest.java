@@ -371,6 +371,9 @@ class ClanTableTest {
             when(creator.getPlayerClass()).thenReturn(PlayerClass.KNIGHT);
             when(creator.getRace()).thenReturn(Race.HUMAN);
             when(creator.getAppearance()).thenReturn(mock(PlayerAppearance.class));
+            doAnswer(call -> when(creator.getClan()).thenReturn(call.getArgument(0)))
+                    .when(creator)
+                    .setClan(any());
             when(template.insert(any(ClanRow.class))).thenAnswer(call -> call.getArgument(0));
             world = mockStatic(World.class);
             world.when(() -> World.getPlayer(CREATOR)).thenReturn(creator);

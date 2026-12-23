@@ -33,24 +33,21 @@ import static app.l2nx.highfive.repository.LegacyValues.zeroIfNull;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
-import app.l2nx.highfive.clan.ClanMemberships;
 import app.l2nx.highfive.clan.ClanRanks;
+import app.l2nx.highfive.clan.ClanSkillGrants;
+import app.l2nx.highfive.clan.ClanSkills;
 import app.l2nx.highfive.clan.ClanSubunit;
 import app.l2nx.highfive.clan.ClanSubunits;
 import app.l2nx.highfive.clan.ClanWindows;
-import app.l2nx.highfive.clan.SocialClasses;
 import app.l2nx.highfive.clan.view.ClanClosed;
 import app.l2nx.highfive.clan.view.ClanShown;
 import app.l2nx.highfive.clan.view.ClanSkillsShown;
-import app.l2nx.highfive.clan.view.ClanSkillsShown.SquadSkill;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.FeatureConfig;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.data.sql.CrestTable;
-import app.l2nx.highfive.data.xml.SkillData;
-import app.l2nx.highfive.data.xml.SkillTreeData;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.ScratchBuffers.Snapshot;
 import app.l2nx.highfive.entity.World;
@@ -69,8 +66,6 @@ import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.managers.TerritoryWarManager.Territory;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.Fort;
-import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.mechanics.skill.holders.SkillLearn;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
@@ -82,12 +77,9 @@ import app.l2nx.highfive.partition.OfflineRows;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.repository.character.model.CharacterClanMember;
-import app.l2nx.highfive.repository.clan.ClanSkillRepository;
 import app.l2nx.highfive.repository.clan.model.ClanNotice;
 import app.l2nx.highfive.repository.clan.model.ClanRow;
-import app.l2nx.highfive.repository.clan.model.ClanSkill;
 import app.l2nx.highfive.repository.clan.model.ClanWar;
-import app.l2nx.highfive.skill.Cooldowns;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.ints.IntCollection;
 import it.unimi.dsi.fastutil.ints.IntLinkedOpenHashSet;
@@ -135,9 +127,6 @@ public class Clan {
     // The stored leader of a clan restored without its leader member, kept so a save does not lose it.
     private UUID storedLeaderId;
 
-    // Skills restore could not place (unknown skill, missing sub-unit): kept so a save does not delete them.
-    private List<ClanSkill> unplacedSkills = List.of();
-
     /** Members by object id, in the order they were restored or joined. */
     private final Int2ObjectLinkedOpenHashMap<ClanMember> members = new Int2ObjectLinkedOpenHashMap<>();
 
@@ -183,12 +172,10 @@ public class Clan {
     /** Ids of the clans that declared war on this clan, in declaration order. */
     private final IntLinkedOpenHashSet attackerList = new IntLinkedOpenHashSet();
 
-    private final Int2ObjectLinkedOpenHashMap<Skill> skills = new Int2ObjectLinkedOpenHashMap<>();
-
     private final ClanRanks ranks = new ClanRanks();
 
     private final ClanSubunits subunits = new ClanSubunits();
-    private final Int2ObjectLinkedOpenHashMap<Skill> subPledgeSkills = new Int2ObjectLinkedOpenHashMap<>();
+    private final ClanSkills skills = new ClanSkills(subunits);
 
     private int reputationScore = 0;
 
@@ -381,6 +368,11 @@ public class Clan {
     public ClanRanks getRanks() {
         WorldPartition.assertOwner();
         return ranks;
+    }
+
+    public ClanSkills getSkills() {
+        WorldPartition.assertOwner();
+        return skills;
     }
 
     public ClanSubunits getSubunits() {
@@ -609,7 +601,7 @@ public class Clan {
             player.setClanCreateExpiryTime(foundingPenaltyFromNow());
         }
 
-        removeSkillEffects(player, pledgeType);
+        ClanSkillGrants.take(player, this, pledgeType);
 
         if (getCastleId() > 0) {
             final Castle castle = CastleManager.getInstance().getCastleByOwner(this);
@@ -631,7 +623,7 @@ public class Clan {
             player.setClan(null);
             player.tell(new ClanClosed());
         } else {
-            next.addSkillEffects(player);
+            ClanSkillGrants.give(player);
         }
         player.sendSkillList();
         player.setClanJoinExpiryTime(joinPenaltyEndsAt);
@@ -773,24 +765,6 @@ public class Clan {
                 .build());
     }
 
-    public List<ClanSkill> skillRows() {
-        WorldPartition.assertOwner();
-        final List<ClanSkill> rows = new ArrayList<>(unplacedSkills);
-        skills.values().forEach(skill -> rows.add(skillRow(skill, ClanSkillRepository.CLAN_WIDE)));
-        subPledgeSkills.values().forEach(skill -> rows.add(skillRow(skill, 0)));
-        for (ClanSubunit subunit : subunits.getAll()) {
-            subunit.getSkills().forEach(skill -> rows.add(skillRow(skill, subunit.getType())));
-        }
-        return rows;
-    }
-
-    private ClanSkill skillRow(Skill skill, int pledgeType) {
-        return ClanSkill.builder()
-                .id(new ClanSkill.Key(persistentId, skill.getId(), pledgeType))
-                .skillLevel(skill.getLevel())
-                .build();
-    }
-
     /** The wars the clan declared; a clan that left memory names no row. */
     public List<ClanWar> warRows() {
         WorldPartition.assertOwner();
@@ -851,7 +825,7 @@ public class Clan {
 
         subunits.restore(stored.subPledges());
         ranks.restore(stored.privileges());
-        restoreSkills(stored.skills());
+        skills.restore(stored.skills());
         if (stored.notice() != null) {
             noticeEnabled = stored.notice().enabled();
             notice = stored.notice().notice();
@@ -899,220 +873,6 @@ public class Clan {
 
         final String withoutTags = notice.replaceAll("<.*?>", "");
         return withoutTags.isEmpty() ? null : withoutTags;
-    }
-
-    private void restoreSkills(List<ClanSkill> stored) {
-        final List<ClanSkill> unplaced = new ArrayList<>();
-        for (ClanSkill row : stored) {
-            final Skill skill = SkillData.getInstance().getSkill(row.id().skillId(), row.skillLevel());
-            if (skill == null) {
-                log.warn(
-                        "Missing skill {} level {} for clan {}, skill skipped.",
-                        row.id().skillId(),
-                        row.skillLevel(),
-                        this);
-                unplaced.add(row);
-                continue;
-            }
-
-            final int subType = row.id().pledgeType();
-            if (subType == -2) {
-                skills.put(skill.getId(), skill);
-            } else if (subType == 0) {
-                subPledgeSkills.put(skill.getId(), skill);
-            } else {
-                final ClanSubunit subunit = subunits.get(subType);
-                if (subunit != null) {
-                    subunit.addSkill(skill);
-                } else {
-                    log.info("Missing subpledge {} for clan {}, skill skipped.", subType, this);
-                    unplaced.add(row);
-                }
-            }
-        }
-        unplacedSkills = List.copyOf(unplaced);
-    }
-
-    public List<Skill> getAllSkills() {
-        WorldPartition.assertOwner();
-        return skills.isEmpty()
-                ? ObjectLists.emptyList()
-                : ObjectLists.unmodifiable(new ObjectArrayList<>(skills.values()));
-    }
-
-    /**
-     * @return the clan skill of the main clan with the given id, or {@code null} if the clan has none.
-     */
-    public Skill getSkill(int skillId) {
-        WorldPartition.assertOwner();
-        return skills.get(skillId);
-    }
-
-    public Skill addSkill(Skill newSkill) {
-        WorldPartition.assertOwner();
-        return newSkill != null ? skills.put(newSkill.getId(), newSkill) : null;
-    }
-
-    public Skill addNewSkill(Skill newSkill) {
-        WorldPartition.assertOwner();
-        return addNewSkill(newSkill, -2);
-    }
-
-    /** Persists the skill and sends it to the online members entitled to it; returns the replaced skill, if any. */
-    public Skill addNewSkill(Skill newSkill, int subType) {
-        WorldPartition.assertOwner();
-        Skill oldSkill = null;
-        if (newSkill != null) {
-            if (subType == -2) {
-                oldSkill = skills.put(newSkill.getId(), newSkill);
-            } else if (subType == 0) {
-                oldSkill = subPledgeSkills.put(newSkill.getId(), newSkill);
-            } else {
-                final ClanSubunit subunit = subunits.get(subType);
-                if (subunit == null) {
-                    log.warn("Subpledge {} does not exist for clan {}", subType, this);
-                    return oldSkill;
-                }
-
-                oldSkill = subunit.addSkill(newSkill);
-            }
-
-            WorldPartition.writeBehind().join(persistentId);
-
-            final MessageShownBuilder sm = MessageShown.builder(MessageKey.THE_CLAN_SKILL_S1_HAS_BEEN_ADDED);
-            sm.skill(newSkill.getId(), 1);
-
-            try (Snapshot<Player> online = ScratchBuffers.empty()) {
-                collectOnlineMembers(online, 0);
-                for (Player member : online) {
-                    if (subType == -2) {
-                        if (newSkill.getMinPledgeClass() <= SocialClasses.of(member)) {
-                            member.addSkill(newSkill, false); // Skill is not saved to player DB.
-                            member.tell(sm.build());
-                            member.sendSkillList();
-                        }
-                    } else if (ClanMemberships.subunitOf(member) == subType) {
-                        member.addSkill(newSkill, false); // Skill is not saved to player DB.
-                        member.tell(sm.build());
-                        member.sendSkillList();
-                    }
-                }
-            }
-        }
-
-        return oldSkill;
-    }
-
-    public void addSkillEffects() {
-        WorldPartition.assertOwner();
-        try (Snapshot<Skill> clanSkills = ScratchBuffers.snapshot(skills.values());
-                Snapshot<Player> online = ScratchBuffers.empty()) {
-            collectOnlineMembers(online, 0);
-            for (Skill skill : clanSkills) {
-                for (Player member : online) {
-                    if (skill.getMinPledgeClass() <= SocialClasses.of(member)) {
-                        member.addSkill(skill, false);
-                    }
-                }
-            }
-        }
-    }
-
-    public void addSkillEffects(Player player) {
-        WorldPartition.assertOwner();
-        if (player == null) {
-            return;
-        }
-
-        final int playerSocialClass = SocialClasses.of(player) + 1;
-        try (Snapshot<Skill> clanSkills = ScratchBuffers.snapshot(skills.values())) {
-            for (Skill skill : clanSkills) {
-                final SkillLearn skillLearn =
-                        SkillTreeData.getInstance().getPledgeSkill(skill.getId(), skill.getLevel());
-                if ((skillLearn == null)
-                        || (skillLearn.getSocialClass() == null)
-                        || (playerSocialClass >= skillLearn.getSocialClass().ordinal())) {
-                    player.addSkill(skill, false); // Skill is not saved to player DB.
-                }
-            }
-        }
-
-        if (ClanMemberships.subunitOf(player) == 0) {
-            try (Snapshot<Skill> unitSkills = ScratchBuffers.snapshot(subPledgeSkills.values())) {
-                for (Skill skill : unitSkills) {
-                    final SkillLearn skillLearn =
-                            SkillTreeData.getInstance().getSubPledgeSkill(skill.getId(), skill.getLevel());
-                    if ((skillLearn == null)
-                            || (skillLearn.getSocialClass() == null)
-                            || (playerSocialClass >= skillLearn.getSocialClass().ordinal())) {
-                        player.addSkill(skill, false); // Skill is not saved to player DB.
-                    }
-                }
-            }
-        } else {
-            final ClanSubunit subunit = subunits.get(ClanMemberships.subunitOf(player));
-            if (subunit == null) {
-                return;
-            }
-
-            for (Skill skill : subunit.getSkills()) {
-                player.addSkill(skill, false); // Skill is not saved to player DB.
-            }
-        }
-
-        if (reputationScore < 0) {
-            skillsStatus(player, true);
-        }
-    }
-
-    public void removeSkillEffects(Player player) {
-        WorldPartition.assertOwner();
-        removeSkillEffects(player, ClanMemberships.subunitOf(player));
-    }
-
-    private void removeSkillEffects(Player player, int pledgeType) {
-        try (Snapshot<Skill> clanSkills = ScratchBuffers.snapshot(skills.values())) {
-            for (Skill skill : clanSkills) {
-                player.removeSkill(skill, false); // Skill is not saved to player DB.
-            }
-        }
-
-        for (Skill skill : unitSkillsOf(pledgeType)) {
-            player.removeSkill(skill, false); // Skill is not saved to player DB.
-        }
-    }
-
-    public void skillsStatus(Player player, boolean disable) {
-        WorldPartition.assertOwner();
-        if (player == null) {
-            return;
-        }
-
-        try (Snapshot<Skill> clanSkills = ScratchBuffers.snapshot(skills.values())) {
-            switchSkills(player, clanSkills, disable);
-        }
-
-        switchSkills(player, unitSkillsOf(ClanMemberships.subunitOf(player)), disable);
-    }
-
-    /** A copy of the skills of the main unit for type 0, else of the subunit; empty when there is none. */
-    private List<Skill> unitSkillsOf(int pledgeType) {
-        if (pledgeType == 0) {
-            return List.copyOf(subPledgeSkills.values());
-        }
-
-        final ClanSubunit subunit = subunits.get(pledgeType);
-        return subunit == null ? List.of() : subunit.getSkills();
-    }
-
-    private static void switchSkills(Player player, List<Skill> skills, boolean disable) {
-        for (Skill skill : skills) {
-            if (disable) {
-                Cooldowns.holdBack(player, skill);
-            } else {
-                Cooldowns.end(player, skill);
-            }
-        }
     }
 
     public void broadcastToOnlineAllyMembers(ViewEvent event) {
@@ -1290,7 +1050,7 @@ public class Clan {
         try (Snapshot<Player> online = ScratchBuffers.empty()) {
             collectOnlineMembers(online, 0);
             for (Player member : online) {
-                skillsStatus(member, disable);
+                ClanSkillGrants.holdBack(member, disable);
             }
         }
     }
@@ -1549,85 +1309,6 @@ public class Clan {
         setCrestLargeId(crestId);
         CrestTable.getInstance().forget(replaced, List.of(this));
         broadcastOnlineMembersInfo();
-    }
-
-    public boolean isLearnableSubSkill(int skillId, int skillLevel) {
-        WorldPartition.assertOwner();
-        Skill current = subPledgeSkills.get(skillId);
-
-        if ((current != null) && ((current.getLevel() + 1) == skillLevel)) {
-            return true;
-        }
-
-        if ((current == null) && (skillLevel == 1)) {
-            return true;
-        }
-
-        for (ClanSubunit subunit : subunits.getAll()) {
-            // The academy cannot learn sub-unit skills.
-            if (subunit.getType() == SUBUNIT_ACADEMY) {
-                continue;
-            }
-
-            current = subunit.getSkill(skillId);
-
-            if ((current != null) && ((current.getLevel() + 1) == skillLevel)) {
-                return true;
-            }
-
-            if ((current == null) && (skillLevel == 1)) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    public boolean isLearnableSubPledgeSkill(Skill skill, int subType) {
-        WorldPartition.assertOwner();
-        if (subType == -1) {
-            return false;
-        }
-
-        final int id = skill.getId();
-        Skill current;
-        if (subType == 0) {
-            current = subPledgeSkills.get(id);
-        } else {
-            // The sub-unit type comes from the client, so a clan may have no such unit.
-            final ClanSubunit subunit = subunits.get(subType);
-            if (subunit == null) {
-                return false;
-            }
-
-            current = subunit.getSkill(id);
-        }
-
-        if ((current != null) && ((current.getLevel() + 1) == skill.getLevel())) {
-            return true;
-        }
-
-        if ((current == null) && (skill.getLevel() == 1)) {
-            return true;
-        }
-
-        return false;
-    }
-
-    public List<SquadSkill> getAllSubSkills() {
-        WorldPartition.assertOwner();
-        final ObjectArrayList<SquadSkill> list = new ObjectArrayList<>();
-        for (Skill skill : subPledgeSkills.values()) {
-            list.add(new SquadSkill(0, skill.getId(), skill.getLevel()));
-        }
-
-        for (ClanSubunit subunit : subunits.getAll()) {
-            for (Skill skill : subunit.getSkills()) {
-                list.add(new SquadSkill(subunit.getType(), skill.getId(), skill.getLevel()));
-            }
-        }
-
-        return ObjectLists.unmodifiable(list);
     }
 
     public void setNewLeaderId(int objectId) {

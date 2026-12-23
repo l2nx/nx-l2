@@ -39,6 +39,7 @@ import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.DomainEvents;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.skill.ClanTeaching;
 import app.l2nx.highfive.skill.SkillLearning;
 import app.l2nx.highfive.skill.SkillTaught;
 import app.l2nx.highfive.skill.SkillTreeKind;
@@ -77,11 +78,12 @@ class LearnSkillHandlerTest {
     private final FloodProtectors floodProtectors = mock(FloodProtectors.class);
     private final Npc trainer = mock(Npc.class);
     private final Clan clan = mock(Clan.class);
+    private final ClanTeaching teaching = mock(ClanTeaching.class);
     private final Skill skill = mock(Skill.class);
     private final SkillLearn learn = mock(SkillLearn.class);
     private final SkillLearning learning = mock(SkillLearning.class);
     private final SkillData skills = mock(SkillData.class);
-    private final LearnSkillHandler handler = new LearnSkillHandler(learning, skills);
+    private final LearnSkillHandler handler = new LearnSkillHandler(learning, skills, teaching);
     private boolean lifeCrystalNeeded;
 
     @BeforeEach
@@ -219,7 +221,7 @@ class LearnSkillHandlerTest {
         @EnumSource(SkillTreeKind.class)
         void handle_shouldTakeNothing_whenNobodyTeachesThePlayerNow(SkillTreeKind kind) {
             when(learning.trainerOf(player, kind)).thenReturn(null);
-            when(clan.isLearnableSubPledgeSkill(skill, 0)).thenReturn(true);
+            when(teaching.isNext(clan, 0, skill)).thenReturn(true);
 
             learn(kind, subunitOf(kind));
 
@@ -271,11 +273,10 @@ class LearnSkillHandlerTest {
                             + WorldPartition.writeBehind().isMoving()))
                     .when(clan)
                     .takeReputationScore(POINTS);
-            when(clan.addNewSkill(skill)).thenAnswer(_ -> {
-                actual.add(
-                        "skill learned, moving " + WorldPartition.writeBehind().isMoving());
-                return null;
-            });
+            doAnswer(_ -> actual.add("skill learned, moving "
+                            + WorldPartition.writeBehind().isMoving()))
+                    .when(teaching)
+                    .teach(clan, null, skill);
 
             learn(SkillTreeKind.PLEDGE, null);
 
@@ -300,11 +301,11 @@ class LearnSkillHandlerTest {
         @Test
         void handle_shouldTeachASubunit_whatTheLeaderAlreadyKnows() {
             when(player.getSkillLevel(SKILL_ID)).thenReturn(1);
-            when(clan.isLearnableSubPledgeSkill(skill, 100)).thenReturn(true);
+            when(teaching.isNext(clan, 100, skill)).thenReturn(true);
 
             learn(SkillTreeKind.SUBPLEDGE, 100);
 
-            verify(clan).addNewSkill(skill, 100);
+            verify(teaching).teach(clan, 100, skill);
             verify(learning).show(player, SkillTreeKind.SUBPLEDGE);
         }
 
@@ -406,7 +407,6 @@ class LearnSkillHandlerTest {
         verify(player, never()).setSp(anyLong());
         verify(player, never()).addSkill(any(), eq(true));
         verify(clan, never()).takeReputationScore(anyInt());
-        verify(clan, never()).addNewSkill(any());
-        verify(clan, never()).addNewSkill(any(), anyInt());
+        verify(teaching, never()).teach(any(), any(), any());
     }
 }

@@ -247,7 +247,7 @@ public class ClanTable {
                         AggregatePart.keyed(
                                 "clan_skills",
                                 stored.skills(),
-                                clan::skillRows,
+                                () -> clan.getSkills().getRows(id),
                                 ClanSkill::id,
                                 skillRepository,
                                 () -> skillRepository.findAllByClanId(id)),
@@ -424,8 +424,8 @@ public class ClanTable {
         final Clan clan = new Clan(clanId, row.id(), row.name());
         final ClanMember leader = new ClanMember(clan, player);
         clan.setLeader(leader);
-        leader.setPlayer(player);
         player.setClan(clan);
+        leader.setPlayer(player);
 
         clans.put(clan.getId(), clan);
         WorldPartition.writeBehind()

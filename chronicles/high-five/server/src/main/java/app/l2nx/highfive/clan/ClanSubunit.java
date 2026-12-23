@@ -50,20 +50,14 @@ public final class ClanSubunit {
         this.leaderId = leaderId;
     }
 
-    /** @return the skill it replaces, {@code null} for none */
-    public Skill addSkill(Skill skill) {
+    public void addSkill(Skill skill) {
         WorldPartition.assertOwner();
-        return skills.put(skill.getId(), skill);
+        skills.put(skill.getId(), skill);
     }
 
     /** A read-only snapshot in the order the skills were learned. */
     public List<Skill> getSkills() {
         WorldPartition.assertOwner();
         return List.copyOf(skills.values());
-    }
-
-    public Skill getSkill(int id) {
-        WorldPartition.assertOwner();
-        return skills.get(id);
     }
 }

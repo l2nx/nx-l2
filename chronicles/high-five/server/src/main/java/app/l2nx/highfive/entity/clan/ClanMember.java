@@ -27,6 +27,7 @@
 package app.l2nx.highfive.entity.clan;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.highfive.clan.ClanSkillGrants;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.Sex;
@@ -117,7 +118,7 @@ public class ClanMember {
         }
 
         if (player != null) {
-            clan.addSkillEffects(player);
+            ClanSkillGrants.give(player);
             if ((clan.getLevel() > 3) && player.isClanLeader()) {
                 SiegeManager.getInstance().addSiegeSkills(player);
             }

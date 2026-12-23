@@ -15,6 +15,7 @@ import app.l2nx.engine.core.persistence.aggregate.AggregateWriter;
 import app.l2nx.engine.core.persistence.aggregate.CommitMode;
 import app.l2nx.engine.core.persistence.aggregate.SaveOutcome;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
+import app.l2nx.highfive.clan.ClanSkillGrants;
 import app.l2nx.highfive.clan.CrestPictures;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.data.sql.CharSummonTable;
@@ -269,8 +270,8 @@ class ClanAggregateWriteTest extends RepositoryTest {
                     change(
                             "clan_skills: insert, update",
                             (t, clan) -> {
-                                clan.addNewSkill(skill(370, 2));
-                                clan.addNewSkill(skill(371, 1));
+                                ClanSkillGrants.learn(clan, skill(370, 2));
+                                ClanSkillGrants.learn(clan, skill(371, 1));
                             },
                             t -> assertThat(t.skillRows.findAllByClanId(t.clanId))
                                     .containsExactlyInAnyOrder(t.clanWideSkill(370, 2), t.clanWideSkill(371, 1))),

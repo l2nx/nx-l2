@@ -58,7 +58,7 @@ class ClanMemberTest {
                 .build();
     }
 
-    private static Player player(String name, int level) {
+    private Player player(String name, int level) {
         final Player player = mock(Player.class);
         final PlayerAppearance appearance = mock(PlayerAppearance.class);
         when(player.getObjectId()).thenReturn(OBJECT_ID);
@@ -68,6 +68,7 @@ class ClanMemberTest {
         when(player.getRace()).thenReturn(Race.HUMAN);
         when(player.getAppearance()).thenReturn(appearance);
         when(player.isOnline()).thenReturn(true);
+        when(player.getClan()).thenReturn(clan);
         return player;
     }
 

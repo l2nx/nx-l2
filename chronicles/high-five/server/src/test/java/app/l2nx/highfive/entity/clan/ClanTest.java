@@ -25,6 +25,7 @@ import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.clan.ClanMemberships;
+import app.l2nx.highfive.clan.ClanSkillGrants;
 import app.l2nx.highfive.clan.ClanSubunit;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
@@ -225,9 +226,7 @@ class ClanTest {
                     Named.of("deleteEnemyClan", c -> c.deleteEnemyClan(1)),
                     Named.of("deleteAttackerClan", c -> c.deleteAttackerClan(1)),
                     Named.of("isAtWar", Clan::isAtWar),
-                    Named.of("getAllSkills", Clan::getAllSkills),
-                    Named.of("getSkill", c -> c.getSkill(1)),
-                    Named.of("addSkill", c -> c.addSkill(null)),
+                    Named.of("getSkills", Clan::getSkills),
                     Named.of("getSubunits", Clan::getSubunits),
                     Named.of("getRanks", Clan::getRanks),
                     Named.of("addReputationScore (former synchronized)", c -> c.addReputationScore(1)),
@@ -499,60 +498,6 @@ class ClanTest {
     }
 
     @Nested
-    class Skills {
-        @Test
-        void getSkill_shouldFindAddedSkill() {
-            final Skill first = skill(1);
-
-            final Skill actual = WorldLoopExtension.callInPass(() -> {
-                clan.addSkill(skill(2));
-                clan.addSkill(first);
-                return clan.getSkill(1);
-            });
-
-            assertThat(actual).isSameAs(first);
-        }
-
-        @Test
-        void getAllSkills_shouldKeepAddOrder() {
-            final Skill second = skill(2);
-            final Skill first = skill(1);
-
-            final List<Skill> actual = WorldLoopExtension.callInPass(() -> {
-                clan.addSkill(second);
-                clan.addSkill(first);
-                return clan.getAllSkills();
-            });
-
-            assertThat(actual).containsExactly(second, first);
-        }
-
-        @Test
-        void getSkill_shouldReturnNull_whenClanHasNoSuchSkill() {
-            final Skill actual = WorldLoopExtension.callInPass(() -> clan.getSkill(1));
-
-            assertThat(actual).isNull();
-        }
-
-        @Test
-        void isLearnableSubPledgeSkill_shouldBeFalse_whenClanHasNoSuchSubUnit() {
-            final Skill skill = skill(1);
-            when(skill.getLevel()).thenReturn(1);
-
-            final boolean actual =
-                    WorldLoopExtension.callInPass(() -> clan.isLearnableSubPledgeSkill(skill, Clan.SUBUNIT_ROYAL1));
-
-            assertThat(actual).isFalse();
-        }
-
-        private static Skill skill(int id) {
-            final Skill skill = mock(Skill.class);
-            when(skill.getId()).thenReturn(id);
-            return skill;
-        }
-    }
-
-    @Nested
     class SiegeCounters {
         @Test
         void addSiegeKill_shouldCountUp() {
@@ -667,7 +612,7 @@ class ClanTest {
                     .applyToCharacter(anyInt(), any(), any());
 
             WorldLoopExtension.runInPass(() -> {
-                restored.addNewSkill(ofTheSubunit, Clan.SUBUNIT_ROYAL1);
+                ClanSkillGrants.learn(restored, Clan.SUBUNIT_ROYAL1, ofTheSubunit);
                 restored.removeClanMember(20, 0);
             });
 
@@ -789,11 +734,11 @@ class ClanTest {
         final List<Object> actual = WorldLoopExtension.callInPass(() -> {
             final ClanSubunit academy = new ClanSubunit(Clan.SUBUNIT_ACADEMY, "Academy", 0);
             clan.getSubunits().add(academy);
-            clan.addNewSkill(skill, Clan.SUBUNIT_ACADEMY);
-            return Arrays.asList(academy.getSkill(7), academy.getSkills(), clan.getSkill(7));
+            ClanSkillGrants.learn(clan, Clan.SUBUNIT_ACADEMY, skill);
+            return Arrays.asList(academy.getSkills(), clan.getSkills().get(7));
         });
 
-        assertThat(actual).containsExactly(skill, List.of(skill), null);
+        assertThat(actual).containsExactly(List.of(skill), null);
     }
 
     @Nested
@@ -832,7 +777,7 @@ class ClanTest {
             when(skill.getLevel()).thenReturn(1);
             return Stream.of(
                     Named.of("takeReputationScore", c -> c.takeReputationScore(100)),
-                    Named.of("addNewSkill", c -> c.addNewSkill(skill)),
+                    Named.of("learn", c -> ClanSkillGrants.learn(c, skill)),
                     Named.of("resetBloodAllianceCount", Clan::resetBloodAllianceCount),
                     Named.of("resetBloodOathCount", Clan::resetBloodOathCount),
                     Named.of("setAuctionBiddedAt", c -> c.setAuctionBiddedAt(22)));
@@ -842,7 +787,7 @@ class ClanTest {
     @Nested
     class Rows {
         @Test
-        void skillRows_shouldKeepTheSkillsRestoreCouldNotPlace() {
+        void rowsOfSkills_shouldKeepTheSkillsRestoreCouldNotPlace() {
             final ClanSkill unknown = ClanSkill.builder()
                     .id(new ClanSkill.Key(registry.assignId(RESTORED_ID), 999_999, ClanSkillRepository.CLAN_WIDE))
                     .skillLevel(1)
@@ -853,7 +798,8 @@ class ClanTest {
                 restored = restoredClan(stored(10, 10).skills(List.of(unknown)).build());
             }
 
-            final List<ClanSkill> actual = WorldLoopExtension.callInPass(restored::skillRows);
+            final List<ClanSkill> actual =
+                    WorldLoopExtension.callInPass(() -> restored.getSkills().getRows(registry.assignId(RESTORED_ID)));
 
             assertThat(actual).containsExactly(unknown);
         }
