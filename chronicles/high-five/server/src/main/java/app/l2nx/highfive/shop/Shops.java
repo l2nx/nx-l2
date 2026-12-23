@@ -58,7 +58,9 @@ public class Shops {
         final BuyListHolder list = lists.getBuyList(listId);
         if ((list == null) || !list.isNpcAllowed(merchant.getId())) {
             log.warn("The NPC {} has no buy list {}", merchant.getId(), listId);
-        } else if (admitted && admitsKarma(player)) {
+        } else if (admitted && !admitsKarma(player)) {
+            player.tell(ServerText.SHOP_NOT_WITH_KARMA);
+        } else if (admitted) {
             player.setInventoryBlockingStatus(true);
             NpcServices.open(player, NpcService.SHOP, merchant);
             show(
@@ -145,8 +147,18 @@ public class Shops {
             refuseDeal(player, ServerText.TALK_TO_THE_NPC_AGAIN);
             return null;
         }
-        if (!admitsKarma(player) || !admitsNow(player, window.terms())) {
-            endDeal(player);
+        if (!admitsKarma(player)) {
+            refuseDeal(player, ServerText.SHOP_NOT_WITH_KARMA);
+            return null;
+        }
+        // What stands against a deal only for a while: a cast, a seat, an exchange.
+        if (window.terms().hasNpc() && !NpcServices.serves(player, NpcService.SHOP)) {
+            refuseDeal(player, ServerText.TALK_TO_THE_NPC_AGAIN);
+            return null;
+        }
+        if (!window.terms().hasNpc() && !NpcVisits.admitWithoutNpc(player, window.terms())) {
+            closeWindow(player);
+            player.tell(ActionCancelled.INSTANCE);
             return null;
         }
         if (!isCurrent(player, window)) {
@@ -165,11 +177,7 @@ public class Shops {
     }
 
     private static boolean admitsKarma(Player player) {
-        final boolean admits = PlayerConfig.ALT_GAME_KARMA_PLAYER_CAN_SHOP || (player.getKarma() <= 0);
-        if (!admits) {
-            player.tell(ServerText.SHOP_NOT_WITH_KARMA);
-        }
-        return admits;
+        return PlayerConfig.ALT_GAME_KARMA_PLAYER_CAN_SHOP || (player.getKarma() <= 0);
     }
 
     private static boolean sellsNow(Merchant merchant, int listId, ShopTerms terms) {
@@ -189,16 +197,11 @@ public class Shops {
                 && (window.taxPercent() == taxPercent(merchantOf(player, window), window.terms()));
     }
 
-    /** What stands against a deal only for a while: a cast, a seat, an exchange; it is told. */
-    private static boolean admitsNow(Player player, ShopTerms terms) {
-        return terms.hasNpc() ? NpcServices.admits(player, NpcService.SHOP) : NpcVisits.admitWithoutNpc(player, terms);
-    }
-
     /** For a window that no longer shows what the shop offers. */
     public void showAnew(Player player, ShopWindow window) {
-        player.tell(ServerText.STORE_HAS_CHANGED);
         // Shown over the old window, the new one would take over its locked buttons.
         closeWindow(player);
+        player.tell(ServerText.STORE_HAS_CHANGED);
         final int listId = window.list().getListId();
         if (window.terms().hasNpc()) {
             open(merchantOf(player, window), player, listId, window.terms());
@@ -222,23 +225,21 @@ public class Shops {
     }
 
     public static void refuseDeal(Player player, MessageKey reason) {
+        closeWindow(player);
         player.tell(reason);
-        endDeal(player);
+        player.tell(ActionCancelled.INSTANCE);
     }
 
     public static void refuseDeal(Player player, ServerText reason) {
-        player.tell(reason);
-        endDeal(player);
-    }
-
-    private static void endDeal(Player player) {
         closeWindow(player);
+        player.tell(reason);
         player.tell(ActionCancelled.INSTANCE);
     }
 
     /**
-     * The client locks the buttons of its shop window at a press and frees them only when the window closes. Without the
-     * items: a refusal costs the same however full the bag is, and somebody may ask for one after another.
+     * The client locks the buttons of its shop window at a press and frees them only when the window closes. Client 267
+     * then says "Transaction completed." by itself, so the reason of a refusal is told after this. Without the items: a
+     * refusal costs the same however full the bag is, and somebody may ask for one after another.
      */
     private static void closeWindow(Player player) {
         player.tell(ShopSellListShown.builder()

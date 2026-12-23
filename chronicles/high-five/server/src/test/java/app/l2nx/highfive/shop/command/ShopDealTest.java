@@ -898,13 +898,19 @@ class ShopDealTest {
                 () -> new TakeRefundHandler(shops).handle(player, new TakeRefund(LIST_ID, List.of(positions))));
     }
 
-    /** Whatever comes of the deal: the client has locked its buttons until then, also those of a window shown over it. */
+    /**
+     * Whatever comes of the deal: the client has locked its buttons until then, also those of a window shown over it. And
+     * before a word of the server, since the client says "Transaction completed." as it closes the window.
+     */
     private void assertClosesTheWindow(Runnable deal) {
         final int before = told().size();
         deal.run();
         assertThat(told().stream()
                         .skip(before)
-                        .filter(event -> (event instanceof ShopSellListShown) || (event instanceof ShopOffersShown))
+                        .filter(event -> (event instanceof ShopSellListShown)
+                                || (event instanceof ShopOffersShown)
+                                || (event instanceof ServerText)
+                                || (event instanceof MessageKey))
                         .findFirst())
                 .get(InstanceOfAssertFactories.type(ShopSellListShown.class))
                 .returns(true, ShopSellListShown::afterDeal);

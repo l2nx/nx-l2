@@ -96,7 +96,7 @@ connection, as any other.
 
 ### Requirement: Every deal ends with a closed window
 
-The server SHALL close the shop window of the client after every purchase, sale and refund, made or refused, and SHALL show a changed list only after that. The client locks the buttons of the window at a press until it closes.
+The server SHALL close the shop window of the client after every purchase, sale and refund, made or refused, and SHALL show a changed list and tell the reason of a refusal only after that. The client writes "Transaction completed." as the window closes, so the reason has to be the last line. The client locks the buttons of the window at a press until it closes.
 
 #### Scenario: Bought after a refusal
 

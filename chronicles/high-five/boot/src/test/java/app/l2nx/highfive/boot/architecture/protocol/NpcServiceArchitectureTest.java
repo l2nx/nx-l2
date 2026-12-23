@@ -101,7 +101,8 @@ class NpcServiceArchitectureTest {
             assertThat(classes.stream().filter(type -> names(type, service) && calls(type, "open")))
                     .as("the NPCs that open %s", service)
                     .isNotEmpty();
-            assertThat(classes.stream().filter(type -> names(type, service) && calls(type, "admits")))
+            assertThat(classes.stream()
+                            .filter(type -> names(type, service) && (calls(type, "admits") || calls(type, "serves"))))
                     .as("the packets that ask for %s", service)
                     .isNotEmpty();
         }

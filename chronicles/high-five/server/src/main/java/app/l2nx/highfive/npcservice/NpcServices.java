@@ -44,6 +44,19 @@ public final class NpcServices {
 
     /** @param offers whether the NPC is the one for what the packet names: its own auction, its own castle */
     public static boolean admits(Player player, NpcService service, Predicate<Npc> offers) {
+        final boolean served = serves(player, service, offers);
+        if (!served) {
+            player.tell(ServerText.TALK_TO_THE_NPC_AGAIN);
+        }
+        return served;
+    }
+
+    /** As {@link #admits(Player, NpcService)}, for a caller that tells the player itself. */
+    public static boolean serves(Player player, NpcService service) {
+        return serves(player, service, _ -> true);
+    }
+
+    private static boolean serves(Player player, NpcService service, Predicate<Npc> offers) {
         if (player.isGM()) {
             return true;
         }
@@ -52,7 +65,6 @@ public final class NpcServices {
         final NpcRef opener = open == null ? null : open.get(service);
         if (opener == null) {
             RefusalLog.write(player, service, "no NPC opened it");
-            player.tell(ServerText.TALK_TO_THE_NPC_AGAIN);
             return false;
         }
 
@@ -61,7 +73,6 @@ public final class NpcServices {
                 (npc != null) && npc.canInteract(player) && !Exchanges.isOpen(player) && offers.test(npc);
         if (!served) {
             RefusalLog.write(player, service, "the NPC " + opener.npcId() + " that opened it does not serve now");
-            player.tell(ServerText.TALK_TO_THE_NPC_AGAIN);
         }
         return served;
     }
