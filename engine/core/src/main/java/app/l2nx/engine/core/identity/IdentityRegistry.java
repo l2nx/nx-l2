@@ -29,8 +29,9 @@ public final class IdentityRegistry {
      */
     public IdentityRegistry(WireHandleAllocator allocator, int expected) {
         this.allocator = allocator;
-        handles = new ConcurrentHashMap<>(expected);
-        ids = new ConcurrentHashMap<>(expected);
+        // With the load factor given it takes no more than the expected entities need, without it half as much again.
+        handles = new ConcurrentHashMap<>(expected, 0.75f);
+        ids = new ConcurrentHashMap<>(expected, 0.75f);
     }
 
     public int handleOf(UUID id) {
