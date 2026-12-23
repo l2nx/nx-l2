@@ -25,6 +25,7 @@ package app.l2nx.highfive.ai;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Damageable;
 import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.entity.actor.instance.Pet;
 import app.l2nx.highfive.entity.item.instance.GroundItem;
@@ -41,7 +42,7 @@ public class SummonAI extends PlayableAI implements Runnable {
 
     private boolean thinking; // To prevent recursive thinking.
     private boolean startFollow = actor.asSummon().getFollowStatus();
-    private Creature lastAttack = null;
+    private Damageable lastAttack = null;
 
     private boolean startAvoid = false;
     private ScheduledFuture<?> avoidTask = null;
@@ -209,7 +210,7 @@ public class SummonAI extends PlayableAI implements Runnable {
         if (lastAttack == null) {
             actor.asSummon().setFollowStatus(startFollow);
         } else {
-            final Creature replayTarget = lastAttack;
+            final Damageable replayTarget = lastAttack;
             lastAttack = null;
             setIntentionAttack(replayTarget);
         }

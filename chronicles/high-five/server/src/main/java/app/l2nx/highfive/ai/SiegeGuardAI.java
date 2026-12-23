@@ -209,7 +209,7 @@ public class SiegeGuardAI extends CreatureAI implements Runnable {
             }
         });
 
-        final Creature hated = guard.isConfused() ? getAttackTarget() : guard.getMostHated();
+        final Creature hated = guard.isConfused() ? attackedCreature() : guard.getMostHated();
         if (hated == null) {
             guard.returnHome();
             return;
@@ -232,7 +232,7 @@ public class SiegeGuardAI extends CreatureAI implements Runnable {
             renewPatience();
         }
 
-        final Creature enemy = getAttackTarget();
+        final Creature enemy = attackedCreature();
         if ((enemy == null) || enemy.isAlikeDead() || (attackTimeout < GameTime.ticks())) {
             if (enemy != null) {
                 guard.stopHating(enemy);

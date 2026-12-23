@@ -31,6 +31,7 @@ import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.WorldRegion;
 import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Damageable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.interfaces.ILocational;
@@ -70,7 +71,7 @@ public abstract class AbstractAI {
 
     @Getter
     @Setter(AccessLevel.PROTECTED)
-    protected Creature attackTarget;
+    protected Damageable attackTarget;
 
     @Getter
     protected WorldObject followTarget;

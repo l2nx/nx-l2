@@ -916,7 +916,7 @@ public abstract non-sealed class Creature extends Damageable {
         teleToLocation(MapRegionData.getInstance().getTeleToLocation(this, teleportWhere), true);
     }
 
-    public void doAttack(Creature target) {
+    public void doAttack(Damageable target) {
         WorldPartition.assertOwner();
         Attacks.start(this, target);
     }
