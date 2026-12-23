@@ -17,6 +17,8 @@ import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.actor.holders.npc.AggroInfo;
 import app.l2nx.highfive.entity.actor.instance.Defender;
 import app.l2nx.highfive.entity.actor.instance.Servitor;
+import app.l2nx.highfive.entity.groups.Party;
+import app.l2nx.highfive.entity.groups.PartyDistributionType;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.siege.Castle;
@@ -103,6 +105,9 @@ public final class DoorCases {
             put(cases, cannon + " at a gate", fight -> shoot(fight, cannon, GATE_OF_GLUDIO));
             put(cases, cannon + " at a wall", fight -> shoot(fight, cannon, WALL_OF_GLUDIO));
             put(cases, cannon + " at an inner gate", fight -> shoot(fight, cannon, INNER_GATE_OF_GLUDIO));
+        }
+        for (Cannon cannon : List.of(Cannon.CANNON_FODDER, Cannon.BIG_BANG)) {
+            cases.put(cannon + " among the defenders", fight -> shootAmongTheDefenders(fight, cannon));
         }
         Map.of(
                         "power strike", 3,
@@ -276,13 +281,37 @@ public final class DoorCases {
 
     /** As the player does it: the target first, then the button of the summon. */
     private static void shoot(RecordedFight fight, Cannon cannon, int template) {
+        shoot(fight, cannon, template, _ -> {});
+    }
+
+    private static void shoot(RecordedFight fight, Cannon cannon, int template, Consumer<Player> more) {
         begin(fight, template, hero -> {
             summon(fight, hero, cannon.summon);
             fight.give(hero, FLASH_GUNPOWDER, 100);
+            more.accept(hero);
         });
         fight.act(() -> hero(fight).setTarget(door(fight)));
         fight.send("hero", "56 " + RecordedFight.hex(cannon.action) + " 00000000 00");
         fight.play(SHOT_OF_A_CANNON);
+    }
+
+    /** Whom the shot reaches beside the gate it is aimed at. */
+    private static String shootAmongTheDefenders(RecordedFight fight, Cannon cannon) {
+        final List<String> beside = List.of("monster", "murderer", "stranger", "mate", "inner gate", "far monster");
+        shoot(fight, cannon, GATE_OF_GLUDIO, hero -> {
+            fight.monster("monster", 60).setMortal(false);
+            fight.monster("far monster", 400).setMortal(false);
+            fight.player("murderer", PlayerClass.KNIGHT, 80).setKarma(1_000);
+            fight.player("stranger", PlayerClass.KNIGHT, 100);
+            final Party party = new Party(hero, PartyDistributionType.FINDERS_KEEPERS);
+            hero.setParty(party);
+            fight.player("mate", PlayerClass.KNIGHT, 120).joinParty(party);
+            FightScenes.door(fight, "inner gate", INNER_GATE_OF_GLUDIO);
+        });
+        final List<String> line = new ArrayList<>(List.of(lineOf(fight)));
+        // A player loses CP first.
+        fight.act(() -> beside.forEach(name -> line.add(numbers(name, fight.creature(name)))));
+        return String.join(" | ", line);
     }
 
     private static void cast(RecordedFight fight, int skill) {
