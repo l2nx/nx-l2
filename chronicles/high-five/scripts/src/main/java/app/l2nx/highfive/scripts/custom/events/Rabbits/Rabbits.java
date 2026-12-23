@@ -103,14 +103,14 @@ public class Rabbits extends Event {
     public boolean eventStart(Player eventMaker) {
         // Don't start event if it is active.
         if (active) {
-            eventMaker.sendMessage("Event " + getName() + " is already started!");
+            refuse(eventMaker, "Event " + getName() + " is already started!");
             return false;
         }
 
         // Check starting conditions
         if (!GeneralConfig.CUSTOM_NPC_DATA) {
             log.info("{}: Event can't be started, because custom NPCs are disabled!", getName());
-            eventMaker.sendMessage("Event " + getName() + " can't be started because custom NPCs are disabled!");
+            refuse(eventMaker, "Event " + getName() + " can't be started because custom NPCs are disabled!");
             return false;
         }
 

@@ -107,7 +107,7 @@ public class Elpies extends Event {
         // Check Custom Table - we use custom NPCs.
         if (!GeneralConfig.CUSTOM_NPC_DATA) {
             log.info("{}: Event can't be started because custom NPC table is disabled!", getName());
-            eventMaker.sendMessage("Event " + getName() + " can't be started because custom NPC table is disabled!");
+            refuse(eventMaker, "Event " + getName() + " can't be started because custom NPC table is disabled!");
             return false;
         }
 
