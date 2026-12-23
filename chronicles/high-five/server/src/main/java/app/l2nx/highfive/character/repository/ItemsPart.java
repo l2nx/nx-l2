@@ -168,7 +168,11 @@ public final class ItemsPart implements MovableRows<UUID, ItemEntity> {
         }
     }
 
-    /** @param places of the items in the list by id: filled with the rows, so the loop does not look through all of them */
+    /**
+     * @param places of the items in the list by id, so that the loop does not look through all of them. The one thing in a
+     *     snapshot that changes: the writer fills it with the rows, and the loop reads it when it takes the answer. The
+     *     inbox of the loop, through which the answer comes, puts the two in order
+     */
     private record Items(List<Held> held, Map<UUID, Integer> places) implements Snapshot<UUID, ItemEntity> {
         @Override
         public Set<UUID> keys() {
