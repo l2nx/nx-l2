@@ -127,8 +127,7 @@ public final class Hits {
         Creature targetsCastTarget = null;
         if (target.hasAI()) {
             targetsAttackTarget = target.getAI().getAttackTarget();
-            final WorldObject castTarget = target.getAI().getCastTarget();
-            targetsCastTarget = castTarget == null ? null : castTarget.asCreature();
+            targetsCastTarget = target.getAI().getCastTarget() instanceof Creature aim ? aim : null;
         }
 
         if (!NpcConfig.RAID_DISABLE_CURSE
