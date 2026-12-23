@@ -107,3 +107,4 @@ spring-boot-gradle-plugin = { module = "org.springframework.boot:spring-boot-gra
 [plugins]
 jmh = { id = "me.champeau.jmh", version.ref = "jmh-plugin" }
 protobuf = { id = "com.google.protobuf", version.ref = "protobuf-plugin" }
+sonar = { id = "org.sonarqube", version = "7.6.0.18749" }
