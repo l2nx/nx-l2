@@ -508,7 +508,9 @@ flowchart TB
   that was not destroyed has another holder now and is released, with no write. After a committed save the diff
   runs against the saved-rows again. The loop only takes the snapshots: the writer builds the rows, compares them, and
   once they are written puts together the next saved-rows, which the loop swaps in. A failure makes every row of every
-  member of a linked group a row to compare, and on the loop that stood the world still for seconds. Telling a certain rollback from an unknown outcome is not attempted: the read
+  member of a linked group a row to compare, and on the loop that stood the world still for seconds. A group reads each table of its characters
+  once for up to 200 of them or 10,000 rows (`StoredTable`, [#643](https://github.com/l2nx/nx-l2/issues/643)): one after another, 2,500 characters took 13 s. All members are compared before
+  the first of them is written, and rows are deleted last of all, since the row of an item takes the shortcuts to it along, of another member too. Telling a certain rollback from an unknown outcome is not attempted: the read
   covers both, and it runs only after a failure. A commit still running at the read
   is the next point. The other two write paths have the same case: a value transaction
   answers `Unknown` and is resolved by its key (§3), and `runUntilCommitted` repeats an idempotent write (§4.7). Tests:

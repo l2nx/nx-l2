@@ -102,7 +102,7 @@ class BookmarksTest {
 
     /** Loads the rows with this many slots and does the rest in the same pass. */
     private void with(int slots, List<CharacterTeleportBookmark> rows, Runnable rest) {
-        when(stored.findAllByCharacterId(CHARACTER_ID)).thenReturn(rows);
+        when(stored.findAllByCharacterIds(List.of(CHARACTER_ID))).thenReturn(rows);
         WorldLoopExtension.runInPass(() -> {
             Bookmarks.startWith(player, slots);
             new Bookmarks(table).loaded(player, SavedRows.read(List.of(table), CHARACTER_ID));

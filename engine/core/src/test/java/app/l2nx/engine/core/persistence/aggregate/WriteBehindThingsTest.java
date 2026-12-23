@@ -462,6 +462,26 @@ class WriteBehindThingsTest {
         }
     }
 
+    /** The rows of these holders and those asked for, whoever owns them. */
+    private record Things(Market market) implements StoredTable<String, Row> {
+        @Override
+        public Collection<Row> read(Set<UUID> holders, Set<String> held) {
+            return market.transaction.values().stream()
+                    .filter(row -> holders.contains(row.owner()) || held.contains(row.thing()))
+                    .toList();
+        }
+
+        @Override
+        public UUID holderOf(Row row) {
+            return row.owner();
+        }
+
+        @Override
+        public String keyOf(Row row) {
+            return row.thing();
+        }
+    }
+
     private static final class Holder implements Aggregate, MovableRows<String, Row>, PartWriter<Row> {
         private final UUID id;
         private final Market market;
@@ -473,7 +493,13 @@ class WriteBehindThingsTest {
             this.id = id;
             this.market = market;
             part = new AggregatePart<>(
-                    "things", Map.of(), () -> Snapshot.of(rows()), this, this::read, this, () -> null);
+                    "things",
+                    Map.of(),
+                    () -> Snapshot.of(rows()),
+                    this,
+                    new HolderReader<>(id, new Things(market)),
+                    this,
+                    () -> null);
         }
 
         @Override
@@ -494,13 +520,6 @@ class WriteBehindThingsTest {
         private Map<String, Row> rows() {
             final Map<String, Row> rows = new HashMap<>();
             bag.forEach(thing -> rows.put(thing, new Row(thing, id, market.versions.get(thing))));
-            return rows;
-        }
-
-        /** Its own rows and those asked for, whoever owns them. */
-        private Map<String, Row> read(Set<String> held) {
-            final Map<String, Row> rows = new HashMap<>(market.transaction);
-            rows.values().removeIf(row -> !row.owner().equals(id) && !held.contains(row.thing()));
             return rows;
         }
 
