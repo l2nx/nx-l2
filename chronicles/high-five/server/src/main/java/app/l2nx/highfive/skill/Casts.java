@@ -142,8 +142,7 @@ public final class Casts {
             return refuse(caster);
         }
         if (skill.hasEffectType(EffectType.RESURRECTION)
-                && (caster.isResurrectionBlocked()
-                        || (target instanceof Creature dead && dead.isResurrectionBlocked()))) {
+                && (caster.isResurrectionBlocked() || target.asCreature().isResurrectionBlocked())) {
             caster.tell(MessageKey.REJECT_RESURRECTION);
             target.tell(MessageKey.REJECT_RESURRECTION);
             return refuse(caster);

@@ -28,6 +28,7 @@ import app.l2nx.highfive.data.xml.PetSkillData;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.ScratchBuffers.IntSnapshot;
 import app.l2nx.highfive.entity.WorldObject;
+import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Playable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
@@ -308,9 +309,7 @@ public class AutoUseTaskManager {
                                 break SKILLS;
                             }
 
-                            if ((target == null)
-                                    || !target.isCreature()
-                                    || target.asCreature().isDead()) {
+                            if (!(target instanceof Creature aim) || aim.isDead()) {
                                 if (player.getQueuedSkill() != null) {
                                     player.setQueuedSkill(null, false, false);
                                 }
