@@ -173,7 +173,10 @@ public class ItemManager {
         LiveItems.remove(item);
         item.saveUnheld();
         IdManager.getInstance().releaseId(item.getObjectId());
+        logDestroyed(process, item, old, actor, reference);
+    }
 
+    private static void logDestroyed(ItemProcessType process, Item item, long old, Player actor, Object reference) {
         if ((process != null) && (process != ItemProcessType.NONE)) {
             if ((GeneralConfig.LOG_ITEMS
                             && ((!GeneralConfig.LOG_ITEMS_SMALL_LOG) && (!GeneralConfig.LOG_ITEMS_IDS_ONLY)))
@@ -394,7 +397,11 @@ public class ItemManager {
                 yield (pet != null) && pet.useUp(ItemProcessType.DESTROY, item, count);
             }
             case VOID -> {
-                yield (World.findObject(item.getObjectId()) instanceof GroundItem ground) && ground.decayMe();
+                if (!(World.findObject(item.getObjectId()) instanceof GroundItem ground) || !ground.decayMe()) {
+                    yield false;
+                }
+                logDestroyed(ItemProcessType.DESTROY, item, count, null, null);
+                yield true;
             }
             default -> {
                 final ItemContainer container = storageOf(item);
