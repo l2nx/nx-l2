@@ -44,11 +44,12 @@ public class MagicalDamageMp extends DamageEffect {
 
     @Override
     protected boolean lands(Creature effector, Damageable effected, Skill skill) {
-        if (!(effected instanceof Creature target) || target.isInvul()) {
+        if (effected.isInvul()) {
             return false;
         }
 
-        if (!Formulas.calcMagicAffected(effector, target, skill)) {
+        // A door has no MP.
+        if (!(effected instanceof Creature target) || !Formulas.calcMagicAffected(effector, target, skill)) {
             if (effector.isPlayer()) {
                 effector.tell(MessageKey.YOUR_ATTACK_HAS_FAILED);
             }

@@ -4,14 +4,18 @@
  */
 package app.l2nx.highfive.boot.integration.recording;
 
+import app.l2nx.highfive.combat.Damage;
 import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.data.xml.DoorData;
 import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Damageable;
 import app.l2nx.highfive.entity.actor.Door;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
+import app.l2nx.highfive.entity.actor.holders.npc.AggroInfo;
+import app.l2nx.highfive.entity.actor.instance.Defender;
 import app.l2nx.highfive.entity.actor.instance.Servitor;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
@@ -54,6 +58,9 @@ public final class DoorCases {
     private static final int POLEARM_MASTERY = 216;
     private static final int RUSH = 484;
     private static final int SPOIL = 254;
+    private static final int WIND_STRIKE = 1_177;
+    private static final int CURSE_POISON = 1_168;
+    private static final int GUARD = 35_010;
 
     private static final Duration SOME_SWINGS = Duration.ofSeconds(10);
     private static final Duration CAST = Duration.ofSeconds(9);
@@ -120,6 +127,9 @@ public final class DoorCases {
         cases.put("key at its door", fight -> land(fight, ANTEROOM_DOOR_KEY, ANTEROOM_DOOR));
         cases.put("detection at a hidden door", fight -> land(fight, skills.get("DetectHiddenObjects"), HIDDEN_DOOR));
         put(cases, "blow with pole at a gate beside a murderer", DoorCases::strikeTheGateBesideAMurderer);
+        cases.put("guard at a gate struck with a sword", fight -> hateOfTheGuard(fight, 0));
+        cases.put("guard at a gate hurt by a skill", fight -> hateOfTheGuard(fight, WIND_STRIKE));
+        cases.put("guard at a gate a harmless skill lands on", fight -> hateOfTheGuard(fight, CURSE_POISON));
         cases.put("way through the gate of Gludio", DoorCases::way);
         cases.put("repair of the gate of Gludio", DoorCases::repair);
         skills.forEach((effect, skill) -> cases.put("effect " + effect, fight -> land(fight, skill, GATE_OF_GLUDIO)));
@@ -185,6 +195,27 @@ public final class DoorCases {
         fight.play(SOME_SWINGS);
     }
 
+    /** @param skill 0 for a blow */
+    private static String hateOfTheGuard(RecordedFight fight, int skill) {
+        begin(fight, GATE_OF_GLUDIO, hero -> {
+            fight.equip(hero, 1);
+            fight.place("guard", new Defender(NpcData.getInstance().getTemplate(GUARD)), -REACH);
+        });
+        if (skill == 0) {
+            fight.act(() -> hero(fight).getAI().setIntentionAttack(door(fight)));
+            fight.play(SOME_SWINGS);
+        } else {
+            castAtTheDoor(fight, skill);
+        }
+        final String[] hate = new String[1];
+        fight.act(() -> {
+            final Defender guard = fight.creature("guard");
+            final AggroInfo info = guard.getAggroInfo(hero(fight));
+            hate[0] = info == null ? "none" : String.valueOf(info.getHate());
+        });
+        return "hates " + hate[0];
+    }
+
     /** Whether the real gate stands in the way, whatever happens to it. */
     private static String way(RecordedFight fight) {
         final List<String> ways = new ArrayList<>();
@@ -195,7 +226,7 @@ public final class DoorCases {
             gate.setOpen(true);
             ways.add("open " + isBarred(gate, 0));
             gate.setOpen(false);
-            gate.doDie(null);
+            gate.destroy();
             ways.add("broken " + isBarred(gate, 0));
             CastleManager.getInstance().getCastleById(CASTLE_OF_GLUDIO).spawnDoor(false);
             ways.add("repaired " + isBarred(gate, 0));
@@ -215,18 +246,18 @@ public final class DoorCases {
             final Door gate = DoorData.getInstance().getDoor(GATE_OF_GLUDIO);
             final Castle castle = CastleManager.getInstance().getCastleById(CASTLE_OF_GLUDIO);
             states.add("whole " + healthOf(gate));
-            gate.reduceCurrentHp(gate.getMaxHp(), null, null);
+            Damage.strike(gate, gate.getMaxHp(), null, null);
             states.add("broken " + healthOf(gate));
             castle.spawnDoor(true);
             states.add("weak " + healthOf(gate));
             castle.spawnDoor(false);
             states.add("not broken, so as it was " + healthOf(gate));
-            gate.getStat().setUpgradeHpRatio(3);
-            gate.doDie(null);
+            gate.setHpRatio(3);
+            gate.destroy();
             castle.spawnDoor(false);
             states.add("strengthened " + healthOf(gate));
-            gate.getStat().setUpgradeHpRatio(1);
-            gate.doDie(null);
+            gate.setHpRatio(1);
+            gate.destroy();
             castle.spawnDoor(false);
             states.add("again " + healthOf(gate));
         });
@@ -239,7 +270,7 @@ public final class DoorCases {
 
     private static void strikeWithTheGolem(RecordedFight fight, int template) {
         begin(fight, template, hero -> summon(fight, hero, SIEGE_GOLEM));
-        fight.act(() -> fight.creature("golem").getAI().setIntentionAttack(door(fight)));
+        fight.act(() -> fight.<Creature>creature("golem").getAI().setIntentionAttack(door(fight)));
         fight.play(SOME_SWINGS);
     }
 
@@ -309,7 +340,7 @@ public final class DoorCases {
                     + (door.isTargetable() ? "" : " hidden")
                     + " mesh " + door.getMeshIndex());
             line.add(numbers("hero", hero(fight)));
-            final Creature victim = fight.creature("victim");
+            final Damageable victim = fight.creature("victim");
             if (victim != null) {
                 line.add(numbers("victim", victim));
             }
@@ -328,7 +359,7 @@ public final class DoorCases {
         return String.join(" | ", line);
     }
 
-    private static String numbers(String name, Creature creature) {
+    private static String numbers(String name, Damageable creature) {
         return String.format(
                 Locale.ROOT,
                 "%s %.3f/%.3f/%.3f%s effects %d at %d %d %d",
@@ -337,7 +368,9 @@ public final class DoorCases {
                 creature.vitals().mp(),
                 creature.vitals().cp(),
                 creature.vitals().isDead() ? " dead" : "",
-                creature.getEffectList().getEffects().size(),
+                creature instanceof Creature affected
+                        ? affected.getEffectList().getEffects().size()
+                        : 0,
                 creature.getX(),
                 creature.getY(),
                 creature.getZ());

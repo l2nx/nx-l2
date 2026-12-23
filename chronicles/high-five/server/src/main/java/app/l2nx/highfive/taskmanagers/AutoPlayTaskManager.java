@@ -31,6 +31,7 @@ import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Door;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.entity.actor.instance.Monster;
@@ -101,7 +102,9 @@ public class AutoPlayTaskManager {
                     final int targetMode = player.getAutoPlaySettings().getNextTargetMode();
 
                     final WorldObject target = player.getTarget();
-                    if ((target != null) && target.isCreature()) {
+                    if (target instanceof Door) {
+                        player.setTarget(null);
+                    } else if ((target != null) && target.isCreature()) {
                         final Creature creature = target.asCreature();
                         if (creature.isAlikeDead() || !isTargetModeValid(targetMode, player, creature)) {
                             // Auto Spoil (254) also sweeps (42) the dead monster.

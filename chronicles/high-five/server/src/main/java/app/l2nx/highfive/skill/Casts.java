@@ -142,7 +142,8 @@ public final class Casts {
             return refuse(caster);
         }
         if (skill.hasEffectType(EffectType.RESURRECTION)
-                && (caster.isResurrectionBlocked() || target.asCreature().isResurrectionBlocked())) {
+                && (caster.isResurrectionBlocked()
+                        || ((target instanceof Creature corpse) && corpse.isResurrectionBlocked()))) {
             caster.tell(MessageKey.REJECT_RESURRECTION);
             target.tell(MessageKey.REJECT_RESURRECTION);
             return refuse(caster);
@@ -510,7 +511,6 @@ public final class Casts {
                 && (target != null)
                 && (target != caster)
                 && (caster.getTarget() == target)
-                && target.isCreature()
                 && Hostility.mayAttack(target)
                 && !((caster instanceof Player player) && player.isAutoPlaying());
     }

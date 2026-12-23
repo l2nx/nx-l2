@@ -23,9 +23,11 @@
 package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 
 import app.l2nx.highfive.combat.LostExp;
+import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Door;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
 import app.l2nx.highfive.message.MessageKey;
@@ -116,6 +118,11 @@ public class AdminRes implements IAdminCommandHandler {
 
         if ((obj == null) || obj.isPlayer()) {
             activeChar.tell(MessageKey.INCORRECT_ITEM);
+            return;
+        }
+
+        if (obj instanceof Door door) {
+            door.rebuild((int) (door.getMaxHp() * PlayerConfig.RESPAWN_RESTORE_HP));
             return;
         }
 

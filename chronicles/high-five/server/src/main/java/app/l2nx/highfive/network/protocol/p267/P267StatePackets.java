@@ -10,6 +10,7 @@ import app.l2nx.highfive.character.view.OwnVitalsShown;
 import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.entity.Crowd;
 import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Damageable;
 import app.l2nx.highfive.entity.actor.Door;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
@@ -52,8 +53,16 @@ public final class P267StatePackets implements StateSender, AppearanceSender {
     }
 
     @Override
-    public void send(Creature creature, Set<StateChange> changes) {
+    public void send(Damageable shown, Set<StateChange> changes) {
         WorldPartition.assertOwner();
+        switch (shown) {
+            // It has nothing but an appearance.
+            case Door door -> door.showToViewers();
+            case Creature creature -> send(creature, changes);
+        }
+    }
+
+    private static void send(Creature creature, Set<StateChange> changes) {
         if (changes.contains(StateChange.OWN_STATE)) {
             final Player player = creature.controller();
             player.getPort().emit(OwnStateShown.of(player));
@@ -87,7 +96,6 @@ public final class P267StatePackets implements StateSender, AppearanceSender {
     private static void sendAppearance(Creature creature) {
         switch (creature) {
             case Player player -> sendAppearance(player);
-            case Door door -> door.showToViewers();
             case Decoy decoy -> Audience.emit(PlayerShown.of(decoy), decoy::forEachViewerPort);
             case Summon summon -> summon.showChanged();
             case Npc npc -> npc.broadcastInfo();

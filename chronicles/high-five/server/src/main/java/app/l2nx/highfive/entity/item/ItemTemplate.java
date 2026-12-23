@@ -27,6 +27,7 @@ import app.l2nx.highfive.config.OlympiadConfig;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Damageable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.enums.BodyPart;
 import app.l2nx.highfive.entity.item.enums.ItemGrade;
@@ -589,7 +590,7 @@ public abstract class ItemTemplate extends ListenersContainer {
             return true;
         }
 
-        final Creature target = object.isCreature() ? object.asCreature() : null;
+        final Damageable target = object instanceof Damageable damageable ? damageable : null;
         for (Condition preCondition : preConditions) {
             if (preCondition == null) {
                 continue;

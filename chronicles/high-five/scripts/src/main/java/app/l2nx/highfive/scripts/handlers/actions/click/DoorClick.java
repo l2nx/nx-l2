@@ -92,7 +92,7 @@ public class DoorClick implements IActionClickHandler {
     }
 
     private static boolean isNear(Player player, Door door) {
-        return door.isInsideRadius2D(player, Npc.INTERACTION_DISTANCE);
+        return player.isInsideRadius2D(door, Npc.INTERACTION_DISTANCE);
     }
 
     private static boolean mayOperate(Player player, Door door) {

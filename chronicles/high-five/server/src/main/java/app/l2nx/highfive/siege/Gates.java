@@ -5,15 +5,20 @@
 package app.l2nx.highfive.siege;
 
 import app.l2nx.highfive.config.FeatureConfig;
+import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Door;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
+import app.l2nx.highfive.entity.actor.instance.Defender;
+import app.l2nx.highfive.entity.zone.type.SiegeZone;
+import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.sevensigns.SevenSigns;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.mechanics.siege.clanhalls.SiegableHall;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
 
 /** What a siege makes of the doors and walls of a castle, a fort and a clan hall. */
@@ -59,6 +64,22 @@ public final class Gates {
             case SevenSigns.CABAL_DUSK -> dusk;
             default -> 1;
         };
+    }
+
+    /** In the zone of a siege that goes on. */
+    public static boolean isUnderSiege(Door door) {
+        final SiegeZone zone = ZoneManager.getInstance().getZone(door, SiegeZone.class);
+        return (zone != null) && zone.isActive();
+    }
+
+    /** Those of the castle who are near enough come for who strikes its gate. */
+    public static void callGuards(Door door, Creature attacker) {
+        WorldPartition.loop()
+                .execute(() -> World.forEachVisibleObject(door, Defender.class, guard -> {
+                    if (guard.isInsideRadius3D(door, guard.getTemplate().getClanHelpRange())) {
+                        guard.getAI().notifyActionAggression(attacker, 15);
+                    }
+                }));
     }
 
     public static void destroyed(Door door) {

@@ -16,6 +16,7 @@ import app.l2nx.highfive.data.xml.PetDataTable;
 import app.l2nx.highfive.data.xml.PetSkillData;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.WorldObject;
+import app.l2nx.highfive.entity.actor.Damageable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.entity.actor.instance.BabyPet;
@@ -123,7 +124,7 @@ class OrderSummonHandler implements ContextCommandHandler<Player, OrderSummon> {
     }
 
     private static boolean canReach(Summon summon, WorldObject target) {
-        return target.asCreature() != null && Routes.canReach(summon, target.asCreature());
+        return target instanceof Damageable && Routes.canReach(summon, target);
     }
 
     private static void stop(Player player, Summon summon) {

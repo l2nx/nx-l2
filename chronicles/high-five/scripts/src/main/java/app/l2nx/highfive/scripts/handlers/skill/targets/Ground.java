@@ -49,10 +49,6 @@ public class Ground implements ITargetTypeHandler {
                     return;
                 }
 
-                if (character.isDoor()) {
-                    return;
-                }
-
                 targetList.add(character);
 
                 if ((maxTargets > 0) && (targetList.size() >= maxTargets)) {

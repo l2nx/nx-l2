@@ -5,6 +5,8 @@
 package app.l2nx.highfive.combat;
 
 import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Damageable;
+import app.l2nx.highfive.entity.actor.Door;
 import app.l2nx.highfive.entity.actor.stat.StatChanges;
 import app.l2nx.highfive.entity.actor.status.CreatureStatus;
 
@@ -27,8 +29,8 @@ public final class Health {
     }
 
     /** @param by below zero takes some */
-    public static void giveHp(Creature creature, double by) {
-        setHp(creature, creature.vitals().hp() + by);
+    public static void giveHp(Damageable target, double by) {
+        setHp(target, target.vitals().hp() + by);
     }
 
     /** @param by below zero takes some */
@@ -41,18 +43,24 @@ public final class Health {
         setCp(creature, creature.vitals().cp() + by);
     }
 
-    public static void setHp(Creature creature, double value) {
-        final Vitals vitals = creature.vitals();
+    public static void setHp(Damageable target, double value) {
+        final Vitals vitals = target.vitals();
         if (vitals.isDead()) {
             return;
         }
         final double before = vitals.hp();
-        final double limit = creature.getMaxHp();
+        final double limit = target.getMaxHp();
         vitals.setHp(value, limit);
-        creature.getStatus().regenerate(CreatureStatus.REGEN_HP, vitals.hp() < limit);
-        if (before != vitals.hp()) {
-            creature.broadcastStatusUpdate();
-            StatChanges.hpChanged(creature);
+        final boolean changed = before != vitals.hp();
+        if (target instanceof Creature creature) {
+            creature.getStatus().regenerate(CreatureStatus.REGEN_HP, vitals.hp() < limit);
+            if (changed) {
+                creature.broadcastStatusUpdate();
+                StatChanges.hpChanged(creature);
+            }
+        } else if (changed && (target instanceof Door door)) {
+            // It is repaired and does not heal.
+            door.broadcastStatusUpdate();
         }
     }
 

@@ -19,6 +19,7 @@ import app.l2nx.highfive.data.xml.ExperienceData;
 import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Damageable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.actor.instance.Monster;
@@ -57,7 +58,6 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -90,7 +90,9 @@ public final class RecordedFight {
     private static final int MISSED = 0x80;
 
     private final List<String> lines = new ArrayList<>();
-    private final Map<String, Creature> creatures = new LinkedHashMap<>();
+    /** A door is one of them. */
+    private final Map<String, Damageable> creatures = new LinkedHashMap<>();
+
     private final List<Item> items = new ArrayList<>();
     private final Map<Integer, String> names = new LinkedHashMap<>();
     private final Loop loop;
@@ -335,7 +337,7 @@ public final class RecordedFight {
         return place(name, monster, x);
     }
 
-    public <T extends Creature> T place(String name, T creature, int x) {
+    public <T extends Damageable> T place(String name, T creature, int x) {
         creatures.put(name, creature);
         names.put(creature.getObjectId(), name);
         creature.setHeading(0);
@@ -460,12 +462,15 @@ public final class RecordedFight {
         return lines.stream().anyMatch(line -> line.contains(" " + name + " gets " + start));
     }
 
-    Collection<Creature> creatures() {
-        return creatures.values();
+    List<Creature> creatures() {
+        return creatures.values().stream()
+                .filter(Creature.class::isInstance)
+                .map(Creature.class::cast)
+                .toList();
     }
 
     @SuppressWarnings("unchecked")
-    public <T extends Creature> T creature(String name) {
+    public <T extends Damageable> T creature(String name) {
         return (T) creatures.get(name);
     }
 
@@ -474,7 +479,7 @@ public final class RecordedFight {
         AttackStanceTaskManager.getInstance().run();
         DecayTaskManager.getInstance().run();
         PvpFlagTaskManager.getInstance().run();
-        for (Creature creature : List.copyOf(creatures.values())) {
+        for (Creature creature : creatures()) {
             if (creature instanceof Monster monster && monster.isSpawned() && !monster.isDead()) {
                 monster.getAI().notifyActionThink();
             }
@@ -525,7 +530,7 @@ public final class RecordedFight {
         final List<RuntimeException> failures = new ArrayList<>();
         act(() -> {
             night(nightOfTheServer);
-            for (Creature creature : creatures.values()) {
+            for (Damageable creature : creatures.values()) {
                 try {
                     remove(creature);
                 } catch (RuntimeException e) {
@@ -552,7 +557,12 @@ public final class RecordedFight {
         return lines.subList(from, lines.size()).stream().map(this::withNames).toList();
     }
 
-    private static void remove(Creature creature) {
+    private static void remove(Damageable damageable) {
+        if (!(damageable instanceof Creature creature)) {
+            damageable.decayMe();
+            World.removeObject(damageable);
+            return;
+        }
         AttackStanceTaskManager.getInstance().removeAttackStanceTask(creature);
         DecayTaskManager.getInstance().cancel(creature);
         CreatureFollowTaskManager.getInstance().remove(creature);

@@ -187,6 +187,9 @@ effect TriggerSkillByDamageReceived: door 633000.000/0.000/0.000 effects 0 at 20
 effect Unsummon: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
 effect UnsummonAgathion: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
 effect VitalityPointUp: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
+guard at a gate a harmless skill lands on: hates 30
+guard at a gate hurt by a skill: hates 30
+guard at a gate struck with a sword: hates 120
 key at its door: door 126600.000/0.000/0.000 effects 0 at 20 1 0 open mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 2 96fadec1
 repair of the gate of Gludio: whole 633000/633000, broken 0/633000 dead, weak 316500/633000, not broken, so as it was 316500/633000, strengthened 1899000/1899000, again 633000/633000
 rush at a gate: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/448.808/80.267 effects 0 at 20 1 0 | told 936 | 15 79b3ecdd

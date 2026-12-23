@@ -554,7 +554,7 @@ public class CastleChamberlain extends Script {
 
                         final Door door = castle.getDoor(doors[0]);
                         if (door != null) {
-                            final int currentLevel = door.getStat().getUpgradeHpRatio();
+                            final int currentLevel = door.getHpRatio();
                             if (currentLevel >= level) {
                                 final HtmlDialog html = getHtmlPacket(player, npc, "chamberlain-15.html");
                                 html.replace("%doorlevel%", Integer.toString(currentLevel));

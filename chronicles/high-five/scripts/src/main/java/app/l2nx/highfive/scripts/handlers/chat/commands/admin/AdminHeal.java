@@ -26,6 +26,7 @@ import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Door;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
 import app.l2nx.highfive.message.MessageKey;
@@ -97,6 +98,8 @@ public class AdminHeal implements IAdminCommandHandler {
                 Health.setCp(target, target.getMaxCp());
                 target.asPlayer().updateUserInfo();
             }
+        } else if (obj instanceof Door door) {
+            Health.setHp(door, door.getMaxHp());
         } else {
             activeChar.tell(MessageKey.INVALID_TARGET);
         }

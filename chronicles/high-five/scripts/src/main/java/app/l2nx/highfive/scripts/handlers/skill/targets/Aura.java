@@ -41,14 +41,11 @@ public class Aura implements ITargetTypeHandler {
         final List<WorldObject> targetList = new ArrayList<>();
         final boolean srcInArena = (creature.isInsideZone(ZoneId.PVP) && !creature.isInsideZone(ZoneId.SIEGE));
         final int maxTargets = skill.getAffectLimit();
-        for (Creature obj : World.getVisibleObjectsInRange(creature, Creature.class, skill.getAffectRange())) {
+        for (Damageable obj : World.getVisibleObjectsInRange(creature, Damageable.class, skill.getAffectRange())) {
             if (obj.isDoor() || obj.isAttackable() || obj.isPlayable()) {
                 // Stealth door targeting.
-                if (obj.isDoor()) {
-                    final Door door = obj.asDoor();
-                    if (!door.getTemplate().isStealth()) {
-                        continue;
-                    }
+                if ((obj instanceof Door door) && !door.getTemplate().isStealth()) {
+                    continue;
                 }
 
                 if (!Skill.checkForAreaOffensiveSkills(creature, obj, skill, srcInArena)) {

@@ -79,11 +79,7 @@ public class AreaFriendly implements ITargetTypeHandler {
     }
 
     private boolean checkTarget(Player player, Creature target) {
-        if ((target == null)
-                || target.isAlikeDead()
-                || target.isDoor()
-                || (target instanceof SiegeFlag)
-                || target.isNpc()) {
+        if (target.isAlikeDead() || (target instanceof SiegeFlag) || target.isNpc()) {
             return false;
         }
 
