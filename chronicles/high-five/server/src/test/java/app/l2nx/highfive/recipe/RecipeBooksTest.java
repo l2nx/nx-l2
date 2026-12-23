@@ -64,7 +64,7 @@ class RecipeBooksTest {
     /** Loads the rows and does the rest in the same pass. */
     private void with(List<CharacterRecipe> rows, Runnable rest) {
         when(player.getCharacterId()).thenReturn(CHARACTER_ID);
-        when(stored.findAllByCharacterId(CHARACTER_ID)).thenReturn(rows);
+        when(stored.findAllByCharacterIds(List.of(CHARACTER_ID))).thenReturn(rows);
         WorldLoopExtension.runInPass(() -> {
             new RecipeBooks(table).loaded(player, SavedRows.read(List.of(table), CHARACTER_ID));
             rest.run();

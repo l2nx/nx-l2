@@ -293,7 +293,7 @@ class ItemRepositoryTest extends RepositoryTest {
                     .isEqualTo(changed.stream()
                             .map(item -> item.toBuilder().version(2).build())
                             .toList());
-            assertThat(repository.findHeld(owner, Set.of()).values()).containsExactlyInAnyOrderElementsOf(actual);
+            assertThat(repository.findHeld(Set.of(owner), Set.of())).containsExactlyInAnyOrderElementsOf(actual);
         }
 
         /**
@@ -396,7 +396,7 @@ class ItemRepositoryTest extends RepositoryTest {
             final List<ItemEntity> actual = repository.update(changed, stored);
 
             assertThat(actual).extracting(ItemEntity::version).containsExactly(2L, 2L);
-            assertThat(repository.findHeld(owner, Set.of()).values()).containsExactlyInAnyOrderElementsOf(actual);
+            assertThat(repository.findHeld(Set.of(owner), Set.of())).containsExactlyInAnyOrderElementsOf(actual);
         }
 
         @Test
@@ -414,7 +414,7 @@ class ItemRepositoryTest extends RepositoryTest {
 
             assertThat(statements.stream().filter(sql -> sql.startsWith("DELETE FROM \"item_augmentations\"")))
                     .hasSize(1);
-            assertThat(repository.findHeld(owner, Set.of()).values()).containsExactlyInAnyOrderElementsOf(actual);
+            assertThat(repository.findHeld(Set.of(owner), Set.of())).containsExactlyInAnyOrderElementsOf(actual);
         }
 
         @Test
