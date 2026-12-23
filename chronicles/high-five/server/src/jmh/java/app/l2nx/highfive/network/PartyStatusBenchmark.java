@@ -68,7 +68,9 @@ import sun.reflect.ReflectionFactory;
 @OutputTimeUnit(TimeUnit.MICROSECONDS)
 @Warmup(iterations = 5, time = 1)
 @Measurement(iterations = 10, time = 1)
-@Fork(2)
+@Fork(
+        value = 2,
+        jvmArgs = {"-XX:+UseZGC", "-Xms3g", "-Xmx3g", "-XX:+AlwaysPreTouch"})
 public class PartyStatusBenchmark {
     private static final int MEMBERS = 9;
     /** Length, opcode, handle, a name of 16 characters and eight numbers. */

@@ -49,7 +49,9 @@ import org.springframework.transaction.support.SimpleTransactionStatus;
 @OutputTimeUnit(TimeUnit.MILLISECONDS)
 @Warmup(iterations = 15)
 @Measurement(iterations = 15)
-@Fork(value = 2, jvmArgsAppend = "-Xmx6g")
+@Fork(
+        value = 2,
+        jvmArgs = {"-XX:+UseZGC", "-Xms6g", "-Xmx6g", "-XX:+AlwaysPreTouch"})
 @org.openjdk.jmh.annotations.State(Scope.Thread)
 public class LinkedGroupBenchmark {
     /** Longer than the first pause after a failed save, shorter than a save window. */
