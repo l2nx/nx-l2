@@ -20,7 +20,6 @@
 package app.l2nx.highfive.data.xml;
 
 import app.l2nx.highfive.data.holders.RecipeHolder;
-import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.recipe.RecipeList;
 import app.l2nx.highfive.util.StatSet;
 import java.io.File;
@@ -228,16 +227,6 @@ public class RecipeData implements IXmlReader {
      * @param id the recipe list id
      * @return the valid recipe list
      */
-    public RecipeList getValidRecipeList(Player player, int id) {
-        final RecipeList recipeList = recipes.get(id);
-        if ((recipeList == null) || (recipeList.getRecipes().length == 0)) {
-            player.sendMessage(getClass().getSimpleName() + ": No recipe for: " + id);
-            return null;
-        }
-
-        return recipeList;
-    }
-
     public static RecipeData getInstance() {
         return SingletonHolder.INSTANCE;
     }

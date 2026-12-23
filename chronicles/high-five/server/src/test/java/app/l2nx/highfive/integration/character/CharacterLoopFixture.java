@@ -64,7 +64,6 @@ import app.l2nx.highfive.managers.PlayerPersistenceManager;
 import app.l2nx.highfive.managers.PremiumManager;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.managers.RebirthManager;
-import app.l2nx.highfive.managers.RecipeManager;
 import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.managers.ZoneManager;
@@ -164,7 +163,6 @@ abstract class CharacterLoopFixture extends RepositoryTest {
             ScriptManager.class,
             ZoneManager.class,
             OlympiadManager.class,
-            RecipeManager.class,
             PartyMatchWaitingList.class,
             PartyMatchRoomList.class,
             HandysBlockCheckerManager.class,

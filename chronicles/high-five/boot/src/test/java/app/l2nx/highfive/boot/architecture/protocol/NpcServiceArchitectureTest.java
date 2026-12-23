@@ -54,7 +54,6 @@ class NpcServiceArchitectureTest {
             "ExPVPMatchCCRetire",
             "ExShowQuestInfo",
             "InventoryUpdate",
-            "RecipeShopMsg",
             "ServerPacket",
             "SocialAction",
             "StatusUpdate",

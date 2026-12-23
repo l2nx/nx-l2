@@ -18,6 +18,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.movement.Seats;
+import app.l2nx.highfive.recipe.WorkshopWindows;
 import app.l2nx.highfive.session.GameContexts;
 import app.l2nx.highfive.trade.StoreWindows;
 import app.l2nx.highfive.util.PacketLimit;
@@ -59,6 +60,8 @@ class UseActionHandler implements ContextCommandHandler<Player, UseAction> {
             case SELL -> StoreWindows.editSellList(player, false);
             case SELL_AS_A_WHOLE -> StoreWindows.editSellList(player, true);
             case BUY -> StoreWindows.editBuyList(player);
+            case DWARVEN_WORKSHOP -> WorkshopWindows.edit(player, true);
+            case COMMON_WORKSHOP -> WorkshopWindows.edit(player, false);
             case REPORT_BOT -> reportBot(player);
             case EXCHANGE_BOWS, HIGH_FIVE, COUPLE_DANCE -> CoupleGestures.ask(player, action.getGesture());
             default -> Gestures.make(player, action.getGesture());

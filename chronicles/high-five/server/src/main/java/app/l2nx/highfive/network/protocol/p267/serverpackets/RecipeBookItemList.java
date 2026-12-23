@@ -22,40 +22,26 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.entity.item.recipe.RecipeList;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.recipe.view.RecipeBookShown;
 import app.l2nx.network.codec.PacketWriter;
-import java.util.Collection;
 
 public class RecipeBookItemList extends ServerPacket {
-    private Collection<RecipeList> recipes;
-    private final boolean dwarvenCraft;
-    private final int maxMp;
+    private final RecipeBookShown event;
 
-    public RecipeBookItemList(boolean isDwarvenCraft, int maxMp) {
-        dwarvenCraft = isDwarvenCraft;
-        this.maxMp = maxMp;
-    }
-
-    public void addRecipes(Collection<RecipeList> recipeBook) {
-        recipes = recipeBook;
+    public RecipeBookItemList(RecipeBookShown event) {
+        this.event = event;
     }
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.RECIPE_BOOK_ITEM_LIST.writeId(this, buffer);
-        buffer.writeInt(!dwarvenCraft); // 0 = Dwarven - 1 = Common
-        buffer.writeInt(maxMp);
-        if (recipes == null) {
-            buffer.writeInt(0);
-        } else {
-            buffer.writeInt(recipes.size()); // number of items in recipe book
-            int count = 0;
-            for (RecipeList recipe : recipes) {
-                count++;
-                buffer.writeInt(recipe.getId());
-                buffer.writeInt(count);
-            }
+        buffer.writeInt(!event.dwarven());
+        buffer.writeInt(event.maxMp());
+        buffer.writeInt(event.recipeIds().size());
+        for (int i = 0; i < event.recipeIds().size(); i++) {
+            buffer.writeInt(event.recipeIds().get(i));
+            buffer.writeInt(i + 1);
         }
     }
 }
