@@ -355,8 +355,6 @@ public final class AggregateWriter {
         final List<List<RowChanges<?, ?>>> written = new ArrayList<>(members.size());
         for (int i = 0; i < members.size(); i++) {
             written.add(upsert(members.get(i), changes.get(i)));
-        }
-        for (int i = 0; i < members.size(); i++) {
             delete(members.get(i), changes.get(i));
         }
         return written;
