@@ -13,12 +13,17 @@ import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Damageable;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Playable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.managers.DuelManager;
+import app.l2nx.highfive.mechanics.events.EventDispatcher;
+import app.l2nx.highfive.mechanics.events.EventType;
+import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureDamageDealt;
+import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureDamageReceived;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
 import app.l2nx.highfive.mechanics.stats.Stat;
@@ -72,7 +77,7 @@ public final class Damage {
     }
 
     /** A blow or a skill, which its target is told of. */
-    public static void strike(Creature target, double amount, Creature attacker, Skill skill) {
+    public static void strike(Damageable target, double amount, Creature attacker, Skill skill) {
         deal(target, amount, attacker, true, false, skill);
         if ((target instanceof Summon summon) && (summon.getOwner() != null) && (attacker != null)) {
             summon.tell(MessageShown.builder(MessageKey.C1_HAS_RECEIVED_S3_DAMAGE_FROM_C2)
@@ -86,7 +91,7 @@ public final class Damage {
     }
 
     public static void deal(
-            Creature target, double amount, Creature attacker, boolean wakes, boolean overTime, Skill skill) {
+            Damageable target, double amount, Creature attacker, boolean wakes, boolean overTime, Skill skill) {
         double taken = amount;
         if (target instanceof DamageRule rule) {
             if (!rule.canBeHurtBy(attacker, overTime, skill)) {
@@ -108,7 +113,46 @@ public final class Damage {
             }
             case Npc npc -> hurt(npc, taken, attacker, manner);
             case Summon summon -> hurt(summon, taken, attacker, manner);
-            default -> lose(target, taken, attacker, manner);
+            case Creature other -> lose(other, taken, attacker, manner);
+        }
+    }
+
+    /** Tells the scripts and the skills that wait for it, after the damage and even when a rule of the target let none through. */
+    public static void announce(
+            Damageable target, double damage, Creature attacker, Skill skill, boolean critical, boolean overTime) {
+        if (!Hostility.takesDamage(target)) {
+            return;
+        }
+        if ((damage > 0) && (target instanceof Creature creature)) {
+            FakeDeaths.getUpWhenHurt(creature);
+        }
+        if ((attacker != null)
+                && EventDispatcher.getInstance().hasListener(EventType.ON_CREATURE_DAMAGE_DEALT, attacker)) {
+            EventDispatcher.getInstance()
+                    .notifyEvent(
+                            OnCreatureDamageDealt.builder()
+                                    .attacker(attacker)
+                                    .target(target)
+                                    .damage(damage)
+                                    .skill(skill)
+                                    .critical(critical)
+                                    .damageOverTime(overTime)
+                                    .build(),
+                            attacker);
+        }
+        if ((target instanceof Creature creature)
+                && EventDispatcher.getInstance().hasListener(EventType.ON_CREATURE_DAMAGE_RECEIVED, creature)) {
+            EventDispatcher.getInstance()
+                    .notifyEventAsync(
+                            OnCreatureDamageReceived.builder()
+                                    .attacker(attacker)
+                                    .target(creature)
+                                    .damage(damage)
+                                    .skill(skill)
+                                    .critical(critical)
+                                    .damageOverTime(overTime)
+                                    .build(),
+                            creature);
         }
     }
 

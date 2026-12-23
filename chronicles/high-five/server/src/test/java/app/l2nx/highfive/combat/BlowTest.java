@@ -28,6 +28,7 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.world.combat.Disposition;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -46,9 +47,11 @@ import org.mockito.MockedStatic;
 class BlowTest {
     private final Monster attacker = mock(Monster.class);
     private final Folk target = mock(Folk.class);
+    private MockedStatic<Damage> damage;
 
     @BeforeEach
     void bothStandSideBySide() {
+        damage = mockStatic(Damage.class);
         when(attacker.getAI()).thenReturn(mock(CreatureAI.class));
         when(attacker.getStat()).thenReturn(mock(NpcStat.class));
         when(attacker.isSpawned()).thenReturn(true);
@@ -56,6 +59,11 @@ class BlowTest {
         when(attacker.isInSurroundingRegion(target)).thenReturn(true);
         when(target.getDisposition()).thenReturn(Disposition.MONSTER);
         when(target.isRaid()).thenReturn(true);
+    }
+
+    @AfterEach
+    void release() {
+        damage.close();
     }
 
     @ParameterizedTest
@@ -67,7 +75,7 @@ class BlowTest {
 
         land();
 
-        verify(target, times(disposition.isHarmed() ? 1 : 0)).reduceCurrentHp(100, attacker, null);
+        damage.verify(() -> Damage.strike(target, 100, attacker, null), times(disposition.isHarmed() ? 1 : 0));
         verify(attacker).sendDamageMessage(target, disposition.isHarmed() ? 100 : 0, false, false, false);
     }
 
@@ -79,7 +87,7 @@ class BlowTest {
             land();
         }
 
-        verify(target, never()).reduceCurrentHp(anyDouble(), any(), any());
+        damage.verifyNoInteractions();
     }
 
     @ParameterizedTest(name = "the attacker is still there: {0}")
@@ -90,7 +98,7 @@ class BlowTest {
 
         land();
 
-        verify(target, never()).reduceCurrentHp(anyDouble(), any(), any());
+        damage.verifyNoInteractions();
     }
 
     @Test
@@ -108,7 +116,7 @@ class BlowTest {
         }
 
         verify(curse).applyEffects(target, attacker);
-        verify(target, never()).reduceCurrentHp(anyDouble(), any(), any());
+        damage.verifyNoInteractions();
     }
 
     @ParameterizedTest(name = "{0} % reflected, {1} HP at most: {2}")
@@ -156,7 +164,7 @@ class BlowTest {
 
         land();
 
-        verify(target, never()).reduceCurrentHp(anyDouble(), any(), any());
+        damage.verifyNoInteractions();
         verify(attacker).rechargeShots(true, false);
     }
 
