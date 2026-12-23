@@ -280,10 +280,10 @@ public class Pet extends Summon {
         if ((kept == null) || (kept.diedAt() == null)) {
             return false;
         }
-        final int npcId =
-                PetDataTable.getInstance().getPetDataByItemId(control.getId()).getNpcId();
-        if (leftOfTheBody(NpcData.getInstance().getTemplate(npcId), kept.diedAt())
-                .isPositive()) {
+        // An operator may have taken the pet out of the data: nobody could enter the world with its item any more.
+        final PetData data = PetDataTable.getInstance().getPetDataByItemId(control.getId());
+        final NpcTemplate template = data == null ? null : NpcData.getInstance().getTemplate(data.getNpcId());
+        if ((template == null) || leftOfTheBody(template, kept.diedAt()).isPositive()) {
             return false;
         }
 
@@ -539,7 +539,7 @@ public class Pet extends Summon {
         Health.setHp(pet, row.currentHp());
         Health.setMp(pet, row.currentMp());
         Health.setCp(pet, pet.getMaxCp());
-        if (row.currentHp() < 1) {
+        if (row.isDead()) {
             pet.vitals().setDead(true);
             // One that has died before the time was kept begins its time now.
             pet.diedAt = row.diedAt() == null ? Instant.ofEpochMilli(ClockBridge.wallMillis()) : row.diedAt();

@@ -34,4 +34,8 @@ public record PetEntity(
     public PetEntity {
         skillSaves = skillSaves == null ? List.of() : List.copyOf(skillSaves);
     }
+
+    public boolean isDead() {
+        return currentHp < 1;
+    }
 }
