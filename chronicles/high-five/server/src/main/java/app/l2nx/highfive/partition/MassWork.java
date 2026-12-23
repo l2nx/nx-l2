@@ -48,7 +48,9 @@ public final class MassWork {
         /** A monster looks for a way around what stands before it. */
         WAY,
         /** What the hour changes: the creatures of day and night, and who feels it. */
-        HOUR
+        HOUR,
+        /** A piece of what a player has ordered to be crafted. */
+        CRAFT
     }
 
     /** Between two portions: up to half of the loop, so that a siege of thousands opens in seconds. */
