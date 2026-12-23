@@ -18,6 +18,7 @@ import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.actor.instance.SiegeFlag;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.managers.TerritoryWarManager.Territory;
@@ -139,6 +140,105 @@ class TerritoryWarManagerTest {
     }
 
     @Nested
+    class GetRegisteredTerritoryId {
+        private final Clan clan = mock(Clan.class);
+        private final Player member = fighter(1, clan);
+        private final Player mercenary = fighter(2, null);
+
+        private static Player fighter(int objectId, Clan clan) {
+            final Player player = mock(Player.class);
+            when(player.getObjectId()).thenReturn(objectId);
+            when(player.getClan()).thenReturn(clan);
+            when(player.getLevel()).thenReturn(85);
+            when(player.getPlayerClass()).thenReturn(PlayerClass.GLADIATOR);
+            return player;
+        }
+
+        private void register() {
+            manager.registerClan(CASTLE_ID, clan);
+            manager.registerMerc(CASTLE_ID + 1, mercenary);
+        }
+
+        private void openTheChannel() {
+            ReflectionTestUtils.setField(manager, "fighting", ReflectionTestUtils.getField(manager, "registered"));
+        }
+
+        @Test
+        void getRegisteredTerritoryId_shouldAnswerOnlyWhileTheChannelIsOpen() {
+            WorldLoopExtension.runInPass(() -> {
+                register();
+                assertThat(manager.getRegisteredTerritoryId(member)).isZero();
+
+                openTheChannel();
+                assertThat(manager.getRegisteredTerritoryId(member)).isEqualTo(80 + CASTLE_ID);
+                assertThat(manager.getRegisteredTerritoryId(mercenary)).isEqualTo(81 + CASTLE_ID);
+                assertThat(manager.isAllyField(member, CASTLE_ID)).isTrue();
+                assertThat(manager.isAllyField(mercenary, CASTLE_ID)).isFalse();
+            });
+        }
+
+        @Test
+        void getRegisteredTerritoryId_shouldBeOfTheOwnersOfACastle_withoutARegistration() {
+            when(clan.getCastleId()).thenReturn(CASTLE_ID + 2);
+
+            WorldLoopExtension.runInPass(() -> {
+                openTheChannel();
+                assertThat(manager.getRegisteredTerritoryId(member)).isEqualTo(82 + CASTLE_ID);
+            });
+        }
+
+        @Test
+        void getRegisteredTerritoryId_shouldBeZero_beforeTheSecondClassTransfer() {
+            when(member.getPlayerClass()).thenReturn(PlayerClass.WARRIOR);
+
+            WorldLoopExtension.runInPass(() -> {
+                register();
+                openTheChannel();
+                assertThat(manager.getRegisteredTerritoryId(member)).isZero();
+            });
+        }
+
+        @Test
+        void getRegisteredTerritoryId_shouldFollowTheClan_whenAPlayerJoinsAndLeaves() {
+            final Player newcomer = fighter(3, null);
+
+            WorldLoopExtension.runInPass(() -> {
+                register();
+                openTheChannel();
+                assertThat(manager.getRegisteredTerritoryId(newcomer)).isZero();
+                when(newcomer.getClan()).thenReturn(clan);
+                assertThat(manager.getRegisteredTerritoryId(newcomer)).isEqualTo(80 + CASTLE_ID);
+                when(newcomer.getClan()).thenReturn(null);
+                assertThat(manager.getRegisteredTerritoryId(newcomer)).isZero();
+            });
+        }
+
+        @Test
+        void getRegisteredTerritoryId_shouldStayUntilTheChannelCloses_whenOthersRegisterForTheNextWar() {
+            final Clan next = mock(Clan.class);
+
+            try (MockedStatic<ScriptManager> scripts = mockStatic(ScriptManager.class);
+                    MockedStatic<CastleManager> castles = mockStatic(CastleManager.class);
+                    MockedStatic<GlobalVariablesManager> variables = mockStatic(GlobalVariablesManager.class)) {
+                scripts.when(ScriptManager::getInstance).thenReturn(mock(ScriptManager.class));
+                castles.when(CastleManager::getInstance).thenReturn(mock(CastleManager.class));
+                variables.when(GlobalVariablesManager::getInstance).thenReturn(mock(GlobalVariablesManager.class));
+                WorldLoopExtension.runInPass(() -> {
+                    register();
+                    openTheChannel();
+                    manager.endTerritoryWar();
+                    manager.registerClan(CASTLE_ID, next);
+
+                    assertThat(manager.getRegisteredTerritoryId(member)).isEqualTo(80 + CASTLE_ID);
+                    assertThat(manager.getRegisteredTerritoryId(fighter(4, next)))
+                            .isZero();
+                    assertThat(manager.getRegisteredClans(CASTLE_ID)).containsExactly(next);
+                });
+            }
+        }
+    }
+
+    @Nested
     class GetRegisteredClans {
         @Test
         void getRegisteredClans_shouldReturnACopy_whenAClanRegistersAfterwards() {
@@ -166,10 +266,10 @@ class TerritoryWarManagerTest {
         }
 
         @Test
-        void getRegisteredClans_shouldReturnNull_whenNoClanRegistered() {
+        void getRegisteredClans_shouldBeEmpty_whenNoClanRegistered() {
             final List<Clan> actual = WorldLoopExtension.callInPass(() -> manager.getRegisteredClans(CASTLE_ID));
 
-            assertThat(actual).isNull();
+            assertThat(actual).isEmpty();
         }
     }
 }
