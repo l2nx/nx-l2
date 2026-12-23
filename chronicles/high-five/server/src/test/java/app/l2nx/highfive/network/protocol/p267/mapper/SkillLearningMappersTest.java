@@ -9,13 +9,13 @@ import static org.junit.jupiter.params.provider.Arguments.arguments;
 import static org.mockito.Mockito.mock;
 
 import app.l2nx.engine.core.session.outbound.ViewEvent;
+import app.l2nx.highfive.clan.view.ClanSkillsShown;
+import app.l2nx.highfive.clan.view.ClanSkillsShown.ClanSkill;
+import app.l2nx.highfive.clan.view.ClanSkillsShown.SquadSkill;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.inventory.view.StorageLimitsShown;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.skill.SkillTreeKind;
-import app.l2nx.highfive.skill.view.ClanSkillsShown;
-import app.l2nx.highfive.skill.view.ClanSkillsShown.ClanSkill;
-import app.l2nx.highfive.skill.view.ClanSkillsShown.SquadSkill;
 import app.l2nx.highfive.skill.view.SkillLearned;
 import app.l2nx.highfive.skill.view.SkillToLearnShown;
 import app.l2nx.highfive.skill.view.SkillToLearnShown.RequiredItem;
