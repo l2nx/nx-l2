@@ -6,6 +6,7 @@ package app.l2nx.highfive.boot.integration.recording;
 
 import app.l2nx.highfive.combat.Resurrections;
 import app.l2nx.highfive.config.RatesConfig;
+import app.l2nx.highfive.data.xml.DoorData;
 import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.data.xml.PetDataTable;
 import app.l2nx.highfive.data.xml.SkillData;
@@ -15,8 +16,13 @@ import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
+import app.l2nx.highfive.entity.actor.instance.Door;
 import app.l2nx.highfive.entity.actor.instance.Monster;
 import app.l2nx.highfive.entity.actor.instance.Pet;
+import app.l2nx.highfive.entity.actor.instance.Servitor;
+import app.l2nx.highfive.entity.actor.templates.DoorTemplate;
+import app.l2nx.highfive.entity.groups.Party;
+import app.l2nx.highfive.entity.groups.PartyDistributionType;
 import app.l2nx.highfive.entity.item.instance.GroundItem;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.managers.DuelManager;
@@ -46,6 +52,13 @@ public final class FightScenes {
     private static final int TIMAK_ORC_ARCHER = 20_584;
     private static final int ZENTA_LIZARDMAN_WARRIOR = 20_302;
     private static final int SWORD = 1;
+    private static final int KAT_THE_CAT = 14_111;
+    private static final int SHIELD_OF_FAITH = 528;
+    private static final int TRANSFER_PAIN = 1_262;
+    private static final int ARCANE_SHIELD = 1_556;
+    private static final int SIEGE_GOLEM = 14_737;
+    private static final int GATE_OF_GLUDIO = 19_210_001;
+    private static final int WALL_OF_GLUDIO = 19_210_003;
     private static final int BOW = 13;
     private static final int POLE = 15;
     private static final int ARROW = 17;
@@ -78,6 +91,12 @@ public final class FightScenes {
         scenes.put("death that costs an item", FightScenes::deathWithDrop);
         scenes.put("death with karma", FightScenes::deathWithKarma);
         scenes.put("death with a pet out", FightScenes::deathWithPet);
+        scenes.put("blows on CP and health", FightScenes::blowsOnCp);
+        scenes.put("blows shared with a servitor", FightScenes::blowsSharedWithAServitor);
+        scenes.put("blows shared with a companion", FightScenes::blowsSharedWithACompanion);
+        scenes.put("blows on an arcane shield", FightScenes::blowsOnAnArcaneShield);
+        scenes.put("blows on a gate", FightScenes::blowsOnAGate);
+        scenes.put("blows on a wall", FightScenes::blowsOnAWall);
         scenes.put("target dies before the blow lands", FightScenes::targetDies);
         scenes.put("target leaves before the blow lands", FightScenes::targetLeaves);
         scenes.put("defeat in a duel", FightScenes::duel);
@@ -492,6 +511,113 @@ public final class FightScenes {
         fight.play(Duration.ofSeconds(1));
         fight.record();
         fight.send("hero", "19 <item" + template + "> 00000000");
+    }
+
+    /** Of a player: CP goes before the health. The last one takes more than there is. */
+    private static void blowsOnCp(RecordedFight fight) {
+        fight.act(() -> {
+            warrior(fight);
+            stranger(fight);
+        });
+        hurt(fight, "stranger", 100, 400, 100, 5_000);
+        fight.require("the hero is dead", () -> hero(fight).isDead());
+    }
+
+    private static void blowsSharedWithAServitor(RecordedFight fight) {
+        fight.act(() -> {
+            final Player hero = warrior(fight);
+            final Servitor servitor = new Servitor(NpcData.getInstance().getTemplate(KAT_THE_CAT), hero);
+            servitor.setLifeTime((int) Duration.ofHours(1).toMillis());
+            hero.setPet(servitor);
+            servitor.setCurrentHpMp(servitor.getMaxHp(), servitor.getMaxMp());
+            fight.place("servitor", servitor, -REACH);
+            skill(TRANSFER_PAIN, 5).applyEffects(hero, hero);
+            stranger(fight);
+            monster(fight);
+        });
+        fight.act(() -> fight.<Servitor>creature("servitor").setCurrentHp(60));
+        // It takes its part until one point of its health is left.
+        hurt(fight, "monster", 40, 100, 200);
+        fight.require("the servitor lives", () -> !fight.creature("servitor").isDead());
+        fight.require("the hero is hurt", () -> isHurt(hero(fight)));
+    }
+
+    private static void blowsSharedWithACompanion(RecordedFight fight) {
+        fight.act(() -> {
+            final Player hero = warrior(fight);
+            final Player companion = fight.player("companion", PlayerClass.KNIGHT, -REACH);
+            final Party party = new Party(companion, PartyDistributionType.FINDERS_KEEPERS);
+            companion.setParty(party);
+            hero.joinParty(party);
+            stranger(fight);
+            skill(SHIELD_OF_FAITH, 1).applyEffects(companion, hero);
+        });
+        hurt(fight, "stranger", 100, 400);
+        // Too far away to share any more.
+        fight.act(() -> fight.creature("companion").setXYZ(-3_000, 1, 0));
+        hurt(fight, "stranger", 100);
+        fight.act(() -> hero(fight).leaveParty());
+    }
+
+    private static void blowsOnAnArcaneShield(RecordedFight fight) {
+        fight.act(() -> {
+            final Player hero = warrior(fight);
+            stranger(fight);
+            monster(fight);
+            skill(ARCANE_SHIELD, 1).applyEffects(hero, hero);
+            hero.setCurrentMp(60);
+        });
+        // The last one finds less mana than it takes, and the shield is gone.
+        hurt(fight, "monster", 40, 40, 400);
+        fight.require("the shield is gone", () -> !hero(fight).isAffectedBySkill(ARCANE_SHIELD));
+    }
+
+    /** The last one takes more than there is, and the way is free. */
+    private static void blowsOnAGate(RecordedFight fight) {
+        fight.act(() -> {
+            warrior(fight);
+            stranger(fight);
+            door(fight, "gate", GATE_OF_GLUDIO);
+        });
+        hurt(fight, "gate", "hero", 1_000, 300_000, 1_000_000);
+        fight.require("the gate is destroyed", () -> fight.creature("gate").isDead());
+    }
+
+    private static void blowsOnAWall(RecordedFight fight) {
+        fight.act(() -> {
+            final Player hero = warrior(fight);
+            stranger(fight);
+            final Servitor golem = new Servitor(NpcData.getInstance().getTemplate(SIEGE_GOLEM), hero);
+            golem.setLifeTime((int) Duration.ofHours(1).toMillis());
+            hero.setPet(golem);
+            golem.setCurrentHpMp(golem.getMaxHp(), golem.getMaxMp());
+            fight.place("golem", golem, -REACH);
+            door(fight, "wall", WALL_OF_GLUDIO);
+        });
+        hurt(fight, "wall", "hero", 400_000);
+        fight.require("a hero does not break a wall", () -> !isHurt(fight.creature("wall")));
+        hurt(fight, "wall", "golem", 400_000);
+        fight.require("a siege weapon does", () -> isHurt(fight.creature("wall")));
+    }
+
+    private static void door(RecordedFight fight, String name, int template) {
+        final Door door = new Door(new DoorTemplate(DoorData.getInstance().getDoorTemplate(template)));
+        door.setCurrentHp(door.getMaxHp());
+        fight.place(name, door, REACH);
+    }
+
+    /** One a second, of so much damage. */
+    private static void hurt(RecordedFight fight, String attacker, int... damages) {
+        hurt(fight, "hero", attacker, damages);
+    }
+
+    private static void hurt(RecordedFight fight, String target, String attacker, int... damages) {
+        fight.play(Duration.ofSeconds(1));
+        fight.record();
+        for (int damage : damages) {
+            fight.act(() -> fight.creature(target).reduceCurrentHp(damage, fight.creature(attacker), null));
+            fight.play(Duration.ofSeconds(1));
+        }
     }
 
     private static Skill skill(int id, int level) {
