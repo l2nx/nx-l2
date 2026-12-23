@@ -30,6 +30,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 
 class SeedLoadScenarioTest {
     private static final int BOTS = 10;
+    private static final int COMMANDS = 10;
     private static final LoadBotIdentity IDENTITY = LoadBotIdentity.builder()
             .index(2)
             .account("load2")
@@ -76,7 +77,7 @@ class SeedLoadScenarioTest {
             final Position destination = CharacterPlan.HUNTING.position(2, BOTS);
 
             final List<Intent> actual = new ArrayList<>();
-            for (int slot = 0; slot < 7; slot++) {
+            for (int slot = 0; slot < COMMANDS + 1; slot++) {
                 actual.add(behaviour.next(bot(null), random));
             }
 
@@ -88,6 +89,10 @@ class SeedLoadScenarioTest {
                             new AdminCommand("give_all_skills"),
                             new AdminCommand("create_item 2509 1000"),
                             new AdminCommand("create_item 10649 1000"),
+                            new AdminCommand("create_item 40 1"),
+                            new AdminCommand("create_item 734 1000"),
+                            new AdminCommand("create_item 728 10000"),
+                            new AdminCommand("create_item 3031 10000"),
                             new AdminTeleport(destination));
         }
 
@@ -123,7 +128,7 @@ class SeedLoadScenarioTest {
 
         private LoadBehaviour afterTheTeleport() {
             final LoadBehaviour behaviour = scenario.behaviour(bot(null));
-            for (int slot = 0; slot < 7; slot++) {
+            for (int slot = 0; slot < COMMANDS + 1; slot++) {
                 behaviour.next(bot(null), random);
             }
             return behaviour;

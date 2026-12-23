@@ -126,12 +126,14 @@ services:
       - |
         chown l2nx:l2nx state
         ln -sf ../state/hexid.txt config/hexid.txt
+        # The supplies of a load bot weigh 1.8 million, and an overloaded character cannot take a step.
+        sed -i 's/^AltWeightLimit = .*/AltWeightLimit = 100/' config/Player.ini
         exec setpriv --reuid=l2nx --regid=l2nx --clear-groups bin/game-server
     environment:
       SPRING_PROFILES_ACTIVE: ${L2NX_LOAD_SPRING_PROFILES:-load}
       SPRING_DATASOURCE_URL: jdbc:postgresql://load-db:5432/l2nx_load
-      # Load runs keep the ownership check of every single-writer method on (WorldPartition.assertOwner).
-      GAME_SERVER_OPTS: -ea
+      # On unless a run measures: the ownership check of every single-writer method (WorldPartition.assertOwner).
+      GAME_SERVER_OPTS: ${L2NX_LOAD_GAME_SERVER_OPTS--ea}
       L2NX_GSLINK_SECRET: ${L2NX_GSLINK_SECRET:-load-harness-only-secret-never-for-production}
     depends_on:
       load-db:
