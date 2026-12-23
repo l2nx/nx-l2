@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -184,13 +188,12 @@ public class PrimevalIsle extends Script {
                 break;
             }
             case "TREX_ATTACK": {
-                if ((npc != null) && (player != null)) {
-                    npc.setScriptValue(0);
-                    if (player.isInsideRadius3D(npc, 800)) {
-                        npc.setTarget(player);
-                        npc.doCast(LONGRANGEDMAGIC1.getSkill());
-                        addAttackDesire(npc, player);
-                    }
+                npc.setScriptValue(0);
+                final Player prey = World.getPlayer(npc.getVariables().getInt("prey", 0));
+                if ((prey != null) && prey.isInsideRadius3D(npc, 800)) {
+                    npc.setTarget(prey);
+                    npc.doCast(LONGRANGEDMAGIC1.getSkill());
+                    addAttackDesire(npc, prey);
                 }
                 break;
             }
@@ -273,7 +276,9 @@ public class PrimevalIsle extends Script {
             npc.setScriptValue(1);
             npc.say(ChatType.NPC_GENERAL, "?");
             npc.asAttackable().clearAggroList();
-            startQuestTimer("TREX_ATTACK", 6000, npc, player);
+            // Without the player, whose logout would end the ambushes of this one.
+            npc.getVariables().set("prey", player.getObjectId());
+            startQuestTimer("TREX_ATTACK", 6000, npc, null);
         }
     }
 
