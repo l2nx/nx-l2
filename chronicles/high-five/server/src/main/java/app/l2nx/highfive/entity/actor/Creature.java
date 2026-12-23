@@ -1111,7 +1111,10 @@ public abstract class Creature extends WorldObject {
 
         setTarget(null);
 
-        stopMove(null);
+        // Most of a crowd that dies at once stands still, and each stop is told to all who see it.
+        if (isMoving()) {
+            stopMove(null);
+        }
 
         status.stopHpMpRegeneration();
 
