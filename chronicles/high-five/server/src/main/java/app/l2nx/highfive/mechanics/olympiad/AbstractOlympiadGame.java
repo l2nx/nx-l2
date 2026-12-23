@@ -226,7 +226,7 @@ public abstract class AbstractOlympiadGame {
             // Remove Clan Skills
             final Clan clan = player.getClan();
             if (clan != null) {
-                ClanSkillGrants.take(player);
+                ClanSkillGrants.take(player, clan);
                 if (clan.getCastleId() > 0) {
                     final Castle castle = CastleManager.getInstance().getCastleByOwner(clan);
                     if (castle != null) {

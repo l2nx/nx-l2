@@ -5489,6 +5489,7 @@ public class Player extends Playable {
         }
 
         this.hero = hero;
+        ClanSkillGrants.refresh(this);
         sendSkillList();
     }
 
@@ -5507,6 +5508,7 @@ public class Player extends Playable {
         }
 
         noble = value;
+        ClanSkillGrants.refresh(this);
         sendSkillList();
     }
 

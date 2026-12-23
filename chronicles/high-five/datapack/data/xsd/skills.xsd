@@ -946,7 +946,6 @@
 										</xs:sequence>
 									</xs:complexType>
 								</xs:element>
-								<xs:element name="minPledgeClass" type="xs:unsignedByte" />
 								<xs:element name="attribute" type="xs:unsignedByte" />
 								<xs:element name="attributePower" type="xs:unsignedByte" />
 								<xs:element name="enchant3">

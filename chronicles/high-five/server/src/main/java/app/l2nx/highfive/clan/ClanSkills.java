@@ -98,6 +98,15 @@ public final class ClanSkills {
         return List.copyOf(ofTheClan.values());
     }
 
+    /** Those of the clan and of all its units; one that several units have comes once for each. */
+    public List<Skill> getAll() {
+        WorldPartition.assertOwner();
+        final List<Skill> all = new ArrayList<>(ofTheClan.values());
+        all.addAll(ofTheMainUnit.values());
+        subunits.getAll().forEach(subunit -> all.addAll(subunit.getSkills()));
+        return all;
+    }
+
     /**
      * A copy in the order they were learned.
      *
