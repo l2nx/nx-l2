@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: MIT
+ */
+/*
  * SPDX-License-Identifier: MIT
  *
  * Copyright (c) 2013 L2jMobius
@@ -28,6 +32,8 @@ import app.l2nx.highfive.data.xml.DoorData;
 import app.l2nx.highfive.door.Doors;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.mechanics.events.EventDispatcher;
+import app.l2nx.highfive.mechanics.events.holders.OnSeedOfInfinityStage;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.concurrent.TimeUnit;
 import lombok.extern.slf4j.Slf4j;
@@ -60,7 +66,6 @@ public class SeedOfInfinityManager {
     };
 
     protected SeedOfInfinityManager() {
-        checkStageAndSpawn();
         if (isSeedOpen()) {
             openSeed(getOpenedTime());
         }
@@ -95,7 +100,7 @@ public class SeedOfInfinityManager {
         setCohemenesCount(0);
         setEkimusCount(0);
         setHoEDefCount(0);
-        checkStageAndSpawn();
+        EventDispatcher.getInstance().notifyEvent(new OnSeedOfInfinityStage(stage));
         log.info("Seed of Infinity Manager: Set to stage {}", stage);
     }
 
@@ -135,31 +140,6 @@ public class SeedOfInfinityManager {
         for (Player ch : ZoneManager.getInstance().getZoneById(60010).getPlayersInside()) {
             if (ch != null) {
                 ch.teleToLocation(-183285, 205996, -12896);
-            }
-        }
-    }
-
-    public static void checkStageAndSpawn() {
-        // EnergySeeds.SoiCloseMouthStop();
-        // EnergySeeds.SoiMouthStop();
-        // EnergySeeds.SoiAbyssGaze2Stop();
-        // EnergySeeds.SoiAbyssGaze1Stop();
-        switch (getCurrentStage()) {
-            case 1:
-            case 4: {
-                // EnergySeeds.SoiMouthSpawn();
-                // EnergySeeds.SoiAbyssGaze2Spawn();
-                break;
-            }
-            case 5: {
-                // EnergySeeds.SoiCloseMouthSpawn();
-                // EnergySeeds.SoiAbyssGaze2Spawn();
-                break;
-            }
-            default: {
-                // EnergySeeds.SoiCloseMouthSpawn();
-                // EnergySeeds.SoiAbyssGaze1Spawn();
-                break;
             }
         }
     }

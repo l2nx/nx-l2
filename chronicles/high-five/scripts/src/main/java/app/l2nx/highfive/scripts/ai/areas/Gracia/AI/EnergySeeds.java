@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: MIT
+ */
+/*
  * SPDX-License-Identifier: MIT
  *
  * Copyright (c) 2013 L2jMobius
@@ -69,10 +73,6 @@ public class EnergySeeds extends Script {
     protected static final Map<Npc, Integer> spawnedNpcs = new LinkedHashMap<>();
 
     private static List<Npc> soiList = new ArrayList<>();
-    private static List<Npc> soiclosemouthList = new ArrayList<>();
-    private static List<Npc> soimouthList = new ArrayList<>();
-    private static List<Npc> soiabyssgaze1List = new ArrayList<>();
-    private static List<Npc> soiabyssgaze2List = new ArrayList<>();
 
     private static final int TEMPORARY_TELEPORTER = 32602;
     // @formatter:off
@@ -238,24 +238,6 @@ public class EnergySeeds extends Script {
         {32542, -187776, 205696, -9536, 0, 0, 1},
         {32547, -179538, 211313, -15488, 16384, 0, 1}
     };
-
-    private static final int[][] SOI_WORLD_CLOSEMOUTHS = {
-        {32538, -182996, 206510, -12896, 40959, 0, 1},
-        {32538, -183002, 205944, -12896, 24576, 0, 1},
-        {32538, -183589, 206510, -12896, 57343, 0, 1},
-        {32538, -183586, 205947, -12896, 8192, 0, 1}
-    };
-
-    private static final int[][] SOI_WORLD_MOUTHS = {
-        {32537, -182996, 206510, -12896, 40959, 0, 1},
-        {32537, -183002, 205944, -12896, 24576, 0, 1},
-        {32537, -183589, 206510, -12896, 57343, 0, 1},
-        {32537, -183586, 205947, -12896, 8192, 0, 1}
-    };
-
-    private static final int[][] SOI_WORLD_ABYSSGAZE2 = {{32539, -183295, 205861, -12896, 16384, 0, 1}};
-
-    private static final int[][] SOI_WORLD_ABYSSGAZE1 = {{32540, -183295, 205861, -12896, 16384, 0, 1}};
     // @formatter:on
 
     private enum GraciaSeeds {
@@ -1955,89 +1937,5 @@ public class EnergySeeds extends Script {
         }
 
         soiList.clear();
-    }
-
-    public static void soiCloseMouthSpawn() {
-        for (int[] spawn : SOI_WORLD_CLOSEMOUTHS) {
-            for (int i = 0; i < spawn[6]; i++) {
-                final Npc npc = addSpawn(spawn[0], spawn[1], spawn[2], spawn[3], spawn[4]);
-                soiclosemouthList.add(npc);
-            }
-        }
-    }
-
-    public static void soiCloseMouthStop() {
-        if (!soiclosemouthList.isEmpty()) {
-            for (Npc npc : soiclosemouthList) {
-                if (npc != null) {
-                    npc.deleteMe();
-                }
-            }
-        }
-
-        soiclosemouthList.clear();
-    }
-
-    public static void soiMouthSpawn() {
-        for (int[] spawn : SOI_WORLD_MOUTHS) {
-            for (int i = 0; i < spawn[6]; i++) {
-                final Npc npc = addSpawn(spawn[0], spawn[1], spawn[2], spawn[3], spawn[4]);
-                soimouthList.add(npc);
-            }
-        }
-    }
-
-    public static void soiMouthStop() {
-        if (!soimouthList.isEmpty()) {
-            for (Npc npc : soimouthList) {
-                if (npc != null) {
-                    npc.deleteMe();
-                }
-            }
-        }
-
-        soimouthList.clear();
-    }
-
-    public static void soiAbyssGaze2Spawn() {
-        for (int[] spawn : SOI_WORLD_ABYSSGAZE2) {
-            for (int i = 0; i < spawn[6]; i++) {
-                final Npc npc = addSpawn(spawn[0], spawn[1], spawn[2], spawn[3], spawn[4]);
-                soiabyssgaze2List.add(npc);
-            }
-        }
-    }
-
-    public static void soiAbyssGaze2Stop() {
-        if (!soiabyssgaze2List.isEmpty()) {
-            for (Npc npc : soiabyssgaze2List) {
-                if (npc != null) {
-                    npc.deleteMe();
-                }
-            }
-        }
-
-        soiabyssgaze2List.clear();
-    }
-
-    public static void soiAbyssGaze1Spawn() {
-        for (int[] spawn : SOI_WORLD_ABYSSGAZE1) {
-            for (int i = 0; i < spawn[6]; i++) {
-                final Npc npc = addSpawn(spawn[0], spawn[1], spawn[2], spawn[3], spawn[4]);
-                soiabyssgaze1List.add(npc);
-            }
-        }
-    }
-
-    public static void soiAbyssGaze1Stop() {
-        if (!soiabyssgaze1List.isEmpty()) {
-            for (Npc npc : soiabyssgaze1List) {
-                if (npc != null) {
-                    npc.deleteMe();
-                }
-            }
-        }
-
-        soiabyssgaze1List.clear();
     }
 }
