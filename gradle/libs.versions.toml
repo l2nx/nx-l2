@@ -9,6 +9,7 @@ disruptor = "4.0.0"
 fastutil = "8.5.19"
 gradle-git-properties = "4.0.2"
 hdrhistogram = "2.2.2"
+jacoco = "0.8.16"
 jctools = "4.0.7"
 jmh-plugin = "0.7.4"
 jqwik = "1.10.2"
@@ -36,6 +37,8 @@ commons-lang3 = { module = "org.apache.commons:commons-lang3" }
 datasource-proxy = { module = "net.ttddyy:datasource-proxy", version.ref = "datasource-proxy" }
 disruptor = { module = "com.lmax:disruptor", version.ref = "disruptor" }
 fastutil = { module = "it.unimi.dsi:fastutil", version.ref = "fastutil" }
+# Named for Renovate only: the plugin of Gradle takes the version alone.
+jacoco-agent = { module = "org.jacoco:org.jacoco.agent", version.ref = "jacoco" }
 jctools-core = { module = "org.jctools:jctools-core", version.ref = "jctools" }
 jqwik = { module = "net.jqwik:jqwik", version.ref = "jqwik" }
 grpc-inprocess = { module = "io.grpc:grpc-inprocess" }
