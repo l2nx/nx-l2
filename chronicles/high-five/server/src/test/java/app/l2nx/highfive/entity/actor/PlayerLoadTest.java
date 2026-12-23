@@ -279,6 +279,25 @@ class PlayerLoadTest {
             assertThat(actual).containsExactly(PlayerClass.FIGHTER.getId(), List.of(skillRow(0, 3, 2)));
         }
 
+        /** The level is stored with the character, its skill is not one that was learned. */
+        @Test
+        void load_shouldBringTheDeathPenaltyBackWithItsSkill() {
+            final StoredCharacter sound = stored(null);
+            final StoredCharacter stored = sound.toBuilder()
+                    .character(
+                            sound.character().toBuilder().deathPenaltyLevel(2).build())
+                    .build();
+            final Skill penalty = skill(5_076, 2);
+            when(skills.getSkill(5_076, 2)).thenReturn(penalty);
+
+            final List<Object> actual = inWorld(() -> {
+                final Player player = Player.load(stored);
+                return List.of(player.getSkillLevel(5_076), LearnedSkills.rows(player));
+            });
+
+            assertThat(actual).containsExactly(2, List.of());
+        }
+
         @Test
         void load_shouldKeepThePetItemsWithTheMaster_asItemsItsSaveHolds() {
             final UUID foodId = EntityIds.next();

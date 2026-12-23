@@ -3353,6 +3353,7 @@ public class Player extends Playable {
         player.rebirthCount = stored.rebirthCount();
         player.rebirthSkillIds = List.copyOf(stored.rebirthSkillIds());
         player.rewardSkills();
+        DeathPenalty.applySkill(player);
         player.restoreItemReuse(stored.itemReuses());
         stored.summons()
                 .forEach(summon -> player.storedServitors.put(summon.id().summonSkillId(), summon));
