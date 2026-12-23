@@ -33,7 +33,8 @@ public class LoadApplication {
 
     @Bean
     LoginStormLoadScenario loginStormLoadScenario(LoadProperties properties) {
-        return new LoginStormLoadScenario(properties.loginStorm().finalState());
+        return new LoginStormLoadScenario(
+                properties.loginStorm().finalState(), properties.loginStorm().entersWithin());
     }
 
     @Bean

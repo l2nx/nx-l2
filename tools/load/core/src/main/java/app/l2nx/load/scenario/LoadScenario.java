@@ -10,6 +10,7 @@ import app.l2nx.load.bot.intent.IntentKind;
 import app.l2nx.load.bot.model.LoadBotIdentity;
 import app.l2nx.load.bot.model.LoadBotState;
 import app.l2nx.load.scenario.model.MeasuredPhase;
+import java.time.Duration;
 import java.util.Set;
 
 /** Ids carry the {@code load-} prefix. */
@@ -33,6 +34,14 @@ public interface LoadScenario {
      */
     default LoadBotState finalState() {
         return LoadBotState.IN_GAME;
+    }
+
+    /**
+     * The load bots log in over the ramp, wait on the server list like a player who has not chosen yet, and choose
+     * their server within this time once the ramp is over. {@code null} when each chooses at once.
+     */
+    default Duration entersWithin() {
+        return null;
     }
 
     default int characterSlot() {

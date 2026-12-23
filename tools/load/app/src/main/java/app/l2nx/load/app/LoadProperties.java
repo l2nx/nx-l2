@@ -100,7 +100,13 @@ public record LoadProperties(
         }
     }
 
-    public record LoginStorm(@NotNull LoadBotState finalState) {
+    /**
+     * @param entersWithin once all have logged in over the ramp, they enter the game server within this time, however slow
+     *     the password check is; {@code null} lets each go on at once
+     */
+    public record LoginStorm(
+            @NotNull LoadBotState finalState,
+            @DurationMin(nanos = 0, inclusive = false) Duration entersWithin) {
         @AssertTrue(message = "l2nx.load.login-storm.final-state must lie after LOGIN_CONNECT and up to IN_GAME")
         public boolean isFinalStateValid() {
             return finalState == null || finalState.canBeFinal();
