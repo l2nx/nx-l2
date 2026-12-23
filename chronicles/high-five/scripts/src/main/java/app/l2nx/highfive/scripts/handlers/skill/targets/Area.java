@@ -41,7 +41,7 @@ public class Area implements ITargetTypeHandler {
         final List<WorldObject> targetList = new ArrayList<>();
         if ((target == null)
                 || (((target == creature) || target.isAlikeDead()) && (skill.getCastRange() >= 0))
-                || (!(target.isAttackable() || target.isPlayable()))) {
+                || (!(target.isAttackable() || target.isPlayable() || target.isDoor()))) {
             creature.tell(MessageKey.THAT_IS_AN_INCORRECT_TARGET);
             return targetList;
         }
