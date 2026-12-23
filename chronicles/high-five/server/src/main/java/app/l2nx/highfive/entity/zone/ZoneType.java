@@ -489,11 +489,6 @@ public abstract class ZoneType extends ListenersContainer {
         return getClass().getSimpleName() + "[" + id + "]";
     }
 
-    public void visualizeZone(int z) {
-        WorldPartition.assertOwner();
-        zone.visualizeZone(z);
-    }
-
     public void oustAllPlayers() {
         WorldPartition.assertOwner();
         // A teleport takes the player out of this zone, so the walk runs over a copy.

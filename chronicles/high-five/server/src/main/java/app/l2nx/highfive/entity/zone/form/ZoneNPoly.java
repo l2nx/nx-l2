@@ -26,7 +26,6 @@ import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.zone.ZoneForm;
 import app.l2nx.highfive.geo.Geo;
-import app.l2nx.highfive.item.Inventory;
 import java.awt.Polygon;
 import java.util.random.RandomGenerator;
 import lombok.Getter;
@@ -83,21 +82,8 @@ public class ZoneNPoly extends ZoneForm {
     }
 
     @Override
-    public void visualizeZone(int z) {
-        for (int i = 0; i < p.npoints; i++) {
-            final int nextIndex = (i + 1) == p.xpoints.length ? 0 : i + 1;
-            final int vx = p.xpoints[nextIndex] - p.xpoints[i];
-            final int vy = p.ypoints[nextIndex] - p.ypoints[i];
-            final float length = (float) Math.sqrt((vx * vx) + (vy * vy)) / STEP;
-            for (int o = 1; o <= length; o++) {
-                dropDebugItem(
-                        Inventory.ADENA_ID,
-                        1,
-                        (int) (p.xpoints[i] + ((o / length) * vx)),
-                        (int) (p.ypoints[i] + ((o / length) * vy)),
-                        z);
-            }
-        }
+    public Polygon outline() {
+        return new Polygon(p.xpoints, p.ypoints, p.npoints);
     }
 
     @Override

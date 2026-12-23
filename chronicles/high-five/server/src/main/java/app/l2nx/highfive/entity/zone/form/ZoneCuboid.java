@@ -26,7 +26,7 @@ import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.zone.ZoneForm;
 import app.l2nx.highfive.geo.Geo;
-import app.l2nx.highfive.item.Inventory;
+import java.awt.Polygon;
 import java.awt.Rectangle;
 import java.util.random.RandomGenerator;
 import lombok.Getter;
@@ -101,21 +101,10 @@ public class ZoneCuboid extends ZoneForm {
     }
 
     @Override
-    public void visualizeZone(int z) {
-        final int x1 = r.x;
-        final int x2 = r.x + r.width;
-        final int y1 = r.y;
-        final int y2 = r.y + r.height;
-
-        for (int x = x1; x < x2; x += STEP) {
-            dropDebugItem(Inventory.ADENA_ID, 1, x, y1, z);
-            dropDebugItem(Inventory.ADENA_ID, 1, x, y2, z);
-        }
-
-        for (int y = y1; y < y2; y += STEP) {
-            dropDebugItem(Inventory.ADENA_ID, 1, x1, y, z);
-            dropDebugItem(Inventory.ADENA_ID, 1, x2, y, z);
-        }
+    public Polygon outline() {
+        final int right = r.x + r.width;
+        final int bottom = r.y + r.height;
+        return new Polygon(new int[] {r.x, right, right, r.x}, new int[] {r.y, r.y, bottom, bottom}, 4);
     }
 
     @Override
