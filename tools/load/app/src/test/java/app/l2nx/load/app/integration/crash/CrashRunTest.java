@@ -256,6 +256,7 @@ class CrashRunTest {
                     + REFUSING_CONSTRAINT + ", values=enchantLevel=" + SeededItems.REFUSED_ENCHANT_LEVEL
                     + "](, )?)+]");
 
+    private static final Pattern ROW_IS_GONE = Pattern.compile(".* has no row .* to update.*");
     private static final Pattern LOG_LINE = Pattern.compile("^\\d{4}-\\d{2}-\\d{2}T.*");
     private static final Pattern THREAD = Pattern.compile("\\[game-server] \\[([^]]+)]");
     private static final String LOST_ANSWER = " has an unknown outcome";
@@ -1215,6 +1216,7 @@ class CrashRunTest {
                     killedAtNanos);
         }
         assertThat(contradictions).as("moves that are not explained").isEmpty();
+        assertNoRowIsGone(round.name());
         if (round.lateCommits()) {
             assertOnlyLostCommits(round.name());
         } else if (round.refusedValue()) {
@@ -3182,6 +3184,16 @@ class CrashRunTest {
             others.add(error);
         }
         assertThat(others).as("errors of the game server in %s", phase).isEmpty();
+    }
+
+    /** The next save repairs it, but somebody has deleted a row of an aggregate and its memory does not know: no failure explains that. */
+    private void assertNoRowIsGone(String phase) throws IOException {
+        try (Stream<String> lines =
+                Files.lines(evidence.resolve("game-" + phase + ".log"), StandardCharsets.ISO_8859_1)) {
+            assertThat(lines.filter(line -> ROW_IS_GONE.matcher(line).matches()))
+                    .as("saves of %s that updated a row that was gone", phase)
+                    .isEmpty();
+        }
     }
 
     private void assertNoErrors(String phase) throws IOException {
