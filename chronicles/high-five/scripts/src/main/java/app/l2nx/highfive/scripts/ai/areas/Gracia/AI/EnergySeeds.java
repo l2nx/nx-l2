@@ -260,7 +260,7 @@ public class EnergySeeds extends Script {
             for (int[] npc : NPCS_OF_THE_OPEN_SEED_OF_INFINITY) {
                 if (!ArrayUtil.contains(SEED_IDS, npc[0])) {
                     MassWork.run(Kind.HOUR, () -> {
-                        if (showing == standing) {
+                        if (SeedOfInfinityManager.isSeedOpen()) {
                             standing.add(addSpawn(npc[0], npc[1], npc[2], npc[3], npc[4]));
                         }
                     });
@@ -1938,7 +1938,7 @@ public class EnergySeeds extends Script {
 
         private void spawn() {
             // The place is taken when the seed has closed and opened again while a respawn waited.
-            if (isSeedActive(seedId) && !spawnedNpcs.containsValue(spawnId)) {
+            if (isSeedActive(seedId)) {
                 spawnedNpcs.put(addSpawn(npcIds[getRandom(npcIds.length)], loc, false, 0), spawnId);
             }
         }
