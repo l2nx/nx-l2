@@ -27,7 +27,6 @@ import app.l2nx.highfive.party.view.PartyDistributionDecided;
 import app.l2nx.highfive.party.view.PartyInvitationAnswered;
 import app.l2nx.highfive.party.view.PartyInvited;
 import app.l2nx.highfive.party.view.PartyMemberChanged;
-import app.l2nx.highfive.party.view.PartyMemberEffectsShown;
 import app.l2nx.highfive.party.view.PartyMemberJoined;
 import app.l2nx.highfive.party.view.PartyMemberLeft;
 import app.l2nx.highfive.party.view.PartyPositionsShown;
@@ -35,6 +34,7 @@ import app.l2nx.highfive.party.view.PartyShown;
 import app.l2nx.highfive.party.view.PartySummonChanged;
 import app.l2nx.highfive.party.view.PartySummonLeft;
 import app.l2nx.highfive.party.view.PartySummonShown;
+import app.l2nx.highfive.skill.view.PartyMemberAbnormalsShown;
 import java.util.List;
 import org.springframework.stereotype.Component;
 
@@ -50,7 +50,7 @@ final class PartyMappers implements P267Table {
                 shared(PartyClosed.class, _ -> PartySmallWindowDeleteAll.STATIC_PACKET),
                 shared(PartyMemberJoined.class, PartySmallWindowAdd::new),
                 shared(PartyMemberLeft.class, PartySmallWindowDelete::new),
-                shared(PartyMemberEffectsShown.class, PartySpelled::new),
+                shared(PartyMemberAbnormalsShown.class, PartySpelled::new),
                 shared(PartySummonShown.class, event -> new ExPartyPetWindow(true, event.summon())),
                 shared(PartySummonChanged.class, event -> new ExPartyPetWindow(false, event.summon())),
                 shared(PartySummonLeft.class, event -> new ExPartyPetWindowDelete(event.summon())),

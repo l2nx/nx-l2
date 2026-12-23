@@ -35,9 +35,9 @@ import app.l2nx.highfive.mechanics.skill.BuffInfo;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
 import app.l2nx.highfive.partition.WorldLoopExtension;
-import app.l2nx.highfive.party.view.PartyMemberEffectsShown;
-import app.l2nx.highfive.party.view.PartyMemberEffectsShown.Kind;
 import app.l2nx.highfive.skill.view.EffectIcon;
+import app.l2nx.highfive.skill.view.PartyMemberAbnormalsShown;
+import app.l2nx.highfive.skill.view.PartyMemberAbnormalsShown.Kind;
 import app.l2nx.highfive.util.StatSet;
 import java.time.Clock;
 import java.time.Duration;
@@ -412,7 +412,7 @@ class EffectListTest {
 
             sendIconsOf(owner);
 
-            verify(party).tell(new PartyMemberEffectsShown(1, Kind.PLAYER, List.of(STUN)));
+            verify(party).tell(new PartyMemberAbnormalsShown(1, Kind.PLAYER, List.of(STUN)));
         }
 
         @Test
@@ -421,15 +421,15 @@ class EffectListTest {
 
             sendIconsOf(pet());
 
-            verify(owner).tell(new PartyMemberEffectsShown(9, Kind.PET, List.of(TOGGLE, STUN)));
-            verify(party).broadcastToPartyMembers(owner, new PartyMemberEffectsShown(9, Kind.PET, List.of(STUN)));
+            verify(owner).tell(new PartyMemberAbnormalsShown(9, Kind.PET, List.of(TOGGLE, STUN)));
+            verify(party).broadcastToPartyMembers(owner, new PartyMemberAbnormalsShown(9, Kind.PET, List.of(STUN)));
         }
 
         @Test
         void sendIcons_shouldShowASummonToItsOwner_withoutAParty() {
             sendIconsOf(pet());
 
-            verify(owner).tell(new PartyMemberEffectsShown(9, Kind.PET, List.of(TOGGLE, STUN)));
+            verify(owner).tell(new PartyMemberAbnormalsShown(9, Kind.PET, List.of(TOGGLE, STUN)));
         }
 
         private Summon pet() {

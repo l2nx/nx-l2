@@ -23,14 +23,14 @@
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
 import app.l2nx.highfive.network.GameClient;
-import app.l2nx.highfive.party.view.PartyMemberEffectsShown;
 import app.l2nx.highfive.skill.view.EffectIcon;
+import app.l2nx.highfive.skill.view.PartyMemberAbnormalsShown;
 import app.l2nx.network.codec.PacketWriter;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
 public class PartySpelled extends ServerPacket {
-    private final PartyMemberEffectsShown effects;
+    private final PartyMemberAbnormalsShown effects;
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
