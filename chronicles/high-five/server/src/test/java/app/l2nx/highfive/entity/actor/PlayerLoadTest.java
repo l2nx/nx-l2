@@ -85,6 +85,10 @@ import app.l2nx.highfive.managers.RebirthManager;
 import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.managers.SiegeManager;
 import app.l2nx.highfive.managers.TerritoryWarManager;
+import app.l2nx.highfive.mechanics.events.EventType;
+import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerProfessionCancel;
+import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerProfessionChange;
+import app.l2nx.highfive.mechanics.events.listeners.ConsumerEventListener;
 import app.l2nx.highfive.mechanics.olympiad.Hero;
 import app.l2nx.highfive.mechanics.sevensigns.SevenSigns;
 import app.l2nx.highfive.mechanics.sevensigns.SevenSignsFestival;
@@ -1425,6 +1429,32 @@ class PlayerLoadTest {
             } finally {
                 PlayerConfig.STORE_SKILL_COOLTIME = storeSkillCooltime;
             }
+        }
+
+        @Test
+        void replace_shouldTellOfTheOldAndTheNewClass_beforeItReturns() {
+            final List<Integer> told = new ArrayList<>();
+
+            inWorld(() -> {
+                final Player player =
+                        Player.load(withSubclass(stored(null).toBuilder()).build());
+                player.addListener(new ConsumerEventListener(
+                        player,
+                        EventType.ON_PLAYER_PROFESSION_CANCEL,
+                        (OnPlayerProfessionCancel event) -> told.add(event.classId()),
+                        this));
+                player.addListener(new ConsumerEventListener(
+                        player,
+                        EventType.ON_PLAYER_PROFESSION_CHANGE,
+                        (OnPlayerProfessionChange event) ->
+                                told.add(event.player().getActiveClass()),
+                        this));
+
+                Subclasses.replace(player, 1, PlayerClass.WIZARD.getId());
+
+                assertThat(told).containsExactly(PlayerClass.KNIGHT.getId(), PlayerClass.WIZARD.getId());
+                return null;
+            });
         }
 
         @Test
