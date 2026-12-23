@@ -43,7 +43,17 @@ class CharacterMacroRepositoryTest extends RepositoryTest {
                     .build();
             DATA.template().insertAll(List.of(full, bare, macro(insertCharacter(), 1000)));
 
-            assertThat(repository.findAllByCharacterId(characterId)).containsExactlyInAnyOrder(full, bare);
+            assertThat(repository.findAllByCharacterId(characterId)).containsExactly(full, bare);
+        }
+
+        @Test
+        void findAllByCharacterId_shouldKeepTheOrderTheyWereMadeIn() {
+            final UUID characterId = insertCharacter();
+            final List<CharacterMacro> made =
+                    List.of(macro(characterId, 1000), macro(characterId, 1001), macro(characterId, 1002));
+            DATA.template().insertAll(made.reversed());
+
+            assertThat(repository.findAllByCharacterId(characterId)).containsExactlyElementsOf(made);
         }
     }
 }
