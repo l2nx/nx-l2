@@ -8,7 +8,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
+import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.zone.type.OlympiadStadiumZone;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.lang.reflect.Field;
@@ -32,8 +34,7 @@ class OlympiadGameTaskTest {
             bridge.when(OlympiadManager::getInstance).thenReturn(manager);
             WorldLoopExtension.runInPass(() -> {
                 final OlympiadGameTask task = new OlympiadGameTask(mock(OlympiadStadiumZone.class), 1);
-                task.attachGame(new OlympiadGameNonClassed(
-                        1, new Participant[] {new Participant(11, 1), new Participant(12, 2)}));
+                task.attachGame(new OlympiadGameNonClassed(1, new Participant[] {noble(11, 1), noble(12, 2)}));
                 toTheCleanup(task);
 
                 task.run();
@@ -44,6 +45,13 @@ class OlympiadGameTaskTest {
 
         verify(manager).giveBackThePlace(11);
         verify(manager).giveBackThePlace(12);
+    }
+
+    private static Participant noble(int handle, int side) {
+        final Player player = mock(Player.class);
+        when(player.getObjectId()).thenReturn(handle);
+        when(player.getOlympiadGameId()).thenReturn(-1);
+        return new Participant(player, side);
     }
 
     private static void toTheCleanup(OlympiadGameTask task) {
