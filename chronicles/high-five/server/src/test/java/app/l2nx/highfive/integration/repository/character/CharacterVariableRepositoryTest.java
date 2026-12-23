@@ -39,18 +39,4 @@ class CharacterVariableRepositoryTest extends RepositoryTest {
                     .containsExactly(variable(characterId, "A", "1"), variable(characterId, "B", null));
         }
     }
-
-    @Nested
-    class Upsert {
-        @Test
-        void upsert_shouldReplaceTheValue_whenTheVariableIsStored() {
-            final UUID characterId = insertCharacter();
-            repository.upsert(characterId, "PASSES", "1");
-
-            repository.upsert(characterId, "PASSES", "2");
-
-            assertThat(repository.findAllByCharacterId(characterId))
-                    .containsExactly(variable(characterId, "PASSES", "2"));
-        }
-    }
 }

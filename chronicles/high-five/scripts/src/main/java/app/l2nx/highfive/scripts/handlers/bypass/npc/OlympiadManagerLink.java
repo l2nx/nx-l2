@@ -29,10 +29,8 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.actor.instance.OlympiadManager;
-import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.handler.IBypassHandler;
 import app.l2nx.highfive.html.HtmlDialog;
-import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.mechanics.olympiad.CompetitionType;
 import app.l2nx.highfive.mechanics.olympiad.Hero;
 import app.l2nx.highfive.mechanics.olympiad.Olympiad;
@@ -55,7 +53,6 @@ public class OlympiadManagerLink implements IBypassHandler {
 
     private static final String FEWER_THAN = "Fewer than " + OlympiadConfig.OLYMPIAD_REG_DISPLAY;
     private static final String MORE_THAN = "More than " + OlympiadConfig.OLYMPIAD_REG_DISPLAY;
-    private static final int GATE_PASS = OlympiadConfig.OLYMPIAD_COMP_RITEM;
 
     private static final SkillHolder[] ALLOWED_BUFFS = {
         new SkillHolder(4357, 2), // Haste Lv2
@@ -188,7 +185,7 @@ public class OlympiadManagerLink implements IBypassHandler {
                     }
                     case 6: // request tokens reward
                     {
-                        if (player.getVariables().getInt(Olympiad.UNCLAIMED_OLYMPIAD_PASSES_VAR, 0) > 0) {
+                        if (Olympiad.getInstance().hasUnclaimedPasses(player)) {
                             html.setFile(player, Olympiad.OLYMPIAD_HTML_PATH + "noble_settle.htm");
                             html.replace("%objectId%", String.valueOf(target.getObjectId()));
                             player.showHtml(html);
@@ -221,16 +218,7 @@ public class OlympiadManagerLink implements IBypassHandler {
                     }
                     case 10: // give tokens to player
                     {
-                        final int passes = player.getVariables().getInt(Olympiad.UNCLAIMED_OLYMPIAD_PASSES_VAR, 0);
-                        if (passes > 0) {
-                            player.getVariables().remove(Olympiad.UNCLAIMED_OLYMPIAD_PASSES_VAR);
-                            Items.grant(
-                                    ItemProcessType.REWARD,
-                                    player,
-                                    GATE_PASS,
-                                    passes * OlympiadConfig.OLYMPIAD_GP_PER_POINT,
-                                    player);
-                        }
+                        Olympiad.getInstance().claimPasses(player);
                         break;
                     }
                     case 11: // register team
