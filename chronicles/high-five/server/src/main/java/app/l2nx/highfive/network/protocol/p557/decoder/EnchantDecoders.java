@@ -1,0 +1,36 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.network.protocol.p557.decoder;
+
+import app.l2nx.highfive.enchant.command.CancelEnchant;
+import app.l2nx.highfive.enchant.command.EnchantItem;
+import app.l2nx.highfive.enchant.command.PutEnchantItem;
+import app.l2nx.highfive.enchant.command.PutEnchantSupport;
+import app.l2nx.highfive.network.GameConnection;
+import app.l2nx.protocol.game.p557.clientpackets.CExTryToPutEnchantSupportItem;
+import app.l2nx.protocol.game.p557.clientpackets.CExTryToPutEnchantTargetItem;
+import app.l2nx.protocol.game.p557.clientpackets.CRequestEnchantItem;
+import io.netty.buffer.ByteBuf;
+
+public final class EnchantDecoders {
+    private EnchantDecoders() {}
+
+    public static Object putItem(ByteBuf frame, GameConnection connection) {
+        return new PutEnchantItem(CExTryToPutEnchantTargetItem.decode(frame).objectId());
+    }
+
+    public static Object putSupport(ByteBuf frame, GameConnection connection) {
+        final CExTryToPutEnchantSupportItem packet = CExTryToPutEnchantSupportItem.decode(frame);
+        return new PutEnchantSupport(packet.supportObjectId(), packet.objectId());
+    }
+
+    public static Object enchant(ByteBuf frame, GameConnection connection) {
+        return new EnchantItem(CRequestEnchantItem.decode(frame).objectId(), false);
+    }
+
+    public static Object cancel(ByteBuf frame, GameConnection connection) {
+        return new CancelEnchant();
+    }
+}
