@@ -704,6 +704,7 @@ Exchange and warehouse, for `p557`: the same commands as High Five. The lists co
 - **The client shows more of an exchange:** the level of the partner and whether it is a friend, a clan mate or an ally, and it is told that its own player has confirmed.
   The events carry it for every protocol, the High Five mapper leaves it out.
 - **The number of a clan warehouse** is 4 for putting in and 2 for taking out.
+- **Freight** is sent by the same two commands as in High Five. What may be sent comes in two packets too; no description of the head is known, it is a guess after the head of the warehouse.
 - **No layout here is checked against a recorded session or a real client.** An offered item is written in both parts of its packet, since it is not known whether the client reads it in the first.
 
 Private stores, for `p557`: the two lists a customer sees, the two windows of the owner and the sign.

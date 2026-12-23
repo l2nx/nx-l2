@@ -19,6 +19,7 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.enchant.EnchantWindows;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.instance.Item;
@@ -31,6 +32,7 @@ import app.l2nx.highfive.freight.view.SendableFreightShown;
 import app.l2nx.highfive.item.HeldItems;
 import app.l2nx.highfive.item.view.ItemView;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.warehouse.ItemAmount;
 import java.util.List;
@@ -153,6 +155,7 @@ class FreightsTest {
             send(RECEIVER, hold(LETTER, false, 1), 1);
 
             assertSent(0);
+            verify(player).tell(MessageKey.INCORRECT_ITEM_COUNT);
         }
 
         @Test
@@ -182,6 +185,7 @@ class FreightsTest {
             send(RECEIVER, milk, 4);
 
             assertSent(allowed ? 1 : 0);
+            verify(player, times(allowed ? 0 : 1)).tell(ServerText.CANNOT_USE_WAREHOUSE_WHILE_CHAOTIC);
         }
 
         @Test
@@ -192,6 +196,19 @@ class FreightsTest {
             }
 
             assertSent(0);
+            verify(player).tell(MessageKey.YOU_CANNOT_PICK_UP_OR_USE_ITEMS_WHILE_TRADING);
+        }
+
+        @Test
+        void send_shouldCloseTheWindowOfAnEnchant_andSendNothing() {
+            final Item scroll = hold(LETTER, false, 1);
+            WorldLoopExtension.runInPass(() -> EnchantWindows.openWithScroll(player, scroll));
+
+            send(RECEIVER, milk, 4);
+
+            assertSent(0);
+            assertThat(WorldLoopExtension.callInPass(() -> EnchantWindows.isScrollOpen(player)))
+                    .isFalse();
         }
 
         @ParameterizedTest(name = "room: {0}")
