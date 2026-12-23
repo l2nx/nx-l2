@@ -6,6 +6,7 @@ package app.l2nx.highfive.subclass;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
@@ -16,6 +17,7 @@ import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.actor.holders.player.SubClassHolder;
+import app.l2nx.highfive.entity.actor.instance.VillageMaster;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadManager;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -35,7 +37,7 @@ import org.mockito.MockedStatic;
 @ResourceLock(WorldLoopExtension.LOCK)
 class SubclassDialogTest {
     private final Player player = mock(Player.class, RETURNS_DEEP_STUBS);
-    private final SubclassTrainer trainer = mock(SubclassTrainer.class);
+    private final VillageMaster trainer = mock(VillageMaster.class);
     private final OlympiadManager olympiad = mock(OlympiadManager.class);
     private MockedStatic<HtmCache> pages;
     private MockedStatic<OlympiadManager> olympiads;

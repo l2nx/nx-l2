@@ -7,6 +7,7 @@ package app.l2nx.highfive.subclass;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
@@ -17,6 +18,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.appearance.PlayerAppearance;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.actor.holders.player.SubClassHolder;
+import app.l2nx.highfive.entity.actor.instance.VillageMaster;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.util.Arrays;
 import java.util.Map;
@@ -39,7 +41,7 @@ import org.mockito.MockedStatic;
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
 class SubclassRulesTest {
-    private final SubclassTrainer trainer = mock(SubclassTrainer.class);
+    private final VillageMaster trainer = mock(VillageMaster.class);
     private MockedStatic<CategoryData> categories;
 
     /** The trainer teaches everybody. */
@@ -48,9 +50,8 @@ class SubclassRulesTest {
         when(trainer.checkVillageMaster(any())).thenReturn(true);
         final CategoryData data = mock(CategoryData.class);
         when(data.getCategoryByType(CategoryType.THIRD_CLASS_GROUP)).thenReturn(ofLevel(2));
-        when(data.isInCategory(any(), anyInt())).thenAnswer(call -> {
-            final CategoryType type = call.getArgument(0);
-            return ofLevel(type == CategoryType.THIRD_CLASS_GROUP ? 2 : 3).contains(call.<Integer>getArgument(1));
+        when(data.isInCategory(eq(CategoryType.THIRD_CLASS_GROUP), anyInt())).thenAnswer(call -> {
+            return ofLevel(2).contains(call.<Integer>getArgument(1));
         });
         categories = mockStatic(CategoryData.class);
         categories.when(CategoryData::getInstance).thenReturn(data);
@@ -76,8 +77,6 @@ class SubclassRulesTest {
         for (int i = 0; i < subclasses.length; i++) {
             final SubClassHolder holder = mock(SubClassHolder.class);
             when(holder.getPlayerClass()).thenReturn(subclasses[i]);
-            when(holder.getId()).thenReturn(subclasses[i].getId());
-            when(holder.getLevel()).thenReturn((byte) (i == 1 ? 75 : 60));
             held.put(i + 1, holder);
         }
         when(player.getAppearance()).thenReturn(appearance);
@@ -122,6 +121,24 @@ class SubclassRulesTest {
 
         assertThat(mayBecome(player, PlayerClass.WARLORD)).isFalse();
         assertThat(mayBecome(player, PlayerClass.GLADIATOR)).isTrue();
+    }
+
+    @ParameterizedTest(name = "a second subclass of level {0}: {1}")
+    @CsvSource({"74, false", "75, true"})
+    void inspector_shouldNeedASecondSubclassOfLevel75(byte level, boolean available) {
+        final Player player =
+                player(PlayerClass.BERSERKER, true, PlayerClass.ARBALESTER, PlayerClass.FEMALE_SOULBREAKER);
+        when(player.getSubClass(2).getLevel()).thenReturn(level);
+
+        assertThat(mayBecome(player, PlayerClass.INSPECTOR)).isEqualTo(available);
+    }
+
+    @Test
+    void soulbreaker_shouldBeOfTheSexOfTheCharacter() {
+        final Player player = player(PlayerClass.BERSERKER, true);
+
+        assertThat(mayBecome(player, PlayerClass.FEMALE_SOULBREAKER)).isTrue();
+        assertThat(mayBecome(player, PlayerClass.MALE_SOULBREAKER)).isFalse();
     }
 
     @Test
