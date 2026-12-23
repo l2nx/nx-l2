@@ -198,7 +198,7 @@ class AttributesTest {
                 Attributes.enchant(player, sword.getObjectId(), 1);
                 exchanges.verify(() -> Exchanges.cancel(player));
             }
-            assertThat(EnchantWindows.isAnyOpen(player)).isFalse();
+            assertThat(EnchantWindows.stoneOf(player)).isNull();
         });
 
         assertThat(attributes(sword)).isEmpty();

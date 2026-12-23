@@ -165,6 +165,11 @@ class P557BagTest {
                         .anyMatch(item -> (item.templateId() == POTION) && (item.objectId() != dropped)));
     }
 
+    /** The server refuses an enchant within half a second of the last one, or of the scroll put in. */
+    private static void rest() {
+        await("the rest between two enchants").pollDelay(Duration.ofMillis(700)).until(() -> true);
+    }
+
     /** The first three levels of a weapon never fail, and {@link #start} lets no stone fail. */
     private static void enchant(BagClient player) {
         player.command("create_item " + S_GRADE_WEAPON + " 1");
@@ -180,6 +185,7 @@ class P557BagTest {
         player.enchant(weapon);
         until(player, "enchanted", () -> held(player, S_GRADE_WEAPON).enchantLevel() == 1);
 
+        rest();
         player.putIntoTheScrollWindow(weapon);
         player.enchant(weapon);
         until(
@@ -193,6 +199,7 @@ class P557BagTest {
         final int scroll = held(player, S_GRADE_SCROLL).objectId();
         player.putScroll(scroll);
         until(player, "the new scroll in the window", () -> player.scrollInTheWindow() == scroll);
+        rest();
         player.putIntoTheScrollWindow(weapon);
         player.enchant(weapon);
         until(player, "enchanted with it", () -> held(player, S_GRADE_WEAPON).enchantLevel() == 3);

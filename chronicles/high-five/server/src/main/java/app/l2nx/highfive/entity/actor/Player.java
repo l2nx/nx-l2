@@ -3920,10 +3920,6 @@ public class Player extends Playable {
             return false;
         }
 
-        if (EnchantWindows.isAnyOpen(this)) {
-            return false;
-        }
-
         if (AttackStanceTaskManager.getInstance().hasAttackStanceTask(this)
                 && !(isGM() && GeneralConfig.GM_RESTART_FIGHTING)) {
             getPort().emit(MessageShown.of(MessageKey.CANNOT_LOGOUT_IN_COMBAT));

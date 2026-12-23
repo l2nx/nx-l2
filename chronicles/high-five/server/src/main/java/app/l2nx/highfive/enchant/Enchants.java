@@ -69,7 +69,7 @@ public final class Enchants {
             player.tell(new EnchantScrollPlaced(0));
             return;
         }
-        EnchantWindows.openWithScroll(player, scroll);
+        EnchantWindows.openWithoutUse(player, scroll, ClockBridge.gameMillis());
         player.tell(new EnchantScrollPlaced(scrollHandle));
     }
 
@@ -171,7 +171,7 @@ public final class Enchants {
             refuse(player, MessageKey.INAPPROPRIATE_ENCHANT_CONDITIONS);
             return;
         }
-        if (EnchantWindows.isUsedAgain(player)
+        if (!EnchantWindows.isScrollUsed(player)
                 && (!EnchantWindows.isRested(player, ClockBridge.gameMillis()) || !mayUse(player, scroll))) {
             refuse(player, MessageKey.INAPPROPRIATE_ENCHANT_CONDITIONS);
             return;
@@ -221,7 +221,8 @@ public final class Enchants {
                 && !player.isCastingNow()
                 && !player.isInsideZone(ZoneId.JAIL)
                 && !Angling.isFishing(player)
-                && player.getInventory().canManipulateWithItemId(scroll.getId());
+                && player.getInventory().canManipulateWithItemId(scroll.getId())
+                && scroll.getTemplate().checkCondition(player, player, true);
     }
 
     private static void refuse(Player player, MessageKey reason) {

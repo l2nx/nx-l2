@@ -152,9 +152,9 @@ class EnchantWindowItemPathsTest {
                 EnchantWindows.openWithStone(player, stack);
 
                 inventory.destroyItem(ItemProcessType.DESTROY, stack, 4, player, null);
-                assertThat(EnchantWindows.isAnyOpen(player)).isTrue();
+                assertThat(EnchantWindows.stoneOf(player)).isSameAs(stack);
                 inventory.destroyItem(ItemProcessType.DESTROY, stack, 6, player, null);
-                assertThat(EnchantWindows.isAnyOpen(player)).isFalse();
+                assertThat(EnchantWindows.stoneOf(player)).isNull();
             });
         }
     }

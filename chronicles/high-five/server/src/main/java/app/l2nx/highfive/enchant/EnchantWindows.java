@@ -21,7 +21,7 @@ public final class EnchantWindows {
     private static final ComponentKey<ScrollWindow> SCROLL_WINDOW = ComponentKey.of(ScrollWindow.class);
 
     private static final int BAR_MILLIS = 2_000;
-    // No recorded client enchants twice within 0.69 s.
+    // Recorded clients take 0.69 s and more between two enchants, and 1.3 s after they put a scroll in.
     private static final int REST_MILLIS = 500;
 
     private EnchantWindows() {}
@@ -30,16 +30,18 @@ public final class EnchantWindows {
         SCROLL_WINDOW.attach(player, new ScrollWindow(scroll.getObjectId()));
     }
 
+    /** The scroll is put in and not used, so the next enchant waits as after another one. */
+    public static void openWithoutUse(Player player, Item scroll, long gameMillis) {
+        openWithScroll(player, scroll);
+        SCROLL_WINDOW.get(player).setRestsSince(gameMillis);
+    }
+
     public static void openWithStone(Player player, Item stone) {
         STONE_WINDOW.attach(player, new StoneWindow(stone.getObjectId()));
     }
 
     public static boolean isScrollOpen(Player player) {
         return SCROLL_WINDOW.get(player) != null;
-    }
-
-    public static boolean isAnyOpen(Player player) {
-        return isScrollOpen(player) || (STONE_WINDOW.get(player) != null);
     }
 
     /** The item to enchant is in the window: until it closes, the player may not start another deal with items. */
@@ -103,19 +105,18 @@ public final class EnchantWindows {
         if (window != null) {
             window.setTargetPlacedAt(0);
             window.setSupport(0);
-            window.setEnchantedAt(gameMillis);
+            window.setRestsSince(gameMillis);
         }
     }
 
-    /** An enchant has ended in this window, and no scroll was used since. */
-    public static boolean isUsedAgain(Player player) {
-        final ScrollWindow window = SCROLL_WINDOW.get(player);
-        return (window != null) && (window.getEnchantedAt() != 0);
+    /** The scroll window is open. {@code false} once an enchant has ended in it, or when the scroll was only put in. */
+    public static boolean isScrollUsed(Player player) {
+        return SCROLL_WINDOW.get(player).getRestsSince() == 0;
     }
 
     /** The scroll window is open. */
     public static boolean isRested(Player player, long gameMillis) {
-        return (gameMillis - SCROLL_WINDOW.get(player).getEnchantedAt()) >= REST_MILLIS;
+        return (gameMillis - SCROLL_WINDOW.get(player).getRestsSince()) >= REST_MILLIS;
     }
 
     public static void closeScroll(Player player) {
@@ -166,7 +167,7 @@ public final class EnchantWindows {
         private int support;
         /** Game time the item to enchant was put in, 0 before. */
         private long targetPlacedAt;
-        /** Game time of the last enchant in this window, 0 before the first. */
-        private long enchantedAt;
+        /** Game time since when the scrolls lie here without a use of one, 0 while the use of one stands. */
+        private long restsSince;
     }
 }

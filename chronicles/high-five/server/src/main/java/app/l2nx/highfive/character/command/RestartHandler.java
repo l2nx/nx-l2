@@ -32,7 +32,6 @@ import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.character.CharacterService;
 import app.l2nx.highfive.character.view.RestartAnswered;
 import app.l2nx.highfive.config.GeneralConfig;
-import app.l2nx.highfive.enchant.EnchantWindows;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.mechanics.sevensigns.SevenSignsFestival;
@@ -74,11 +73,6 @@ class RestartHandler implements ContextCommandHandler<Player, Restart> {
     }
 
     private void restart(Player player) {
-        if (EnchantWindows.isAnyOpen(player)) {
-            refuse(player);
-            return;
-        }
-
         if (player.isChangingClass()) {
             log.warn("{} tried to restart during class change.", player);
             refuse(player);

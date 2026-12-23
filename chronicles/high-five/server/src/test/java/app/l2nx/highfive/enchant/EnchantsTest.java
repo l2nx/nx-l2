@@ -30,7 +30,9 @@ import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.item.HeldItems;
 import app.l2nx.highfive.item.ItemTransfers;
+import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
 import java.time.Duration;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
@@ -324,6 +326,34 @@ class EnchantsTest {
         return Arguments.of(name, hindrance);
     }
 
+    /** The window that was open, or a closed one: a scroll put in makes the next enchant no faster. */
+    @ParameterizedTest(name = "closed before: {0}")
+    @ValueSource(booleans = {true, false})
+    void enchant_shouldTakeNothing_whenAScrollIsPutInToSkipTheRest(boolean closedBefore) {
+        endsInAWindowThatStays();
+        WorldLoopExtension.runInPass(() -> {
+            if (closedBefore) {
+                Enchants.cancel(player);
+            }
+            Enchants.putScroll(player, scrolls.getObjectId());
+        });
+
+        endsInAWindowThatStays();
+
+        verifyRefusedAfterTheFirst();
+    }
+
+    @Test
+    void enchant_shouldTakeNothing_whenTheScrollItselfMayNotBeUsedNow() {
+        endsInAWindowThatStays();
+        rest(500);
+        scrolls.getTemplate().attach(mock(Condition.class));
+
+        endsInAWindowThatStays();
+
+        verifyRefusedAfterTheFirst();
+    }
+
     @Test
     void enchant_shouldTakeNothing_whenTheNextItemDoesNotFitTheScroll() {
         endsInAWindowThatStays();
@@ -365,6 +395,23 @@ class EnchantsTest {
         });
 
         verify(player).tell(new EnchantItemPlaced(0));
+    }
+
+    /** A client that does not say it has closed its window must not keep the player in the game. */
+    @Test
+    void windows_shouldNotHoldAPlayerWhoLeaves() {
+        when(player.canLogout()).thenCallRealMethod();
+
+        try (MockedStatic<AttackStanceTaskManager> stances = mockStatic(AttackStanceTaskManager.class)) {
+            stances.when(AttackStanceTaskManager::getInstance).thenReturn(mock(AttackStanceTaskManager.class));
+            final boolean mayLeave = WorldLoopExtension.callInPass(() -> {
+                EnchantWindows.openWithStone(player, scrolls);
+                return player.canLogout();
+            });
+
+            assertThat(mayLeave).isTrue();
+        }
+        assertThat(held(SCROLL)).isEqualTo(10);
     }
 
     private void endsInAWindowThatStays() {
