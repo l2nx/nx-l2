@@ -72,8 +72,8 @@ final class EnchantLaws {
                     .formatted(
                             commit.number(),
                             commit.transactionId(),
-                            before,
-                            now,
+                            before.without(now),
+                            now.without(before),
                             commit.changes().stream().map(RowChange::toString).collect(Collectors.joining("\n")));
         }
         before = now;
@@ -168,7 +168,14 @@ final class EnchantLaws {
         return ways;
     }
 
-    private record State(Map<String, Integer> levels, long scrolls, long blessedScrolls, long crystals) {}
+    private record State(Map<String, Integer> levels, long scrolls, long blessedScrolls, long crystals) {
+        /** For the reader: only the necklaces the other state does not have like this. */
+        private State without(State other) {
+            final Map<String, Integer> own = new HashMap<>(levels);
+            own.entrySet().removeAll(other.levels.entrySet());
+            return new State(own, scrolls, blessedScrolls, crystals);
+        }
+    }
 
     private record Attempts(int level, Cost cost) {}
 

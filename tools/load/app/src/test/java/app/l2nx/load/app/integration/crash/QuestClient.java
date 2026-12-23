@@ -40,7 +40,6 @@ final class QuestClient extends TownClient {
 
     private static final long PATIENCE_NANOS = TimeUnit.SECONDS.toNanos(10);
 
-    private final EventLoop loop;
     private final SplittableRandom random;
     private Step step = Step.ASK;
     private String page;
@@ -50,27 +49,17 @@ final class QuestClient extends TownClient {
 
     QuestClient(EventLoop loop, SplittableRandom random) {
         super(loop, NAME, null, 0);
-        this.loop = loop;
         this.random = random;
     }
 
     /** Called on the event loop. */
     void play() {
-        turnLater(PAUSE_MS);
+        turnLater(this::turn, PAUSE_MS);
     }
 
     /** Called on the event loop. */
     int rewards() {
         return rewards;
-    }
-
-    private void turnLater(int pauseMs) {
-        // A scheduled task keeps its exception to itself.
-        loop.schedule(this::turn, pauseMs, TimeUnit.MILLISECONDS).addListener(turn -> {
-            if (!turn.isSuccess()) {
-                failed(turn.cause());
-            }
-        });
     }
 
     private void turn() {
@@ -128,7 +117,7 @@ final class QuestClient extends TownClient {
                 }
             }
         }
-        turnLater(pauseMs);
+        turnLater(this::turn, pauseMs);
     }
 
     private void assertPatience(String awaited) {
