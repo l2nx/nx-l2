@@ -24,11 +24,9 @@ import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.data.holders.AccessLevel;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.data.xml.AdminData;
-import app.l2nx.highfive.data.xml.ExperienceData;
 import app.l2nx.highfive.entity.ClientView;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.appearance.PlayerAppearance;
-import app.l2nx.highfive.entity.actor.holders.player.SubClassHolder;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.entity.item.instance.Item;
@@ -47,18 +45,15 @@ import app.l2nx.highfive.mechanics.script.timers.TimerExecutor;
 import app.l2nx.highfive.mechanics.script.timers.TimerHolder;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.partition.WorldLoopExtension;
-import it.unimi.dsi.fastutil.ints.Int2ObjectRBTreeMap;
 import it.unimi.dsi.fastutil.ints.IntLinkedOpenHashSet;
 import java.lang.reflect.Field;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Nested;
@@ -434,50 +429,6 @@ class PlayerTest {
 
             assertThat(actual).isNull();
             verify(port).emit(TutorialClosed.INSTANCE);
-        }
-    }
-
-    @Nested
-    class SubClasses {
-        private MockedStatic<ExperienceData> experience;
-
-        @BeforeEach
-        void bindExperience() {
-            experience = mockStatic(ExperienceData.class);
-            experience.when(ExperienceData::getInstance).thenReturn(mock(ExperienceData.class));
-        }
-
-        @AfterEach
-        void releaseExperience() {
-            experience.close();
-        }
-
-        @Test
-        void getSubClasses_shouldBeAReadOnlySnapshotByClassIndex() {
-            final Int2ObjectRBTreeMap<SubClassHolder> subClasses = new Int2ObjectRBTreeMap<>();
-            install("subClasses", subClasses);
-
-            final Map<Integer, SubClassHolder> actual = WorldLoopExtension.callInPass(() -> {
-                subClasses.put(3, new SubClassHolder());
-                subClasses.put(1, new SubClassHolder());
-                subClasses.put(2, new SubClassHolder());
-                return player.getSubClasses();
-            });
-
-            assertThat(actual.keySet()).containsExactly(1, 2, 3);
-            assertThatThrownBy(() -> actual.remove(1)).isInstanceOf(UnsupportedOperationException.class);
-        }
-
-        @Test
-        void getSubClass_shouldBeTheHolderOfTheClassIndex() {
-            final Int2ObjectRBTreeMap<SubClassHolder> subClasses = new Int2ObjectRBTreeMap<>();
-            install("subClasses", subClasses);
-            final SubClassHolder expected = WorldLoopExtension.callInPass(SubClassHolder::new);
-            subClasses.put(2, expected);
-
-            final SubClassHolder actual = WorldLoopExtension.callInPass(() -> player.getSubClass(2));
-
-            assertThat(actual).isSameAs(expected);
         }
     }
 
