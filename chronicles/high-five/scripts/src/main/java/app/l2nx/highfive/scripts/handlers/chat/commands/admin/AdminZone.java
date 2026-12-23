@@ -22,6 +22,8 @@
  */
 package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 
+import app.l2nx.highfive.admin.view.ZoneBordersShown;
+import app.l2nx.highfive.admin.view.ZoneBordersShown.Edge;
 import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.data.xml.MapRegionData;
 import app.l2nx.highfive.entity.Location;
@@ -33,8 +35,6 @@ import app.l2nx.highfive.entity.zone.type.NpcSpawnTerritory;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.managers.ZoneManager;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExServerPrimitive;
-import java.awt.Color;
 import java.awt.Polygon;
 import java.util.ArrayList;
 import java.util.List;
@@ -45,11 +45,6 @@ import java.util.StringTokenizer;
  */
 public class AdminZone implements IAdminCommandHandler {
     private static final String[] ADMIN_COMMANDS = {"admin_zone_check", "admin_zone_visual", "admin_zone_visual_clear"};
-
-    /** A packet holds about 1,500 lines, and in some places of the datapack the zones have almost 2,000 together. */
-    private static final int DRAWINGS = 4;
-
-    private static final int FAR_BELOW = -16000;
 
     @Override
     public boolean onCommand(String command, Player activeChar) {
@@ -118,41 +113,16 @@ public class AdminZone implements IAdminCommandHandler {
         return true;
     }
 
-    /** Draws the outlines at the height of the game master, who alone sees them, in place of those drawn before. */
     private static void draw(Player gameMaster, List<Polygon> outlines) {
-        final List<ExServerPrimitive> drawings = new ArrayList<>();
-        for (int i = 0; i < DRAWINGS; i++) {
-            final ExServerPrimitive drawing =
-                    new ExServerPrimitive("Zones" + i, gameMaster.getX(), gameMaster.getY(), FAR_BELOW);
-            // The client keeps the old drawing when the new one is empty.
-            drawing.addLine(
-                    Color.BLACK,
-                    gameMaster.getX(),
-                    gameMaster.getY(),
-                    FAR_BELOW,
-                    gameMaster.getX(),
-                    gameMaster.getY(),
-                    FAR_BELOW);
-            drawings.add(drawing);
-        }
-
-        final int z = gameMaster.getZ();
-        int drawn = 0;
+        final List<Edge> edges = new ArrayList<>();
         for (Polygon outline : outlines) {
             for (int from = 0; from < outline.npoints; from++) {
                 final int to = (from + 1) % outline.npoints;
-                drawings.get(drawn++ % DRAWINGS)
-                        .addLine(
-                                Color.GREEN,
-                                outline.xpoints[from],
-                                outline.ypoints[from],
-                                z,
-                                outline.xpoints[to],
-                                outline.ypoints[to],
-                                z);
+                edges.add(new Edge(
+                        outline.xpoints[from], outline.ypoints[from], outline.xpoints[to], outline.ypoints[to]));
             }
         }
-        drawings.forEach(gameMaster::sendPacket);
+        gameMaster.tell(new ZoneBordersShown(gameMaster.getX(), gameMaster.getY(), gameMaster.getZ(), edges));
     }
 
     private void showHtml(Player activeChar) {
