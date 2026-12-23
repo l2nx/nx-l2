@@ -82,6 +82,10 @@ class AnswerClanInvitationHandler implements ContextCommandHandler<Player, Answe
     }
 
     private static void giveResidentialSkills(Player player, Clan clan) {
+        // They get them after the game.
+        if (player.isInOlympiadMode()) {
+            return;
+        }
         final Castle castle =
                 clan.getCastleId() > 0 ? CastleManager.getInstance().getCastleByOwner(clan) : null;
         if (castle != null) {

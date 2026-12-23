@@ -8,7 +8,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -27,6 +29,8 @@ import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.clan.ClanAccess;
 import app.l2nx.highfive.entity.clan.ClanMember;
+import app.l2nx.highfive.managers.CastleManager;
+import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -43,6 +47,7 @@ import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.MockedStatic;
 
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
@@ -126,6 +131,27 @@ class ClanMembershipCommandsTest {
 
         verify(clan, never()).addClanMember(any(Player.class), anyInt());
         verify(bob).tell(ServerText.INVITATION_NO_LONGER_VALID);
+    }
+
+    @ParameterizedTest(name = "in an Olympiad game: {0}")
+    @ValueSource(booleans = {false, true})
+    void newMember_shouldGetTheSkillsOfTheCastle_butNotDuringAnOlympiadGame(boolean playing) {
+        final Castle castle = mock(Castle.class);
+        final CastleManager castles = mock(CastleManager.class);
+        when(castles.getCastleByOwner(clan)).thenReturn(castle);
+        when(clan.getCastleId()).thenReturn(1);
+        when(ann.hasAccess(ClanAccess.INVITE_MEMBER)).thenReturn(true);
+        when(bob.isInOlympiadMode()).thenReturn(playing);
+        doAnswer(_ -> when(bob.getClan()).thenReturn(clan)).when(clan).addClanMember(bob, 0);
+        annInvitesBobInto(0);
+
+        try (MockedStatic<CastleManager> manager = mockStatic(CastleManager.class)) {
+            manager.when(CastleManager::getInstance).thenReturn(castles);
+            bobAnswers(true);
+        }
+
+        verify(clan).addClanMember(bob, 0);
+        verify(castle, times(playing ? 0 : 1)).giveResidentialSkills(bob);
     }
 
     // The accepted one is refused for another reason than the answer.
