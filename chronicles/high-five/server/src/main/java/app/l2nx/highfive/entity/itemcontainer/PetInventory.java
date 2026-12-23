@@ -138,10 +138,11 @@ public class PetInventory extends Inventory {
                 final Item item = Item.restoreStored(master.getObjectId(), row);
                 if (item != null) {
                     LiveItems.add(item);
+                    // One by one: a load that fails half way forgets what its master keeps.
+                    master.keepPetItems(List.of(item));
                     items.add(item);
                 }
             }
-            master.keepPetItems(items);
         }
         items.forEach(item -> item.setHolder(master.getItemHolding()));
         master.setPetInvItems(!items.isEmpty());
@@ -163,16 +164,18 @@ public class PetInventory extends Inventory {
             return;
         }
 
-        final List<Item> left = new ArrayList<>();
-        for (Item item : items) {
-            if ((item.getId() == ADENA_ID) && !master.getInventory().hasRoomForAdena(item.getCount())) {
-                left.add(item);
-                continue;
+        final List<Item> left = new ArrayList<>(items);
+        try {
+            for (Item item : items) {
+                if ((item.getId() != ADENA_ID) || master.getInventory().hasRoomForAdena(item.getCount())) {
+                    left.remove(item);
+                    master.getInventory().addItem(ItemProcessType.TRANSFER, item, master, null);
+                }
             }
-            master.getInventory().addItem(ItemProcessType.TRANSFER, item, master, null);
+        } finally {
+            master.keepPetItems(left);
+            master.setPetInvItems(!left.isEmpty());
         }
-        master.keepPetItems(left);
-        master.setPetInvItems(!left.isEmpty());
     }
 
     // Some items of the type call no pet: they have no pet data.
