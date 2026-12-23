@@ -45,8 +45,8 @@ import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.Earthquake;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.reflection.Reentries;
 import app.l2nx.highfive.util.LocationUtil;
-import java.util.Calendar;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import lombok.extern.slf4j.Slf4j;
@@ -78,10 +78,6 @@ public abstract class Chamber extends InstanceScript {
     private static final int ROOM_CHANGE_INTERVAL = 480; // 8 min
     private static final int ROOM_CHANGE_RANDOM_TIME = 120; // 2 min
 
-    // Instance restart time
-    private static final int RESET_HOUR = 6;
-    private static final int RESET_MIN = 30;
-
     // Following values vary between scripts
     private final int INSTANCEID;
 
@@ -107,6 +103,7 @@ public abstract class Chamber extends InstanceScript {
         }
 
         addKillId(AENKINEL);
+        addDeathId(Reentries::lockRunOf, AENKINEL);
         addAttackId(BOX);
         addSpellFinishedId(BOX);
         addEventReceivedId(BOX);
@@ -165,30 +162,6 @@ public abstract class Chamber extends InstanceScript {
         }
 
         return true;
-    }
-
-    private void markRestriction(InstanceWorld world) {
-        if (world != null) {
-            final Calendar reenter = ClockBridge.calendar();
-            final Calendar now = ClockBridge.calendar();
-            reenter.set(Calendar.MINUTE, RESET_MIN);
-            reenter.set(Calendar.HOUR_OF_DAY, RESET_HOUR);
-            if (reenter.before(now)) {
-                reenter.add(Calendar.DAY_OF_WEEK, 1);
-            }
-
-            final MessageShownBuilder sm = MessageShown.builder(MessageKey.INSTANCE_ZONE_RESTRICTED);
-            sm.text(InstanceManager.getInstance().getInstanceIdName(world.getTemplateId()));
-
-            // set instance reenter time for all allowed players
-            for (Player player : world.getAllowed()) {
-                if ((player != null) && player.isOnline()) {
-                    InstanceManager.getInstance()
-                            .setInstanceTime(player, world.getTemplateId(), reenter.getTimeInMillis());
-                    player.tell(sm.build());
-                }
-            }
-        }
     }
 
     protected void changeRoom(InstanceWorld world) {
@@ -456,7 +429,6 @@ public abstract class Chamber extends InstanceScript {
             final Instance instance = InstanceManager.getInstance().getInstance(world.getInstanceId());
 
             if (isBigChamber()) {
-                markRestriction(world); // Set reenter restriction
                 if ((instance.getInstanceEndTime() - ClockBridge.gameMillis()) > 300000) {
                     instance.setDuration(300000); // Finish instance in 5 minutes
                 }

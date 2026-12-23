@@ -316,15 +316,21 @@ abstract class CharacterLoopFixture extends RepositoryTest {
     }
 
     Player login(UUID characterId) {
-        final Player[] built = new Player[1];
-        WorldLoopExtension.runInPass(() -> loader.load(characterId, client(characterId), player -> {
-            World.addObject(player);
-            built[0] = player;
-        }));
+        final List<Player> entered = new ArrayList<>();
+        final GameClient client = client(characterId);
+        WorldLoopExtension.runInPass(() -> startLogin(characterId, client, entered));
         WorldLoopExtension.settle(executor);
-        assertThat(built[0]).as("player of %s", characterId).isNotNull();
-        loggedIn.add(built[0]);
-        return built[0];
+        assertThat(entered).as("player of %s", characterId).hasSize(1);
+        return entered.getFirst();
+    }
+
+    /** On the loop; the player joins {@code entered} once the rows are read. */
+    void startLogin(UUID characterId, GameClient client, List<Player> entered) {
+        loader.load(characterId, client, player -> {
+            World.addObject(player);
+            loggedIn.add(player);
+            entered.add(player);
+        });
     }
 
     void logout(Player player) {

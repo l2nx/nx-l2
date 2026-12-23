@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: MIT
+ */
+/*
  * SPDX-License-Identifier: MIT
  *
  * Copyright (c) 2013 L2jMobius
@@ -50,8 +54,8 @@ import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPCCafePointInfo;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.reflection.Reentries;
 import app.l2nx.highfive.scripts.ScriptText;
-import java.util.Calendar;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
@@ -69,10 +73,6 @@ public class RimKamaloka extends Script {
     // NPCs.
     private static final int START_NPC = 32484;
     private static final int REWARDER = 32485;
-
-    // Reset time for all Kamaloka Default: 6:30AM on server time.
-    private static final int RESET_HOUR = 6;
-    private static final int RESET_MIN = 30;
 
     private static final int LOCK_TIME = 10;
 
@@ -1011,31 +1011,9 @@ public class RimKamaloka extends Script {
         @Override
         public void run() {
             if (world != null) {
-                final Calendar reenter = ClockBridge.calendar();
-                reenter.set(Calendar.MINUTE, RESET_MIN);
+                Reentries.lockAll(world);
 
-                // If time is >= RESET_HOUR - roll to the next day.
-                if (reenter.get(Calendar.HOUR_OF_DAY) >= RESET_HOUR) {
-                    reenter.roll(Calendar.DATE, true);
-                }
-
-                reenter.set(Calendar.HOUR_OF_DAY, RESET_HOUR);
-
-                final MessageShownBuilder sm = MessageShown.builder(MessageKey.INSTANCE_ZONE_RESTRICTED);
-                sm.text(InstanceManager.getInstance().getInstanceIdName(world.getTemplateId()));
-
-                // Set instance reenter time for all allowed players.
-                boolean found = false;
-                for (Player player : world.getAllowed()) {
-                    if ((player != null) && player.isOnline()) {
-                        found = true;
-                        InstanceManager.getInstance()
-                                .setInstanceTime(player, world.getTemplateId(), reenter.getTimeInMillis());
-                        player.tell(sm.build());
-                    }
-                }
-
-                if (!found) {
+                if (world.getAllowed().isEmpty()) {
                     world.setFinished(true);
                     world.clearSpawnedMobs();
                     world.clearLastAttack();

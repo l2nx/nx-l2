@@ -28,8 +28,8 @@ import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.reflection.Reentries;
 import java.time.Duration;
-import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
@@ -52,10 +52,6 @@ class HallOfErosionDefenceTest {
     private static final int LIVING_TUMOR = 18708;
     private static final int TUMORS = 4;
     private static final int HALL = 120;
-    /** The loop starts on 2026-01-05 at noon. */
-    private static final long NEXT_MORNING =
-            Instant.parse("2026-01-06T06:30:00Z").toEpochMilli();
-
     private static final Duration LENGTH_OF_A_RUN = Duration.ofMinutes(20);
     private static final Duration UNTIL_THE_TUMORS_REVIVE = Duration.ofSeconds(181);
 
@@ -68,6 +64,7 @@ class HallOfErosionDefenceTest {
     private final Map<Integer, Player> online = new HashMap<>();
     private final Map<Npc, InstanceWorld> worldOf = new IdentityHashMap<>();
     private final List<MockedStatic<?>> statics = new ArrayList<>();
+    private MockedStatic<Reentries> reentries;
     private final Map<Integer, Integer> livingTumors = new HashMap<>();
 
     @BeforeEach
@@ -76,6 +73,8 @@ class HallOfErosionDefenceTest {
         final MockedStatic<InstanceManager> instances = mockStatic(InstanceManager.class);
         instances.when(InstanceManager::getInstance).thenReturn(manager);
         statics.add(instances);
+        reentries = mockStatic(Reentries.class);
+        statics.add(reentries);
 
         final MockedStatic<World> world = mockStatic(World.class);
         world.when(() -> World.getPlayer(anyInt())).thenAnswer(call -> online.get(call.<Integer>getArgument(0)));
@@ -139,22 +138,22 @@ class HallOfErosionDefenceTest {
     }
 
     @Test
-    void enterInstance_shouldForbidAnotherRunUntilTheNextMorning_whenTheRunIsAbandoned() {
-        final Player player = enter();
+    void enterInstance_shouldForbidAnotherRun_whenTheRunIsAbandoned() {
+        enter();
 
         LOOP.passAfter(Duration.ofMinutes(1));
 
-        verify(manager).setInstanceTime(player, HALL, NEXT_MORNING);
+        reentries.verify(() -> Reentries.lockAll(any()));
     }
 
     @Test
-    void enterInstance_shouldForbidAnotherRunUntilTheNextMorning_whenTheRunIsPlayedToTheEnd() {
+    void enterInstance_shouldForbidAnotherRun_whenTheRunIsPlayedToTheEnd() {
         final Player player = enter();
 
         LOOP.passAfter(LENGTH_OF_A_RUN);
 
         verify(player.getQuestState("")).set("defenceDone", 1);
-        verify(manager).setInstanceTime(player, HALL, NEXT_MORNING);
+        reentries.verify(() -> Reentries.lockAll(any()));
     }
 
     /** As a game master, who needs no command channel. */

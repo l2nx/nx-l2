@@ -60,11 +60,11 @@ import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.enums.Movie;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.reflection.Reentries;
 import app.l2nx.highfive.util.ArrayUtil;
 import app.l2nx.highfive.util.LocationUtil;
 import java.time.Duration;
 import java.util.ArrayList;
-import java.util.Calendar;
 import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.ScheduledFuture;
@@ -251,7 +251,6 @@ public class HeartInfinityAttack extends Script {
     private static final String qn = "HeartInfinityAttack";
 
     private static final int INSTANCEID = 121;
-    private static final int INSTANCEPENALTY = 24;
 
     private static final int ABYSSGAZE = 32539;
     private static final int ALIVETUMOR = 18708;
@@ -706,20 +705,7 @@ public class HeartInfinityAttack extends Script {
             final HIAWorld world = (HIAWorld) tmpworld;
             if (!world.isBossAttacked()) {
                 world.setBossAttacked(true);
-                final Calendar reenter = ClockBridge.calendar();
-                reenter.add(Calendar.HOUR, INSTANCEPENALTY);
-
-                final MessageShownBuilder sm = MessageShown.builder(MessageKey.INSTANCE_ZONE_RESTRICTED);
-                sm.instance(INSTANCEID);
-
-                for (Player player : tmpworld.getAllowed()) {
-                    if (player != null) {
-                        InstanceManager.getInstance().setInstanceTime(player, INSTANCEID, reenter.getTimeInMillis());
-                        if (player.isOnline()) {
-                            player.tell(sm.build());
-                        }
-                    }
-                }
+                Reentries.lockAll(world);
             }
 
             // A hit reaches the script one pass later, when the conquest may be over.

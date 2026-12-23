@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: MIT
+ */
+/*
  * SPDX-License-Identifier: MIT
  *
  * Copyright (c) 2013 L2jMobius
@@ -43,9 +47,9 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.reflection.Reentries;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Calendar;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -58,8 +62,6 @@ public class Kamaloka extends InstanceScript {
     /*
      * Reset time for all kamaloka Default: 6:30AM on server time
      */
-    private static final int RESET_HOUR = 6;
-    private static final int RESET_MIN = 30;
 
     /*
      * Time after which instance without players will be destroyed Default: 5 minutes
@@ -578,14 +580,17 @@ public class Kamaloka extends InstanceScript {
             }
         }
 
+        // One run a day, whichever of the two the party has killed.
         for (int[] mob : MINIBOSS) {
             if (mob != null) {
                 addKillId(mob[0]);
+                addDeathId(Reentries::lockRunOf, mob[0]);
             }
         }
 
         for (int[] mob : BOSS) {
             addKillId(mob[0]);
+            addDeathId(Reentries::lockRunOf, mob[0]);
         }
     }
 
@@ -784,30 +789,6 @@ public class Kamaloka extends InstanceScript {
     @Override
     protected void finishInstance(InstanceWorld world) {
         if (world instanceof KamaWorld) {
-            final Calendar reenter = ClockBridge.calendar();
-            reenter.set(Calendar.MINUTE, RESET_MIN);
-
-            // if time is >= RESET_HOUR - roll to the next day
-            if (reenter.get(Calendar.HOUR_OF_DAY) >= RESET_HOUR) {
-                reenter.add(Calendar.DATE, 1);
-            }
-
-            reenter.set(Calendar.HOUR_OF_DAY, RESET_HOUR);
-
-            final MessageShownBuilder sm = MessageShown.builder(MessageKey.INSTANCE_ZONE_RESTRICTED);
-            sm.instance(world.getTemplateId());
-
-            // set instance reenter time for all allowed players
-            for (Player plr : world.getAllowed()) {
-                if (plr != null) {
-                    InstanceManager.getInstance()
-                            .setInstanceTime(plr, world.getTemplateId(), reenter.getTimeInMillis());
-                    if (plr.isOnline()) {
-                        plr.tell(sm.build());
-                    }
-                }
-            }
-
             // destroy instance after EXIT_TIME
             final Instance inst = InstanceManager.getInstance().getInstance(world.getInstanceId());
             inst.setDuration(EXIT_TIME * 60000);

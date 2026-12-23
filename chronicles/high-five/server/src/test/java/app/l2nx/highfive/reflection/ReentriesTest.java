@@ -6,14 +6,25 @@ package app.l2nx.highfive.reflection;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.data.holders.InstanceReenterTimeHolder;
 import app.l2nx.highfive.entity.SavedRows;
+import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.instancezone.Instance;
+import app.l2nx.highfive.entity.instancezone.InstanceWorld;
+import app.l2nx.highfive.managers.InstanceManager;
+import app.l2nx.highfive.managers.PlayerPersistenceManager;
+import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.reflection.repository.CharacterInstanceTime;
 import app.l2nx.highfive.reflection.repository.CharacterInstanceTimeRepository;
@@ -23,6 +34,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Consumer;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -32,6 +44,7 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.mockito.MockedStatic;
 
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
 @Execution(ExecutionMode.SAME_THREAD)
@@ -114,6 +127,66 @@ class ReentriesTest {
 
                 assertThatThrownBy(() -> actual.remove(CAVERNS)).isInstanceOf(UnsupportedOperationException.class);
             });
+        }
+    }
+
+    @Nested
+    class LockAll {
+        private static final int HANDLE = 1;
+        private static final int HANDLE_OF_THE_ONE_WHO_LEFT = 2;
+
+        @Test
+        void lockAll_shouldLockForWhoHasLeftTheGameToo_andTellWhoIsThere() {
+            when(player.getObjectId()).thenReturn(HANDLE);
+            final UUID left = UUID.fromString("0190a1b2-0000-7000-8000-000000000002");
+            final PlayerPersistenceManager persistence = mock(PlayerPersistenceManager.class);
+            doAnswer(call -> {
+                        if (call.<Integer>getArgument(0) == HANDLE) {
+                            call.<Consumer<Player>>getArgument(1).accept(player);
+                        } else {
+                            call.<Consumer<UUID>>getArgument(2).accept(left);
+                        }
+                        return null;
+                    })
+                    .when(persistence)
+                    .applyToCharacter(anyInt(), any(), any());
+            final Instance instance = mock(Instance.class);
+            when(instance.getTemplateId()).thenReturn(TOMB);
+            when(instance.getReenterData()).thenReturn(List.of(new InstanceReenterTimeHolder(null, 6, 30)));
+            final Instant nextMorning = Instant.parse("2026-01-06T06:30:00Z");
+
+            try (MockedStatic<PlayerPersistenceManager> persistences = mockStatic(PlayerPersistenceManager.class);
+                    MockedStatic<InstanceManager> managers = mockStatic(InstanceManager.class);
+                    MockedStatic<World> world = mockStatic(World.class)) {
+                persistences.when(PlayerPersistenceManager::getInstance).thenReturn(persistence);
+                final InstanceManager manager = mock(InstanceManager.class);
+                when(manager.getInstanceIdName(TOMB)).thenReturn("Tomb");
+                managers.when(InstanceManager::getInstance).thenReturn(manager);
+                world.when(() -> World.getPlayer(HANDLE)).thenReturn(player);
+
+                WorldLoopExtension.runInPass(() -> {
+                    load();
+                    final InstanceWorld run = new InstanceWorld();
+                    run.setInstance(instance);
+                    run.addAllowed(playerWith(HANDLE));
+                    run.addAllowed(playerWith(HANDLE_OF_THE_ONE_WHO_LEFT));
+
+                    Reentries.lockAll(run);
+                    // The end of the run after the death of its boss.
+                    Reentries.lockAll(run);
+
+                    assertThat(Reentries.lockedUntil(player, TOMB)).isEqualTo(nextMorning.toEpochMilli());
+                });
+            }
+
+            verify(times, times(2)).upsert(left, TOMB, nextMorning);
+            verify(player).tell(any(MessageShown.class));
+        }
+
+        private Player playerWith(int handle) {
+            final Player member = mock(Player.class);
+            when(member.getObjectId()).thenReturn(handle);
+            return member;
         }
     }
 

@@ -4,6 +4,9 @@
 	<allowSummon val="false" />
 	<emptyDestroyTime val="1200" />
 	<exitPoint x="-114592" y="-152509" z="-6723" />
+	<reenter additionStyle="NONE">
+		<reset hour="6" minute="30" />
+	</reenter>
 	<spawnlist>
 		<group name="general">
 			<!-- Room 1 -->
