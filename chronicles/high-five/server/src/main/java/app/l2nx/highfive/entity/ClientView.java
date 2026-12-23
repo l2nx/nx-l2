@@ -11,11 +11,12 @@ import app.l2nx.highfive.entity.actor.Playable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.network.GameClientGroup;
 import app.l2nx.highfive.network.GameClientGroup.Lane;
+import app.l2nx.highfive.partition.MassWork;
+import app.l2nx.highfive.partition.MassWork.Kind;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.world.combat.Relations;
 import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap;
-import it.unimi.dsi.fastutil.objects.ReferenceLinkedOpenHashSet;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.BitSet;
@@ -41,9 +42,9 @@ public final class ClientView {
     private static final int NOTHING_TOLD = -1;
 
     private final Player viewer;
-    private final ReferenceLinkedOpenHashSet<WorldObject> objects = new ReferenceLinkedOpenHashSet<>();
+    private final ViewTables.Seen objects = new ViewTables.Seen();
     // By the handle of a player in view: what the client was last told it is to its own player.
-    private final Int2IntOpenHashMap relations = new Int2IntOpenHashMap();
+    private final ViewTables.Told relations = new ViewTables.Told();
     // Of the one client a player has in its life: it loses that client before its view is emptied.
     private Lane lane;
     // Only while the client has something in view.
@@ -51,6 +52,7 @@ public final class ClientView {
     private long countedUntil = Long.MIN_VALUE;
     private int countedCharacters;
     private boolean waiting;
+    private boolean trimDue;
     // Null unless the viewer is sent away with others, whom it does not see from then on.
     private Parting parting;
     // Of the last search, the nearest last.
@@ -242,7 +244,22 @@ public final class ClientView {
 
         object.removeViewer(viewer, lane);
         relations.remove(object.getObjectId());
+        if (isTooLarge() && !trimDue) {
+            // Behind those who leave, a piece for each view: a crowd leaves all of them too large at once.
+            trimDue = true;
+            MassWork.run(Kind.CROWD, this::trim);
+        }
         return true;
+    }
+
+    boolean isTooLarge() {
+        return objects.isTooLarge();
+    }
+
+    private void trim() {
+        trimDue = false;
+        objects.trim();
+        relations.trim();
     }
 
     void hideUnseen() {
@@ -264,6 +281,8 @@ public final class ClientView {
 
     public void clear() {
         WorldPartition.assertOwner();
+        // At the end, once.
+        trimDue = true;
         next.clear();
         waiting = false;
         try (ScratchBuffers.Snapshot<WorldObject> shown = ScratchBuffers.snapshot(objects)) {
@@ -271,6 +290,7 @@ public final class ClientView {
                 hide(shown.get(i));
             }
         }
+        trim();
         giveNumberBack();
     }
 
@@ -340,8 +360,7 @@ public final class ClientView {
         relations.clear();
         relations.putAll(known);
         // A few are left of thousands.
-        objects.trim();
-        relations.trim();
+        trim();
         giveNumberBack();
     }
 }
