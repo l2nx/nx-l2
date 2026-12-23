@@ -19,13 +19,13 @@ class LoginStormLoadScenarioTest {
     class Definition {
         @Test
         void measuredPhase_shouldBeTheRamp() {
-            assertThat(new LoginStormLoadScenario(LoadBotState.IN_GAME).measuredPhase())
+            assertThat(new LoginStormLoadScenario(LoadBotState.IN_GAME, null).measuredPhase())
                     .isEqualTo(MeasuredPhase.RAMP);
         }
 
         @Test
         void requires_shouldBeEmpty() {
-            assertThat(new LoginStormLoadScenario(LoadBotState.IN_GAME).requires())
+            assertThat(new LoginStormLoadScenario(LoadBotState.IN_GAME, null).requires())
                     .isEmpty();
         }
 
@@ -34,7 +34,7 @@ class LoginStormLoadScenarioTest {
                 value = LoadBotState.class,
                 names = {"SERVER_LIST", "GAME_CONNECT", "IN_GAME"})
         void finalState_shouldBeTheGivenOne(LoadBotState expected) {
-            assertThat(new LoginStormLoadScenario(expected).finalState()).isEqualTo(expected);
+            assertThat(new LoginStormLoadScenario(expected, null).finalState()).isEqualTo(expected);
         }
     }
 
@@ -42,7 +42,7 @@ class LoginStormLoadScenarioTest {
     class Behaviour {
         @Test
         void schedule_shouldBeEmpty() {
-            final LoadBehaviour behaviour = new LoginStormLoadScenario(LoadBotState.IN_GAME).behaviour(null);
+            final LoadBehaviour behaviour = new LoginStormLoadScenario(LoadBotState.IN_GAME, null).behaviour(null);
 
             assertThat(behaviour.schedule()).isEmpty();
         }

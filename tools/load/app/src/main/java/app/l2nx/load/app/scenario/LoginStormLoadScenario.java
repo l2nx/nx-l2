@@ -10,6 +10,7 @@ import app.l2nx.load.bot.model.LoadBotState;
 import app.l2nx.load.scenario.LoadBehaviour;
 import app.l2nx.load.scenario.LoadScenario;
 import app.l2nx.load.scenario.model.MeasuredPhase;
+import java.time.Duration;
 import java.util.Set;
 
 /**
@@ -19,9 +20,12 @@ public final class LoginStormLoadScenario implements LoadScenario {
     public static final String ID = "load-login-storm";
 
     private final LoadBotState finalState;
+    private final Duration entersWithin;
 
-    public LoginStormLoadScenario(LoadBotState finalState) {
+    /** @param entersWithin as {@link #entersWithin()} */
+    public LoginStormLoadScenario(LoadBotState finalState, Duration entersWithin) {
         this.finalState = finalState;
+        this.entersWithin = entersWithin;
     }
 
     @Override
@@ -42,6 +46,11 @@ public final class LoginStormLoadScenario implements LoadScenario {
     @Override
     public LoadBotState finalState() {
         return finalState;
+    }
+
+    @Override
+    public Duration entersWithin() {
+        return entersWithin;
     }
 
     @Override
