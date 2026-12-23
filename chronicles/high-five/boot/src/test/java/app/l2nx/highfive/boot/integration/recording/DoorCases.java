@@ -242,7 +242,8 @@ public final class DoorCases {
     private static boolean isBarred(Door gate, int instance) {
         final int x = (gate.getX(0) + gate.getX(1)) / 2;
         final int z = (gate.getZMin() + gate.getZMax()) / 2;
-        return DoorData.getInstance().checkIfDoorsBetween(x, gate.getY(0) - 50, z, x, gate.getY(2) + 50, z, instance);
+        return DoorData.getInstance()
+                .checkIfDoorsBetween(x, gate.getY(0) - 50, z, x, gate.getY(2) + 50, z, instance, false);
     }
 
     private static String repair(RecordedFight fight) {
