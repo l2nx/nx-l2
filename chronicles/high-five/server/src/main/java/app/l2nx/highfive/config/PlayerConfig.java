@@ -174,11 +174,6 @@ public class PlayerConfig {
     public static double CRAFT_MASTERWORK_CHANCE_RATE;
     public static int DWARF_RECIPE_LIMIT;
     public static int COMMON_RECIPE_LIMIT;
-    public static boolean ALT_GAME_CREATION;
-    public static double ALT_GAME_CREATION_SPEED;
-    public static double ALT_GAME_CREATION_XP_RATE;
-    public static double ALT_GAME_CREATION_SP_RATE;
-    public static double ALT_GAME_CREATION_RARE_XPSP_RATE;
     public static boolean ALT_BLACKSMITH_USE_RECIPES;
     public static boolean ALT_CLAN_LEADER_INSTANT_ACTIVATION;
     public static int ALT_CLAN_JOIN_DAYS;
@@ -426,11 +421,6 @@ public class PlayerConfig {
         CRAFT_MASTERWORK_CHANCE_RATE = config.getDouble("CraftMasterworkChanceRate", 1);
         DWARF_RECIPE_LIMIT = config.getInt("DwarfRecipeLimit", 50);
         COMMON_RECIPE_LIMIT = config.getInt("CommonRecipeLimit", 50);
-        ALT_GAME_CREATION = config.getBoolean("AltGameCreation", false);
-        ALT_GAME_CREATION_SPEED = config.getDouble("AltGameCreationSpeed", 1);
-        ALT_GAME_CREATION_XP_RATE = config.getDouble("AltGameCreationXpRate", 1);
-        ALT_GAME_CREATION_SP_RATE = config.getDouble("AltGameCreationSpRate", 1);
-        ALT_GAME_CREATION_RARE_XPSP_RATE = config.getDouble("AltGameCreationRareXpSpRate", 2);
         ALT_BLACKSMITH_USE_RECIPES = config.getBoolean("AltBlacksmithUseRecipes", true);
         ALT_CLAN_LEADER_INSTANT_ACTIVATION = config.getBoolean("AltClanLeaderInstantActivation", false);
         ALT_CLAN_JOIN_DAYS = config.getInt("DaysBeforeJoinAClan", 1);
