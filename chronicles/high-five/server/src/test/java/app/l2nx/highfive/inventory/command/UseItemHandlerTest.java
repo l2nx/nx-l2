@@ -29,6 +29,7 @@ import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
 import app.l2nx.highfive.handler.IItemHandler;
 import app.l2nx.highfive.handler.ItemHandler;
+import app.l2nx.highfive.item.PlayerInventoryHooksExtension;
 import app.l2nx.highfive.mail.WorldMail;
 import app.l2nx.highfive.managers.FortSiegeManager;
 import app.l2nx.highfive.managers.IdManager;
@@ -57,7 +58,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.MockedStatic;
 
-@ExtendWith(WorldLoopExtension.class)
+@ExtendWith({WorldLoopExtension.class, PlayerInventoryHooksExtension.class})
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
 class UseItemHandlerTest {

@@ -33,6 +33,7 @@ import app.l2nx.highfive.friend.FriendLists;
 import app.l2nx.highfive.friend.Friendships;
 import app.l2nx.highfive.friend.view.FriendView;
 import app.l2nx.highfive.item.ItemTransfers;
+import app.l2nx.highfive.item.PlayerInventoryHooksExtension;
 import app.l2nx.highfive.item.repository.CommittedItem;
 import app.l2nx.highfive.loot.GroundItems;
 import app.l2nx.highfive.mail.WorldMailItemsAccess;
@@ -68,11 +69,13 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.ArgumentCaptor;
 
 /** A character played from login to logout: no path runs a statement on the world loop. */
+@ExtendWith(PlayerInventoryHooksExtension.class)
 class CharacterLoopJdbcTest extends CharacterLoopFixture {
     private static final String QUEST = "Q00999_Progress";
     private static final Instant UNLOCKED = WorldLoopExtension.WALL_START.plusSeconds(3_600);
