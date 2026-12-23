@@ -43,6 +43,10 @@ public final class Hits {
                     || !keepTheAllowed(caster, skill, targets)) {
                 return;
             }
+            if (targets.size() > CrowdHit.AT_ONCE) {
+                CrowdHit.land(caster, skill, targets);
+                return;
+            }
             for (WorldObject target : targets) {
                 if (target.isCreature()) {
                     if (isCursed(caster, skill, target.asCreature())) {
@@ -53,17 +57,12 @@ public final class Hits {
             }
             skill.activateSkill(caster, targets);
             flagAgainstRaid(caster, skill, targets);
-            final Player player = caster.controller();
-            if (player != null) {
-                for (WorldObject target : targets) {
-                    answer(caster, player, skill, target);
-                }
-                showToNpcs(caster, player, skill, targets);
+            for (WorldObject target : targets) {
+                answer(caster, skill, target);
             }
-            if (skill.hasNegativeEffect() && !skill.hasEffectType(EffectType.HATE)) {
-                for (WorldObject target : targets) {
-                    provoke(caster, target);
-                }
+            showToNpcs(caster, skill, targets);
+            for (WorldObject target : targets) {
+                provoke(caster, skill, target);
             }
         } catch (Exception e) {
             log.warn("Skill {} of {} failed at its targets", skill, caster, e);
@@ -123,7 +122,7 @@ public final class Hits {
     }
 
     /** Who is far above a raid boss, or helps one that is, is cursed and does nothing else. */
-    private static boolean isCursed(Creature caster, Skill skill, Creature target) {
+    static boolean isCursed(Creature caster, Skill skill, Creature target) {
         Creature targetsAttackTarget = null;
         Creature targetsCastTarget = null;
         if (target.hasAI()) {
@@ -160,7 +159,7 @@ public final class Hits {
         return false;
     }
 
-    private static void beginAt(Creature caster, Skill skill, Creature target) {
+    static void beginAt(Creature caster, Skill skill, Creature target) {
         if (skill.isOverhit() && target.isAttackable()) {
             target.asAttackable().overhitEnabled(true);
         }
@@ -174,7 +173,7 @@ public final class Hits {
         }
     }
 
-    private static void flagAgainstRaid(Creature caster, Skill skill, List<WorldObject> targets) {
+    static void flagAgainstRaid(Creature caster, Skill skill, List<WorldObject> targets) {
         if ((skill.getEffectPoint() <= 0)
                 && skill.hasNegativeEffect()
                 && (PvpConfig.FLAG_PLAYER_ON_RAID_ATTACK || PvpConfig.FLAG_PLAYER_ON_CHAMPION_ATTACK)) {
@@ -205,7 +204,11 @@ public final class Hits {
         }
     }
 
-    private static void answer(Creature caster, Player player, Skill skill, WorldObject target) {
+    static void answer(Creature caster, Skill skill, WorldObject target) {
+        final Player player = caster.controller();
+        if (player == null) {
+            return;
+        }
         if (target.isCreature()) {
             if (skill.getEffectPoint() <= 0) {
                 if ((target.isPlayable() || target.isTrap()) && skill.hasNegativeEffect()) {
@@ -263,7 +266,11 @@ public final class Hits {
         }
     }
 
-    private static void showToNpcs(Creature caster, Player player, Skill skill, List<WorldObject> targets) {
+    static void showToNpcs(Creature caster, Skill skill, List<WorldObject> targets) {
+        final Player player = caster.controller();
+        if (player == null) {
+            return;
+        }
         World.forEachVisibleObjectInRange(player, Npc.class, 1000, npc -> {
             if (EventDispatcher.getInstance().hasListener(EventType.ON_NPC_SKILL_SEE, npc)) {
                 EventDispatcher.getInstance()
@@ -311,7 +318,10 @@ public final class Hits {
         });
     }
 
-    private static void provoke(Creature caster, WorldObject target) {
+    static void provoke(Creature caster, Skill skill, WorldObject target) {
+        if (!skill.hasNegativeEffect() || skill.hasEffectType(EffectType.HATE)) {
+            return;
+        }
         if (target.isCreature()) {
             final Creature creature = target.asCreature();
             if (creature.hasAI()) {
