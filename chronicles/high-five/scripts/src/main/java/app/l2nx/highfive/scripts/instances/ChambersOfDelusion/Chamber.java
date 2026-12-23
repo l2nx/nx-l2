@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -477,7 +481,7 @@ public abstract class Chamber extends InstanceScript {
         final int npcId = npc.getId();
         getQuestState(player, true);
 
-        if ((npcId == ENTRANCE_GATEKEEPER) && checkConditions(player)) {
+        if (npcId == ENTRANCE_GATEKEEPER) {
             enterInstance(player, INSTANCEID);
         }
 
