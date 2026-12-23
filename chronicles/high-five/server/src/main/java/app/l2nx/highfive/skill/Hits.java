@@ -41,11 +41,10 @@ public final class Hits {
             if (skill.isToggle() && caster.isAffectedBySkill(skill.getId())) {
                 return;
             }
-            if (targets.isEmpty()) {
-                skill.activateAtSelf(caster);
-                return;
-            }
-            if (!keepTheAllowed(caster, skill, targets)) {
+            if (targets.isEmpty() || !keepTheAllowed(caster, skill, targets)) {
+                if (CastTargets.worksWithNobody(skill)) {
+                    skill.activateAtSelf(caster);
+                }
                 return;
             }
             if (targets.size() > CrowdHit.AT_ONCE) {

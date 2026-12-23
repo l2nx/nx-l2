@@ -1247,12 +1247,17 @@ class HighFiveApplicationTest extends BootSmokeTest {
         private static final int BLINK_RADIUS = 400;
         private static final int VENGEANCE = 368;
 
-        @Test
-        void blink_shouldThrowItsCasterBack_whenNobodyIsAround() {
+        /** A bystander may not be hit: the blow finds nobody then, too. */
+        @ParameterizedTest(name = "a bystander: {0}")
+        @ValueSource(booleans = {false, true})
+        void blink_shouldThrowItsCasterBack_whenThereIsNobodyToHit(boolean bystander) {
             StatCalculation.onLoop(() -> RecordedFight.stage(context, StatScenario::player, 1, fight -> {
                 final int[] from = new int[2];
                 fight.act(() -> {
                     final Player hero = fight.player("hero", PlayerClass.MAGE, 1_000);
+                    if (bystander) {
+                        fight.player("bystander", PlayerClass.WARRIOR, 1_050);
+                    }
                     from[0] = hero.getX();
                     from[1] = hero.getY();
                     assertThat(app.l2nx.highfive.skill.Casts.start(
