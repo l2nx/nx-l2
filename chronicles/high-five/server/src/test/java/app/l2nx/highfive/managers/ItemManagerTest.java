@@ -326,7 +326,6 @@ class ItemManagerTest {
                 mock(CharacterRepository.class),
                 mock(JdbcAggregateOperations.class),
                 registry,
-                mock(BackgroundQueries.class),
                 mock(PlayerPersistenceManager.class));
         return WorldLoopExtension.callInPass(() -> {
             table.load();

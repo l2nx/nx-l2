@@ -165,7 +165,7 @@ class ClanDeparturesJdbcTest extends ClanLoopFixture {
     void expulsion_shouldGiveNoPenalty_whenTheClanIsBeingDissolved() {
         WorldLoopExtension.runInPass(() -> {
             assertThat(WorldPartition.inFlightAggregates().tryBegin(clanId)).isTrue();
-            table.destroyClan(clan().getId());
+            dissolution.dissolve(clan());
         });
         expel();
         WorldLoopExtension.runInPass(() -> WorldPartition.inFlightAggregates().end(clanId));
@@ -210,8 +210,8 @@ class ClanDeparturesJdbcTest extends ClanLoopFixture {
         final Clan clan = WorldLoopExtension.callInPass(this::clan);
         WorldLoopExtension.runInPass(() -> {
             clan.setLeader(clan.getClanMember(officer.getObjectId()));
-            table.destroyClan(clan.getId());
-            table.destroyClan(clan.getId());
+            dissolution.dissolve(clan);
+            dissolution.dissolve(clan);
         });
 
         // Whoever dies here leaves a clan that is still to be dissolved, never one that lives on.
@@ -257,7 +257,7 @@ class ClanDeparturesJdbcTest extends ClanLoopFixture {
             WorldPartition.writeBehind().unregister(clanId);
             table.load();
             officer.setClan(clan());
-            table.destroyClan(clan().getId());
+            dissolution.dissolve(clan());
         });
 
         for (int pass = 0; pass < 20; pass++) {
