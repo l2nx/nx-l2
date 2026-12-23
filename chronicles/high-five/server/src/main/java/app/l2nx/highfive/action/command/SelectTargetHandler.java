@@ -6,6 +6,7 @@ package app.l2nx.highfive.action.command;
 
 import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.engine.core.session.command.ContextResolver;
+import app.l2nx.highfive.action.Targets;
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
@@ -26,7 +27,7 @@ class SelectTargetHandler implements ContextCommandHandler<Player, SelectTarget>
 
     @Override
     public void handle(Player player, SelectTarget command) {
-        final WorldObject object = Clicks.clickable(player, command.handle());
+        final WorldObject object = Targets.clickable(player, command.handle());
         if (object == null) {
             return;
         }
