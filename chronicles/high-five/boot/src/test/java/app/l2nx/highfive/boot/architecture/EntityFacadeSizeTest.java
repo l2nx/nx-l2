@@ -19,9 +19,9 @@ import org.junit.jupiter.api.TestReporter;
  */
 class EntityFacadeSizeTest {
     private static final int PLAYER_FIELDS = 152;
-    private static final int PLAYER_METHODS = 496;
-    private static final int CREATURE_FIELDS = 44;
-    private static final int CREATURE_METHODS = 301;
+    private static final int PLAYER_METHODS = 494;
+    private static final int CREATURE_FIELDS = 43;
+    private static final int CREATURE_METHODS = 297;
     private static final String REMEDY =
             "never raise the limit: new state goes into a component of its slice, new logic into its system";
 

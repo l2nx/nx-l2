@@ -28,7 +28,6 @@ import static app.l2nx.highfive.repository.LegacyValues.instantOrNull;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.door.Doors;
 import app.l2nx.highfive.entity.actor.Door;
@@ -136,14 +135,7 @@ public class SiegableHall extends ClanHall {
     public void spawnDoor(boolean isDoorWeak) {
         WorldPartition.assertOwner();
         for (Door door : getDoors()) {
-            if (door.isDead()) {
-                door.doRevive();
-                if (isDoorWeak) {
-                    Health.setHp(door, door.getMaxHp() / 2);
-                } else {
-                    Health.setHp(door, door.getMaxHp());
-                }
-            }
+            door.rebuild(isDoorWeak ? door.getMaxHp() / 2 : door.getMaxHp());
 
             if (door.isOpen()) {
                 Doors.close(door);

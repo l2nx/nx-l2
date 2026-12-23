@@ -5,6 +5,7 @@
 package app.l2nx.highfive.combat;
 
 import app.l2nx.highfive.action.view.ActionCancelled;
+import app.l2nx.highfive.ai.CreatureAI;
 import app.l2nx.highfive.config.NpcConfig;
 import app.l2nx.highfive.config.custom.FakePlayersConfig;
 import app.l2nx.highfive.entity.Parting;
@@ -47,7 +48,7 @@ record Blow(Creature attacker, Damageable target, int damage, boolean critical, 
                 || (attacker.isNpc() && target.isAlikeDead())
                 || !attacker.isInWorldWith(target)
                 || Parting.haveParted(attacker, target)
-                || (!attacker.isInSurroundingRegion(target) && !attacker.isDoor());
+                || !attacker.isInSurroundingRegion(target);
     }
 
     private void rechargeShots() {
@@ -110,9 +111,7 @@ record Blow(Creature attacker, Damageable target, int damage, boolean critical, 
             absorb(taken);
         }
 
-        if ((target instanceof Creature defender) && defender.hasAI()) {
-            defender.getAI().notifyActionAttacked(attacker);
-        }
+        CreatureAI.tellOfAnAttack(target, attacker);
         attacker.getAI().clientStartAutoAttack();
         if (attacker.isSummon() && (attacker.asSummon().getOwner() != null)) {
             attacker.asSummon().getOwner().getAI().clientStartAutoAttack();

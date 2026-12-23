@@ -34,7 +34,6 @@ import app.l2nx.highfive.data.xml.SiegeScheduleData;
 import app.l2nx.highfive.data.xml.SkillTreeData;
 import app.l2nx.highfive.entity.actor.Door;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.stat.DoorStat;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.item.HeldItems;
 import app.l2nx.highfive.managers.CastleManager;
@@ -575,7 +574,6 @@ class CastleTest {
         @Test
         void setDoorUpgrade_shouldGiveTheDoorARow() {
             final Door door = StandIns.withVitals(mock(Door.class));
-            when(door.getStat()).thenReturn(mock(DoorStat.class));
             final DoorData doorData = mock(DoorData.class);
             when(doorData.getDoor(7)).thenReturn(door);
             bind(DoorData.class, DoorData::getInstance, doorData);
@@ -602,7 +600,6 @@ class CastleTest {
         @BeforeEach
         void bindUpgradables() {
             final Door door = StandIns.withVitals(mock(Door.class));
-            when(door.getStat()).thenReturn(mock(DoorStat.class));
             final DoorData doorData = mock(DoorData.class);
             when(doorData.getDoor(7)).thenReturn(door);
             bind(DoorData.class, DoorData::getInstance, doorData);

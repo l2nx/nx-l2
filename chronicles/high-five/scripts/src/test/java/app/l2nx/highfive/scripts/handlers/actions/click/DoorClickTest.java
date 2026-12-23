@@ -50,7 +50,7 @@ class DoorClickTest {
         when(clan.getId()).thenReturn(5);
         when(hall.getOwnerId()).thenReturn(5);
         when(gate.getClanHall()).thenReturn(hall);
-        when(gate.isInsideRadius2D(any(Player.class), anyInt())).thenReturn(true);
+        when(player.isInsideRadius2D(any(Door.class), anyInt())).thenReturn(true);
 
         try (MockedStatic<Hostility> hostility = mockStatic(Hostility.class);
                 MockedStatic<Doors> doors = mockStatic(Doors.class)) {
@@ -81,7 +81,7 @@ class DoorClickTest {
                         0),
                 then(
                         "the player walks away",
-                        (_, gate) -> when(gate.isInsideRadius2D(any(Player.class), anyInt()))
+                        (player, _) -> when(player.isInsideRadius2D(any(Door.class), anyInt()))
                                 .thenReturn(false),
                         0));
     }

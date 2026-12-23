@@ -58,16 +58,7 @@ public class SummonAI extends PlayableAI implements Runnable {
 
     @Override
     public void setIntentionAttack(WorldObject target) {
-        if (target == null) {
-            return;
-        }
-
-        final Creature creatureTarget = target.asCreature();
-        if (creatureTarget == null) {
-            return;
-        }
-
-        if (!Routes.canReach(actor, creatureTarget)) {
+        if (!(target instanceof Damageable) || !Routes.canReach(actor, target)) {
             return;
         }
 
@@ -96,18 +87,7 @@ public class SummonAI extends PlayableAI implements Runnable {
 
     @Override
     public void setIntentionFollow(WorldObject target) {
-        if (target == null) {
-            clientActionFailed();
-            return;
-        }
-
-        final Creature creatureTarget = target.asCreature();
-        if (creatureTarget == null) {
-            clientActionFailed();
-            return;
-        }
-
-        if (!Routes.canReach(actor, creatureTarget)) {
+        if (!(target instanceof Damageable) || !Routes.canReach(actor, target)) {
             clientActionFailed();
             return;
         }

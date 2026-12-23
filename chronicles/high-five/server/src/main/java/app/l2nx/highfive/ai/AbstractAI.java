@@ -197,7 +197,7 @@ public abstract class AbstractAI {
                 return;
             }
 
-            if (pawn.isCreature()) {
+            if (pawn instanceof Damageable) {
                 // Sent toward the pawn, the client would go all the way to the pawn, also where the path ends before
                 // it.
                 if (actor.isOnGeodataPath() || Routes.endsShort(actor)) {

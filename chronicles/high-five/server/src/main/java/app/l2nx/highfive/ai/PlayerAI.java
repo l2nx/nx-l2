@@ -401,8 +401,8 @@ public class PlayerAI extends PlayableAI {
             return;
         }
 
-        if (target.isCreature()) {
-            actor.controller().doInteract(target.asCreature());
+        if (target instanceof Damageable near) {
+            actor.controller().doInteract(near);
         }
 
         setIntentionIdle();

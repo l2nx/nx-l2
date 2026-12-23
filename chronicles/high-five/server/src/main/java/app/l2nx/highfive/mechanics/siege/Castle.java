@@ -515,11 +515,7 @@ public class Castle extends AbstractResidence {
         WorldPartition.assertOwner();
         try (Snapshot<Door> walk = ScratchBuffers.snapshot(doors)) {
             for (Door door : walk) {
-                if (door.isDead()) {
-                    door.doRevive();
-                    Health.setHp(door, (isDoorWeak) ? (door.getMaxHp() / 2) : (door.getMaxHp()));
-                }
-
+                door.rebuild(isDoorWeak ? door.getMaxHp() / 2 : door.getMaxHp());
                 if (door.isOpen()) {
                     Doors.close(door);
                 }
@@ -609,7 +605,7 @@ public class Castle extends AbstractResidence {
     private void removeDoorUpgrade() {
         try (Snapshot<Door> walk = ScratchBuffers.snapshot(doors)) {
             for (Door door : walk) {
-                door.getStat().setUpgradeHpRatio(1);
+                door.setHpRatio(1);
                 Health.setHp(door, door.getCurrentHp());
             }
         }
@@ -624,7 +620,7 @@ public class Castle extends AbstractResidence {
             return;
         }
 
-        door.getStat().setUpgradeHpRatio(ratio);
+        door.setHpRatio(ratio);
         Health.setHp(door, door.getMaxHp());
         doorUpgrades.put(doorId, ratio);
         WorldPartition.writeBehind().join(persistentId);

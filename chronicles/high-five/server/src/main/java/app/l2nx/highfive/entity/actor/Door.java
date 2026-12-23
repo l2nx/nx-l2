@@ -24,23 +24,24 @@ package app.l2nx.highfive.entity.actor;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.engine.core.session.outbound.Audience;
-import app.l2nx.highfive.ai.CreatureAI;
-import app.l2nx.highfive.ai.DoorAI;
 import app.l2nx.highfive.combat.DamageRule;
+import app.l2nx.highfive.combat.Health;
+import app.l2nx.highfive.combat.view.Revived;
+import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.sql.ClanHallTable;
 import app.l2nx.highfive.door.Doors;
-import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
-import app.l2nx.highfive.entity.actor.stat.DoorStat;
+import app.l2nx.highfive.entity.actor.stat.CreatureStat;
 import app.l2nx.highfive.entity.actor.templates.DoorTemplate;
-import app.l2nx.highfive.entity.item.Weapon;
-import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.residences.ClanHall;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.managers.FortManager;
+import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.mechanics.stats.DerivedStats;
+import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.replication.StateChange;
@@ -49,12 +50,16 @@ import app.l2nx.highfive.replication.view.EmitterSwitched;
 import app.l2nx.highfive.siege.Gates;
 
 @SingleWriter
-public class Door extends Creature implements DamageRule {
+public final class Door extends Damageable implements DamageRule {
     public static final byte OPEN_BY_CLICK = 1;
     public static final byte OPEN_BY_TIME = 2;
     public static final byte OPEN_BY_ITEM = 4;
     public static final byte OPEN_BY_SKILL = 8;
     public static final byte OPEN_BY_CYCLE = 16;
+
+    private final DoorTemplate template;
+    /** What the lord of the castle has paid for: so many times the health. */
+    private int hpRatio = 1;
 
     private int castleIndex = -2;
     private int fortIndex = -2;
@@ -70,10 +75,9 @@ public class Door extends Creature implements DamageRule {
     private int meshIndex = 1;
 
     public Door(DoorTemplate template) {
-        super(template);
+        super(IdManager.getInstance().getNextId());
+        this.template = template;
         setInstanceType(InstanceType.Door);
-        setInvul(false);
-        setLethalable(false);
         open = template.isOpenByDefault();
         attackableDoor = template.isAttackable();
         targetable = template.isTargetable();
@@ -126,26 +130,9 @@ public class Door extends Creature implements DamageRule {
     }
 
     @Override
-    protected CreatureAI initAI() {
-        return new DoorAI(this);
-    }
-
-    @Override
     public DoorTemplate getTemplate() {
         WorldPartition.assertOwner();
-        return (DoorTemplate) super.getTemplate();
-    }
-
-    @Override
-    public void initCharStat() {
-        WorldPartition.assertOwner();
-        setStat(new DoorStat(this));
-    }
-
-    @Override
-    public DoorStat getStat() {
-        WorldPartition.assertOwner();
-        return (DoorStat) super.getStat();
+        return template;
     }
 
     public boolean isOpenableBySkill() {
@@ -171,6 +158,72 @@ public class Door extends Creature implements DamageRule {
     public boolean isOpenableByCycle() {
         WorldPartition.assertOwner();
         return (getTemplate().getOpenType() & OPEN_BY_CYCLE) == OPEN_BY_CYCLE;
+    }
+
+    @Override
+    public boolean isAlikeDead() {
+        WorldPartition.assertOwner();
+        return vitals().isDead();
+    }
+
+    @Override
+    public boolean isInvul() {
+        WorldPartition.assertOwner();
+        return false;
+    }
+
+    @Override
+    public int getMaxHp() {
+        WorldPartition.assertOwner();
+        return (int) template.getBaseHpMax() * hpRatio;
+    }
+
+    public int getHpRatio() {
+        WorldPartition.assertOwner();
+        return hpRatio;
+    }
+
+    public void setHpRatio(int value) {
+        WorldPartition.assertOwner();
+        hpRatio = value;
+    }
+
+    @Override
+    public double getPDef(Damageable attacker) {
+        WorldPartition.assertOwner();
+        return template.getBasePDef() * Gates.pDefMultiplier();
+    }
+
+    @Override
+    public double getMDef(Damageable attacker, Skill skill) {
+        WorldPartition.assertOwner();
+        return template.getBaseMDef() * CreatureStat.defenceAgainst(attacker, skill) * Gates.mDefMultiplier();
+    }
+
+    @Override
+    public int getShldDef() {
+        WorldPartition.assertOwner();
+        return 0;
+    }
+
+    @Override
+    public int getEvasionRate(Damageable attacker) {
+        WorldPartition.assertOwner();
+        return (int) Math.min(
+                Math.round(DerivedStats.evasion(0, template.getBaseDEX(), getLevel())), PlayerConfig.MAX_EVASION);
+    }
+
+    @Override
+    public int getDefenseElementValue(byte element) {
+        WorldPartition.assertOwner();
+        return 0;
+    }
+
+    /** Nothing changes a stat of a door. */
+    @Override
+    public double calcStat(Stat stat, double base, Damageable target, Skill skill) {
+        WorldPartition.assertOwner();
+        return base;
     }
 
     @Override
@@ -241,37 +294,7 @@ public class Door extends Creature implements DamageRule {
         return FortManager.getInstance().getForts().get(fortIndex);
     }
 
-    @Override
-    public void updateAbnormalEffect() {
-        WorldPartition.assertOwner();
-    }
-
-    @Override
-    public Item getActiveWeaponInstance() {
-        WorldPartition.assertOwner();
-        return null;
-    }
-
-    @Override
-    public Weapon getActiveWeaponItem() {
-        WorldPartition.assertOwner();
-        return null;
-    }
-
-    @Override
-    public Item getSecondaryWeaponInstance() {
-        WorldPartition.assertOwner();
-        return null;
-    }
-
-    @Override
-    public Weapon getSecondaryWeaponItem() {
-        WorldPartition.assertOwner();
-        return null;
-    }
-
     /** Every viewer sees the HP of a door, so it waits with the appearances, not with the players' own HP. */
-    @Override
     public void broadcastStatusUpdate() {
         WorldPartition.assertOwner();
         Replication.markChanged(this, StateChange.APPEARANCE);
@@ -328,36 +351,28 @@ public class Door extends Creature implements DamageRule {
         return !overTime && Gates.canHurt(attacker, this);
     }
 
-    @Override
-    protected boolean die(Creature killer) {
+    public void callGuards(Creature attacker) {
         WorldPartition.assertOwner();
-        if (!super.die(killer)) {
-            return false;
-        }
+        Gates.callGuards(this, attacker);
+    }
 
+    public void destroy() {
+        WorldPartition.assertOwner();
+        Health.setHp(this, 0);
+        vitals().setDead(true);
         Gates.destroyed(this);
-        return true;
     }
 
-    @Override
-    public boolean moveToLocation(int x, int y, int z, int offset) {
+    /** It stands again; nothing for one that does. */
+    public void rebuild(int hp) {
         WorldPartition.assertOwner();
-        return true;
-    }
-
-    @Override
-    public void stopMove(Location loc) {
-        WorldPartition.assertOwner();
-    }
-
-    @Override
-    public void doAttack(Damageable target) {
-        WorldPartition.assertOwner();
-    }
-
-    @Override
-    public void doCast(Skill skill) {
-        WorldPartition.assertOwner();
+        if (!isDead()) {
+            return;
+        }
+        vitals().setDead(false);
+        Health.setHp(this, hp);
+        Replication.sendStatus(this);
+        Replication.emit(this, new Revived(getObjectId()));
     }
 
     @Override
@@ -427,7 +442,7 @@ public class Door extends Creature implements DamageRule {
         final StringBuilder sb = new StringBuilder();
         sb.append(getClass().getSimpleName());
         sb.append('[');
-        sb.append(((DoorTemplate) uncheckedTemplate()).getId());
+        sb.append(template.getId());
         sb.append("](");
         sb.append(uncheckedObjectId());
         sb.append(')');

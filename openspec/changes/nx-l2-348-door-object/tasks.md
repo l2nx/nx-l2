@@ -5,11 +5,12 @@
 ## 2. A door that is no creature
 
 - [ ] 2.1 `Damageable`; damage, blows, formulas take one. The speed of a blow and of a skill before and after, with targets of all kinds mixed.
-- [ ] 2.2 `Condition` takes a `Damageable`.
-- [ ] 2.3 The AI and the choice of a target hold a `Damageable`.
-- [ ] 2.4 The effects that can do something to a door say so.
-- [ ] 2.5 `Door` on `WorldObject`; `DoorAI` and `DoorStat` go. The memory of a door before and after.
-- [ ] 2.6 No regeneration of a door.
+- [x] 2.2 `Condition` takes a `Damageable`.
+- [x] 2.3 The AI and the choice of a target hold a `Damageable`.
+- [x] 2.4 The effects that can do something to a door say so.
+- [x] 2.5 `Door` on `WorldObject`; `DoorAI` and `DoorStat` go. The memory of a door before and after.
+- [x] 2.6 No regeneration of a door.
+- [x] 2.7 A siege weapon with an area skill can be aimed at a gate (#615).
 
 ## 3. Walks over the creatures of the world
 

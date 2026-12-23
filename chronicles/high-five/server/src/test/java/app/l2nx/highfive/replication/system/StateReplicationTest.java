@@ -11,6 +11,7 @@ import static org.mockito.Mockito.when;
 import app.l2nx.engine.core.loop.Loop;
 import app.l2nx.engine.core.loop.timer.TimeBase;
 import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Damageable;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.replication.ChangedState;
 import app.l2nx.highfive.replication.Receivers;
@@ -63,7 +64,7 @@ class StateReplicationTest {
         Replication.swap(replication);
     }
 
-    private void send(Creature creature, Set<StateChange> changes) {
+    private void send(Damageable creature, Set<StateChange> changes) {
         sent.add(creature.getName() + changes + hp);
         onSend.get(creature).run();
     }

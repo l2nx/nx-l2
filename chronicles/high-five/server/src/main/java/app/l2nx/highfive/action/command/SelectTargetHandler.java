@@ -9,7 +9,7 @@ import app.l2nx.engine.core.session.command.ContextResolver;
 import app.l2nx.highfive.action.Targets;
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.entity.WorldObject;
-import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Damageable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.session.GameContexts;
 import org.springframework.stereotype.Component;
@@ -32,7 +32,7 @@ class SelectTargetHandler implements ContextCommandHandler<Player, SelectTarget>
             return;
         }
         // An item would be picked up, and a servitor selected twice opens its window.
-        if (!(object instanceof Creature) || (object == player.getTarget())) {
+        if (!(object instanceof Damageable) || (object == player.getTarget())) {
             player.getPort().emit(ActionCancelled.INSTANCE);
             return;
         }

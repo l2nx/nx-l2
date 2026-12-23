@@ -80,8 +80,8 @@ final class Swing {
         final double heading = LocationUtil.convertHeadingToDegree(attacker.getHeading());
         final int angle = attacker.getStat().getPhysicalAttackAngle();
         double percent = BESIDE;
-        for (Creature beside : World.getVisibleObjectsInRange(
-                attacker, Creature.class, attacker.getStat().getPhysicalAttackRange())) {
+        for (Damageable beside : World.getVisibleObjectsInRange(
+                attacker, Damageable.class, attacker.getStat().getPhysicalAttackRange())) {
             if ((beside == target)
                     || !isEnemy(beside)
                     || (Math.abs(attacker.calculateDirectionTo(beside) - heading) > angle)) {
@@ -96,7 +96,7 @@ final class Swing {
         }
     }
 
-    private boolean isEnemy(Creature beside) {
+    private boolean isEnemy(Damageable beside) {
         if (beside.isAlikeDead() || !Hostility.attacksOnClick(attacker, beside)) {
             return false;
         }

@@ -299,11 +299,6 @@ public abstract non-sealed class Creature extends Damageable {
         return Casts.isCastingBeside(this);
     }
 
-    public boolean isDead() {
-        WorldPartition.assertOwner();
-        return vitals().isDead();
-    }
-
     public boolean isImmobilized() {
         WorldPartition.assertOwner();
         return immobilized;
@@ -1913,8 +1908,8 @@ public abstract non-sealed class Creature extends Damageable {
 
         final double collision;
         final WorldObject target = this.target;
-        if ((target != null) && target.isCreature() && hasAI() && (getAI().getIntention() == Intention.ATTACK)) {
-            collision = target.asCreature().getTemplate().getCollisionRadius();
+        if ((target instanceof Damageable attacked) && hasAI() && (getAI().getIntention() == Intention.ATTACK)) {
+            collision = attacked.bodyRadius();
         } else {
             collision = getTemplate().getCollisionRadius();
         }
@@ -2788,11 +2783,6 @@ public abstract non-sealed class Creature extends Damageable {
     public double getCurrentCp() {
         WorldPartition.assertOwner();
         return vitals().cp();
-    }
-
-    public double getCurrentHp() {
-        WorldPartition.assertOwner();
-        return vitals().hp();
     }
 
     public int getCurrentHpPercent() {

@@ -85,7 +85,7 @@ condition classes stay.
 - **The client is told by the replication phase:** `Creature.broadcastModifiedStats` only marks what changed
   ([replication.md §3.1](replication.md#31-changed-state)).
 - **An item's own attribute** (fire attack of a weapon) is a modifier of its template and is also shown with the item.
-- **The Seven Signs multiplier of castle gates** is in the getters of `DoorStat`: it is a rule of the
+- **The Seven Signs multiplier of castle gates** is in the getters of `Door`: it is a rule of the
   siege, not a modifier.
 - **Caps, raid and champion multipliers, class balance** stay in the getters of `CreatureStat` until combat moves: some depend on the target.
 - **A servitor that shares its owner's stats** reads the owner at the moment of the read, as today. No value is cached, so the pair needs

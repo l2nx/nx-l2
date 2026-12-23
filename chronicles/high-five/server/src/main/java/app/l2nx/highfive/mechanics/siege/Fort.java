@@ -432,13 +432,8 @@ public class Fort extends AbstractResidence {
                     Doors.close(door);
                 }
 
-                if (door.isDead()) {
-                    door.doRevive();
-                }
-
-                if (door.getCurrentHp() < door.getMaxHp()) {
-                    Health.setHp(door, door.getMaxHp());
-                }
+                door.rebuild(door.getMaxHp());
+                Health.setHp(door, door.getMaxHp());
             }
         }
 

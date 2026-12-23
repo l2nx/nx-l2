@@ -22,6 +22,7 @@ package app.l2nx.highfive.scripts.handlers.skill.effects;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Damageable;
 import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
 import app.l2nx.highfive.entity.item.Weapon;
 import app.l2nx.highfive.entity.item.type.WeaponType;
@@ -133,12 +134,7 @@ public class TriggerSkillByDamageDealt extends AbstractEffect {
         final Skill triggerSkill = skill.getSkill();
         for (WorldObject triggerTarget :
                 targetHandler.getTargetList(triggerSkill, event.attacker(), false, event.target())) {
-            if ((triggerTarget == null) || !triggerTarget.isCreature()) {
-                continue;
-            }
-
-            final Creature targetChar = triggerTarget.asCreature();
-            if (!targetChar.isInvul()) {
+            if ((triggerTarget instanceof Damageable targetChar) && !targetChar.isInvul()) {
                 event.attacker().makeTriggerCast(triggerSkill, targetChar);
             }
         }

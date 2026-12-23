@@ -37,6 +37,7 @@ import app.l2nx.highfive.data.xml.TransformData;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
+import app.l2nx.highfive.entity.actor.Damageable;
 import app.l2nx.highfive.entity.actor.Playable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
@@ -672,12 +673,12 @@ public class AdminEditChar implements IAdminCommandHandler {
             final String[] data = command.split(" ");
             try {
                 final WorldObject target = activeChar.getTarget();
-                if ((target == null) || !target.isCreature()) {
+                if (!(target instanceof Damageable damageable)) {
                     activeChar.tell(MessageKey.INVALID_TARGET);
                     return false;
                 }
 
-                Health.setHp(target.asCreature(), Double.parseDouble(data[1]));
+                Health.setHp(damageable, Double.parseDouble(data[1]));
 
                 if (target.isPlayer()) {
                     target.asPlayer().updateUserInfo();

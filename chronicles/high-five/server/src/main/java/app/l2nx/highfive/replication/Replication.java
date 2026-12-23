@@ -10,6 +10,7 @@ import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.entity.Crowd;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Damageable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.system.StateReplication;
@@ -56,17 +57,17 @@ public final class Replication {
     }
 
     /** Sends nothing by itself: the latest value goes out in the replication phase, at most once per interval. */
-    public static void markChanged(Creature creature, StateChange change) {
+    public static void markChanged(Damageable creature, StateChange change) {
         current().mark(creature, change);
     }
 
     /** Drops what waits of a creature that is taken apart: in a busy pass it would be asked for long after. */
-    public static void forget(Creature creature) {
+    public static void forget(Damageable creature) {
         current().forget(creature);
     }
 
     /** Sends a waiting status at once, ahead of an event that shows wrong without it: a death, a revival. */
-    public static void sendStatus(Creature creature) {
+    public static void sendStatus(Damageable creature) {
         current().sendStatus(creature);
     }
 
@@ -76,7 +77,7 @@ public final class Replication {
     }
 
     /** Sends the event to everybody whose client has the creature; a player has itself. */
-    public static <E extends ViewEvent & CrowdEvent> void emit(Creature creature, E event) {
+    public static <E extends ViewEvent & CrowdEvent> void emit(WorldObject creature, E event) {
         WorldPartition.assertOwner();
         Audience.emit(event, send -> {
             if (creature instanceof Player player) {
@@ -88,7 +89,7 @@ public final class Replication {
 
     /** {@link #emit}, and to the targets from any distance: who is aimed at sees it whatever the crowd rule says. */
     public static <E extends ViewEvent & CrowdEvent> void emit(
-            Creature creature, E event, Collection<? extends WorldObject> targets) {
+            WorldObject creature, E event, Collection<? extends WorldObject> targets) {
         WorldPartition.assertOwner();
         Audience.emit(event, send -> {
             if (creature instanceof Player player) {
@@ -102,13 +103,13 @@ public final class Replication {
     }
 
     /** {@link #emit} without the player itself. */
-    public static <E extends ViewEvent & CrowdEvent> void emitToViewers(Creature creature, E event) {
+    public static <E extends ViewEvent & CrowdEvent> void emitToViewers(WorldObject creature, E event) {
         WorldPartition.assertOwner();
         Audience.emit(event, send -> toViewers(creature, event.crowdKind(), send));
     }
 
     /** The one place where the rule of a kind is applied: in a crowd some of it goes only to those who see the player whole. */
-    public static void toViewers(Creature creature, CrowdEvent.Kind kind, Consumer<ClientPort> send) {
+    public static void toViewers(WorldObject creature, CrowdEvent.Kind kind, Consumer<ClientPort> send) {
         WorldPartition.assertOwner();
         final Crowd crowd = creature.crowd();
         if (crowd == null || kind.farViewers() == FarViewers.AT_ONCE) {
@@ -184,7 +185,7 @@ public final class Replication {
 
     /** For a cast at far viewers that is no attack: they get this one, and not the next. */
     private static void toFarTargets(
-            Creature caster, Collection<? extends WorldObject> targets, Consumer<Player> send) {
+            WorldObject caster, Collection<? extends WorldObject> targets, Consumer<Player> send) {
         WorldPartition.assertOwner();
         final Crowd crowd = caster.crowd();
         if (crowd == null) {

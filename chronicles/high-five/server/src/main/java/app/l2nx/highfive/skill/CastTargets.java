@@ -6,6 +6,7 @@ package app.l2nx.highfive.skill;
 
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Damageable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.mechanics.effects.EffectType;
@@ -38,7 +39,7 @@ final class CastTargets {
                         || skill.hasEffectType(EffectType.CPHEAL, EffectType.HEAL)) {
                     yield firstOf(targets);
                 }
-                yield caster.getTarget() == null ? null : caster.getTarget().asCreature();
+                yield caster.getTarget() instanceof Damageable aim ? aim : null;
             }
         };
     }

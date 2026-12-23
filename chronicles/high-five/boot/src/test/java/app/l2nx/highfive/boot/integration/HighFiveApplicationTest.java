@@ -2109,7 +2109,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
                         fight.monster("monster" + i, 20 + i).disableCoreAI(true);
                     }
                     // One of the skills needs a corpse, the other goes around the caster.
-                    fight.creature("monster0").doDie(null);
+                    fight.<Creature>creature("monster0").doDie(null);
                 });
                 fight.act(() -> {
                     final Creature hero = fight.creature("hero");

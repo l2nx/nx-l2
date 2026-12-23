@@ -7,6 +7,7 @@ package app.l2nx.highfive.skill;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Damageable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.enums.ShotType;
 import app.l2nx.highfive.entity.zone.ZoneId;
@@ -53,13 +54,13 @@ final class CrowdHit {
         // By now, or its next blow would be charged or not as the turns fall.
         skill.spendShots(caster);
         targets.stream()
-                .filter(WorldObject::isCreature)
-                .map(WorldObject::asCreature)
+                .filter(Damageable.class::isInstance)
+                .map(Damageable.class::cast)
                 .sorted(Comparator.comparingDouble(caster::calculateDistance2D))
                 .map(Target::new)
                 // All before the first turn, which may kill or move the next one.
                 .toList()
-                .forEach(target -> MassWork.run(Kind.HIT, target.creature.controller(), () -> hit.reach(target)));
+                .forEach(target -> MassWork.run(Kind.HIT, target.struck.controller(), () -> hit.reach(target)));
         MassWork.run(Kind.HIT, () -> hit.end(targets));
     }
 
@@ -67,11 +68,11 @@ final class CrowdHit {
         if (hasLeft() || target.isLost(caster, skill)) {
             return;
         }
-        final Creature creature = target.creature;
-        Hits.beginAt(caster, skill, creature);
-        withItsShots(() -> skill.activateAt(caster, creature, true));
-        Hits.answer(caster, skill, creature);
-        Hits.provoke(caster, skill, creature);
+        final Damageable struck = target.struck;
+        Hits.beginAt(caster, skill, struck);
+        withItsShots(() -> skill.activateAt(caster, struck, true));
+        Hits.answer(caster, skill, struck);
+        Hits.provoke(caster, skill, struck);
     }
 
     private void end(List<WorldObject> targets) {
@@ -110,7 +111,7 @@ final class CrowdHit {
 
     /** As the hit found it. */
     private static final class Target {
-        private final Creature creature;
+        private final Damageable struck;
         private final int instance;
         private final int x;
         private final int y;
@@ -118,32 +119,35 @@ final class CrowdHit {
         private final boolean atPeace;
         private final long hitAt = ClockBridge.gameMillis();
 
-        private Target(Creature creature) {
-            this.creature = creature;
-            instance = creature.getInstanceId();
-            x = creature.getX();
-            y = creature.getY();
-            dead = creature.isDead();
-            atPeace = creature.isInsideZone(ZoneId.PEACE);
+        private Target(Damageable struck) {
+            this.struck = struck;
+            instance = struck.getInstanceId();
+            x = struck.getX();
+            y = struck.getY();
+            dead = struck.isDead();
+            atPeace = struck.isInsideZone(ZoneId.PEACE);
         }
 
         private boolean wasTeleported() {
+            if (!(struck instanceof Creature creature)) {
+                return false;
+            }
             final double seconds = (ClockBridge.gameMillis() - hitAt) / 1_000.0;
-            return creature.calculateDistance2D(x, y, 0)
+            return struck.calculateDistance2D(x, y, 0)
                     > (JUMP + (seconds * creature.getStat().getRunSpeed()));
         }
 
         private boolean isLost(Creature caster, Skill skill) {
-            return !creature.isSpawned()
-                    || (creature.getInstanceId() != instance)
-                    || (creature.isDead() != dead)
+            return !struck.isSpawned()
+                    || (struck.getInstanceId() != instance)
+                    || (struck.isDead() != dead)
                     // Its death by another begins with the pieces that wait for it: the kill is not ours.
-                    || (!dead && (creature.getCurrentHp() < 0.5))
+                    || (!dead && (struck.getCurrentHp() < 0.5))
                     || wasTeleported()
                     || (skill.hasNegativeEffect()
                             && caster.isPlayable()
                             && !atPeace
-                            && creature.isInsideZone(ZoneId.PEACE));
+                            && struck.isInsideZone(ZoneId.PEACE));
         }
     }
 }

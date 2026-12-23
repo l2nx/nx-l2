@@ -25,6 +25,7 @@ package app.l2nx.highfive.util;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.WorldObject;
+import app.l2nx.highfive.entity.actor.Damageable;
 import app.l2nx.highfive.interfaces.ILocational;
 import java.util.random.RandomGenerator;
 
@@ -159,12 +160,12 @@ public class LocationUtil {
         }
 
         int combinedRadius = 0;
-        if (obj1.isCreature()) {
-            combinedRadius += obj1.asCreature().getTemplate().getCollisionRadius();
+        if (obj1 instanceof Damageable body) {
+            combinedRadius += body.bodyRadius();
         }
 
-        if (obj2.isCreature()) {
-            combinedRadius += obj2.asCreature().getTemplate().getCollisionRadius();
+        if (obj2 instanceof Damageable body) {
+            combinedRadius += body.bodyRadius();
         }
 
         return calculateDistance(obj1, obj2, includeZ, false) <= (range + combinedRadius);

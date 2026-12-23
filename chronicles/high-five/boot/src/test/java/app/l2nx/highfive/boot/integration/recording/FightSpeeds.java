@@ -8,6 +8,7 @@ import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Damageable;
 import app.l2nx.highfive.entity.actor.Door;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
@@ -81,7 +82,7 @@ public final class FightSpeeds {
         final Player hero = fight.creature("hero");
         final Skill hurricane = hero.getKnownSkill(HURRICANE);
         final List<Measured> kinds = new ArrayList<>();
-        for (Creature target : creatures(fight, "monster", "other", "servitor", "gate")) {
+        for (Damageable target : creatures(fight, "monster", "other", "servitor", "gate")) {
             kinds.add(new Measured(hero, () -> hero.doAttack(target), PASSES_OF_A_BLOW, List.of(target)));
             kinds.add(new Measured(
                     hero,
@@ -108,7 +109,7 @@ public final class FightSpeeds {
      * @param action a blow or a cast of the fighter, {@code null} for nothing but the passes
      * @param targets each loses HP to it
      */
-    public record Measured(Creature fighter, Runnable action, int passes, List<Creature> targets) {}
+    public record Measured(Creature fighter, Runnable action, int passes, List<? extends Damageable> targets) {}
 
     public static Map<String, Function<RecordedFight, Measured>> all() {
         final Map<String, Function<RecordedFight, Measured>> scenes = new LinkedHashMap<>();
@@ -175,7 +176,7 @@ public final class FightSpeeds {
     /** @param targets the first is attacked, the others are hit with it */
     private static Measured attack(RecordedFight fight, String attacker, String... targets) {
         final Creature by = fight.creature(attacker);
-        final Creature on = fight.creature(targets[0]);
+        final Damageable on = fight.creature(targets[0]);
         fight.act(() -> by.setTarget(on));
         final Runnable blow = () -> {
             // A monster that thinks nothing may not strike either.
@@ -204,8 +205,8 @@ public final class FightSpeeds {
                 creatures(fight, targets));
     }
 
-    private static List<Creature> creatures(RecordedFight fight, String... names) {
-        return Stream.of(names).map(fight::<Creature>creature).toList();
+    private static List<Damageable> creatures(RecordedFight fight, String... names) {
+        return Stream.of(names).map(fight::<Damageable>creature).toList();
     }
 
     /** The median time and the bytes of a step; the first rounds warm the code up. */
@@ -251,8 +252,8 @@ public final class FightSpeeds {
             // Or the next one would be refused, and half of what is measured would be a refusal.
             require("the action is over", !isBusy(fighter));
             for (int i = 0; i < lost.length; i++) {
-                final Creature target = measured.targets().get(i);
-                lost[i] += target.getMaxHp() - target.getCurrentHp();
+                final Damageable target = measured.targets().get(i);
+                lost[i] += target.getMaxHp() - target.vitals().hp();
             }
             restore(fight);
         });
@@ -270,6 +271,9 @@ public final class FightSpeeds {
 
     // Nobody dies, and no monster grows a list of whom it hates.
     private static void restore(RecordedFight fight) {
+        if (fight.creature("gate") instanceof Door gate) {
+            Health.setHp(gate, gate.getMaxHp());
+        }
         fight.creatures().forEach(creature -> {
             Health.fillHpMp(creature);
             if (creature instanceof Monster monster) {
