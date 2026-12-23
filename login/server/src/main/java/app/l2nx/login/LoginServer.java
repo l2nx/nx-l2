@@ -43,6 +43,7 @@ import app.l2nx.network.config.NetworkProperties;
 import app.l2nx.network.exec.BlockingTaskExecutor;
 import app.l2nx.network.metrics.NetworkMetrics;
 import app.l2nx.network.transport.NetworkEventLoops;
+import app.l2nx.password.PasswordProperties;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.netty.channel.Channel;
 import java.net.InetSocketAddress;
@@ -68,6 +69,7 @@ import org.springframework.stereotype.Component;
 public class LoginServer implements SmartLifecycle {
 
     private final LoginProperties properties;
+    private final PasswordProperties passwordProperties;
     private final LoginController loginController;
     private final GameServerTable gameServerTable;
     private final AddressBans addressBans;
@@ -177,8 +179,7 @@ public class LoginServer implements SmartLifecycle {
 
     private void startLoginClientListener() {
         final LoginProperties.Client client = properties.client();
-        blockingTasks = new BlockingTaskExecutor(
-                "l2nx-login-tasks", client.maxConcurrentTasks(), networkProperties.shutdownTimeout(), meterRegistry);
+        blockingTasks = blockingTasks(client, passwordProperties, networkProperties.shutdownTimeout(), meterRegistry);
         databaseLanes = new DatabaseLanes(blockingTasks);
         final ConnectionLimiter limiter = new ConnectionLimiter(networkProperties, addressBans::isBanned);
         client.ports().stream()
@@ -205,6 +206,19 @@ public class LoginServer implements SmartLifecycle {
                             routes,
                             serverLists)));
         }
+    }
+
+    /**
+     * A login keeps its place while it waits for its hash. All who may wait have places of their own, so the work of the
+     * game servers does not wait behind passwords, and the login that finds the queue full is refused at once.
+     */
+    static BlockingTaskExecutor blockingTasks(
+            LoginProperties.Client client, PasswordProperties passwords, Duration closeWait, MeterRegistry registry) {
+        return new BlockingTaskExecutor(
+                "l2nx-login-tasks",
+                client.maxConcurrentTasks() + passwords.maxConcurrentHashes() + passwords.maxQueuedHashes(),
+                closeWait,
+                registry);
     }
 
     private void warmUp(LoginVariant variant) {
