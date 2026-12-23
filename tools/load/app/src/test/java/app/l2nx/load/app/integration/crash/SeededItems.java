@@ -27,6 +27,9 @@ import java.util.stream.Stream;
  */
 final class SeededItems {
     static final int PET_COLLAR = 2375;
+    /** Food for wolves: only a pet uses it up. */
+    static final int PET_FOOD = 2515;
+
     static final String PET_NPC_FILE = "12000-12099.xml";
     /** Fresh milk, one of the few stackable items a freight merchant takes. */
     static final int FREIGHT = 14739;
@@ -129,7 +132,7 @@ final class SeededItems {
         stackable.add(ORE);
         stackable.add(FRAGMENT);
         stackable.add(SCROLL_OF_ENCHANT);
-        return new ItemLaws(stackable, ADENA, PRICES, List.of(ARROWS, SCROLL), TEETH);
+        return new ItemLaws(stackable, PET_FOOD, ADENA, PRICES, List.of(ARROWS, SCROLL), TEETH);
     }
 
     static void storeTeeth(Connection connection, String character) throws SQLException {
@@ -191,7 +194,8 @@ final class SeededItems {
             insert(connection, character, ORE, STACK_PER_CHARACTER, 0, slot++);
             insert(connection, character, FRAGMENT, FRAGMENTS_PER_CHARACTER, 0, slot++);
             if (index < PET_OWNERS) {
-                insert(connection, character, PET_COLLAR, 1, 1, slot);
+                insert(connection, character, PET_COLLAR, 1, 1, slot++);
+                insert(connection, character, PET_FOOD, STACK_PER_CHARACTER, 0, slot);
             }
         }
         try (Statement statement = connection.createStatement()) {

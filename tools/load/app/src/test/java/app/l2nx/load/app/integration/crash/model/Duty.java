@@ -12,6 +12,8 @@ public enum Duty {
     GIVE_TO_PET,
     TAKE_FROM_PET,
     LET_PET_PICK_UP,
+    FEED_PET,
+    CALL_PET_BACK,
     DEPOSIT,
     WITHDRAW,
     DEPOSIT_FOR_CLAN,

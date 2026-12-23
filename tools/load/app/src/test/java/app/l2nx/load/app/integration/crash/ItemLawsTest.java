@@ -34,12 +34,14 @@ class ItemLawsTest {
     private static final int UNSEEDED = 1835;
     private static final int ORE = 1869;
     private static final int COLLAR = 2375;
+    private static final int FOOD = 2515;
     private static final int BOLT = 9632;
     private static final int TOOTH = 9_809;
     private static final int FRAGMENT = 10_633;
 
     private final ItemLaws laws = new ItemLaws(
             Set.of(ARROW, ADENA, ORE, BOLT, FRAGMENT, SCROLL),
+            FOOD,
             ADENA,
             Map.of(ARROW, 7L),
             List.of(
@@ -74,6 +76,7 @@ class ItemLawsTest {
                 item(Kind.INSERT, "ore", "INVENTORY", ORE, 100, 0),
                 item(Kind.INSERT, "bolts", "INVENTORY", BOLT, 10, 0),
                 item(Kind.INSERT, "fragments", "INVENTORY", FRAGMENT, 10, 0),
+                item(Kind.INSERT, "food", "INVENTORY", FOOD, 1_000, 0),
                 item(Kind.INSERT, "teeth", "INVENTORY", TOOTH, 100, 0));
     }
 
@@ -230,6 +233,32 @@ class ItemLawsTest {
 
         private RowChange adena(long count) {
             return item(Kind.UPDATE, "adena", "INVENTORY", ADENA, count, 0);
+        }
+    }
+
+    @Nested
+    class PetFood {
+        @Test
+        void violation_shouldBeEmpty_whenAPetEatsOfWhatItWasGiven() {
+            commit(food("food", 600), item(Kind.INSERT, "given", "PET", FOOD, 400, 0));
+            commit(food("given", 400 - ItemLaws.MOST_EATEN_IN_A_COMMIT));
+            commit(food("given", 379));
+
+            assertThat(laws.violation()).isEmpty();
+        }
+
+        @ParameterizedTest(name = "{0}")
+        @ValueSource(longs = {900, 1_001})
+        void violation_shouldBeFound_whenAPartIsLostOrDoubled(long count) {
+            commit(food("food", count));
+
+            assertThat(laws.violation())
+                    .hasValueSatisfying(
+                            actual -> assertThat(actual).contains("the food of the pets was 1000, is " + count));
+        }
+
+        private RowChange food(String id, long count) {
+            return item(Kind.UPDATE, id, id.equals("food") ? "INVENTORY" : "PET", FOOD, count, 0);
         }
     }
 

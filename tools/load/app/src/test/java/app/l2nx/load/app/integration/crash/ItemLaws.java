@@ -38,6 +38,9 @@ final class ItemLaws {
     static final int MAIL_FEE = 100;
     static final int ATTACHMENT_FEE = 1_000;
 
+    /** What the pets of a run eat between two saves; one move takes hundreds of pieces. */
+    static final int MOST_EATEN_IN_A_COMMIT = 20;
+
     private static final String ITEMS = "game.items";
     private static final String AUGMENTATIONS = "game.item_augmentations";
     private static final String ELEMENTS = "game.item_elementals";
@@ -63,6 +66,7 @@ final class ItemLaws {
     private static final List<String> ELEMENT_CODES = List.of("0", "1", "2", "3", "4", "5");
 
     private final Set<Integer> stackableTemplates;
+    private final int petFood;
     private final int adena;
     private final Map<Integer, Long> prices;
     private final List<Recipe> recipes;
@@ -73,6 +77,7 @@ final class ItemLaws {
     private Set<Integer> wholeTemplates;
     private Map<StoredItem, Long> whole;
     private Map<Integer, Long> totals;
+    private long foodLeft;
     private int checked;
     private int removedByStarts;
     private long feesWithoutALine;
@@ -91,17 +96,20 @@ final class ItemLaws {
 
     /**
      * @param stackableTemplates with {@code adena}
+     * @param petFood the only template that may become less without a trace, a few pieces at a time
      * @param prices of a piece, by template, while goods are only sold
      * @param recipes what turns some items into others, each with a counter of its own
      * @param barter what the reward of a quest is given for
      */
     ItemLaws(
             Set<Integer> stackableTemplates,
+            int petFood,
             int adena,
             Map<Integer, Long> prices,
             List<Recipe> recipes,
             Barter barter) {
         this.stackableTemplates = Set.copyOf(stackableTemplates);
+        this.petFood = petFood;
         this.adena = adena;
         this.prices = Map.copyOf(prices);
         this.recipes = List.copyOf(recipes);
@@ -137,6 +145,7 @@ final class ItemLaws {
             whole = whole(seeded);
             wholeTemplates = whole.keySet().stream().map(StoredItem::templateId).collect(Collectors.toSet());
             totals = totals(seeded);
+            foodLeft = foodOf(seeded);
             barterWorth = barterWorth(seeded);
             // What only a recipe makes is there not once yet.
             stackableTemplates.forEach(templateId -> totals.putIfAbsent(templateId, 0L));
@@ -499,6 +508,11 @@ final class ItemLaws {
             broken.add("template %d and what it was given for were worth %d pieces, are worth %d"
                     .formatted(barter.templateId(), barterWorth, barterWorth(items)));
         }
+        final long food = foodOf(items);
+        if (food > foodLeft || food < foodLeft - MOST_EATEN_IN_A_COMMIT) {
+            broken.add("the food of the pets was %d, is %d".formatted(foodLeft, food));
+        }
+        foodLeft = food;
         final Map<Integer, Long> actualTotals = totals(items);
         totals.forEach((templateId, expected) -> {
             final long actual = actualTotals.getOrDefault(templateId, 0L);
@@ -507,6 +521,13 @@ final class ItemLaws {
             }
         });
         return broken;
+    }
+
+    private long foodOf(List<StoredItem> items) {
+        return items.stream()
+                .filter(item -> item.templateId() == petFood)
+                .mapToLong(StoredItem::count)
+                .sum();
     }
 
     private long barterWorth(List<StoredItem> items) {
@@ -538,8 +559,9 @@ final class ItemLaws {
 
     private Map<StoredItem, Long> whole(List<StoredItem> items) {
         return items.stream()
-                .filter(item ->
-                        !stackableTemplates.contains(item.templateId()) && item.templateId() != barter.templateId())
+                .filter(item -> !stackableTemplates.contains(item.templateId())
+                        && item.templateId() != petFood
+                        && item.templateId() != barter.templateId())
                 .collect(Collectors.groupingBy(Function.identity(), HashMap::new, Collectors.counting()));
     }
 

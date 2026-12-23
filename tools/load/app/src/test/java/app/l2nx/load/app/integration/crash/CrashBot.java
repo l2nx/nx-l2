@@ -54,6 +54,7 @@ final class CrashBot extends StoreClient {
     private static final int TRADE_CONFIRM = 0x1C;
     private static final int GET_ITEM_FROM_PET = 0x2C;
     private static final int ANSWER_TRADE_REQUEST = 0x55;
+    private static final int PET_USE_ITEM = 0x94;
     private static final int GIVE_ITEM_TO_PET = 0x95;
     private static final int PET_GET_ITEM = 0x98;
     private static final int DEPOSIT = 0x3B;
@@ -173,6 +174,9 @@ final class CrashBot extends StoreClient {
     private boolean playing;
     private volatile long gameEnteredAt;
     private volatile boolean petSummoned;
+    /** What the pet had when it left, until it is back with that. */
+    private Map<Integer, Long> petLeftWith;
+
     private volatile int petObjectId;
     private volatile boolean petDead;
     private int tradeRequester;
@@ -744,6 +748,15 @@ final class CrashBot extends StoreClient {
                         drop(whole(bag()));
                     } else {
                         letPetPickUp(item);
+                    }
+                });
+            case FEED_PET -> withPet(this::feedPet);
+            case CALL_PET_BACK ->
+                withPet(() -> {
+                    if (petBag.isEmpty()) {
+                        giveToPet(whole(bag()));
+                    } else {
+                        sendPetBack();
                     }
                 });
             case DEPOSIT, WITHDRAW -> visit(Window.DEPOSIT, Window.WITHDRAW, warehouse);
@@ -1390,6 +1403,14 @@ final class CrashBot extends StoreClient {
                             .writeIntLE(0)));
             return;
         }
+        if (random.nextInt(6) == 0) {
+            feedPet();
+            return;
+        }
+        if (random.nextInt(12) == 0) {
+            sendPetBack();
+            return;
+        }
         final HeldItem carried = random.nextInt(4) == 0 ? stack(petBag) : whole(petBag);
         if (carried != null && (petBag.size() >= MAX_PET_ITEMS || random.nextBoolean())) {
             takeFromPet(carried);
@@ -1401,6 +1422,15 @@ final class CrashBot extends StoreClient {
             return;
         }
         giveToPet(random.nextInt(4) == 0 ? stack(bag()) : whole(bag()));
+    }
+
+    private void feedPet() {
+        final HeldItem food = oneOf(petBag, Set.of(SeededItems.PET_FOOD));
+        if (food == null) {
+            giveToPet(oneOf(bag(), Set.of(SeededItems.PET_FOOD)));
+        } else {
+            write(out -> out.writeByte(PET_USE_ITEM).writeIntLE(food.objectId()));
+        }
     }
 
     boolean isPetSummoned() {
@@ -1573,12 +1603,27 @@ final class CrashBot extends StoreClient {
             }
             case PET_DELETE -> {
                 petSummoned = false;
+                petLeftWith = petDead || petBag.isEmpty() ? null : counts(petBag);
                 petDead = false;
                 petBag.clear();
             }
             case DIE -> petDead |= own.readIntLE() == petObjectId;
-            case PET_ITEM_LIST -> petBagChanged(() -> replace(petBag, own));
-            case PET_INVENTORY_UPDATE -> petBagChanged(() -> update(petBag, own));
+            case PET_ITEM_LIST -> {
+                petBagChanged(() -> replace(petBag, own));
+                if (petLeftWith != null) {
+                    if (counts(petBag).equals(petLeftWith)) {
+                        done(Duty.CALL_PET_BACK);
+                    }
+                    petLeftWith = null;
+                }
+            }
+            case PET_INVENTORY_UPDATE -> {
+                final long food = counts(petBag).getOrDefault(SeededItems.PET_FOOD, 0L);
+                petBagChanged(() -> update(petBag, own));
+                if (counts(petBag).getOrDefault(SeededItems.PET_FOOD, 0L) == food - 1) {
+                    done(Duty.FEED_PET);
+                }
+            }
             default -> {}
         }
         final Set<Integer> held = templates(bag());
