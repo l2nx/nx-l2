@@ -22,26 +22,24 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.recipe.view.WorkshopCraftShown;
 import app.l2nx.network.codec.PacketWriter;
 
 public class RecipeShopItemInfo extends ServerPacket {
-    private final Player player;
-    private final int recipeId;
+    private final WorkshopCraftShown event;
 
-    public RecipeShopItemInfo(Player player, int recipeId) {
-        this.player = player;
-        this.recipeId = recipeId;
+    public RecipeShopItemInfo(WorkshopCraftShown event) {
+        this.event = event;
     }
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.RECIPE_SHOP_ITEM_INFO.writeId(this, buffer);
-        buffer.writeInt(player.getObjectId());
-        buffer.writeInt(recipeId);
-        buffer.writeInt((int) player.getCurrentMp());
-        buffer.writeInt(player.getMaxMp());
-        buffer.writeInt(0xffffffff);
+        buffer.writeInt(event.masterHandle());
+        buffer.writeInt(event.offer().recipeId());
+        buffer.writeInt(event.mp());
+        buffer.writeInt(event.maxMp());
+        buffer.writeInt(-1);
     }
 }

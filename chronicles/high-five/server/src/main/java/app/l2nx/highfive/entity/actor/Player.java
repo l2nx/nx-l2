@@ -106,7 +106,6 @@ import app.l2nx.highfive.entity.actor.enums.creature.Race;
 import app.l2nx.highfive.entity.actor.enums.creature.Team;
 import app.l2nx.highfive.entity.actor.enums.player.MountType;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
-import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
 import app.l2nx.highfive.entity.actor.enums.player.Sex;
 import app.l2nx.highfive.entity.actor.enums.player.TeleportWhereType;
 import app.l2nx.highfive.entity.actor.holders.player.AutoPlaySettingsHolder;
@@ -260,8 +259,6 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.LeaveWorld;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.NicknameChanged;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ObservationMode;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ObservationReturn;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.RecipeShopMsg;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.RecipeShopSellList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.Ride;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate;
@@ -272,6 +269,7 @@ import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.quest.QuestLog;
+import app.l2nx.highfive.recipe.WorkshopWindows;
 import app.l2nx.highfive.replication.CrowdEvent;
 import app.l2nx.highfive.replication.RelationUpdates;
 import app.l2nx.highfive.replication.Replication;
@@ -2216,7 +2214,7 @@ public class Player extends Playable {
                         StoreWindows.showList(this, temp);
                     }
                 }
-                case MANUFACTURE -> sendPacket(new RecipeShopSellList(this, temp));
+                case MANUFACTURE -> WorkshopWindows.show(this, temp);
                 default -> {}
             }
         } else {
@@ -5919,11 +5917,8 @@ public class Player extends Playable {
 
         RelationUpdates.tellIfChanged(this, seeing);
 
-        if (PrivateStores.kindOf(this) == PrivateStoreType.MANUFACTURE) {
-            new RecipeShopMsg(this).sendToAll(seeing);
-        } else {
-            StoreWindows.showSign(this, seeing);
-        }
+        WorkshopWindows.showSign(this, seeing);
+        StoreWindows.showSign(this, seeing);
 
         // Required for showing mount transformations to players that just entered the game.
         if (isTransformed()) {

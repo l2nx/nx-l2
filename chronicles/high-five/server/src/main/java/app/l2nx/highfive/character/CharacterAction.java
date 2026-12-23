@@ -16,6 +16,8 @@ public enum CharacterAction {
     WALK_OR_RUN(1),
     SELL(10),
     BUY(28),
+    DWARVEN_WORKSHOP(37),
+    COMMON_WORKSHOP(51),
     SELL_AS_A_WHOLE(61),
     REPORT_BOT(65),
     GREETING(12, 2),

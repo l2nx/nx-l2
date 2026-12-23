@@ -18,7 +18,8 @@ public record SPrivateStoreSign(Kind kind, int ownerId, String title) implements
     public enum Kind {
         SELL,
         PACKAGE_SELL,
-        BUY
+        BUY,
+        WORKSHOP
     }
 
     @Override
@@ -26,6 +27,7 @@ public record SPrivateStoreSign(Kind kind, int ownerId, String title) implements
         switch (kind) {
             case SELL -> out.writeByte(0xA2);
             case BUY -> out.writeByte(0xBF);
+            case WORKSHOP -> out.writeByte(0xE1);
             case PACKAGE_SELL -> {
                 out.writeByte(0xFE);
                 out.writeShortLE(0x081);

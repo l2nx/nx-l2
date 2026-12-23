@@ -22,34 +22,35 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.recipe.WorkshopOffer;
-import app.l2nx.highfive.recipe.Workshops;
+import app.l2nx.highfive.recipe.view.WorkshopShown;
 import app.l2nx.network.codec.PacketWriter;
 import java.util.List;
 
 public class RecipeShopSellList extends ServerPacket {
-    private final Player buyer;
-    private final Player manufacturer;
+    private final WorkshopShown event;
 
-    public RecipeShopSellList(Player buyer, Player manufacturer) {
-        this.buyer = buyer;
-        this.manufacturer = manufacturer;
+    public RecipeShopSellList(WorkshopShown event) {
+        this.event = event;
     }
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.RECIPE_SHOP_SELL_LIST.writeId(this, buffer);
-        buffer.writeInt(manufacturer.getObjectId());
-        buffer.writeInt((int) manufacturer.getCurrentMp());
-        buffer.writeInt(manufacturer.getMaxMp());
-        buffer.writeLong(buyer.getAdena());
-        final List<WorkshopOffer> offers = Workshops.offersOf(manufacturer);
+        buffer.writeInt(event.masterHandle());
+        buffer.writeInt(event.mp());
+        buffer.writeInt(event.maxMp());
+        buffer.writeLong(event.adena());
+        writeOffers(event.offers(), buffer);
+    }
+
+    static void writeOffers(List<WorkshopOffer> offers, PacketWriter buffer) {
         buffer.writeInt(offers.size());
         for (WorkshopOffer offer : offers) {
             buffer.writeInt(offer.recipeId());
-            buffer.writeInt(0); // unknown
+            // Of unknown meaning.
+            buffer.writeInt(0);
             buffer.writeLong(offer.price());
         }
     }

@@ -27,9 +27,6 @@ import app.l2nx.highfive.character.ReportedBots;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.managers.AirShipManager;
 import app.l2nx.highfive.message.MessageKey;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.RecipeShopManageList;
-import app.l2nx.highfive.trade.BuffSales;
-import app.l2nx.highfive.trade.PrivateStores;
 
 /**
  * @version $Revision: 1.11.2.7.2.9 $ $Date: 2005/04/06 16:13:48 $
@@ -81,50 +78,6 @@ public class RequestActionUse extends ClientPacket {
         }
 
         switch (actionId) {
-            case 37: // Dwarven Manufacture
-            {
-                if (player.isAlikeDead() || BuffSales.isOpen(player)) {
-                    player.tell(ActionCancelled.INSTANCE);
-                    return;
-                }
-
-                if (player.isMounted()) {
-                    player.tell(ActionCancelled.INSTANCE);
-                    return;
-                }
-
-                if (PrivateStores.isOpen(player)) {
-                    PrivateStores.close(player);
-                    player.broadcastUserInfo();
-                }
-
-                if (player.isSitting()) {
-                    player.standUp();
-                }
-
-                player.sendPacket(new RecipeShopManageList(player, true));
-                break;
-            }
-            case 51: // General Manufacture
-            {
-                // Player shouldn't be able to set stores if he/she is alike dead (dead or fake death).
-                if (player.isAlikeDead()) {
-                    player.tell(ActionCancelled.INSTANCE);
-                    return;
-                }
-
-                if (PrivateStores.isOpen(player)) {
-                    PrivateStores.close(player);
-                    player.broadcastUserInfo();
-                }
-
-                if (player.isSitting()) {
-                    player.standUp();
-                }
-
-                player.sendPacket(new RecipeShopManageList(player, false));
-                break;
-            }
             case 67: // Steer
             {
                 if (player.isInAirShip() && player.getAirShip().setCaptain(player)) {

@@ -695,7 +695,7 @@ Actions of a character, for both protocols: the command `UseAction` of the slice
 
 - **The numbers belong to the content,** not to a protocol: transformations of the datapack allow actions by them, the penalty of a reported player forbids them, and both clients use the same ones. `CharacterAction` names those that
   are handled: sitting, walking, the three windows of a store, the report of a bot, 14 gestures and three that take two players. `SummonOrder` of the slice `pet` names the orders to a servitor and a pet, which go as the command `OrderSummon`
-  (capability `summon-order`). The workshops and the airship are still behind the packet of High Five; from the 557 client they are refused.
+  (capability `summon-order`). The airship is still behind the packet of High Five; from the 557 client it is refused.
 - **One rule for all of them stands before the action:** who is dead, out of control, feigns death or is transformed is refused in one place, and every refusal frees the client.
 - **A gesture of two is a request between players** like an invitation to a party: one at a time, 15 seconds to answer, not from somebody on the block list.
 - **Turning with the keys** is `StartTurn` and `EndTurn` of the slice `movement`, for both protocols; the others see `TurnStarted` and `TurnEnded`. The captain of an airship turns the ship. A skill that turns its victim
@@ -736,6 +736,15 @@ Private stores, for `p557`: the two lists a customer sees, the two windows of th
 - **A row of a buying store** names the enchant, the augmentation and the attributes the owner wants. A store does not keep them, so the adapter drops them, and the owner may be sold a plain item, as in High Five.
 - **The owner opens the two windows** by an action of the character (below).
 - **A real 557 client confirms** the four lists and what the client sends. By none: the signs.
+
+Crafting and workshops, for both protocols: the commands and events of the slice `recipe`.
+
+- **One piece is one deal:** the materials and the price of the customer, the product, one draw. What refuses it takes nothing, and the window is answered once for a piece.
+- **A customer pays the price it has seen or nothing:** the owner may have changed the workshop since.
+- **A recipe the player has lost, or a price above the adena limit, is refused and not punished:** an open window still shows both. The log keeps the price.
+- **`p557` has an offering of items for a better chance.** High Five has not, so it is not read and is told as empty.
+- **A real 557 client confirms** what it sends, but the title of a workshop and the forgetting of a recipe. By none: every answer. The window in which a workshop is set up has the owner and the kind of recipes in
+  another order than High Five.
 
 The bag, for both protocols: `ShowInventory`, `UseItem`, `TakeOffItem`, `DropItem`, `DestroyItem` and `SwitchAutoShots` of the slice `inventory`; `AutoShotsSwitched` tells which shots are used by themselves, `GroupReuseShown` how long items that share a reuse wait.
 
