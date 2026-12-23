@@ -17,7 +17,6 @@ import com.tngtech.archunit.junit.ArchTest;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 @AnalyzeClasses(packages = "app.l2nx.highfive", importOptions = ImportOption.DoNotIncludeTests.class)
 class ItemMovesArchitectureTest {
@@ -30,8 +29,8 @@ class ItemMovesArchitectureTest {
     @ArchTest
     static void items_shouldMoveThroughItemTransfers(JavaClasses classes) {
         final Set<String> actual = classes.stream()
-                .filter(type -> Stream.of(ItemTransfers.class, ItemContainer.class)
-                        .noneMatch(owner -> (type.getPackageName() + ".").startsWith(owner.getPackageName() + ".")))
+                .filter(type -> !type.isAssignableTo(ItemContainer.class))
+                .filter(type -> !(type.getPackageName() + ".").startsWith(ItemTransfers.class.getPackageName() + "."))
                 .flatMap(type -> type.getAccessesFromSelf().stream())
                 .filter(ItemMovesArchitectureTest::changesAContainer)
                 .map(ItemMovesArchitectureTest::origin)
