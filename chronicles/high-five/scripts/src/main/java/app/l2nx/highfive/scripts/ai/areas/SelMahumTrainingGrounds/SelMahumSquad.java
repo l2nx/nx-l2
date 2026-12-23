@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -25,6 +29,7 @@ import app.l2nx.highfive.chat.NpcLine;
 import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.Location;
+import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
@@ -89,8 +94,10 @@ public class SelMahumSquad extends Script {
                 if (npc.isMonster()) {
                     npc.setInvul(false);
                     npc.getVariables().remove("INVUL_REMOVE_TIMER_STARTED");
-                    if ((player != null) && !player.isDead() && npc.isInSurroundingRegion(player)) {
-                        addAttackDesire(npc, player);
+                    npc.getVariables().remove("REWARD_TIME_GONE");
+                    final Player disturber = World.getPlayer(npc.getVariables().getInt("disturber", 0));
+                    if ((disturber != null) && !disturber.isDead() && npc.isInSurroundingRegion(disturber)) {
+                        addAttackDesire(npc, disturber);
                     }
                 }
                 break;
@@ -162,7 +169,9 @@ public class SelMahumSquad extends Script {
     public void onAttack(Npc npc, Player attacker, int damage, boolean isSummon, Skill skill) {
         if ((npc.getId() == CHEF) && (npc.getVariables().getInt("BUSY_STATE") == 0)) {
             if (npc.getVariables().getInt("INVUL_REMOVE_TIMER_STARTED") == 0) {
-                startQuestTimer("chef_remove_invul", 180000, npc, attacker);
+                // Without the attacker, whose logout would leave the chef invulnerable.
+                npc.getVariables().set("disturber", attacker.getObjectId());
+                startQuestTimer("chef_remove_invul", 180000, npc, null);
                 startQuestTimer("chef_disable_reward", 60000, npc, null);
                 npc.getVariables().set("INVUL_REMOVE_TIMER_STARTED", 1);
             }

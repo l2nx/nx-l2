@@ -19,6 +19,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.data.xml.SkillData;
+import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.groups.Party;
@@ -31,6 +32,8 @@ import app.l2nx.highfive.mechanics.variables.NpcVariables;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.reflection.ReflectionEntry;
+import app.l2nx.highfive.scripts.ai.areas.PrimevalIsle.PrimevalIsle;
+import app.l2nx.highfive.scripts.ai.areas.SelMahumTrainingGrounds.SelMahumSquad;
 import app.l2nx.highfive.scripts.instances.CastleDungeon.CastleDungeon;
 import app.l2nx.highfive.scripts.instances.CavernOfThePirateCaptain.CavernOfThePirateCaptain;
 import app.l2nx.highfive.scripts.instances.JiniaGuildHideout1.JiniaGuildHideout1;
@@ -163,5 +166,27 @@ class RunsAfterALogoutTest {
         WorldLoopExtension.runInPass(() -> dungeon.onTalk(npc, player));
 
         entries.verify(() -> ReflectionEntry.enter(eq(player), eq(GLUDIO_DUNGEON), any(), any()));
+    }
+
+    @Test
+    void chef_shouldBecomeVulnerableAgain_whenHisAttackerIsGone() {
+        final SelMahumSquad squad = script(SelMahumSquad.class);
+        when(npc.getId()).thenReturn(CHEF);
+
+        WorldLoopExtension.runInPass(() -> squad.onAttack(npc, player, 1, false, null));
+
+        assertThat(ofTheNpcAlone).contains("chef_remove_invul");
+    }
+
+    @Test
+    void tyrannosaurus_shouldLieInWaitAgain_whenItsPreyIsGone() {
+        final PrimevalIsle isle = script(PrimevalIsle.class);
+        when(npc.getId()).thenReturn(T_REX);
+        when(npc.isScriptValue(0)).thenReturn(true);
+        when(npc.asAttackable()).thenReturn(mock(Attackable.class));
+
+        WorldLoopExtension.runInPass(() -> isle.onAggroRangeEnter(npc, player, false));
+
+        assertThat(ofTheNpcAlone).containsExactly("TREX_ATTACK");
     }
 }
