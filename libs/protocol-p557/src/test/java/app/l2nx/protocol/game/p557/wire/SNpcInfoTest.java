@@ -41,7 +41,7 @@ class SNpcInfoTest {
 
     /** The layout of a frame a real client was sent, with other values: a monster without anything special. */
     @Test
-    void write_shouldGiveTheRecordedFrame() {
+    void write_shouldGiveTheFrameAClientConfirms() {
         assertThat(hex(MONSTER))
                 .isEqualTo("0c" + "01000010" + "00" + "2800" + "edbc1cf00e" + "09" + "01" + "0000000000000000" + "4400"
                         + "d8900f00" + "7e2efeff" + "14bb0300" + "e0f3ffff" + "2b6a0000" + "16010000" + "4d010000"

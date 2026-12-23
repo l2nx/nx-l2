@@ -10,7 +10,7 @@ import io.netty.buffer.ByteBuf;
 import java.util.List;
 import lombok.Builder;
 
-/** What a player may send to the chosen character: the head, then the items. No frame of it was recorded. */
+/** What a player may send to the chosen character: the head, then the items. No real client confirms it. */
 public sealed interface SPackageSendableList extends WirePacket {
     int OPCODE = 0xD2;
 

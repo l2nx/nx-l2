@@ -8,7 +8,7 @@ import io.netty.buffer.ByteBuf;
 import java.util.List;
 import lombok.Builder;
 
-/** The hennas a player can draw, or those it can have erased. No frame of it was recorded. */
+/** The hennas a player can draw, or those it can have erased. No real client confirms it. */
 public record SHennaList(boolean drawn, long adena, List<Row> rows) implements WirePacket {
     private static final int SLOTS = 3;
 

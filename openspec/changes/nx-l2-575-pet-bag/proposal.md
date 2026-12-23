@@ -17,7 +17,7 @@
 ## Impact
 
 - **Code:** slice `pet`; `WatchedBag` of the slice `item` for both bags; four packet classes of High Five go.
-- **Protocols:** 557 gets the list (0xB3) and the update (0xB4) and sends 0x2C, 0x94, 0x95 and 0x98 as High Five does. No recorded session of a 557 client has any of them.
+- **Protocols:** 557 gets the list (0xB3) and the update (0xB4) and sends 0x2C, 0x94, 0x95 and 0x98 as High Five does. No real 557 client confirms any of them.
 - **Players:** as above. No table, no setting.
 
 ## Out of scope

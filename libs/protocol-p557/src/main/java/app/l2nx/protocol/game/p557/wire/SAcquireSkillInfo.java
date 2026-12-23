@@ -8,7 +8,7 @@ import io.netty.buffer.ByteBuf;
 import java.util.List;
 import lombok.Builder;
 
-/** What one skill costs. The layout is that of the reference server, no frame of it was recorded. */
+/** What one skill costs. The layout is that of the reference server, no real client confirms it. */
 @Builder(toBuilder = true)
 public record SAcquireSkillInfo(int skillId, int level, long points, int kind, List<Item> items) implements WirePacket {
     private static final int REQUIRED_ITEM = 99;

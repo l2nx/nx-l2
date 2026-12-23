@@ -20,14 +20,14 @@ class InventoryPacketsTest {
     private static final int ITEM_BYTES = 45;
 
     @Test
-    void adenaInvenCount_shouldHaveTheRecordedLength() {
+    void adenaInvenCount_shouldHaveTheLengthAClientConfirms() {
         assertThat(hex(new SExAdenaInvenCount(70, 2)))
                 .isEqualTo("fe4101" + "4600000000000000" + "0200")
                 .hasSize(2 * 13);
     }
 
     @Test
-    void questItemList_shouldBeTheRecordedFrames_whenThereIsNoQuestItem() {
+    void questItemList_shouldBeTheFramesAClientConfirms_whenThereIsNoQuestItem() {
         assertThat(hex(new SExQuestItemList.Header(0))).isEqualTo("feca00" + "01" + "0000" + "00000000");
         assertThat(hex(new SExQuestItemList.Page(new SItemlist.Page(0, List.of()))))
                 .isEqualTo("feca00" + "02" + "00000000" + "00000000");

@@ -17,7 +17,7 @@ import org.junit.jupiter.api.Test;
 class OwnStatePacketsTest {
     private static final int HEAD_BYTES = 1 + 4 + 4 + 2 + 4;
     private static final int RELATION_BYTES = 4;
-    /** Of the components after the relation in the recorded frames, without the letters of the name and the title. */
+    /** Of the components after the relation that a real 557 client confirms, without the letters of the name and the title. */
     private static final List<Integer> RECORDED_SIZES =
             List.of(23, 18, 14, 39, 7, 19, 6, 76, 14, 18, 18, 18, 18, 5, 32, 34, 19, 16, 4, 10, 17);
 
@@ -40,7 +40,7 @@ class OwnStatePacketsTest {
     }
 
     @Test
-    void userInfo_shouldHaveEveryComponentAtTheRecordedSize() {
+    void userInfo_shouldHaveEveryComponentAtTheSizeAClientConfirms() {
         assertThat(sizes(written(state().build()))).isEqualTo(RECORDED_SIZES);
     }
 
@@ -57,7 +57,7 @@ class OwnStatePacketsTest {
     }
 
     @Test
-    void userInfo_shouldTellItsSizeAndComponentsAsRecorded() {
+    void userInfo_shouldTellItsSizeAndComponentsAsAClientConfirms() {
         final ByteBuf frame = written(state().build());
 
         assertThat(ByteBufUtil.hexDump(frame, 0, 5)).isEqualTo("3201000010");

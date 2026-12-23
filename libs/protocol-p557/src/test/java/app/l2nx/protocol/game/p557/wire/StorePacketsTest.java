@@ -21,7 +21,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
-/** No capture has these frames: the layouts are those the client is known to read. */
+/** No real client confirms these frames: the layouts are those the client is known to read. */
 class StorePacketsTest {
     private static final Item ARROWS =
             Item.builder().objectId(7).itemId(8).count(10).build();

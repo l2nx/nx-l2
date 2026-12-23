@@ -11,7 +11,7 @@ import lombok.Builder;
 
 /**
  * An NPC, a monster or a trap in sight, whole each time. The record of l2-protocol cannot say in its mask that the state and
- * the name flag follow, as the recorded frames of High Five content do. A value the client takes for granted is left out: no name,
+ * the name flag follow, as a real 557 client confirms. A value the client takes for granted is left out: no name,
  * an empty hand, no crest.
  *
  * @param name {@code null} when the client knows it by the template
@@ -70,7 +70,7 @@ public record SNpcInfo(
     private static final int TARGETABLE = 4;
     private static final int NAMED = 8;
 
-    /** The bits of every recorded frame; four of them stand for no bytes. */
+    /** Set for every NPC, as a real 557 client confirms; four of them stand for no bytes. */
     private static final long ALWAYS = mask(0x00, 0x01, 0x02, 0x04, 0x05, 0x07, 0x08, 0x0A, 0x0B, 0x0C, 0x0D, 0x13)
             | mask(0x14, 0x15, 0x18, 0x19, 0x1A, 0x1B, 0x24, 0x25, 0x26);
 

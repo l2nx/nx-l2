@@ -17,7 +17,7 @@ public record SShortcutRegister(Shortcut shortcut) implements WirePacket {
         out.writeByte(0x44);
         shortcut.write(out);
         if (shortcut.kind() == Shortcut.Kind.SKILL) {
-            // Here a skill has two fields more than in the list, zero in every recorded frame.
+            // Here a skill has two fields more than in the list, always zero, as a real 557 client confirms.
             out.writeZero(2 * 4);
         }
     }

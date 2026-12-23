@@ -12,7 +12,7 @@ import io.netty.buffer.Unpooled;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-/** The lengths and the constant fields are those of the recorded frames. */
+/** The lengths and the constant fields are those a real 557 client confirms. */
 class ShortcutPacketsTest {
     private static final Shortcut ITEM = Shortcut.builder()
             .kind(Shortcut.Kind.ITEM)
@@ -48,7 +48,7 @@ class ShortcutPacketsTest {
     }
 
     @Test
-    void register_shouldHaveTheRecordedLengths() {
+    void register_shouldHaveTheLengthsAClientConfirms() {
         assertThat(hex(new SShortcutRegister(ITEM))).isEqualTo("44" + ITEM_HEX).hasSize(2 * 46);
         assertThat(hex(new SShortcutRegister(SKILL)))
                 .isEqualTo("44" + SKILL_HEX + "00".repeat(8))

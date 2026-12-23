@@ -338,7 +338,7 @@ class GoldenPacketsTest {
     }
 
     private static SCharacterSelectionInfo characterList() {
-        // The recorded characters wear items in the slots 1 to 7 and 9 to 14.
+        // These characters wear items in the slots 1 to 7 and 9 to 14.
         final List<Integer> worn = IntStream.range(0, SCharacterSelectionInfo.PAPERDOLL_SLOTS)
                 .mapToObj(slot -> (slot >= 1) && (slot <= 14) && (slot != 8) ? 1001 + slot : 0)
                 .toList();

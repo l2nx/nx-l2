@@ -7,7 +7,7 @@ package app.l2nx.protocol.game.p557.wire;
 import io.netty.buffer.ByteBuf;
 import java.util.List;
 
-/** The items an attribute can be taken off. No frame of it was recorded. */
+/** The items an attribute can be taken off. No real client confirms it. */
 public record SExShowBaseAttributeCancelWindow(List<Row> rows) implements WirePacket {
     public SExShowBaseAttributeCancelWindow {
         rows = List.copyOf(rows);

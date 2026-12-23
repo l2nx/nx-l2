@@ -13,7 +13,7 @@
   has to be near too, but may open any list.
 - **The bag is walked once** for "my items": the longest list has 3,805 entries. Measured on a CI runner, 80 different items: 3,290 µs before, 1,310 now. The longest list opened whole, 380 entries: 285 µs before, 377
   now, and 378 KB of garbage instead of 221. Preparing the lists when they are loaded was planned and dropped: it helps only lists opened whole, needs a second way for taxed ones and keeps 25,016 lines in memory.
-- **557:** window and request come from servers of protocols near 557; no recording has them.
+- **557:** window and request come from servers of protocols near 557; no real client confirms them.
 
 ## Threat model
 

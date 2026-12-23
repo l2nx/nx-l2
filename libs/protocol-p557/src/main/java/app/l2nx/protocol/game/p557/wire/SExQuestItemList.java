@@ -17,7 +17,7 @@ public sealed interface SExQuestItemList extends WirePacket {
             out.writeByte(0xFE);
             out.writeShortLE(EX_OPCODE);
             out.writeByte(SItemlist.HEADER);
-            // Blocked items, of which no recorded frame has any.
+            // Blocked items, which no real client confirms.
             out.writeZero(2);
             out.writeIntLE(total);
         }
