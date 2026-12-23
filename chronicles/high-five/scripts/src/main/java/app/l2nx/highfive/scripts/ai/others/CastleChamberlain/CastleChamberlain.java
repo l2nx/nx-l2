@@ -146,6 +146,15 @@ public class CastleChamberlain extends Script {
         new SkillHolder(4360, 1), // Death Whisper Lv.1
     };
 
+    /** As the page of the level lists them: the first five are the same, the rest is a set of its own. */
+    private static boolean offers(int level, int index) {
+        final int ownOfTheHigherLevel = 14;
+        if ((index < 0) || (index >= BUFFS.length)) {
+            return false;
+        }
+        return (index < 5) || ((index >= ownOfTheHigherLevel) == (level > 5));
+    }
+
     private CastleChamberlain() {
         addStartNpc(NPC);
         addTalkId(NPC);
@@ -1005,7 +1014,7 @@ public class CastleChamberlain extends Script {
                         htmltext = "castlefuncdisabled.html";
                     } else {
                         final int index = Integer.parseInt(st.nextToken());
-                        if (BUFFS.length > index) {
+                        if (offers(castle.getFunction(Castle.FUNC_SUPPORT).getLevel(), index)) {
                             final HtmlDialog html;
                             final SkillHolder holder = BUFFS[index];
                             if (holder.getSkill().getMpConsume() < npc.getCurrentMp()) {

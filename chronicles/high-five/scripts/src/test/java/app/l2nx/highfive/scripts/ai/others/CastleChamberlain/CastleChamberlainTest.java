@@ -15,6 +15,7 @@ import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -22,6 +23,7 @@ import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.config.FeatureConfig;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.xml.ItemData;
+import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
@@ -34,6 +36,7 @@ import app.l2nx.highfive.item.PlayerInventory;
 import app.l2nx.highfive.mechanics.sevensigns.SevenSigns;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.Siege;
+import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -48,6 +51,7 @@ import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
@@ -98,6 +102,41 @@ class CastleChamberlainTest {
         items.close();
         sevenSigns.close();
         PlayerConfig.MAX_ADENA = maxAdena;
+    }
+
+    @Nested
+    class CastBuff {
+        @ParameterizedTest(name = "level {0}, number {1}: {2}")
+        @CsvSource({
+            "5, 0, true",
+            "5, 5, true",
+            "5, 13, true",
+            "5, 14, false",
+            "5, 27, false",
+            "8, 4, true",
+            "8, 5, false",
+            "8, 13, false",
+            "8, 14, true",
+            "8, 27, true",
+            "8, 28, false",
+            "8, -1, false"
+        })
+        void castBuff_shouldGiveWhatThePageOfTheLevelLists(int level, int number, boolean given) {
+            final Castle.CastleFunction support = mock(Castle.CastleFunction.class);
+            when(support.getLevel()).thenReturn(level);
+            when(castle.getFunction(Castle.FUNC_SUPPORT)).thenReturn(support);
+            when(lord.hasAccess(ClanAccess.CASTLE_FUNCTIONS)).thenReturn(true);
+            when(chamberlain.getCurrentMp()).thenReturn(1_000.0);
+            final SkillData skills = mock(SkillData.class);
+            when(skills.getSkill(anyInt(), anyInt())).thenReturn(mock(Skill.class));
+
+            try (MockedStatic<SkillData> data = mockStatic(SkillData.class)) {
+                data.when(SkillData::getInstance).thenReturn(skills);
+                say("cast_buff " + number);
+            }
+
+            verify(chamberlain, times(given ? 1 : 0)).doCast(any(Skill.class));
+        }
     }
 
     @Nested
