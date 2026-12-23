@@ -24,26 +24,22 @@
 package app.l2nx.engine.geo.classic;
 
 import app.l2nx.engine.geo.GeoPath;
-import app.l2nx.engine.geo.GeoPoint;
+import app.l2nx.engine.geo.PathSearch;
 import app.l2nx.engine.geo.classic.geodata.Geodata;
-import java.util.ArrayList;
-import java.util.List;
 
 /**
  * @author Mobius
  */
-final class PathFinder {
+final class PathFinder implements PathSearch {
     private static final int SEARCH_MARGIN = 64;
 
     private final Geodata geodata;
-    private final ClassicGeoEngine engine;
     private final ClassicGeoSettings settings;
     private final int[] bufferSizes;
     private final NodeBuffer[] buffers;
 
-    PathFinder(Geodata geodata, ClassicGeoEngine engine, ClassicGeoSettings settings) {
+    PathFinder(Geodata geodata, ClassicGeoSettings settings) {
         this.geodata = geodata;
-        this.engine = engine;
         this.settings = settings;
         bufferSizes = settings.pathBufferSizes().stream()
                 .mapToInt(Integer::intValue)
@@ -52,7 +48,12 @@ final class PathFinder {
         buffers = new NodeBuffer[bufferSizes.length];
     }
 
-    GeoPath findPath(int x, int y, int z, int targetX, int targetY, int targetZ, int instanceId, boolean playable) {
+    @Override
+    public GeoPath findPath(int x, int y, int z, int targetX, int targetY, int targetZ) {
+        if (!ClassicGeoEngine.isLine(x, y, z, targetX, targetY, targetZ)) {
+            return GeoPath.NONE;
+        }
+
         final int geoX = Geodata.toGeoX(x);
         final int geoY = Geodata.toGeoY(y);
         final int targetGeoX = Geodata.toGeoX(targetX);
@@ -67,48 +68,21 @@ final class PathFinder {
             return GeoPath.NONE;
         }
 
-        final GeoPath path = buffer.findPath(
+        return buffer.findPath(
                 geoX,
                 geoY,
                 geodata.nearestZ(geoX, geoY, z),
                 targetGeoX,
                 targetGeoY,
                 geodata.nearestZ(targetGeoX, targetGeoY, targetZ));
-        if ((path.turns().size() < 3) || (settings.maxPostfilterPasses() <= 0)) {
-            return path;
-        }
-        return new GeoPath(straighten(path.turns(), new GeoPoint(x, y, z), instanceId, playable), path.complete());
-    }
-
-    private List<GeoPoint> straighten(List<GeoPoint> found, GeoPoint start, int instanceId, boolean playable) {
-        List<GeoPoint> path = found;
-        boolean changed;
-        int pass = 0;
-        do {
-            pass++;
-            changed = false;
-            GeoPoint from = start;
-            final List<GeoPoint> straightened = new ArrayList<>();
-            for (int i = 0; i < (path.size() - 1); i++) {
-                final GeoPoint next = path.get(i + 1);
-                if (engine.canMove(from.x(), from.y(), from.z(), next.x(), next.y(), next.z(), instanceId)) {
-                    changed = true;
-                } else {
-                    from = path.get(i);
-                    straightened.add(from);
-                }
-            }
-
-            straightened.add(path.getLast());
-            path = straightened;
-        } while (playable && changed && (path.size() > 2) && (pass < settings.maxPostfilterPasses()));
-
-        return path;
     }
 
     /** In cells: no buffer holds a longer way. */
-    int longestDistance() {
-        return bufferSizes.length == 0 ? 0 : (bufferSizes[bufferSizes.length - 1] - SEARCH_MARGIN) / 2;
+    static int longestDistance(ClassicGeoSettings settings) {
+        return settings.pathBufferSizes().stream()
+                .mapToInt(size -> (size - SEARCH_MARGIN) / 2)
+                .max()
+                .orElse(0);
     }
 
     private NodeBuffer buffer(int size) {

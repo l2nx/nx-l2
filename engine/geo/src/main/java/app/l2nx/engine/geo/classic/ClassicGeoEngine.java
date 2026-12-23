@@ -27,8 +27,11 @@ import app.l2nx.engine.geo.GeoEngine;
 import app.l2nx.engine.geo.GeoPath;
 import app.l2nx.engine.geo.GeoPoint;
 import app.l2nx.engine.geo.Obstacles;
+import app.l2nx.engine.geo.PathSearch;
 import app.l2nx.engine.geo.classic.geodata.Direction;
 import app.l2nx.engine.geo.classic.geodata.Geodata;
+import java.util.ArrayList;
+import java.util.List;
 import lombok.Builder;
 import lombok.extern.slf4j.Slf4j;
 
@@ -47,13 +50,13 @@ public final class ClassicGeoEngine implements GeoEngine {
     private final Geodata geodata;
     private final Obstacles obstacles;
     private final boolean pathfindingEnabled;
-    private final PathFinder pathFinder;
+    private final ClassicGeoSettings settings;
 
     public ClassicGeoEngine(Geodata geodata, Obstacles obstacles, ClassicGeoSettings settings) {
         this.geodata = geodata;
         this.obstacles = obstacles;
         pathfindingEnabled = settings.pathfinding();
-        pathFinder = new PathFinder(geodata, this, settings);
+        this.settings = settings;
         if (pathfindingEnabled && !pathfinding()) {
             log.info("No geodata, pathfinding is off.");
         }
@@ -251,16 +254,44 @@ public final class ClassicGeoEngine implements GeoEngine {
     }
 
     @Override
-    public GeoPath findPath(
-            int x, int y, int z, int targetX, int targetY, int targetZ, int instanceId, boolean playable) {
-        if (!isLine(x, y, z, targetX, targetY, targetZ)) {
-            return GeoPath.NONE;
+    public PathSearch pathSearch() {
+        return new PathFinder(geodata, settings);
+    }
+
+    @Override
+    public GeoPath straighten(GeoPath path, GeoPoint start, int instanceId, boolean playable) {
+        List<GeoPoint> turns = path.turns();
+        if ((turns.size() < 3) || (settings.maxPostfilterPasses() <= 0)) {
+            return path;
         }
-        return pathFinder.findPath(x, y, z, targetX, targetY, targetZ, instanceId, playable);
+
+        final int passes = playable ? settings.maxPostfilterPasses() : 1;
+        for (int pass = 0; (pass < passes) && ((pass == 0) || (turns.size() > 2)); pass++) {
+            final List<GeoPoint> straightened = withoutNeedlessTurns(turns, start, instanceId);
+            if (straightened.size() == turns.size()) {
+                break;
+            }
+            turns = straightened;
+        }
+        return new GeoPath(turns, path.complete());
+    }
+
+    private List<GeoPoint> withoutNeedlessTurns(List<GeoPoint> turns, GeoPoint start, int instanceId) {
+        final List<GeoPoint> needed = new ArrayList<>();
+        GeoPoint from = start;
+        for (int i = 0; i < (turns.size() - 1); i++) {
+            final GeoPoint next = turns.get(i + 1);
+            if (!canMove(from.x(), from.y(), from.z(), next.x(), next.y(), next.z(), instanceId)) {
+                from = turns.get(i);
+                needed.add(from);
+            }
+        }
+        needed.add(turns.getLast());
+        return needed;
     }
 
     // The numbers may come from a client as they are: what is refused here costs nothing further on.
-    private static boolean isLine(int x, int y, int z, int targetX, int targetY, int targetZ) {
+    static boolean isLine(int x, int y, int z, int targetX, int targetY, int targetZ) {
         return Geodata.isInWorld(x, y, z)
                 && Geodata.isInWorld(targetX, targetY, targetZ)
                 && (Math.abs(targetX - x) <= LONGEST_LINE)
@@ -274,7 +305,7 @@ public final class ClassicGeoEngine implements GeoEngine {
 
     @Override
     public int longestPath() {
-        return pathFinder.longestDistance() * Geodata.CELL_SIZE;
+        return PathFinder.longestDistance(settings) * Geodata.CELL_SIZE;
     }
 
     @Override

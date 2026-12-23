@@ -5,6 +5,7 @@
 package app.l2nx.highfive.geo;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
@@ -16,6 +17,7 @@ import static org.mockito.Mockito.when;
 import app.l2nx.engine.geo.GeoEngine;
 import app.l2nx.engine.geo.GeoPath;
 import app.l2nx.engine.geo.GeoPoint;
+import app.l2nx.engine.geo.PathSearch;
 import app.l2nx.highfive.entity.actor.instance.Door;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.util.ArrayList;
@@ -37,6 +39,7 @@ class PathWarmUpTest {
     private static final int LONGEST = 3_200;
 
     private final GeoEngine geo = mock(GeoEngine.class);
+    private final PathSearch search = mock(PathSearch.class);
     private final List<Door> doors =
             IntStream.range(0, 7).mapToObj(PathWarmUpTest::door).toList();
     private final List<String> searched = new ArrayList<>();
@@ -56,7 +59,9 @@ class PathWarmUpTest {
         when(geo.covers(anyInt(), anyInt())).thenReturn(true);
         when(geo.reachable(anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt()))
                 .thenAnswer(call -> new GeoPoint(call.getArgument(0), call.getArgument(1), call.getArgument(2)));
-        when(geo.findPath(anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyBoolean()))
+        when(geo.pathSearch()).thenReturn(search);
+        when(geo.straighten(any(), any(), anyInt(), anyBoolean())).thenAnswer(call -> call.getArgument(0));
+        when(search.findPath(anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt()))
                 .thenAnswer(call -> {
                     searched.add(Arrays.toString(call.getArguments()));
                     return new GeoPath(List.of(new GeoPoint(1, 2, 3), new GeoPoint(4, 5, 6)), true);

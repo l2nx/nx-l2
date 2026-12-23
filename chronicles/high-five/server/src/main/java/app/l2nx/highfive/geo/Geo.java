@@ -7,6 +7,7 @@ package app.l2nx.highfive.geo;
 import app.l2nx.engine.geo.GeoEngine;
 import app.l2nx.engine.geo.GeoPath;
 import app.l2nx.engine.geo.GeoPoint;
+import app.l2nx.engine.geo.PathSearch;
 import app.l2nx.engine.geo.classic.geodata.Geodata;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.WorldObject;
@@ -22,6 +23,7 @@ public final class Geo {
     // Not volatile: only the world loop binds and asks the engine.
     private static GeoEngine engine;
     private static Geodata geodata;
+    private static PathSearch pathSearch;
 
     private Geo() {}
 
@@ -29,6 +31,7 @@ public final class Geo {
     public static void bind(GeoEngine installed, Geodata cells) {
         engine = installed;
         geodata = cells;
+        pathSearch = installed == null ? null : installed.pathSearch();
     }
 
     public static Geodata geodata() {
@@ -111,7 +114,8 @@ public final class Geo {
 
     public static GeoPath findPath(
             int x, int y, int z, int targetX, int targetY, int targetZ, int instanceId, boolean playable) {
-        return engine().findPath(x, y, z, targetX, targetY, targetZ, instanceId, playable);
+        final GeoPath path = installed(pathSearch).findPath(x, y, z, targetX, targetY, targetZ);
+        return engine().straighten(path, new GeoPoint(x, y, z), instanceId, playable);
     }
 
     /** Whether a closed door or a fence stands between two turns of a path. */

@@ -83,7 +83,7 @@ class AnyNumbersTest {
             engine.canSee(x, y, z, targetX, targetY, targetZ, 0);
             engine.canMove(x, y, z, targetX, targetY, targetZ, 0);
             engine.reachable(x, y, z, targetX, targetY, targetZ, 0);
-            engine.findPath(x, y, z, targetX, targetY, targetZ, 0, true);
+            engine.pathSearch().findPath(x, y, z, targetX, targetY, targetZ);
         });
     }
 
@@ -98,7 +98,7 @@ class AnyNumbersTest {
                         engine.canMove(8, 8, 0, x, outside, 0, 0)))
                 .containsOnly(false);
         assertThat(engine.reachable(8, 8, 0, x, y, outside, 0)).isEqualTo(new GeoPoint(8, 8, 0));
-        assertThat(engine.findPath(8, 8, 0, x, y, outside, 0, true)).isEqualTo(GeoPath.NONE);
+        assertThat(engine.pathSearch().findPath(8, 8, 0, x, y, outside)).isEqualTo(GeoPath.NONE);
     }
 
     @Example
