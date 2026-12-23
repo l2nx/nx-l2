@@ -171,6 +171,7 @@ class ItemManagerTest {
                 verify(items, never()).deleteByItemIdExcept(anyInt(), anyCollection(), anyCollection());
 
                 WorldLoopExtension.passAfter(Duration.ofMillis(10));
+                WorldLoopExtension.passAfter(Duration.ofMillis(10));
             } finally {
                 MassWork.swap(previous);
             }
