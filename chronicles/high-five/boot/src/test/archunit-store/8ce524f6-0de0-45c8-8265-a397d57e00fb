@@ -154,7 +154,6 @@ app.l2nx.highfive.scripts.handlers.bypass.communityboard.HomeBoard references ap
 app.l2nx.highfive.scripts.handlers.bypass.npc.Augment references app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowVariationCancelWindow
 app.l2nx.highfive.scripts.handlers.bypass.npc.Augment references app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowVariationMakeWindow
 app.l2nx.highfive.scripts.handlers.bypass.npc.ClanWarehouse references app.l2nx.highfive.network.protocol.p267.serverpackets.SortedWareHouseWithdrawalList
-app.l2nx.highfive.scripts.handlers.bypass.npc.Freight references app.l2nx.highfive.network.protocol.p267.serverpackets.PackageToList
 app.l2nx.highfive.scripts.handlers.bypass.npc.ItemAuctionLink references app.l2nx.highfive.network.protocol.p267.serverpackets.ExItemAuctionInfoPacket
 app.l2nx.highfive.scripts.handlers.bypass.npc.OlympiadManagerLink references app.l2nx.highfive.network.protocol.p267.serverpackets.ExHeroList
 app.l2nx.highfive.scripts.handlers.bypass.npc.OlympiadObservation references app.l2nx.highfive.network.protocol.p267.serverpackets.ExOlympiadMatchList

@@ -19,32 +19,32 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.entity.item.holders.ItemInfo;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.network.codec.PacketWriter;
-import java.util.Collection;
+import java.util.List;
 
 /**
  * @author -Wooden-, UnAfraid, mrTJO
  */
 public class PackageSendableList extends AbstractItemPacket {
-    private final Collection<Item> items;
-    private final int playerObjId;
+    private final int receiver;
     private final long adena;
+    private final List<ItemInfo> items;
 
-    public PackageSendableList(Collection<Item> items, int playerObjId, long adena) {
-        this.items = items;
-        this.playerObjId = playerObjId;
+    public PackageSendableList(int receiver, long adena, List<ItemInfo> items) {
+        this.receiver = receiver;
         this.adena = adena;
+        this.items = items;
     }
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.PACKAGE_SENDABLE_LIST.writeId(this, buffer);
-        buffer.writeInt(playerObjId);
+        buffer.writeInt(receiver);
         buffer.writeLong(adena);
         buffer.writeInt(items.size());
-        for (Item item : items) {
+        for (ItemInfo item : items) {
             writeItem(item, buffer);
             buffer.writeInt(item.getObjectId());
         }

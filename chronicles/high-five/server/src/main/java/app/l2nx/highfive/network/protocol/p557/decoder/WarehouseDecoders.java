@@ -27,7 +27,7 @@ public final class WarehouseDecoders {
         return new WithdrawItems(items(CWarehouseWithdrawList.decode(frame).items()));
     }
 
-    private static List<ItemAmount> items(List<WarehouseItem> sent) {
+    static List<ItemAmount> items(List<WarehouseItem> sent) {
         if (sent.isEmpty() || (sent.size() > PlayerConfig.MAX_ITEM_IN_PACKET)) {
             throw new PacketDecodeException("A warehouse packet with " + sent.size() + " items");
         }

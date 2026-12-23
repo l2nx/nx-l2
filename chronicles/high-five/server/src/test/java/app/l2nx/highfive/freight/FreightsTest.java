@@ -4,7 +4,6 @@
  */
 package app.l2nx.highfive.freight;
 
-import static app.l2nx.protocol.codec.test.GoldenBytes.written;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -18,6 +17,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
@@ -25,19 +25,15 @@ import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.itemcontainer.PlayerFreight;
 import app.l2nx.highfive.exchange.Exchanges;
+import app.l2nx.highfive.freight.view.FreightReceiversShown;
+import app.l2nx.highfive.freight.view.FreightReceiversShown.Receiver;
+import app.l2nx.highfive.freight.view.SendableFreightShown;
 import app.l2nx.highfive.item.HeldItems;
+import app.l2nx.highfive.item.view.ItemView;
 import app.l2nx.highfive.message.MessageKey;
-import app.l2nx.highfive.network.GameClient;
-import app.l2nx.highfive.network.protocol.p267.clientpackets.ClientPacket;
-import app.l2nx.highfive.network.protocol.p267.clientpackets.RequestPackageSend;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.PackageSendableList;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.PackageToList;
-import app.l2nx.highfive.npcservice.NpcServices;
 import app.l2nx.highfive.partition.WorldLoopExtension;
-import app.l2nx.highfive.util.FloodProtectors;
-import app.l2nx.network.codec.PacketWriter;
-import io.netty.buffer.ByteBuf;
-import io.netty.buffer.Unpooled;
+import app.l2nx.highfive.warehouse.ItemAmount;
+import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 import org.junit.jupiter.api.AfterEach;
@@ -105,25 +101,8 @@ class FreightsTest {
     }
 
     private void send(int receiver, Item item, long count) {
-        final GameClient client = mock(GameClient.class);
-        final FloodProtectors flood = mock(FloodProtectors.class);
-        when(flood.canPerformTransaction()).thenReturn(true);
-        when(client.getFloodProtectors()).thenReturn(flood);
-        when(client.getPlayer()).thenReturn(player);
-        final ByteBuf frame = Unpooled.buffer()
-                .writeIntLE(receiver)
-                .writeIntLE(1)
-                .writeIntLE(WorldLoopExtension.callInPass(item::getObjectId))
-                .writeLongLE(count);
-        final ClientPacket packet = new RequestPackageSend();
-        packet.decode(client, frame);
-        frame.release();
-        WorldLoopExtension.runInPass(() -> {
-            try (MockedStatic<NpcServices> services = mockStatic(NpcServices.class)) {
-                services.when(() -> NpcServices.admits(any(), any())).thenReturn(true);
-                packet.run();
-            }
-        });
+        WorldLoopExtension.runInPass(
+                () -> Freights.send(player, receiver, List.of(new ItemAmount(item.getObjectId(), count))));
     }
 
     private void assertSent(int times) {
@@ -231,28 +210,31 @@ class FreightsTest {
         }
     }
 
-    /** The bytes for the client of High Five. */
     @Nested
     class Windows {
         @Test
-        void receivers_shouldNameTheCharactersOfTheAccount() {
-            assertThat(hex(out -> new PackageToList(player.getAccountChars()).writeImpl(null, out)))
-                    .isEqualTo("c8" + "01000000" + "c1110010" + "41006c00690063006500" + "0000");
+        void showReceivers_shouldNameTheCharactersOfTheAccount() {
+            assertThat(told(FreightReceiversShown.class, () -> Freights.showReceivers(player)))
+                    .isEqualTo(new FreightReceiversShown(List.of(new Receiver(RECEIVER, "Alice"))));
         }
 
         @Test
-        void sendable_shouldListWhatIsForFreight() {
+        void showSendable_shouldListWhatIsForFreight() {
             hold(LETTER, false, 1);
 
-            final String actual = WorldLoopExtension.callInPass(() -> hex(out -> new PackageSendableList(
-                            player.getInventory().getAvailableItems(true, true, true), RECEIVER, player.getAdena())
-                    .writeImpl(null, out)));
+            final SendableFreightShown shown =
+                    told(SendableFreightShown.class, () -> Freights.showSendable(player, RECEIVER));
 
-            assertThat(actual).startsWith("d2" + "c1110010" + "e803000000000000" + "01000000");
+            assertThat(shown.receiverHandle()).isEqualTo(RECEIVER);
+            assertThat(shown.adena()).isEqualTo(PRICE);
+            assertThat(shown.items()).extracting(ItemView::itemTemplateId).containsExactly(MILK);
         }
-    }
 
-    private static String hex(Consumer<PacketWriter> packet) {
-        return written(out -> packet.accept(new PacketWriter(out)));
+        private <E extends ViewEvent> E told(Class<E> type, Runnable asked) {
+            WorldLoopExtension.runInPass(asked);
+            final ArgumentCaptor<E> event = ArgumentCaptor.forClass(type);
+            verify(player).tell(event.capture());
+            return event.getValue();
+        }
     }
 }

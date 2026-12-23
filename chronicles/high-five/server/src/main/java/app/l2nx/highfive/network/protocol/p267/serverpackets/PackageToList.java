@@ -19,28 +19,28 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
+import app.l2nx.highfive.freight.view.FreightReceiversShown;
+import app.l2nx.highfive.freight.view.FreightReceiversShown.Receiver;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.network.codec.PacketWriter;
-import java.util.Map;
-import java.util.Map.Entry;
 
 /**
  * @author -Wooden-, UnAfraid, mrTJO
  */
 public class PackageToList extends ServerPacket {
-    private final Map<Integer, String> players;
+    private final FreightReceiversShown shown;
 
-    public PackageToList(Map<Integer, String> chars) {
-        players = chars;
+    public PackageToList(FreightReceiversShown shown) {
+        this.shown = shown;
     }
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.PACKAGE_TO_LIST.writeId(this, buffer);
-        buffer.writeInt(players.size());
-        for (Entry<Integer, String> entry : players.entrySet()) {
-            buffer.writeInt(entry.getKey());
-            buffer.writeString(entry.getValue());
+        buffer.writeInt(shown.receivers().size());
+        for (Receiver receiver : shown.receivers()) {
+            buffer.writeInt(receiver.handle());
+            buffer.writeString(receiver.name());
         }
     }
 }

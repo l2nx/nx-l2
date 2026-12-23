@@ -1,0 +1,99 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.freight;
+
+import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.enchant.EnchantWindows;
+import app.l2nx.highfive.entity.World;
+import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.item.holders.ItemHolder;
+import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.entity.itemcontainer.Inventory;
+import app.l2nx.highfive.exchange.Exchanges;
+import app.l2nx.highfive.freight.view.FreightReceiversShown;
+import app.l2nx.highfive.freight.view.FreightReceiversShown.Receiver;
+import app.l2nx.highfive.freight.view.SendableFreightShown;
+import app.l2nx.highfive.item.ItemViews;
+import app.l2nx.highfive.managers.PunishmentManager;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.warehouse.ItemAmount;
+import java.util.ArrayList;
+import java.util.List;
+
+/** Sending items to another character of the account: whom to, what, and what is refused. */
+public final class Freights {
+    private Freights() {}
+
+    public static void showReceivers(Player player) {
+        player.tell(new FreightReceiversShown(player.getAccountChars().entrySet().stream()
+                .map(character -> new Receiver(character.getKey(), character.getValue()))
+                .toList()));
+    }
+
+    public static void showSendable(Player player, int receiverHandle) {
+        player.tell(new SendableFreightShown(
+                receiverHandle,
+                player.getAdena(),
+                player.getInventory().getAvailableItems(true, true, true).stream()
+                        .map(ItemViews::of)
+                        .toList()));
+    }
+
+    /** The NPC of the service has been asked already. */
+    public static void send(Player player, int receiverHandle, List<ItemAmount> items) {
+        if (!player.getAccountChars().containsKey(receiverHandle)) {
+            return;
+        }
+        if (EnchantWindows.isScrollOpen(player)) {
+            PunishmentManager.handleIllegalPlayerAction(
+                    player, player + " sends freight while it enchants", GeneralConfig.DEFAULT_PUNISH);
+            return;
+        }
+        if (Exchanges.isOpen(player)) {
+            return;
+        }
+        if (!PlayerConfig.ALT_GAME_KARMA_PLAYER_CAN_USE_WAREHOUSE && (player.getKarma() > 0)) {
+            return;
+        }
+
+        // A receiver in the world is counted against its freight here; an offline one by the transaction.
+        final Player receiver = World.getPlayer(receiverHandle);
+        final List<ItemHolder> sent = new ArrayList<>(items.size());
+        long adena = player.getAdena();
+        int slots = 0;
+        for (ItemAmount amount : items) {
+            final Item item = player.checkItemManipulation(amount.itemHandle(), amount.count(), "freight");
+            if ((item == null) || !item.isFreightable() || item.isEquipped()) {
+                return;
+            }
+            if (item.getId() == Inventory.ADENA_ID) {
+                adena -= amount.count();
+            }
+            if (!item.isStackable()
+                    || ((receiver != null) && (receiver.getFreight().getItemByItemId(item.getId()) == null))) {
+                slots++;
+            }
+            sent.add(new ItemHolder(amount.itemHandle(), amount.count()));
+        }
+        if ((receiver != null) && !receiver.getFreight().validateCapacity(slots)) {
+            player.tell(MessageKey.YOU_HAVE_EXCEEDED_THE_QUANTITY_THAT_CAN_BE_INPUTTED);
+            return;
+        }
+        final long fee = (long) items.size() * PlayerConfig.ALT_FREIGHT_PRICE;
+        if (adena < fee) {
+            player.tell(MessageKey.YOU_DO_NOT_HAVE_ENOUGH_ADENA);
+            return;
+        }
+
+        WorldFreight.getInstance().send(player, receiverHandle, sent, fee, outcome -> {
+            switch (outcome) {
+                case SENT -> {}
+                case BUSY -> player.tell(MessageKey.PLEASE_TRY_AGAIN_LATER);
+                case FREIGHT_FULL -> player.tell(MessageKey.YOU_HAVE_EXCEEDED_THE_QUANTITY_THAT_CAN_BE_INPUTTED);
+            }
+        });
+    }
+}

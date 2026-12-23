@@ -73,8 +73,6 @@ public enum ClientPackets {
     REQUEST_GM_LIST(0x8B, RequestGmList::new),
     REQUEST_CHANGE_PET_NAME(0x93, RequestChangePetName::new),
     SEND_TIME_CHECK_PACKET(0xA0, null),
-    REQUEST_PACKAGE_SENDABLE_ITEM_LIST(0xA7, RequestPackageSendableItemList::new),
-    REQUEST_PACKAGE_SEND(0xA8, RequestPackageSend::new),
     REQUEST_SIEGE_INFO(0xAA, RequestSiegeInfo::new),
     REQUEST_SIEGE_ATTACKER_LIST(0xAB, RequestSiegeAttackerList::new),
     REQUEST_SIEGE_DEFENDER_LIST(0xAC, RequestSiegeDefenderList::new),

@@ -30,22 +30,24 @@ public final class WarehouseDecoders {
     }
 
     private static Object items(String packet, ByteBuf frame, Function<List<ItemAmount>, Object> command) {
-        return Bodies.parse(packet, frame, in -> {
-            final int size = in.readIntLE();
-            if ((size <= 0)
-                    || (size > PlayerConfig.MAX_ITEM_IN_PACKET)
-                    || (((long) size * BYTES_PER_ITEM) != in.readableBytes())) {
-                throw new PacketDecodeException(packet + " with " + size + " items");
+        return Bodies.parse(packet, frame, in -> command.apply(items(packet, in)));
+    }
+
+    static List<ItemAmount> items(String packet, ByteBuf in) {
+        final int size = in.readIntLE();
+        if ((size <= 0)
+                || (size > PlayerConfig.MAX_ITEM_IN_PACKET)
+                || (((long) size * BYTES_PER_ITEM) != in.readableBytes())) {
+            throw new PacketDecodeException(packet + " with " + size + " items");
+        }
+        final List<ItemAmount> items = new ArrayList<>(size);
+        for (int i = 0; i < size; i++) {
+            final ItemAmount amount = new ItemAmount(in.readIntLE(), in.readLongLE());
+            if ((amount.itemHandle() < 1) || (amount.count() < 1)) {
+                throw new PacketDecodeException(packet + " with the item " + amount);
             }
-            final List<ItemAmount> items = new ArrayList<>(size);
-            for (int i = 0; i < size; i++) {
-                final ItemAmount amount = new ItemAmount(in.readIntLE(), in.readLongLE());
-                if ((amount.itemHandle() < 1) || (amount.count() < 1)) {
-                    throw new PacketDecodeException(packet + " with the item " + amount);
-                }
-                items.add(amount);
-            }
-            return command.apply(items);
-        });
+            items.add(amount);
+        }
+        return items;
     }
 }

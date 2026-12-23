@@ -89,7 +89,6 @@ class NpcServicePacketsTest {
         return Stream.of(
                 Arguments.of(NpcService.AUGMENT, new RequestRefine(), 5),
                 Arguments.of(NpcService.AUGMENT_CANCEL, new RequestRefineCancel(), 1),
-                Arguments.of(NpcService.FREIGHT_SEND, new RequestPackageSend(), 5),
                 Arguments.of(NpcService.ITEM_AUCTION, new RequestBidItemAuction(), 3),
                 Arguments.of(NpcService.PREMIUM_ITEMS, new RequestWithDrawPremiumItem(), 4),
                 Arguments.of(NpcService.SIEGE_REGISTRATION, new RequestConfirmSiegeWaitingList(), 3),
