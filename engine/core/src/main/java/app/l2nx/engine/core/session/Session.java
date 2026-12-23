@@ -278,8 +278,8 @@ public final class Session implements InputSource {
 
     /**
      * The next item, or {@code null} when the queue is empty, the session is held, its input stopped or it is closing.
-     * A run of coalescable commands of one type yields only its latest, timed from the enqueue of the oldest it
-     * replaced.
+     * A run of coalescable commands of one type yields what {@link CoalescableCommand#mergedWith} makes of it, timed from
+     * the enqueue of the oldest it replaced.
      */
     @Override
     public InputItem poll() {
@@ -297,8 +297,13 @@ public final class Session implements InputSource {
 
     private Input latest(Input first) {
         Input input = first;
-        while ((input != null) && (input.item() instanceof CoalescableCommand) && sameTypeIsNext(input)) {
+        while ((input != null) && (input.item instanceof CoalescableCommand earlier) && sameTypeIsNext(input)) {
+            final CoalescableCommand merged = ((CoalescableCommand) queue.peek().item).mergedWith(earlier);
+            if (merged == null) {
+                return input;
+            }
             final Input latest = queue.poll();
+            latest.item = merged;
             latest.enqueuedAt = input.enqueuedAt;
             input = latest;
         }
@@ -474,8 +479,9 @@ public final class Session implements InputSource {
 
     public static final class Input implements InputItem {
         private final Session session;
-        private final Object item;
-        // Written by the producer before the queue's release store, read by the consumer after its poll.
+        // Written by the producer before the queue's release store, read by the consumer after its poll, which puts a
+        // merged item in its place.
+        private Object item;
         private long arrivedAt;
         private long enqueuedAt;
 
