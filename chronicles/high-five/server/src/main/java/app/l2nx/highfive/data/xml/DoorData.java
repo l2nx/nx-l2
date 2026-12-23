@@ -19,12 +19,13 @@
  */
 package app.l2nx.highfive.data.xml;
 
-import app.l2nx.highfive.entity.Location;
+import app.l2nx.engine.geo.GeoPoint;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldRegion;
 import app.l2nx.highfive.entity.actor.instance.Door;
 import app.l2nx.highfive.entity.actor.templates.DoorTemplate;
 import app.l2nx.highfive.entity.instancezone.Instance;
+import app.l2nx.highfive.geo.ClosedDoor;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.util.StatSet;
 import java.io.File;
@@ -34,6 +35,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Predicate;
 import lombok.extern.slf4j.Slf4j;
 import org.w3c.dom.Document;
 import org.w3c.dom.NamedNodeMap;
@@ -45,6 +47,7 @@ import org.w3c.dom.Node;
  */
 @Slf4j
 public class DoorData implements IXmlReader {
+
     private Map<String, Set<Integer>> groups = Map.of();
     private Map<Integer, Door> doors = Map.of();
     private Map<Integer, StatSet> templates = Map.of();
@@ -152,72 +155,40 @@ public class DoorData implements IXmlReader {
         return doors.values();
     }
 
-    public boolean checkIfDoorsBetween(Location start, Location end, int instanceId) {
-        return checkIfDoorsBetween(
-                start.getX(), start.getY(), start.getZ(), end.getX(), end.getY(), end.getZ(), instanceId);
-    }
-
-    public boolean checkIfDoorsBetween(int x, int y, int z, int tx, int ty, int tz, int instanceId) {
-        return checkIfDoorsBetween(x, y, z, tx, ty, tz, instanceId, false);
-    }
-
     public boolean checkIfDoorsBetween(
             int x, int y, int z, int tx, int ty, int tz, int instanceId, boolean doubleFaceCheck) {
+        final GeoPoint from = new GeoPoint(x, y, z);
+        final GeoPoint to = new GeoPoint(tx, ty, tz);
+        return anyDoor(
+                x,
+                y,
+                z,
+                instanceId,
+                door -> ClosedDoor.crossesFaces(door, from, to, instanceId, doubleFaceCheck ? 2 : 1));
+    }
+
+    /**
+     * As {@link ClosedDoor#barsTheWay} answers for one door.
+     *
+     * @param attacked the door not asked about, {@code null} for none
+     */
+    public boolean anyDoorBarsTheWay(GeoPoint from, GeoPoint to, int instanceId, Door attacked) {
+        return anyDoor(
+                from.x(),
+                from.y(),
+                from.z(),
+                instanceId,
+                door -> (door != attacked) && ClosedDoor.barsTheWay(door, from, to, instanceId));
+    }
+
+    private static boolean anyDoor(int x, int y, int z, int instanceId, Predicate<Door> blocking) {
         if (instanceId < 1) {
             final WorldRegion region = World.findRegion(x, y, z);
-            return (region != null)
-                    && region.anyDoor(door -> blocks(door, x, y, z, tx, ty, tz, instanceId, doubleFaceCheck));
+            return (region != null) && region.anyDoor(blocking);
         }
 
         final Instance instance = InstanceManager.getInstance().getInstance(instanceId);
-        if (instance == null) {
-            return false;
-        }
-
-        return instance.anyDoor(door -> blocks(door, x, y, z, tx, ty, tz, instanceId, doubleFaceCheck));
-    }
-
-    private boolean blocks(
-            Door doorInst, int x, int y, int z, int tx, int ty, int tz, int instanceId, boolean doubleFaceCheck) {
-        if ((instanceId != doorInst.getInstanceId())
-                || doorInst.isDead()
-                || doorInst.isOpen()
-                || !doorInst.checkCollision()
-                || (doorInst.getX(0) == 0)) {
-            return false;
-        }
-
-        boolean intersectFace = false;
-        for (int i = 0; i < 4; i++) {
-            final int j = (i + 1) < 4 ? i + 1 : 0;
-
-            // Zero denominator: the segments are parallel.
-            final int denominator = ((ty - y) * (doorInst.getX(i) - doorInst.getX(j)))
-                    - ((tx - x) * (doorInst.getY(i) - doorInst.getY(j)));
-            if (denominator == 0) {
-                continue;
-            }
-
-            // A multiplier outside [0, 1] means the segments don't intersect.
-            final float multiplier1 = (float) (((doorInst.getX(j) - doorInst.getX(i)) * (y - doorInst.getY(i)))
-                            - ((doorInst.getY(j) - doorInst.getY(i)) * (x - doorInst.getX(i))))
-                    / denominator;
-            final float multiplier2 =
-                    (float) (((tx - x) * (y - doorInst.getY(i))) - ((ty - y) * (x - doorInst.getX(i)))) / denominator;
-            if ((multiplier1 >= 0) && (multiplier1 <= 1) && (multiplier2 >= 0) && (multiplier2 <= 1)) {
-                final int intersectZ = Math.round(z + (multiplier1 * (tz - z)));
-
-                if ((intersectZ > doorInst.getZMin()) && (intersectZ < doorInst.getZMax())) {
-                    if (!doubleFaceCheck || intersectFace) {
-                        return true;
-                    }
-
-                    intersectFace = true;
-                }
-            }
-        }
-
-        return false;
+        return (instance != null) && instance.anyDoor(blocking);
     }
 
     public static DoorData getInstance() {

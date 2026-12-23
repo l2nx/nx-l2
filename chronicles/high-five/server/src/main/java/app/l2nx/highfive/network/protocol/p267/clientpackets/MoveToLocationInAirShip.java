@@ -22,6 +22,7 @@ package app.l2nx.highfive.network.protocol.p267.clientpackets;
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.entity.actor.instance.AirShip;
 import app.l2nx.highfive.entity.item.type.WeaponType;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExMoveToLocationInAirShip;
@@ -87,6 +88,11 @@ public class MoveToLocationInAirShip extends ClientPacket {
 
         final AirShip airShip = player.getAirShip();
         if (airShip.getObjectId() != shipId) {
+            player.tell(ActionCancelled.INSTANCE);
+            return;
+        }
+
+        if (!Vehicle.isOnDeck(targetX, targetY, targetZ)) {
             player.tell(ActionCancelled.INSTANCE);
             return;
         }

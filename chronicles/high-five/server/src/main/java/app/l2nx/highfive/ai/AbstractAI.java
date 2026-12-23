@@ -188,7 +188,7 @@ public abstract class AbstractAI {
             }
 
             actor.moveToLocation(pawn.getX(), pawn.getY(), pawn.getZ(), offset);
-            if (actor.isAttackable() && !actor.isMoving()) {
+            if ((actor.isAttackable() || actor.isSummon()) && !actor.isMoving()) {
                 clientMovingToPawnOffset = 0;
                 return;
             }
@@ -202,7 +202,7 @@ public abstract class AbstractAI {
                 } else {
                     final WorldRegion region = actor.getWorldRegion();
                     if ((region != null) && region.isActive()) {
-                        Replication.emit(actor, MovementStarted.toward(actor, pawn, offset));
+                        Replication.emitMovement(actor, MovementStarted.toward(actor, pawn, offset));
                     }
                 }
             } else {
@@ -240,7 +240,7 @@ public abstract class AbstractAI {
     protected void clientStoppedMoving() {
         if (clientMovingToPawnOffset > 0) {
             clientMovingToPawnOffset = 0;
-            Replication.emit(actor, MovementStopped.of(actor));
+            Replication.emitMovement(actor, MovementStopped.of(actor));
         }
     }
 

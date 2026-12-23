@@ -13,8 +13,8 @@ import app.l2nx.engine.core.loop.timer.TimeBase;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.replication.ChangedState;
-import app.l2nx.highfive.replication.Receivers;
 import app.l2nx.highfive.replication.Replication;
+import app.l2nx.highfive.replication.ReplicationLane;
 import app.l2nx.highfive.replication.StateChange;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Duration;
@@ -53,6 +53,7 @@ class StateReplicationTest {
         final StateReplication replication = new StateReplication(
                 ReplicationProperties.builder()
                         .interval(WorldLoopExtension.REPLICATION_INTERVAL)
+                        .movementInterval(WorldLoopExtension.MOVEMENT_INTERVAL)
                         .appearanceInterval(WorldLoopExtension.APPEARANCE_INTERVAL)
                         .passBudget(Duration.ofMillis(10))
                         .build(),
@@ -71,9 +72,9 @@ class StateReplicationTest {
     private Creature creature(String name, Runnable onSend) {
         final Creature creature = mock(Creature.class);
         when(creature.getName()).thenReturn(name);
-        for (Receivers receivers : Receivers.values()) {
+        for (ReplicationLane lane : ReplicationLane.values()) {
             final ChangedState state = new ChangedState();
-            when(creature.changedState(receivers)).thenReturn(state);
+            when(creature.changedState(lane)).thenReturn(state);
         }
         this.onSend.put(creature, onSend);
         return creature;
@@ -139,13 +140,13 @@ class StateReplicationTest {
                 WorldLoopExtension.passAfter(Duration.ofMillis(25));
             }
 
-            assertThat(longest(Receivers.FEW)).isEqualTo(50);
-            assertThat(longest(Receivers.VIEWERS)).isEqualTo(100);
+            assertThat(longest(ReplicationLane.FEW)).isEqualTo(50);
+            assertThat(longest(ReplicationLane.VIEWERS)).isEqualTo(100);
         }
 
-        private double longest(Receivers receivers) {
+        private double longest(ReplicationLane lane) {
             return meters.get("l2nx.replication.wait")
-                    .tag("receivers", receivers.name().toLowerCase(Locale.ROOT))
+                    .tag("lane", lane.name().toLowerCase(Locale.ROOT))
                     .timer()
                     .max(TimeUnit.MILLISECONDS);
         }

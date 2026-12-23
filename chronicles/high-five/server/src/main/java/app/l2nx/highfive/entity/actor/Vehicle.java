@@ -270,6 +270,34 @@ public abstract class Vehicle extends Creature {
         return oustLoc != null ? oustLoc : MapRegionData.getInstance().getTeleToLocation(this, TeleportWhereType.TOWN);
     }
 
+    /** @return whether a place relative to the vehicle, as clients report it, can be one on its deck */
+    public static boolean isOnDeck(int x, int y, int z) {
+        WorldPartition.assertOwner();
+        return (Math.abs((long) x) <= REACH) && (Math.abs((long) y) <= REACH) && (Math.abs((long) z) <= REACH);
+    }
+
+    /** Whether a place in the world is one where players board the vehicle and leave it. */
+    public boolean isNear(int x, int y, int z) {
+        WorldPartition.assertOwner();
+        return isInsideRadius3D(x, y, z, REACH);
+    }
+
+    /**
+     * Whoever walks away from a waiting vehicle is on board no more, or it would be fetched back from wherever it is.
+     *
+     * @return whether the player has left
+     */
+    public boolean leaveBehind(Player player) {
+        WorldPartition.assertOwner();
+        if (isMoving() || isNear(player.getX(), player.getY(), player.getZ())) {
+            return false;
+        }
+
+        player.setVehicle(null);
+        player.setInVehiclePosition(null);
+        return true;
+    }
+
     public void oustPlayers() {
         WorldPartition.assertOwner();
         try (ScratchBuffers.Snapshot<Player> ousted = ScratchBuffers.snapshot(passengers)) {
@@ -317,12 +345,6 @@ public abstract class Vehicle extends Creature {
                 && isNear(passenger.getX(), passenger.getY(), passenger.getZ());
     }
 
-    /** Whether a place in the world is one where players board the vehicle and leave it. */
-    public boolean isNear(int x, int y, int z) {
-        WorldPartition.assertOwner();
-        return isInsideRadius3D(x, y, z, REACH);
-    }
-
     public void broadcastToPassengers(ViewEvent event) {
         WorldPartition.assertOwner();
         try (ScratchBuffers.Snapshot<Player> receivers = ScratchBuffers.snapshot(passengers)) {
@@ -332,6 +354,8 @@ public abstract class Vehicle extends Creature {
 
     public void payForRide(int itemId, int count, int oustX, int oustY, int oustZ) {
         WorldPartition.assertOwner();
+        // The passengers of the last ride: who is still on board pays again.
+        passengers.clear();
         World.forEachVisibleObjectInRange(this, Player.class, 1000, player -> {
             if (player.isInBoat() && (player.getBoat() == this)) {
                 if ((itemId > 0) && !ItemTransfers.take(ItemProcessType.FEE, player, itemId, count, this)) {
@@ -343,6 +367,13 @@ public abstract class Vehicle extends Creature {
                 addPassenger(player);
             }
         });
+        // Who boarded and walked off without telling would be taken along by whoever sees it next.
+        for (Player player : World.getPlayers()) {
+            if ((player.getVehicle() == this) && !passengers.contains(player)) {
+                player.setVehicle(null);
+                player.setInVehiclePosition(null);
+            }
+        }
     }
 
     @Override

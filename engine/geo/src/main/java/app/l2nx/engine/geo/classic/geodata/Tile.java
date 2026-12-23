@@ -208,6 +208,46 @@ final class Tile {
         return lower == Integer.MIN_VALUE ? z : lower;
     }
 
+    /** The highest layer at or below {@code z}, {@link Geodata#NO_FLOOR} without one. */
+    int floorZ(int geoX, int geoY, int z) {
+        int floor = Geodata.NO_FLOOR;
+        final int block = block(index(geoX, geoY));
+        final int cell = cell(geoX, geoY);
+        for (int layer = 0, layers = layers(block, cell); layer < layers; layer++) {
+            final int height = layerHeight(block, cell, layer);
+            if ((height <= z) && (height > floor)) {
+                floor = height;
+            }
+        }
+        return floor;
+    }
+
+    /** The lowest layer above {@code z}, {@link Geodata#NO_CEILING} without one. */
+    int ceilingZ(int geoX, int geoY, int z) {
+        int ceiling = Geodata.NO_CEILING;
+        final int block = block(index(geoX, geoY));
+        final int cell = cell(geoX, geoY);
+        for (int layer = 0, layers = layers(block, cell); layer < layers; layer++) {
+            final int height = layerHeight(block, cell, layer);
+            if ((height > z) && (height < ceiling)) {
+                ceiling = height;
+            }
+        }
+        return ceiling;
+    }
+
+    private int layers(int block, int cell) {
+        return (block & TYPE_MASK) == MULTILAYER ? firstLayer(block, cell + 1) - firstLayer(block, cell) : 1;
+    }
+
+    private int layerHeight(int block, int cell, int layer) {
+        return switch (block & TYPE_MASK) {
+            case FLAT -> block >> TYPE_BITS;
+            case COMPLEX -> height(value((block >>> TYPE_BITS) + cell));
+            default -> height(value(firstLayer(block, cell) + layer));
+        };
+    }
+
     int nextHigherZ(int geoX, int geoY, int z) {
         final int block = block(index(geoX, geoY));
         final int cell = cell(geoX, geoY);

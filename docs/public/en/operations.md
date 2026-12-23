@@ -256,6 +256,7 @@ What clients see of a creature's state is throttled: a first change goes out at 
 | Key                                    | Default | Meaning                                                                          |
 | -------------------------------------- | ------- | -------------------------------------------------------------------------------- |
 | `l2nx.replication.interval`            | `50ms`  | shortest time between two updates of HP, own stats or effect icons of a creature |
+| `l2nx.replication.movement-interval`   | `100ms` | the same for the movement of a player as others see it                           |
 | `l2nx.replication.appearance-interval` | `100ms` | the same for how others see it, the largest packet                               |
 | `l2nx.replication.pass-budget`         | `10ms`  | time one pass may spend on these updates; the rest waits for the next pass       |
 

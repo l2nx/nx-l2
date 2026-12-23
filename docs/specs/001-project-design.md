@@ -391,8 +391,12 @@ furthest reachable point, path. Game code asks the SPI and never a cell or a mes
   - The search goes to the target itself: the point the wanted distance leaves before it can lie on a crate or in a ditch
     while the target can be reached. Without line of sight the wanted distance is 0.
   - A creature remembers its last search, so one place and one goal are searched once. The search knows no doors: a
-    monster in pursuit asks about them at every order and every turn, unless its target is a door. It does not look for
-    another way around a closed one. Other walks do not ask.
+    monster in pursuit and a summon ([#396](https://github.com/l2nx/nx-l2/issues/396)) ask about them at every order and
+    every turn, all but the door they attack. A summon that stands in the thickness of a door, a castle wall it attacked
+    or a gate that closed around it, may leave it on its own side, not through the middle. Neither looks for another way
+    around a closed one. A player and a summon also look at the step they are about to take, so a door that closes before
+    them stops them, on a path as well. Cut off by a door a summon ends its attack and goes back to its owner. Other
+    walks do not ask: a monster on its way home would wait at the door for ever.
   - Any other walk without a path (home, a route, a script) goes straight to its end, so nothing waits for it forever.
   - It replaces a grid of searches every 500 units around the target. Measured on all 207 tiles, 2,554 pursuits without a
     path: 13.6 searches a pursuit on average and up to 37 became one; the longest took 165 ms of the world loop and takes
@@ -400,6 +404,8 @@ furthest reachable point, path. Game code asks the SPI and never a cell or a mes
   - In 2% of the pursuits the monster stops farther away than with the grid, by 170 units in the median: the grid found
     a detour outside the area of one search. Accepted. A search expands at most 7,000 nodes; 14,000 and 28,000 leave the
     same 2% and take longer.
+  - A walk of a player that no search has planned (farther than `GeoEngine.longestPath`, with the arrow keys, out of
+    water) asks the geodata about every step. A step costs 0.2 µs, 0.4% of the world loop with 1,000 such walkers.
   - Searches a player causes, his summon's included, are limited in number. Over the limit he walks straight as far as he
     can.
 - **The default implementation is classic L2J geodata:** `Geodata` holds the cells of the `.l2j` files;

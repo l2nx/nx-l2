@@ -44,6 +44,7 @@ import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcMoveFinished;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.movement.Routes;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.skill.Casts;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
@@ -1232,6 +1233,10 @@ public class CreatureAI extends AbstractAI {
                 // Move the actor to Pawn server side AND client side by sending Server->Client packet MoveToPawn
                 // (broadcast).
                 moveToPawn(target, offset);
+                if (actor.isSummon() && !actor.isMoving() && Routes.cannotGetNearer(actor, target)) {
+                    // Another closed door is in the way, and nothing would ask again once it opens.
+                    setIntentionActive();
+                }
             }
 
             return true;

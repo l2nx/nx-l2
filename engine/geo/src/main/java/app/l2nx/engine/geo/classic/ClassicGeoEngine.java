@@ -200,6 +200,16 @@ public final class ClassicGeoEngine implements GeoEngine {
         return isOnLayer(last, toZ) ? new GeoPoint(targetX, targetY, toZ) : new GeoPoint(x, y, fromZ);
     }
 
+    @Override
+    public GeoPoint swim(int x, int y, int z, int targetX, int targetY, int targetZ, int instanceId) {
+        final GeoPoint start = new GeoPoint(x, y, z);
+        if (!isLine(x, y, z, targetX, targetY, targetZ)
+                || obstacles.blockMovement(x, y, z, targetX, targetY, targetZ, instanceId)) {
+            return start;
+        }
+        return new StraightSwim(geodata, start).to(new GeoPoint(targetX, targetY, targetZ));
+    }
+
     // Reaching the cell on another layer, for example below a bridge, is not reaching the target.
     private boolean isOnLayer(Cell cell, int z) {
         return (cell.z() == z) || !geodata.covers(cell.geoX(), cell.geoY());

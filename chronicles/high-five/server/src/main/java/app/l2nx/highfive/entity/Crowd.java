@@ -9,7 +9,7 @@ import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
 import app.l2nx.highfive.partition.WorldPartition;
-import app.l2nx.highfive.replication.Receivers;
+import app.l2nx.highfive.replication.ReplicationLane;
 import app.l2nx.highfive.trade.PrivateStores;
 import it.unimi.dsi.fastutil.objects.Reference2LongOpenHashMap;
 import java.util.BitSet;
@@ -40,7 +40,7 @@ public final class Crowd {
     Crowd(Viewers all, WorldObject shown) {
         this.all = all;
         shape = shown instanceof Player player
-                        && player.changedState(Receivers.VIEWERS).isEmpty()
+                        && player.changedState(ReplicationLane.VIEWERS).isEmpty()
                 ? Shape.of(player)
                 : null;
         // Until now everybody got everything.

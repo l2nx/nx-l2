@@ -10,6 +10,7 @@ import app.l2nx.engine.geo.GeoPoint;
 import app.l2nx.engine.geo.classic.geodata.Geodata;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.WorldObject;
+import app.l2nx.highfive.entity.actor.instance.Door;
 import app.l2nx.highfive.interfaces.ILocational;
 
 /**
@@ -114,9 +115,24 @@ public final class Geo {
         return engine().findPath(x, y, z, targetX, targetY, targetZ, instanceId, playable);
     }
 
+    /** Where a straight swim gets, held between the bottom and what is above it; the surface it does not know. */
+    public static GeoPoint swim(GeoPoint from, GeoPoint to, int instanceId) {
+        return engine().swim(from.x(), from.y(), from.z(), to.x(), to.y(), to.z(), instanceId);
+    }
+
     /** Whether a closed door or a fence stands between two turns of a path. */
     public static boolean obstructed(GeoPoint from, GeoPoint to, int instanceId) {
         return engine().obstructed(from.x(), from.y(), from.z(), to.x(), to.y(), to.z(), instanceId);
+    }
+
+    /**
+     * As {@link #obstructed(GeoPoint, GeoPoint, int)} for a summon, or a monster that attacks a door: see
+     * {@link ClosedDoor#barsTheWay}.
+     *
+     * @param attacked the door not asked about, {@code null} for none
+     */
+    public static boolean obstructed(GeoPoint from, GeoPoint to, int instanceId, Door attacked) {
+        return DoorsAndFences.blockMovement(from, to, instanceId, attacked);
     }
 
     /** Beyond this distance on either axis a path search is not even tried. */

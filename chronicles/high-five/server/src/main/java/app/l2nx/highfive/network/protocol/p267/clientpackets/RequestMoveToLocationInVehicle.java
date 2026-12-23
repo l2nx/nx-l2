@@ -27,12 +27,14 @@ import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.entity.actor.instance.Boat;
 import app.l2nx.highfive.entity.item.type.WeaponType;
 import app.l2nx.highfive.managers.BoatManager;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MoveToLocationInVehicle;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.StopMoveInVehicle;
+import app.l2nx.highfive.util.PacketLimit;
 
 public class RequestMoveToLocationInVehicle extends ClientPacket {
     private int boatId;
@@ -58,6 +60,11 @@ public class RequestMoveToLocationInVehicle extends ClientPacket {
     protected void runImpl() {
         final Player player = getPlayer();
         if (player == null) {
+            return;
+        }
+
+        if (!getClient().getFloodProtectors().admits(PacketLimit.DECK)) {
+            player.tell(ActionCancelled.INSTANCE);
             return;
         }
 
@@ -100,17 +107,18 @@ public class RequestMoveToLocationInVehicle extends ClientPacket {
             return;
         }
 
+        if (!Vehicle.isOnDeck(targetX, targetY, targetZ) || !Vehicle.isOnDeck(originX, originY, originZ)) {
+            player.tell(ActionCancelled.INSTANCE);
+            return;
+        }
+
         if (!player.isInBoat() || (player.getBoat().getObjectId() != boatId)) {
             // The client may walk on the deck before it says that it has boarded.
             final Boat boat = BoatManager.getInstance().getBoat(boatId);
-            if (player.isTeleporting()
-                    || (boat == null)
-                    || boat.isMoving()
-                    || !boat.isNear(player.getX(), player.getY(), player.getZ())) {
+            if ((boat == null) || !boat.admits(player)) {
                 player.tell(ActionCancelled.INSTANCE);
                 return;
             }
-
             player.setVehicle(boat);
             player.revalidateZone(true);
         }

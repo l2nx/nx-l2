@@ -26,6 +26,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
 import app.l2nx.highfive.entity.actor.templates.CreatureTemplate;
+import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.VehicleDeparture;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.VehicleInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.VehicleStarted;
@@ -36,7 +37,6 @@ import app.l2nx.highfive.partition.WorldPartition;
  */
 @SingleWriter
 public class Boat extends Vehicle {
-
     public Boat(CreatureTemplate template) {
         super(template);
         setInstanceType(InstanceType.Boat);
@@ -64,6 +64,22 @@ public class Boat extends Vehicle {
         }
 
         return result;
+    }
+
+    /** Whether the player may be on deck: it rides, or it is next to the boat while the boat waits. */
+    public boolean admits(Player player) {
+        WorldPartition.assertOwner();
+        if (player.isTeleporting() || !isWith(player)) {
+            return false;
+        }
+        if (isMoving()) {
+            return getPassengers().contains(player);
+        }
+        return !player.isJailed()
+                && !player.isAlikeDead()
+                && !player.isCastingNow()
+                && !player.isInOlympiadMode()
+                && !player.isInsideZone(ZoneId.SIEGE);
     }
 
     @Override

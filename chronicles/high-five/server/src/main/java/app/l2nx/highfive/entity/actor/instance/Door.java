@@ -426,6 +426,11 @@ public class Door extends Creature {
         return getTemplate().getNodeY()[i];
     }
 
+    public int getDepthSide() {
+        WorldPartition.assertOwner();
+        return getTemplate().getDepthSide();
+    }
+
     public int getZMin() {
         WorldPartition.assertOwner();
         return getTemplate().getNodeZ();

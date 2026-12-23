@@ -36,6 +36,17 @@
 						<xs:attribute name="emitter_id" type="xs:positiveInteger" />
 						<xs:attribute name="clanhall_id" type="xs:positiveInteger" />
 						<xs:attribute name="is_wall" type="xs:boolean" />
+						<xs:attribute name="depth_side">
+							<xs:annotation>
+								<xs:documentation>The side that runs along the way through the door. The shorter one unless given: a castle wall can be thicker than it is wide.</xs:documentation>
+							</xs:annotation>
+							<xs:simpleType>
+								<xs:restriction base="xs:token">
+									<xs:enumeration value="node1-node2" />
+									<xs:enumeration value="node2-node3" />
+								</xs:restriction>
+							</xs:simpleType>
+						</xs:attribute>
 						<xs:attribute name="default_status">
 							<xs:simpleType>
 								<xs:restriction base="xs:token">

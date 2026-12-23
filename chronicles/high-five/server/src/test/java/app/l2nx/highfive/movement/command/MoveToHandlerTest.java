@@ -9,27 +9,47 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.session.outbound.ClientPort;
+import app.l2nx.engine.geo.GeoEngine;
+import app.l2nx.engine.geo.GeoPoint;
 import app.l2nx.highfive.action.view.ActionCancelled;
-import app.l2nx.highfive.data.xml.DoorData;
+import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.Vehicle;
+import app.l2nx.highfive.entity.actor.stat.PlayerStat;
 import app.l2nx.highfive.geo.Geo;
+import app.l2nx.highfive.managers.ZoneBuildManager;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.movement.MoveInput;
+import app.l2nx.highfive.movement.ReportedPlaces;
+import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.session.GameContexts;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
+import org.junit.jupiter.api.parallel.Execution;
+import org.junit.jupiter.api.parallel.ExecutionMode;
+import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.MockedStatic;
 
+@Execution(ExecutionMode.SAME_THREAD)
+@ResourceLock(WorldLoopExtension.LOCK)
+@ResourceLock("PlayerConfig")
 class MoveToHandlerTest {
+    @RegisterExtension
+    static final WorldLoopExtension WORLD = WorldLoopExtension.perTest();
+
     private static final MoveTo MOUSE_MOVE = MoveTo.builder()
             .targetX(10)
             .targetY(20)
@@ -42,11 +62,13 @@ class MoveToHandlerTest {
 
     private final Player player = mock(Player.class);
     private final ClientPort port = mock(ClientPort.class);
-    private final MoveToHandler handler = new MoveToHandler();
+    private final ReportedPlaces places = mock(ReportedPlaces.class);
+    private final MoveToHandler handler = new MoveToHandler(places);
 
     @BeforeEach
     void setUp() {
         when(player.getPort()).thenReturn(port);
+        when(player.getLastServerPosition()).thenReturn(new Location(0, 0, 0));
     }
 
     @Nested
@@ -71,6 +93,19 @@ class MoveToHandlerTest {
         }
 
         @Test
+        void handle_shouldRefuseToWalkOffAVehicle_thatMoves() {
+            final Vehicle vehicle = mock(Vehicle.class);
+            when(vehicle.isMoving()).thenReturn(true);
+            when(player.isInVehicle()).thenReturn(true);
+            when(player.getVehicle()).thenReturn(vehicle);
+
+            handler.handle(player, MOUSE_MOVE);
+
+            verify(port).emit(ActionCancelled.INSTANCE);
+            verify(player, never()).getAI();
+        }
+
+        @Test
         void handle_shouldStopAndCancel_whenTheTargetIsTheOrigin() {
             final Location here = new Location(1, 2, 3);
             when(player.getLocation()).thenReturn(here);
@@ -88,10 +123,8 @@ class MoveToHandlerTest {
         void handle_shouldCancelAKeyboardMove_whenKeyboardMovementIsOff() {
             final MoveTo move = MOUSE_MOVE.toBuilder().input(MoveInput.KEYBOARD).build();
 
-            try (MockedStatic<Geo> geo = mockStatic(Geo.class);
-                    MockedStatic<DoorData> doors = mockStatic(DoorData.class)) {
+            try (MockedStatic<Geo> geo = mockStatic(Geo.class)) {
                 geo.when(() -> Geo.standable(anyInt(), anyInt(), anyInt())).thenReturn(true);
-                doors.when(DoorData::getInstance).thenReturn(mock(DoorData.class));
 
                 handler.handle(player, move);
             }
@@ -101,33 +134,68 @@ class MoveToHandlerTest {
             verify(player, never()).getAI();
         }
 
-        @ParameterizedTest(name = "origin offset ({0}, {1}) synced: {2}")
-        @CsvSource({"500,0,true", "0,-999,true", "1500,0,false", "65536,0,false", "65536,65536,false"})
-        void handle_shouldSyncToTheKeyboardOrigin_whenItIsNear(int offsetX, int offsetY, boolean synced) {
+        @ParameterizedTest(name = "a skill moves the player: {0}")
+        @ValueSource(booleans = {false, true})
+        void handle_shouldAskWhetherTheClientCanBeAtTheKeyboardOrigin(boolean blink) {
+            when(player.isBlinkActive()).thenReturn(blink);
             when(player.inObserverMode()).thenReturn(true);
             final MoveTo move = MOUSE_MOVE.toBuilder()
                     .targetX(50_000)
-                    .originX(offsetX)
-                    .originY(offsetY)
                     .input(MoveInput.KEYBOARD)
                     .build();
 
-            try (MockedStatic<Geo> geo = mockStatic(Geo.class);
-                    MockedStatic<DoorData> doors = mockStatic(DoorData.class)) {
+            try (MockedStatic<Geo> geo = mockStatic(Geo.class)) {
                 geo.when(() -> Geo.standable(anyInt(), anyInt(), anyInt())).thenReturn(true);
-                doors.when(DoorData::getInstance).thenReturn(mock(DoorData.class));
 
                 handler.handle(player, move);
             }
 
-            if (synced) {
-                verify(player).setSyncedXYZ(offsetX, offsetY, 3);
-            } else {
-                verify(player, never()).setSyncedXYZ(anyInt(), anyInt(), anyInt());
-            }
+            verify(places, times(blink ? 0 : 1)).follow(player, 1, 2, 3);
+            verify(player, never()).setSyncedXYZ(anyInt(), anyInt(), anyInt());
             verify(player).setCursorKeyMovement(true);
             verify(port).emit(ActionCancelled.INSTANCE);
             verify(player, never()).getAI();
+        }
+
+        /** Up to 1,000 units were taken over in every packet, through walls and closed doors too. */
+        @ParameterizedTest(name = "origin {0} units away, the way open: {1}, taken over: {2}")
+        @CsvSource({"100,true,true", "100,false,false", "500,true,false", "999,true,false", "65536,true,false"})
+        void handle_shouldTakeOverTheKeyboardOrigin_onlyWhenThePlayerCanHaveWalkedThere(
+                int away, boolean open, boolean takenOver) {
+            final PlayerStat stat = mock(PlayerStat.class);
+            when(stat.getMoveSpeed()).thenReturn(200.0);
+            when(player.getStat()).thenReturn(stat);
+            // Ends the order after its origin.
+            when(player.getTeleMode()).thenReturn(3);
+            final GeoEngine engine = mock(GeoEngine.class);
+            when(engine.standable(anyInt(), anyInt(), anyInt())).thenReturn(true);
+            when(engine.covers(anyInt(), anyInt())).thenReturn(true);
+            when(engine.reachable(anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt()))
+                    .thenAnswer(call -> new GeoPoint(call.getArgument(open ? 3 : 0), 0, 0));
+            final MoveTo move = MOUSE_MOVE.toBuilder()
+                    .originX(away)
+                    .originY(0)
+                    .originZ(0)
+                    .input(MoveInput.KEYBOARD)
+                    .build();
+            final boolean keyboard = PlayerConfig.ENABLE_KEYBOARD_MOVEMENT;
+            PlayerConfig.ENABLE_KEYBOARD_MOVEMENT = true;
+
+            try (MockedStatic<ZoneBuildManager> zones = mockStatic(ZoneBuildManager.class)) {
+                zones.when(ZoneBuildManager::getInstance).thenReturn(mock(ZoneBuildManager.class));
+                WorldLoopExtension.runInPass(() -> {
+                    Geo.bind(engine, null);
+                    try {
+                        new MoveToHandler(new ReportedPlaces(new SimpleMeterRegistry())).handle(player, move);
+                    } finally {
+                        Geo.bind(null, null);
+                    }
+                });
+            } finally {
+                PlayerConfig.ENABLE_KEYBOARD_MOVEMENT = keyboard;
+            }
+
+            verify(player, times(takenOver ? 1 : 0)).setSyncedXYZ(away, 0, 0);
         }
     }
 }

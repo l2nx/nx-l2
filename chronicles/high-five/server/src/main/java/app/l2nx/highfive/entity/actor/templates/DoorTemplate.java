@@ -70,6 +70,10 @@ public class DoorTemplate extends CreatureTemplate {
     @Getter
     private final boolean wall;
 
+    /** The first corner of the side that runs along the way through the door: 0 or 1. */
+    @Getter
+    private final int depthSide;
+
     // -1 close, 0 nothing, 1 open
     @Getter
     private final byte masterDoorClose;
@@ -135,6 +139,11 @@ public class DoorTemplate extends CreatureTemplate {
         emmiter = set.getInt("emitter_id", 0);
         showHp = set.getBoolean("hp_showable", true);
         wall = set.getBoolean("is_wall", false);
+        depthSide = switch (set.getString("depth_side", "shorter")) {
+            case "node1-node2" -> 0;
+            case "node2-node3" -> 1;
+            default -> sideLength(0) < sideLength(1) ? 0 : 1;
+        };
         groupName = set.getString("group", null);
         childDoorId = set.getInt("child_id_event", -1);
 
@@ -157,5 +166,9 @@ public class DoorTemplate extends CreatureTemplate {
         attackable = set.getBoolean("is_attackable", false);
         clanHallId = set.getInt("clanhall_id", 0);
         stealth = set.getBoolean("stealth", false);
+    }
+
+    private double sideLength(int corner) {
+        return Math.hypot((double) nodeX[corner + 1] - nodeX[corner], (double) nodeY[corner + 1] - nodeY[corner]);
     }
 }
