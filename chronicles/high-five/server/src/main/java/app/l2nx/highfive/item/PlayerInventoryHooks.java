@@ -1,0 +1,42 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.item;
+
+import app.l2nx.engine.core.loop.Loop;
+import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.partition.WorldSystem;
+import java.util.List;
+import org.springframework.stereotype.Component;
+
+/** What the inventory of a player calls without knowing the slices behind it. */
+@Component
+public class PlayerInventoryHooks implements WorldSystem {
+    // Static bridge for the inventories, which are no beans, bound in the startup pass of the world loop.
+    private static PlayerInventoryHooks current = new PlayerInventoryHooks(List.of());
+
+    private final List<PlayerInventoryHook> slices;
+
+    public PlayerInventoryHooks(List<PlayerInventoryHook> slices) {
+        this.slices = List.copyOf(slices);
+    }
+
+    public static PlayerInventoryHooks current() {
+        return current;
+    }
+
+    @Override
+    public void install(Loop loop) {
+        current = this;
+    }
+
+    public void leaves(Player player, Item item) {
+        slices.forEach(slice -> slice.leaves(player, item));
+    }
+
+    public boolean allowsToPutOn(Player player) {
+        return slices.stream().allMatch(slice -> slice.allowsToPutOn(player));
+    }
+}
