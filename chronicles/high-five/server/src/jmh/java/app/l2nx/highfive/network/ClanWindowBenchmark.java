@@ -42,6 +42,7 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowMemberLis
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowMemberListDeleteAll;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.partition.BenchmarkLoop;
+import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.repository.character.model.CharacterClanMember;
 import app.l2nx.highfive.repository.clan.model.ClanRow;
 import app.l2nx.highfive.repository.item.ItemRepository;
@@ -108,6 +109,7 @@ public class ClanWindowBenchmark {
     private final List<EmbeddedChannel> channels = new ArrayList<>();
     private Loop loop;
     private Loop previous;
+    private MassWork previousWork;
     private Clan clan;
 
     // Setup runs on the benchmark thread, which therefore owns the world loop.
@@ -117,6 +119,8 @@ public class ClanWindowBenchmark {
         loop = new Loop(PartitionRuntime.WORLD, clock, 1L, EngineProperties.defaults(), new SimpleMeterRegistry());
         LoopBinding.bindToCurrentThread(loop);
         previous = BenchmarkLoop.swap(loop);
+        // A clock that stands still: nothing waits for its turn, all of it is measured.
+        previousWork = MassWork.swap(new MassWork(() -> 0));
         BenchmarkLoop.installWriteBehind(loop);
         ClockBridge.bindLoops(clock);
         final IdentityRegistry registry =
@@ -245,6 +249,7 @@ public class ClanWindowBenchmark {
 
     @TearDown
     public void tearDown() {
+        MassWork.swap(previousWork);
         BenchmarkLoop.swap(previous);
         channels.forEach(EmbeddedChannel::finishAndReleaseAll);
     }
