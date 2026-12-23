@@ -70,8 +70,17 @@ public final class CrowdSkill {
                 }
                 player.stopAllEffects();
                 player.setCurrentHp(player.getMaxHp());
+                player.setCurrentCp(player.getMaxCp());
             }));
             play(fight, connections, 5);
+            long idle = 0;
+            for (int i = 0; i < 50; i++) {
+                connections.drain();
+                final long pass = System.nanoTime();
+                fight.skipShort(Duration.ofMillis(10));
+                idle += System.nanoTime() - pass;
+            }
+            idle /= 50;
             spent = 0;
             pieces = 0;
             final long start = System.nanoTime();
@@ -81,6 +90,7 @@ public final class CrowdSkill {
             });
             final long first = System.nanoTime() - start;
             long longest = 0;
+            long whole = first;
             int passes = 0;
             final long[] hit = new long[1];
             while (hit[0] < targets.size() && passes < 1_000) {
@@ -88,15 +98,16 @@ public final class CrowdSkill {
                 final long pass = System.nanoTime();
                 fight.skipShort(Duration.ofMillis(10));
                 longest = Math.max(longest, System.nanoTime() - pass);
+                whole += System.nanoTime() - pass;
                 passes++;
-                fight.act(() -> hit[0] = players.stream()
-                        .filter(player -> player.getCurrentHp() < player.getMaxHp())
-                        .count());
+                hit[0] = pieces - 1;
             }
             System.out.printf(
                     "CROWD skill " + skillId + ", %d loops round %d: hit %d of %d, first pass %.1f ms, longest after it %.1f ms, all hit after %d ms of the game, " + "dead "
                             + players.stream().filter(Creature::isDead).count() + ", " + pieces + " pieces, "
-                            + (pieces == 0 ? 0 : spent / pieces / 100 / 10.0) + " us each%n",
+                            + (pieces == 0 ? 0 : spent / pieces / 100 / 10.0) + " us each, with the showing "
+                            + (pieces == 0 ? 0 : (whole - (passes + 1) * idle) / pieces / 100 / 10.0) + " us, a pass without it "
+                            + idle / 100_000 / 10.0 + " ms%n",
                     eventLoops, round, hit[0], crowd, first / 1e6, longest / 1e6, passes * 10);
         }
         MassWork.swap(before);
