@@ -5,7 +5,21 @@
 package app.l2nx.highfive.taskmanagers;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
+import app.l2nx.highfive.entity.World;
+import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.enums.creature.Race;
+import app.l2nx.highfive.entity.actor.holders.creature.EffectList;
+import app.l2nx.highfive.mechanics.skill.CommonSkill;
+import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
+import app.l2nx.highfive.partition.BusyMassWork;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.time.Duration;
 import java.time.Instant;
@@ -21,6 +35,7 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.springframework.test.util.ReflectionTestUtils;
 
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
@@ -113,6 +128,73 @@ class GameTimeTaskManagerTest {
 
             assertThat(manager.changes()).containsExactly(true, false, true);
             assertThat(WorldLoopExtension.callInPass(manager::isNight)).isTrue();
+        }
+    }
+
+    @Nested
+    class OnChange {
+        private final Skill shadowSense = mock(Skill.class);
+        private final Player elf = player(1, Race.DARK_ELF);
+        private final Player human = player(2, Race.HUMAN);
+
+        private Player player(int handle, Race race) {
+            final Player player = mock(Player.class);
+            when(player.getObjectId()).thenReturn(handle);
+            when(player.isPlayer()).thenReturn(true);
+            when(player.isOnline()).thenReturn(true);
+            when(player.getRace()).thenReturn(race);
+            when(player.getKnownSkill(CommonSkill.SHADOW_SENSE.getId())).thenReturn(shadowSense);
+            return player;
+        }
+
+        private void inTheWorld(Runnable change) {
+            WorldLoopExtension.runInPass(() -> List.of(elf, human).forEach(World::addObject));
+            try {
+                change.run();
+            } finally {
+                WorldLoopExtension.runInPass(() -> List.of(elf, human).forEach(World::removeObject));
+            }
+        }
+
+        @Test
+        void onChange_shouldLetTheDarkElvesFeelTheNight() {
+            inTheWorld(() -> WorldLoopExtension.runInPass(() -> new GameTimeTaskManager().start()));
+
+            verify(elf).addSkill(shadowSense, false);
+            verify(human, never()).addSkill(any(), anyBoolean());
+        }
+
+        @Test
+        void onChange_shouldLeaveTheNightOut_whenTheDayHasComeBeforeItsTurn() {
+            final EffectList effects = mock(EffectList.class);
+            when(elf.getEffectList()).thenReturn(effects);
+            inTheWorld(() -> {
+                try (BusyMassWork others = new BusyMassWork()) {
+                    final GameTimeTaskManager time = new GameTimeTaskManager();
+                    WorldLoopExtension.runInPass(() -> {
+                        time.start();
+                        ReflectionTestUtils.setField(time, "night", false);
+                        time.onChange(false);
+                    });
+                    others.end();
+                }
+            });
+
+            verify(elf, never()).addSkill(any(), anyBoolean());
+            verify(effects).stopSkillEffects(SkillFinishType.NORMAL, shadowSense);
+        }
+
+        @Test
+        void onChange_shouldLeaveOutWhoIsGoneBeforeItsTurn() {
+            inTheWorld(() -> {
+                try (BusyMassWork others = new BusyMassWork()) {
+                    WorldLoopExtension.runInPass(() -> new GameTimeTaskManager().start());
+                    when(elf.isOnline()).thenReturn(false);
+                    others.end();
+                }
+            });
+
+            verify(elf, never()).addSkill(any(), anyBoolean());
         }
     }
 

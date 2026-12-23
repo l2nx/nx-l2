@@ -33,7 +33,9 @@ public final class MassWork {
         /** A PvP flag or karma that others are told of. */
         FLAG,
         /** What a boss leaves. */
-        LOOT
+        LOOT,
+        /** What the hour changes: the creatures of day and night, and who feels it. */
+        HOUR
     }
 
     /** Between two portions: up to half of the loop, so that a siege of thousands opens in seconds. */
