@@ -243,6 +243,7 @@ final class CharacterFixture implements AutoCloseable {
                 WorldPartition.inFlightAggregates(),
                 loop,
                 Duration.ofSeconds(30),
+                Duration.ofDays(1),
                 new SimpleMeterRegistry()));
         // The player config is not loaded here: these are the shipped values the save reads.
         storeSkillCooltime = PlayerConfig.STORE_SKILL_COOLTIME;

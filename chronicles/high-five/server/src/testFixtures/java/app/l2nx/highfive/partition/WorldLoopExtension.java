@@ -70,6 +70,9 @@ public final class WorldLoopExtension
     /** Long enough that no aggregate comes due by itself: under a short interval a random id makes some runs save. */
     public static final Duration NO_WINDOW = Duration.ofDays(365_000);
 
+    /** A linked save takes all its members in one pass, however slow the machine is. */
+    public static final Duration IN_ONE_PASS = Duration.ofDays(1);
+
     private static final Namespace NAMESPACE = Namespace.create(WorldLoopExtension.class);
     private static final String WORLD = "world";
     private static final String PREVIOUS = "previous";
@@ -296,7 +299,7 @@ public final class WorldLoopExtension
 
     private static void install(AggregateWriter writer, Loop loop) {
         WorldPartition.install(new WriteBehind(
-                writer, WorldPartition.inFlightAggregates(), loop, NO_WINDOW, new SimpleMeterRegistry()));
+                writer, WorldPartition.inFlightAggregates(), loop, NO_WINDOW, IN_ONE_PASS, new SimpleMeterRegistry()));
     }
 
     private static void unbind(ExtensionContext context) {

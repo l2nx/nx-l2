@@ -41,6 +41,11 @@ public final class BenchmarkLoop {
     /** For code that marks an aggregate as changed: nothing is registered, so nothing is written. */
     public static void installWriteBehind(Loop loop) {
         WorldPartition.install(new WriteBehind(
-                null, WorldPartition.inFlightAggregates(), loop, Duration.ofDays(1), new SimpleMeterRegistry()));
+                null,
+                WorldPartition.inFlightAggregates(),
+                loop,
+                Duration.ofDays(1),
+                Duration.ofDays(1),
+                new SimpleMeterRegistry()));
     }
 }

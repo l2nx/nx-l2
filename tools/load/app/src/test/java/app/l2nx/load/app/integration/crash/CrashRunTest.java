@@ -105,12 +105,14 @@ class CrashRunTest {
             .visitors(true)
             .comeBacks(true)
             .smith(true)
+            .linkedOneByOne(true)
             .build();
 
     private static final Round LATE_COMMITS = Round.builder()
             .name("late-commits")
             .lateCommits(true)
             .goodsOnlySold(true)
+            .linkedOneByOne(true)
             .tradersRestored(true)
             .build();
 
@@ -120,6 +122,7 @@ class CrashRunTest {
             .refusedValue(true)
             .visitors(true)
             .comeBacks(true)
+            .linkedOneByOne(true)
             .tradersRestored(true)
             .build();
 
@@ -860,6 +863,9 @@ class CrashRunTest {
         final List<String> options = new ArrayList<>();
         options.add("--l2nx.persistence.write-behind-interval=" + SAVE_WINDOW.toSeconds() + "s");
         options.add("--l2nx.mail.send-interval=0s");
+        if (round.linkedOneByOne()) {
+            options.add("--l2nx.persistence.linked-share=0ms");
+        }
         if (round.lateCommits()) {
             options.add("--spring.datasource.hikari.data-source-properties.socketTimeout="
                     + LateCommits.PATIENCE.toSeconds());
