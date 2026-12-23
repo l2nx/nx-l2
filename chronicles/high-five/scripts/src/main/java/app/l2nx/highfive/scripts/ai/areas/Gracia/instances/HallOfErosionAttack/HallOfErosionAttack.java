@@ -73,7 +73,6 @@ public class HallOfErosionAttack extends Script {
         private List<Npc> deadTumors = new ArrayList<>();
         private int tumorCount = 0;
         private Npc cohemenes = null;
-        private Npc deadTumor;
         private boolean bossAttacked = false;
         private long startTime = 0;
         private boolean ended;
@@ -109,6 +108,11 @@ public class HallOfErosionAttack extends Script {
             deadTumors.add(element);
         }
 
+        public void removeDeadTumors(Npc element) {
+            WorldPartition.assertOwner();
+            deadTumors.remove(element);
+        }
+
         public Npc getDeadTumorsAt(int index) {
             WorldPartition.assertOwner();
             return deadTumors.get(index);
@@ -132,16 +136,6 @@ public class HallOfErosionAttack extends Script {
         public void setCohemenes(Npc cohemenes) {
             WorldPartition.assertOwner();
             this.cohemenes = cohemenes;
-        }
-
-        public Npc getDeadTumor() {
-            WorldPartition.assertOwner();
-            return deadTumor;
-        }
-
-        public void setDeadTumor(Npc deadTumor) {
-            WorldPartition.assertOwner();
-            this.deadTumor = deadTumor;
         }
 
         public boolean isBossAttacked() {
@@ -472,13 +466,8 @@ public class HallOfErosionAttack extends Script {
                     return null;
                 }
 
-                Npc victim = null;
-                victim = world.getDeadTumor();
-                if (victim != null) {
-                    world.addDeadTumors(victim);
-                }
-
-                if (!Items.charge(ItemProcessType.FEE, player, 13797, 1, player)) {
+                // The page of a dead tumor stays open after it has revived, with no other tumor dead.
+                if ((world.getDeadTumorsCount() == 0) || !Items.charge(ItemProcessType.FEE, player, 13797, 1, player)) {
                     return null;
                 }
 
@@ -596,16 +585,12 @@ public class HallOfErosionAttack extends Script {
                 world.addTumorCount(-1);
                 npc.dropItem(player, 13797, getRandom(2, 5));
                 npc.deleteMe();
-                world.setDeadTumor(addSpawn(TUMOR_DEAD, loc, world.getInstanceId()));
-                world.addDeadTumors(world.getDeadTumor());
+                final Npc deadTumor = addSpawn(TUMOR_DEAD, loc, world.getInstanceId());
+                world.addDeadTumors(deadTumor);
                 WorldPartition.loop()
-                        .schedule(
-                                new TumorRevival(world.getDeadTumor(), world),
-                                world.tumorRespawnTime,
-                                TimeUnit.MILLISECONDS);
+                        .schedule(new TumorRevival(deadTumor, world), world.tumorRespawnTime, TimeUnit.MILLISECONDS);
                 WorldPartition.loop()
-                        .schedule(
-                                new RegenerationCoffinSpawn(world.getDeadTumor(), world), 20000, TimeUnit.MILLISECONDS);
+                        .schedule(new RegenerationCoffinSpawn(deadTumor, world), 20000, TimeUnit.MILLISECONDS);
                 if (world.getTumorCount() >= 1) {
                     tell(
                             world,
@@ -681,7 +666,7 @@ public class HallOfErosionAttack extends Script {
         private final HEAWorld world;
 
         public TumorRevival(Npc deadTumor, HEAWorld world) {
-            this.deadTumor = world.getDeadTumor();
+            this.deadTumor = deadTumor;
             this.world = world;
         }
 
@@ -693,6 +678,7 @@ public class HallOfErosionAttack extends Script {
 
             final Npc tumor = addSpawn(TUMOR_ALIVE, deadTumor.getLocation(), world.getInstanceId());
             world.addNpcList(tumor);
+            world.removeDeadTumors(deadTumor);
             deadTumor.deleteMe();
             final int tag = world.getParameters().getInt("tag", -1);
             world.setParameter("tag", tag - 1);
@@ -704,7 +690,7 @@ public class HallOfErosionAttack extends Script {
         private final HEAWorld world;
 
         public RegenerationCoffinSpawn(Npc deadTumor, HEAWorld world) {
-            this.deadTumor = world.getDeadTumor();
+            this.deadTumor = deadTumor;
             this.world = world;
         }
 

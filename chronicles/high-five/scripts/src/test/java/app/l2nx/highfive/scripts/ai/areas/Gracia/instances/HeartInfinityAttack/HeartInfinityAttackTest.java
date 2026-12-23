@@ -341,6 +341,7 @@ class HeartInfinityAttackTest {
         final Player leader = items.player(80, 20, 1_000);
         final Party party = mock(Party.class);
         when(leader.getParty()).thenReturn(party);
+        when(party.getLeader()).thenReturn(leader);
         doAnswer(invocation -> invocation.<List<Player>>getArgument(0).add(leader))
                 .when(party)
                 .collectMembers(any());
@@ -353,7 +354,9 @@ class HeartInfinityAttackTest {
 
     private void enterEkimusRoom(InstanceWorld target) {
         final Player leader = mock(Player.class);
-        when(leader.getParty()).thenReturn(mock(Party.class));
+        final Party party = mock(Party.class);
+        when(party.getLeader()).thenReturn(leader);
+        when(leader.getParty()).thenReturn(party);
         when(manager.getPlayerWorld(leader)).thenReturn(target);
         WorldLoopExtension.runInPass(() -> script.onEvent("warpechmus", null, leader));
         WorldLoopExtension.passAfter(ENTRANCE_MOVIE);
