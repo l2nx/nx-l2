@@ -31,6 +31,8 @@ import app.l2nx.highfive.shortcut.view.ShortcutsShown;
 import app.l2nx.highfive.skill.Cooldowns;
 import app.l2nx.highfive.skill.view.CooldownsShown;
 import app.l2nx.highfive.subclass.model.ClassSet;
+import app.l2nx.highfive.subclass.view.ClassesShown;
+import app.l2nx.highfive.subclass.view.ClassesShown.ShownClass;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -56,6 +58,19 @@ public final class Subclasses {
 
     public static PlayedClasses of(Player player) {
         return classes(player);
+    }
+
+    public static ClassesShown shown(Player player) {
+        final ClassSet classes = classes(player);
+        final List<ShownClass> shown = new ArrayList<>();
+        shown.add(new ShownClass(
+                PlayedClasses.BASE_INDEX,
+                PlayerClass.getPlayerClass(classes.getBase()),
+                player.getStat().getBaseLevel()));
+        classes.getAll()
+                .forEach((index, subclass) ->
+                        shown.add(new ShownClass(index, subclass.getPlayerClass(), subclass.getLevel())));
+        return new ClassesShown(player.getPlayerClass(), player.getRace(), shown);
     }
 
     public static void setBase(Player player, int classId) {

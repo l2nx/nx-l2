@@ -129,6 +129,7 @@ public final class ClassTransfers {
 
     /** After everything of the new class is in, still in the same step of the world. */
     static void announce(Player player) {
+        player.tell(Subclasses.shown(player));
         EventDispatcher.getInstance()
                 .notifyEvent(
                         OnPlayerProfessionChange.builder()
