@@ -1029,40 +1029,6 @@ public class NpcTemplate extends CreatureTemplate {
         return null;
     }
 
-    public static boolean isAssignableTo(Class<?> subValue, Class<?> clazz) {
-        // If clazz represents an interface.
-        if (clazz.isInterface()) {
-            // Check if obj implements the clazz interface.
-            for (Class<?> interface1 : subValue.getInterfaces()) {
-                if (clazz.getName().equals(interface1.getName())) {
-                    return true;
-                }
-            }
-        } else {
-            Class<?> sub = subValue;
-            do {
-                if (sub.getName().equals(clazz.getName())) {
-                    return true;
-                }
-
-                sub = sub.getSuperclass();
-            } while (sub != null);
-        }
-
-        return false;
-    }
-
-    /**
-     * Checks if obj can be assigned to the Class represented by clazz.<br>
-     * This is true if, and only if, obj is the same class represented by clazz, or a subclass of it or obj implements the interface represented by clazz.
-     * @param obj
-     * @param clazz
-     * @return {@code true} if the object can be assigned to the class, {@code false} otherwise
-     */
-    public static boolean isAssignableTo(Object obj, Class<?> clazz) {
-        return isAssignableTo(obj.getClass(), clazz);
-    }
-
     public boolean canTeach(PlayerClass playerClass) {
         // If the player is on a third class, fetch the class teacher information for its parent class.
         if (playerClass.level() == 3) {
