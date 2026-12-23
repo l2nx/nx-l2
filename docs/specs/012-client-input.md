@@ -167,7 +167,7 @@ The client shows a command only to who may use it, but any member can send its p
 
 ### 3.10 A packet that costs more than it takes to send has a limit
 
-The network lets 40 packets a second of one client through. That is no limit for a packet that every viewer gets, that reads the database or that resends
+The network lets 100 packets a second of one client through. That is no limit for a packet that every viewer gets, that reads the database or that resends
 a list to a whole clan.
 
 - **Each such packet asks `FloodProtectors` first.** What has a price of its own has a limit of its own (`PacketLimit`): turning, gestures, dropping the target, steps on a deck and so on

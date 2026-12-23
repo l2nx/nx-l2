@@ -44,7 +44,7 @@ l2nx:
       bytes:
         burst: 16KB
         per-second: 8KB
-      throttles-before-close: 3
+      paused-before-close: 30s
   login:
     client:
       host: 0.0.0.0

@@ -45,9 +45,9 @@ class NetworkPropertiesTest {
             assertThat(actual.outboundLimit()).isEqualTo(DataSize.ofMegabytes(1));
             assertThat(actual.rateLimit())
                     .isEqualTo(NetworkProperties.RateLimits.builder()
-                            .packets(new NetworkProperties.PacketLimit(80, 40))
+                            .packets(new NetworkProperties.PacketLimit(200, 100))
                             .bytes(new NetworkProperties.ByteLimit(DataSize.ofKilobytes(256), DataSize.ofKilobytes(64)))
-                            .throttlesBeforeClose(3)
+                            .pausedBeforeClose(Duration.ofSeconds(30))
                             .build());
             assertThat(actual.slowClientTimeout()).isEqualTo(Duration.ofSeconds(10));
             assertThat(actual.connectionsPerIp()).isEqualTo(10);
@@ -70,7 +70,8 @@ class NetworkPropertiesTest {
                 "l2nx.network.rate-limit.packets.per-second=1000000001",
                 "l2nx.network.rate-limit.bytes.per-second=0B",
                 "l2nx.network.rate-limit.bytes.per-second=1000000001B",
-                "l2nx.network.rate-limit.throttles-before-close=0",
+                "l2nx.network.rate-limit.paused-before-close=0s",
+                "l2nx.network.rate-limit.paused-before-close=61s",
                 "l2nx.network.max-concurrent-drains=0",
                 "l2nx.network.connections-per-ip=0",
                 "l2nx.network.max-connections=0",

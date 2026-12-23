@@ -22,7 +22,7 @@ import java.util.stream.Collectors;
 import org.slf4j.Logger;
 
 /**
- * One packet of a client may become thousands: everybody around gets what it shows. The network lets 40 packets a second
+ * One packet of a client may become thousands: everybody around gets what it shows. The network lets 100 packets a second
  * through, so a packet that shows something to others asks {@link FloodProtectors} first.
  */
 @AnalyzeClasses(

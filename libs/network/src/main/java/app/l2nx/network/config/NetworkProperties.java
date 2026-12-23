@@ -12,6 +12,7 @@ import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.PositiveOrZero;
 import java.time.Duration;
 import lombok.Builder;
+import org.hibernate.validator.constraints.time.DurationMax;
 import org.hibernate.validator.constraints.time.DurationMin;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.Binder;
@@ -74,20 +75,23 @@ public record NetworkProperties(
             Duration window) {}
 
     /**
-     * @param throttlesBeforeClose throttles tolerated within a minute; one more closes the connection as a flood
+     * @param pausedBeforeClose how long a connection may stand paused for its rate within a minute; longer closes it as a
+     *     flood
      */
     @Builder(toBuilder = true)
     public record RateLimits(
             @NotNull @Valid @DefaultValue PacketLimit packets,
             @NotNull @Valid @DefaultValue ByteLimit bytes,
-            @Positive @DefaultValue("3") int throttlesBeforeClose) {}
+
+            @NotNull @DurationMin(nanos = 0, inclusive = false) @DurationMax(minutes = 1) @DefaultValue("30s")
+            Duration pausedBeforeClose) {}
 
     /** A frame costs one packet. {@code perSecond} is at most one per nanosecond, the fastest refill Bucket4j accepts. */
     @Builder(toBuilder = true)
     public record PacketLimit(
-            @Positive @DefaultValue("80") int burst,
+            @Positive @DefaultValue("200") int burst,
 
-            @Positive @Max(1_000_000_000) @DefaultValue("40")
+            @Positive @Max(1_000_000_000) @DefaultValue("100")
             int perSecond) {}
 
     /** A frame costs its length, the length header included. */
