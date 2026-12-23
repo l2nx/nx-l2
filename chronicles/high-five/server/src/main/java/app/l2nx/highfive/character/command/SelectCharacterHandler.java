@@ -54,6 +54,7 @@ import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.security.SecondaryPasswordAuth;
 import app.l2nx.highfive.session.GameContexts;
 import app.l2nx.highfive.sevensigns.view.SevenSignsSkyShown;
+import app.l2nx.highfive.siege.EntryPlace;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
 import java.util.Map;
 import java.util.Optional;
@@ -273,6 +274,7 @@ class SelectCharacterHandler implements ContextCommandHandler<GameClient, Select
             cha.setXYZ(Integer.parseInt(split[0]), Integer.parseInt(split[1]), Integer.parseInt(split[2]));
             vars.remove(PlayerVariables.RESTORE_LOCATION);
         }
+        EntryPlace.settle(cha);
 
         cha.setClient(client);
         client.setPlayer(cha);
