@@ -1,0 +1,312 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.henna;
+
+import static app.l2nx.protocol.codec.test.GoldenBytes.written;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import app.l2nx.highfive.data.xml.HennaData;
+import app.l2nx.highfive.entity.SavedRows;
+import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
+import app.l2nx.highfive.entity.item.Henna;
+import app.l2nx.highfive.entity.itemcontainer.Inventory;
+import app.l2nx.highfive.henna.repository.CharacterHennaRepository;
+import app.l2nx.highfive.henna.repository.HennaTable;
+import app.l2nx.highfive.item.HeldItems;
+import app.l2nx.highfive.mechanics.stats.Stats;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.network.protocol.p267.clientpackets.ClientPacket;
+import app.l2nx.highfive.network.protocol.p267.clientpackets.RequestHennaEquip;
+import app.l2nx.highfive.network.protocol.p267.clientpackets.RequestHennaRemove;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.HennaEquipList;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.HennaItemDrawInfo;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.HennaItemRemoveInfo;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.HennaRemoveList;
+import app.l2nx.highfive.npcservice.NpcServices;
+import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.util.FloodProtectors;
+import app.l2nx.highfive.util.StatSet;
+import app.l2nx.network.codec.PacketWriter;
+import io.netty.buffer.ByteBuf;
+import io.netty.buffer.Unpooled;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.function.Consumer;
+import java.util.stream.Stream;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.parallel.Execution;
+import org.junit.jupiter.api.parallel.ExecutionMode;
+import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.MockedStatic;
+
+/** What the symbol maker shows, and what a player gets, pays and is refused there. */
+@ExtendWith(WorldLoopExtension.class)
+@Execution(ExecutionMode.SAME_THREAD)
+@ResourceLock(WorldLoopExtension.LOCK)
+class HennaMerchantTest {
+    private static final int STRONG = 20;
+    private static final int WISE = 21;
+    private static final int STRONG_DYE = 4445;
+    private static final int WISE_DYE = 4446;
+
+    private final HeldItems items = new HeldItems();
+    private final CharacterHennaRepository rows = mock(CharacterHennaRepository.class);
+    private final HennaTable table = new HennaTable(rows);
+    private final Hennas hennas = new Hennas(table);
+    private final Player player = mock(Player.class);
+    private final GameClient client = mock(GameClient.class);
+    private final Henna strong = henna(STRONG, STRONG_DYE, PlayerClass.GLADIATOR);
+    private final Henna wise = henna(WISE, WISE_DYE, PlayerClass.SORCERER);
+    private MockedStatic<HennaData> hennaData;
+    private MockedStatic<NpcServices> services;
+
+    private static Henna henna(int symbol, int dye, PlayerClass wearer) {
+        final Henna henna = new Henna(new StatSet(Map.of(
+                "dyeId", symbol,
+                "dyeItemId", dye,
+                "str", 2,
+                "con", -1,
+                "wear_fee", 100,
+                "wear_count", 10,
+                "cancel_fee", 50,
+                "cancel_count", 5)));
+        henna.setWearClassIds(List.of(wearer));
+        return henna;
+    }
+
+    @BeforeEach
+    void setUp() {
+        items.template(STRONG_DYE, "is_stackable", true);
+        items.template(WISE_DYE, "is_stackable", true);
+        items.giveBag(player, 80, 20, 1_000);
+        final HennaData data = mock(HennaData.class);
+        when(data.getHenna(STRONG)).thenReturn(strong);
+        when(data.getHenna(WISE)).thenReturn(wise);
+        when(data.getHennaList(PlayerClass.GLADIATOR)).thenReturn(List.of(strong));
+        hennaData = mockStatic(HennaData.class);
+        hennaData.when(HennaData::getInstance).thenReturn(data);
+        services = mockStatic(NpcServices.class);
+        services.when(() -> NpcServices.admits(any(), any())).thenReturn(true);
+        final FloodProtectors flood = mock(FloodProtectors.class);
+        when(flood.canPerformTransaction()).thenReturn(true);
+        when(client.getFloodProtectors()).thenReturn(flood);
+        when(client.getPlayer()).thenReturn(player);
+        when(player.isGM()).thenReturn(true);
+        when(player.getAdena()).thenCallRealMethod();
+        when(player.getPlayerClass()).thenReturn(PlayerClass.GLADIATOR);
+        when(player.getStats()).thenReturn(mock(Stats.class));
+        when(player.getSTR()).thenReturn(40);
+        when(player.getCON()).thenReturn(43);
+        when(player.getDEX()).thenReturn(30);
+        when(player.getINT()).thenReturn(21);
+        when(player.getWIT()).thenReturn(11);
+        when(player.getMEN()).thenReturn(25);
+        when(rows.findAllByCharacterId(any())).thenReturn(List.of());
+        WorldLoopExtension.runInPass(() -> hennas.loaded(player, SavedRows.read(List.of(table), UUID.randomUUID())));
+    }
+
+    @AfterEach
+    void tearDown() {
+        services.close();
+        hennaData.close();
+        items.close();
+    }
+
+    private void has(long dyes, long adena) {
+        WorldLoopExtension.runInPass(() -> {
+            if (dyes > 0) {
+                items.hold(player.getInventory(), items.template(STRONG_DYE, "is_stackable", true), dyes);
+            }
+            items.hold(player.getInventory(), items.adena(), adena);
+        });
+    }
+
+    private void drawn(Henna... symbols) {
+        WorldLoopExtension.runInPass(() -> Stream.of(symbols).forEach(symbol -> hennas.draw(player, symbol)));
+    }
+
+    private void draw(int symbol) {
+        run(new RequestHennaEquip(), symbol);
+    }
+
+    private void erase(int symbol) {
+        run(new RequestHennaRemove(), symbol);
+    }
+
+    private void run(ClientPacket packet, int symbol) {
+        final ByteBuf frame = Unpooled.buffer().writeIntLE(symbol);
+        packet.decode(client, frame);
+        frame.release();
+        WorldLoopExtension.runInPass(packet::run);
+    }
+
+    private long held(int itemId) {
+        return WorldLoopExtension.callInPass(() -> player.getInventory().getInventoryItemCount(itemId, -1));
+    }
+
+    private List<Henna> symbols() {
+        return WorldLoopExtension.callInPass(() -> hennas.drawnOn(player));
+    }
+
+    private static String hex(Consumer<PacketWriter> packet) {
+        return written(out -> packet.accept(new PacketWriter(out)));
+    }
+
+    @Nested
+    class Draw {
+        @Test
+        void draw_shouldTakeTheDyesAndTheFee() {
+            has(12, 150);
+
+            draw(STRONG);
+
+            assertThat(symbols()).containsExactly(strong);
+            assertThat(held(STRONG_DYE)).isEqualTo(2);
+            assertThat(held(Inventory.ADENA_ID)).isEqualTo(50);
+        }
+
+        @ParameterizedTest(name = "{0} dyes and {1} adena")
+        @CsvSource({"9, 100", "10, 99"})
+        void draw_shouldTakeNothing_withoutTheWholePrice(long dyes, long adena) {
+            has(dyes, adena);
+
+            draw(STRONG);
+
+            assertThat(symbols()).isEmpty();
+            assertThat(held(STRONG_DYE)).isEqualTo(dyes);
+            assertThat(held(Inventory.ADENA_ID)).isEqualTo(adena);
+            verify(player).tell(MessageKey.THE_SYMBOL_CANNOT_BE_DRAWN);
+        }
+
+        @Test
+        void draw_shouldTakeNothing_whenEverySlotIsTaken() {
+            has(10, 100);
+            drawn(strong, strong, strong);
+
+            draw(STRONG);
+
+            assertThat(symbols()).hasSize(3);
+            assertThat(held(STRONG_DYE)).isEqualTo(10);
+            verify(player).tell(MessageKey.NO_SLOT_EXISTS_TO_DRAW_THE_SYMBOL);
+        }
+
+        @ParameterizedTest(name = "the symbol {0}")
+        @ValueSource(ints = {WISE, 99})
+        void draw_shouldTakeNothing_forASymbolOfAnotherClassOrNoneAtAll(int symbol) {
+            has(10, 100);
+
+            draw(symbol);
+
+            assertThat(symbols()).isEmpty();
+            assertThat(held(Inventory.ADENA_ID)).isEqualTo(100);
+        }
+    }
+
+    @Nested
+    class Erase {
+        @Test
+        void erase_shouldGiveAPartOfTheDyesBack_forAFee() {
+            has(0, 50);
+            drawn(strong);
+
+            erase(STRONG);
+
+            assertThat(symbols()).isEmpty();
+            assertThat(held(STRONG_DYE)).isEqualTo(5);
+            assertThat(held(Inventory.ADENA_ID)).isZero();
+        }
+
+        @Test
+        void erase_shouldLeaveTheSymbol_withoutTheFee() {
+            has(0, 49);
+            drawn(strong);
+
+            erase(STRONG);
+
+            assertThat(symbols()).containsExactly(strong);
+            assertThat(held(STRONG_DYE)).isZero();
+            assertThat(held(Inventory.ADENA_ID)).isEqualTo(49);
+            verify(player).tell(MessageKey.YOU_DO_NOT_HAVE_ENOUGH_ADENA);
+        }
+
+        @Test
+        void erase_shouldGiveNothing_forASymbolThatIsNotDrawn() {
+            has(0, 50);
+
+            erase(STRONG);
+
+            assertThat(held(STRONG_DYE)).isZero();
+            assertThat(held(Inventory.ADENA_ID)).isEqualTo(50);
+        }
+    }
+
+    /** The bytes for the client of High Five. */
+    @Nested
+    class Windows {
+        private static final String PRICE =
+                "14000000" + "5d110000" + "0a00000000000000" + "6400000000000000" + "01000000";
+        private static final String GIVEN_BACK =
+                "14000000" + "5d110000" + "0500000000000000" + "3200000000000000" + "01000000";
+        private static final String ADENA = "3c00000000000000";
+
+        @Test
+        void offers_shouldNameThePrice() {
+            has(1, 60);
+
+            assertThat(offers()).isEqualTo("ee" + ADENA + "03000000" + "01000000" + PRICE);
+        }
+
+        private String offers() {
+            return WorldLoopExtension.callInPass(() -> hex(out -> new HennaEquipList(player).writeImpl(null, out)));
+        }
+
+        @Test
+        void preview_shouldCompareTheStats() {
+            has(1, 60);
+
+            assertThat(WorldLoopExtension.callInPass(
+                            () -> hex(out -> new HennaItemDrawInfo(strong, player).writeImpl(null, out))))
+                    .isEqualTo("e4" + PRICE + ADENA
+                            + ("15000000" + "15" + "28000000" + "2a" + "2b000000" + "2a")
+                            + ("19000000" + "19" + "1e000000" + "1e" + "0b000000" + "0b"));
+        }
+
+        @Test
+        void previewOfTheErasure_shouldCompareTheStats() {
+            has(1, 60);
+
+            assertThat(WorldLoopExtension.callInPass(
+                            () -> hex(out -> new HennaItemRemoveInfo(strong, player).writeImpl(null, out))))
+                    .isEqualTo("e7" + GIVEN_BACK + ADENA
+                            + ("15000000" + "15" + "28000000" + "26" + "2b000000" + "2c")
+                            + ("19000000" + "19" + "1e000000" + "1e" + "0b000000" + "0b"));
+        }
+
+        @Test
+        void drawnOnes_shouldNameWhatTheyGiveBack() {
+            has(1, 60);
+            drawn(strong);
+
+            assertThat(WorldLoopExtension.callInPass(
+                            () -> hex(out -> new HennaRemoveList(player).writeImpl(null, out))))
+                    .isEqualTo("e6" + ADENA + "00000000" + "01000000" + GIVEN_BACK);
+        }
+    }
+}
