@@ -1726,6 +1726,30 @@ class HighFiveApplicationTest extends BootSmokeTest {
         }
     }
 
+    /**
+     * Whom a skill of each target type picks. A line that turns red means other targets. After a wanted change take the
+     * file from the temporary directory.
+     */
+    @Nested
+    @Order(3)
+    class SkillTargets {
+        @Test
+        void targets_shouldStayAsRecorded_forEveryTargetType() throws IOException {
+            final List<String> actual = StatCalculation.onLoop(() -> {
+                try (TargetScene scene = new TargetScene()) {
+                    return scene.record();
+                }
+            });
+
+            Files.write(Path.of(System.getProperty("java.io.tmpdir"), "targets-golden.txt"), actual);
+            assertThat(actual)
+                    .isEqualTo(Files.readAllLines(Path.of(getClass()
+                            .getResource("/targets-golden.txt")
+                            .getPath()
+                            .replaceFirst("^/(?=\\w:)", ""))));
+        }
+    }
+
     @Nested
     @Order(3)
     class Traps {

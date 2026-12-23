@@ -42,9 +42,9 @@ precedence = "aggregate"
 SPDX-FileCopyrightText = "2026 L2NX contributors"
 SPDX-License-Identifier = "Apache-2.0"
 
-# Written and read by the stats test, one creature a line.
+# Written and read by the tests of stats and of skill targets, one case a line.
 [[annotations]]
-path = ["**/src/test/resources/stats-golden.txt", "**/src/test/resources/damage-cases.txt", "**/src/test/resources/door-cases.txt"]
+path = ["**/src/test/resources/stats-golden.txt", "**/src/test/resources/targets-golden.txt", "**/src/test/resources/damage-cases.txt", "**/src/test/resources/door-cases.txt"]
 precedence = "aggregate"
 SPDX-FileCopyrightText = "2026 L2NX contributors"
 SPDX-License-Identifier = "Apache-2.0"
