@@ -17,6 +17,9 @@ import app.l2nx.highfive.exchange.view.ExchangeOpened;
 import app.l2nx.highfive.exchange.view.ItemOffered;
 import app.l2nx.highfive.exchange.view.PartnerConfirmed;
 import app.l2nx.highfive.exchange.view.PartnerOfferedItem;
+import app.l2nx.highfive.freight.view.FreightReceiversShown;
+import app.l2nx.highfive.freight.view.FreightReceiversShown.Receiver;
+import app.l2nx.highfive.freight.view.SendableFreightShown;
 import app.l2nx.highfive.item.view.ItemView;
 import app.l2nx.highfive.network.protocol.Rows;
 import app.l2nx.highfive.network.protocol.ViewMapping;
@@ -25,6 +28,8 @@ import app.l2nx.highfive.warehouse.view.DepositShown;
 import app.l2nx.highfive.warehouse.view.WithdrawalShown;
 import app.l2nx.protocol.game.p557.serverpackets.Item;
 import app.l2nx.protocol.game.p557.serverpackets.SEnchantResult;
+import app.l2nx.protocol.game.p557.wire.SPackageSendableList;
+import app.l2nx.protocol.game.p557.wire.SPackageToList;
 import app.l2nx.protocol.game.p557.wire.STradeAdd;
 import app.l2nx.protocol.game.p557.wire.STradeDone;
 import app.l2nx.protocol.game.p557.wire.STradePressOk;
@@ -116,6 +121,15 @@ class ExchangeAndWarehouseMappersTest {
                 .isEqualTo(List.of(
                         new SWarehouseWithdrawList.Header(withdrawal, 70, 12, 1),
                         new SWarehouseWithdrawList.Page(12, List.of(shown))));
+    }
+
+    @Test
+    void freight_shouldNameTheCharacters_andWhatMayGoToTheChosenOne() {
+        assertThat(packet(new FreightReceiversShown(List.of(new Receiver(7, "Al")))))
+                .isEqualTo(new SPackageToList(List.of(new SPackageToList.Receiver(7, "Al"))));
+        assertThat(packet(new SendableFreightShown(7, 70, List.of(arrows))))
+                .isEqualTo(List.of(
+                        new SPackageSendableList.Header(7, 70, 1), new SPackageSendableList.Page(List.of(shown))));
     }
 
     @Test

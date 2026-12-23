@@ -64,7 +64,17 @@ class ExchangeAndWarehousePacketsTest {
                         "42" + "01" + "0200" + "4600000000000000" + "0c000000" + "01000000"),
                 arguments(
                         new SWarehouseWithdrawList.Page(12, items),
-                        "42" + "02" + "0000" + "0c000000" + "01000000" + ITEM + "07000000" + "00".repeat(8)));
+                        "42" + "02" + "0000" + "0c000000" + "01000000" + ITEM + "07000000" + "00".repeat(8)),
+                arguments(
+                        new SPackageToList(List.of(new SPackageToList.Receiver(7, "A"))),
+                        "c8" + "01000000" + "07000000" + "41000000"),
+                // A guess: no description of this page is known.
+                arguments(
+                        new SPackageSendableList.Header(7, 70, 1),
+                        "d2" + "01" + "07000000" + "4600000000000000" + "01000000"),
+                arguments(
+                        new SPackageSendableList.Page(items),
+                        "d2" + "02" + "01000000" + "01000000" + ITEM + "07000000"));
     }
 
     @ParameterizedTest(name = "{0}")
@@ -84,7 +94,8 @@ class ExchangeAndWarehousePacketsTest {
                 client(new CTradeAdd(1, 7, 2), "1b" + "01000000" + "07000000" + "0200000000000000", CTradeAdd::decode),
                 client(new CTradeDone(false), "1c" + "00000000", CTradeDone::decode),
                 client(new CWarehouseDepositList(items), "3b" + listed, CWarehouseDepositList::decode),
-                client(new CWarehouseWithdrawList(items), "3c" + listed, CWarehouseWithdrawList::decode));
+                client(new CWarehouseWithdrawList(items), "3c" + listed, CWarehouseWithdrawList::decode),
+                client(new CPackageSend(9, items), "a8" + "09000000" + listed, CPackageSend::decode));
     }
 
     @Test

@@ -6,12 +6,16 @@ package app.l2nx.highfive.network.protocol.p557.mapper;
 
 import static app.l2nx.highfive.network.protocol.ViewMapping.shared;
 
+import app.l2nx.highfive.freight.view.FreightReceiversShown;
+import app.l2nx.highfive.freight.view.SendableFreightShown;
 import app.l2nx.highfive.item.view.ItemView;
 import app.l2nx.highfive.network.protocol.ViewMapping;
 import app.l2nx.highfive.warehouse.WarehouseKind;
 import app.l2nx.highfive.warehouse.view.DepositShown;
 import app.l2nx.highfive.warehouse.view.WithdrawalShown;
 import app.l2nx.protocol.game.p557.serverpackets.Item;
+import app.l2nx.protocol.game.p557.wire.SPackageSendableList;
+import app.l2nx.protocol.game.p557.wire.SPackageToList;
 import app.l2nx.protocol.game.p557.wire.SWarehouseDepositList;
 import app.l2nx.protocol.game.p557.wire.SWarehouseWithdrawList;
 import java.util.List;
@@ -31,7 +35,9 @@ final class WarehouseMappers implements P557Table {
     public List<ViewMapping<?>> rows() {
         return List.of(
                 shared(DepositShown.class, this::deposit).sizeHint(LIST_SIZE_HINT),
-                shared(WithdrawalShown.class, this::withdrawal).sizeHint(LIST_SIZE_HINT));
+                shared(WithdrawalShown.class, this::withdrawal).sizeHint(LIST_SIZE_HINT),
+                shared(FreightReceiversShown.class, WarehouseMappers::receivers),
+                shared(SendableFreightShown.class, this::sendable).sizeHint(LIST_SIZE_HINT));
     }
 
     private List<SWarehouseDepositList> deposit(DepositShown event) {
@@ -58,6 +64,22 @@ final class WarehouseMappers implements P557Table {
                         .total(event.items().size())
                         .build(),
                 new SWarehouseWithdrawList.Page(event.usedSlots(), items(event.items())));
+    }
+
+    private static SPackageToList receivers(FreightReceiversShown event) {
+        return new SPackageToList(event.receivers().stream()
+                .map(receiver -> new SPackageToList.Receiver(receiver.handle(), receiver.name()))
+                .toList());
+    }
+
+    private List<SPackageSendableList> sendable(SendableFreightShown event) {
+        return List.of(
+                SPackageSendableList.Header.builder()
+                        .receiverId(event.receiverHandle())
+                        .adena(event.adena())
+                        .total(event.items().size())
+                        .build(),
+                new SPackageSendableList.Page(items(event.items())));
     }
 
     private List<Item> items(List<ItemView> views) {

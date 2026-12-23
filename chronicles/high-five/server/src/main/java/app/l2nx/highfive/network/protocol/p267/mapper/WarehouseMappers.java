@@ -8,8 +8,12 @@ import static app.l2nx.highfive.network.protocol.ViewMapping.shared;
 
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.item.holders.ItemInfo;
+import app.l2nx.highfive.freight.view.FreightReceiversShown;
+import app.l2nx.highfive.freight.view.SendableFreightShown;
 import app.l2nx.highfive.item.view.ItemView;
 import app.l2nx.highfive.network.protocol.ViewMapping;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.PackageSendableList;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.PackageToList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.WareHouseDepositList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.WareHouseWithdrawalList;
 import app.l2nx.highfive.warehouse.view.DepositShown;
@@ -28,7 +32,13 @@ final class WarehouseMappers implements P267Table {
 
     @Override
     public List<ViewMapping<?>> rows() {
-        return List.of(shared(DepositShown.class, this::deposit), shared(WithdrawalShown.class, this::withdrawal));
+        return List.of(
+                shared(DepositShown.class, this::deposit),
+                shared(WithdrawalShown.class, this::withdrawal),
+                shared(FreightReceiversShown.class, PackageToList::new),
+                shared(
+                        SendableFreightShown.class,
+                        event -> new PackageSendableList(event.receiverHandle(), event.adena(), infos(event.items()))));
     }
 
     private WareHouseDepositList deposit(DepositShown event) {

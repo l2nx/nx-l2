@@ -11,6 +11,9 @@ import static org.mockito.Mockito.when;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.item.EtcItem;
+import app.l2nx.highfive.freight.view.FreightReceiversShown;
+import app.l2nx.highfive.freight.view.FreightReceiversShown.Receiver;
+import app.l2nx.highfive.freight.view.SendableFreightShown;
 import app.l2nx.highfive.item.view.ItemView;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.util.StatSet;
@@ -23,6 +26,7 @@ import io.netty.buffer.UnpooledByteBufAllocator;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
@@ -57,6 +61,15 @@ class WarehouseMappersTest {
                 .endsWith(HANDLE);
         assertThat(bytes(new WithdrawalShown(kind, 70, 12, arrows)))
                 .startsWith("42" + head)
+                .endsWith(HANDLE);
+    }
+
+    @Test
+    void freight_shouldNameTheCharacters_andWhatMayGoToTheChosenOne() {
+        assertThat(bytes(new FreightReceiversShown(List.of(new Receiver(0x1000_0002, "Al")))))
+                .isEqualTo("c8" + "01000000" + "02000010" + "41006c000000");
+        assertThat(bytes(new SendableFreightShown(0x1000_0002, 70, arrows)))
+                .startsWith("d2" + "02000010" + "4600000000000000" + "01000000" + HANDLE)
                 .endsWith(HANDLE);
     }
 
