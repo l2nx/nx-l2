@@ -30,7 +30,6 @@ import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.ScratchBuffers.Snapshot;
-import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.ItemTemplate;
@@ -38,6 +37,7 @@ import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.instance.ItemHolding;
+import app.l2nx.highfive.entity.item.instance.LiveItems;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.ItemManager;
 import app.l2nx.highfive.partition.AwaitedStacks;
@@ -68,9 +68,8 @@ import lombok.extern.slf4j.Slf4j;
 public abstract class ItemContainer {
     private static final Predicate<Item> NOTHING_PENDING = _ -> false;
 
-    // An item's object id never changes while it sits in a container: only airships and monsters refresh theirs.
     private final Int2ObjectLinkedOpenHashMap<Item> byObjectId = new Int2ObjectLinkedOpenHashMap<>();
-    private final ObjectCollection<Item> liveItems = ObjectCollections.unmodifiable(byObjectId.values());
+    private final ObjectCollection<Item> view = ObjectCollections.unmodifiable(byObjectId.values());
 
     protected ItemContainer() {}
 
@@ -85,13 +84,13 @@ public abstract class ItemContainer {
 
     /** For walks that call nothing able to add or remove an item; any other walk leases a snapshot of it. */
     protected final ObjectCollection<Item> liveItems() {
-        return liveItems;
+        return view;
     }
 
     /** {@link #liveItems()} less the pending items, under the same walk rule. */
     protected final Iterable<Item> freeItems() {
         final Predicate<Item> pending = pending();
-        return pending == NOTHING_PENDING ? liveItems : items(_ -> true, pending);
+        return pending == NOTHING_PENDING ? view : items(_ -> true, pending);
     }
 
     /**
@@ -110,7 +109,7 @@ public abstract class ItemContainer {
     }
 
     private Iterable<Item> items(Predicate<? super Item> filter, Predicate<Item> pending) {
-        return () -> new FilteredItems(liveItems.iterator(), filter, pending);
+        return () -> new FilteredItems(view.iterator(), filter, pending);
     }
 
     public String getName() {
@@ -493,7 +492,7 @@ public abstract class ItemContainer {
     /** Adds an item built from a row a committed value transaction stored; nothing is written. */
     public void addCommitted(Item item) {
         WorldPartition.assertOwner();
-        World.addObject(item);
+        LiveItems.add(item);
         addItem(item);
         item.giveSkillsToOwner();
         refreshWeight();
@@ -527,7 +526,7 @@ public abstract class ItemContainer {
         removeItem(item);
         item.removeSkillsFromOwner();
         item.stopAllTasks();
-        World.removeObject(item);
+        LiveItems.remove(item);
         IdManager.getInstance().releaseId(item.getObjectId());
         refreshWeight();
         return true;
@@ -569,7 +568,7 @@ public abstract class ItemContainer {
                     item.saveUnheld();
                 }
                 item.stopAllTasks();
-                World.removeObject(item);
+                LiveItems.remove(item);
             }
         }
 
@@ -581,7 +580,7 @@ public abstract class ItemContainer {
         try (Snapshot<Item> snapshot = ScratchBuffers.snapshot(byObjectId.values())) {
             for (Item item : snapshot) {
                 item.stopAllTasks();
-                World.removeObject(item);
+                LiveItems.remove(item);
             }
         }
 
@@ -607,7 +606,7 @@ public abstract class ItemContainer {
             return;
         }
 
-        World.addObject(item);
+        LiveItems.add(item);
         // A stored stack merged into another one is destroyed: the holder's save deletes its row.
         item.setHolder(holder());
 

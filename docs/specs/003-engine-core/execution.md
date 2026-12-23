@@ -599,7 +599,7 @@ are left for [#241](https://github.com/l2nx/nx-l2/issues/241).
 
 **The allowlist** is the code §7 gives other threads: the loop itself and its bridges (`partition`: the world and
 game port lifecycles, `BackgroundTasks`; `ClockBridge`, which answers any thread), the published meter values
-(`OnlinePlayersGauge`, the unsaved age of `WriteBehindSystem`), the Netty and GS-link side of a connection
+(`WorldGauges`, the unsaved age of `WriteBehindSystem`), the Netty and GS-link side of a connection
 (`GameConnection`, `GameClient`, `LoginServerLink`, the login side under `login`) with the packets it encodes or
 decodes on IO threads (`ServerPacket` broadcast serialization, `MailNumbers`), and the static data parse pool of
 `IXmlReader`: sixteen types at D1, eighteen since D9 with the game port (`GameServer`, which the Spring lifecycle

@@ -6,7 +6,6 @@ package app.l2nx.highfive.entity.itemcontainer;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
@@ -21,7 +20,9 @@ import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.instance.ItemHolding;
+import app.l2nx.highfive.entity.item.instance.LiveItems;
 import app.l2nx.highfive.item.HeldItems;
+import app.l2nx.highfive.item.KeptPetItems;
 import app.l2nx.highfive.mail.WorldMail;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.ItemManager;
@@ -75,7 +76,7 @@ class PetInventoryTest {
         @Test
         void restore_shouldTakeThePetItemsTheMasterKeeps_asItemsItHolds() {
             final Item food = food();
-            when(master.takePetItems()).thenReturn(List.of(food));
+            WorldLoopExtension.runInPass(() -> KeptPetItems.keep(master, List.of(food)));
 
             final List<Object> actual = WorldLoopExtension.callInPass(() -> {
                 final PetInventory inventory = new PetInventory(pet);
@@ -93,17 +94,19 @@ class PetInventoryTest {
         @Test
         void deleteMe_shouldGiveThePetItemsBackToTheMaster_withoutAWrite() {
             final Item food = food();
-            when(master.takePetItems()).thenReturn(List.of(food));
+            WorldLoopExtension.runInPass(() -> KeptPetItems.keep(master, List.of(food)));
 
-            final boolean actual = WorldLoopExtension.callInPass(() -> {
+            final List<Boolean> actual = WorldLoopExtension.callInPass(() -> {
                 final PetInventory inventory = new PetInventory(pet);
                 inventory.restore();
                 inventory.deleteMe();
-                return inventory.getItemByObjectId(food.getObjectId()) == null;
+                return List.of(
+                        inventory.getItemByObjectId(food.getObjectId()) == null,
+                        KeptPetItems.of(master).equals(List.of(food)),
+                        LiveItems.find(food.getObjectId()) == food);
             });
 
-            assertThat(actual).isTrue();
-            verify(master).keepPetItems(List.of(food));
+            assertThat(actual).containsExactly(true, true, true);
             verifyNoInteractions(items);
         }
     }

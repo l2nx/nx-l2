@@ -199,7 +199,7 @@ class RecipeManagerTest {
                     .as("material %s of recipe %s", material.itemId(), recipe.getId())
                     .isZero();
         }
-        items.forgetTheItems();
+        HeldItems.forgetTheItems();
     }
 
     /** Whether there is room is asked before the lots are drawn, else a full inventory would let a player try again. */
