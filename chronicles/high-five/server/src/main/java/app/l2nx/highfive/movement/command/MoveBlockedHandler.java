@@ -48,7 +48,7 @@ class MoveBlockedHandler implements ContextCommandHandler<Player, MoveBlocked> {
         if (player.getAI() != null) {
             // Nobody would see a player move that stands.
             if (player.isMoving() && !player.isInVehicle()) {
-                places.fallBack(player, command.x(), command.y());
+                places.fallBack(player, command.x(), command.y(), command.z());
             }
             player.getAI()
                     .notifyActionArrivedBlocked(

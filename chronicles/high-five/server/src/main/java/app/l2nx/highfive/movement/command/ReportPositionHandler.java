@@ -136,12 +136,12 @@ class ReportPositionHandler implements ContextCommandHandler<Player, ReportPosit
 
     /** The server leads the player to where it was sent; the client only learns when it has drifted away from that. */
     private void compare(Player player, int x, int y, int z) {
+        if (Routes.swims(player)) {
+            // Close under the surface the client swims at half its speed to a goal that lies deeper.
+            places.fallBack(player, x, y, z);
+        }
         // In double: the client sends any int, and an int square wraps to a small or negative distance.
         final double drift = Math.hypot((double) x - player.getX(), (double) y - player.getY());
-        if (player.isMoving() && Routes.swims(player)) {
-            // Close under the surface the client swims at half its speed to a goal that lies deeper.
-            places.fallBack(player, x, y);
-        }
         if (ReportedPlaces.floats(player) || !Geo.covers(player.getX(), player.getY())) {
             places.followHeight(player, z);
             if (drift > FLOATING_DRIFT) {

@@ -12,6 +12,7 @@ import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -26,6 +27,7 @@ import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.movement.ReportedPlaces.Reason;
 import app.l2nx.highfive.movement.model.WalkAllowance;
+import app.l2nx.highfive.movement.view.MovementStopped;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.logging.RecordedLogs;
 import ch.qos.logback.classic.Level;
@@ -70,6 +72,7 @@ class ReportedPlacesTest {
     private int x = START;
     private int y;
     private int z;
+    private boolean moving = true;
 
     @BeforeEach
     void openWater() {
@@ -99,7 +102,7 @@ class ReportedPlacesTest {
         final PlayerStat stat = mock(PlayerStat.class);
         when(stat.getMoveSpeed()).thenReturn((double) SPEED);
         when(player.getStat()).thenReturn(stat);
-        when(player.isMoving()).thenReturn(true);
+        when(player.isMoving()).thenAnswer(_ -> moving);
         when(player.getPort()).thenReturn(port);
         when(player.getX()).thenAnswer(_ -> x);
         when(player.getY()).thenAnswer(_ -> y);
@@ -110,6 +113,13 @@ class ReportedPlacesTest {
         };
         doAnswer(moved).when(player).setSyncedXYZ(anyInt(), anyInt(), anyInt());
         doAnswer(moved).when(player).setXYZ(anyInt(), anyInt(), anyInt());
+        doAnswer(_ -> {
+                    moving = false;
+                    port.emit(MovementStopped.of(player));
+                    return null;
+                })
+                .when(player)
+                .stopMove(null);
     }
 
     @AfterEach
@@ -590,7 +600,32 @@ class ReportedPlacesTest {
             height(300);
             height(600);
 
-            assertThat(z).isEqualTo(300);
+            assertThat(z).as("two seconds of a swim").isEqualTo(2 * SPEED);
+            assertThat(port.events()).as("the next reports bring it nearer").isEmpty();
+        }
+
+        @Test
+        void followHeight_shouldTellTheClient_onlyWhenItIsFarAbove() {
+            height(5_000);
+
+            assertThat(z).isEqualTo(2 * SPEED);
+            assertThat(port.events()).hasSize(1);
+            assertThat(refused(Reason.TOO_FAR)).isEqualTo(1);
+        }
+
+        /** A stop does not move the client, so the gap must close by itself or every click would end in a stop. */
+        @Test
+        void followHeight_shouldReachTheClient_whoseServerHasDivedAlone() {
+            moving = false;
+            serverMovesTo(x, 0, -400);
+
+            for (int second = 0; second < 2; second++) {
+                height(0);
+                WorldLoopExtension.passAfter(Duration.ofSeconds(1));
+            }
+
+            assertThat(z).isZero();
+            assertThat(port.events()).isEmpty();
         }
 
         private void height(int atZ) {
@@ -668,7 +703,7 @@ class ReportedPlacesTest {
             walkOn();
             final int led = x;
 
-            WorldLoopExtension.runInPass(() -> places.fallBack(player, led + behind, aside));
+            WorldLoopExtension.runInPass(() -> places.fallBack(player, led + behind, aside, 9_000));
 
             assertThat(x).isEqualTo(led + behind);
             assertThat(y).as("on the way, not beside it").isZero();
@@ -681,7 +716,7 @@ class ReportedPlacesTest {
             walkOn();
             final int led = x;
 
-            WorldLoopExtension.runInPass(() -> places.fallBack(player, led + behind, aside));
+            WorldLoopExtension.runInPass(() -> places.fallBack(player, led + behind, aside, 9_000));
 
             assertThat(x).isEqualTo(led);
             assertThat(y).isZero();
@@ -694,8 +729,8 @@ class ReportedPlacesTest {
                 WorldLoopExtension.passAfter(Duration.ofMillis(50));
                 serverMovesTo(x + 10, y, 0);
                 for (int claim = 0; claim < 5; claim++) {
-                    WorldLoopExtension.runInPass(() -> places.fallBack(player, x + 20, y + 25));
-                    WorldLoopExtension.runInPass(() -> places.fallBack(player, x, y + 32));
+                    WorldLoopExtension.runInPass(() -> places.fallBack(player, x + 20, y + 25, 9_000));
+                    WorldLoopExtension.runInPass(() -> places.fallBack(player, x, y + 32, 9_000));
                 }
             }
 
@@ -712,7 +747,7 @@ class ReportedPlacesTest {
             serverMovesTo(x, 100, 0);
             final int corner = x;
 
-            WorldLoopExtension.runInPass(() -> places.fallBack(player, corner - 50, 50));
+            WorldLoopExtension.runInPass(() -> places.fallBack(player, corner - 50, 50, 9_000));
 
             assertThat(x).isEqualTo(corner);
             assertThat(y).isEqualTo(100);
@@ -726,8 +761,8 @@ class ReportedPlacesTest {
             serverMovesTo(x + 300, 0, 0);
             final int led = x;
 
-            WorldLoopExtension.runInPass(() -> places.fallBack(player, led - 250, 0));
-            WorldLoopExtension.runInPass(() -> places.fallBack(player, led - 290, 0));
+            WorldLoopExtension.runInPass(() -> places.fallBack(player, led - 250, 0, 9_000));
+            WorldLoopExtension.runInPass(() -> places.fallBack(player, led - 290, 0, 9_000));
 
             assertThat(x).isEqualTo(led - 200);
         }
@@ -744,7 +779,7 @@ class ReportedPlacesTest {
                 client += SPEED * millis / 2_000;
                 final int reported = client;
                 WorldLoopExtension.runInPass(() -> {
-                    places.fallBack(player, reported, 0);
+                    places.fallBack(player, reported, 0, 9_000);
                     places.followHeight(player, z);
                 });
             }
@@ -760,7 +795,7 @@ class ReportedPlacesTest {
             serverMovesTo(x + 10, 0, 0);
             final int led = x;
 
-            WorldLoopExtension.runInPass(() -> places.fallBack(player, led - 80, 0));
+            WorldLoopExtension.runInPass(() -> places.fallBack(player, led - 80, 0, 9_000));
 
             assertThat(x).as("what it has walked since, not the throw").isEqualTo(led - 10);
         }
@@ -774,7 +809,7 @@ class ReportedPlacesTest {
             serverMovesTo(x + 180, 0, 100);
             final int led = x;
 
-            WorldLoopExtension.runInPass(() -> places.fallBack(player, led - 170, 0));
+            WorldLoopExtension.runInPass(() -> places.fallBack(player, led - 170, 0, 9_000));
 
             assertThat(x).isEqualTo(led - 170);
             assertThat(z).isZero();
@@ -788,10 +823,122 @@ class ReportedPlacesTest {
             walkOn();
             final int led = x;
 
-            WorldLoopExtension.runInPass(() -> places.fallBack(player, led - 50, 0));
+            WorldLoopExtension.runInPass(() -> places.fallBack(player, led - 50, 0, 9_000));
 
             assertThat(x).isEqualTo(led - 50);
             assertThat(z).isZero();
+        }
+
+        /** Sixty along and eighty down in half a second. */
+        private void dive() {
+            when(geo.height(anyInt(), anyInt(), anyInt())).thenReturn(-9_000);
+            when(player.isInsideZone(ZoneId.WATER)).thenReturn(true);
+            serverLeads(1);
+            WorldLoopExtension.passAfter(Duration.ofMillis(500));
+            serverMovesTo(x + 60, 0, z - 80);
+        }
+
+        private void fallsBack(int toX, int toY, int toZ) {
+            WorldLoopExtension.runInPass(() -> places.fallBack(player, toX, toY, toZ));
+        }
+
+        /** Under the surface a client dives later than the server, and can be behind in its height alone. */
+        @ParameterizedTest(name = "{0} behind and {1} above, on its way {2}: {3} and {4}")
+        @CsvSource({
+            "40,50,true,40,50",
+            "0,80,true,0,80",
+            "0,80,false,0,80",
+            "40,50,false,40,50",
+            "900,500,true,60,80",
+            "0,-500,true,0,0"
+        })
+        void fallBack_shouldTakeASwimmerBack_alsoToTheHeightOfItsClient(
+                int behind, int above, boolean onItsWay, int back, int up) {
+            dive();
+            moving = onItsWay;
+            final int led = x;
+
+            fallsBack(led - behind, 0, z + above);
+
+            assertThat(x).isEqualTo(led - back);
+            assertThat(z).isEqualTo(-80 + up);
+            verify(player, times((back + up) == 0 ? 0 : 1)).revalidateZone(false);
+        }
+
+        @Test
+        void fallBack_shouldLeaveASwimmer_thatIsHeld() {
+            dive();
+            when(player.isMovementDisabled()).thenReturn(true);
+
+            fallsBack(x - 60, 0, 0);
+
+            assertThat(z).isEqualTo(-80);
+        }
+
+        @Test
+        void fallBack_shouldLeaveASwimmer_whenItsClientIsBesideTheWay() {
+            dive();
+
+            fallsBack(x, 40, 0);
+
+            assertThat(z).isEqualTo(-80);
+        }
+
+        @Test
+        void fallBack_shouldLeaveASwimmer_behindAWall() {
+            dive();
+            final int led = x;
+            doReturn(new GeoPoint(led, 0, -80))
+                    .when(geo)
+                    .swim(anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt());
+
+            fallsBack(led - 60, 0, 0);
+
+            assertThat(x).isEqualTo(led);
+            assertThat(z).isEqualTo(-80);
+        }
+
+        @Test
+        void fallBack_shouldTakeASwimmerBackOneSecondAtMost() {
+            when(geo.height(anyInt(), anyInt(), anyInt())).thenReturn(-9_000);
+            when(player.isInsideZone(ZoneId.WATER)).thenReturn(true);
+            serverLeads(1);
+            WorldLoopExtension.passAfter(Duration.ofMillis(1_500));
+            serverMovesTo(x, 0, -300);
+
+            fallsBack(x, 0, 0);
+
+            assertThat(z).isEqualTo(-300 + SPEED);
+        }
+
+        @Test
+        void fallBack_shouldNotLiftASwimmer_thatWasPutDeepAtOnce() {
+            when(player.isInsideZone(ZoneId.WATER)).thenReturn(true);
+            serverLeads(1);
+            serverMovesTo(x, 0, -3_000);
+
+            fallsBack(x, 0, 0);
+
+            assertThat(z).isEqualTo(-3_000);
+        }
+
+        /** Behind, back, on again, and in between a try with the keys; and up as well, where it has not swum. */
+        @Test
+        void fallBack_shouldNotMakeASwimmerFaster_whenItClaimsToBeBehindAHundredTimes() {
+            dive();
+            final int from = x;
+            final int height = z;
+            for (int claim = 0; claim < 100; claim++) {
+                WorldLoopExtension.passAfter(Duration.ofMillis(100));
+                serverMovesTo(x + 12, 0, z - 16);
+                fallsBack(x - 12, 0, z + 500);
+                WorldLoopExtension.runInPass(() -> places.followHeight(player, z));
+                reports(x + 30, 0, z);
+            }
+
+            final double far = Math.hypot(x - from, (double) z - height);
+            // Ten seconds, and what may be saved up on the way.
+            assertThat(far).isLessThanOrEqualTo(((10 * 1.15) + 2) * SPEED);
         }
 
         @Test
@@ -799,7 +946,7 @@ class ReportedPlacesTest {
             serverLeads(10);
             serverMovesTo(90_000, 0, 0);
 
-            WorldLoopExtension.runInPass(() -> places.fallBack(player, 89_900, 0));
+            WorldLoopExtension.runInPass(() -> places.fallBack(player, 89_900, 0, 9_000));
 
             assertThat(x).isEqualTo(90_000);
         }

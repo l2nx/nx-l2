@@ -9,6 +9,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.intThat;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
@@ -47,6 +48,7 @@ import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.InOrder;
 import org.mockito.MockedStatic;
 
 @Execution(ExecutionMode.SAME_THREAD)
@@ -194,11 +196,11 @@ class ReportPositionHandlerTest {
             verify(places, times(castle ? 0 : 1)).followHeight(player, 150);
         }
 
-        @ParameterizedTest(name = "moving: {0}")
+        /** The server can have arrived while the client is still on the way. */
+        @ParameterizedTest(name = "in the water: {0}")
         @ValueSource(booleans = {true, false})
-        void handle_shouldFallBackToASwimmer_onlyOnItsWay(boolean moving) {
-            when(player.isInsideZone(ZoneId.WATER)).thenReturn(true);
-            when(player.isMoving()).thenReturn(moving);
+        void handle_shouldFallBackToASwimmer_beforeItsHeightIsJudged(boolean swims) {
+            when(player.isInsideZone(ZoneId.WATER)).thenReturn(swims);
             final ZoneManager zones = mock(ZoneManager.class);
             when(zones.getZones(player)).thenReturn(List.of(mock(WaterZone.class)));
 
@@ -208,7 +210,9 @@ class ReportPositionHandlerTest {
                         handle(ReportPosition.builder().x(REAL_X - 30).z(150).build()));
             }
 
-            verify(places, times(moving ? 1 : 0)).fallBack(player, REAL_X - 30, 0);
+            final InOrder order = inOrder(places);
+            order.verify(places, times(swims ? 1 : 0)).fallBack(player, REAL_X - 30, 0, 150);
+            order.verify(places, times(swims ? 1 : 0)).followHeight(player, 150);
         }
 
         @ParameterizedTest(name = "drift {0} corrected: {1}")

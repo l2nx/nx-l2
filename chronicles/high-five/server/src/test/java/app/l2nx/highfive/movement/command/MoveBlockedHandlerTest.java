@@ -48,7 +48,7 @@ class MoveBlockedHandlerTest {
                     MoveBlocked.builder().x(90_000).y(60).z(70).heading(8).build());
 
             final InOrder order = inOrder(places, ai);
-            order.verify(places).fallBack(player, 90_000, 60);
+            order.verify(places).fallBack(player, 90_000, 60, 70);
             order.verify(ai).notifyActionArrivedBlocked(new Location(5, 6, 7, 8));
         }
 
