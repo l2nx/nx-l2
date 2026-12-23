@@ -147,12 +147,11 @@ class ItemManagerTest {
             assertThat(findItem(objectIdOf(token))).isNull();
         }
 
-        /** An event ends with ten thousand online. */
         @Test
         void destroyItemsOfTemplates_shouldTakeTheItemsInPortions_andTheRowsAfterTheLastOne() {
             final ItemContainer warehouse = loadClanWarehouse();
             WorldLoopExtension.runInPass(() -> {
-                for (int i = 0; i < 30; i++) {
+                for (int i = 0; i < 150; i++) {
                     warehouse.addItem(ItemProcessType.NONE, item(), null, null);
                 }
             });
@@ -164,7 +163,7 @@ class ItemManagerTest {
                 WorldLoopExtension.runInPass(() -> manager.destroyItemsOfTemplates(List.of(EVENT_ITEM)));
                 runOffLoop();
                 assertThat(WorldLoopExtension.callInPass(() -> LiveItems.of(EVENT_ITEM)))
-                        .hasSize(10);
+                        .hasSize(50);
                 verify(items, never()).deleteByItemIdExcept(anyInt(), anyCollection(), anyCollection());
 
                 WorldLoopExtension.passAfter(Duration.ofMillis(10));
@@ -339,18 +338,16 @@ class ItemManagerTest {
 
         @Test
         void destroyItemsOfTemplates_shouldLeaveTheRowsOfAWorldAggregate_toTheAggregate() {
-            final UUID castleId = UUID.randomUUID();
-            when(items.findOwnersOfTemplate(EVENT_ITEM, Set.of(castleId))).thenReturn(Set.of(castleId));
             WorldLoopExtension.runInPass(() -> {
-                WorldPartition.writeBehind().register(new CastleMercenariesAggregate(castleId, List.of()));
-                WorldPartition.inFlightAggregates().tryBegin(castleId);
+                WorldPartition.writeBehind().register(new CastleMercenariesAggregate(ownerId, List.of()));
+                WorldPartition.inFlightAggregates().tryBegin(ownerId);
                 manager.destroyItemsOfTemplates(List.of(EVENT_ITEM));
             });
 
             runOffLoop();
             WorldLoopExtension.runInPass(() -> {
-                WorldPartition.inFlightAggregates().end(castleId);
-                WorldPartition.writeBehind().unregister(castleId);
+                WorldPartition.inFlightAggregates().end(ownerId);
+                WorldPartition.writeBehind().unregister(ownerId);
             });
 
             verify(persistence, never()).applyToCharacter(anyInt(), any(), any());

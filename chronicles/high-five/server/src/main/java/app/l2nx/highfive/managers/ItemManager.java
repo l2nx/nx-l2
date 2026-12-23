@@ -72,7 +72,6 @@ import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Function;
 import java.util.function.IntConsumer;
-import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import lombok.EqualsAndHashCode;
@@ -90,9 +89,8 @@ import org.springframework.util.backoff.BackOffExecution;
 @Component
 @SingleWriter
 public class ItemManager {
-    private static final int FEWEST_AT_ONCE = 20;
-    /** A server that stops does each portion inside the one before it. */
-    private static final int MOST_PORTIONS = 200;
+    /** A millisecond or two of work. */
+    private static final int DESTROYED_AT_ONCE = 100;
 
     private static final Logger ITEM_LOG = LoggerFactory.getLogger("item");
 
@@ -260,23 +258,21 @@ public class ItemManager {
 
     /**
      * In portions, as thousands may hold them. Loaded items go in memory, their holders' saves delete their rows; the
-     * rows of the other owners go in one statement per template off the loop. An owner whose rows another read or write
-     * may hold meanwhile (a character loading or in a value transaction) keeps them until it settles, then loses them as
-     * its own write. Mail rows go through the mail ledger, once no transaction is in flight any more, so a claim finds
-     * them destroyed.
+     * rows of the others go in one statement per template off the loop, but those of {@link KeptOwners}. Mail rows go
+     * through the mail ledger, once no transaction is in flight any more, so a claim finds them destroyed.
      */
     public void destroyItemsOfTemplates(List<Integer> itemIds) {
         WorldPartition.assertOwner();
         final List<Integer> templates = List.copyOf(itemIds);
         final Queue<Item> due = new ArrayDeque<>();
         templates.forEach(itemId -> due.addAll(LiveItems.of(itemId)));
-        destroyNext(due, Math.max(FEWEST_AT_ONCE, due.size() / MOST_PORTIONS), templates);
+        destroyNext(due, templates);
     }
 
     // One portion asks for the next, so that a siege or an instance among the crowd work does not wait for all of them.
-    private void destroyNext(Queue<Item> due, int portion, List<Integer> templates) {
+    private void destroyNext(Queue<Item> due, List<Integer> templates) {
         MassWork.run(MassWork.Kind.CROWD, () -> {
-            for (int i = 0; (i < portion) && !due.isEmpty(); i++) {
+            for (int i = 0; (i < DESTROYED_AT_ONCE) && !due.isEmpty(); i++) {
                 final Item item = due.poll();
                 if (LiveItems.find(item.getObjectId()) == item) {
                     destroyQuietly(item);
@@ -284,14 +280,14 @@ public class ItemManager {
             }
             if (due.isEmpty()) {
                 // With those that were loaded meanwhile.
-                destroyTheRest(templates);
+                MassWork.run(MassWork.Kind.CROWD, () -> finishTemplates(templates));
             } else {
-                destroyNext(due, portion, templates);
+                destroyNext(due, templates);
             }
         });
     }
 
-    private void destroyTheRest(List<Integer> templates) {
+    private void finishTemplates(List<Integer> templates) {
         final InFlightAggregates inFlight = WorldPartition.inFlightAggregates();
         final KeptOwners kept = KeptOwners.now();
         forEachTemplate(templates, itemId -> destroyItemsOfTemplate(itemId, kept));
@@ -316,7 +312,7 @@ public class ItemManager {
      * Owners whose rows the statement leaves alone.
      *
      * @param inMemory their own save deletes the rows of what was destroyed: a row that is gone by then would fail it
-     * @param busy characters loading, whose rows another read may hold
+     * @param busy characters loading, or loaded and not in the world: another read or write may hold their rows
      * @param transacting whether they have the item is known only when their transaction ends
      */
     private record KeptOwners(Set<UUID> inMemory, Set<UUID> busy, Set<UUID> transacting) {
@@ -345,17 +341,16 @@ public class ItemManager {
     }
 
     private void destroyItemsOfTemplate(int itemId, KeptOwners kept) {
-        destroyLoaded(loadedItems(itemId, item -> true));
+        destroyLoaded(LiveItems.of(itemId));
         deleteStoredRows(itemId, kept, ScheduledRetry.pauses());
     }
 
     // A failed delete is tried again on a loop timer, with the owners kept then: one that loaded meanwhile holds rows.
     private void deleteStoredRows(int itemId, KeptOwners kept, BackOffExecution pauses) {
-        final List<Integer> stillLoaded = objectIds(loadedItems(itemId, item -> true));
-        final Set<UUID> spared = kept.all();
+        final List<Integer> stillLoaded = objectIds(LiveItems.of(itemId));
         queries.run(
                 () -> {
-                    itemRepository.deleteByItemIdExcept(itemId, stillLoaded, spared);
+                    itemRepository.deleteByItemIdExcept(itemId, stillLoaded, kept.all());
                     return itemRepository.findOwnersOfTemplate(itemId, kept.busy());
                 },
                 WorldPartition::offer,
@@ -363,7 +358,9 @@ public class ItemManager {
                     owners.forEach(owner -> destroyItemsOfTemplateOf(owner, itemId));
                     final InFlightAggregates inFlight = WorldPartition.inFlightAggregates();
                     kept.transacting()
-                            .forEach(owner -> inFlight.whenIdle(owner, () -> destroyItemsOfTemplateOf(owner, itemId)));
+                            .forEach(owner -> MassWork.run(
+                                    MassWork.Kind.CROWD,
+                                    () -> inFlight.whenIdle(owner, () -> destroyItemsOfTemplateOf(owner, itemId))));
                 },
                 failure -> {
                     final long pause = pauses.nextBackOff();
@@ -389,7 +386,9 @@ public class ItemManager {
         PlayerPersistenceManager.getInstance()
                 .applyToCharacter(
                         handle.getAsInt(),
-                        player -> destroyLoaded(loadedItems(itemId, item -> item.getOwnerId() == player.getObjectId())),
+                        player -> destroyLoaded(LiveItems.of(itemId).stream()
+                                .filter(item -> item.getOwnerId() == player.getObjectId())
+                                .toList()),
                         characterId -> itemRepository.deleteOfOwnerByItemIdExcept(itemId, characterId, List.of()));
     }
 
@@ -419,10 +418,6 @@ public class ItemManager {
                         item.getOwnerId());
             }
         }
-    }
-
-    private static List<Item> loadedItems(int itemId, Predicate<Item> filter) {
-        return LiveItems.of(itemId).stream().filter(filter).toList();
     }
 
     private static List<Integer> objectIds(List<Item> items) {

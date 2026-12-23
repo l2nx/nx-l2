@@ -324,7 +324,7 @@ class ItemRepositoryTest extends RepositoryTest {
             insertItem(owner, template, 1);
             insertItem(insertClan(), template, 1);
 
-            repository.deleteByItemIdExcept(template, List.of(handle(kept)));
+            repository.deleteByItemIdExcept(template, List.of(handle(kept)), List.of());
 
             assertThat(count("SELECT count(*) FROM items WHERE item_template_id = ?", template))
                     .isOne();
@@ -336,7 +336,7 @@ class ItemRepositoryTest extends RepositoryTest {
             final int template = uniqueTemplate();
             insertItem(insertCharacter(), template, 1);
 
-            repository.deleteByItemIdExcept(template, List.of());
+            repository.deleteByItemIdExcept(template, List.of(), List.of());
 
             assertThat(count("SELECT count(*) FROM items WHERE item_template_id = ?", template))
                     .isZero();

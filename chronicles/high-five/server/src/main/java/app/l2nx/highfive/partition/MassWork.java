@@ -28,7 +28,10 @@ public final class MassWork {
     public enum Kind {
         /** One player on its own: arrives, goes to a village, leaves the game. */
         PLAYER,
-        /** Many at the word of the server: out of a siege, a zone, an instance, and what follows them. */
+        /**
+         * Many at the word of the server: out of a siege, a zone, an instance, and what follows them; the items of an
+         * event that ends.
+         */
         CROWD,
         /** A PvP flag or karma that others are told of. */
         FLAG,
@@ -115,10 +118,7 @@ public final class MassWork {
     public static void finish() {
         WorldPartition.assertOwner();
         installed.stopping = true;
-        Piece next;
-        while ((next = installed.next()) != null) {
-            runOne(next);
-        }
+        installed.runAll();
     }
 
     /**
@@ -145,7 +145,8 @@ public final class MassWork {
 
     private void add(Kind kind, Piece piece) {
         if (stopping) {
-            runOne(piece);
+            queues.get(kind.ordinal()).add(piece);
+            runAll();
             return;
         }
         // Those that wait do not run here: the caller may be in the middle of anything.
@@ -165,6 +166,22 @@ public final class MassWork {
         } finally {
             running = false;
             wakeUp();
+        }
+    }
+
+    // What a piece asks for comes after it, not inside it: a chain of thousands would leave no stack.
+    private void runAll() {
+        if (running) {
+            return;
+        }
+        running = true;
+        try {
+            Piece next;
+            while ((next = next()) != null) {
+                runOne(next);
+            }
+        } finally {
+            running = false;
         }
     }
 

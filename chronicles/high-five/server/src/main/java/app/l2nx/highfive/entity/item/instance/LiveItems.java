@@ -29,9 +29,10 @@ public final class LiveItems {
     public static void add(Item item) {
         WorldPartition.assertOwner();
         if (BY_HANDLE.putIfAbsent(item.getObjectId(), item) == null) {
-            final ObjectArrayList<Item> alike = BY_TEMPLATE.computeIfAbsent(item.getId(), _ -> new ObjectArrayList<>());
-            item.placeAmongAlike = alike.size();
-            alike.add(item);
+            final ObjectArrayList<Item> sameTemplate =
+                    BY_TEMPLATE.computeIfAbsent(item.getId(), _ -> new ObjectArrayList<>());
+            item.indexInTemplate = sameTemplate.size();
+            sameTemplate.add(item);
         }
     }
 
@@ -41,11 +42,11 @@ public final class LiveItems {
         if (BY_HANDLE.get(item.getObjectId()) == item) {
             BY_HANDLE.remove(item.getObjectId());
             // The last one takes its place.
-            final ObjectArrayList<Item> alike = BY_TEMPLATE.get(item.getId());
-            final Item last = alike.removeLast();
+            final ObjectArrayList<Item> sameTemplate = BY_TEMPLATE.get(item.getId());
+            final Item last = sameTemplate.removeLast();
             if (last != item) {
-                alike.set(item.placeAmongAlike, last);
-                last.placeAmongAlike = item.placeAmongAlike;
+                sameTemplate.set(item.indexInTemplate, last);
+                last.indexInTemplate = item.indexInTemplate;
             }
         }
     }
@@ -59,8 +60,8 @@ public final class LiveItems {
     /** All of a template, without a walk through the millions of others. */
     public static List<Item> of(int itemId) {
         WorldPartition.assertOwner();
-        final ObjectArrayList<Item> alike = BY_TEMPLATE.get(itemId);
-        return alike == null ? List.of() : List.copyOf(alike);
+        final ObjectArrayList<Item> sameTemplate = BY_TEMPLATE.get(itemId);
+        return sameTemplate == null ? List.of() : List.copyOf(sameTemplate);
     }
 
     /** For tests: the next one gives the same handles again. */
