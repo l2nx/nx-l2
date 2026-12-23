@@ -44,6 +44,7 @@ class SessionStressTest {
     private final AtomicInteger drained = new AtomicInteger();
     private final AtomicInteger outOfOrder = new AtomicInteger();
     private final SessionMetrics metrics = SessionMetrics.noop();
+    private final FakeTransport transport = new FakeTransport();
     private final CommandDispatcher dispatcher = new CommandDispatcher(
             new CommandRegistry(List.of(new SessionCommandHandler<Step>() {
                 @Override
@@ -177,6 +178,12 @@ class SessionStressTest {
         }
 
         @Override
+        public void pauseReading() {}
+
+        @Override
+        public void resumeReading() {}
+
+        @Override
         public void close(CloseReason reason) {}
 
         boolean inOrder() {
@@ -192,13 +199,14 @@ class SessionStressTest {
     }
 
     private Session session(DrainScheduler scheduler) {
-        return session(scheduler, new FakeTransport());
+        return session(scheduler, transport);
     }
 
     private Session session(DrainScheduler scheduler, SessionTransport transport) {
         return new Session(
                 Session.Limits.builder()
-                        .queueLimit(1_024)
+                        // Small, so the reading is paused and goes on thousands of times.
+                        .queueLimit(8)
                         .perDrain(16)
                         .failureLimit(10)
                         .failureWindow(Duration.ofSeconds(60))
@@ -213,10 +221,12 @@ class SessionStressTest {
                 () -> {});
     }
 
-    // Single producer, as the IO thread; a full queue is retried, not dropped.
-    private static void produce(Session session) {
+    // Single producer, as the IO thread, which does what the session asks of it and reads nothing while it is paused.
+    private void produce(Session session) {
         for (int i = 0; i < TOTAL; i++) {
-            while (!session.offer(session.input(new Step(i)))) {
+            session.offer(session.input(new Step(i)));
+            while (transport.paused) {
+                transport.runTasks();
                 Thread.onSpinWait();
             }
         }

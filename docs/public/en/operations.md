@@ -82,7 +82,7 @@ game server only. The defaults suit a public server:
 | `l2nx.network.auth-timeout`                               | `60s`            | time from the connection to a completed login or game server authentication                                                                         |
 | `l2nx.network.ping-interval`                              | `30s`            | game server, once the account is accepted: silence that sends the client a ping                                                                     |
 | `l2nx.network.ping-misses`                                | `3`              | game server: unanswered pings in a row that close the connection                                                                                    |
-| `l2nx.network.inbound-queue-limit`                        | `256`            | game server: packets one client may have waiting; one more closes the connection                                                                    |
+| `l2nx.network.inbound-queue-limit`                        | `256`            | game server: packets of one client that wait before the server stops reading from it; it reads on when half have run                                |
 | `l2nx.network.rate-limit.packets.burst` / `.per-second`   | `80` / `40`      | packets one client may send at once / per second (the login server's own settings: `16` / `8`); over it the server stops reading the client until it catches up |
 | `l2nx.network.rate-limit.bytes.burst` / `.per-second`     | `256KB` / `64KB` | the same in bytes (login: `16KB` / `8KB`); the burst is at least `max-frame`                                                     |
 | `l2nx.network.rate-limit.throttles-before-close`          | `3`              | times a minute a client may be slowed down before it is disconnected as a flood                                                  |
@@ -341,11 +341,19 @@ curl -s -X POST -H 'Content-Type: application/json' -d '{"configuredLevel":"DEBU
 
 Metrics are the standard Spring Boot ones (JVM, process, system, log events, `hikaricp.*`, `tomcat.*`, `executor.*`
 for the thread pools), tagged with `application`, plus `l2nx.network.*` (connections, bytes, drops, closes by reason, `l2nx.network.outbound.handoffs`: outbound drains handed to an event loop, per loop; `l2nx.network.outbound.flushes`: sends to a socket; `l2nx.network.view.events` and `l2nx.network.view.deliveries`: what the game shows its clients by kind, how often it was written and to how many clients it went),
-`grpc.server.*` / `grpc.client.*` for the GS-link, `l2nx.players.online`, `l2nx.items.live`, `l2nx.session.queue.depth` (items in a
+`grpc.server.*` / `grpc.client.*` for the GS-link, `l2nx.players.online`, `l2nx.items.live`, `l2nx.session.backlogs` (times the server stopped reading a client because it was behind), `l2nx.session.queue.depth` (items in a
 client's input queue after each packet it sends, one histogram across all clients for p99 and maximum) and, on the game server, the `l2nx.engine.*` loop metrics (pass time and phases, passes over
 budget, `l2nx.engine.pass.running` (seconds the running pass has taken so far, 0 between passes, so a blocked pass shows before it ends), inbox depth, timers, failures, calls from a thread that does not own the loop) and `l2nx.legacy.packet` (run time per client
 packet), `l2nx.session.input` (time of a client input from its arrival in the queue to the end of its handling, by input class) and `l2nx.value.transaction` (run time of value transactions such as a mail send or receive, tagged `type` and
 `outcome`).
+
+Set an alert on these; each should stay at 0 (the names are those of Prometheus):
+
+| Metric                                                     | Above 0 means                                                                                                   |
+| ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `l2nx_session_backlogs_total`, its increase                | the world loop is behind by hundreds of packets of one player, the first sign that the world stands still; or that one client sent a burst |
+| `l2nx_engine_pass_over_budget_total{loop="world"}`, its increase | a pass of the world took over 50 ms                                                                         |
+| `l2nx_engine_ownership_violations_total`                   | a thread touched state that belongs to the loop: a defect                                                        |
 
 ## Logs
 

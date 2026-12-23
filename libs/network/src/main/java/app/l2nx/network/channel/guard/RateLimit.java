@@ -18,7 +18,6 @@ import io.netty.buffer.ByteBuf;
 import io.netty.channel.Channel;
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.ChannelInboundHandlerAdapter;
-import io.netty.util.AttributeKey;
 import io.netty.util.concurrent.Ticker;
 import java.time.Duration;
 import java.util.concurrent.ScheduledFuture;
@@ -35,7 +34,6 @@ public final class RateLimit extends ChannelInboundHandlerAdapter {
 
     private static final Duration SECOND = Duration.ofSeconds(1);
     private static final Duration THROTTLE_WINDOW = Duration.ofMinutes(1);
-    private static final AttributeKey<Boolean> READING_STOPPED = AttributeKey.valueOf("l2nx.network.readingStopped");
 
     private final NetworkProperties.RateLimits limits;
     private ChannelHandlerContext ctx;
@@ -62,10 +60,7 @@ public final class RateLimit extends ChannelInboundHandlerAdapter {
 
     /** Any thread: stops reading for good, so a throttle that ends later does not resume it. */
     public static void stopReading(Channel channel) {
-        EventLoopTasks.run(channel.eventLoop(), () -> {
-            channel.attr(READING_STOPPED).set(Boolean.TRUE);
-            channel.config().setAutoRead(false);
-        });
+        EventLoopTasks.run(channel.eventLoop(), () -> ReadingPauses.pause(channel, ReadingPauses.Pause.SHUTDOWN));
     }
 
     @Override
@@ -118,12 +113,12 @@ public final class RateLimit extends ChannelInboundHandlerAdapter {
             return true;
         }
 
-        if (!throttles.tryConsume(1)) {
+        if (!ReadingPauses.isExcused(channel) && !throttles.tryConsume(1)) {
             return flood(channel, bucket);
         }
         Connections.metrics(channel).rateLimited(bucket, RateLimitOutcome.THROTTLED);
         throttled = true;
-        channel.config().setAutoRead(false);
+        ReadingPauses.pause(channel, ReadingPauses.Pause.RATE_LIMIT);
         resumption = ctx.executor().schedule(this::resume, wait, TimeUnit.NANOSECONDS);
         return true;
     }
@@ -148,9 +143,7 @@ public final class RateLimit extends ChannelInboundHandlerAdapter {
             return;
         }
         throttled = false;
-        if (channel.attr(READING_STOPPED).get() == null) {
-            channel.config().setAutoRead(true);
-        }
+        ReadingPauses.resume(channel, ReadingPauses.Pause.RATE_LIMIT);
     }
 
     static Bucket bucket(long capacity, long refill, Duration period, TimeMeter time) {

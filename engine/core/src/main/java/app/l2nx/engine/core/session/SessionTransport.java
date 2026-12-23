@@ -16,6 +16,12 @@ public interface SessionTransport {
      */
     void stateChanged(SessionState from, SessionState to);
 
+    /** IO thread: takes no more from the client for now; what is on its way still comes. */
+    void pauseReading();
+
+    /** IO thread: ends the pause. */
+    void resumeReading();
+
     /** Any thread. */
     void close(CloseReason reason);
 }

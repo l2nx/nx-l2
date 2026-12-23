@@ -13,6 +13,7 @@ import app.l2nx.network.channel.Connections;
 import app.l2nx.network.channel.guard.ConnectionDeadlines;
 import app.l2nx.network.channel.guard.EventLoopTasks;
 import app.l2nx.network.channel.guard.IdlePolicy;
+import app.l2nx.network.channel.guard.ReadingPauses;
 import app.l2nx.network.channel.outbound.OutboundQueue;
 import app.l2nx.network.config.NetworkProperties;
 import app.l2nx.network.metrics.NetworkMetrics;
@@ -126,6 +127,16 @@ public final class GameConnection implements SessionTransport {
             // Called under the session's transition lock from any thread: the pipeline work goes to the event loop.
             execute(this::authenticated);
         }
+    }
+
+    @Override
+    public void pauseReading() {
+        ReadingPauses.pause(channel, ReadingPauses.Pause.BACKLOG);
+    }
+
+    @Override
+    public void resumeReading() {
+        ReadingPauses.resume(channel, ReadingPauses.Pause.BACKLOG);
     }
 
     @Override
