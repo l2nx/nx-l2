@@ -484,7 +484,7 @@ public class FortSiege implements Siegable {
         for (SiegeClan siegeclan : attackers.values()) {
             for (Player player :
                     ClanTable.getInstance().getClan(siegeclan.getClanId()).getOnlineMembers(0)) {
-                if (player.isInSiege()) {
+                if (fort.getZone().isCharacterInZone(player)) {
                     players.add(player);
                 }
             }
@@ -515,7 +515,7 @@ public class FortSiege implements Siegable {
             }
 
             for (Player player : clan.getOnlineMembers(0)) {
-                if (player.isInSiege()) {
+                if (fort.getZone().isCharacterInZone(player)) {
                     players.add(player);
                 }
             }

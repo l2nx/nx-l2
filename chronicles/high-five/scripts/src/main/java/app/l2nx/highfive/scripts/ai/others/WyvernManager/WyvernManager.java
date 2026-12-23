@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -31,6 +35,7 @@ import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.mechanics.siege.clanhalls.SiegableHall;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.scripts.ScriptText;
+import app.l2nx.highfive.siege.SiegeSides;
 import app.l2nx.highfive.util.ArrayUtil;
 import java.util.HashMap;
 import java.util.Map;
@@ -238,7 +243,7 @@ public class WyvernManager extends Script {
                     // If in siege and config blocks wyvern riding, allow only castle lord.
                     if (!FeatureConfig.ALLOW_WYVERN_DURING_SIEGE
                             && player.isClanLeader()
-                            && (player.isInSiege() || isInSiege(npc))) {
+                            && (SiegeSides.takesPartHere(player) || isInSiege(npc))) {
                         // Determine if the player is the castle lord: must be clan leader and own the castle.
                         final Castle castle = CastleManager.getInstance().getCastle(npc);
                         final boolean isCastleLord = (castle != null) && (player.getClanId() == castle.getOwnerId());
