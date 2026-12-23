@@ -16,6 +16,8 @@ import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.entity.itemcontainer.ItemContainer;
+import app.l2nx.highfive.mechanics.effects.AbstractEffect;
+import app.l2nx.highfive.mechanics.effects.DamageEffect;
 import app.l2nx.highfive.script.Script;
 import com.tngtech.archunit.base.DescribedPredicate;
 import com.tngtech.archunit.core.domain.JavaAccess;
@@ -110,6 +112,17 @@ final class ScriptRules {
             .should(callNoGlobalStateBut(CALLS_WITHOUT_A_SERVICE))
             .because("a constructor says what a script touches, and a test passes just that")
             .allowEmptyShould(true);
+
+    /** Its parent is asked once whether the effector may still do damage. */
+    static final ArchRule DAMAGE_IS_DONE_BY_A_DAMAGE_EFFECT = classes()
+            .that()
+            .areAssignableTo(AbstractEffect.class)
+            .and(DescribedPredicate.describe(
+                    "tell of damage",
+                    effect -> effect.getMethodCallsFromSelf().stream()
+                            .anyMatch(call -> "sendDamageMessage".equals(call.getName()))))
+            .should()
+            .beAssignableTo(DamageEffect.class);
 
     /** The state of an NPC, of a reflection or of a fight is an object of a class inside the script. */
     static final ArchRule STATE_REFERS_BY_HANDLE = fields().that()

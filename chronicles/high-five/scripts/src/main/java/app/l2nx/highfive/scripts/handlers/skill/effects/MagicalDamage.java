@@ -27,7 +27,7 @@ import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.item.enums.ShotType;
 import app.l2nx.highfive.mechanics.conditions.Condition;
-import app.l2nx.highfive.mechanics.effects.AbstractEffect;
+import app.l2nx.highfive.mechanics.effects.DamageEffect;
 import app.l2nx.highfive.mechanics.effects.EffectType;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.stats.Formulas;
@@ -38,7 +38,7 @@ import app.l2nx.highfive.util.StatSet;
  * Magical damage effect implementation.
  * @author Adry_85
  */
-public class MagicalDamage extends AbstractEffect {
+public class MagicalDamage extends DamageEffect {
     public MagicalDamage(Condition attachCond, Condition applyCond, StatSet set, StatSet params) {
         super(attachCond, applyCond, set, params);
     }
@@ -49,16 +49,7 @@ public class MagicalDamage extends AbstractEffect {
     }
 
     @Override
-    public boolean isInstant() {
-        return true;
-    }
-
-    @Override
     public void onStart(Creature effector, Creature effected, Skill skill) {
-        if (effector.isAlikeDead()) {
-            return;
-        }
-
         if (effected.isPlayer() && effected.asPlayer().isFakeDeath() && PlayerConfig.FAKE_DEATH_DAMAGE_STAND) {
             effected.stopFakeDeath(true);
         }
