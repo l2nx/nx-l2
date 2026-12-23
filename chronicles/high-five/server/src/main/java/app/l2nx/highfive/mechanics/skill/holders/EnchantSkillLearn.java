@@ -72,17 +72,7 @@ public class EnchantSkillLearn {
     }
 
     public boolean isMaxEnchant(int level) {
-        final int enchantType = getEnchantRoute(level);
-        if ((enchantType < 1) || !enchantRoutes.containsKey(enchantType)) {
-            return false;
-        }
-
-        final int index = getEnchantIndex(level);
-        return (index + 1)
-                >= EnchantSkillGroupsData.getInstance()
-                        .getEnchantSkillGroupById(enchantRoutes.get(enchantType))
-                        .getEnchantGroupDetails()
-                        .size();
+        return hasStep(level) && !hasStep(level + 1);
     }
 
     /** Whether the skill can be enchanted to this level at all: the route is there and goes that far. */

@@ -9,7 +9,7 @@
 
 - `enchant/SkillEnchants` holds the rules: what is offered, what it costs and how each of the four kinds ends. Both clients have the same three commands and are told the same events.
 - A step that is not there is refused before anything is paid, and its price is not shown.
-- The four kinds ask the same of the player. Until now only the normal enchant was refused while buffs are for sale.
+- The four kinds ask the same of the player. Until now only the normal enchant was refused while buffs are for sale; an exchange and a store now stop all of them too. Every refusal is told.
 - What can be enchanted is what the player has learned, not what an item or a transformation gives.
 
 ## Impact
