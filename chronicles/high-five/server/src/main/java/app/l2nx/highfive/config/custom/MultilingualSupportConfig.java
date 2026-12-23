@@ -49,7 +49,7 @@ public class MultilingualSupportConfig {
         final ConfigReader config = new ConfigReader(MULTILANGUAL_SUPPORT_CONFIG_FILE);
         MULTILANG_DEFAULT = config.getString("MultiLangDefault", "en").trim().toLowerCase(Locale.ROOT);
         MULTILANG_ALLOWED = Map.of(
-                "p267", languages(config.getString("MultiLangAllowedP267", "en")),
+                "p267", languages(config.getString("MultiLangAllowedP267", "ru;en;uk;es")),
                 "p557", languages(config.getString("MultiLangAllowedP557", "ru;en;uk;es")));
         MULTILANG_ALLOWED.forEach((protocol, languages) -> {
             if (!languages.contains(MULTILANG_DEFAULT)) {
