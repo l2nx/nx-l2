@@ -9,10 +9,13 @@ import app.l2nx.engine.core.loop.EngineProperties;
 import app.l2nx.engine.core.loop.Loop;
 import app.l2nx.engine.core.loop.LoopBinding;
 import app.l2nx.engine.core.partition.PartitionRuntime;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.data.holders.AccessLevel;
+import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Playable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
+import app.l2nx.highfive.entity.actor.holders.creature.EffectList;
 import app.l2nx.highfive.entity.actor.instance.Servitor;
 import app.l2nx.highfive.movement.view.MovementStopped;
 import app.l2nx.highfive.network.CrowdConnections;
@@ -95,12 +98,10 @@ public class PartingBenchmark {
 
     @Setup
     public void setUp() {
-        final Loop loop = new Loop(
-                PartitionRuntime.WORLD,
-                new ManualGameClock(Instant.parse("2026-12-22T12:00:00Z"), ZoneOffset.UTC),
-                1L,
-                EngineProperties.defaults(),
-                new SimpleMeterRegistry());
+        final ManualGameClock clock = new ManualGameClock(Instant.parse("2026-12-22T12:00:00Z"), ZoneOffset.UTC);
+        ClockBridge.bindLoops(clock);
+        final Loop loop =
+                new Loop(PartitionRuntime.WORLD, clock, 1L, EngineProperties.defaults(), new SimpleMeterRegistry());
         LoopBinding.bindToCurrentThread(loop);
         previous = BenchmarkLoop.swap(loop);
         previousWork = MassWork.swap(new MassWork(this::pieces));
@@ -214,6 +215,7 @@ public class PartingBenchmark {
         Bare.set(WorldObject.class, summon, "location", new Location(owner.getX(), owner.getY(), 0));
         Bare.set(WorldObject.class, summon, "worldRegion", owner.getWorldRegion());
         Bare.set(Summon.class, summon, "owner", owner);
+        Bare.set(Creature.class, summon, "effectList", new EffectList(summon));
         return summon;
     }
 }
