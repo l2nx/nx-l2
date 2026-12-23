@@ -21,6 +21,7 @@ package app.l2nx.highfive.scripts.handlers.skill.targets;
 
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Damageable;
 import app.l2nx.highfive.handler.ITargetTypeHandler;
 import app.l2nx.highfive.managers.FortManager;
 import app.l2nx.highfive.mechanics.siege.Fort;
@@ -33,7 +34,7 @@ import java.util.List;
  */
 public class FlagPole implements ITargetTypeHandler {
     @Override
-    public List<WorldObject> getTargetList(Skill skill, Creature creature, boolean onlyFirst, Creature target) {
+    public List<WorldObject> getTargetList(Skill skill, Creature creature, boolean onlyFirst, Damageable target) {
         final Fort fort = creature.isPlayer() ? FortManager.getInstance().getFort(creature) : null;
         // The pole is no creature, so it does not come as the target.
         return (fort != null) && (fort.getFlagPole() == creature.getTarget()) ? List.of(fort.getFlagPole()) : List.of();

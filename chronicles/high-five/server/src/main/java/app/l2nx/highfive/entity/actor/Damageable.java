@@ -26,6 +26,11 @@ public abstract sealed class Damageable extends WorldObject permits Creature {
         return vitals;
     }
 
+    public abstract boolean isDead();
+
+    /** Dead, or it looks so. */
+    public abstract boolean isAlikeDead();
+
     public abstract int getLevel();
 
     public abstract int getMaxHp();

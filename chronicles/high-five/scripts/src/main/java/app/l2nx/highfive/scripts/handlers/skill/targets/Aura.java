@@ -22,6 +22,7 @@ package app.l2nx.highfive.scripts.handlers.skill.targets;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Damageable;
 import app.l2nx.highfive.entity.actor.instance.Door;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.handler.ITargetTypeHandler;
@@ -36,7 +37,7 @@ import java.util.List;
  */
 public class Aura implements ITargetTypeHandler {
     @Override
-    public List<WorldObject> getTargetList(Skill skill, Creature creature, boolean onlyFirst, Creature target) {
+    public List<WorldObject> getTargetList(Skill skill, Creature creature, boolean onlyFirst, Damageable target) {
         final List<WorldObject> targetList = new ArrayList<>();
         final boolean srcInArena = (creature.isInsideZone(ZoneId.PVP) && !creature.isInsideZone(ZoneId.SIEGE));
         final int maxTargets = skill.getAffectLimit();
