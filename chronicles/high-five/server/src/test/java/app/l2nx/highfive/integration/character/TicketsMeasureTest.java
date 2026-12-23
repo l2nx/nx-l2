@@ -57,7 +57,14 @@ class TicketsMeasureTest extends RepositoryTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"20, 200, 5000, true", "20, 200, 5000, false", "20, 200, 1000, true"})
+    @CsvSource({
+        "20, 200, 1000, true", "20, 200, 1000, true", "20, 200, 1000, true",
+        "20, 200, 5000, true", "20, 200, 5000, true", "20, 200, 5000, true",
+        "20, 200, 5000, false", "20, 200, 5000, false", "20, 200, 5000, false",
+        "1, 200, 1000, true", "1, 200, 1000, true", "1, 200, 1000, true",
+        "1, 200, 5000, true", "1, 200, 5000, true", "1, 200, 5000, true",
+        "1, 200, 200, true", "1, 200, 200, true", "1, 200, 200, true"
+    })
     void tickets(int players, int tickets, int overMillis, boolean together, Loop loop) throws Exception {
         JDBC_TEMPLATE.update("DELETE FROM castle_mercenaries");
         final List<UUID> ids = new ArrayList<>();
@@ -129,10 +136,20 @@ class TicketsMeasureTest extends RepositoryTest {
         });
         final List<Double> waits = new ArrayList<>();
         final java.util.concurrent.atomic.AtomicInteger open = new java.util.concurrent.atomic.AtomicInteger();
-        final long begin = System.nanoTime();
-        for (int t = 0; t < tickets; t++) {
-            final int number = t;
-            final UUID player = ids.get(t % players);
+        long begin = System.nanoTime();
+        final int warmUp = 100;
+        for (int round = -warmUp; round < tickets; round++) {
+            if (round == 0) {
+                while (open.get() > 0) {
+                    Thread.sleep(1);
+                    WorldLoopExtension.passAfter(Duration.ofMillis(1));
+                }
+                waits.clear();
+                begin = System.nanoTime();
+            }
+            final int t = Math.max(round, 0);
+            final int number = round + warmUp;
+            final UUID player = ids.get((round + warmUp) % players);
             WorldLoopExtension.passAfter(Duration.ofMillis(1));
             WorldLoopExtension.runInPass(() -> {
                 final List<ItemEntity> bag = bags.get(player);
@@ -170,10 +187,14 @@ class TicketsMeasureTest extends RepositoryTest {
             WorldLoopExtension.passAfter(Duration.ofMillis(1));
         }
         executor.shutdown();
+        final List<Double> firstHalf = new ArrayList<>(waits.subList(0, waits.size() / 2));
+        final List<Double> lastHalf = new ArrayList<>(waits.subList(waits.size() / 2, waits.size()));
+        firstHalf.sort(null);
+        lastHalf.sort(null);
         waits.sort(null);
         final var members = meters.find(WriteBehind.LINKED_MEMBERS).summaries();
         System.out.printf(
-                "TICKETS players=%d tickets=%d over=%d ms together=%s waits ms: median=%.1f p99=%.1f max=%.1f groups=%d largest=%.0f stored=%d%n",
+                "TICKETS players=%d tickets=%d over=%d ms together=%s waits ms: median=%.1f p99=%.1f max=%.1f medians of the halves=%.1f %.1f max of the halves=%.1f %.1f groups=%d largest=%.0f stored=%d%n",
                 players,
                 tickets,
                 overMillis,
@@ -181,6 +202,10 @@ class TicketsMeasureTest extends RepositoryTest {
                 waits.get(waits.size() / 2),
                 waits.get(waits.size() * 99 / 100),
                 waits.getLast(),
+                firstHalf.get(firstHalf.size() / 2),
+                lastHalf.get(lastHalf.size() / 2),
+                firstHalf.getLast(),
+                lastHalf.getLast(),
                 members.stream().mapToLong(m -> m.count()).sum(),
                 members.stream().mapToDouble(m -> m.max()).max().orElse(0),
                 JDBC_TEMPLATE.queryForObject("SELECT count(*) FROM castle_mercenaries", Long.class));
