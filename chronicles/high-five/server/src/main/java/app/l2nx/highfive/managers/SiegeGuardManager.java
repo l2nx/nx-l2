@@ -95,6 +95,7 @@ public class SiegeGuardManager {
     /** Hundreds of them, and each looks for enemies as it appears. */
     public void spawnSiegeGuard() {
         WorldPartition.assertOwner();
+        unspawnSiegeGuard();
         loadSiegeGuard();
         final List<Spawn> spawns = siegeGuardSpawn;
         final boolean isHired = castle.getOwnerId() > 0;
@@ -131,7 +132,7 @@ public class SiegeGuardManager {
     }
 
     private void loadSiegeGuard() {
-        final List<Spawn> spawns = new ArrayList<>(siegeGuardSpawn);
+        final List<Spawn> spawns = new ArrayList<>();
         try {
             if (castle.getOwnerId() > 0) {
                 for (CastleMercenary mercenary :
