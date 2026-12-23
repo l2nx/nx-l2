@@ -5976,9 +5976,9 @@ public class Player extends Playable {
             return;
         }
 
-        if (hasSummon()) {
-            setCurrentFeed(summon.asPet().getCurrentFed());
-            controlItemId = summon.getControlObjectId();
+        if (summon instanceof Pet pet && (pet.getControlObjectId() == mountObjectID)) {
+            setCurrentFeed(pet.getCurrentFed());
+            controlItemId = pet.getControlObjectId();
             tell(GaugeShown.partly(
                     this,
                     Gauge.MOUNT,
