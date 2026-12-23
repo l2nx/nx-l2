@@ -257,6 +257,7 @@ class CrashRunTest {
         database.start();
         servers = new LocalServers(database, database.getDatabaseName(), evidence);
         servers.enableItemLog();
+        servers.delayTasks(seed);
         if (assertions) {
             servers.enableGameAssertions();
         }

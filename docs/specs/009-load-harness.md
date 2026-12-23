@@ -443,6 +443,10 @@ and checks that no crash loses or doubles one ([spec 003, persistence §4.3](003
   then what a character holds in adena and goods is worth the same after each commit, a warehouse fee and a craft aside. This is what sees a sale that commits
   apart from its payment; the totals would not. No item
   has a place on the ground while somebody holds it. What a start removes from the ground on purpose leaves the seed as well.
+- **About one in four background tasks of the game server begins 40 ms late** (`LateTasks`), drawn from the seed: the writer builds
+  the rows of a save while the game goes on, and on an idle machine it is done before anything changes. A writer that
+  reads the live character instead of the snapshot shows only this way. It is a `TaskDecorator` that the test puts on the
+  class path of the server; the server has no code for it.
 - **The kills** (`destroyForcibly`) show what the stream cannot: the server starts on the state left behind, everybody logs
   in, and the bag of every character and the ground on the wire equal the rows. A client is told of a move before its save, so the
   `Journal` of what the clients saw allows a lost move only if it is younger than the save window plus 5 s. A freight and a mail are told after their

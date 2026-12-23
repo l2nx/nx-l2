@@ -46,7 +46,8 @@ public final class LocalServers implements AutoCloseable {
     private int gsLinkPort;
     private int gameManagementPort;
     private int serverId;
-    private boolean gameAssertions;
+    private final List<String> gameJvmOptions = new ArrayList<>();
+    private Path gameClasses;
 
     /** @param database one that no login server has registered a game server in */
     public LocalServers(PostgreSQLContainer container, String database, Path logs) throws IOException {
@@ -84,7 +85,14 @@ public final class LocalServers implements AutoCloseable {
 
     /** The checks of its own code, such as who may touch the state of a loop. Takes effect at the next start. */
     public void enableGameAssertions() {
-        gameAssertions = true;
+        gameJvmOptions.add("-ea:app.l2nx...");
+    }
+
+    /** Some of the work off the world loop begins late, see {@link LateTasks}. Takes effect at the next start. */
+    public void delayTasks(long seed) throws IOException {
+        gameClasses = logs.resolve("late-tasks");
+        LateTasks.installInto(gameClasses);
+        gameJvmOptions.add("-D" + LateTasks.SEED + "=" + seed);
     }
 
     /** Takes effect at the next start. */
@@ -106,6 +114,7 @@ public final class LocalServers implements AutoCloseable {
                 "login server",
                 loginDistribution,
                 List.of(),
+                null,
                 "app.l2nx.login.boot.LoginApplication",
                 logs.resolve("login-" + phase + ".log"),
                 arguments(
@@ -129,10 +138,14 @@ public final class LocalServers implements AutoCloseable {
         game = ServerProcess.start(
                 "game server",
                 gameDistribution,
-                gameAssertions ? List.of("-ea:app.l2nx...") : List.of(),
+                gameJvmOptions,
+                gameClasses,
                 "app.l2nx.highfive.boot.HighFiveApplication",
                 logs.resolve("game-" + phase + ".log"),
                 arguments);
+        if (gameClasses != null) {
+            game.awaitLog(LateTasks.IN_FORCE, START_TIMEOUT);
+        }
         serverId = Integer.parseInt(game.awaitLog(GAME_REGISTERED, START_TIMEOUT));
         gameManagementPort = Integer.parseInt(game.awaitLog(MANAGEMENT_PORT, START_TIMEOUT));
         awaitReadiness();

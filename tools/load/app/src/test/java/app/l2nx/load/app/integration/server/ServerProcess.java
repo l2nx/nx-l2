@@ -4,6 +4,7 @@
  */
 package app.l2nx.load.app.integration.server;
 
+import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -31,14 +32,25 @@ final class ServerProcess implements AutoCloseable {
         this.log = log;
     }
 
+    /** @param classes put before those of the distribution, {@code null} for none */
     static ServerProcess start(
-            String name, Path distribution, List<String> jvmOptions, String mainClass, Path log, List<String> arguments)
+            String name,
+            Path distribution,
+            List<String> jvmOptions,
+            Path classes,
+            String mainClass,
+            Path log,
+            List<String> arguments)
             throws IOException {
         final String java = ProcessHandle.current().info().command().orElseThrow();
         final List<String> command = new ArrayList<>(List.of(
                 java, "-Dfile.encoding=UTF-8", "-Djava.awt.headless=true", "-XX:+ExitOnOutOfMemoryError", "-Xmx2g"));
         command.addAll(jvmOptions);
-        command.addAll(List.of("-cp", distribution.resolve("lib").toAbsolutePath() + "/*", mainClass));
+        final String libraries = distribution.resolve("lib").toAbsolutePath() + "/*";
+        command.addAll(List.of(
+                "-cp",
+                classes == null ? libraries : classes.toAbsolutePath() + File.pathSeparator + libraries,
+                mainClass));
         command.addAll(arguments);
         final Process process = new ProcessBuilder(command)
                 .directory(distribution.toFile())
