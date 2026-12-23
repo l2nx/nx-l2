@@ -34,4 +34,7 @@ class ScriptArchitectureTest {
 
     @ArchTest
     static final ArchRule stateByHandle = ScriptRules.STATE_REFERS_BY_HANDLE;
+
+    @ArchTest
+    static final ArchRule damage = ScriptRules.DAMAGE_IS_DONE_BY_A_DAMAGE_EFFECT;
 }

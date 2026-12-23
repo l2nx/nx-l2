@@ -27,7 +27,7 @@ import app.l2nx.highfive.entity.item.Weapon;
 import app.l2nx.highfive.entity.item.enums.ShotType;
 import app.l2nx.highfive.entity.item.type.WeaponType;
 import app.l2nx.highfive.mechanics.conditions.Condition;
-import app.l2nx.highfive.mechanics.effects.AbstractEffect;
+import app.l2nx.highfive.mechanics.effects.DamageEffect;
 import app.l2nx.highfive.mechanics.effects.EffectType;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.stats.BaseStat;
@@ -39,7 +39,7 @@ import app.l2nx.highfive.util.StatSet;
  * Energy Attack effect implementation.
  * @author NosBit
  */
-public class EnergyDamage extends AbstractEffect {
+public class EnergyDamage extends DamageEffect {
     private final double power;
     private final int criticalChance;
     private final boolean ignoreShieldDefence;
@@ -61,11 +61,6 @@ public class EnergyDamage extends AbstractEffect {
     @Override
     public EffectType getEffectType() {
         return EffectType.PHYSICAL_ATTACK;
-    }
-
-    @Override
-    public boolean isInstant() {
-        return true;
     }
 
     @Override
