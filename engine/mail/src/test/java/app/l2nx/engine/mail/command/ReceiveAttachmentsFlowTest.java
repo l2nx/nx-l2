@@ -7,6 +7,7 @@ package app.l2nx.engine.mail.command;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.persistence.value.ValueTransactionSubmitter;
 import app.l2nx.engine.core.persistence.value.item.Holder;
 import app.l2nx.engine.core.persistence.value.item.HolderType;
@@ -31,6 +32,9 @@ import app.l2nx.engine.mail.view.MailStateChanged;
 import app.l2nx.engine.mail.view.ReceivedMailList;
 import java.time.Duration;
 import java.util.UUID;
+import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.UnaryOperator;
 import org.junit.jupiter.api.AutoClose;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -41,10 +45,20 @@ class ReceiveAttachmentsFlowTest {
     static final int ARROW = 17;
     static final int SWORD = 1000;
 
+    private final AtomicBoolean databaseDown = new AtomicBoolean();
+
     @AutoClose
-    private final MailWorld world = new MailWorld(MailSettings.defaults());
+    private final MailWorld world =
+            new MailWorld(MailSettings.defaults(), Runnable::run, this::query, UnaryOperator.identity());
 
     private final MailActor receiver = world.online("Receiver");
+
+    private void query(Runnable query) {
+        if (databaseDown.get()) {
+            throw new RejectedExecutionException("The database is down");
+        }
+        query.run();
+    }
 
     private UUID attachedMail(UUID senderId, Long codAdena) {
         final UUID mailId = world.insert(world.mail(senderId, receiver.characterId())
@@ -456,7 +470,7 @@ class ReceiveAttachmentsFlowTest {
         }
 
         @Test
-        void handle_shouldDoNothing_whenTheMailIsNotTheReceivers() {
+        void handle_shouldAnswerTheSame_whenTheMailIsNotTheReceiversOrDoesNotExist() {
             final UUID other = world.character("Other");
             final UUID mailId = world.insert(world.mail(world.character("Sender"), other)
                     .attachments(AttachmentState.ATTACHED)
@@ -464,9 +478,36 @@ class ReceiveAttachmentsFlowTest {
             world.attach(mailId, SWORD, 1);
 
             receive(mailId);
+            receive(EntityIds.next());
 
-            assertThat(FakeParticipants.port(receiver).events()).isEmpty();
+            final MailRefused refused = MailRefused.of(MailAction.RECEIVE, MailRefusal.ALREADY_RECEIVED);
+            assertThat(FakeParticipants.port(receiver).events()).containsExactly(refused, refused);
             assertThat(world.row(mailId).attachments()).isEqualTo(AttachmentState.ATTACHED);
+        }
+
+        @Test
+        void handle_shouldRefuse_whenTheMailCannotBeRead() {
+            final UUID mailId = attachedMail(world.character("Sender"), null);
+            databaseDown.set(true);
+
+            receive(mailId);
+
+            assertThat(FakeParticipants.port(receiver).events())
+                    .containsExactly(MailRefused.of(MailAction.RECEIVE, MailRefusal.FAILED));
+        }
+
+        @Test
+        void handle_shouldRefuse_whenTheMailCannotBeReadAgainAfterTheLoadOfTheSender() {
+            final UUID senderId = world.character("Sender");
+            final UUID mailId = attachedMail(senderId, 700L);
+            world.participants.startLoading(senderId);
+            receive(mailId);
+            databaseDown.set(true);
+
+            world.scheduler.runDue();
+
+            assertThat(FakeParticipants.port(receiver).events())
+                    .containsExactly(MailRefused.of(MailAction.RECEIVE, MailRefusal.FAILED));
         }
     }
 }

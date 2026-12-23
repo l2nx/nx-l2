@@ -18,6 +18,7 @@ import app.l2nx.engine.mail.MailRefusal;
 import app.l2nx.engine.mail.MailRules;
 import app.l2nx.engine.mail.MailSettings;
 import app.l2nx.engine.mail.ParticipantState;
+import app.l2nx.engine.mail.UnreadMail;
 import app.l2nx.engine.mail.repository.MailRepository;
 import app.l2nx.engine.mail.repository.MailRow;
 import app.l2nx.engine.mail.repository.MailWriter;
@@ -33,13 +34,11 @@ import java.util.List;
 import java.util.UUID;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 /**
  * Only mail rows move, no character's items, so nobody is reserved or held in flight.
  */
-@Slf4j
 @Component
 @RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 class ReturnMailHandler implements ContextCommandHandler<MailActor, ReturnMail> {
@@ -61,13 +60,17 @@ class ReturnMailHandler implements ContextCommandHandler<MailActor, ReturnMail> 
             actor.port().emit(MailRefused.of(MailAction.RETURN, MailRefusal.DISABLED));
             return;
         }
+        final UnreadMail unread = UnreadMail.builder()
+                .participants(participants)
+                .actor(actor)
+                .action(MailAction.RETURN)
+                .mailId(command.mailId())
+                .build();
         queries.run(
                 () -> mails.findReceived(command.mailId(), actor.characterId()),
                 participants.loop(),
-                found -> found.ifPresentOrElse(
-                        row -> returnIfPresent(actor, row),
-                        () -> log.debug(
-                                "{} asked to return mail {} that is not in its box", actor.name(), command.mailId())));
+                found -> found.ifPresentOrElse(row -> returnIfPresent(actor, row), unread::missing),
+                unread.failed());
     }
 
     // A receiver that left the world while the mail was read has nobody to answer.
