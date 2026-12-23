@@ -1457,6 +1457,24 @@ class PlayerLoadTest {
             });
         }
 
+        // The list for the client is made in the transfer, and a script that names no base class would leave the old
+        // one.
+        @Test
+        void transfer_shouldChangeTheBaseClass_whenItIsInPlay() {
+            inWorld(() -> {
+                final Player player =
+                        Player.load(withSubclass(stored(null).toBuilder()).build());
+
+                player.setPlayerClass(PlayerClass.WARRIOR.getId());
+                assertThat(player.getBaseClass()).isEqualTo(PlayerClass.WARRIOR.getId());
+
+                Subclasses.change(player, 1);
+                player.setPlayerClass(PlayerClass.PALADIN.getId());
+                assertThat(player.getBaseClass()).isEqualTo(PlayerClass.WARRIOR.getId());
+                return null;
+            });
+        }
+
         @Test
         void setActiveClass_shouldTakeTheRowsOfTheNewClassFromMemory_withoutARead() {
             final Skill subclassSkill = skill(1177, 5);
