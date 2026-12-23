@@ -303,7 +303,7 @@ class P557AdapterTest {
                 command(
                         new UseSkill(370, new CastPoint(1, -2, 3), false, true),
                         new CExMagicSkillUseGround(1, -2, 3, 370, false, true)::write),
-                command(new DispelAbnormal(9, 1_204), new CExDispel(9, 1_204, 2)::write),
+                command(new DispelAbnormal(9, 1_204), new CExDispel(9, 1_204, 2, 1_001)::write),
                 command(OpenMap.INSTANCE, out -> out.writeByte(0x6C)),
                 command(ListCursedWeapons.INSTANCE, out -> out.writeByte(0xD0).writeShortLE(0x2A)),
                 command(LocateCursedWeapons.INSTANCE, out -> out.writeByte(0xD0).writeShortLE(0x2B)),
