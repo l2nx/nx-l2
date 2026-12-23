@@ -5,6 +5,7 @@
 package app.l2nx.highfive.movement.command;
 
 import app.l2nx.engine.core.session.command.CoalescableCommand;
+import app.l2nx.highfive.movement.model.Steps;
 import lombok.Builder;
 import org.jspecify.annotations.Nullable;
 
