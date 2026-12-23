@@ -185,12 +185,22 @@ public class LinkedGroupBenchmark {
         long longest = 0;
         while (!done.getAsBoolean()) {
             final long startedAt = System.nanoTime();
+            final long cpuAt = CPU.getCurrentThreadCpuTime();
             pass();
-            longest = Math.max(longest, System.nanoTime() - startedAt);
+            final long took = System.nanoTime() - startedAt;
+            final long cpu = CPU.getCurrentThreadCpuTime() - cpuAt;
+            if (took > 20_000_000) {
+                System.out.printf("LONGPASS wall %.1f cpu %.1f uptime %.3f%n", took / 1e6, cpu / 1e6,
+                        java.lang.management.ManagementFactory.getRuntimeMXBean().getUptime() / 1e3);
+            }
+            longest = Math.max(longest, took);
             fixture.clock().advance(BETWEEN_PORTIONS);
         }
         return longest / 1e6;
     }
+
+    private static final java.lang.management.ThreadMXBean CPU =
+            java.lang.management.ManagementFactory.getThreadMXBean();
 
     private void pass() {
         fixture.loop().runPass(fixture.clock().gameMillis());
