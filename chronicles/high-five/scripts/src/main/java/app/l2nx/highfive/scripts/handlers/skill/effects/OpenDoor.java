@@ -52,12 +52,8 @@ public class OpenDoor extends AbstractEffect {
     }
 
     @Override
-    public void onStart(Creature effector, Creature effected, Skill skill) {
-        if (!effected.isDoor()) {
-            return;
-        }
-
-        Door door = effected.asDoor();
+    public void onDoor(Creature effector, Door aimedAt, Skill skill) {
+        Door door = aimedAt;
 
         // Check if door in the different instance
         if (effector.getInstanceId() != door.getInstanceId()) {

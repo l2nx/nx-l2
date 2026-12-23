@@ -14,7 +14,6 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.Weapon;
 import app.l2nx.highfive.entity.item.type.WeaponType;
 import app.l2nx.highfive.mechanics.skill.CommonSkill;
-import app.l2nx.highfive.mechanics.stats.Formulas;
 import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.world.combat.Hostility;
 
@@ -118,10 +117,7 @@ record Blow(Creature attacker, Damageable target, int damage, boolean critical, 
         if (attacker.isSummon() && (attacker.asSummon().getOwner() != null)) {
             attacker.asSummon().getOwner().getAI().clientStartAutoAttack();
         }
-        if ((target instanceof Creature defender) && !defender.isRaid() && Formulas.calcAtkBreak(defender, taken)) {
-            defender.breakAttack();
-            defender.breakCast();
-        }
+        Damage.disturb(target, taken);
         attacker.castTriggersOfAHit(target, critical);
         if (critical && (weapon != null)) {
             weapon.castOnCriticalSkill(attacker, target);
