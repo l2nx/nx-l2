@@ -854,6 +854,7 @@ class CrashRunTest {
         this.journal = journal;
         journalRound = round.name();
         final Map<String, Long> freightBefore = storedFreight(connection);
+        final long foodBefore = storedFood(connection);
         if (round.lateCommits()) {
             receiveBeforeTheSenderIsTold(connection, loop, bots, journal);
         }
@@ -1007,6 +1008,13 @@ class CrashRunTest {
                                 bot -> receiverOf(bot.account()), Collectors.summingLong(CrashBot::freightTold))))
                 .get();
         assertFreightStored(connection, freightBefore, freightTold);
+        final long eaten = loop.submit(
+                        () -> bots.stream().mapToLong(CrashBot::eaten).sum())
+                .get();
+        // The kill may give back what was eaten last. The law for each commit lets a few pieces go, this lets none.
+        assertThat(storedFood(connection))
+                .as("the food of the pets, of which they ate %d", eaten)
+                .isBetween(foodBefore - eaten, foodBefore);
         assertThat(loop.submit(() -> bots.stream()
                                 .mapToInt(CrashBot::mailsWithoutAnswer)
                                 .sum())
@@ -1814,6 +1822,12 @@ class CrashRunTest {
         told.forEach((receiver, count) -> assertThat(stored.getOrDefault(receiver, 0L))
                 .as("the freight of %s", receiver)
                 .isGreaterThanOrEqualTo(before.getOrDefault(receiver, 0L) + count));
+    }
+
+    private static long storedFood(Connection connection) throws SQLException {
+        return storedCounts(connection, "INVENTORY", "PET", "PET_EQUIP", "VOID").values().stream()
+                .mapToLong(owned -> owned.getOrDefault(SeededItems.PET_FOOD, 0L))
+                .sum();
     }
 
     private static Map<String, Long> storedFreight(Connection connection) throws SQLException {

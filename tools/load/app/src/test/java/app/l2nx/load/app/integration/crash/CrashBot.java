@@ -65,6 +65,7 @@ final class CrashBot extends StoreClient {
     private static final int SEND_PET_BACK = 19;
 
     private static final int DIE = 0x00;
+    private static final int SKILL_USED = 0x48;
     private static final int DROP_ITEM = 0x16;
     private static final int TRADE_REQUESTED = 0x70;
     private static final int SHOW_MAP = 0x6C;
@@ -256,6 +257,7 @@ final class CrashBot extends StoreClient {
     private long freightAsked;
     private long freightAskedAt;
     private long freightTold;
+    private long eaten;
 
     /** @param crafter whether its own store is always a workshop */
     CrashBot(EventLoop loop, String name, String clan, SplittableRandom random, SeededItems seed, boolean crafter) {
@@ -1393,6 +1395,11 @@ final class CrashBot extends StoreClient {
         return freightTold;
     }
 
+    /** Called on the event loop. Pieces of food its pets were seen to eat, on order or by themselves. */
+    long eaten() {
+        return eaten;
+    }
+
     private void usePet() {
         if (!petSummoned) {
             bag().values().stream()
@@ -1608,6 +1615,14 @@ final class CrashBot extends StoreClient {
                 petBag.clear();
             }
             case DIE -> petDead |= own.readIntLE() == petObjectId;
+            case SKILL_USED -> {
+                final boolean ofPet = own.readIntLE() == petObjectId;
+                own.skipBytes(Integer.BYTES); // target
+                if (ofPet && own.readIntLE() == SeededItems.EATING) {
+                    eaten++;
+                    done(Duty.FEED_PET);
+                }
+            }
             case PET_ITEM_LIST -> {
                 petBagChanged(() -> replace(petBag, own));
                 if (petLeftWith != null) {
@@ -1617,13 +1632,7 @@ final class CrashBot extends StoreClient {
                     petLeftWith = null;
                 }
             }
-            case PET_INVENTORY_UPDATE -> {
-                final long food = counts(petBag).getOrDefault(SeededItems.PET_FOOD, 0L);
-                petBagChanged(() -> update(petBag, own));
-                if (counts(petBag).getOrDefault(SeededItems.PET_FOOD, 0L) == food - 1) {
-                    done(Duty.FEED_PET);
-                }
-            }
+            case PET_INVENTORY_UPDATE -> petBagChanged(() -> update(petBag, own));
             default -> {}
         }
         final Set<Integer> held = templates(bag());

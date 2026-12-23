@@ -29,6 +29,8 @@ final class SeededItems {
     static final int PET_COLLAR = 2375;
     /** Food for wolves: only a pet uses it up. */
     static final int PET_FOOD = 2515;
+    /** What a pet is seen to do with each piece of it. */
+    static final int EATING = 2048;
 
     static final String PET_NPC_FILE = "12000-12099.xml";
     /** Fresh milk, one of the few stackable items a freight merchant takes. */
