@@ -228,6 +228,24 @@ class GroundItemTest {
     @Nested
     class DecayMe {
         @Test
+        void decayMe_shouldForgetTheItemAndGiveItsHandleBack_onlyOnce() {
+            WorldLoopExtension.runInPass(() -> {
+                World.init();
+                final Item item = inTheWorld();
+                final int handle = item.getObjectId();
+                final UUID id = item.getPersistentId();
+                final GroundItem ground = GroundItem.lay(item, null, 0, 0, 0);
+
+                assertThat(ground.decayMe()).isTrue();
+                assertThat(ground.decayMe()).isFalse();
+
+                assertThat(World.findObject(handle)).isNull();
+                assertThat(LiveItems.find(handle)).isNull();
+                assertThat(registry.findHandle(id)).isEmpty();
+            });
+        }
+
+        @Test
         void decayMe_shouldMarkTheItemDestroyed_whenACharacterHoldsIt() {
             final ItemHolding holding = new ItemHolding(() -> null, _ -> {});
             final GroundItem ground = lying(holding);
