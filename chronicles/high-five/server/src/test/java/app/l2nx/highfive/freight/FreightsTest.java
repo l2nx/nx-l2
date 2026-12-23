@@ -1,0 +1,258 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.freight;
+
+import static app.l2nx.protocol.codec.test.GoldenBytes.written;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.CALLS_REAL_METHODS;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.entity.World;
+import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.entity.itemcontainer.Inventory;
+import app.l2nx.highfive.entity.itemcontainer.PlayerFreight;
+import app.l2nx.highfive.exchange.Exchanges;
+import app.l2nx.highfive.item.HeldItems;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.network.protocol.p267.clientpackets.ClientPacket;
+import app.l2nx.highfive.network.protocol.p267.clientpackets.RequestPackageSend;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.PackageSendableList;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.PackageToList;
+import app.l2nx.highfive.npcservice.NpcServices;
+import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.util.FloodProtectors;
+import app.l2nx.network.codec.PacketWriter;
+import io.netty.buffer.ByteBuf;
+import io.netty.buffer.Unpooled;
+import java.util.Map;
+import java.util.function.Consumer;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.parallel.Execution;
+import org.junit.jupiter.api.parallel.ExecutionMode;
+import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.ArgumentCaptor;
+import org.mockito.MockedStatic;
+
+/** What a player may send to another character of the account, what it pays and what is refused. */
+@ExtendWith(WorldLoopExtension.class)
+@Execution(ExecutionMode.SAME_THREAD)
+@ResourceLock(WorldLoopExtension.LOCK)
+@ResourceLock("PlayerConfig")
+class FreightsTest {
+    private static final int MILK = 14_739;
+    private static final int LETTER = 14_740;
+    private static final int RECEIVER = 268_440_001;
+    private static final int PRICE = 1_000;
+
+    private final HeldItems items = new HeldItems();
+    private final Player player = mock(Player.class);
+    private final WorldFreight freight = mock(WorldFreight.class);
+    private final int maxItems = PlayerConfig.MAX_ITEM_IN_PACKET;
+    private final int price = PlayerConfig.ALT_FREIGHT_PRICE;
+    private final boolean outlaws = PlayerConfig.ALT_GAME_KARMA_PLAYER_CAN_USE_WAREHOUSE;
+    private MockedStatic<WorldFreight> slice;
+    private Item milk;
+
+    @BeforeEach
+    void setUp() {
+        PlayerConfig.MAX_ITEM_IN_PACKET = 10;
+        PlayerConfig.ALT_FREIGHT_PRICE = PRICE;
+        PlayerConfig.ALT_GAME_KARMA_PLAYER_CAN_USE_WAREHOUSE = true;
+        slice = mockStatic(WorldFreight.class);
+        slice.when(WorldFreight::getInstance).thenReturn(freight);
+        items.giveBag(player, 80, 20, 1_000);
+        when(player.getAdena()).thenCallRealMethod();
+        when(player.getAccountChars()).thenReturn(Map.of(RECEIVER, "Alice"));
+        milk = hold(MILK, true, 10);
+        WorldLoopExtension.runInPass(() -> items.hold(player.getInventory(), items.adena(), PRICE));
+    }
+
+    @AfterEach
+    void tearDown() {
+        slice.close();
+        items.close();
+        PlayerConfig.MAX_ITEM_IN_PACKET = maxItems;
+        PlayerConfig.ALT_FREIGHT_PRICE = price;
+        PlayerConfig.ALT_GAME_KARMA_PLAYER_CAN_USE_WAREHOUSE = outlaws;
+    }
+
+    private Item hold(int itemId, boolean freightable, long count) {
+        return WorldLoopExtension.callInPass(() -> items.hold(
+                player.getInventory(),
+                items.template(itemId, "is_stackable", true, "is_freightable", freightable),
+                count));
+    }
+
+    private void send(int receiver, Item item, long count) {
+        final GameClient client = mock(GameClient.class);
+        final FloodProtectors flood = mock(FloodProtectors.class);
+        when(flood.canPerformTransaction()).thenReturn(true);
+        when(client.getFloodProtectors()).thenReturn(flood);
+        when(client.getPlayer()).thenReturn(player);
+        final ByteBuf frame = Unpooled.buffer()
+                .writeIntLE(receiver)
+                .writeIntLE(1)
+                .writeIntLE(WorldLoopExtension.callInPass(item::getObjectId))
+                .writeLongLE(count);
+        final ClientPacket packet = new RequestPackageSend();
+        packet.decode(client, frame);
+        frame.release();
+        WorldLoopExtension.runInPass(() -> {
+            try (MockedStatic<NpcServices> services = mockStatic(NpcServices.class)) {
+                services.when(() -> NpcServices.admits(any(), any())).thenReturn(true);
+                packet.run();
+            }
+        });
+    }
+
+    private void assertSent(int times) {
+        verify(freight, times(times)).send(any(), anyInt(), any(), anyLong(), any());
+    }
+
+    @Nested
+    class Send {
+        @Test
+        void send_shouldHandOverTheItems_forAFeePerItem() {
+            final int handle = WorldLoopExtension.callInPass(milk::getObjectId);
+
+            send(RECEIVER, milk, 4);
+
+            verify(freight)
+                    .send(
+                            eq(player),
+                            eq(RECEIVER),
+                            argThat(sent -> sent.size() == 1
+                                    && sent.getFirst().getId() == handle
+                                    && sent.getFirst().getCount() == 4),
+                            eq((long) PRICE),
+                            any());
+        }
+
+        @ParameterizedTest(name = "{0}: {1}")
+        @CsvSource({"BUSY, PLEASE_TRY_AGAIN_LATER", "FREIGHT_FULL, YOU_HAVE_EXCEEDED_THE_QUANTITY_THAT_CAN_BE_INPUTTED"
+        })
+        void send_shouldTellWhyNothingWasSent(FreightOutcome outcome, MessageKey message) {
+            send(RECEIVER, milk, 4);
+            final ArgumentCaptor<Consumer<FreightOutcome>> told = ArgumentCaptor.captor();
+            verify(freight).send(any(), anyInt(), any(), anyLong(), told.capture());
+
+            WorldLoopExtension.runInPass(() -> told.getValue().accept(outcome));
+
+            verify(player).tell(message);
+        }
+
+        @Test
+        void send_shouldGoToTheCharactersOfTheAccountOnly() {
+            send(RECEIVER + 1, milk, 4);
+
+            assertSent(0);
+        }
+
+        @Test
+        void send_shouldRefuseWhatIsNotForFreight() {
+            send(RECEIVER, hold(LETTER, false, 1), 1);
+
+            assertSent(0);
+        }
+
+        @Test
+        void send_shouldRefuseMoreThanThereIs() {
+            send(RECEIVER, milk, 11);
+
+            assertSent(0);
+        }
+
+        @Test
+        void send_shouldNeedTheFee() {
+            WorldLoopExtension.runInPass(() ->
+                    player.getInventory().getItemByItemId(Inventory.ADENA_ID).setCount(PRICE - 1));
+
+            send(RECEIVER, milk, 4);
+
+            assertSent(0);
+            verify(player).tell(MessageKey.YOU_DO_NOT_HAVE_ENOUGH_ADENA);
+        }
+
+        @ParameterizedTest(name = "outlaws may: {0}")
+        @ValueSource(booleans = {true, false})
+        void send_shouldAskWhetherAnOutlawMay(boolean allowed) {
+            PlayerConfig.ALT_GAME_KARMA_PLAYER_CAN_USE_WAREHOUSE = allowed;
+            when(player.getKarma()).thenReturn(1);
+
+            send(RECEIVER, milk, 4);
+
+            assertSent(allowed ? 1 : 0);
+        }
+
+        @Test
+        void send_shouldWaitForTheEndOfAnExchange() {
+            try (MockedStatic<Exchanges> exchanges = mockStatic(Exchanges.class)) {
+                exchanges.when(() -> Exchanges.isOpen(player)).thenReturn(true);
+                send(RECEIVER, milk, 4);
+            }
+
+            assertSent(0);
+        }
+
+        @ParameterizedTest(name = "room: {0}")
+        @ValueSource(booleans = {true, false})
+        void send_shouldAskTheFreightOfAReceiverInTheWorld(boolean room) {
+            final Player receiver = mock(Player.class);
+            final PlayerFreight there = mock(PlayerFreight.class);
+            when(receiver.getFreight()).thenReturn(there);
+            when(there.validateCapacity(1)).thenReturn(room);
+            try (MockedStatic<World> world = mockStatic(World.class, CALLS_REAL_METHODS)) {
+                world.when(() -> World.getPlayer(RECEIVER)).thenReturn(receiver);
+                send(RECEIVER, milk, 4);
+            }
+
+            assertSent(room ? 1 : 0);
+        }
+    }
+
+    /** The bytes for the client of High Five. */
+    @Nested
+    class Windows {
+        @Test
+        void receivers_shouldNameTheCharactersOfTheAccount() {
+            assertThat(hex(out -> new PackageToList(player.getAccountChars()).writeImpl(null, out)))
+                    .isEqualTo("c8" + "01000000" + "c1110010" + "41006c00690063006500" + "0000");
+        }
+
+        @Test
+        void sendable_shouldListWhatIsForFreight() {
+            hold(LETTER, false, 1);
+
+            final String actual = WorldLoopExtension.callInPass(() -> hex(out -> new PackageSendableList(
+                            player.getInventory().getAvailableItems(true, true, true), RECEIVER, player.getAdena())
+                    .writeImpl(null, out)));
+
+            assertThat(actual).startsWith("d2" + "c1110010" + "e803000000000000" + "01000000");
+        }
+    }
+
+    private static String hex(Consumer<PacketWriter> packet) {
+        return written(out -> packet.accept(new PacketWriter(out)));
+    }
+}
