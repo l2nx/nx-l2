@@ -13,10 +13,12 @@ import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.withSettings;
 
+import app.l2nx.engine.core.session.Session;
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.engine.core.session.outbound.LegacyPacket;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
@@ -77,6 +79,7 @@ class CrowdViewsTest {
     private final Map<Player, Long> unsent = new IdentityHashMap<>();
     private final Map<Look, Integer> looks = new HashMap<>();
     private final Map<Look, Integer> despawns = new HashMap<>();
+    private final Session session = mock(Session.class);
     private final AccessLevel user = mock(AccessLevel.class, withSettings().stubOnly());
     private final CreatureAI ai = mock(CreatureAI.class, withSettings().stubOnly());
     private final List<MockedStatic<?>> statics = new ArrayList<>();
@@ -156,6 +159,7 @@ class CrowdViewsTest {
         };
         final GameClient client = mock(GameClient.class, withSettings().stubOnly());
         when(client.port()).thenReturn(port);
+        when(client.session()).thenReturn(session);
         ReflectionTestUtils.setField(player, "client", client);
         players.add(player);
         return player;
@@ -435,9 +439,11 @@ class CrowdViewsTest {
             }
             passIntervals(3);
 
-            assertThat(looks).containsOnlyKeys(among(staying));
-            assertThat(looks.values()).containsOnly(1);
             final List<Player> left = List.of(staying.get(0), staying.get(1), others.get(0), others.get(1));
+            final Set<Look> shownAgain = among(left);
+            shownAgain.removeAll(among(others));
+            assertThat(looks).containsOnlyKeys(shownAgain);
+            assertThat(looks.values()).containsOnly(1);
             assertThat(left)
                     .allSatisfy(player -> assertThat(viewOf(player))
                             .containsExactlyInAnyOrderElementsOf(left.stream()
@@ -543,6 +549,7 @@ class CrowdViewsTest {
             final Summon summon = mock(Summon.class, CALLS_REAL_METHODS);
             ReflectionTestUtils.setField(summon, "owner", owner);
             ReflectionTestUtils.setField(summon, "objectId", 77);
+            ReflectionTestUtils.setField(summon, "location", new Location(X, 0, 0));
             doNothing().when(summon).sendDespawn(any());
             doReturn(true).when(summon).isSpawned();
             doReturn(false).when(summon).hasAI();
@@ -554,13 +561,17 @@ class CrowdViewsTest {
                 }
                 summon.becomeCrowd();
             });
+            final List<Integer> summonsViewers = new ArrayList<>();
+            final List<Boolean> inViewOfItsOwner = new ArrayList<>();
             try (BusyMassWork work = new BusyMassWork()) {
                 WorldLoopExtension.runInPass(() -> Parting.sendAway(party, due::contains, going -> {
-                    assertThat(owner.clientView().contains(summon)).isTrue();
-                    assertThat(summon.viewerCount()).isEqualTo(2);
-                    assertThat(summon.crowd().isSeenBy(owner)).isTrue();
-                    assertThat(summon.crowd().isSeenBy(party.get(3))).isFalse();
                     seen.add(going);
+                    if (going == party.getFirst()) {
+                        // Everybody has forgotten everybody, and the turn of the owner is yet to come.
+                        summonsViewers.add(summon.viewerCount());
+                        inViewOfItsOwner.add(owner.clientView().contains(summon));
+                    }
+                    leave(going);
                 }));
                 if (stays) {
                     due.remove(owner);
@@ -569,6 +580,8 @@ class CrowdViewsTest {
             }
 
             assertThat(seen).hasSize(stays ? 9 : 10);
+            assertThat(summonsViewers).containsExactly(1);
+            assertThat(inViewOfItsOwner).containsExactly(true);
             ReflectionTestUtils.setField(owner, "summon", null);
         }
 
@@ -608,51 +621,105 @@ class CrowdViewsTest {
             assertThat(viewOf(staying)).containsExactlyInAnyOrder(failing, others.get(0), others.get(1));
         }
 
-        /** A cast asks for its targets in the world, a blow also whether the two still see each other. */
         @Test
-        void whoIsBetweenThePartingAndItsTurn_shouldBeReachedByACast_andByNoBlowOfTheOthers() {
-            final List<Object> asked = new ArrayList<>();
-            WorldLoopExtension.runInPass(() -> Parting.sendAway(party, due::contains, going -> {
-                if (going == party.getFirst()) {
-                    asked.addAll(List.of(
-                            party.get(1).isInWorldWith(party.get(2)),
-                            Parting.haveParted(party.get(1), party.get(2)),
-                            Parting.haveParted(others.getFirst(), party.get(2)),
-                            Parting.haveParted(party.get(1), others.getFirst()),
-                            Parting.haveParted(party.get(1), party.get(1))));
-                }
-            }));
+        void whoWaitsForItsTurn_shouldReachNobody_andBeReachedByNobody() {
+            try (BusyMassWork work = new BusyMassWork()) {
+                WorldLoopExtension.runInPass(() -> {
+                    sendAway();
+                    for (Player waiting : party.subList(0, 3)) {
+                        for (Player other : List.of(party.get(3), others.getFirst())) {
+                            assertThat(waiting.isInWorldWith(other)).isFalse();
+                            assertThat(other.isInWorldWith(waiting)).isFalse();
+                        }
+                        assertThat(waiting.isInInstance()).isFalse();
+                        assertThat(Parting.isInRoom(waiting)).isTrue();
+                    }
+                    assertThat(others.getFirst().isInWorldWith(others.getLast()))
+                            .isTrue();
+                });
+                work.end();
+            }
+        }
 
-            assertThat(asked).containsExactly(true, true, false, false, false);
+        /** A step, a thing dropped, a shop: whatever the player asks for meanwhile waits with it. */
+        @Test
+        void inputOfWhoWaits_shouldWaitToo_untilItGoes() {
+            final List<Player> alone = party.subList(0, 1);
+            due.retainAll(alone);
+            try (BusyMassWork work = new BusyMassWork()) {
+                WorldLoopExtension.runInPass(() -> Parting.sendAway(alone, due::contains, going -> {
+                    verify(session).release();
+                    leave(going);
+                }));
+                verify(session).hold();
+                verify(session, never()).release();
+                work.end();
+            }
+
+            final boolean isStillThere =
+                    WorldLoopExtension.callInPass(() -> alone.getFirst().isSpawned());
+            assertThat(isStillThere).isFalse();
         }
 
         @Test
-        void aimAtOneAnother_shouldEnd_andAtSomebodyElseStay() {
+        void whoGoes_shouldBeBackInItsInstance_beforeItGoes() {
+            final WorldObject inInstance = party.get(3);
+            WorldLoopExtension.runInPass(() -> inInstance.moveToInstance(7));
+            final List<Integer> instances = new ArrayList<>();
+
+            WorldLoopExtension.runInPass(() -> Parting.sendAway(party, due::contains, going -> {
+                instances.add(going.getInstanceId());
+                leave(going);
+            }));
+
+            assertThat(instances).containsExactly(0, 0, 0, 7, 0, 0, 0, 0, 0, 0);
+        }
+
+        /** It dies or leaves the game: what it is owed is done first. */
+        @Test
+        void whoGoesBeforeItsTurn_shouldBeForgottenByEverybody_whereverItArrives() {
+            final Player early = party.get(4);
+            try (BusyMassWork work = new BusyMassWork()) {
+                WorldLoopExtension.runInPass(() -> {
+                    sendAway();
+                    MassWork.finish(early);
+                    assertThat(early.isSpawned()).isFalse();
+                    assertThat(early.getInstanceId()).isZero();
+                    enter(early);
+                });
+                work.end();
+            }
+            passIntervals(3);
+
+            assertThat(viewOf(early)).containsExactlyInAnyOrderElementsOf(others);
+            assertThat(others).allSatisfy(viewer -> assertThat(viewOf(viewer)).contains(early));
+            assertThat(viewersOf(early)).isEqualTo(2);
+        }
+
+        @Test
+        void aimAtWhoGoes_shouldEnd_andAtSomebodyElseStay() {
             final CreatureAI own = mock(CreatureAI.class);
-            final Player attacker = party.getFirst();
-            final Player other = party.get(1);
+            final Player attacker = others.getFirst();
+            final Player other = others.getLast();
             ReflectionTestUtils.setField(attacker, "ai", own);
             players.forEach(player -> ReflectionTestUtils.setField(player, "status", mock(PlayerStatus.class)));
             final List<Boolean> forgotten = new ArrayList<>();
             doAnswer(call -> {
                         final Predicate<WorldObject> asked = call.getArgument(0);
-                        List.of(party.get(3), others.getFirst(), attacker)
-                                .forEach(target -> forgotten.add(asked.test(target)));
+                        List.of(party.get(3), other, attacker).forEach(target -> forgotten.add(asked.test(target)));
                         return null;
                     })
                     .when(own)
                     .forgetTargets(any());
             ReflectionTestUtils.setField(attacker, "target", party.get(3));
-            ReflectionTestUtils.setField(other, "target", others.getFirst());
-            // Nobody goes: only what the parting itself does is seen.
-            due.clear();
-            due.addAll(party);
+            ReflectionTestUtils.setField(other, "target", attacker);
 
+            // Nobody goes: only what the parting itself does is seen.
             WorldLoopExtension.runInPass(() -> Parting.sendAway(party, due::contains, _ -> {}));
 
             WorldLoopExtension.runInPass(() -> {
                 assertThat(attacker.getTarget()).isNull();
-                assertThat(other.getTarget()).isSameAs(others.getFirst());
+                assertThat(other.getTarget()).isSameAs(attacker);
             });
             verify(own).notifyActionForgetObject(party.get(3));
             assertThat(forgotten).containsExactly(true, false, false);

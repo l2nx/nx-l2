@@ -26,8 +26,7 @@ public final class WorldTestObjects {
         when(player.isOnline()).thenReturn(true);
         when(player.controller()).thenReturn(player);
         StandIns.withVitals(player);
-        final ClientView view = new ClientView(player);
-        when(player.clientView()).thenReturn(view);
+        place(player);
         final ClientPort port = new PacketPort(player);
         when(player.getPort()).thenReturn(port);
         return player;
@@ -48,6 +47,13 @@ public final class WorldTestObjects {
 
         @Override
         public void legacyAndClose(LegacyPacket packet) {}
+    }
+
+    /** For a mock: a view, and the place that is asked for its instance. */
+    public static void place(Player player) {
+        final ClientView view = new ClientView(player);
+        when(player.clientView()).thenReturn(view);
+        ReflectionTestUtils.setField(player, "location", new Location(0, 0, 0));
     }
 
     /** For a mock that calls its real methods: its fields are empty. */
