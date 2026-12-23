@@ -13,7 +13,7 @@ import app.l2nx.engine.core.session.outbound.RecordingPort;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.replication.ChangedState;
-import app.l2nx.highfive.replication.Receivers;
+import app.l2nx.highfive.replication.ReplicationLane;
 import app.l2nx.highfive.replication.StateChange;
 import java.util.ArrayList;
 import java.util.List;
@@ -39,7 +39,7 @@ class CrowdTest {
         inPass(() -> {
             viewers.add(near, null);
             viewers.add(far, null);
-            when(shown.changedState(Receivers.VIEWERS)).thenReturn(waiting);
+            when(shown.changedState(ReplicationLane.VIEWERS)).thenReturn(waiting);
             viewers.becomeCrowd(shown);
         });
     }
