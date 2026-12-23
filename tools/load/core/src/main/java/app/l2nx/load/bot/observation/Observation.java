@@ -7,6 +7,7 @@ package app.l2nx.load.bot.observation;
 public sealed interface Observation
         permits Entered,
                 RunSpeedChanged,
+                WeightPenaltyShown,
                 ObjectSeen,
                 ObjectGone,
                 ObjectMoved,

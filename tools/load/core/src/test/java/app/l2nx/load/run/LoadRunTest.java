@@ -387,6 +387,34 @@ class LoadRunTest {
         }
 
         @Test
+        void execute_shouldMarkRunInvalid_whenTheServerLetsTooFewWalksBegin() throws InterruptedException {
+            protocol.answerOnly(3, 5);
+
+            final RunSummary actual = execute(SETTINGS, new FakeScenario(INTERVAL, Duration.ZERO), null);
+
+            assertThat(actual.invalidReasons()).containsExactly(InvalidReason.WALKS_REFUSED);
+        }
+
+        @Test
+        void execute_shouldKeepRunValid_whenTheScenarioExpectsRefusedWalks() throws InterruptedException {
+            protocol.answerOnly(3, 5);
+
+            final RunSummary actual =
+                    execute(SETTINGS, new FakeScenario(INTERVAL, Duration.ZERO).minWalkShare(0.5), null);
+
+            assertThat(actual.invalidReasons()).isEmpty();
+        }
+
+        @Test
+        void execute_shouldMarkRunInvalid_whenALoadBotHasAWeightPenalty() throws InterruptedException {
+            protocol.weightPenalty(1);
+
+            final RunSummary actual = execute(SETTINGS, new FakeScenario(INTERVAL, Duration.ZERO), null);
+
+            assertThat(actual.invalidReasons()).containsExactly(InvalidReason.OVERWEIGHT);
+        }
+
+        @Test
         void execute_shouldMarkRunInvalid_whenGeneratorLags() throws InterruptedException {
             final FakeScenario blocking =
                     new FakeScenario(INTERVAL, Duration.ZERO, () -> loops.block(20, TimeUnit.MILLISECONDS));

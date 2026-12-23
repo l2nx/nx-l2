@@ -173,7 +173,7 @@ public final class GameExchange extends ChannelInboundHandlerAdapter implements 
             if (opcode != null) {
                 handle(opcode, frame);
             } else if (phase == Phase.IN_WORLD) {
-                world.itemFrame(code, frame);
+                world.otherFrame(code, frame);
             }
         } catch (PacketDecodeException e) {
             log.warn(
