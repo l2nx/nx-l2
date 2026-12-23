@@ -23,7 +23,7 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.enums.ShotType;
 import app.l2nx.highfive.mechanics.conditions.Condition;
-import app.l2nx.highfive.mechanics.effects.AbstractEffect;
+import app.l2nx.highfive.mechanics.effects.DamageEffect;
 import app.l2nx.highfive.mechanics.effects.EffectType;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.stats.Formulas;
@@ -33,7 +33,7 @@ import app.l2nx.highfive.util.StatSet;
  * Backstab effect implementation.
  * @author Adry_85
  */
-public class Backstab extends AbstractEffect {
+public class Backstab extends DamageEffect {
     public Backstab(Condition attachCond, Condition applyCond, StatSet set, StatSet params) {
         super(attachCond, applyCond, set, params);
     }
@@ -51,16 +51,7 @@ public class Backstab extends AbstractEffect {
     }
 
     @Override
-    public boolean isInstant() {
-        return true;
-    }
-
-    @Override
     public void onStart(Creature effector, Creature effected, Skill skill) {
-        if (effector.isAlikeDead()) {
-            return;
-        }
-
         final boolean ss = skill.useSoulShot() && effector.isChargedShot(ShotType.SOULSHOTS);
         final byte shld = Formulas.calcShldUse(effector, effected, skill);
         double damage = Formulas.calcBackstabDamage(effector, effected, skill, shld, ss);

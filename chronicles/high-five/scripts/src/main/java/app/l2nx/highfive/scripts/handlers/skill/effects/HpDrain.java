@@ -22,7 +22,7 @@ package app.l2nx.highfive.scripts.handlers.skill.effects;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.item.enums.ShotType;
 import app.l2nx.highfive.mechanics.conditions.Condition;
-import app.l2nx.highfive.mechanics.effects.AbstractEffect;
+import app.l2nx.highfive.mechanics.effects.DamageEffect;
 import app.l2nx.highfive.mechanics.effects.EffectType;
 import app.l2nx.highfive.mechanics.skill.AbnormalType;
 import app.l2nx.highfive.mechanics.skill.Skill;
@@ -34,7 +34,7 @@ import app.l2nx.highfive.world.combat.Hostility;
  * HP Drain effect implementation.
  * @author Adry_85
  */
-public class HpDrain extends AbstractEffect {
+public class HpDrain extends DamageEffect {
     private final double power;
 
     public HpDrain(Condition attachCond, Condition applyCond, StatSet set, StatSet params) {
@@ -49,14 +49,8 @@ public class HpDrain extends AbstractEffect {
     }
 
     @Override
-    public boolean isInstant() {
-        return true;
-    }
-
-    @Override
     public void onStart(Creature effector, Creature effected, Skill skill) {
-        if (effector.isAlikeDead()
-                || effector.isAffectedByAbnormalType(AbnormalType.INVINCIBILITY)
+        if (effector.isAffectedByAbnormalType(AbnormalType.INVINCIBILITY)
                 || effector.isAffectedByAbnormalType(AbnormalType.ABNORMAL_INVINCIBILITY)
                 || !Hostility.takesDamage(effected)) {
             return;
@@ -82,7 +76,9 @@ public class HpDrain extends AbstractEffect {
         final double hpFinal = ((effector.getCurrentHp() + hpAdd) > effector.getMaxHp()
                 ? effector.getMaxHp()
                 : (effector.getCurrentHp() + hpAdd));
-        effector.setCurrentHp(hpFinal);
+        if (!effector.isDead()) {
+            effector.setCurrentHp(hpFinal);
+        }
 
         if (damage > 0) {
             // Manage attack or cast break of the target (calculating rate, sending message...)

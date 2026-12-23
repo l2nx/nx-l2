@@ -26,7 +26,7 @@ import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.item.enums.ShotType;
 import app.l2nx.highfive.mechanics.conditions.Condition;
-import app.l2nx.highfive.mechanics.effects.AbstractEffect;
+import app.l2nx.highfive.mechanics.effects.DamageEffect;
 import app.l2nx.highfive.mechanics.effects.EffectType;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.stats.Formulas;
@@ -39,7 +39,7 @@ import app.l2nx.highfive.util.StatSet;
  * Physical damage effect implementation.
  * @author Adry_85
  */
-public class PhysicalDamage extends AbstractEffect {
+public class PhysicalDamage extends DamageEffect {
     public PhysicalDamage(Condition attachCond, Condition applyCond, StatSet set, StatSet params) {
         super(attachCond, applyCond, set, params);
     }
@@ -55,16 +55,7 @@ public class PhysicalDamage extends AbstractEffect {
     }
 
     @Override
-    public boolean isInstant() {
-        return true;
-    }
-
-    @Override
     public void onStart(Creature effector, Creature effected, Skill skill) {
-        if (effector.isAlikeDead()) {
-            return;
-        }
-
         if (((skill.getFlyRadius() > 0) || (skill.getFlyType() != null)) && effector.isMovementDisabled()) {
             final MessageShownBuilder sm = MessageShown.builder(MessageKey.S1_CANNOT_BE_USED_DUE_TO_UNSUITABLE_TERMS);
             sm.skill(skill.getId(), skill.getLevel());
