@@ -95,7 +95,9 @@ import app.l2nx.highfive.entity.item.instance.GroundItem;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.instance.LiveItems;
 import app.l2nx.highfive.entity.spawns.Spawn;
+import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.entity.zone.type.CastleZone;
+import app.l2nx.highfive.entity.zone.type.SiegeZone;
 import app.l2nx.highfive.fishing.Angling;
 import app.l2nx.highfive.html.DialogAction.ScriptEvent;
 import app.l2nx.highfive.html.DialogLinks;
@@ -115,6 +117,7 @@ import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.managers.SeedOfInfinityManager;
 import app.l2nx.highfive.managers.WalkingManager;
+import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.events.EventDispatcher;
 import app.l2nx.highfive.mechanics.events.EventType;
@@ -137,6 +140,7 @@ import app.l2nx.highfive.mechanics.stats.ModifierTemplate;
 import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.mechanics.undergroundColiseum.UCTeam;
 import app.l2nx.highfive.minigame.KrateiCube;
+import app.l2nx.highfive.movement.ReportedPlaces;
 import app.l2nx.highfive.network.LoginWarmUp;
 import app.l2nx.highfive.network.gslink.LoginServerLink;
 import app.l2nx.highfive.network.protocol.GameProtocolAdapter;
@@ -2399,6 +2403,75 @@ class HighFiveApplicationTest extends BootSmokeTest {
                     rider.dismount();
                 });
             }));
+        }
+    }
+
+    /** The battlefields of Dion and Oren lie on both sides of a line of the zone grid, 32,768 units apart. */
+    @Nested
+    @Order(3)
+    class SiegeOnBothSidesOfAGridLine {
+        private static final int DION = 2;
+        private static final int X = 22_000;
+        private static final int LINE = 163_840;
+        private static final int Z = 0;
+        private static final int STEP = 30;
+
+        @ParameterizedTest(name = "led by the keys: {0}")
+        @ValueSource(booleans = {false, true})
+        void setXyz_shouldKeepThePlayerInTheSiege_whenItCrossesTheLine(boolean ledByTheKeys) {
+            onTheField((field, player) -> {
+                player.spawnMe(X, LINE - STEP, Z);
+                player.revalidateZone(true);
+                assertThat(player.isInsideZone(ZoneId.SIEGE)).isTrue();
+
+                if (ledByTheKeys) {
+                    assertThat(context.getBean(ReportedPlaces.class).follow(player, X, LINE + STEP, Z))
+                            .isTrue();
+                } else {
+                    player.setXYZ(X, LINE + STEP, Z);
+                }
+
+                assertThat(player.getY()).isEqualTo(LINE + STEP);
+                assertThat(player.getPvpFlag())
+                        .as("the flag of who leaves a siege")
+                        .isZero();
+                assertThat(player.isInsideZone(ZoneId.SIEGE)).isTrue();
+
+                player.setXYZ(X, LINE + 5_000, Z);
+                player.revalidateZone(true);
+
+                assertThat(player.isInsideZone(ZoneId.SIEGE)).isFalse();
+            });
+        }
+
+        /** A character that is created or loaded gets its place before it enters, and one that logs out after it has left. */
+        @Test
+        void setXyz_shouldLetNobodyIn_whoIsNotInTheWorld() {
+            onTheField((field, player) -> {
+                player.setXYZInvisible(X, LINE + STEP, Z);
+
+                assertThat(field.isCharacterInZone(player)).isFalse();
+            });
+        }
+
+        private static void onTheField(BiConsumer<SiegeZone, Player> test) {
+            StatCalculation.onLoop(() -> {
+                final SiegeZone field = ZoneManager.getInstance().getZoneByResidenceId(DION, SiegeZone.class);
+                assertThat(field.isInsideZone(X, LINE - STEP, Z) && field.isInsideZone(X, LINE + STEP, Z))
+                        .isTrue();
+                final Player player = StatScenario.player(PlayerClass.WARRIOR, 60);
+                field.setActive(true);
+                try {
+                    test.accept(field, player);
+                } finally {
+                    ZoneManager.getInstance().getRegion(player).removeFromZones(player);
+                    field.setActive(false);
+                    player.stopPvPFlag();
+                    player.getStatus().stopHpMpRegeneration();
+                    player.decayMe();
+                }
+                return null;
+            });
         }
     }
 
