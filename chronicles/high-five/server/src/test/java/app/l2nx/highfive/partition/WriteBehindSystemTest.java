@@ -49,7 +49,7 @@ class WriteBehindSystemTest {
     private final WriteBehindSystem system = new WriteBehindSystem(
             new AggregateWriter(
                     mock(JdbcTemplate.class), mock(PlatformTransactionManager.class), executor::add, registry),
-            new PersistenceProperties(Duration.ofSeconds(30)),
+            new PersistenceProperties(Duration.ofSeconds(30), Duration.ofSeconds(60), Duration.ofSeconds(140)),
             registry);
     private final List<UUID> written = new ArrayList<>();
     private boolean failing;

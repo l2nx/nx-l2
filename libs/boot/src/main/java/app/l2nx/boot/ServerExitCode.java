@@ -13,7 +13,9 @@ public enum ServerExitCode implements ExitCodeGenerator {
     SHUTDOWN(0),
     // An engine loop thread died; Boot sets 1 by itself only on a failed start.
     CRASH(1),
-    RESTART(2);
+    RESTART(2),
+    // 3 is the JVM out of memory.
+    UNSAVED(4);
 
     private final int code;
 
