@@ -105,6 +105,9 @@ public class WorldRegion {
     private static void stopAI(WorldObject wo) {
         if (wo.isAttackable()) {
             final Attackable mob = wo.asAttackable();
+            if (mob.isSleepless()) {
+                return;
+            }
 
             mob.setTarget(null);
 
