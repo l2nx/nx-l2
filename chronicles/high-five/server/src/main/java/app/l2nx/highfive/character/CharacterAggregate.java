@@ -10,6 +10,8 @@ import app.l2nx.highfive.character.repository.ItemsPart;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.friend.FriendRowsOwner;
 import app.l2nx.highfive.item.ItemRowsOwner;
+import app.l2nx.highfive.repository.character.model.CharacterItemReuse;
+import app.l2nx.highfive.repository.character.model.CharacterShortcut;
 import app.l2nx.highfive.repository.item.model.ItemEntity;
 import app.l2nx.highfive.repository.social.model.CharacterRelation;
 import app.l2nx.highfive.repository.social.model.RelationType;
@@ -28,6 +30,8 @@ public record CharacterAggregate(UUID id, Player player, List<AggregatePart<?, ?
         implements Aggregate, ItemRowsOwner, FriendRowsOwner {
     public static final String TYPE = "character";
     public static final String RELATIONS = "character_relations";
+    public static final String SHORTCUTS = "character_shortcuts";
+    public static final String ITEM_REUSES = "character_item_reuse_saves";
 
     public CharacterAggregate {
         parts = List.copyOf(parts);
@@ -41,6 +45,12 @@ public record CharacterAggregate(UUID id, Player player, List<AggregatePart<?, ?
     @Override
     public void itemsCommittedElsewhere(Map<UUID, ItemEntity> written, Set<UUID> removed) {
         items().committedElsewhere(written, removed);
+        if (!removed.isEmpty()) {
+            // ON DELETE CASCADE: the rows that point to an item go with its row.
+            shortcuts()
+                    .deletedElsewhere(shortcut -> (shortcut.itemId() != null) && removed.contains(shortcut.itemId()));
+            itemReuses().deletedElsewhere(reuse -> removed.contains(reuse.id().itemId()));
+        }
     }
 
     @Override
@@ -64,6 +74,16 @@ public record CharacterAggregate(UUID id, Player player, List<AggregatePart<?, ?
     @SuppressWarnings("unchecked")
     private AggregatePart<CharacterRelation.Key, CharacterRelation> relations() {
         return (AggregatePart<CharacterRelation.Key, CharacterRelation>) part(RELATIONS);
+    }
+
+    @SuppressWarnings("unchecked")
+    private AggregatePart<CharacterShortcut.Key, CharacterShortcut> shortcuts() {
+        return (AggregatePart<CharacterShortcut.Key, CharacterShortcut>) part(SHORTCUTS);
+    }
+
+    @SuppressWarnings("unchecked")
+    private AggregatePart<CharacterItemReuse.Key, CharacterItemReuse> itemReuses() {
+        return (AggregatePart<CharacterItemReuse.Key, CharacterItemReuse>) part(ITEM_REUSES);
     }
 
     // The parts list is untyped; a table has one part, of its row type.

@@ -259,6 +259,20 @@ public final class AggregatePart<K, R> {
         committedState = null;
     }
 
+    /**
+     * Rows the database deleted along with a row that a value transaction removed. A row of the same key that memory
+     * holds is new to the database: an update of it would change nothing, and without a word.
+     */
+    public void deletedElsewhere(Predicate<R> gone) {
+        final List<K> keys = saved.entrySet().stream()
+                .filter(row -> gone.test(row.getValue()))
+                .map(Map.Entry::getKey)
+                .toList();
+        if (!keys.isEmpty()) {
+            committedElsewhere(Map.of(), keys);
+        }
+    }
+
     /** The current rows and destroyed marks of one moment, for a write that diffs them off the loop. */
     Frozen<K, R> freeze() {
         final Snapshot<K, R> taken = snapshot.get();
