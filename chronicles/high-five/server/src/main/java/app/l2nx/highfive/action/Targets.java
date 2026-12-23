@@ -4,15 +4,19 @@
  */
 package app.l2nx.highfive.action;
 
+import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.action.view.OwnTargetSelected;
 import app.l2nx.highfive.action.view.TargetSelected;
 import app.l2nx.highfive.entity.ObjectPlace;
+import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.ControllableAirShip;
 import app.l2nx.highfive.mechanics.skill.AbnormalType;
 import app.l2nx.highfive.mechanics.skill.BuffInfo;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.RelationUpdates;
 import app.l2nx.highfive.replication.Replication;
@@ -20,6 +24,9 @@ import app.l2nx.highfive.world.combat.Hostility;
 
 /** What clients get when a player selects a creature. */
 public final class Targets {
+    /** The number of a click among the actions the penalty of a reported player may forbid. */
+    private static final int CLICKING = -4;
+
     private Targets() {}
 
     public static void show(Player player, Creature target) {
@@ -73,6 +80,41 @@ public final class Targets {
         return (object.isTargetable() || player.isGM())
                 && ((object.getInstanceId() == player.getInstanceId()) || (player.getInstanceId() == -1))
                 && object.isVisibleFor(player);
+    }
+
+    /** @return {@code null} when the player may not click it, which the player has been told */
+    public static WorldObject clickable(Player player, int handle) {
+        if (player.inObserverMode()) {
+            refuse(player, MessageKey.OBSERVERS_CANNOT_PARTICIPATE);
+            return null;
+        }
+        if (isForbidden(player, CLICKING)) {
+            refuse(player, MessageKey.REPORTED_AS_ILLEGAL_PROGRAM);
+            return null;
+        }
+
+        final WorldObject object = find(player, handle);
+        if ((object == null) || !mayName(player, object)) {
+            player.getPort().emit(ActionCancelled.INSTANCE);
+            return null;
+        }
+        return object;
+    }
+
+    private static void refuse(Player player, MessageKey reason) {
+        player.getPort().emit(MessageShown.of(reason));
+        player.getPort().emit(ActionCancelled.INSTANCE);
+    }
+
+    /** {@code null} for a handle that names nothing any more, as after several quick clicks on one item. */
+    private static WorldObject find(Player player, int handle) {
+        if (player.getTargetId() == handle) {
+            return player.getTarget();
+        }
+        if (player.isInAirShip() && (player.getAirShip().getHelmObjectId() == handle)) {
+            return player.getAirShip();
+        }
+        return World.findObject(handle);
     }
 
     /** @param action its number among those the penalty of a reported player may forbid */
