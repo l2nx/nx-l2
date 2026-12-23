@@ -304,6 +304,18 @@ public class SellBuffsManager implements IXmlReader {
             for (BuffOffer offer : BuffSales.offersOf(player)) {
                 final Skill skill = player.getKnownSkill(offer.skillId());
                 if (skill == null) {
+                    // The seller has it no longer, and may only take the offer off the list.
+                    sb.append("<tr><td fixwidth=\"20\"></td><td></td>");
+                    sb.append("<td align=left>"
+                            + SkillData.getInstance()
+                                    .getSkill(offer.skillId(), 1)
+                                    .getName() + "</td>");
+                    sb.append("<td></td>");
+                    sb.append(
+                            "<td align=center> " + FormatUtil.formatAdena(offer.price()) + " </td><td></td><td></td>");
+                    sb.append(removeButton(offer));
+                    sb.append("</tr>");
+                    sb.append("<tr><td><br><br></td></tr>");
                     continue;
                 }
 
@@ -325,9 +337,7 @@ public class SellBuffsManager implements IXmlReader {
                         + skill.getId() + " $price_" + skill.getId()
                         + "\" width=\"85\" height=\"26\" back=\"L2UI_ct1.button_df\""
                         + " fore=\"L2UI_ct1.button_df\"></td>");
-                sb.append("<td align=center><button value=\" X \" action=\"bypass -h sellbuffremove " + skill.getId()
-                        + "\" width=\"26\" height=\"26\" back=\"L2UI_ct1.button_df\""
-                        + " fore=\"L2UI_ct1.button_df\"></td>");
+                sb.append(removeButton(offer));
                 sb.append("</tr>");
                 sb.append("<tr><td><br><br></td></tr>");
             }
@@ -335,6 +345,11 @@ public class SellBuffsManager implements IXmlReader {
         }
 
         return sb.toString();
+    }
+
+    private static String removeButton(BuffOffer offer) {
+        return "<td align=center><button value=\" X \" action=\"bypass -h sellbuffremove " + offer.skillId()
+                + "\" width=\"26\" height=\"26\" back=\"L2UI_ct1.button_df\" fore=\"L2UI_ct1.button_df\"></td>";
     }
 
     private String buildSkillMenu(Player player, int index) {
