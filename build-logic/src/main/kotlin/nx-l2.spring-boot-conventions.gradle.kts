@@ -26,12 +26,14 @@ dependencies {
     testImplementation(testFixtures(project(":libs:boot")))
 }
 
+// Two builds of one commit give the same jar: neither the time of the build nor who builds it, and where, goes into it.
 springBoot {
-    buildInfo()
+    buildInfo { excludes = setOf("time") }
 }
-
-// A source archive without .git must still build; info then has no git section.
 gitProperties {
+    keys = listOf("git.commit.id", "git.commit.id.abbrev", "git.commit.time")
+    dateFormatTimeZone = "UTC"
+    // A source archive without .git must still build; info then has no git section.
     failOnNoGitDirectory = false
 }
 
