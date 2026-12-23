@@ -140,7 +140,6 @@ public class KamaelChange2 extends Script {
                         } else {
                             takeItems(player, ORKURUS_RECOMMENDATION, -1);
                             player.setPlayerClass(PlayerClass.BERSERKER.getId());
-                            player.setBaseClass(PlayerClass.BERSERKER.getId());
 
                             // SystemMessage and cast skill is done by setClassId
                             player.broadcastUserInfo();
@@ -160,7 +159,6 @@ public class KamaelChange2 extends Script {
                         } else {
                             takeItems(player, SOUL_BREAKER_CERTIFICATE, -1);
                             player.setPlayerClass(PlayerClass.MALE_SOULBREAKER.getId());
-                            player.setBaseClass(PlayerClass.MALE_SOULBREAKER.getId());
 
                             // SystemMessage and cast skill is done by setClassId
                             player.broadcastUserInfo();
@@ -188,7 +186,6 @@ public class KamaelChange2 extends Script {
                         } else {
                             takeItems(player, SOUL_BREAKER_CERTIFICATE, -1);
                             player.setPlayerClass(PlayerClass.FEMALE_SOULBREAKER.getId());
-                            player.setBaseClass(PlayerClass.FEMALE_SOULBREAKER.getId());
 
                             // SystemMessage and cast skill is done by setClassId
                             player.broadcastUserInfo();
@@ -208,7 +205,6 @@ public class KamaelChange2 extends Script {
                         } else {
                             takeItems(player, KAMAEL_INQUISITOR_MARK, -1);
                             player.setPlayerClass(PlayerClass.ARBALESTER.getId());
-                            player.setBaseClass(PlayerClass.ARBALESTER.getId());
 
                             // SystemMessage and cast skill is done by setClassId
                             player.broadcastUserInfo();
