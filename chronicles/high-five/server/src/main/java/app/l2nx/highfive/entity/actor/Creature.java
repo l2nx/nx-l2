@@ -673,7 +673,7 @@ public abstract non-sealed class Creature extends Damageable {
         move.lastBroadcastTime = gameTicks;
 
         if (isPlayable()) {
-            Replication.emit(this, MovementStarted.of(this));
+            Replication.emitMovement(this, MovementStarted.of(this));
         } else {
             final CreatureAI ai = hasAI() ? getAI() : null;
             final Intention intention = ai != null ? ai.getIntention() : null;
@@ -1844,7 +1844,7 @@ public abstract non-sealed class Creature extends Damageable {
                         final int y = yPrev + y1;
                         if (!Geo.canMove(xPrev, yPrev, zPrev, x, y, zPrev, getInstanceId())) {
                             move.onGeodataPathIndex = -1;
-                            Replication.emit(this, MovementStopped.of(this));
+                            Replication.emitMovement(this, MovementStopped.of(this));
                             return true;
                         }
                     } else {
@@ -1992,7 +1992,7 @@ public abstract non-sealed class Creature extends Damageable {
             revalidateZone(true);
         }
 
-        Replication.emit(this, MovementStopped.of(this));
+        Replication.emitMovement(this, MovementStopped.of(this));
     }
 
     public void setTarget(WorldObject object) {

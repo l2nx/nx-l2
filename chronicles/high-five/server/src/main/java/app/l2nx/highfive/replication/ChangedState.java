@@ -10,7 +10,7 @@ import java.time.Duration;
 import java.util.EnumSet;
 import java.util.Set;
 
-/** The changes of one creature that wait for one group of {@link Receivers}. */
+/** The changes of one creature that wait in one {@link ReplicationLane}. */
 @SingleWriter
 public final class ChangedState {
     private final EnumSet<StateChange> pending = EnumSet.noneOf(StateChange.class);

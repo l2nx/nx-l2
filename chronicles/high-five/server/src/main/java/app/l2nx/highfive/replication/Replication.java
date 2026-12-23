@@ -7,6 +7,7 @@ package app.l2nx.highfive.replication;
 import app.l2nx.engine.core.session.outbound.Audience;
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
+import app.l2nx.highfive.entity.ComponentKey;
 import app.l2nx.highfive.entity.Crowd;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
@@ -15,6 +16,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.system.StateReplication;
 import app.l2nx.highfive.replication.system.ViewFilling;
+import app.l2nx.highfive.replication.view.CrowdViewEvent;
 import app.l2nx.highfive.world.combat.Hostility;
 import it.unimi.dsi.fastutil.objects.ReferenceArraySet;
 import java.util.ArrayList;
@@ -26,6 +28,8 @@ import java.util.function.Function;
 
 /** Bridge of legacy code to the replication phase of the running world. World loop only. */
 public final class Replication {
+    private static final ComponentKey<WaitingMovement> WAITING_MOVEMENT = ComponentKey.of(WaitingMovement.class);
+
     // Not volatile: written in the startup pass of the world loop and read only on that loop.
     private static StateReplication replication;
     private static ViewFilling filling;
@@ -64,6 +68,8 @@ public final class Replication {
     /** Drops what waits of a creature that is taken apart: in a busy pass it would be asked for long after. */
     public static void forget(Damageable creature) {
         current().forget(creature);
+        // Its mark is gone, so nothing would send it any more, but the next place would go with its way.
+        WAITING_MOVEMENT.detach(creature);
     }
 
     /** Sends a waiting status at once, ahead of an event that shows wrong without it: a death, a revival. */
@@ -76,9 +82,21 @@ public final class Replication {
         current().sendNow(player, StateChange.INVENTORY);
     }
 
+    /**
+     * Sends a waiting movement at once. Whatever else the viewers see of a player goes after it: a stop that comes
+     * behind a hit or a cast would end the animation.
+     */
+    public static void sendMovement(WorldObject shown) {
+        WorldPartition.assertOwner();
+        if ((shown instanceof Creature creature) && (WAITING_MOVEMENT.get(creature) != null)) {
+            current().sendNow(creature, StateChange.MOVEMENT);
+        }
+    }
+
     /** Sends the event to everybody whose client has the creature; a player has itself. */
     public static <E extends ViewEvent & CrowdEvent> void emit(WorldObject creature, E event) {
         WorldPartition.assertOwner();
+        sendMovement(creature);
         Audience.emit(event, send -> {
             if (creature instanceof Player player) {
                 send.accept(player.getPort());
@@ -91,6 +109,7 @@ public final class Replication {
     public static <E extends ViewEvent & CrowdEvent> void emit(
             WorldObject creature, E event, Collection<? extends WorldObject> targets) {
         WorldPartition.assertOwner();
+        sendMovement(creature);
         Audience.emit(event, send -> {
             if (creature instanceof Player player) {
                 send.accept(player.getPort());
@@ -105,6 +124,7 @@ public final class Replication {
     /** {@link #emit} without the player itself. */
     public static <E extends ViewEvent & CrowdEvent> void emitToViewers(WorldObject creature, E event) {
         WorldPartition.assertOwner();
+        sendMovement(creature);
         Audience.emit(event, send -> toViewers(creature, event.crowdKind(), send));
     }
 
@@ -200,6 +220,48 @@ public final class Replication {
             }
         }
         far.forEach(send);
+    }
+
+    /**
+     * For an event that says where the creature walks or stands. A client with a key held down orders its player ten
+     * to twenty times a second: it gets every event itself, the viewers the last one when their interval is over.
+     */
+    public static void emitMovement(Creature creature, CrowdViewEvent event) {
+        WorldPartition.assertOwner();
+        if (creature instanceof Player player) {
+            player.getPort().emit(event);
+            waitForViewers(player, new WaitingMovement(event, null));
+        } else {
+            emit(creature, event);
+        }
+    }
+
+    /** For an event that names a place only: who walks is seen on its way, which starts from the place it has by then. */
+    public static void emitPlaceToViewers(Player player, CrowdViewEvent event) {
+        WorldPartition.assertOwner();
+        final WaitingMovement waiting = WAITING_MOVEMENT.get(player);
+        final CrowdViewEvent way = waiting == null ? null : waiting.way();
+        if ((way == null) || !player.isMoving()) {
+            waitForViewers(player, new WaitingMovement(way, event));
+        }
+    }
+
+    private static void waitForViewers(Player player, WaitingMovement movement) {
+        WAITING_MOVEMENT.attach(player, movement);
+        markChanged(player, StateChange.MOVEMENT);
+    }
+
+    /** For the sender of {@link StateChange#MOVEMENT}. */
+    public static void emitWaitingMovement(Creature creature) {
+        WorldPartition.assertOwner();
+        final WaitingMovement movement = WAITING_MOVEMENT.get(creature);
+        WAITING_MOVEMENT.detach(creature);
+        if (movement.way() != null) {
+            emitToViewers(creature, movement.way());
+        }
+        if (movement.place() != null) {
+            emitToViewers(creature, movement.place());
+        }
     }
 
     private static StateReplication current() {

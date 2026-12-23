@@ -97,7 +97,7 @@ public final class RelationUpdates {
         WorldPartition.assertOwner();
         final List<Player> viewers = new ArrayList<>();
         shown.forEachViewer(viewer -> {
-            if (viewer.changedState(Receivers.RELATIONS).isEmpty()) {
+            if (viewer.changedState(ReplicationLane.RELATIONS).isEmpty()) {
                 viewers.add(viewer);
             }
         });

@@ -135,7 +135,7 @@ import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.reload.Reload;
 import app.l2nx.highfive.reload.Reloads;
-import app.l2nx.highfive.replication.Receivers;
+import app.l2nx.highfive.replication.ReplicationLane;
 import app.l2nx.highfive.repository.item.model.ItemEntity;
 import app.l2nx.highfive.script.ScriptLoader;
 import app.l2nx.highfive.script.ScriptState;
@@ -1103,7 +1103,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
             final boolean waits = StatCalculation.onLoop(() -> {
                 final Player player = built.getFirst();
                 return player.getStats().isMarked()
-                        || Arrays.stream(Receivers.values())
+                        || Arrays.stream(ReplicationLane.values())
                                 .anyMatch(receivers ->
                                         !player.changedState(receivers).isEmpty());
             });

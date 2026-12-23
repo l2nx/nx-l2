@@ -58,7 +58,7 @@ class RelationUpdatesTest {
         when(player.getPort()).thenReturn(port);
         doCallRealMethod().when(player).tell(any(ViewEvent.class));
         final ChangedState waiting = new ChangedState();
-        when(player.changedState(Receivers.RELATIONS)).thenReturn(waiting);
+        when(player.changedState(ReplicationLane.RELATIONS)).thenReturn(waiting);
         return player;
     }
 
@@ -135,8 +135,8 @@ class RelationUpdatesTest {
             change(member, List.of(viewer, bystander));
 
             assertThat(List.of(viewer, bystander, faraway, member))
-                    .extracting(
-                            player -> player.changedState(Receivers.RELATIONS).isEmpty())
+                    .extracting(player ->
+                            player.changedState(ReplicationLane.RELATIONS).isEmpty())
                     .containsExactly(false, false, true, false);
         });
     }
@@ -148,8 +148,8 @@ class RelationUpdatesTest {
             RelationUpdates.changedFor(List.of(viewer));
 
             assertThat(List.of(viewer, bystander))
-                    .extracting(
-                            player -> player.changedState(Receivers.RELATIONS).isEmpty())
+                    .extracting(player ->
+                            player.changedState(ReplicationLane.RELATIONS).isEmpty())
                     .containsExactly(false, true);
         });
     }
