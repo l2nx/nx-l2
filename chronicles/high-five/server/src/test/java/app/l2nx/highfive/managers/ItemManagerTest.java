@@ -238,6 +238,38 @@ class ItemManagerTest {
             verify(persistence).applyToCharacter(eq(registry.handleOf(ownerId)), any(), any());
         }
 
+        /** Its next save deletes the row under its version, and would fail without it. */
+        @Test
+        void destroyItemsOfTemplates_shouldLeaveTheRowsOfAnOwnerInMemory_toItsOwnSave() {
+            WorldLoopExtension.runInPass(() -> {
+                WorldPartition.writeBehind().register(new CastleMercenariesAggregate(ownerId, List.of()));
+                manager.destroyItemsOfTemplates(List.of(EVENT_ITEM));
+            });
+
+            runOffLoop();
+            WorldLoopExtension.runInPass(() -> WorldPartition.writeBehind().unregister(ownerId));
+
+            verify(items).deleteByItemIdExcept(EVENT_ITEM, List.of(), Set.of(ownerId));
+            verify(items).findOwnersOfTemplate(EVENT_ITEM, Set.of());
+            verify(persistence, never()).applyToCharacter(anyInt(), any(), any());
+        }
+
+        /** It may be taking the item out of a mail, or get it back when its own mail is refused. */
+        @Test
+        void destroyItemsOfTemplates_shouldAskAnOwnerInATransaction_onlyWhenThatHasEnded() {
+            WorldLoopExtension.runInPass(() -> {
+                WorldPartition.inFlightAggregates().tryBegin(ownerId);
+                manager.destroyItemsOfTemplates(List.of(EVENT_ITEM));
+            });
+
+            runOffLoop();
+            verify(persistence, never()).applyToCharacter(anyInt(), any(), any());
+            WorldLoopExtension.runInPass(
+                    () -> WorldPartition.inFlightAggregates().end(ownerId));
+
+            verify(persistence).applyToCharacter(eq(registry.handleOf(ownerId)), any(), any());
+        }
+
         @Test
         void destroyItemsOfTemplates_shouldDeleteAgainOnALoopTimer_keepingTheOwnersBusyThen() {
             doThrow(new IllegalStateException("database down"))

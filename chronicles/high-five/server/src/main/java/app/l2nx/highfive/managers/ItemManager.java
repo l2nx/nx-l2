@@ -30,6 +30,7 @@ import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.engine.core.loop.StartupPass;
 import app.l2nx.engine.core.persistence.ScheduledRetry;
+import app.l2nx.engine.core.persistence.aggregate.Aggregate;
 import app.l2nx.engine.core.persistence.aggregate.InFlightAggregates;
 import app.l2nx.engine.core.persistence.aggregate.UnheldRow;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
@@ -61,7 +62,6 @@ import app.l2nx.highfive.repository.item.ItemRepository;
 import app.l2nx.highfive.repository.item.model.ItemEntity;
 import app.l2nx.highfive.util.GMAudit;
 import java.util.ArrayDeque;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -73,6 +73,8 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.Function;
 import java.util.function.IntConsumer;
 import java.util.function.Predicate;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import lombok.EqualsAndHashCode;
 import lombok.extern.slf4j.Slf4j;
 import org.slf4j.Logger;
@@ -291,7 +293,7 @@ public class ItemManager {
 
     private void destroyTheRest(List<Integer> templates) {
         final InFlightAggregates inFlight = WorldPartition.inFlightAggregates();
-        final Set<UUID> kept = keptOwners();
+        final KeptOwners kept = KeptOwners.now();
         forEachTemplate(templates, itemId -> destroyItemsOfTemplate(itemId, kept));
 
         final Set<UUID> transacting = inFlight.aggregates();
@@ -310,11 +312,26 @@ public class ItemManager {
         }
     }
 
-    /** Owners whose rows another read or write may hold now: a character loading or an aggregate in a transaction. */
-    private static Set<UUID> keptOwners() {
-        final Set<UUID> kept = new HashSet<>(WorldPartition.loadedCharacters().busy());
-        kept.addAll(WorldPartition.inFlightAggregates().aggregates());
-        return Set.copyOf(kept);
+    /**
+     * Owners whose rows the statement leaves alone.
+     *
+     * @param inMemory their own save deletes the rows of what was destroyed: a row that is gone by then would fail it
+     * @param busy characters loading, whose rows another read may hold
+     * @param transacting whether they have the item is known only when their transaction ends
+     */
+    private record KeptOwners(Set<UUID> inMemory, Set<UUID> busy, Set<UUID> transacting) {
+        static KeptOwners now() {
+            return new KeptOwners(
+                    WorldPartition.writeBehind().aggregates().stream()
+                            .map(Aggregate::id)
+                            .collect(Collectors.toSet()),
+                    WorldPartition.loadedCharacters().busy(),
+                    WorldPartition.inFlightAggregates().aggregates());
+        }
+
+        Set<UUID> all() {
+            return Stream.of(inMemory, busy, transacting).flatMap(Set::stream).collect(Collectors.toUnmodifiableSet());
+        }
     }
 
     private static void forEachTemplate(List<Integer> itemIds, IntConsumer destroy) {
@@ -327,27 +344,35 @@ public class ItemManager {
         }
     }
 
-    private void destroyItemsOfTemplate(int itemId, Set<UUID> kept) {
+    private void destroyItemsOfTemplate(int itemId, KeptOwners kept) {
         destroyLoaded(loadedItems(itemId, item -> true));
         deleteStoredRows(itemId, kept, ScheduledRetry.pauses());
     }
 
     // A failed delete is tried again on a loop timer, with the owners kept then: one that loaded meanwhile holds rows.
-    private void deleteStoredRows(int itemId, Set<UUID> kept, BackOffExecution pauses) {
+    private void deleteStoredRows(int itemId, KeptOwners kept, BackOffExecution pauses) {
         final List<Integer> stillLoaded = objectIds(loadedItems(itemId, item -> true));
+        final Set<UUID> spared = kept.all();
         queries.run(
                 () -> {
-                    itemRepository.deleteByItemIdExcept(itemId, stillLoaded, kept);
-                    return itemRepository.findOwnersOfTemplate(itemId, kept);
+                    itemRepository.deleteByItemIdExcept(itemId, stillLoaded, spared);
+                    return itemRepository.findOwnersOfTemplate(itemId, kept.busy());
                 },
                 WorldPartition::offer,
-                owners -> owners.forEach(owner -> destroyItemsOfTemplateOf(owner, itemId)),
+                owners -> {
+                    owners.forEach(owner -> destroyItemsOfTemplateOf(owner, itemId));
+                    final InFlightAggregates inFlight = WorldPartition.inFlightAggregates();
+                    kept.transacting()
+                            .forEach(owner -> inFlight.whenIdle(owner, () -> destroyItemsOfTemplateOf(owner, itemId)));
+                },
                 failure -> {
                     final long pause = pauses.nextBackOff();
                     log.warn("Rows of item template {} not deleted, tried again in {} ms", itemId, pause, failure);
                     WorldPartition.loop()
                             .schedule(
-                                    () -> deleteStoredRows(itemId, keptOwners(), pauses), pause, TimeUnit.MILLISECONDS);
+                                    () -> deleteStoredRows(itemId, KeptOwners.now(), pauses),
+                                    pause,
+                                    TimeUnit.MILLISECONDS);
                 });
     }
 
