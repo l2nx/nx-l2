@@ -5,8 +5,14 @@
 package app.l2nx.highfive.mechanics.skill;
 
 import app.l2nx.engine.core.persistence.aggregate.Snapshot;
+import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.data.xml.ClassListData;
+import app.l2nx.highfive.data.xml.SkillData;
+import app.l2nx.highfive.data.xml.SkillTreeData;
 import app.l2nx.highfive.entity.ComponentKey;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.enums.player.IllegalActionPunishmentType;
+import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.repository.character.model.CharacterSkill;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -19,8 +25,10 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import lombok.extern.slf4j.Slf4j;
 
 /** The skills a player learned in each class, as they are stored. */
+@Slf4j
 public final class LearnedSkills {
     private static final ComponentKey<Learned> KEY = ComponentKey.of(Learned.class);
 
@@ -64,6 +72,43 @@ public final class LearnedSkills {
     /** By skill id, read-only. */
     public static Map<Integer, Integer> levels(Player player, int classIndex) {
         return Collections.unmodifiableMap(KEY.get(player).levels(classIndex));
+    }
+
+    /** Gives the player the skills of the class in play. */
+    public static void restore(Player player) {
+        for (Map.Entry<Integer, Integer> row :
+                levels(player, player.getClassIndex()).entrySet()) {
+            final int id = row.getKey();
+            final int level = row.getValue();
+
+            final Skill skill = SkillData.getInstance().getSkill(id, level);
+            if (skill == null) {
+                log.warn(
+                        "Skipped null skill Id: {} Level: {} while restoring player skills for playerObjId: {}",
+                        id,
+                        level,
+                        player.getObjectId());
+                continue;
+            }
+
+            player.addSkill(skill);
+
+            if (GeneralConfig.SKILL_CHECK_ENABLE
+                    && (!player.isGM() || GeneralConfig.SKILL_CHECK_GM)
+                    && !SkillTreeData.getInstance().isSkillAllowed(player, skill)) {
+                PunishmentManager.handleIllegalPlayerAction(
+                        player,
+                        "Player " + player.getName() + " has invalid skill " + skill.getName() + " (" + skill.getId()
+                                + "/" + skill.getLevel() + "), class:"
+                                + ClassListData.getInstance()
+                                        .getClass(player.getPlayerClass())
+                                        .className(),
+                        IllegalActionPunishmentType.BROADCAST);
+                if (GeneralConfig.SKILL_CHECK_REMOVE) {
+                    player.removeSkill(skill);
+                }
+            }
+        }
     }
 
     public static void learn(Player player, int classIndex, Collection<Skill> skills) {
