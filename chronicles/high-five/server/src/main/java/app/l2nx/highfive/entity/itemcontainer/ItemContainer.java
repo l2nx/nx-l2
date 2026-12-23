@@ -494,7 +494,6 @@ public abstract class ItemContainer {
         WorldPartition.assertOwner();
         LiveItems.add(item);
         addItem(item);
-        item.giveSkillsToOwner();
         refreshWeight();
     }
 
@@ -524,7 +523,6 @@ public abstract class ItemContainer {
         }
 
         removeItem(item);
-        item.removeSkillsFromOwner();
         item.stopAllTasks();
         LiveItems.remove(item);
         IdManager.getInstance().releaseId(item.getObjectId());

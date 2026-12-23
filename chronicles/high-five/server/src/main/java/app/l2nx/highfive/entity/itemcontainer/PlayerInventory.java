@@ -30,14 +30,14 @@ import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.enchant.EnchantWindows;
-import app.l2nx.highfive.entity.ScratchBuffers;
-import app.l2nx.highfive.entity.ScratchBuffers.Snapshot;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.instance.ItemHolding;
+import app.l2nx.highfive.entity.item.type.EtcItemType;
+import app.l2nx.highfive.entity.item.type.WeaponType;
 import app.l2nx.highfive.item.ItemViews;
 import app.l2nx.highfive.item.WatchedBag;
 import app.l2nx.highfive.item.view.InventoryChanged;
@@ -55,12 +55,19 @@ import app.l2nx.highfive.replication.StateChange;
 import app.l2nx.highfive.repository.item.model.ItemEntity;
 import app.l2nx.highfive.shortcut.ShortcutType;
 import app.l2nx.highfive.shortcut.Shortcuts;
+import app.l2nx.highfive.skill.Cooldowns;
+import app.l2nx.highfive.skill.SkillSource;
+import app.l2nx.highfive.skill.Skills;
+import app.l2nx.highfive.skill.view.CooldownsShown;
 import app.l2nx.highfive.util.ArrayUtil;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectLists;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.TimeUnit;
 
 @SingleWriter
@@ -212,16 +219,6 @@ public class PlayerInventory extends Inventory {
         return ObjectLists.unmodifiable(result);
     }
 
-    public List<Item> getAugmentedItems() {
-        WorldPartition.assertOwner();
-        final ObjectArrayList<Item> result = new ObjectArrayList<>();
-        for (Item item : freeItems(Item::isAugmented)) {
-            result.add(item);
-        }
-
-        return ObjectLists.unmodifiable(result);
-    }
-
     public List<Item> getElementItems() {
         WorldPartition.assertOwner();
         final ObjectArrayList<Item> result = new ObjectArrayList<>();
@@ -315,7 +312,7 @@ public class PlayerInventory extends Inventory {
     public void arrange(Item item, int slot) {
         WorldPartition.assertOwner();
         final boolean noted = watch.isNoted(item);
-        item.setItemLocation(ItemLocation.INVENTORY, slot, false);
+        item.setItemLocation(ItemLocation.INVENTORY, slot);
         if (!noted) {
             watch.forget(item);
         }
@@ -400,6 +397,7 @@ public class PlayerInventory extends Inventory {
         if (item.getId() == ADENA_ID) {
             adenaInstance = item;
         }
+        runeMoved(item);
     }
 
     @Override
@@ -424,7 +422,38 @@ public class PlayerInventory extends Inventory {
             questItemSize--;
         }
 
+        runeMoved(item);
         return true;
+    }
+
+    // Before the entry into the world the skills of the class are not in yet.
+    private void runeMoved(Item item) {
+        if (isRune(item) && watch.isWatched()) {
+            settleRunes();
+        }
+    }
+
+    private static boolean isRune(Item item) {
+        return item.getItemType() == EtcItemType.RUNE;
+    }
+
+    private void settleRunes() {
+        final List<Skill> skills = new ArrayList<>();
+        for (Item item : liveItems()) {
+            if (isRune(item)) {
+                EquipmentBonus.skillsOf(item).stream().filter(Skill::isPassive).forEach(skills::add);
+            }
+        }
+        if (Skills.grant(owner, SkillSource.RUNE, skills)) {
+            owner.sendSkillList();
+        }
+    }
+
+    /** All that the bag gives, once the skills of the class are in. */
+    public void settleWithRunes() {
+        WorldPartition.assertOwner();
+        settle();
+        settleRunes();
     }
 
     @Override
@@ -586,14 +615,100 @@ public class PlayerInventory extends Inventory {
         return getClass().getSimpleName() + "[" + owner + "]";
     }
 
-    public void applyItemSkills() {
-        WorldPartition.assertOwner();
-        try (Snapshot<Item> items = ScratchBuffers.snapshot(liveItems())) {
-            for (Item item : items) {
-                item.giveSkillsToOwner();
-                item.applyEnchantStats();
+    @Override
+    void give(EquipmentBonus bonus) {
+        super.give(bonus);
+        owner.setTriggerSkills(bonus.triggers());
+        if (Skills.grant(owner, SkillSource.ITEM, bonus.skills())) {
+            owner.sendSkillList();
+        }
+    }
+
+    @Override
+    void changed(List<Item> items) {
+        for (Item item : items) {
+            final Skill ofTakingOff =
+                    item.isEquipped() ? null : item.getTemplate().getUnequipSkill();
+            if (ofTakingOff != null) {
+                ofTakingOff.activateSkill(owner, List.of(owner));
             }
         }
+
+        final Map<Integer, Skill> before = Skills.from(owner, SkillSource.ITEM);
+        super.changed(items);
+        // Before the entry into the world they are the stored items, and nothing is new.
+        if (watch.isWatched()) {
+            delayNewSkills(items, before);
+            owner.refreshExpertisePenalty();
+            // Only a complete set allows it.
+            if (!isPaperdollSlotEmpty(PAPERDOLL_CLOAK)) {
+                owner.checkItemRestriction();
+            }
+        }
+        owner.broadcastUserInfo();
+    }
+
+    /** After a change of the class, which ended all cooldowns: as if all that is worn had just been put on. */
+    public void wearAnew() {
+        WorldPartition.assertOwner();
+        settle();
+        delayNewSkills(getPaperdollItems(), Map.of());
+    }
+
+    /** A skill the player had not may wait after the item is put on, unless it waits already. */
+    private void delayNewSkills(List<Item> items, Map<Integer, Skill> before) {
+        final Set<Integer> fresh = new HashSet<>();
+        Skills.from(owner, SkillSource.ITEM).forEach((id, skill) -> {
+            if (skill.isActive() && !before.containsKey(id)) {
+                fresh.add(id);
+            }
+        });
+        if (fresh.isEmpty()) {
+            return;
+        }
+
+        for (Item item : items) {
+            if (!item.isEquipped() || (item.getEquipReuseDelay() == 0)) {
+                continue;
+            }
+            for (Skill skill : EquipmentBonus.skillsOf(item)) {
+                if (fresh.contains(skill.getId()) && (Cooldowns.leftMillis(owner, skill) == 0)) {
+                    Cooldowns.start(owner, skill, item.getEquipReuseDelay());
+                }
+            }
+        }
+        owner.tell(CooldownsShown.of(owner));
+    }
+
+    @Override
+    void moveWhatGoesWith(int slot, Item takenOff, Item putOn) {
+        if (slot == PAPERDOLL_RHAND) {
+            if ((takenOff != null) && needsAmmunition(takenOff)) {
+                setPaperdollItem(PAPERDOLL_LHAND, null);
+            }
+            final Item ammunition = putOn == null ? null : ammunitionFor(putOn);
+            if (ammunition != null) {
+                setPaperdollItem(PAPERDOLL_LHAND, ammunition);
+            }
+        } else if ((slot == PAPERDOLL_RBRACELET) && (takenOff != null)) {
+            for (int talisman = PAPERDOLL_DECO1; talisman <= PAPERDOLL_DECO6; talisman++) {
+                setPaperdollItem(talisman, null);
+            }
+        }
+    }
+
+    private static boolean needsAmmunition(Item weapon) {
+        return (weapon.getItemType() == WeaponType.BOW)
+                || (weapon.getItemType() == WeaponType.CROSSBOW)
+                || (weapon.getItemType() == WeaponType.FISHINGROD);
+    }
+
+    /** @return {@code null} when it needs none, or the bag has none; a lure is chosen by the player */
+    private Item ammunitionFor(Item weapon) {
+        if (weapon.getItemType() == WeaponType.BOW) {
+            return findArrowForBow(weapon.getTemplate());
+        }
+        return weapon.getItemType() == WeaponType.CROSSBOW ? findBoltForCrossBow(weapon.getTemplate()) : null;
     }
 
     /**

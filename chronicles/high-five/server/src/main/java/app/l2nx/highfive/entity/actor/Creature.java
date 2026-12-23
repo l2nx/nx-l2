@@ -2905,14 +2905,10 @@ public abstract class Creature extends WorldObject {
         return effectList.isAffectedByAbnormalType(type);
     }
 
-    public void addTriggerSkill(OptionSkillHolder holder) {
+    public void setTriggerSkills(List<OptionSkillHolder> holders) {
         WorldPartition.assertOwner();
-        triggerSkills.put(holder.skill().getId(), holder);
-    }
-
-    public void removeTriggerSkill(OptionSkillHolder holder) {
-        WorldPartition.assertOwner();
-        triggerSkills.remove(holder.skill().getId());
+        triggerSkills.clear();
+        holders.forEach(holder -> triggerSkills.put(holder.skill().getId(), holder));
     }
 
     /** The skills of options of the equipment that answer a hit of the weapon. */

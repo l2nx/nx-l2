@@ -7,24 +7,39 @@ package app.l2nx.highfive.entity.itemcontainer;
 import app.l2nx.highfive.data.holders.ArmorSet;
 import app.l2nx.highfive.data.xml.ArmorSetData;
 import app.l2nx.highfive.data.xml.EnchantItemHPBonusData;
+import app.l2nx.highfive.data.xml.OptionData;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.Weapon;
 import app.l2nx.highfive.entity.item.enums.BodyPart;
+import app.l2nx.highfive.entity.item.holders.Elementals;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.type.ArmorType;
 import app.l2nx.highfive.entity.item.type.WeaponType;
+import app.l2nx.highfive.mechanics.options.OptionSkillHolder;
+import app.l2nx.highfive.mechanics.options.Options;
 import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.mechanics.stats.EnchantBonus;
 import app.l2nx.highfive.mechanics.stats.Modifier;
 import app.l2nx.highfive.mechanics.stats.Modifier.Op;
 import app.l2nx.highfive.mechanics.stats.ModifierTemplate;
 import app.l2nx.highfive.mechanics.stats.Stat;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
+import lombok.extern.slf4j.Slf4j;
 
-final class WornStats {
+/**
+ * What the worn items give their owner, reckoned anew from all of them after every change: a part taken off or enchanted
+ * needs no undoing. A pet gets the modifiers alone.
+ *
+ * @param skills one skill may be there twice
+ * @param triggers of augmentations: cast by a hit of the owner
+ */
+@Slf4j
+record EquipmentBonus(List<Modifier> modifiers, List<Skill> skills, List<OptionSkillHolder> triggers) {
     private static final int[] ARMOR_SLOTS = {
         Inventory.PAPERDOLL_CHEST,
         Inventory.PAPERDOLL_HEAD,
@@ -42,11 +57,13 @@ final class WornStats {
     };
     private static final int PET_NECKLESS_DEFENCE = 13;
 
-    private WornStats() {}
+    /** The level from which on an item gives its second skill. */
+    private static final int ENCHANTED = 4;
 
-    static List<Modifier> of(Inventory inventory) {
+    static EquipmentBonus of(Inventory inventory) {
         final Creature owner = inventory.getOwner();
-        final List<Modifier> modifiers = new ArrayList<>();
+        final EquipmentBonus bonus = new EquipmentBonus(new ArrayList<>(), new ArrayList<>(), new ArrayList<>());
+        final List<Modifier> modifiers = bonus.modifiers;
         final Item rightHand = inventory.getPaperdollItem(Inventory.PAPERDOLL_RHAND);
         for (Item item : inventory.getPaperdollItems()) {
             if (item != rightHand) {
@@ -59,13 +76,72 @@ final class WornStats {
         }
 
         if (owner instanceof Player player) {
+            for (Item item : inventory.getPaperdollItems()) {
+                bonus.addWhatOnlyPlayersGet(player, item);
+            }
             replaceBareDefence(modifiers, player, inventory);
-            addArmorSet(modifiers, player);
+            bonus.addArmorSet(player);
         } else if (owner.isPet() && !inventory.isPaperdollSlotEmpty(Inventory.PAPERDOLL_NECK)) {
             modifiers.add(Modifier.always(Stat.MAGIC_DEFENCE, Op.BASE, -PET_NECKLESS_DEFENCE));
         }
 
-        return modifiers;
+        return bonus;
+    }
+
+    private void addWhatOnlyPlayersGet(Player player, Item item) {
+        skills.addAll(skillsOf(item));
+        final Skill ofTheEnchant =
+                item.getEnchantLevel() >= ENCHANTED ? item.getTemplate().getEnchant4Skill() : null;
+        if (ofTheEnchant != null) {
+            skills.add(ofTheEnchant);
+        }
+        if (item.getElementals() != null) {
+            for (Elementals attribute : item.getElementals()) {
+                modifiers.add(attribute.modifier(item.isArmor()));
+            }
+        }
+        if (item.isAugmented()) {
+            item.getAugmentation().getOptions().forEach(option -> addOption(player, option));
+        }
+        for (int id : item.getEnchantOptions()) {
+            final Options option = OptionData.getInstance().getOptions(id);
+            if (option != null) {
+                addOption(player, option);
+            } else if (id != 0) {
+                log.warn("Option {} of an enchant of {} does not exist", id, item);
+            }
+        }
+    }
+
+    private void addOption(Player player, Options option) {
+        modifiers.addAll(option.modifiers(player));
+        if (option.hasActiveSkill()) {
+            skills.add(option.getActiveSkill());
+        }
+        if (option.hasPassiveSkill()) {
+            skills.add(option.getPassiveSkill());
+        }
+        triggers.addAll(option.getActivationSkills());
+    }
+
+    /** By its template, whatever its enchant and its options add. */
+    static List<Skill> skillsOf(Item item) {
+        final SkillHolder[] holders = item.getTemplate().getSkills();
+        return holders == null ? List.of() : existing(Arrays.asList(holders));
+    }
+
+    // A mistake in the datapack may not keep a character out of the game.
+    private static List<Skill> existing(List<SkillHolder> holders) {
+        final List<Skill> skills = new ArrayList<>(holders.size());
+        for (SkillHolder holder : holders) {
+            final Skill skill = holder.getSkill();
+            if (skill == null) {
+                log.warn("A worn item gives a skill that does not exist: {}", holder);
+            } else {
+                skills.add(skill);
+            }
+        }
+        return skills;
     }
 
     private static void addItem(List<Modifier> modifiers, Creature owner, Item item) {
@@ -127,7 +203,7 @@ final class WornStats {
         return Modifier.always(stat, Op.BASE, -defence);
     }
 
-    private static void addArmorSet(List<Modifier> modifiers, Player player) {
+    private void addArmorSet(Player player) {
         final Item chest = player.getChestArmorInstance();
         final ArmorSet set = chest == null ? null : ArmorSetData.getInstance().getSet(chest.getId());
         if ((set == null) || !set.containAll(player)) {
@@ -140,5 +216,13 @@ final class WornStats {
         modifiers.add(Modifier.always(Stat.STAT_INT, Op.BASE, set.getINT()));
         modifiers.add(Modifier.always(Stat.STAT_WIT, Op.BASE, set.getWIT()));
         modifiers.add(Modifier.always(Stat.STAT_MEN, Op.BASE, set.getMEN()));
+
+        skills.addAll(existing(set.getSkills()));
+        if (set.containShield(player)) {
+            skills.addAll(existing(set.getShieldSkillId()));
+        }
+        if (set.isEnchanted6(player)) {
+            skills.addAll(existing(set.getEnchant6skillId()));
+        }
     }
 }

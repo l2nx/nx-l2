@@ -481,7 +481,7 @@ public final class PlayerWorldEntry {
 
         player.onPlayerEnter();
 
-        player.getInventory().applyItemSkills();
+        player.getInventory().settleWithRunes();
 
         player.sendSkillList();
 

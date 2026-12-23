@@ -785,7 +785,7 @@ public class Player extends Playable {
     public void setInOlympiadMode(boolean inOlympiadMode) {
         WorldPartition.assertOwner();
         this.inOlympiadMode = inOlympiadMode;
-        inventory.refreshStats();
+        inventory.settle();
     }
 
     public boolean isOlympiadStart() {
@@ -1595,6 +1595,7 @@ public class Player extends Playable {
             penalties.add(SkillData.getInstance().getSkill(CommonSkill.ARMOR_GRADE_PENALTY.getId(), armorPenalty));
         }
         if (Skills.grant(this, SkillSource.GRADE_PENALTY, penalties)) {
+            sendSkillList();
             getPort().emit(StatusIconsShown.of(this));
         }
     }
@@ -1659,7 +1660,6 @@ public class Player extends Playable {
             }
         }
 
-        refreshExpertisePenalty();
         broadcastUserInfo();
 
         if (abortAttack) {
@@ -1784,7 +1784,7 @@ public class Player extends Playable {
             RebirthManager.getInstance().grantRebirthSkills(this);
         }
 
-        getInventory().reloadEquippedItems();
+        inventory.wearAnew();
     }
 
     public int giveAvailableSkills(boolean includeByFs, boolean includeAutoGet, boolean includeRequiredItems) {
@@ -2286,7 +2286,7 @@ public class Player extends Playable {
         }
 
         this.transformation = transformation;
-        inventory.refreshStats();
+        inventory.settle();
         StatChanges.maximumsChanged(this);
         getEffectList().stopAllToggles();
         transformation.onTransform(this);
@@ -2305,7 +2305,7 @@ public class Player extends Playable {
         setQueuedSkill(null, false, false);
         transformation.onUntransform(this);
         transformation = null;
-        inventory.refreshStats();
+        inventory.settle();
         StatChanges.maximumsChanged(this);
         getEffectList().stopSkillEffects(SkillFinishType.NORMAL, AbnormalType.TRANSFORM);
         sendSkillList();
@@ -4797,7 +4797,7 @@ public class Player extends Playable {
     public void changeTemplate(PlayerTemplate template) {
         WorldPartition.assertOwner();
         setTemplate(template);
-        inventory.refreshStats();
+        inventory.settle();
         StatChanges.maximumsChanged(this);
     }
 

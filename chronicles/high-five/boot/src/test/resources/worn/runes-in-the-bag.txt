@@ -1,5 +1,5 @@
 take 20336 | +skill 22039=2 | 32 fe:00da 21 5f
-take 20335 | skill 22039=2>1 | 32 fe:00da 21 85 5f
+take 20335 | nothing | 21
 login again | nothing | 32 fe:00da 11 fe:00c6 fe:0033 c7 32 fe:00da 85 5f
-lose 20336 | -skill 22039=1 | 62 32 fe:00da 21 85 5f
-lose 20335 | nothing | 21 5f
+lose 20336 | skill 22039=2>1 | 32 fe:00da 21 85 5f
+lose 20335 | -skill 22039=1 | 62 32 fe:00da 21 85 5f
