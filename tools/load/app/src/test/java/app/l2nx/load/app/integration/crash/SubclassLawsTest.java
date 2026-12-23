@@ -4,13 +4,13 @@
  */
 package app.l2nx.load.app.integration.crash;
 
+import static app.l2nx.load.app.integration.crash.LearningLawsTest.row;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import app.l2nx.load.app.integration.crash.model.Commit;
 import app.l2nx.load.app.integration.crash.model.RowChange;
 import app.l2nx.load.app.integration.crash.model.RowChange.Kind;
 import app.l2nx.load.app.integration.crash.model.StreamMark;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -232,13 +232,5 @@ class SubclassLawsTest {
                 SubclassLaws.POMANDER_GIVEN,
                 "content",
                 "true");
-    }
-
-    private static RowChange row(String table, Kind kind, String... columns) {
-        final Map<String, String> row = new HashMap<>();
-        for (int i = 0; i < columns.length; i += 2) {
-            row.put(columns[i], columns[i + 1]);
-        }
-        return RowChange.builder().table(table).kind(kind).columns(row).build();
     }
 }

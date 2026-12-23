@@ -53,7 +53,7 @@ record SkillPrices(Map<SkillLevel, SkillPrice> prices) {
         return new SkillPrices(prices);
     }
 
-    private static List<Element> elements(Path file, String tag) throws IOException {
+    static List<Element> elements(Path file, String tag) throws IOException {
         try {
             return elements(DocumentBuilderFactory.newInstance()
                     .newDocumentBuilder()
@@ -64,14 +64,14 @@ record SkillPrices(Map<SkillLevel, SkillPrice> prices) {
         }
     }
 
-    private static List<Element> elements(NodeList nodes) {
+    static List<Element> elements(NodeList nodes) {
         return IntStream.range(0, nodes.getLength())
                 .mapToObj(nodes::item)
                 .map(Element.class::cast)
                 .toList();
     }
 
-    private static int number(Element element, String attribute) {
+    static int number(Element element, String attribute) {
         return Integer.parseInt(element.getAttribute(attribute));
     }
 
