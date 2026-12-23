@@ -43,8 +43,9 @@ public class RecipeBooks implements PlayerLifecycle {
 
     /** Those of the active class. */
     public static List<RecipeList> dwarvenOf(Player player) {
-        return recipes(
-                RecipeBook.KEY.require(player).dwarvenIdsOf(PlayerClasses.of(player).getIndex()));
+        return recipes(RecipeBook.KEY
+                .require(player)
+                .dwarvenIdsOf(PlayerClasses.of(player).getIndex()));
     }
 
     /** The active class can craft from the recipe. */
