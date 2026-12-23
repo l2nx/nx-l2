@@ -88,6 +88,15 @@ final class ServerProcess implements AutoCloseable {
                 + String.join("\n", lines.subList(Math.max(0, lines.size() - LOG_TAIL_LINES), lines.size()));
     }
 
+    /** Asks it to stop, on Linux with a SIGTERM. */
+    int terminate(Duration timeout) throws InterruptedException, IOException {
+        process.destroy();
+        if (!process.waitFor(timeout.toMillis(), TimeUnit.MILLISECONDS)) {
+            throw new IllegalStateException(name + " did not stop in " + timeout + ", " + logTail());
+        }
+        return process.exitValue();
+    }
+
     /** Kills it: what the server still holds in memory is lost. */
     @Override
     public void close() throws InterruptedException {
