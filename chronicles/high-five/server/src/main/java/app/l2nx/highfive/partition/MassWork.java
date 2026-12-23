@@ -60,7 +60,6 @@ public final class MassWork {
 
     private static final int LONG_QUEUE = 100;
     private static final Duration LONG_WAIT = Duration.ofSeconds(1);
-    private static final RateLimitedLog RATE = RateLimitedLog.everyTenSeconds();
 
     // Not volatile: written in the startup pass of the world loop and read only on that loop.
     private static MassWork installed;
@@ -73,6 +72,8 @@ public final class MassWork {
     private int turn;
     private long intervalUntil = Long.MIN_VALUE;
     private long spentNanos;
+    private long caughtUpAt = Long.MIN_VALUE;
+    private final RateLimitedLog rate = RateLimitedLog.everyTenSeconds();
     private boolean running;
     private boolean wakeUpDue;
     private boolean stopping;
@@ -293,8 +294,14 @@ public final class MassWork {
     }
 
     private void warnOfLongWait(Piece piece) {
-        final long waited = WorldPartition.loop().gameNow() - piece.since;
-        if ((waited > LONG_WAIT.toMillis()) && RATE.tryAcquire(piece.kind.name())) {
+        final Loop loop = WorldPartition.loop();
+        if (loop.isCatchingUp()) {
+            // Everything waits after a start, and nobody is let in yet.
+            caughtUpAt = loop.gameNow();
+            return;
+        }
+        final long waited = loop.gameNow() - Math.max(piece.since, caughtUpAt);
+        if ((waited > LONG_WAIT.toMillis()) && rate.tryAcquire(piece.kind.name())) {
             log.warn("Mass work {} has waited for {} ms, {} more wait", piece.kind, waited, waiting(piece.kind));
         }
     }

@@ -11,9 +11,12 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.partition.MassWork.Kind;
+import app.l2nx.logging.RecordedLogs;
+import ch.qos.logback.classic.spi.ILoggingEvent;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -31,6 +34,7 @@ class MassWorkTest {
     private static final Duration PIECE = MassWork.SHARE.dividedBy(2);
 
     private final List<Integer> done = new ArrayList<>();
+    private final List<Optional<String>> caughtUp = new ArrayList<>();
     private long nanos;
     private final MassWork work = new MassWork(() -> nanos);
     private MassWork previous;
@@ -42,6 +46,8 @@ class MassWorkTest {
 
     @AfterEach
     void tearDown() {
+        // A pass whose timers were late makes the loop of the next test begin behind.
+        WorldLoopExtension.passAfter(Duration.ZERO);
         MassWork.swap(previous);
     }
 
@@ -266,6 +272,36 @@ class MassWorkTest {
         WorldLoopExtension.passAfter(MassWork.INTERVAL);
 
         assertThat(done).containsExactly(0, 1, 2);
+    }
+
+    @Test
+    void run_shouldWarnOfALongWait() {
+        try (RecordedLogs logs = RecordedLogs.of(MassWork.class)) {
+            runInOnePass(3);
+            WorldLoopExtension.passAfter(Duration.ofSeconds(2));
+
+            assertThat(logs.events())
+                    .extracting(ILoggingEvent::getFormattedMessage)
+                    .containsExactly("Mass work CROWD has waited for 2000 ms, 0 more wait");
+        }
+    }
+
+    /** Otherwise it would be in the log of every start, and nobody would read it any more. */
+    @Test
+    void run_shouldNotWarnOfWhatHasWaitedWhileTheWorldCaughtUp() {
+        try (RecordedLogs logs = RecordedLogs.of(MassWork.class)) {
+            WorldLoopExtension.runInPass(
+                    () -> WorldPartition.loop().whenCaughtUp(Duration.ofMinutes(1), caughtUp::add));
+            runInOnePass(7);
+            while (caughtUp.isEmpty()) {
+                WorldLoopExtension.passAfter(Duration.ofSeconds(2));
+            }
+            WorldLoopExtension.passAfter(MassWork.INTERVAL);
+            WorldLoopExtension.passAfter(MassWork.INTERVAL);
+
+            assertThat(done).hasSize(7);
+            assertThat(logs.events()).isEmpty();
+        }
     }
 
     @Test

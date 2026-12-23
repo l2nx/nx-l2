@@ -193,6 +193,12 @@ public class Loop {
         catchUp = new CatchUp(pass, limit.toNanos(), Objects.requireNonNull(outcome, "outcome"));
     }
 
+    /** Whether somebody still waits for {@link #whenCaughtUp}. */
+    public boolean isCatchingUp() {
+        checkOwner();
+        return catchUp != null;
+    }
+
     public boolean inLoop() {
         final Thread pinned = owner;
         return pinned != null ? pinned == Thread.currentThread() : CURRENT.get() == this;
