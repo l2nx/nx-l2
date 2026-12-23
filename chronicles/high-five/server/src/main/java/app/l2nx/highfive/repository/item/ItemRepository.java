@@ -230,10 +230,6 @@ public class ItemRepository implements PartWriter<ItemEntity> {
                 .update();
     }
 
-    public Set<UUID> findOwnersOfTemplate(int itemId, Collection<UUID> owners) {
-        return findOwnersOfTemplates(List.of(itemId), owners);
-    }
-
     public Set<UUID> findOwnersOfTemplates(Collection<Integer> itemIds, Collection<UUID> owners) {
         if (itemIds.isEmpty() || owners.isEmpty()) {
             return Set.of();

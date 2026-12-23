@@ -399,7 +399,7 @@ class ItemRepositoryTest extends RepositoryTest {
     @Nested
     class FindOwnersOfTemplate {
         @Test
-        void findOwnersOfTemplate_shouldGiveOnlyTheAskedOwnersThatHaveTheTemplate() {
+        void findOwnersOfTemplates_shouldGiveOnlyTheAskedOwnersThatHaveTheTemplate() {
             final int template = uniqueTemplate();
             final UUID holder = insertCharacter();
             final UUID other = insertCharacter();
@@ -409,9 +409,10 @@ class ItemRepositoryTest extends RepositoryTest {
             insertItem(other, ADENA, 1);
             insertItem(notAsked, template, 1);
 
-            assertThat(repository.findOwnersOfTemplate(template, Set.of(holder, other)))
+            assertThat(repository.findOwnersOfTemplates(List.of(template), Set.of(holder, other)))
                     .containsExactly(holder);
-            assertThat(repository.findOwnersOfTemplate(template, Set.of())).isEmpty();
+            assertThat(repository.findOwnersOfTemplates(List.of(template), Set.of()))
+                    .isEmpty();
         }
     }
 

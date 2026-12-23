@@ -165,6 +165,19 @@ class MassWorkTest {
     }
 
     /** With assertions switched on, as under load. */
+    @Test
+    void finish_shouldLeaveNothing_whenItComesFromWithinAPiece() {
+        WorldLoopExtension.runInPass(() -> {
+            MassWork.run(Kind.CROWD, () -> {
+                piece(0);
+                MassWork.run(Kind.CROWD, () -> piece(1));
+                MassWork.run(Kind.LOOT, () -> piece(2));
+                MassWork.finish();
+            });
+            assertThat(done).containsExactlyInAnyOrder(0, 1, 2);
+        });
+    }
+
     /** Mass work that asks for its next portion, as the end of an event does. */
     @Test
     void finish_shouldDoAChainOfAnyLength_withoutGoingDeeperEachTime() {

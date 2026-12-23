@@ -192,7 +192,7 @@ class ItemManagerTest {
             WorldLoopExtension.runInPass(() -> manager.destroyItemsOfTemplates(List.of(EVENT_ITEM, OTHER_EVENT_ITEM)));
             runOffLoop();
 
-            verify(worldMail).purgeItemTemplates(List.of(EVENT_ITEM, OTHER_EVENT_ITEM));
+            verify(worldMail).purgeItemTemplates(eq(List.of(EVENT_ITEM, OTHER_EVENT_ITEM)), any());
             verify(items).deleteByItemIdExcept(OTHER_EVENT_ITEM, List.of(), Set.of());
         }
 
@@ -225,7 +225,6 @@ class ItemManagerTest {
 
         @Test
         void destroyItemsOfTemplates_shouldKeepTheRowsOfABusyOwner_andHandThemToItsCharacter() {
-            when(items.findOwnersOfTemplate(EVENT_ITEM, Set.of(ownerId))).thenReturn(Set.of(ownerId));
             WorldLoopExtension.runInPass(() -> {
                 WorldPartition.loadedCharacters().startLoading(ownerId);
                 manager.destroyItemsOfTemplates(List.of(EVENT_ITEM));
@@ -235,6 +234,39 @@ class ItemManagerTest {
 
             verify(items).deleteByItemIdExcept(EVENT_ITEM, List.of(), Set.of(ownerId));
             verify(persistence).applyToCharacter(eq(registry.handleOf(ownerId)), any(), any());
+        }
+
+        /** A mail is refused while the statement fails: its sender has the item back by the next try. */
+        @Test
+        void destroyItemsOfTemplates_shouldDestroyWhatIsInMemoryByThen_whenTheDeleteIsTriedAgain() {
+            doThrow(new IllegalStateException("database down"))
+                    .doNothing()
+                    .when(items)
+                    .deleteByItemIdExcept(anyInt(), anyCollection(), anyCollection());
+            WorldLoopExtension.runInPass(() -> manager.destroyItemsOfTemplates(List.of(EVENT_ITEM)));
+            runOffLoop();
+            final Item returned = item();
+            final ItemContainer warehouse = loadClanWarehouse();
+            WorldLoopExtension.runInPass(() -> warehouse.addItem(ItemProcessType.NONE, returned, null, null));
+
+            WorldLoopExtension.passAfter(Duration.ofSeconds(1));
+
+            assertThat(findItem(objectIdOf(returned))).isNull();
+        }
+
+        /** It was claimed just before the purge. */
+        @Test
+        void destroyItemsOfTemplates_shouldDestroyWhatCameOutOfAMail_onceThePurgeHasEnded() {
+            WorldLoopExtension.runInPass(() -> manager.destroyItemsOfTemplates(List.of(EVENT_ITEM)));
+            final ArgumentCaptor<Runnable> purged = ArgumentCaptor.captor();
+            verify(worldMail).purgeItemTemplates(eq(List.of(EVENT_ITEM)), purged.capture());
+            final Item claimed = item();
+            final ItemContainer warehouse = loadClanWarehouse();
+            WorldLoopExtension.runInPass(() -> warehouse.addItem(ItemProcessType.NONE, claimed, null, null));
+
+            WorldLoopExtension.runInPass(purged.getValue());
+
+            assertThat(findItem(objectIdOf(claimed))).isNull();
         }
 
         /** Its next save deletes the row under its version, and would fail without it. */
@@ -249,7 +281,6 @@ class ItemManagerTest {
             WorldLoopExtension.runInPass(() -> WorldPartition.writeBehind().unregister(ownerId));
 
             verify(items).deleteByItemIdExcept(EVENT_ITEM, List.of(), Set.of(ownerId));
-            verify(items).findOwnersOfTemplate(EVENT_ITEM, Set.of());
             verify(persistence, never()).applyToCharacter(anyInt(), any(), any());
         }
 
@@ -288,7 +319,6 @@ class ItemManagerTest {
 
         @Test
         void destroyItemsOfTemplates_shouldDeleteTheRowsOfAnAbsentOwnerAsItsWrite() {
-            when(items.findOwnersOfTemplate(EVENT_ITEM, Set.of(ownerId))).thenReturn(Set.of(ownerId));
             WorldLoopExtension.runInPass(() -> {
                 WorldPartition.loadedCharacters().startLoading(ownerId);
                 manager.destroyItemsOfTemplates(List.of(EVENT_ITEM));
@@ -304,7 +334,6 @@ class ItemManagerTest {
 
         @Test
         void destroyItemsOfTemplates_shouldWriteNoRowOfASettledOwner_whenItIsInTheWorld() {
-            when(items.findOwnersOfTemplate(EVENT_ITEM, Set.of(ownerId))).thenReturn(Set.of(ownerId));
             WorldLoopExtension.runInPass(() -> {
                 WorldPartition.loadedCharacters().startLoading(ownerId);
                 manager.destroyItemsOfTemplates(List.of(EVENT_ITEM));
@@ -329,11 +358,11 @@ class ItemManagerTest {
             runOffLoop();
 
             verify(items).deleteByItemIdExcept(EVENT_ITEM, List.of(), Set.of(ownerId));
-            verify(worldMail, never()).purgeItemTemplates(List.of(EVENT_ITEM));
+            verify(worldMail, never()).purgeItemTemplates(eq(List.of(EVENT_ITEM)), any());
             WorldLoopExtension.runInPass(
                     () -> WorldPartition.inFlightAggregates().end(ownerId));
 
-            verify(worldMail).purgeItemTemplates(List.of(EVENT_ITEM));
+            verify(worldMail).purgeItemTemplates(eq(List.of(EVENT_ITEM)), any());
         }
 
         @Test

@@ -247,6 +247,11 @@ public final class MassWork {
     }
 
     private void wakeUp() {
+        if (stopping) {
+            // The stop has come from within a piece.
+            runAll();
+            return;
+        }
         if (wakeUpDue || !anyWaits()) {
             return;
         }
