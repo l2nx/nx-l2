@@ -8,8 +8,6 @@ package app.l2nx.highfive.npcservice;
 public enum NpcService {
     HENNA_DRAW,
     HENNA_ERASE,
-    AUGMENT,
-    AUGMENT_CANCEL,
     ATTRIBUTE_RELEASE,
     FREIGHT_SEND,
     ITEM_AUCTION,

@@ -13,6 +13,7 @@ import java.util.Set;
 import java.util.TreeSet;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -26,7 +27,8 @@ class AugmentationDataTest {
     void lifeStones_shouldBeThoseWithChances() throws IOException {
         final Set<Integer> weapons = new TreeSet<>();
         final Set<Integer> jewelry = new TreeSet<>();
-        LifeStone.all().forEach((id, stone) -> (stone.grade() == LifeStone.Grade.JEWELRY ? jewelry : weapons).add(id));
+        LifeStone.BY_TEMPLATE.forEach(
+                (id, stone) -> (stone.grade() == LifeStone.Grade.JEWELRY ? jewelry : weapons).add(id));
 
         assertThat(weapons).isEqualTo(stones("retailchances.xml"));
         assertThat(jewelry).isEqualTo(stones("retailchances_accessory.xml"));
@@ -58,5 +60,19 @@ class AugmentationDataTest {
     })
     void lifeStone_shouldHaveItsGradeAndLevel(int id, LifeStone.Grade grade, int level) {
         assertThat(LifeStone.of(id)).isEqualTo(new LifeStone(grade, level));
+    }
+
+    @Test
+    void blacksmiths_shouldBeThoseWhosePageOffersIt() throws IOException {
+        final Set<Integer> offering = new TreeSet<>();
+        try (Stream<Path> pages = Files.walk(DATA.resolve("html/trainer"))) {
+            for (Path page : pages.filter(Files::isRegularFile).toList()) {
+                if (Files.readString(page).contains("augmentation_01")) {
+                    offering.add(Integer.valueOf(page.getFileName().toString().split("[-.]")[0]));
+                }
+            }
+        }
+
+        assertThat(offering).isEqualTo(new TreeSet<>(Augmentations.BLACKSMITHS));
     }
 }

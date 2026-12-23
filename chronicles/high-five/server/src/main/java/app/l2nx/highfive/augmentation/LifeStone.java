@@ -17,15 +17,11 @@ public record LifeStone(Grade grade, int level) {
     /** By {@link #level}. */
     private static final int[] PLAYER_LEVELS = {46, 49, 52, 55, 58, 61, 64, 67, 70, 76, 80, 82, 84, 85};
 
-    private static final Map<Integer, LifeStone> BY_TEMPLATE = byTemplate();
+    static final Map<Integer, LifeStone> BY_TEMPLATE = byTemplate();
 
     /** @return {@code null} for an item that is no life stone */
     public static @Nullable LifeStone of(int itemTemplateId) {
         return BY_TEMPLATE.get(itemTemplateId);
-    }
-
-    static Map<Integer, LifeStone> all() {
-        return Map.copyOf(BY_TEMPLATE);
     }
 
     int playerLevel() {

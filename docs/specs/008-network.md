@@ -721,6 +721,16 @@ Enchanting and attributes, for `p557`: the commands and events of the slice `enc
 - **An open window keeps nobody in the game,** since a client may never say it has closed one. An enchant is whole within one pass, so nothing is left half done.
 - **A 557 player names how many attribute stones to use.** They are used one after another until one fails, the item has the most the stone can give, or the stones are out; the client gets one answer, with the power before and after.
 - **A real 557 client confirms** the requests, the item and the support put in, both results. By none: that a scroll opens its window by `S_CHOOSE_INVENTORY_ITEM`, and that an attribute is taken off.
+- **Enchanting a skill** has the same three commands for both clients. The skill in the window of the 557 client is its last plain level and the step beside it, 1,000 a route, not 100.
+  A real 557 client confirms the requests and that kind 3 is a change of the route. By none: that kind 2 takes a step back, the windows and the result.
+
+Augmentation, for `p557`: the commands and events of the slice `augmentation`, the same as High Five.
+
+- **High Five's rules for both clients:** a roll is put on the item at once, and an augmented item has to be cleared before the next one. The 557 client can roll again and choose; its "apply" is answered with whether
+  the options it names are on the item.
+- **The 557 client names no gemstones in a roll.** The server takes them from the bag, those of the grade of the item and as many as High Five asks for.
+- **A blacksmith has to stand near** for a roll and for a removal, one whose page offers it. It is not asked which page was open: the 557 client says when it opens and closes its own window, which is not answered.
+- **A real 557 client confirms** the lengths of the requests, but for those that put a thing in for a roll, and the result of a roll. By none: the windows and the other answers.
 
 Exchange and warehouse, for `p557`: the same commands as High Five. The lists come in two packets, the head and the items.
 

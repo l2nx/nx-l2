@@ -33,7 +33,7 @@ class RefusalLogTest {
     @Test
     void write_shouldWriteOneLineAMinuteForEachReason_andCountTheOthers(ManualGameClock clock) {
         refuse(NpcService.SHOP, 100);
-        refuse(NpcService.AUGMENT, 1);
+        refuse(NpcService.HENNA_DRAW, 1);
         assertThat(logs.events()).hasSize(2);
 
         clock.advance(Duration.ofSeconds(61));

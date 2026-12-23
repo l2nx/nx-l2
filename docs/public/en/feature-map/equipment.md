@@ -251,7 +251,7 @@ option picking and probability view (Ess).
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/data/AugmentationData.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mechanics/options/Augmentation.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/clientpackets/{RequestRefine,RequestRefineCancel,RequestConfirmRefinerItem,AbstractRefinePacket}.java`, `nx-l2:chronicles/high-five/datapack/data/stats/augmentation/`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/data/AugmentationData.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mechanics/options/Augmentation.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/augmentation/{Augmentations,LifeStone}.java`, `nx-l2:chronicles/high-five/datapack/data/stats/augmentation/`
 - `mobius-il:java/org/l2jmobius/gameserver/data/AugmentationData.java`, `mobius-il:java/org/l2jmobius/gameserver/network/clientpackets/RequestRefine.java`; aCis: `acis:aCis_gameserver/java/net/sf/l2j/gameserver/data/xml/AugmentationData.java`, `acis:aCis_gameserver/java/net/sf/l2j/gameserver/model/Augmentation.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/network/clientpackets/variation/*`, `mobius-ess:java/org/l2jmobius/gameserver/data/xml/VariationData.java`, `mobius-ess:java/org/l2jmobius/gameserver/mechanics/options/Variation*.java`, `mobius-ess:dist/game/data/stats/augmentation/Variations.xml`
 
