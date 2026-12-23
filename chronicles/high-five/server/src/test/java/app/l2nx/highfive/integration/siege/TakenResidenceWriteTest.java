@@ -5,11 +5,8 @@
 package app.l2nx.highfive.integration.siege;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.AdditionalAnswers.delegatesTo;
 import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doCallRealMethod;
-import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
@@ -25,6 +22,7 @@ import app.l2nx.highfive.data.xml.FortData;
 import app.l2nx.highfive.data.xml.SkillTreeData;
 import app.l2nx.highfive.data.xml.StaticObjectData;
 import app.l2nx.highfive.entity.actor.instance.StaticObject;
+import app.l2nx.highfive.integration.clan.OwnClans;
 import app.l2nx.highfive.integration.repository.RepositoryTest;
 import app.l2nx.highfive.managers.FortManager;
 import app.l2nx.highfive.managers.FortSiegeManager;
@@ -38,23 +36,12 @@ import app.l2nx.highfive.mechanics.siege.StoredFort;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.character.CharacterRepository;
-import app.l2nx.highfive.repository.clan.ClanNoticeRepository;
-import app.l2nx.highfive.repository.clan.ClanRankPrivilegeRepository;
-import app.l2nx.highfive.repository.clan.ClanRepository;
-import app.l2nx.highfive.repository.clan.ClanSkillRepository;
-import app.l2nx.highfive.repository.clan.ClanSubPledgeRepository;
-import app.l2nx.highfive.repository.clan.ClanWarRepository;
-import app.l2nx.highfive.repository.clan.model.ClanNotice;
-import app.l2nx.highfive.repository.clan.model.ClanRow;
-import app.l2nx.highfive.repository.residence.CastleStateRepository;
 import app.l2nx.highfive.repository.residence.model.FortState;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
 import java.util.UUID;
-import java.util.function.Function;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -63,7 +50,6 @@ import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.mockito.MockedStatic;
-import org.springframework.data.repository.ListCrudRepository;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.transaction.TransactionStatus;
 import org.springframework.transaction.support.DefaultTransactionStatus;
@@ -80,19 +66,9 @@ class TakenResidenceWriteTest extends RepositoryTest {
     private static final String FORT_NAME = "Shanty";
     private static final int REPUTATION = 10_000;
 
-    private final ClanRepository ownClans = ofOwnClans(ClanRepository.class, ClanRow::id);
-    private final ClanTable clans = new ClanTable(
-            ownClans,
-            ofOwnClans(ClanNoticeRepository.class, ClanNotice::clanId),
-            ofOwnClans(ClanRankPrivilegeRepository.class, row -> row.id().clanId()),
-            skillsOfOwnClans(),
-            ofOwnClans(ClanSubPledgeRepository.class, row -> row.id().clanId()),
-            ofOwnClans(ClanWarRepository.class, row -> row.id().clanId()),
-            mock(CastleStateRepository.class),
-            new CharacterRepository(JDBC, registry, DATA.template()),
-            DATA.template(),
-            registry,
-            mock(PlayerPersistenceManager.class));
+    private final OwnClans own = new OwnClans(DATA, JDBC);
+    private final ClanTable clans = own.table(
+            new CharacterRepository(JDBC, registry, DATA.template()), registry, mock(PlayerPersistenceManager.class));
     private final List<MockedStatic<?>> bridges = new ArrayList<>();
     private final List<TransactionStatus> refused = new ArrayList<>();
     private final List<Integer> configured = List.of(
@@ -130,8 +106,8 @@ class TakenResidenceWriteTest extends RepositoryTest {
                 Runnable::run,
                 new SimpleMeterRegistry()));
 
-        formerId = insertClan();
-        winnerId = insertClan();
+        formerId = own.add(insertClan());
+        winnerId = own.add(insertClan());
         JDBC.sql("UPDATE clans SET clan_level = 5, reputation_score = ? WHERE id IN (?, ?)")
                 .params(REPUTATION, formerId, winnerId)
                 .update();
@@ -144,8 +120,6 @@ class TakenResidenceWriteTest extends RepositoryTest {
         JDBC.sql("INSERT INTO clan_wars (clan_id, enemy_clan_id) VALUES (?, ?)")
                 .params(foreignId, foreignEnemyId)
                 .update();
-        // It would change the clans of other tests.
-        doReturn(0).when(ownClans).clearAllianceLeftovers();
         WorldLoopExtension.runInPass(clans::load);
     }
 
@@ -191,29 +165,6 @@ class TakenResidenceWriteTest extends RepositoryTest {
         WorldLoopExtension.runInPass(() -> fort.setOwner(clans.getClan(registry.handleOf(winnerId)), true));
 
         assertStoredTogether(-400, 200);
-    }
-
-    /** The table reads whole tables, and other tests write to them at the same time. */
-    private <R, T extends ListCrudRepository<R, ?>> T ofOwnClans(Class<T> type, Function<R, UUID> clanId) {
-        final T stored = DATA.repository(type);
-        final T own = mock(type, delegatesTo(stored));
-        doAnswer(_ -> rowsOfOwnClans(stored.findAll(), clanId)).when(own).findAll();
-        return own;
-    }
-
-    private ClanSkillRepository skillsOfOwnClans() {
-        final ClanSkillRepository stored = new ClanSkillRepository(JDBC);
-        final ClanSkillRepository own = mock(ClanSkillRepository.class, delegatesTo(stored));
-        doAnswer(_ -> rowsOfOwnClans(stored.findAll(), row -> row.id().clanId()))
-                .when(own)
-                .findAll();
-        return own;
-    }
-
-    private <R> List<R> rowsOfOwnClans(List<R> rows, Function<R, UUID> clanId) {
-        return rows.stream()
-                .filter(row -> Set.of(formerId, winnerId).contains(clanId.apply(row)))
-                .toList();
     }
 
     private void bindFort() {

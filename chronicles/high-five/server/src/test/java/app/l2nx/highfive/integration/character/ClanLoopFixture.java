@@ -15,6 +15,7 @@ import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.clan.ClanAccess;
+import app.l2nx.highfive.integration.clan.OwnClans;
 import app.l2nx.highfive.managers.AirShipManager;
 import app.l2nx.highfive.managers.CHSiegeManager;
 import app.l2nx.highfive.managers.CastleManager;
@@ -24,13 +25,7 @@ import app.l2nx.highfive.managers.SiegeManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.character.CharacterRepository;
-import app.l2nx.highfive.repository.clan.ClanNoticeRepository;
-import app.l2nx.highfive.repository.clan.ClanRankPrivilegeRepository;
 import app.l2nx.highfive.repository.clan.ClanRepository;
-import app.l2nx.highfive.repository.clan.ClanSkillRepository;
-import app.l2nx.highfive.repository.clan.ClanSubPledgeRepository;
-import app.l2nx.highfive.repository.clan.ClanWarRepository;
-import app.l2nx.highfive.repository.residence.CastleStateRepository;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -46,6 +41,7 @@ abstract class ClanLoopFixture extends CharacterLoopFixture {
     private static final SpringDataJdbc DATA = SpringDataJdbc.over(DATA_SOURCE);
     static final int RANK = 5;
 
+    final OwnClans own = new OwnClans(DATA, JDBC);
     ClanTable table;
     ClanDepartures departures;
     ClanMemberPairs pairs;
@@ -69,23 +65,12 @@ abstract class ClanLoopFixture extends CharacterLoopFixture {
                         SiegeManager.class)
                 .forEach(type -> bound.add(bind(type)));
         characters = inTransactions(new CharacterRepository(JDBC, registry, DATA.template()));
-        table = new ClanTable(
-                DATA.repository(ClanRepository.class),
-                DATA.repository(ClanNoticeRepository.class),
-                DATA.repository(ClanRankPrivilegeRepository.class),
-                new ClanSkillRepository(JDBC),
-                DATA.repository(ClanSubPledgeRepository.class),
-                DATA.repository(ClanWarRepository.class),
-                mock(CastleStateRepository.class),
-                characters,
-                DATA.template(),
-                registry,
-                WorldLoopExtension.callInPass(PlayerPersistenceManager::getInstance));
+        table = own.table(characters, registry, WorldLoopExtension.callInPass(PlayerPersistenceManager::getInstance));
         departures = new ClanDepartures(characters, queries);
         pairs = new ClanMemberPairs(characters, queries);
         dissolution = new ClanDissolution(DATA.repository(ClanRepository.class), queries);
 
-        clanId = insertClan();
+        clanId = own.add(insertClan());
         officerId = storedCharacter();
         memberId = storedCharacter();
         JDBC.sql("UPDATE characters SET clan_id = ? WHERE id IN (?, ?)")

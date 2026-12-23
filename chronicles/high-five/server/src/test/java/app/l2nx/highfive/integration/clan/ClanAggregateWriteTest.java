@@ -44,7 +44,6 @@ import app.l2nx.highfive.repository.clan.model.ClanWar;
 import app.l2nx.highfive.repository.clan.model.RankPrivilege;
 import app.l2nx.highfive.repository.clan.model.SubPledgeRow;
 import app.l2nx.highfive.repository.crest.CrestRepository;
-import app.l2nx.highfive.repository.residence.CastleStateRepository;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -83,18 +82,9 @@ class ClanAggregateWriteTest extends RepositoryTest {
     private final ClanSubPledgeRepository subPledgeRows = DATA.repository(ClanSubPledgeRepository.class);
     private final ClanSkillRepository skillRows = new ClanSkillRepository(JDBC);
     private final ClanWarRepository warRows = DATA.repository(ClanWarRepository.class);
-    private final ClanTable table = new ClanTable(
-            clanRows,
-            noticeRows,
-            privilegeRows,
-            skillRows,
-            subPledgeRows,
-            warRows,
-            mock(CastleStateRepository.class),
-            new CharacterRepository(JDBC, registry, DATA.template()),
-            DATA.template(),
-            registry,
-            mock(PlayerPersistenceManager.class));
+    private final OwnClans own = new OwnClans(DATA, JDBC);
+    private final ClanTable table = own.table(
+            new CharacterRepository(JDBC, registry, DATA.template()), registry, mock(PlayerPersistenceManager.class));
     private final List<SaveOutcome> outcomes = new ArrayList<>();
     private final List<MockedStatic<?>> bridges = new ArrayList<>();
 
@@ -116,9 +106,9 @@ class ClanAggregateWriteTest extends RepositoryTest {
                 Runnable::run,
                 new SimpleMeterRegistry()));
 
-        clanId = insertClan();
-        enemyId = insertClan();
-        otherId = insertClan();
+        clanId = own.add(insertClan());
+        enemyId = own.add(insertClan());
+        otherId = own.add(insertClan());
         JDBC.sql("UPDATE clans SET clan_level = 5, reputation_score = 1000 WHERE id = ?")
                 .param(clanId)
                 .update();

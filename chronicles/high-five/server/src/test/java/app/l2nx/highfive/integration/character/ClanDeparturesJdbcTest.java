@@ -249,7 +249,7 @@ class ClanDeparturesJdbcTest extends ClanLoopFixture {
 
     @Test
     void alliance_shouldEndForAllItsClansTogether_whenTheLeadingOneIsDissolved() {
-        final UUID alliedId = insertClan();
+        final UUID alliedId = own.add(insertClan());
         JDBC.sql("UPDATE clans SET ally_clan_id = ?, ally_name = 'Union' WHERE id IN (?, ?)")
                 .params(clanId, clanId, alliedId)
                 .update();
