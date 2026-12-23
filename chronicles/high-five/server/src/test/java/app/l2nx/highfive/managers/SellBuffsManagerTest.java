@@ -15,6 +15,7 @@ import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.data.holders.AccessLevel;
 import app.l2nx.highfive.data.xml.ItemData;
+import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldTestObjects;
 import app.l2nx.highfive.entity.actor.Npc;
@@ -72,6 +73,31 @@ class SellBuffsManagerTest {
     @AfterEach
     void closeStatics() {
         statics.forEach(MockedStatic::close);
+    }
+
+    @Nested
+    class SendBuffEditMenu {
+        @Test
+        void sendBuffEditMenu_shouldLetTheSellerRemoveAnOffer_whoseSkillIsGone() {
+            final Skill forgotten = mock(Skill.class);
+            when(forgotten.getName()).thenReturn("Wind Walk");
+            final SkillData skills = mock(SkillData.class);
+            when(skills.getSkill(SKILL_ID, 1)).thenReturn(forgotten);
+            final MockedStatic<SkillData> data = mockStatic(SkillData.class);
+            statics.add(data);
+            data.when(SkillData::getInstance).thenReturn(skills);
+
+            WorldLoopExtension.runInPass(() -> {
+                BuffSales.setOffer(seller, SKILL_ID, 5_000);
+                manager.sendBuffEditMenu(seller);
+            });
+
+            assertThat(shown)
+                    .singleElement()
+                    .asString()
+                    .contains("Wind Walk", "sellbuffremove " + SKILL_ID + "\"")
+                    .doesNotContain("sellbuffchangeprice");
+        }
     }
 
     @Nested

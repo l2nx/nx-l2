@@ -19,6 +19,7 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.custom.SellBuffsConfig;
+import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
@@ -149,6 +150,23 @@ class SellBuffBypassHandlerTest {
 
             assertThat(offers()).isEmpty();
             verify(seller).tell(argThat((ServerTextShown text) -> text.key() == answer));
+        }
+    }
+
+    @Nested
+    class Remove {
+        @ParameterizedTest(name = "known {0}")
+        @ValueSource(booleans = {true, false})
+        void remove_shouldWithdrawTheOffer_alsoWhenItsSkillIsGone(boolean known) {
+            final SkillData skills = mock(SkillData.class);
+            when(skills.getSkill(SKILL_ID, 1)).thenReturn(skill);
+            track(mockStatic(SkillData.class)).when(SkillData::getInstance).thenReturn(skills);
+            when(seller.getKnownSkill(SKILL_ID)).thenReturn(known ? skill : null);
+            WorldLoopExtension.runInPass(() -> BuffSales.setOffer(seller, SKILL_ID, PRICE));
+
+            say(seller, "sellbuffremove " + SKILL_ID);
+
+            assertThat(offers()).isEmpty();
         }
     }
 
