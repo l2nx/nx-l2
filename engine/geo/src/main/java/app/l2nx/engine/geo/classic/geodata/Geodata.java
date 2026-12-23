@@ -44,6 +44,9 @@ public final class Geodata {
     private static final int GRID_SIDE = 32;
     private static final int WORLD_MIN_X = -655360;
     private static final int WORLD_MIN_Y = -589824;
+    public static final int NO_FLOOR = Integer.MIN_VALUE;
+    public static final int NO_CEILING = Integer.MAX_VALUE;
+
     public static final int CELL_SIZE = 16;
     private static final int CELL_CENTRE = 8;
     private static final int GRID_CELLS = GRID_SIDE * Tile.SIDE_CELLS;
@@ -243,6 +246,18 @@ public final class Geodata {
     public int nearestZ(int geoX, int geoY, int z) {
         final Tile tile = tileAt(geoX, geoY);
         return tile == null ? z : tile.nearestZ(geoX, geoY, z);
+    }
+
+    /** The highest layer at or below {@code z}, {@link #NO_FLOOR} without one: in rock, or where nothing is loaded. */
+    public int floorZ(int geoX, int geoY, int z) {
+        final Tile tile = tileAt(geoX, geoY);
+        return tile == null ? NO_FLOOR : tile.floorZ(geoX, geoY, z);
+    }
+
+    /** The lowest layer above {@code z}, {@link #NO_CEILING} without one. */
+    public int ceilingZ(int geoX, int geoY, int z) {
+        final Tile tile = tileAt(geoX, geoY);
+        return tile == null ? NO_CEILING : tile.ceilingZ(geoX, geoY, z);
     }
 
     /** The lowest layer at or above {@code z}, or {@code z} without one. */
